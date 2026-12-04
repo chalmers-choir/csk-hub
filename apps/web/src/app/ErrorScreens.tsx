@@ -5,6 +5,7 @@ import { useTranslations } from "@/core/i18n/translations"
 import { buttonVariants } from "@/shared/ui/base/button"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@/shared/ui/base/empty"
 import { Spinner } from "@/shared/ui/base/spinner"
+import { useDeploymentRecovery } from "./use-deployment-recovery"
 
 function ErrorScreen({ title, description, retry }: { title: string; description: string; retry?: () => void }) {
   const t = useTranslations("Errors")
@@ -78,7 +79,9 @@ export function MissingOrForbidden({ data }: NotFoundRouteProps) {
 export function RouteError({ error, reset }: ErrorComponentProps) {
   const router = useRouter()
   const queries = useQueryErrorResetBoundary()
+  const recovering = useDeploymentRecovery(error)
   if (isUnavailable(error)) return <NotFoundScreen />
+  if (recovering) return <PendingScreen />
   return (
     <FailedScreen
       retry={() => {

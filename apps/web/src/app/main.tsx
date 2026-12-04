@@ -19,6 +19,9 @@ import { Toaster } from "@/shared/ui/base/toast"
 import { AppRouterProvider, createAppRouter } from "./AppRouter"
 import { createQueryClient } from "./query-client"
 import { registerServiceWorker } from "./service-worker"
+import { trackPreloadErrors } from "./use-deployment-recovery"
+
+trackPreloadErrors()
 
 configureBrowserApiClient(client)
 const queryClient = createQueryClient()
