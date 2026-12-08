@@ -1,7 +1,7 @@
 import { timeZone } from "@csk-hub/shared/core/i18n/time-zone"
 import { useSuspenseInfiniteQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { ChevronLeftIcon } from "lucide-react"
+import { ChevronLeftIcon, UserRoundXIcon, UsersRoundIcon } from "lucide-react"
 import { Fragment, useEffect, useRef } from "react"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
 import { Button } from "@/shared/ui/base/button"
@@ -118,11 +118,6 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
             </div>
           ) : null}
         </div>
-        {!conversation.canSend ? (
-          <p className="mt-1 text-sm text-muted-foreground md:basis-full max-md:col-span-3 max-md:justify-self-center max-md:rounded-full max-md:bg-background/80 max-md:px-3 max-md:text-xs">
-            {t(conversation.kind === "group" ? "leftGroup" : "otherMemberInactive")}
-          </p>
-        ) : null}
       </div>
       <MessageScrollerProvider autoScroll defaultScrollPosition="end">
         <MessageScroller className={paneClass}>
@@ -197,6 +192,16 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
           own={conversation.messages.at(-1)?.isOwnMessage ?? false}
         />
         <div className={composerClass}>
+          {conversation.canSend ? null : (
+            <p className="mb-2 flex items-center justify-center gap-2 rounded-xl border border-dashed bg-muted/50 px-4 py-2.5 text-center text-sm text-muted-foreground">
+              {conversation.kind === "group" ? (
+                <UsersRoundIcon className="size-4 shrink-0" aria-hidden="true" />
+              ) : (
+                <UserRoundXIcon className="size-4 shrink-0" aria-hidden="true" />
+              )}
+              {t(conversation.kind === "group" ? "leftGroup" : "otherMemberInactive")}
+            </p>
+          )}
           <MessageComposer conversationId={conversationId} readOnly={!conversation.canSend} />
         </div>
       </MessageScrollerProvider>

@@ -64,9 +64,6 @@ export function MessagesLayout() {
                         <p className={cn("mt-1 truncate text-sm text-muted-foreground", unread && "text-foreground")}>
                           {conversation.preview ?? t("noMessages")}
                         </p>
-                        {!conversation.canSend ? (
-                          <p className="mt-1 text-sm text-muted-foreground">{t("readOnly")}</p>
-                        ) : null}
                       </div>
                       <div className="flex shrink-0 flex-col items-end text-right text-sm text-muted-foreground">
                         <span
