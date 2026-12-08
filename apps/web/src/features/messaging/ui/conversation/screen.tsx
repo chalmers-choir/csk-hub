@@ -213,16 +213,28 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
 function TimelineBreak({ item, layout }: { item: { sentAt: Date }; layout: MessageLayout }) {
   const format = useFormatter()
   if (!layout.startsNewGroup) return null
+  // A date divider carries the time on the same line; a time on its own sits above the Message.
+  const standaloneTime = layout.showsTimeSeparator && !layout.showsDayDivider
   return (
-    <div className={cn("flex flex-col", !layout.showsTimeSeparator && "pb-2")}>
+    <div className={cn("flex flex-col", !standaloneTime && "pb-2")}>
       {layout.showsDayDivider ? (
         <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground">
           <div className="h-px flex-1 bg-border" />
-          <time dateTime={item.sentAt.toISOString()}>{formatMessageDay(format, item.sentAt)}</time>
+          <span className="flex items-center gap-1.5 whitespace-nowrap">
+            <time dateTime={item.sentAt.toISOString()}>{formatMessageDay(format, item.sentAt)}</time>
+            {layout.showsTimeSeparator ? (
+              <>
+                <span aria-hidden="true" className="size-1 shrink-0 rounded-full bg-current opacity-60" />
+                <time dateTime={item.sentAt.toISOString()} title={formatMessageSentAt(format, item.sentAt)}>
+                  {formatMessageTime(format, item.sentAt)}
+                </time>
+              </>
+            ) : null}
+          </span>
           <div className="h-px flex-1 bg-border" />
         </div>
       ) : null}
-      {layout.showsTimeSeparator ? (
+      {standaloneTime ? (
         <time
           className="mb-3 mt-6 self-center text-xs text-muted-foreground"
           dateTime={item.sentAt.toISOString()}
