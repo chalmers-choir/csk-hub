@@ -38,7 +38,7 @@ const screenClass =
   "flex w-full flex-col max-md:fixed max-md:inset-x-0 max-md:top-(--viewport-top) max-md:h-(--viewport-height) max-md:[--viewport-height:100dvh] max-md:[--viewport-top:0px] md:min-h-0 md:min-w-0 md:flex-1 md:overflow-hidden md:rounded-xl md:border md:bg-card"
 /** On phones the back button, the name and the group controls float in a row over the messages. */
 const topBarClass =
-  "max-md:absolute max-md:inset-x-0 max-md:top-0 max-md:z-10 max-md:grid max-md:grid-cols-[2.5rem_minmax(0,1fr)_2.5rem] max-md:items-center max-md:gap-x-2 max-md:px-3 max-md:pt-[max(0.5rem,env(safe-area-inset-top))] md:flex md:flex-wrap md:items-center md:border-b md:px-4 md:py-3"
+  "max-md:absolute max-md:inset-x-0 max-md:top-0 max-md:z-10 max-md:grid max-md:grid-cols-[2.5rem_minmax(0,1fr)_2.5rem] max-md:items-center max-md:gap-x-2 max-md:px-3 max-md:pt-[max(0.5rem,env(safe-area-inset-top))] md:flex md:flex-wrap md:items-center md:border-b md:h-14 md:px-4"
 /** Glass without its top-down sheen, which looked off on these small discs. */
 const floatingClass = "max-md:glass max-md:relative max-md:rounded-full max-md:bg-background/60 max-md:before:hidden"
 /** On phones the whole pill, avatar and name, is the link to the member's profile. */
