@@ -14,7 +14,7 @@ import { StartConversationDialog } from "./start-conversation-dialog"
  * From `md` up the inbox and the open conversation sit side by side, filling the height under the header, each pane
  * scrolling on its own. Below `md` they are separate screens: the inbox, or the conversation full screen.
  */
-const layoutClass = "mx-auto flex w-full max-w-7xl md:min-h-0 md:flex-1 md:gap-6 md:px-6 md:pt-2 md:pb-6 lg:px-8"
+const layoutClass = "mx-auto flex w-full max-w-7xl md:min-h-0 md:flex-1 md:gap-6 md:px-6 md:pt-8 md:pb-6 lg:px-8"
 const inboxClass =
   "mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8 sm:px-6 md:mx-0 md:w-80 md:shrink-0 md:overflow-y-auto md:p-0"
 
