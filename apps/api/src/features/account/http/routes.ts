@@ -159,7 +159,7 @@ const removePushSubscriptionRoute = createRoute({
   operationId: "removePushSubscription",
   summary:
     "Removes the caller's own binding for a push endpoint, as on disabling notifications or signing out. " +
-    "A signed-in User who has become inactive may still remove theirs.",
+    "A signed-in User who has been deactivated may still remove theirs.",
   description: "Sent as POST so the endpoint, a bearer-like secret, stays out of URLs and logs.",
   tags: ["account"],
   request: jsonBody(EndpointSchema),
@@ -241,7 +241,7 @@ export const accountRouter = createRouter()
     return c.json(await sendToUser(c.var.services.database, userId, { body: c.req.valid("json").message }), 200)
   })
   .openapi(removePushSubscriptionRoute, async (c) => {
-    // Signing out removes the binding first, so an inactive User may still remove their own.
+    // Signing out removes the binding first, so a deactivated User may still remove their own.
     const { sessionUserId } = await c.var.resolveRequest()
     if (!sessionUserId) return unauthenticated(c)
     try {

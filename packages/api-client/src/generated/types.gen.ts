@@ -496,7 +496,7 @@ export type Inbox = {
         sentAt: string;
         unreadCount: number;
         /**
-         * False after departure or when the other member is inactive.
+         * False after departure or when the other member’s account is deactivated.
          */
         canSend: boolean;
     }>;

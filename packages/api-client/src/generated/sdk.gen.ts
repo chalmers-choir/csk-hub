@@ -107,7 +107,7 @@ export const sendTestPushNotification = <ThrowOnError extends boolean = false>(o
 });
 
 /**
- * Removes the caller's own binding for a push endpoint, as on disabling notifications or signing out. A signed-in User who has become inactive may still remove theirs.
+ * Removes the caller's own binding for a push endpoint, as on disabling notifications or signing out. A signed-in User who has been deactivated may still remove theirs.
  *
  * Sent as POST so the endpoint, a bearer-like secret, stays out of URLs and logs.
  */
@@ -918,7 +918,7 @@ export const importUsers = <ThrowOnError extends boolean = false>(options: Optio
 });
 
 /**
- * Reactivates an inactive User. Admins only.
+ * Reactivates a deactivated User. Admins only.
  */
 export const activateUser = <ThrowOnError extends boolean = false>(options: Options<ActivateUserData, ThrowOnError>): RequestResult<ActivateUserResponses, ActivateUserErrors, ThrowOnError> => (options.client ?? client).post<ActivateUserResponses, ActivateUserErrors, ThrowOnError>({ url: '/api/v1/users/{userId}/activate', ...options });
 
@@ -928,7 +928,7 @@ export const activateUser = <ThrowOnError extends boolean = false>(options: Opti
 export const deactivateUser = <ThrowOnError extends boolean = false>(options: Options<DeactivateUserData, ThrowOnError>): RequestResult<DeactivateUserResponses, DeactivateUserErrors, ThrowOnError> => (options.client ?? client).post<DeactivateUserResponses, DeactivateUserErrors, ThrowOnError>({ url: '/api/v1/users/{userId}/deactivate', ...options });
 
 /**
- * Erases an inactive User. The confirmation must read `delete <name>`.
+ * Erases a deactivated User. The confirmation must read `delete <name>`.
  */
 export const eraseUser = <ThrowOnError extends boolean = false>(options: Options<EraseUserData, ThrowOnError>): RequestResult<EraseUserResponses, EraseUserErrors, ThrowOnError> => (options.client ?? client).post<EraseUserResponses, EraseUserErrors, ThrowOnError>({
     url: '/api/v1/users/{userId}/erase',

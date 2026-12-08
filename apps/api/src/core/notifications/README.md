@@ -72,11 +72,13 @@ invalid stored subscriptions are disabled on the next delivery attempt. Expandin
 the supported provider list does not automatically reactivate previously disabled
 rows; an explicit reconnect revalidates and reactivates a supported subscription.
 
-Only active Users (`banned` false or null) are eligible for delivery and the
-recipient picker. Eligibility is checked when recipients are selected; already
-selected or provider-accepted notifications cannot be recalled. Deactivation
-leaves device health unchanged, so reactivation restores delivery to existing
-active bindings without reviving disabled ones.
+Deactivated Users are excluded from broadcast, selected-User and direct Web Push
+delivery, in-app notifications, and the recipient picker. Push selection requires
+an active User (`banned` false or null) and an active subscription. When a device
+waits for a push worker, both checks run again before the request starts. The
+in-app worker rechecks account status at delivery. Provider requests already in
+flight can still reach a device. Reactivation restores eligibility for future
+notifications on existing active bindings. Disabled bindings stay disabled.
 
 ## Sending a notification
 
@@ -137,18 +139,16 @@ A feature that notifies Users on its own events, such as a published Post or a n
 - Send only when the write created something. An idempotent retry, such as `appendMessage` returning `created: false`, must not notify twice.
 - Write the text in each recipient's Language (ADR-0004): group recipients by their locale and send each group its own body.
 - Set `url` to the item's permalink and `tag` to `<feature>:<id>`.
-- Whether inactive Users are excluded is still open in #99; follow its decision once made.
 
 Before notifying on an event the product treats as silent, such as editing or republishing a Post, get the team’s agreement in the issue or PR.
 
 When a provider returns HTTP 404 or 410, or stored subscription data fails validation, this module marks that subscription disabled so future sends skip it. It also tracks delivery timestamps and atomically increments failure counts in SQL, avoiding lost increments from concurrent sends. Sanitized failure counts are logged without endpoint, key, or message contents. Features must not mutate those lifecycle fields directly.
 
 Provider sends use concurrency capped at five, a 7-second socket inactivity timeout,
-and a 10-second overall deadline per send. Each attempt uses its own HTTPS agent;
-deadline expiry closes its sockets. Every selected subscription is attempted—there
-is no batch cutoff that skips recipients. Total delivery time grows with the number
-of subscriptions, roughly 12 seconds per group of five at worst, excluding the
-initial database query and scheduling overhead.
+and a 10-second overall deadline per send. Each attempt uses its own HTTPS agent.
+Deadline expiry closes its sockets. Every eligible subscription is attempted.
+Total delivery time grows with the number of subscriptions, roughly 12 seconds per
+group of five at worst, excluding database queries and scheduling overhead.
 
 Lifecycle bookkeeping is best effort, with a 2-second wait limit per update.
 Provider acceptance remains acceptance even if that write fails or times out;
@@ -156,4 +156,4 @@ a sanitized `bookkeeping` diagnostic records the problem without triggering a re
 
 ## Finding subscribed Users
 
-`listUsersWithActiveSubscriptions(search)` returns up to 25 Better Auth records with active subscriptions, filtered by name or email. It is intended for an authorized recipient picker. Keep its result inside server-authorized feature flows; it exposes User names and email addresses.
+`listUsersWithActiveSubscriptions(database, search)` returns up to 25 active Users with active subscriptions, filtered by name or email. It is intended for an authorized recipient picker. Keep its result inside server-authorized feature flows because it exposes User names and email addresses.

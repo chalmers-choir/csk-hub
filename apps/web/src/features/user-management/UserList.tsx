@@ -10,7 +10,7 @@ import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, Tabl
 import type { UserListItem } from "./queries"
 import { UserActions } from "./UserActions"
 
-type UserStatusFilter = "active" | "inactive" | "all"
+type UserStatusFilter = "active" | "deactivated" | "all"
 
 /** A row of the user list: an administered User with their join date parsed. */
 
@@ -30,7 +30,7 @@ export function UserList({ users }: { users: UserListItem[] }) {
   const normalizedQuery = query.trim().toLocaleLowerCase()
   const visibleUsers = users.filter((user) => {
     if (status === "active" && user.inactive) return false
-    if (status === "inactive" && !user.inactive) return false
+    if (status === "deactivated" && !user.inactive) return false
     return !normalizedQuery || `${user.name} ${user.email}`.toLocaleLowerCase().includes(normalizedQuery)
   })
 
@@ -45,7 +45,7 @@ export function UserList({ users }: { users: UserListItem[] }) {
           {t("status")}
           <NativeSelect value={status} onChange={(event) => setStatus(event.target.value as UserStatusFilter)}>
             <NativeSelectOption value="active">{t("active")}</NativeSelectOption>
-            <NativeSelectOption value="inactive">{t("inactive")}</NativeSelectOption>
+            <NativeSelectOption value="deactivated">{t("inactive")}</NativeSelectOption>
             <NativeSelectOption value="all">{t("all")}</NativeSelectOption>
           </NativeSelect>
         </label>

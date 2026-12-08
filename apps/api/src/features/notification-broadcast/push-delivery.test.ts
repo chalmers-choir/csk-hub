@@ -31,6 +31,7 @@ beforeEach(() => {
 
 const activeSubscription = {
   id: "subscription-1",
+  userId: "user-1",
   endpoint: "https://fcm.googleapis.com/fcm/send/test-subscription",
   p256dh: createECDH("prime256v1").generateKeys().toString("base64url"),
   auth: "AAAAAAAAAAAAAAAAAAAAAA",

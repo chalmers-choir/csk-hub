@@ -27,7 +27,7 @@ describeWithDatabase("Admin broadcasts over HTTP", database, (t) => {
     expect(h.delivery.scheduled).toBe(0)
   })
 
-  test("finds active subscribers and excludes an inactive subscriber", async () => {
+  test("finds active subscribers and excludes a deactivated subscriber", async () => {
     const { cookie } = await h.signedIn({ role: "admin" })
     const subscriber = await h.signedIn({ name: "Broadcast Petra" })
     await h.createMember({ name: "Broadcast Pia" })
@@ -46,6 +46,9 @@ describeWithDatabase("Admin broadcasts over HTTP", database, (t) => {
     expect(await (await search()).json()).toEqual({ users: [subscriber.member], requiresPush: true })
     await h.setAccount(subscriber.member.id, { banned: true })
     expect(await (await search()).json()).toEqual({ users: [], requiresPush: true })
+    await h.setAccount(subscriber.member.id, { banned: false })
+    expect(await (await search()).json()).toEqual({ users: [subscriber.member], requiresPush: true })
+    await h.setAccount(subscriber.member.id, { banned: true })
   })
 
   test("rejects empty messages and selections and reports an unreachable broadcast", async () => {
@@ -74,20 +77,28 @@ describeWithDatabase("Admin broadcasts over HTTP", database, (t) => {
     expect(h.delivery.scheduled).toBe(0)
   })
 
-  test("sends the message trimmed, however long, as master did", async () => {
+  test("queues the trimmed message only for selected Users with active accounts", async () => {
     const { cookie } = await h.signedIn({ role: "admin" })
     const selected = await h.createMember()
+    const deactivated = await h.createMember({ name: "Deactivated broadcast recipient" })
+    await h.setAccount(deactivated.id, { banned: true })
     const message = `Rehearsal moved ${"to the big hall ".repeat(40)}`.trim()
     const redisUrl = env.REDIS_URL
     // In-app delivery queues an outbox row with the message; the harness only records the wake-up.
     env.REDIS_URL = "redis://localhost:6379"
     try {
-      const response = await h.request(path, { cookie, body: { message: `  ${message}\n`, userIds: [selected.id] } })
+      const recipients = await h.request(`${path}/recipients?search=Deactivated%20broadcast%20recipient`, { cookie })
+      expect(await recipients.json()).toEqual({ users: [], requiresPush: false })
+      const response = await h.request(path, {
+        cookie,
+        body: { message: `  ${message}\n`, userIds: [selected.id, deactivated.id] }
+      })
 
       expect(response.status).toBe(200)
       expect(await response.json()).toEqual({ success: true, delivery: "queued", queued: 1 })
       const queued = await t.db.select().from(activityDelivery).where(eq(activityDelivery.userId, selected.id))
       expect(queued.map((row) => row.body)).toEqual([message])
+      expect(await t.db.select().from(activityDelivery).where(eq(activityDelivery.userId, deactivated.id))).toEqual([])
     } finally {
       env.REDIS_URL = redisUrl
     }
