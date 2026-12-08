@@ -12,7 +12,7 @@ const RehearsalScheduleSchema = z
   .object({
     choirs: z
       .array(z.object({ id: z.string(), label: GroupLabelSchema }))
-      .openapi({ description: "The active Choirs, unsorted." }),
+      .openapi({ description: "The active Choirs the caller may schedule, unsorted." }),
     locations: z.array(z.object({ id: z.string(), name: z.string(), active: z.boolean() })),
     rehearsals: z.array(
       z.object({
@@ -38,7 +38,8 @@ const getRehearsalScheduleRoute = createRoute({
   path: "/events/rehearsal-schedule",
   operationId: "getRehearsalSchedule",
   summary: "The Choirs' Series Rehearsals the caller may schedule, with the Choirs and Locations to choose from.",
-  description: "For Admins and current Position holders of an active Board group (`event.scheduleRehearsals`).",
+  description:
+    "Admins and current Board Position holders can schedule all Choirs. Current Conductors can schedule their own active Choir.",
   tags: ["events"],
   request: { query: z.object({ when: whenQuery, choir: z.uuid().optional() }) },
   responses: {

@@ -68,14 +68,16 @@ Creator identity and audience Targets leave management authority unchanged. Dele
 pickers expose names and IDs. Admins also see emails and manage the shared Location and
 Absence reason catalogues.
 
-### Exception: the Board schedules Choirs' Series Rehearsals
+### Scheduling Choirs' Series Rehearsals
 
-`event.scheduleRehearsals` grants current Position holders in an active Board Group
-authority over Rehearsals in a Series whose only Target is one whole Choir. The Choir
-remains the Organiser group across Board handovers. To use this grant for an update,
-keep the same organiser and the same Event type, Series, and whole-Choir Target shape.
-The schedule tool is at `/events/manage/rehearsals`.
-See [issue #168](https://github.com/herr-ek/csk-hub/issues/168) for conductor access.
+`event.scheduleRehearsals` grants Admins and current Position holders in an active Board
+Group access to the Rehearsal schedule. A current Dirigent can use it for their own
+active Choir. They can preview and generate a Series, publish its Drafts, and manage an
+existing Series Rehearsal when their Choir is both the Organiser and the only Target,
+with no Voice family restriction. An update under the Dirigent grant must preserve that
+scope. The Board's grant covers Rehearsals in a Series whose only Target is one whole
+Choir. Updates under that grant keep the organiser and the Event's type, Series and
+whole-Choir Target shape. The tool is at `/events/manage/rehearsals`.
 
 ### Event participation access
 

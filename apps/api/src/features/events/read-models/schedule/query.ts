@@ -27,7 +27,7 @@ function soleChoirTargets(database: Database) {
   return database
     .select({
       eventId: eventTarget.eventId,
-      choirGroupId: sql<string>`min(${eventTarget.groupId}::text)`.as("choir_group_id")
+      choirGroupId: sql<string>`min(${eventTarget.groupId}::text)::uuid`.as("choir_group_id")
     })
     .from(eventTarget)
     .leftJoin(group, eq(group.id, eventTarget.groupId))
@@ -41,8 +41,11 @@ function soleChoirTargets(database: Database) {
  * by, unsorted.
  */
 export async function getRehearsalSchedule(access: EventsAccess, { now, ...filters }: ScheduleFilters & { now: Date }) {
-  return withRehearsalSchedulePermission(access, async (tx, { access, eventContext }) => {
-    const active = (await listActiveGroups(tx)).filter(({ type }) => type === GroupType.Choir)
+  return withRehearsalSchedulePermission(access, filters.choirGroupId, async (tx, scope) => {
+    const { access, choirGroupIds, eventContext } = scope
+    const active = (await listActiveGroups(tx)).filter(
+      ({ id, type }) => type === GroupType.Choir && (choirGroupIds === null || choirGroupIds.includes(id))
+    )
     const labels = await listGroupLabelParts(
       tx,
       active.map(({ id }) => id)
@@ -76,7 +79,10 @@ export async function getRehearsalSchedule(access: EventsAccess, { now, ...filte
         and(
           eq(event.type, "Rehearsal"),
           upcoming ? gt(event.endsAt, now) : lte(event.endsAt, now),
-          filters.choirGroupId ? eq(target.choirGroupId, filters.choirGroupId) : undefined
+          filters.choirGroupId ? eq(target.choirGroupId, filters.choirGroupId) : undefined,
+          choirGroupIds === null
+            ? undefined
+            : and(inArray(target.choirGroupId, choirGroupIds), eq(event.organiserGroupId, target.choirGroupId))
         )
       )
       .orderBy(upcoming ? asc(event.startsAt) : desc(event.startsAt), asc(event.title))

@@ -551,7 +551,7 @@ export const archiveAbsenceReason = <ThrowOnError extends boolean = false>(optio
 /**
  * The Choirs' Series Rehearsals the caller may schedule, with the Choirs and Locations to choose from.
  *
- * For Admins and current Position holders of an active Board group (`event.scheduleRehearsals`).
+ * Admins and current Board Position holders can schedule all Choirs. Current Conductors can schedule their own active Choir.
  */
 export const getRehearsalSchedule = <ThrowOnError extends boolean = false>(options?: Options<GetRehearsalScheduleData, ThrowOnError>): RequestResult<GetRehearsalScheduleResponses, GetRehearsalScheduleErrors, ThrowOnError> => (options?.client ?? client).get<GetRehearsalScheduleResponses, GetRehearsalScheduleErrors, ThrowOnError>({ url: '/api/v1/events/rehearsal-schedule', ...options });
 

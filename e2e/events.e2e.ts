@@ -1,7 +1,7 @@
 import { type Browser, expect, type Page, test } from "@playwright/test"
 import { fixtures, signIn, sql } from "./support"
 
-const { organiser, singer, admin } = fixtures
+const { organiser, singer, admin, alto: conductor } = fixtures
 const realtime = Boolean(process.env.REDIS_URL || process.env.E2E_STACK)
 
 // Sign-in is rate limited in the stack, so the journeys share each member's one signed-in page.
@@ -17,6 +17,7 @@ const title = `Spring gig ${run}`
 let organising: Page
 let singing: Page
 let administering: Page
+let conducting: Page
 /** The management page of the Event the first journey publishes. */
 let managementPath: string
 
@@ -27,7 +28,7 @@ async function signedInPage(browser: Browser, user: { email: string }) {
 }
 
 test.beforeAll(async ({ browser }) => {
-  // The singer is in a Choir; the organiser leads a gig group, whose Events they organise.
+  // The singer and Dirigent belong to a Choir, and the organiser leads a gig group.
   const choir = await sql(`insert into "group" (name, type) values ($1, 'choir') returning id`, [choirName])
   const choirId = choir.rows[0].id
   await sql(`insert into choir (group_id) values ($1)`, [choirId])
@@ -35,22 +36,23 @@ test.beforeAll(async ({ browser }) => {
   const gigId = gig.rows[0].id
   await sql(
     `insert into direct_membership (user_id, group_id, start_date, voice)
-     values ($1, $3, '2020-01-01', null), ($2, $4, '2020-01-01', 'B2')`,
-    [singer.id, organiser.id, choirId, gigId]
+     values ($1, $4, '2020-01-01', null), ($2, $5, '2020-01-01', 'B2'), ($3, $4, '2020-01-01', null)`,
+    [singer.id, organiser.id, conductor.id, choirId, gigId]
   )
   await sql(
     `insert into position_appointment (user_id, position_code, context_group_id, start_date)
-     values ($1, 'gigledare', $2, '2020-01-01')`,
-    [organiser.id, gigId]
+     values ($1, 'gigledare', $3, '2020-01-01'), ($2, 'dirigent', $4, '2020-01-01')`,
+    [organiser.id, conductor.id, gigId, choirId]
   )
   await sql(`insert into absence_reason (label) values ($1)`, [reasonLabel])
   organising = await signedInPage(browser, organiser)
   singing = await signedInPage(browser, singer)
   administering = await signedInPage(browser, admin)
+  conducting = await signedInPage(browser, conductor)
 })
 
 test.afterAll(async () => {
-  for (const page of [organising, singing, administering]) await page.context().close()
+  for (const page of [organising, singing, administering, conducting]) await page.context().close()
 })
 
 /** Picks the 15th of next month in a date picker, the field's label naming it. */
@@ -143,35 +145,37 @@ test("a member answers No with an Absence reason, which only they and the Admins
   await expect(responses.getByRole("row", { name: /Singer Sixten/ })).toContainText("Back on Friday")
 })
 
-test("a Rehearsal series is created from the schedule and published", async () => {
-  await administering.goto("/events/manage")
-  await administering.getByRole("link", { name: "Rehearsal schedule" }).click()
-  await expect(administering.getByRole("heading", { level: 1, name: "Rehearsal schedule" })).toBeVisible()
+test("a Dirigent creates and publishes a Rehearsal series", async () => {
+  await conducting.goto("/events")
+  await conducting.getByRole("link", { name: "Manage Events" }).click()
+  await expect(conducting.getByRole("link", { name: "New Event" })).toHaveCount(0)
+  await conducting.getByRole("link", { name: "Rehearsal schedule" }).click()
+  await expect(conducting.getByRole("heading", { level: 1, name: "Rehearsal schedule" })).toBeVisible()
 
-  await administering.getByRole("button", { name: "New rehearsal series" }).click()
-  await choose(administering, "Choir", choirName)
-  await choose(administering, "Weekday", "Tuesday")
-  await pickNextMonth(administering, "First day")
-  await administering.getByRole("button", { name: /^Last day\b/ }).click()
-  const popover = administering.locator('[data-slot="popover-content"]')
+  await conducting.getByRole("button", { name: "New rehearsal series" }).click()
+  await choose(conducting, "Choir", choirName)
+  await choose(conducting, "Weekday", "Tuesday")
+  await pickNextMonth(conducting, "First day")
+  await conducting.getByRole("button", { name: /^Last day\b/ }).click()
+  const popover = conducting.locator('[data-slot="popover-content"]')
   await popover.getByRole("button", { name: /next month/i }).click()
   await popover.getByRole("gridcell", { name: "15" }).getByRole("button").click()
-  await administering.getByRole("button", { name: "Preview dates" }).click()
-  await expect(administering.getByText("Dates", { exact: true })).toBeVisible()
-  await administering.getByRole("button", { name: /^Create \d+ rehearsals?$/ }).click()
-  await expect(administering.getByText("The rehearsals were created as Drafts.").first()).toBeVisible()
+  await conducting.getByRole("button", { name: "Preview dates" }).click()
+  await expect(conducting.getByText("Dates", { exact: true })).toBeVisible()
+  await conducting.getByRole("button", { name: /^Create \d+ rehearsals?$/ }).click()
+  await expect(conducting.getByText("The rehearsals were created as Drafts.").first()).toBeVisible()
 
-  const list = administering.getByRole("region", { name: "Rehearsals in a series" })
+  const list = conducting.getByRole("region", { name: "Rehearsals in a series" })
   await expect(list.getByText(new RegExp(`${choirName} · ${choirName} rehearsals`)).first()).toBeVisible()
   await singing.goto("/")
   const home = singing.getByRole("main")
   await expect(home.getByText("No more upcoming events.")).toBeVisible()
   await list.getByRole("button", { name: /^Publish \d+ Drafts?$/ }).click()
-  await administering
+  await conducting
     .getByRole("dialog")
     .getByRole("button", { name: /^Publish \d+ Drafts?$/ })
     .click()
-  await expect(administering.getByText("The Drafts were published.").first()).toBeVisible()
+  await expect(conducting.getByText("The Drafts were published.").first()).toBeVisible()
 
   if (!realtime) await singing.reload()
   await expect(home.getByText("Choir rehearsal", { exact: true }).first()).toBeVisible({ timeout: 20_000 })

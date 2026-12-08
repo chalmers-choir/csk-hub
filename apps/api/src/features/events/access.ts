@@ -1,4 +1,4 @@
-import { GroupType } from "@csk-hub/shared/core/org-structure"
+import { GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
 import type { EventType } from "@csk-hub/shared/features/events/model"
 import type { VoiceFamily } from "@csk-hub/shared/features/voice/model"
 import { eq } from "drizzle-orm"
@@ -22,12 +22,16 @@ type EventAction = "event.read" | "event.update" | "event.changeStatus" | "event
 
 export async function getEventManagementScope(
   database: Parameters<typeof lockGroupAuthorizationFacts>[0],
-  authorize: EventAuthorizer
+  authorize: EventAuthorizer,
+  { includeRehearsalSchedule = false } = {}
 ) {
   const access = await authorize(database)
   const actor = access.requirePermission({ action: "app.access" })
   const initial = await getGroupAuthorizationFacts(database, actor.userId)
-  const ids = managedEventGroupIds(access, initial)
+  const ids = [
+    ...managedEventGroupIds(access, initial),
+    ...(includeRehearsalSchedule ? rehearsalGroupIds(initial) : [])
+  ]
   const facts = await lockGroupAuthorizationFacts(database, {
     userId: actor.userId,
     groupIds: actor.isAdmin ? [] : ids
@@ -47,11 +51,34 @@ export function eventGroupContext(facts: GroupFacts, groupId: string | null | un
 }
 
 /** The Board groups the actor holds a Position in, whose archival would end the Board's authority. */
-export function boardGroupIds(facts: GroupFacts) {
+function boardGroupIds(facts: GroupFacts) {
   const boards = new Set(facts.groups.filter(({ type }) => type === GroupType.Board).map(({ id }) => id))
   return facts.positionAppointments.flatMap(({ contextGroupId }) =>
     boards.has(contextGroupId) ? [contextGroupId] : []
   )
+}
+
+function rehearsalGroupIds(facts: GroupFacts) {
+  const choirs = new Set(facts.groups.filter(({ type }) => type === GroupType.Choir).map(({ id }) => id))
+  return [
+    ...boardGroupIds(facts),
+    ...facts.positionAppointments
+      .filter(
+        ({ positionCode, contextGroupId }) => positionCode === PositionCode.Conductor && choirs.has(contextGroupId)
+      )
+      .map(({ contextGroupId }) => contextGroupId)
+  ]
+}
+
+function scheduledChoirIds(access: EventAccess, facts: GroupFacts) {
+  return facts.groups
+    .filter(
+      ({ id, type, active }) =>
+        type === GroupType.Choir &&
+        active &&
+        access.can({ action: "event.scheduleRehearsals", context: { ...facts, choirGroupId: id } })
+    )
+    .map(({ id }) => id)
 }
 
 type TargetInput = { groupId: string | null; voiceFamily: string | null }
@@ -97,6 +124,7 @@ export async function withEventPermission<T>(
     const initial = eventId ? await getGroupAuthorizationFacts(tx, actor.userId) : null
     const ids = [...organisers, ...(initial ? boardGroupIds(initial) : [])]
     const facts = await lockGroupAuthorizationFacts(tx, { userId: actor.userId, groupIds: ids })
+    facts.positionAppointments = facts.positionAppointments.filter(({ contextGroupId }) => ids.includes(contextGroupId))
     const [resource] = eventId
       ? await tx
           .select()
@@ -160,43 +188,53 @@ export function managedEventGroupIds(access: EventAccess, facts: GroupFacts) {
 /** Presentation hints only; command and read entrypoints establish authority independently. */
 export async function getEventManagementCapabilities({ database, authorize }: EventsAccess) {
   return database.transaction(async (tx) => {
-    const { access, facts } = await getEventManagementScope(tx, authorize)
+    const { access, facts } = await getEventManagementScope(tx, authorize, { includeRehearsalSchedule: true })
     return {
       canCreate: access.actor?.isAdmin === true || managedEventGroupIds(access, facts).length > 0,
       canAdminister: access.can({ action: "event.administer" }),
-      // A Board the actor represents is one of the managed Groups, so the scope keeps it.
-      canScheduleRehearsals: access.can({ action: "event.scheduleRehearsals", context: facts })
+      canScheduleRehearsals:
+        access.can({ action: "event.scheduleRehearsals", context: facts }) ||
+        scheduledChoirIds(access, facts).length > 0
     }
   })
 }
 
-/**
- * Authorize the rehearsal schedule tool and run `work` in the same transaction, with the actor's
- * Board groups locked against archival. `work` checks each Event it touches through
- * `eventContext`, so a listed or submitted Event is never trusted to be a Choir's Series Rehearsal.
- */
+/** Lock the Groups that grant schedule access before reading or writing Rehearsals. */
 export async function withRehearsalSchedulePermission<T>(
   { database, authorize }: EventsAccess,
+  choirGroupId: string | undefined,
   work: (database: Database, scope: RehearsalScheduleScope) => Promise<T>
 ): Promise<T> {
   return database.transaction(async (tx) => {
     const access = await authorize(tx)
     const actor = access.requirePermission({ action: "app.access" })
     const initial = await getGroupAuthorizationFacts(tx, actor.userId)
-    const facts = await lockGroupAuthorizationFacts(tx, { userId: actor.userId, groupIds: boardGroupIds(initial) })
-    access.requirePermission({ action: "event.scheduleRehearsals", context: facts })
+    const groupIds = rehearsalGroupIds(initial)
+    const facts = await lockGroupAuthorizationFacts(tx, { userId: actor.userId, groupIds })
+    const scheduleFacts = {
+      ...facts,
+      positionAppointments: facts.positionAppointments.filter(({ contextGroupId }) => groupIds.includes(contextGroupId))
+    }
+    const unrestricted = access.can({ action: "event.scheduleRehearsals", context: scheduleFacts })
+    const choirGroupIds = unrestricted ? null : scheduledChoirIds(access, scheduleFacts)
+    if (choirGroupId !== undefined || choirGroupIds?.length === 0) {
+      access.requirePermission({ action: "event.scheduleRehearsals", context: { ...scheduleFacts, choirGroupId } })
+    }
+    // A conductor's schedule uses the rehearsal grant even if they represent another Group elsewhere.
+    const eventFacts = unrestricted ? facts : scheduleFacts
     const eventContext = (stored: StoredEventFacts) => ({
-      ...eventGroupContext(facts, stored.organiserGroupId),
+      ...eventGroupContext(eventFacts, stored.organiserGroupId),
       event: stored,
       targets: targetFacts(facts, stored.targets)
     })
-    return work(tx, { access, actorId: actor.userId, eventContext })
+    return work(tx, { access, actorId: actor.userId, choirGroupIds, eventContext })
   })
 }
 
 export type RehearsalScheduleScope = {
   access: EventAccess
   actorId: string
+  choirGroupIds: string[] | null
   eventContext: (stored: StoredEventFacts) => EventInstanceContext
 }
 

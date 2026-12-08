@@ -1075,7 +1075,7 @@ export type AbsenceReasonInput = {
 
 export type RehearsalSchedule = {
     /**
-     * The active Choirs, unsorted.
+     * The active Choirs the caller may schedule, unsorted.
      */
     choirs: Array<{
         id: string;
