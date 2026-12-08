@@ -13,10 +13,12 @@ import { sessionQuery } from "@/core/auth/session"
 import { connectSessionSync } from "@/core/auth/session-sync"
 import { applyDocumentLocale, I18nProvider, loadMessages } from "@/core/i18n/I18nProvider"
 import { readBrowserLocaleCookie, writeBrowserLocaleCookie } from "@/core/i18n/locale-cookie"
+import type { Messages } from "@/core/i18n/messages"
 import { createTranslator } from "@/core/i18n/translations"
 import { watchTheme } from "@/core/theme/theme"
 import { Toaster } from "@/shared/ui/base/toast"
 import { AppRouterProvider, createAppRouter } from "./AppRouter"
+import { StartupFailure } from "./ErrorScreens"
 import { createQueryClient } from "./query-client"
 import { registerServiceWorker } from "./service-worker"
 import { trackPreloadErrors } from "./use-deployment-recovery"
@@ -49,22 +51,36 @@ async function resolveInitialLocale() {
   return saved ?? defaultLocale
 }
 
-const locale = await resolveInitialLocale()
-const messages = await loadMessages(locale)
-applyDocumentLocale(locale, messages)
+async function startApp() {
+  const root = createRoot(document.getElementById("root") as HTMLElement)
+  const locale = await resolveInitialLocale()
 
-const router = createAppRouter(queryClient, { t: createTranslator({ locale, messages, timeZone }) })
-const sessionSync = connectSessionSync({ queryClient, router, apiClient: client })
-import.meta.hot?.dispose(sessionSync.disconnect)
-registerServiceWorker()
+  let messages: Messages
+  try {
+    messages = await loadMessages(locale)
+  } catch (error) {
+    console.error("Loading the message catalogue failed.", error)
+    document.documentElement.lang = locale
+    root.render(<StartupFailure locale={locale} />)
+    return
+  }
+  applyDocumentLocale(locale, messages)
 
-createRoot(document.getElementById("root") as HTMLElement).render(
-  <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <I18nProvider initial={{ locale, messages }}>
-        <AppRouterProvider router={router} sessionSync={sessionSync} />
-        <Toaster />
-      </I18nProvider>
-    </QueryClientProvider>
-  </StrictMode>
-)
+  const router = createAppRouter(queryClient, { t: createTranslator({ locale, messages, timeZone }) })
+  const sessionSync = connectSessionSync({ queryClient, router, apiClient: client })
+  import.meta.hot?.dispose(sessionSync.disconnect)
+  registerServiceWorker()
+
+  root.render(
+    <StrictMode>
+      <QueryClientProvider client={queryClient}>
+        <I18nProvider initial={{ locale, messages }}>
+          <AppRouterProvider router={router} sessionSync={sessionSync} />
+          <Toaster />
+        </I18nProvider>
+      </QueryClientProvider>
+    </StrictMode>
+  )
+}
+
+await startApp()

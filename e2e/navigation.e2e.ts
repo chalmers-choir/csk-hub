@@ -94,6 +94,22 @@ test("a cached page switches to not found after its background refresh confirms 
   await expect(profile(page)).toHaveCount(0)
 })
 
+test("a failed page read can be retried without reloading the app", async ({ page }) => {
+  await signIn(page, alto)
+  await chooseLocale(page, "de")
+  const profileRead = (url: URL) => url.pathname === `/api/v1/members/${tenor.id}`
+  await page.route(profileRead, (route) => route.fulfill({ status: 500, json: { code: "INTERNAL" } }))
+
+  await page.goto(`/members/${tenor.id}`)
+  await expect(page.getByRole("heading", { name: "Etwas ist schiefgelaufen" })).toBeVisible()
+  await mark(page)
+
+  await page.unroute(profileRead)
+  await page.getByRole("button", { name: "Erneut versuchen" }).click()
+  await expect(profile(page)).toBeVisible()
+  expect(await marker(page)).toBe("same document")
+})
+
 test("a legacy public URL keeps its query and fragment when canonicalized", async ({ page }) => {
   await chooseLocale(page, "en")
   for (const path of ["/en/privacy/", "/en/%70rivacy/"]) {
