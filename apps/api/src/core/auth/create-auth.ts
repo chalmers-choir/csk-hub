@@ -1,6 +1,9 @@
 import { drizzleAdapter } from "@better-auth/drizzle-adapter/relations-v2"
 import { app } from "@csk-hub/shared/core/config/app"
+import { logger } from "@csk-hub/shared/core/logging"
+import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import { type BetterAuthOptions, betterAuth } from "better-auth"
+import { createAuthMiddleware } from "better-auth/api"
 import { testUtils } from "better-auth/plugins"
 import type { Database } from "@/core/db"
 import * as schema from "@/core/db/schema/auth"
@@ -60,6 +63,30 @@ export function createAuth({
     ...(secret ? { secret } : {}),
     advanced: { ...hostOnlyCookies(baseURL), ...advanced },
     disabledPaths: ["/token", ...oauthDisabledPaths],
+    onAPIError: { errorURL: ROUTES.signInError },
+    hooks: {
+      after: createAuthMiddleware(async (ctx) => {
+        if (ctx.path !== "/oauth2/authorize") return
+        const { responseHeaders, returned } = ctx.context
+        // Better Auth returns the redirect as JSON for fetch clients.
+        const jsonUrl =
+          returned && typeof returned === "object" && "url" in returned && typeof returned.url === "string"
+            ? returned.url
+            : undefined
+        const destination = responseHeaders?.get("location") ?? jsonUrl
+        const prefix = `${ROUTES.signInError}?`
+        if (!destination?.startsWith(prefix)) return
+        const error = new URLSearchParams(destination.slice(prefix.length)).get("error")
+        if (!error) return
+
+        const params = ctx.method === "POST" ? ctx.body : ctx.query
+        logger.warn("auth.oauth.authorize.rejected", {
+          clientId: typeof params?.client_id === "string" ? params.client_id : null,
+          redirectUri: typeof params?.redirect_uri === "string" ? params.redirect_uri : null,
+          error
+        })
+      })
+    },
     database: drizzleAdapter(database, {
       provider: "pg",
       schema

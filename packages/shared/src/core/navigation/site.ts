@@ -5,6 +5,7 @@
 export const ROUTES = {
   home: "/",
   login: "/login",
+  signInError: "/sign-in-error",
   oauthConsent: "/oauth/consent",
   activate: "/activate",
   activationFailed: "/activation-failed",

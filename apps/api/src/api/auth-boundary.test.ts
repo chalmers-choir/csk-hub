@@ -70,6 +70,27 @@ describeWithDatabase("API auth boundary over HTTP", database, (t) => {
     expect(await t.db.select().from(user).where(eq(user.email, email))).toEqual([])
   })
 
+  test("answers email verification with JSON on success and on a used code", async () => {
+    const { member, cookie } = await hub.signedIn()
+    const sent = await hub.request("/api/auth/email-otp/send-verification-otp", {
+      body: { email: member.email, type: "email-verification" },
+      cookie
+    })
+    expect(sent.status).toBe(200)
+    const otp = hub.mail.findLast(({ kind, to }) => kind === "sendVerificationOtp" && to === member.email)?.otp
+    expect(otp).toBeString()
+
+    const verify = () => hub.request("/api/auth/email-otp/verify-email", { body: { email: member.email, otp }, cookie })
+    const verified = await verify()
+    expect(verified.status).toBe(200)
+    expect(await verified.json()).toMatchObject({ status: true, user: { emailVerified: true } })
+
+    const used = await verify()
+    expect(used.status).toBe(400)
+    expect(used.headers.get("location")).toBeNull()
+    expect(await used.json()).toMatchObject({ code: expect.any(String) })
+  })
+
   test("rejects auth requests from untrusted origins", async () => {
     const member = await hub.createMember()
 
