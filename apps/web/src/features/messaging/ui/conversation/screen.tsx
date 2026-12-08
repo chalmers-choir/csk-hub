@@ -88,7 +88,7 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
         >
           <ChevronLeftIcon className="size-5" aria-hidden="true" />
         </Link>
-        <div className="max-md:contents md:flex md:min-w-0 md:flex-1 md:items-center md:justify-between md:gap-3">
+        <div className="max-md:contents md:flex md:w-full md:min-w-0 md:items-center md:justify-between md:gap-3">
           <h2
             id="conversation-title"
             className={cn(

@@ -37,7 +37,8 @@ export async function resolveActiveDirectCounterpart(tx: Transaction, conversati
   if (!pair) throw new MessagingAccessError("conversation-unavailable")
 
   const otherMemberId = getDirectCounterpartId(pair, senderUserId)
-  if (!otherMemberId) throw new MessagingAccessError("conversation-send-forbidden")
+  if (otherMemberId === undefined) throw new MessagingAccessError("conversation-send-forbidden")
+  if (otherMemberId === null) throw new MessagingAccessError("conversation-recipient-inactive")
 
   const [otherMember] = await tx
     .select({ id: user.id, banned: user.banned })

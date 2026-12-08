@@ -59,8 +59,9 @@ export function createAuth({
     baseURL,
     ...(secret ? { secret } : {}),
     advanced: { ...hostOnlyCookies(baseURL), ...advanced },
-    disabledPaths: ["/token", ...oauthDisabledPaths],
     onAPIError: { errorURL: ROUTES.signInError },
+    // The Hub owns erasure so the account and all of its dependent records change together.
+    disabledPaths: ["/token", "/admin/remove-user", ...oauthDisabledPaths],
     database: drizzleAdapter(database, {
       provider: "pg",
       schema
