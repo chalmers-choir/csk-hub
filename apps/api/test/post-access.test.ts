@@ -151,7 +151,7 @@ describe("Group Post access end to end", () => {
       .where(and(eq(directMembership.userId, singer), eq(directMembership.groupId, kk)))
   })
 
-  test("published Post refreshes reach readers before or after the change", async () => {
+  test("published Post refreshes reach readers before or after the change, and only a first publication notifies its audience", async () => {
     const newReader = await member()
     const banned = await member()
     await membership(newReader, mk)
@@ -160,13 +160,24 @@ describe("Group Post access end to end", () => {
     const address = { ...personal(), publisherGroupId: publisherGroup }
     const newAddress = { ...address, targets: personal([mk]).targets }
 
-    async function expectRefreshes(readers: string[]) {
+    /** Readers each get one refresh; the notified ones' carries the toast and push for the Post. */
+    async function expectRefreshes(readers: string[], notified: string[] = [], postId?: string) {
       const deliveries = await db.select().from(activityDelivery)
       expect(deliveries.map(({ userId }) => userId).sort()).toEqual(readers.sort())
       for (const delivery of deliveries) {
-        expect(delivery.change).toEqual({ kind: "posts.changed" })
-        expect(delivery.href).toBeNull()
-        expect(delivery.body).toBeNull()
+        if (notified.includes(delivery.userId)) {
+          expect(delivery.change).toEqual({
+            kind: "posts.changed",
+            toast: { title: { key: "newPost" }, description: "Notice" }
+          })
+          expect(delivery.href).toBe(`/news/${postId}`)
+          expect(delivery.body).toBe("Notice")
+          expect(delivery.pushAfter).not.toBeNull()
+        } else {
+          expect(delivery.change).toEqual({ kind: "posts.changed" })
+          expect(delivery.href).toBeNull()
+          expect(delivery.body).toBeNull()
+        }
       }
       await db.delete(activityDelivery)
     }
@@ -177,7 +188,8 @@ describe("Group Post access end to end", () => {
     try {
       await db.delete(activityDelivery)
       const id = await publish(alice, address)
-      await expectRefreshes([alice, admin, singer])
+      // Alice is in the Audience too, but published it; the Admin reads it without being addressed.
+      await expectRefreshes([alice, admin, singer], [singer], id)
       expect(
         await commands.editPublishedPostCommand(dependencies(alice), {
           postId: id,
@@ -203,9 +215,31 @@ describe("Group Post access end to end", () => {
         status: "success"
       })
       await expectRefreshes([alice, admin, singer])
+
+      const draft = await commands.createPostCommand(dependencies(alice), { content: content(address), publish: false })
+      if (draft.status !== "success") throw new Error(draft.status)
+      await expectRefreshes([])
+      expect(
+        await commands.saveDraftCommand(dependencies(alice), {
+          postId: draft.postId,
+          content: content(address),
+          publish: true,
+          revision: 0
+        })
+      ).toMatchObject({ status: "success" })
+      await expectRefreshes([alice, admin, singer], [singer], draft.postId)
+
+      const everyone = await publish(admin, { publisherGroupId: null, audienceAll: true, targets: [] })
+      const recipients = [alice, bob, singer, outsider, newReader]
+      await expectRefreshes([admin, ...recipients], recipients, everyone)
+
+      await membership(admin, mk)
+      const targeted = await publish(alice, newAddress)
+      await expectRefreshes([alice, admin, newReader], [admin, newReader], targeted)
     } finally {
       env.REDIS_URL = redisUrl
       await db.delete(activityDelivery)
+      await db.delete(directMembership).where(and(eq(directMembership.userId, admin), eq(directMembership.groupId, mk)))
       await db.delete(user).where(inArray(user.id, [newReader, banned]))
     }
   })

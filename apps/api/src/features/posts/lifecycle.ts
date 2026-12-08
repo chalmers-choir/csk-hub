@@ -4,7 +4,7 @@ import type { PostAddress, PostAudienceTarget } from "@/core/authz/model"
 import { samePostTargets } from "@/core/authz/post-audience"
 import type { Database } from "@/core/db"
 import { post, postTarget } from "@/core/db/schema/posts"
-import { queuePostRefresh } from "./refresh"
+import { queuePostPublication, queuePostRefresh } from "./refresh"
 import { isPostId } from "./service"
 
 /** Validated content with its publisher and audience, which never default to all of CSK. */
@@ -57,7 +57,8 @@ export async function createPost(
       .returning(publicationColumns)
     if (!created) throw new Error("The post insert returned no row.")
     await replaceTargets(tx, created.id, targets)
-    if (input.publish) await queuePostRefresh(tx, { post: created, targets })
+    if (input.publish)
+      await queuePostPublication(tx, { post: created, targets }, { title, publisherId: input.authorId })
     return { id: created.id }
   })
 }
@@ -101,6 +102,9 @@ async function saveContent(
     if (!saved) return null
     await replaceTargets(tx, saved.id, targets)
     if (previous) await queuePostRefresh(tx, { post: previous, targets: oldTargets }, { post: saved, targets })
+    // Both stamps come from one statement's now(), so they match only on first publication.
+    else if (input.publish && saved.firstPublishedAt?.getTime() === saved.publishedAt?.getTime())
+      await queuePostPublication(tx, { post: saved, targets }, { title, publisherId: input.actorId })
     else if (input.publish) await queuePostRefresh(tx, { post: saved, targets })
     return { id: saved.id }
   })

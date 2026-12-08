@@ -47,7 +47,7 @@ export type ActivityStreamFrame = {
  * Literal text, or a translation key with values that are toast text themselves.
  */
 export type ActivityToastText = string | {
-    key: 'newMessage' | 'notification' | 'groupMessage';
+    key: 'newMessage' | 'newPost' | 'notification' | 'groupMessage';
     values?: {
         [key: string]: ActivityToastText;
     };

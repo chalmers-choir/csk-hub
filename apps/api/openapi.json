@@ -182,6 +182,7 @@
                 "type": "string",
                 "enum": [
                   "newMessage",
+                  "newPost",
                   "notification",
                   "groupMessage"
                 ]
