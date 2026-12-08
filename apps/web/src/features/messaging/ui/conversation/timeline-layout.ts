@@ -21,13 +21,11 @@ export function getMessageLayout(
   messages: MessageLayoutInput[],
   calendarDay: (sentAt: Date) => string
 ): MessageLayout[] {
-  // Once the Conversation spans more than one date, every date divider also carries its time, for clarity.
-  const spansDates = new Set(messages.map((message) => calendarDay(message.sentAt))).size > 1
-
   return messages.map((message, index) => {
     const previous = messages[index - 1]
 
-    if (!previous) return { startsNewGroup: true, showsDayDivider: true, showsTimeSeparator: spansDates }
+    // Every date divider carries the time of its first Message, on the same line.
+    if (!previous) return { startsNewGroup: true, showsDayDivider: true, showsTimeSeparator: true }
 
     const elapsed = message.sentAt.getTime() - previous.sentAt.getTime()
     const showsDayDivider = !isSameCalendarDay(message.sentAt, previous.sentAt, calendarDay)
@@ -41,7 +39,7 @@ export function getMessageLayout(
         previous.authorUserId !== message.authorUserId ||
         elapsed >= GROUP_BREAK_MS,
       showsDayDivider,
-      showsTimeSeparator: showsDayDivider ? spansDates : elapsed >= TIME_SEPARATOR_MS
+      showsTimeSeparator: showsDayDivider || elapsed >= TIME_SEPARATOR_MS
     }
   })
 }

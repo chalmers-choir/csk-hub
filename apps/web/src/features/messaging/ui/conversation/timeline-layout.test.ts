@@ -17,7 +17,7 @@ describe("getMessageLayout", () => {
         calendarDay
       )
     ).toEqual([
-      { startsNewGroup: true, showsDayDivider: true, showsTimeSeparator: false },
+      { startsNewGroup: true, showsDayDivider: true, showsTimeSeparator: true },
       { startsNewGroup: false, showsDayDivider: false, showsTimeSeparator: false },
       { startsNewGroup: true, showsDayDivider: false, showsTimeSeparator: false }
     ])
@@ -34,7 +34,7 @@ describe("getMessageLayout", () => {
         calendarDay
       )
     ).toEqual([
-      { startsNewGroup: true, showsDayDivider: true, showsTimeSeparator: false },
+      { startsNewGroup: true, showsDayDivider: true, showsTimeSeparator: true },
       { startsNewGroup: true, showsDayDivider: false, showsTimeSeparator: false },
       { startsNewGroup: true, showsDayDivider: false, showsTimeSeparator: true }
     ])
@@ -96,7 +96,7 @@ test("separates Messages from two other Group Conversation authors", () => {
   expect(layout[1].startsNewGroup).toBe(true)
 })
 
-test("shows the time with each date divider once the Conversation spans more than one date", () => {
+test("shows the time with every date divider, even when the Conversation spans one date", () => {
   expect(
     getMessageLayout(
       [
