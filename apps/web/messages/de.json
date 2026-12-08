@@ -34,6 +34,7 @@
   },
   "Public": {
     "info": {
+      "contents": "Auf dieser Seite",
       "privacyTitle": "Datenschutzerklärung",
       "supportTitle": "Support",
       "contactTitle": "Kontakt",
@@ -46,7 +47,6 @@
     },
     "privacy": {
       "intro": "Lies diese Hinweise, bevor du dein erstes Passwort festlegst. Hier erklärt Chalmers Sångkör, welche Daten wir über CSK Hub erheben, warum wir sie verwenden und was mit ihnen geschieht, wenn du den Hub verlässt.",
-      "contents": "Auf dieser Seite",
       "controller": {
         "title": "Verantwortlicher",
         "body": "Chalmers Sångkör ist für die Verarbeitung personenbezogener Daten in CSK Hub verantwortlich. Der Hub ist der Dienst des Chors für Mitgliederverwaltung, Kommunikation und die Organisation des Chorlebens.",

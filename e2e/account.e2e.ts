@@ -7,6 +7,26 @@ function invitationLink(token: string) {
   return `/api/auth/magic-link/verify?token=${token}&callbackURL=%2Factivate&errorCallbackURL=%2Factivation-failed`
 }
 
+test("Support links to its sections and account recovery on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await chooseLocale(page, "en")
+  await page.goto("/support")
+
+  await expect(page.getByRole("heading", { level: 1, name: "Support" })).toBeVisible()
+  await expect(page.getByRole("link", { name: "webmaster@choir.chs.chalmers.se" })).toHaveAttribute(
+    "href",
+    "mailto:webmaster@choir.chs.chalmers.se"
+  )
+  const contents = page.getByRole("navigation", { name: "On this page" })
+  await contents.getByRole("link", { name: "Trouble signing in?" }).click()
+  await expect(page).toHaveURL(/\/support#sign-in-help$/)
+  await expect(page.getByRole("heading", { name: "Trouble signing in?" })).toBeInViewport()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375)
+
+  await page.getByRole("link", { name: "Reset password" }).click()
+  await expect(page).toHaveURL(/\/forgot-password$/)
+})
+
 test("a member with an authenticator app completes sign-in with its code", async ({ page, users }) => {
   const secure = await users.withTotp("Secure Sam")
   await chooseLocale(page, "en")

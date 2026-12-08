@@ -14,8 +14,9 @@ function PublicLayout() {
   const session = useSession()
   const preference = useSaveLocalePreference()
   const matchRoute = useMatchRoute()
+  const wide = Boolean(matchRoute({ to: "/privacy" }) || matchRoute({ to: "/support" }))
   return (
-    <CenteredPage wide={Boolean(matchRoute({ to: "/privacy" }))}>
+    <CenteredPage wide={wide}>
       {session && <SavedLocale key={sessionScope(session)} />}
       <div className="flex w-full items-center gap-4 justify-between">
         <ThemeSwitch />

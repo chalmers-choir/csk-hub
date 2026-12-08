@@ -34,6 +34,7 @@
   },
   "Public": {
     "info": {
+      "contents": "På den här sidan",
       "privacyTitle": "Integritetspolicy",
       "supportTitle": "Support",
       "contactTitle": "Kontakt",
@@ -46,7 +47,6 @@
     },
     "privacy": {
       "intro": "Läs den här policyn innan du väljer ditt första lösenord. Här beskriver Chalmers Sångkör vilka uppgifter vi samlar in via CSK Hub, varför vi använder dem och vad som händer med dem när du lämnar Hub.",
-      "contents": "På den här sidan",
       "controller": {
         "title": "Personuppgiftsansvarig",
         "body": "Chalmers Sångkör är personuppgiftsansvarig för behandlingen i CSK Hub. Hub är körens tjänst för medlemsadministration, kommunikation och planering av körens verksamhet.",

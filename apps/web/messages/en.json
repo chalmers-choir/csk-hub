@@ -34,6 +34,7 @@
   },
   "Public": {
     "info": {
+      "contents": "On this page",
       "privacyTitle": "Privacy policy",
       "supportTitle": "Support",
       "contactTitle": "Contact",
@@ -46,7 +47,6 @@
     },
     "privacy": {
       "intro": "Read this notice before setting your first password. It explains what Chalmers Sångkör collects through CSK Hub, why we use it, and what happens to it when you leave.",
-      "contents": "On this page",
       "controller": {
         "title": "Who is responsible",
         "body": "Chalmers Sångkör is the controller for personal data processed in CSK Hub. Hub is the choir’s service for administering membership, communicating and organising choir activities.",
