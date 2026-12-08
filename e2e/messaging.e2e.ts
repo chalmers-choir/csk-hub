@@ -98,6 +98,9 @@ test("two members exchange Messages live", async () => {
   const answer = `The north one ${Date.now()}`
   await send(reading, answer)
   await expect(timelineMessage(writing, answer)).toBeVisible({ timeout: 20_000 })
+  // A reply that arrives while the writer is at the bottom stays there: no room is left to scroll past it.
+  await expect(writing.locator("[data-message-scroller-spacer]")).toBeHidden()
+  await expect(timelineMessage(writing, answer)).toBeInViewport()
 
   expect(await marker(reading)).toBe("same document")
   expect(await marker(writing)).toBe("same document")
