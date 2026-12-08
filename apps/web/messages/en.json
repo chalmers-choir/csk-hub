@@ -36,13 +36,7 @@
     "info": {
       "privacyTitle": "Privacy policy",
       "supportTitle": "Support",
-      "privacyIntro": "This policy explains how CSK Hub, the digital service for Chalmers Sångkör, handles your information.",
-      "dataTitle": "Member information",
-      "dataBody": "Hub uses your name, email, username, profile photo, account status and choir affiliations to manage your account and choir membership. It also stores content you share, such as posts and messages, and your preferences. Access to member information depends on your role and permissions.",
-      "technicalTitle": "Sign-in and service providers",
-      "technicalBody": "Hub uses cookies for sign-in and preferences. Session records may include your IP address and browser or device information for account security. Hosting, database and email providers process data to run the service.",
       "contactTitle": "Contact",
-      "privacyContact": "For questions about your data, or to request access, correction or deletion, email us. Account and choir records are kept as needed to operate the service and manage choir membership; contact us about your specific records.",
       "supportIntro": "Need help with CSK Hub? Contact us by email.",
       "supportDetails": "Tell us what you were trying to do, what went wrong, and which device and browser you use. Never send your password or two-factor codes.",
       "loginHelpTitle": "Trouble signing in?",
@@ -50,10 +44,77 @@
       "resetPassword": "Reset password",
       "signIn": "Sign in to Hub"
     },
+    "privacy": {
+      "intro": "Read this notice before setting your first password. It explains what Chalmers Sångkör collects through CSK Hub, why we use it, and what happens to it when you leave.",
+      "contents": "On this page",
+      "controller": {
+        "title": "Who is responsible",
+        "body": "Chalmers Sångkör is the controller for personal data processed in CSK Hub. Hub is the choir’s service for administering membership, communicating and organising choir activities.",
+        "details": "For privacy questions or to exercise your rights, contact <email></email>. Chalmers Sångkör, Teknologgården 2, 412 58 Göteborg, Sweden."
+      },
+      "accounts": {
+        "title": "Invitations and accounts",
+        "body": "A choir administrator supplies your name and email address when inviting you individually or importing a member list. We create a Hub account with an internal identifier, creation and update dates, and activation and email verification status. The Hub also stores your username, any display username and profile image recorded on your account, access roles and any deactivation status and reason.",
+        "details": "We use these details to invite and identify members, provide account access and manage permissions. Our legitimate interest under Article 6(1)(f) GDPR is to operate a private service for the choir and control who can access it. You need a name, email address and an initial password to activate an invited account. Without them you cannot activate it. Optional profile and security settings are available separately."
+      },
+      "choir": {
+        "title": "Choir membership and roles",
+        "body": "We record current and past memberships in choirs, sections and other groups, including their start and end dates, voice part where applicable, and role appointments, their dates and their organisational year. The Hub also stores which voice parts you can sing and your saved language preference. You can update some details yourself. Choir administrators and people authorised to manage groups record or update others.",
+        "details": "Our legitimate interest under Article 6(1)(f) is to maintain member and role records, allocate access and plan choir activities. Signed-in members can see profile and choir information made available in the directory. Your email address is hidden from other members’ profile views and is available to authorised account administrators."
+      },
+      "content": {
+        "title": "Posts and conversations",
+        "body": "Hub stores post titles and content, drafts, authors and editors, publishing groups and audiences, timestamps and individual read status. In direct and group conversations we record participants, group names and membership history, who sent each message and when, message text and how far each participant has read.",
+        "details": "We use these records to share choir news, support conversations and show unread messages or posts. Our legitimate interest under Article 6(1)(f) is to give members a shared place to coordinate choir activities. Posts are shown to their intended audiences and authorised editors. Conversations are available to their participants under the conversation’s access rules. Information you put in shared text may remain identifiable after your account is erased."
+      },
+      "events": {
+        "title": "Events and attendance",
+        "body": "For rehearsals and other events we store responses and when you responded, comments, preset or free-text absence reasons, registrations and withdrawal dates, and answers to event questions. We also store recorded attendance, who recorded it and when, and assignments such as event creator, leader or responsible member.",
+        "details": "Our legitimate interest under Article 6(1)(f) is to plan and run events and keep participation records. You provide your responses and registration details. Authorised organisers enter attendance and assignments. Response comments and absence reasons are available to you and authorised organisers. Some events require an answer to register or an absence reason when declining. Use a general reason where possible and avoid including sensitive details such as a diagnosis in free text."
+      },
+      "security": {
+        "title": "Sign-in, security and notifications",
+        "body": "Hub stores a hash of your password, session tokens and expiry times, IP addresses and browser information associated with sessions, and temporary verification records for invitations, account recovery and sign-in codes. If you enable two-factor authentication or passkeys, it also stores the necessary two-factor credentials and recovery codes or passkey public keys, credential identifiers and device details.",
+        "details": "Our legitimate interest under Article 6(1)(f) is to secure accounts and keep the service available. To deliver notifications requested through your browser, we store the device label, subscription endpoint and encryption keys, browser details and delivery status. The Hub also stores activity and delivery records, which can include titles, previews and links. You can switch off push in Hub settings or revoke browser permission."
+      },
+      "sharing": {
+        "title": "Recipients and connected services",
+        "body": "Access inside the Hub depends on roles and the audience for each feature. Service providers may handle data to host the site and database, deliver email, maintain live updates and deliver browser push notifications. Email can contain invitations or sign-in and recovery links. Push providers receive the endpoint and encrypted notification payload, and previews can appear on your device.",
+        "details": "When you use Hub to sign in to a connected choir service, its authorised access can include a user identifier, profile or email data and roles specific to that service. Hub records grants and tokens for these connections. Data received by a connected service is handled by that service. Contact us for information on the providers currently used, any transfers outside the EU or EEA, and the applicable safeguards. Our legitimate interest under Article 6(1)(f) is to let members access connected choir services and deliver the notifications they request."
+      },
+      "cookies": {
+        "title": "Cookies and browser storage",
+        "body": "Sign-in cookies keep your session open. Remembered sign-ins use a cookie valid for up to seven days at a time, while a sign-in without that choice uses a browser-session cookie. The session cache lasts five minutes for remembered sign-ins. Two-factor verification uses a cookie for up to ten minutes and a device you choose to trust can be remembered for up to 30 days. Passkey challenges and connected-service sign-out confirmation can use cookies that last up to five minutes. The language cookie (LOCALE) lasts up to one year and the sidebar preference (sidebar_state) up to seven days.",
+        "details": "Browser storage also remembers your theme until you change it or clear site data, prevents repeat notifications with markers cleaned up after seven days, and can keep unsaved form drafts in your tab. You can remove these through your browser settings. Blocking sign-in cookies prevents account access."
+      },
+      "analytics": {
+        "title": "Web analytics",
+        "body": "When Vercel Web Analytics is enabled, we use it to understand which parts of the Hub are used. Our legitimate interest under Article 6(1)(f) is to understand and improve the service. Vercel measures visits without analytics cookies.",
+        "details": "Vercel receives page-view information such as visited URLs, referrers, approximate location and browser and device characteristics. It uses a request-derived visitor identifier for up to 24 hours. See <vercel>Vercel’s description of the data it collects</vercel>."
+      },
+      "retention": {
+        "title": "How long data is kept",
+        "body": "We keep account data while it is needed to provide access and administer choir membership. Deactivating an account ends its sessions and blocks sign-in. The account, membership history and content stay in the Hub and the account can be reactivated. The Hub has no automatic account deletion deadline after deactivation. We keep shared choir records for as long as they are needed to organise activities and preserve their history.",
+        "details": "Invitation links expire after seven days and email verification codes after five minutes. An expired link or code can no longer be used. Activity deliveries older than seven days are eligible for automatic cleanup when the delivery worker runs. Operational logs can include request paths, status codes and email addresses associated with some account emails. The handling of logs, operational backups and data already delivered to other services depends on the systems involved. Contact us for retention details that apply to your data."
+      },
+      "erasure": {
+        "title": "What account erasure removes",
+        "body": "When an administrator successfully erases a deactivated account, the Hub removes the account and its credentials, two-factor and passkey records, sessions, account-linked grants and tokens, preferences, voice capabilities, membership and appointment records, read markers, push subscriptions and the account’s activity deliveries.",
+        "details": "The Hub clears links to your account from shared records such as posts, group messages and event assignments. Shared text and event records can remain. Event responses keep the response, time and any preset absence reason. Registrations keep their status, timestamps, checkbox answers and selected options. Attendance records retain their status and timestamps. The Hub clears response and registration comments, written absence reasons and free-text registration answers. Content can still identify you by what it says or its context.",
+        "limitations": "Direct conversations currently block account erasure and require separate handling. An erasure attempt can remove sign-in credentials before it stops at a direct conversation. The account and conversation can still exist. Copies in email, logs, backups, on devices or in connected services are handled separately. Contact us if you want to request removal of specific information."
+      },
+      "rights": {
+        "title": "Your rights",
+        "body": "You can ask for access to your data and a copy, or ask us to correct or erase it, restrict its use or consider an objection. You can ask for portability where processing is automated and based on consent or a contract. Where consent applies, you can withdraw it at any time. Withdrawal affects future processing. Hub’s permissions use account and role rules. The Hub does not make decisions about you based solely on automated processing that have legal or similarly significant effects.",
+        "details": "Contact <email></email> with your request. We may ask for information to confirm your identity. We normally respond within one month. You can also lodge a complaint with the <imy>Swedish Authority for Privacy Protection (IMY)</imy> or another competent supervisory authority."
+      }
+    },
     "activation": {
       "pageTitle": "Activate your account",
       "title": "Activate your CSK account",
       "description": "Set a password to finish creating your account.",
+      "privacyNotice": "Read the <policy>privacy policy</policy> before activating your account. It opens in a new tab.",
+      "privacyRead": "I have read the privacy policy.",
       "password": "Password",
       "confirmPassword": "Confirm password",
       "submitting": "Activating…",
@@ -112,6 +173,7 @@
       }
     },
     "passwordReset": {
+      "firstPasswordPrivacy": "Setting your first password? Read the <policy>privacy policy</policy> before continuing. It opens in a new tab.",
       "requestPageTitle": "Reset your password",
       "resetPageTitle": "Choose a new password",
       "requestTitle": "Reset your password",

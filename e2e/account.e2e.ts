@@ -32,7 +32,24 @@ test("an invited member activates their account from a valid link", async ({ pag
   await expect(page).toHaveURL(/\/activate$/)
   await page.getByLabel("Password", { exact: true }).fill("activated-password")
   await page.getByLabel("Confirm password").fill("activated-password")
-  await page.getByRole("button", { name: "Activate account" }).click()
+  const activate = page.getByRole("button", { name: "Activate account" })
+  await expect(activate).toBeDisabled()
+  const policyOpened = page.waitForEvent("popup")
+  await page.getByRole("link", { name: "Privacy policy" }).click()
+  const policy = await policyOpened
+  try {
+    await policy.setViewportSize({ width: 375, height: 812 })
+    await expect(policy.getByRole("heading", { level: 1, name: "Privacy policy" })).toBeVisible()
+    await policy.getByRole("link", { name: "What account erasure removes" }).click()
+    await expect(policy).toHaveURL(/\/privacy#erasure$/)
+    await expect(policy.getByRole("heading", { name: "What account erasure removes" })).toBeInViewport()
+    expect(await policy.evaluate(() => document.documentElement.scrollWidth)).toBe(375)
+  } finally {
+    await policy.close()
+  }
+  await expect(page.getByLabel("Password", { exact: true })).toHaveValue("activated-password")
+  await page.getByRole("checkbox", { name: "I have read the privacy policy." }).check()
+  await activate.click()
 
   await expect(page.getByRole("heading", { level: 1, name: `Hi ${invitee.name.split(" ")[0]}` })).toBeVisible()
 })

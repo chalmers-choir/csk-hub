@@ -36,13 +36,7 @@
     "info": {
       "privacyTitle": "Datenschutzerklärung",
       "supportTitle": "Support",
-      "privacyIntro": "Diese Erklärung beschreibt, wie CSK Hub, der digitale Dienst von Chalmers Sångkör, mit deinen Daten umgeht.",
-      "dataTitle": "Mitgliedsdaten",
-      "dataBody": "Hub verwendet deinen Namen, deine E-Mail-Adresse, deinen Benutzernamen, dein Profilfoto, deinen Kontostatus und deine Chorzugehörigkeiten, um dein Konto und deine Chormitgliedschaft zu verwalten. Auch geteilte Inhalte wie Beiträge und Nachrichten sowie deine Einstellungen werden gespeichert. Der Zugriff auf Mitgliedsdaten richtet sich nach Rolle und Berechtigungen.",
-      "technicalTitle": "Anmeldung und Dienstleister",
-      "technicalBody": "Hub verwendet Cookies für die Anmeldung und Einstellungen. Sitzungsdaten können aus Sicherheitsgründen deine IP-Adresse und Informationen zu Browser oder Gerät enthalten. Hosting-, Datenbank- und E-Mail-Anbieter verarbeiten Daten für den Betrieb des Dienstes.",
       "contactTitle": "Kontakt",
-      "privacyContact": "Bei Fragen zu deinen Daten oder für Anfragen zu Auskunft, Berichtigung oder Löschung schreibe uns eine E-Mail. Konto- und Chordaten werden aufbewahrt, solange sie für den Betrieb des Dienstes und die Verwaltung der Chormitgliedschaft benötigt werden. Kontaktiere uns zu deinen konkreten Daten.",
       "supportIntro": "Brauchst du Hilfe mit CSK Hub? Kontaktiere uns per E-Mail.",
       "supportDetails": "Beschreibe, was du tun wolltest, was schiefgelaufen ist und welches Gerät und welchen Browser du nutzt. Sende niemals dein Passwort oder deine Zwei-Faktor-Codes.",
       "loginHelpTitle": "Probleme bei der Anmeldung?",
@@ -50,10 +44,77 @@
       "resetPassword": "Passwort zurücksetzen",
       "signIn": "Bei Hub anmelden"
     },
+    "privacy": {
+      "intro": "Lies diese Hinweise, bevor du dein erstes Passwort festlegst. Hier erklärt Chalmers Sångkör, welche Daten wir über CSK Hub erheben, warum wir sie verwenden und was mit ihnen geschieht, wenn du den Hub verlässt.",
+      "contents": "Auf dieser Seite",
+      "controller": {
+        "title": "Verantwortlicher",
+        "body": "Chalmers Sångkör ist für die Verarbeitung personenbezogener Daten in CSK Hub verantwortlich. Der Hub ist der Dienst des Chors für Mitgliederverwaltung, Kommunikation und die Organisation des Chorlebens.",
+        "details": "Bei Fragen zum Datenschutz oder zur Ausübung deiner Rechte wende dich an <email></email>. Chalmers Sångkör, Teknologgården 2, 412 58 Göteborg, Schweden."
+      },
+      "accounts": {
+        "title": "Einladung und Konto",
+        "body": "Die Chorverwaltung gibt deinen Namen und deine E-Mail-Adresse ein, wenn sie dich einzeln einlädt oder eine Mitgliederliste importiert. Wir legen ein Konto mit einer internen Kennung, dem Erstellungs- und Änderungsdatum sowie dem Aktivierungsstatus und dem Status der E-Mail-Bestätigung an. Der Hub speichert auch Benutzername, gegebenenfalls Anzeigename und Profilbild, Zugriffsrollen und gegebenenfalls den Status und Grund einer Deaktivierung.",
+        "details": "Wir verwenden diese Angaben, um Mitglieder einzuladen und zu identifizieren, den Kontozugang zu ermöglichen und Berechtigungen zu verwalten. Unser berechtigtes Interesse nach Art. 6 Abs. 1 Buchst. f DSGVO besteht darin, einen internen Dienst für den Chor zu betreiben und den Zugang zu steuern. Um ein eingeladenes Konto zu aktivieren, brauchst du einen Namen, eine E-Mail-Adresse und ein erstes Passwort. Ohne diese Angaben kannst du es nicht aktivieren. Optionale Profil- und Sicherheitseinstellungen kannst du gesondert vornehmen."
+      },
+      "choir": {
+        "title": "Chormitgliedschaft und Aufgaben",
+        "body": "Wir erfassen aktuelle und frühere Mitgliedschaften in Chören, Stimmgruppen und anderen Gruppen mit Beginn, Ende und gegebenenfalls Stimmlage. Wir speichern auch Ämter mit ihren Zeiträumen und Vereinsjahren, die Stimmlagen, die du singen kannst, und deine gespeicherte Spracheinstellung. Manche Angaben kannst du selbst ändern. Andere tragen die Chorverwaltung und Personen mit der entsprechenden Gruppenberechtigung ein.",
+        "details": "Unser berechtigtes Interesse nach Art. 6 Abs. 1 Buchst. f besteht darin, Mitgliedschaften und Ämter zu dokumentieren, Zugänge zu vergeben und Choraktivitäten zu planen. Angemeldete Mitglieder können die im Verzeichnis angezeigten Profil- und Chorinformationen sehen. Andere Mitglieder sehen deine E-Mail-Adresse in der Profilansicht nicht. Die berechtigte Kontoverwaltung kann sie einsehen."
+      },
+      "content": {
+        "title": "Beiträge und Unterhaltungen",
+        "body": "Der Hub speichert Titel und Inhalte von Beiträgen, Entwürfe, Autorinnen und Autoren, Bearbeitende, veröffentlichende Gruppen und Zielgruppen, Zeitpunkte und den Lesestatus. In Einzel- und Gruppenunterhaltungen speichern wir Teilnehmende, Gruppennamen und Mitgliedschaftsverläufe, Nachrichtentexte, Sendezeit und Absender sowie den Lesefortschritt der Teilnehmenden.",
+        "details": "Diese Daten dienen dazu, Chornachrichten zu teilen, Unterhaltungen zu führen und ungelesene Inhalte anzuzeigen. Unser berechtigtes Interesse nach Art. 6 Abs. 1 Buchst. f besteht darin, die Choraktivitäten gemeinsam zu koordinieren. Beiträge sehen die vorgesehenen Zielgruppen und berechtigte Bearbeitende. Teilnehmende sehen Unterhaltungen nach den jeweiligen Zugriffsregeln. Angaben in geteilten Texten können dich auch nach der Kontolöschung noch identifizieren."
+      },
+      "events": {
+        "title": "Veranstaltungen und Anwesenheit",
+        "body": "Bei Proben und anderen Veranstaltungen speichern wir Zu- und Absagen und deren Zeitpunkt, Kommentare, vorgegebene oder frei formulierte Abwesenheitsgründe, Anmeldungen und den Zeitpunkt ihres Widerrufs sowie Antworten auf Anmeldefragen. Wir speichern auch die erfasste Anwesenheit, wer sie wann erfasst hat und wer die Veranstaltung erstellt hat, leitet oder dafür verantwortlich ist.",
+        "details": "Unser berechtigtes Interesse nach Art. 6 Abs. 1 Buchst. f besteht darin, Veranstaltungen zu planen und durchzuführen und die Teilnahme zu dokumentieren. Du gibst deine Antworten und Anmeldedaten ein. Berechtigte Organisierende erfassen Anwesenheit und Zuständigkeiten. Kommentare zu Zu- oder Absagen und Abwesenheitsgründe sehen du und berechtigte Organisierende. Bei manchen Veranstaltungen ist eine Antwort für die Anmeldung oder ein Grund für die Absage erforderlich. Verwende möglichst einen allgemeinen Grund und vermeide sensible Angaben wie eine Diagnose im Freitext."
+      },
+      "security": {
+        "title": "Anmeldung, Sicherheit und Mitteilungen",
+        "body": "Der Hub speichert einen Hash deines Passworts, Sitzungstoken und deren Ablaufzeit, IP-Adressen und Browserdaten zur Sitzung sowie vorübergehende Prüfdaten für Einladungen, Kontowiederherstellung und Anmeldecodes. Wenn du Zwei-Faktor-Authentifizierung oder Passkeys einrichtest, speichert er die notwendigen Zwei-Faktor-Daten und Wiederherstellungscodes oder öffentliche Passkey-Schlüssel, Zugangsdatenkennungen und Geräteinformationen.",
+        "details": "Unser berechtigtes Interesse nach Art. 6 Abs. 1 Buchst. f besteht darin, Konten zu schützen und den Dienst verfügbar zu halten. Für im Browser angeforderte Push-Mitteilungen speichern wir Gerätebezeichnung, Abonnementadresse und Verschlüsselungsschlüssel, Browserdaten und Zustellstatus. Der Hub speichert auch Aktivitäts- und Zustelldaten, die Titel, Vorschauen und Links enthalten können. Du kannst Push-Mitteilungen in den Hub-Einstellungen ausschalten oder die Berechtigung im Browser entziehen."
+      },
+      "sharing": {
+        "title": "Empfänger und verbundene Dienste",
+        "body": "Der Zugriff im Hub richtet sich nach Rollen und Zielgruppen. Dienstleister können Daten verarbeiten, um die Website und Datenbank zu betreiben, E-Mails zu versenden, Live-Updates und Browser-Push-Mitteilungen zuzustellen. E-Mails können Einladungen oder Anmelde- und Wiederherstellungslinks enthalten. Push-Dienste erhalten die Abonnementadresse und den verschlüsselten Inhalt. Vorschauen können auf deinem Gerät erscheinen.",
+        "details": "Wenn du dich mit dem Hub bei einem verbundenen Chordienst anmeldest, kann dieser je nach Berechtigung eine Benutzerkennung, Profil- oder E-Mail-Angaben und dienstspezifische Rollen erhalten. Der Hub speichert Freigaben und Token für diese Verbindungen. Der verbundene Dienst verarbeitet die Daten, die er erhalten hat. Kontaktiere uns für Informationen zu den eingesetzten Anbietern, möglichen Übermittlungen außerhalb der EU oder des EWR und den jeweiligen Garantien. Unser berechtigtes Interesse nach Art. 6 Abs. 1 Buchst. f besteht darin, Mitgliedern Zugang zu verbundenen Chordiensten zu ermöglichen und angeforderte Mitteilungen zuzustellen."
+      },
+      "cookies": {
+        "title": "Cookies und Browserspeicher",
+        "body": "Anmelde-Cookies halten deine Sitzung offen. Bei einer gespeicherten Anmeldung gilt das Cookie bis zu sieben Tage am Stück. Sonst verwenden wir ein Cookie für die Browsersitzung. Der Sitzungscache für gespeicherte Anmeldungen gilt fünf Minuten. Die Zwei-Faktor-Prüfung verwendet ein Cookie für bis zu zehn Minuten, und ein von dir als vertrauenswürdig eingestuftes Gerät kann bis zu 30 Tage gespeichert bleiben. Passkey-Prüfungen und die Bestätigung der Abmeldung bei verbundenen Diensten können Cookies mit einer Gültigkeit von bis zu fünf Minuten verwenden. Das Sprach-Cookie (LOCALE) bleibt bis zu einem Jahr gespeichert, die Einstellung der Seitenleiste (sidebar_state) bis zu sieben Tage.",
+        "details": "Der Browser speichert auch dein Farbschema bis zu einer Änderung oder bis du die Websitedaten löschst, Markierungen gegen doppelte Mitteilungen, die nach sieben Tagen entfernt werden, und gegebenenfalls nicht gespeicherte Formularentwürfe im Tab. Du kannst diese Daten in den Browsereinstellungen löschen. Wenn du Anmelde-Cookies blockierst, kannst du dich nicht anmelden."
+      },
+      "analytics": {
+        "title": "Webanalyse",
+        "body": "Wenn Vercel Web Analytics aktiviert ist, nutzen wir den Dienst, um zu verstehen, welche Bereiche des Hubs genutzt werden. Unser berechtigtes Interesse nach Art. 6 Abs. 1 Buchst. f besteht darin, die Nutzung zu verstehen und den Dienst zu verbessern. Vercel misst Besuche ohne Analyse-Cookies.",
+        "details": "Vercel erhält Daten wie besuchte URLs, verweisende Seiten, den ungefähren Standort sowie Browser- und Geräteinformationen. Vercel verwendet bis zu 24 Stunden lang eine aus der Anfrage abgeleitete Besucherkennung. Lies <vercel>Vercels Beschreibung der erfassten Daten</vercel>."
+      },
+      "retention": {
+        "title": "Speicherdauer",
+        "body": "Wir speichern Kontodaten so lange, wie sie für den Zugang und die Mitgliederverwaltung gebraucht werden. Eine Deaktivierung beendet die Sitzungen und sperrt die Anmeldung. Das Konto, der Mitgliedschaftsverlauf und Inhalte bleiben im Hub und das Konto kann wieder aktiviert werden. Der Hub löscht deaktivierte Konten nicht nach einer festgelegten Frist automatisch. Wir speichern gemeinsame Chordaten so lange, wie sie für die Organisation der Aktivitäten und die Dokumentation ihrer Geschichte erforderlich sind.",
+        "details": "Einladungslinks laufen nach sieben Tagen ab, Codes zur E-Mail-Bestätigung nach fünf Minuten. Abgelaufene Links und Codes sind ungültig. Zustelldaten, die älter als sieben Tage sind, können automatisch bereinigt werden, wenn der Zustelldienst läuft. Betriebsprotokolle können Anfragepfade, Statuscodes und E-Mail-Adressen enthalten, die mit bestimmten Kontonachrichten zusammenhängen. Die Aufbewahrung von Protokollen, betrieblichen Sicherungskopien und bereits weitergegebenen Daten richtet sich nach den beteiligten Systemen. Kontaktiere uns, wenn du wissen möchtest, welche Fristen für deine Daten gelten."
+      },
+      "erasure": {
+        "title": "Was bei der Kontolöschung entfernt wird",
+        "body": "Wenn die Verwaltung ein deaktiviertes Konto erfolgreich löscht, entfernt der Hub das Konto, seine Zugangsdaten, Zwei-Faktor-Daten und Passkeys, Sitzungen, kontobezogene Freigaben und Token, Einstellungen, singbare Stimmlagen, Mitgliedschaften und Ämter, Lesemarkierungen, Push-Abonnements und Zustelldaten des Kontos.",
+        "details": "Der Hub entfernt den Kontobezug aus geteilten Datensätzen wie Beiträgen, Gruppennachrichten und Veranstaltungsaufgaben. Geteilte Texte und Veranstaltungsdaten können erhalten bleiben. Bei Zu- und Absagen bleiben Antwort, Zeitpunkt und gegebenenfalls der vorgegebene Abwesenheitsgrund erhalten. Bei Anmeldungen bleiben Status, Zeitpunkte, Checkbox-Antworten und ausgewählte Optionen erhalten. Anwesenheitseinträge behalten Status und Zeitpunkte. Der Hub löscht Kommentare zu Anmeldungen und Rückmeldungen, frei formulierte Abwesenheitsgründe und Freitextantworten auf Anmeldefragen. Text oder Kontext kann dich weiterhin identifizieren.",
+        "limitations": "Einzelunterhaltungen blockieren derzeit die Kontolöschung und müssen gesondert bearbeitet werden. Ein Löschversuch kann Zugangsdaten entfernen, bevor er an einer Einzelunterhaltung scheitert. Konto und Unterhaltung können bestehen bleiben. Für Kopien in E-Mails, Protokollen, Sicherungen, auf Geräten oder bei verbundenen Diensten gelten gesonderte Abläufe. Kontaktiere uns, wenn du bestimmte Angaben entfernen lassen möchtest."
+      },
+      "rights": {
+        "title": "Deine Rechte",
+        "body": "Du kannst Auskunft und eine Kopie deiner Daten verlangen. Du kannst auch Berichtigung, Löschung oder Einschränkung der Verarbeitung verlangen oder Widerspruch einlegen. Du kannst Datenübertragbarkeit verlangen, wenn Daten automatisiert auf Grundlage einer Einwilligung oder eines Vertrags verarbeitet werden. Beruht die Verarbeitung auf deiner Einwilligung, kannst du sie jederzeit mit Wirkung für die Zukunft widerrufen. Der Hub steuert Berechtigungen anhand von Kontostatus und Rollen. Er trifft keine ausschließlich automatisierten Entscheidungen mit rechtlichen oder ähnlich erheblichen Auswirkungen für dich.",
+        "details": "Sende deine Anfrage an <email></email>. Wir können Angaben zur Bestätigung deiner Identität anfordern. Wir antworten in der Regel innerhalb eines Monats. Du kannst dich auch bei der <imy>schwedischen Datenschutzaufsicht IMY</imy> oder einer anderen zuständigen Aufsichtsbehörde beschweren."
+      }
+    },
     "activation": {
       "pageTitle": "Konto aktivieren",
       "title": "Aktiviere dein CSK-Konto",
       "description": "Lege ein Passwort fest, um die Erstellung deines Kontos abzuschließen.",
+      "privacyNotice": "Lies die <policy>Datenschutzerklärung</policy>, bevor du dein Konto aktivierst. Sie öffnet sich in einem neuen Tab.",
+      "privacyRead": "Ich habe die Datenschutzerklärung gelesen.",
       "password": "Passwort",
       "confirmPassword": "Passwort bestätigen",
       "submitting": "Wird aktiviert…",
@@ -112,6 +173,7 @@
       }
     },
     "passwordReset": {
+      "firstPasswordPrivacy": "Legst du dein erstes Passwort fest? Lies die <policy>Datenschutzerklärung</policy>, bevor du fortfährst. Sie öffnet sich in einem neuen Tab.",
       "requestPageTitle": "Passwort zurücksetzen",
       "resetPageTitle": "Neues Passwort wählen",
       "requestTitle": "Passwort zurücksetzen",

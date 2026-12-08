@@ -8,6 +8,7 @@ export const ROUTES = {
   signInError: "/sign-in-error",
   oauthConsent: "/oauth/consent",
   activate: "/activate",
+  privacy: "/privacy",
   activationFailed: "/activation-failed",
   resetPassword: "/reset-password",
   messages: "/messages",

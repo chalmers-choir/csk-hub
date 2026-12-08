@@ -51,6 +51,7 @@ test("an Admin invites a User who activates, then erases them with their Group C
     await expect(memberPage).toHaveURL(/\/activate$/)
     await memberPage.getByLabel("Password", { exact: true }).fill("activated-password")
     await memberPage.getByLabel("Confirm password").fill("activated-password")
+    await memberPage.getByRole("checkbox", { name: "I have read the privacy policy." }).check()
     await memberPage.getByRole("button", { name: "Activate account" }).click()
     await expect(memberPage.getByRole("heading", { level: 1, name: `Hi ${name.split(" ")[0]}` })).toBeVisible()
 
