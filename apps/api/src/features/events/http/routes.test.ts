@@ -455,6 +455,7 @@ describeWithDatabase("Events over HTTP", database, (t) => {
     const schedule = await json(
       await h.request(`/api/v1/events/rehearsal-schedule?choir=${choir}`, { cookie: board.cookie })
     )
+    expect(schedule.canManageSeries).toBe(true)
     const rows = schedule.rehearsals as { id: string; status: string; choir: { type: string } }[]
     // The Extra rehearsal outside a Series is not the schedule's to list.
     expect(rows.map(({ status, choir: label }) => [status, label.type])).toEqual([
@@ -586,7 +587,7 @@ describeWithDatabase("Events over HTTP", database, (t) => {
     expect((await t.db.select().from(event).where(eq(event.id, sectional)))[0]?.status).toBe("Draft")
   })
 
-  test("a current Dirigent can schedule and manage only their own Choir's Series Rehearsals", async () => {
+  test("a current Dirigent manages individual Rehearsals in their Choir's Series", async () => {
     const choir = await t.choir()
     const otherChoir = await t.choir()
     const conductor = await h.signedIn()
@@ -618,10 +619,11 @@ describeWithDatabase("Events over HTTP", database, (t) => {
       administer: false,
       scheduleRehearsals: true
     })
-    expect((await preview(choir)).status).toBe(200)
+    expect((await preview(choir)).status).toBe(403)
     expect((await preview(otherChoir)).status).toBe(403)
+    expect((await generate(choir)).status).toBe(403)
     expect((await generate(otherChoir)).status).toBe(403)
-    const created = await generate(choir)
+    const created = await generate(choir, admin.cookie)
     expect(created.status).toBe(201)
     const { seriesId } = (await created.json()) as { seriesId: string }
     const otherSeries = await generate(otherChoir, admin.cookie)
@@ -655,6 +657,7 @@ describeWithDatabase("Events over HTTP", database, (t) => {
     const listed = await schedule()
     expect(listed.status).toBe(200)
     const body = await json(listed)
+    expect(body.canManageSeries).toBe(false)
     expect(body.choirs).toEqual([{ id: choir, label: expect.any(Object) }])
     const rows = body.rehearsals as { id: string; choirGroupId: string }[]
     expect(rows.map(({ choirGroupId }) => choirGroupId)).toEqual([choir, choir])
@@ -666,9 +669,8 @@ describeWithDatabase("Events over HTTP", database, (t) => {
     await t.representative(conductor.member.id, gigGroup)
     const gig = await stored({ type: "Gig", organiserGroupId: gigGroup }, false)
     expect((await editor(gig)).status).toBe(200)
-    for (const id of [other.id, extra, sectional, mismatched, gig]) {
-      expect((await publish([one.id, id])).status).toBe(403)
-    }
+    expect((await publish([one.id])).status).toBe(403)
+    expect((await publish([one.id, two.id])).status).toBe(403)
     expect((await t.db.select({ status: event.status }).from(event).where(eq(event.id, one.id)))[0]?.status).toBe(
       "Draft"
     )
@@ -692,7 +694,9 @@ describeWithDatabase("Events over HTTP", database, (t) => {
       (await h.request(`/api/v1/events/${one.id}/location`, { method: "PUT", cookie, body: { locationId: null } }))
         .status
     ).toBe(204)
-    expect(await json(await publish([one.id]))).toEqual({ published: 1 })
+    expect((await h.request(`/api/v1/events/${one.id}/status`, { cookie, body: { status: "Published" } })).status).toBe(
+      204
+    )
     expect((await h.request(`/api/v1/events/${one.id}/status`, { cookie, body: { status: "Cancelled" } })).status).toBe(
       204
     )

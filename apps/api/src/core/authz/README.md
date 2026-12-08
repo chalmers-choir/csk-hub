@@ -13,8 +13,8 @@ See [the human-readable Post access guide](POLICIES.md) for the rules and exampl
 Event audience visibility and Responses are implemented. Delegated Response privacy and Section-scoped attendance
 remain deferred until those workflows exist.
 Event management uses organiser-bound `event.*` policies, plus `event.scheduleRehearsals`, which
-lets the Board schedule Choirs' Series Rehearsals and a current Dirigent schedule their own
-active Choir's Series Rehearsals. `event.administer` covers Admin-only Locations and Admin routes. See the adoption guide for the explicit policy list.
+lets the Board schedule Choirs' Series Rehearsals and a current Dirigent manage individual
+Rehearsals in their active Choir's Series. `event.administer` covers Admin-only Locations and Admin routes. See the adoption guide for the explicit policy list.
 
 ## Reading order
 

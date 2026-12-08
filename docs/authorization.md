@@ -71,13 +71,13 @@ Absence reason catalogues.
 ### Scheduling Choirs' Series Rehearsals
 
 `event.scheduleRehearsals` grants Admins and current Position holders in an active Board
-Group access to the Rehearsal schedule. A current Dirigent can use it for their own
-active Choir. They can preview and generate a Series, publish its Drafts, and manage an
-existing Series Rehearsal when their Choir is both the Organiser and the only Target,
-with no Voice family restriction. An update under the Dirigent grant must preserve that
-scope. The Board's grant covers Rehearsals in a Series whose only Target is one whole
-Choir. Updates under that grant keep the organiser and the Event's type, Series and
-whole-Choir Target shape. The tool is at `/events/manage/rehearsals`.
+Group access to generate Series and publish Drafts in bulk. A current Dirigent can use
+the schedule to manage individual Series Rehearsals for their active Choir. Their
+Choir must be the Organiser and the only Target, with no Voice family restriction.
+Updates under the Dirigent grant must preserve that scope. The Board's grant covers
+Rehearsals in a Series whose only Target is one whole Choir. Updates under that grant
+keep the organiser and the Event's type, Series and whole-Choir Target shape. The
+tool is at `/events/manage/rehearsals`.
 
 ### Event participation access
 

@@ -202,14 +202,14 @@ export async function getEventManagementCapabilities({ database, authorize }: Ev
 /** Lock the Groups that grant schedule access before reading or writing Rehearsals. */
 export async function withRehearsalSchedulePermission<T>(
   { database, authorize }: EventsAccess,
-  choirGroupId: string | undefined,
+  selection: { choirGroupId: string | undefined } | "all",
   work: (database: Database, scope: RehearsalScheduleScope) => Promise<T>
 ): Promise<T> {
   return database.transaction(async (tx) => {
     const access = await authorize(tx)
     const actor = access.requirePermission({ action: "app.access" })
     const initial = await getGroupAuthorizationFacts(tx, actor.userId)
-    const groupIds = rehearsalGroupIds(initial)
+    const groupIds = selection === "all" ? boardGroupIds(initial) : rehearsalGroupIds(initial)
     const facts = await lockGroupAuthorizationFacts(tx, { userId: actor.userId, groupIds })
     const scheduleFacts = {
       ...facts,
@@ -217,7 +217,8 @@ export async function withRehearsalSchedulePermission<T>(
     }
     const unrestricted = access.can({ action: "event.scheduleRehearsals", context: scheduleFacts })
     const choirGroupIds = unrestricted ? null : scheduledChoirIds(access, scheduleFacts)
-    if (choirGroupId !== undefined || choirGroupIds?.length === 0) {
+    const choirGroupId = selection === "all" ? undefined : selection.choirGroupId
+    if (selection === "all" || choirGroupId !== undefined || choirGroupIds?.length === 0) {
       access.requirePermission({ action: "event.scheduleRehearsals", context: { ...scheduleFacts, choirGroupId } })
     }
     // A conductor's schedule uses the rehearsal grant even if they represent another Group elsewhere.

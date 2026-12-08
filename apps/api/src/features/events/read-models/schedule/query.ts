@@ -41,7 +41,7 @@ function soleChoirTargets(database: Database) {
  * by, unsorted.
  */
 export async function getRehearsalSchedule(access: EventsAccess, { now, ...filters }: ScheduleFilters & { now: Date }) {
-  return withRehearsalSchedulePermission(access, filters.choirGroupId, async (tx, scope) => {
+  return withRehearsalSchedulePermission(access, { choirGroupId: filters.choirGroupId }, async (tx, scope) => {
     const { access, choirGroupIds, eventContext } = scope
     const active = (await listActiveGroups(tx)).filter(
       ({ id, type }) => type === GroupType.Choir && (choirGroupIds === null || choirGroupIds.includes(id))
@@ -109,7 +109,7 @@ export async function getRehearsalSchedule(access: EventsAccess, { now, ...filte
       .where(or(eq(location.active, true), usedLocations.length > 0 ? inArray(location.id, usedLocations) : undefined))
       .orderBy(asc(location.name))
 
-    return { choirs, locations, rehearsals, today: stockholmDate(now) }
+    return { choirs, locations, rehearsals, today: stockholmDate(now), canManageSeries: choirGroupIds === null }
   })
 }
 
