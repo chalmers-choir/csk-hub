@@ -7,7 +7,7 @@ import { Card, CardContent } from "@/shared/ui/base/card"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { cn } from "@/shared/utils"
 import { inboxQuery } from "../../queries"
-import { formatMessageSentAt } from "../message-timestamp"
+import { formatMessageSentAt, messageAge } from "../message-timestamp"
 import { StartConversationDialog } from "./start-conversation-dialog"
 
 /**
@@ -80,8 +80,9 @@ export function MessagesLayout() {
                         <time
                           className={cn("mt-1", unread && "font-medium text-(--nav-current)")}
                           dateTime={conversation.sentAt.toISOString()}
+                          title={formatMessageSentAt(format, conversation.sentAt)}
                         >
-                          {formatMessageSentAt(format, conversation.sentAt)}
+                          <SentAgo sentAt={conversation.sentAt} />
                         </time>
                         {conversation.unreadCount ? (
                           <Badge className="mt-1.5 min-w-5">
@@ -103,6 +104,26 @@ export function MessagesLayout() {
       <Outlet />
     </main>
   )
+}
+
+/** How long ago the last Message was sent: "now", then minutes, hours, days, weeks or years. */
+function SentAgo({ sentAt }: { sentAt: Date }) {
+  const t = useTranslations("Messages")
+  const age = messageAge(sentAt, new Date())
+  switch (age.unit) {
+    case "now":
+      return t("ageNow")
+    case "minutes":
+      return t("ageMinutes", { count: age.count })
+    case "hours":
+      return t("ageHours", { count: age.count })
+    case "days":
+      return t("ageDays", { count: age.count })
+    case "weeks":
+      return t("ageWeeks", { count: age.count })
+    case "years":
+      return t("ageYears", { count: age.count })
+  }
 }
 
 /** `/messages` itself: from `md` up the pane beside the inbox asks for a conversation. */
