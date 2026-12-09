@@ -821,7 +821,9 @@
       "gig": "Giggruppe"
     },
     "association": "CSK",
-    "canSing": "Kann singen"
+    "canSing": "Kann singen",
+    "committee": "Ausschuss",
+    "committees": "Ausschüsse"
   },
   "MemberCv": {
     "nothingRecorded": "Noch nichts erfasst.",

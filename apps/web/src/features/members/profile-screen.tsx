@@ -1,5 +1,5 @@
 import type { GroupLabel, MemberProfile, MemberProfileView } from "@csk-hub/api-client"
-import { cskToday } from "@csk-hub/shared/core/org-structure"
+import { COMMITTEE_TYPES, cskToday } from "@csk-hub/shared/core/org-structure"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import {
@@ -11,7 +11,8 @@ import {
   Music2,
   PencilLine,
   Settings,
-  Sparkles
+  Sparkles,
+  Users
 } from "lucide-react"
 import { Suspense } from "react"
 import { useTranslations } from "@/core/i18n/translations"
@@ -34,6 +35,7 @@ export function MemberProfileScreen({ memberId }: { memberId: string }) {
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8 sm:px-6">
       <Identity data={data} />
       <PositionBanner positions={profile.positions} />
+      <CommitteeBanners groups={profile.groups} />
       <Suspense fallback={<Skeleton className="h-20 rounded-3xl" />}>
         <Tenure memberId={profile.id} />
       </Suspense>
@@ -282,11 +284,43 @@ function VoiceRange({ profile }: { profile: MemberProfile }) {
   )
 }
 
-/** Committees and other Groups held without a Position; gig groups have their badge. */
+function isCommittee(label: GroupLabel) {
+  return (COMMITTEE_TYPES as readonly string[]).includes(label.type)
+}
+
+/** Committees the member sits on without a Position, as smaller banners under the Position banner. */
+function CommitteeBanners({ groups }: Pick<MemberProfile, "groups">) {
+  const t = useTranslations("MemberProfiles")
+  const groupLabel = useGroupLabel()
+  const committees = groups.filter((group) => group.positions.length === 0 && isCommittee(group.label))
+  if (committees.length === 0) return null
+  return (
+    <ul aria-label={t("committees")} className="grid gap-2 sm:grid-cols-2">
+      {committees.map((committee) => (
+        <li
+          key={committee.groupId}
+          className="flex items-center gap-3 rounded-3xl bg-primary/8 px-5 py-3 ring-1 ring-primary/20"
+        >
+          <Users className="size-5 shrink-0 text-primary" aria-hidden="true" />
+          <span className="min-w-0">
+            <span className="block text-xs font-medium tracking-widest text-muted-foreground uppercase">
+              {t("committee")}
+            </span>
+            <span className="block font-heading font-semibold">{groupLabel(committee.label)}</span>
+          </span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** Groups that are neither committees nor gig groups, and held without a Position; the rest show above. */
 function OtherGroups({ groups }: Pick<MemberProfile, "groups">) {
   const t = useTranslations("MemberProfiles")
   const groupLabel = useGroupLabel()
-  const others = groups.filter((group) => group.positions.length === 0 && group.label.type !== "gig-group")
+  const others = groups.filter(
+    (group) => group.positions.length === 0 && group.label.type !== "gig-group" && !isCommittee(group.label)
+  )
   if (others.length === 0) return null
   return (
     <section aria-labelledby="groups-title">

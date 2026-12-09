@@ -821,7 +821,9 @@
       "gig": "Giggrupp"
     },
     "association": "CSK",
-    "canSing": "Kan sjunga"
+    "canSing": "Kan sjunga",
+    "committee": "Kommitté",
+    "committees": "Kommittéer"
   },
   "MemberCv": {
     "nothingRecorded": "Inget registrerat än.",
