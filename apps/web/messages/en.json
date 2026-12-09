@@ -809,10 +809,8 @@
       "invalid-voices": "Choose only the listed Voice divisions.",
       "unexpected": "Your profile could not be saved. Please try again."
     },
-    "tabs": {
-      "profile": "Profile",
-      "history": "History"
-    }
+    "editHistory": "Edit history",
+    "doneEditingHistory": "Done"
   },
   "Groups": {
     "saved": "Saved",
@@ -1364,55 +1362,7 @@
       "startsOn": "{year} starts {date}.",
       "plannedNotice": "People added here join on that date.",
       "notSetUp": "Nothing is planned yet. Adding the first person sets up this year's Board and committees.",
-      "finishedNotice": "{year} is finished. Mistakes are corrected under History."
-    },
-    "history": {
-      "link": "History",
-      "linkFor": "History of {name}",
-      "titleFor": "{name}: history",
-      "description": "Everything recorded about this group. Correct mistakes here; make ordinary changes where the group is managed.",
-      "view": "View",
-      "positions": "Positions",
-      "members": "Members",
-      "period": "Period",
-      "manage": "Go to {page}",
-      "loading": "Loading history",
-      "archivedDescription": "This group is archived. What has ended can still be corrected; nothing new can be added.",
-      "search": "Search by name",
-      "noHolders": "Nobody recorded.",
-      "noMembers": "Nobody here.",
-      "granted": "Through other Positions",
-      "grantedDescription": "Held in another group and corrected there.",
-      "since": "Since {start}",
-      "range": "{start} – {end}",
-      "correct": "Correct",
-      "correctFor": "Correct {name}",
-      "correctDescription": "Changes the record itself, as if it had always been so.",
-      "recordMember": "Add missing member",
-      "recordHolder": "Add missing holder",
-      "recordDescription": "For something that happened but was never recorded.",
-      "record": "Add",
-      "save": "Save",
-      "person": "Person",
-      "otherPerson": "Someone other than {name}",
-      "position": "Position",
-      "year": "Organisational year",
-      "heldIn": "Held in",
-      "section": "Section",
-      "voice": "Voice",
-      "firstDay": "First day",
-      "lastDay": "Last day",
-      "lastDayHelp": "Leave empty if it continues.",
-      "somethingElse": "Something else is wrong",
-      "status": {
-        "ended": "Past ({count})",
-        "current": "Current ({count})",
-        "planned": "Planned ({count})"
-      },
-      "badge": {
-        "current": "Now",
-        "planned": "Planned"
-      }
+      "finishedNotice": "{year} is finished. Mistakes are corrected from each person's profile, or with Correct on their row."
     },
     "positions": {
       "inContext": "{position}, {context}",
@@ -1546,10 +1496,7 @@
       "endsLeading": "{name} also stops being Gig Leader."
     },
     "memberHistory": {
-      "title": "History",
-      "description": "Everything {name} has been part of. Correct mistakes here; changes from today are made where the group is managed.",
       "loading": "Loading history",
-      "addMissing": "Add missing",
       "addPlacement": "Choir placement",
       "addTenure": "Position",
       "addCommittee": "Committee year",
@@ -1560,9 +1507,7 @@
       "nothingElse": "Nothing else recorded.",
       "since": "Since {start}",
       "range": "{start} – {end}",
-      "voiceFrom": "{voice} from {date}",
       "noVoice": "No Voice",
-      "now": "Now",
       "planned": "Planned",
       "recordPlacement": "Add missing Choir placement",
       "correctPlacement": "Correct placement in {choir}",
@@ -1600,10 +1545,24 @@
       "group": "Group",
       "archived": "{name} (archived)",
       "delete": "Delete record…",
-      "deleteTitle": "Delete this record?",
-      "deleteDescription": "Only for a record that is wrong: it will be as if it never happened. To end a period, correct its last day instead.",
-      "deleteConfirm": "Delete",
-      "deleted": "Deleted"
+      "deleteConfirm": "Delete: it never happened",
+      "deleted": "Deleted",
+      "recordPeriod": "Record a period",
+      "recordInYear": "Record a period in {year}",
+      "addInYear": "Add in {year}",
+      "addChoirPlacement": "Add Choir placement",
+      "placementHint": "A Choir, with its Voice changes",
+      "tenureHint": "Board, Choir, Section, committee or gig group",
+      "committeeHint": "A year in a committee",
+      "groupHint": "Archived ones too",
+      "kindPosition": "Position",
+      "kindCommittee": "Committee",
+      "kindGroup": "Group",
+      "current": "Current",
+      "fromDate": "from {date}",
+      "recruits": "recruits {voice}",
+      "correct": "Correct",
+      "correctFor": "Correct the record of {name}"
     }
   },
   "Errors": {

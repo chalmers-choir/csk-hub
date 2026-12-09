@@ -17,6 +17,7 @@ import { toast } from "@/shared/ui/base/toast"
 import { cn } from "@/shared/utils"
 import { refillGigGroupMutation } from "../../mutations"
 import { useCommandErrorMessage } from "../group-command-dialog"
+import { CorrectRecord } from "../member-history/CorrectRecord"
 import { usePeople } from "../PeopleContext"
 import { PersonDetail, PersonPicker } from "../PersonPicker"
 import { Notice } from "../positions/PositionDialogs"
@@ -46,8 +47,13 @@ export function LineUp({ gigGroup }: { gigGroup: GigGroup }) {
             {gigGroup.members
               .filter((member) => member.voice === voice)
               .map((member) => (
-                <li key={member.membershipId}>
+                <li key={member.membershipId} className="flex items-center justify-between gap-1">
                   <MemberName member={member} leads={leads(gigGroup, member.userId)} />
+                  <CorrectRecord
+                    userId={member.userId}
+                    name={member.name}
+                    record={{ kind: "membership", id: member.membershipId }}
+                  />
                 </li>
               ))}
           </ul>

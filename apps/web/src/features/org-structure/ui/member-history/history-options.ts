@@ -11,6 +11,9 @@ import {
 } from "@csk-hub/shared/core/org-structure"
 import { divisionsOf, isVoiceDivision, type VoiceDivision } from "@csk-hub/shared/features/voice/model"
 
+/** A dialog the History tab opens and closes itself. */
+export type DialogState = { open: boolean; onOpenChange: (open: boolean) => void }
+
 /** CSK's earliest years, for backfilling: far enough back for anyone who gets an account. */
 const FIRST_YEAR = 1950
 

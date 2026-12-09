@@ -10,14 +10,14 @@ import {
 import { yearLabel } from "@csk-hub/shared/features/org-structure/roster"
 import { VOICE_DIVISIONS, VOICE_FAMILIES } from "@csk-hub/shared/features/voice/model"
 import { useSelector } from "@tanstack/react-form"
-import type { ReactElement } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { SelectField } from "@/shared/forms/fields"
 import { withFieldGroup, withForm } from "@/shared/forms/form"
 import { useGroupLabel } from "../../group-label"
-import { correctMembershipMutation, recordMemberMembershipMutation } from "../../mutations"
+import { correctMembershipMutation, deleteMembershipMutation, recordMemberMembershipMutation } from "../../mutations"
 import { GroupCommandDialog } from "../group-command-dialog"
-import { ANNUAL_COMMITTEES, lastDayOf, recordableYears, yearDates } from "./history-options"
+import { DeleteRecord } from "./DeleteRecord"
+import { ANNUAL_COMMITTEES, type DialogState, lastDayOf, recordableYears, yearDates } from "./history-options"
 
 type Membership = MemberHistory["memberships"][number]
 type MembershipValues = { userId: string } & Omit<MemberMembershipRecord, "lastDay"> & { lastDay: string }
@@ -25,14 +25,15 @@ type MembershipValues = { userId: string } & Omit<MemberMembershipRecord, "lastD
 export function RecordCommitteeDialog({
   history,
   today,
-  trigger
+  year = currentOrganisationYear(today),
+  ...dialog
 }: {
   history: MemberHistory
   today: IsoDate
-  trigger: ReactElement
-}) {
+  /** The year it was, when known. */
+  year?: number
+} & DialogState) {
   const t = useTranslations("OrgAdmin.memberHistory")
-  const year = currentOrganisationYear(today)
   const values: MembershipValues = {
     userId: history.person.id,
     groupType: ANNUAL_COMMITTEES[0],
@@ -41,7 +42,7 @@ export function RecordCommitteeDialog({
   }
   return (
     <GroupCommandDialog
-      trigger={trigger}
+      {...dialog}
       title={t("recordCommittee")}
       description={t("recordDescription")}
       defaultValues={values}
@@ -102,7 +103,7 @@ const CommitteeFields = withForm({
   }
 })
 
-export function RecordGroupDialog({ history, trigger }: { history: MemberHistory; trigger: ReactElement }) {
+export function RecordGroupDialog({ history, ...dialog }: { history: MemberHistory } & DialogState) {
   const t = useTranslations("OrgAdmin.memberHistory")
   const first = history.groups[0]
   const values: MembershipValues = {
@@ -114,7 +115,7 @@ export function RecordGroupDialog({ history, trigger }: { history: MemberHistory
   }
   return (
     <GroupCommandDialog
-      trigger={trigger}
+      {...dialog}
       title={t("recordGroup")}
       description={t("recordDescription")}
       defaultValues={values}
@@ -161,12 +162,12 @@ const GroupFields = withForm({
   }
 })
 
-export function CorrectMembershipDialog({ membership, trigger }: { membership: Membership; trigger: ReactElement }) {
+export function CorrectMembershipDialog({ membership, ...dialog }: { membership: Membership } & DialogState) {
   const t = useTranslations("OrgAdmin.memberHistory")
   const groupLabel = useGroupLabel()
   return (
     <GroupCommandDialog
-      trigger={trigger}
+      {...dialog}
       title={t("correctMembership", { group: groupLabel(membership.label) })}
       description={t("correctDescription")}
       defaultValues={{
@@ -179,6 +180,9 @@ export function CorrectMembershipDialog({ membership, trigger }: { membership: M
       }}
       mutation={correctMembershipMutation}
       submitLabel={t("save")}
+      secondaryAction={(close) => (
+        <DeleteRecord values={{ membershipId: membership.id }} mutation={deleteMembershipMutation} onDeleted={close} />
+      )}
     >
       {(form) => (
         <>

@@ -106,18 +106,6 @@ export type GigGroupSummary = {
   voices: VoiceDivision[]
 }
 
-export type HistoryMembership = {
-  id: string
-  userId: string
-  groupId: string
-  name: string
-  startDate: IsoDate
-  /** Exclusive. */
-  endDate: IsoDate | null
-  voice: VoiceDivision | null
-  voiceFamily: VoiceFamily | null
-}
-
 export type HistoryTenure = {
   id: string
   userId: string
@@ -128,32 +116,6 @@ export type HistoryTenure = {
   startDate: IsoDate
   /** Exclusive. */
   endDate: IsoDate | null
-}
-
-/** One Group's past, present and planned participation, as the Group history page shows it. */
-export type GroupHistory = {
-  group: {
-    id: string
-    label: Required<GroupLabelInput>
-    type: GroupType
-    active: boolean
-    organisationYear: number | null
-  }
-  /** Set for a Section. */
-  sectionVoice: Voice | null
-  memberships: HistoryMembership[]
-  /** Positions held in this Group. */
-  appointments: HistoryTenure[]
-  /** Held elsewhere, with Membership here. */
-  granted: (HistoryTenure & { contextLabel: Required<GroupLabelInput> })[]
-  /** The Groups a record could belong to instead of this one, newest year first. */
-  contexts: { id: string; organisationYear: number | null; label: Required<GroupLabelInput> }[]
-  /** The Sections of this Section's Choir, archived ones included. */
-  placementSections: { id: string; active: boolean; voice: Voice; label: Required<GroupLabelInput> }[]
-  /** The years a Choir's annual Positions can be recorded in, newest first. */
-  years: number[]
-  positionCodes: PositionCode[]
-  people: Person[]
 }
 
 /** The year a year-by-year page shows, and the years it can step to. */

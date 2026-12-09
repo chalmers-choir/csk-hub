@@ -1,18 +1,17 @@
 import type { MemberProfile, MemberProfileView } from "@csk-hub/api-client"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { ArrowLeft, Award, MessageCircle, Music2, PencilLine, Settings, Users } from "lucide-react"
-import { Suspense } from "react"
+import { ArrowLeft, Award, Check, History, MessageCircle, Music2, PencilLine, Settings, Users } from "lucide-react"
+import { type ReactNode, Suspense, useState } from "react"
 import { useCapabilities } from "@/core/api-client/capabilities"
 import { useTranslations } from "@/core/i18n/translations"
 import { StartConversationDialog } from "@/features/messaging"
 import { MemberHistoryPanel, MemberHistorySkeleton } from "@/features/org-structure"
 import { useGroupLabel } from "@/features/org-structure/group-label"
 import { Badge } from "@/shared/ui/base/badge"
-import { buttonVariants } from "@/shared/ui/base/button"
+import { Button, buttonVariants } from "@/shared/ui/base/button"
 import { Card, CardContent } from "@/shared/ui/base/card"
 import { Skeleton } from "@/shared/ui/base/skeleton"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/base/tabs"
 import { MemberAvatar } from "@/shared/ui/member-avatar"
 import { ChoirCard, MemberGroupsCard } from "./AffiliationCards"
 import { usePositionLabel } from "./group-label"
@@ -23,28 +22,35 @@ export function MemberProfileScreen({ memberId }: { memberId: string }) {
   const { data } = useSuspenseQuery(memberProfileQuery(memberId))
   const t = useTranslations("MemberProfiles")
   const { profile } = data
+  const canEditHistory = useCapabilities()?.permissions.manageOrganisation ?? false
+  // Kept per member, so that moving to another profile leaves history editing.
+  const [editingHistoryOf, setEditingHistoryOf] = useState<string | null>(null)
+  const editingHistory = canEditHistory && editingHistoryOf === memberId
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-col gap-8 px-4 py-8 sm:px-6">
       <Link to="/members" className="flex w-fit items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="size-4" aria-hidden="true" />
         {t("directoryTitle")}
       </Link>
-      <ProfileHeader data={data} />
-      {useCapabilities()?.permissions.manageOrganisation ? (
-        <Tabs defaultValue="profile" className="gap-6">
-          <TabsList aria-label={profile.name}>
-            <TabsTrigger value="profile">{t("tabs.profile")}</TabsTrigger>
-            <TabsTrigger value="history">{t("tabs.history")}</TabsTrigger>
-          </TabsList>
-          <TabsContent value="profile" className="flex flex-col gap-8">
-            <ProfileDetails profile={profile} />
-          </TabsContent>
-          <TabsContent value="history">
-            <Suspense fallback={<MemberHistorySkeleton />}>
-              <MemberHistoryPanel memberId={memberId} />
-            </Suspense>
-          </TabsContent>
-        </Tabs>
+      <ProfileHeader
+        data={data}
+        history={
+          canEditHistory ? (
+            <Button
+              type="button"
+              variant={editingHistory ? "default" : "outline"}
+              onClick={() => setEditingHistoryOf(editingHistory ? null : memberId)}
+            >
+              {editingHistory ? <Check aria-hidden="true" /> : <History aria-hidden="true" />}
+              {editingHistory ? t("doneEditingHistory") : t("editHistory")}
+            </Button>
+          ) : null
+        }
+      />
+      {editingHistory ? (
+        <Suspense fallback={<MemberHistorySkeleton />}>
+          <MemberHistoryPanel memberId={memberId} />
+        </Suspense>
       ) : (
         <ProfileDetails profile={profile} />
       )}
@@ -63,7 +69,7 @@ function ProfileDetails({ profile }: { profile: MemberProfile }) {
   )
 }
 
-function ProfileHeader({ data }: { data: MemberProfileView }) {
+function ProfileHeader({ data, history }: { data: MemberProfileView; history: ReactNode }) {
   const { profile } = data
   const t = useTranslations("MemberProfiles")
   return (
@@ -85,16 +91,24 @@ function ProfileHeader({ data }: { data: MemberProfileView }) {
             </p>
           ) : null}
         </div>
-        <ProfileActions data={data} />
+        <ProfileActions data={data} history={history} />
       </CardContent>
     </Card>
   )
 }
 
-function ProfileActions({ data: { profile, permissions, messageConversationId } }: { data: MemberProfileView }) {
+function ProfileActions({
+  data: { profile, permissions, messageConversationId },
+  history
+}: {
+  data: MemberProfileView
+  /** Admins' way into editing this member's history. */
+  history: ReactNode
+}) {
   const t = useTranslations("MemberProfiles")
   return (
     <div className="flex flex-wrap gap-2">
+      {history}
       {permissions.canEdit ? (
         <Link to="/me/edit" className={buttonVariants()}>
           <PencilLine className="size-4" aria-hidden="true" />

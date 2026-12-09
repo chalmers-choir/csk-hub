@@ -22,13 +22,11 @@ import {
   leaveChoir,
   type MemberMembershipRecord,
   type MembershipCorrection,
-  type MembershipRecord,
   type PositionFill,
   placeSinger,
   recordAppointment,
   recordChoirPlacement,
   recordMemberMembership,
-  recordMembership,
   refillGigGroup,
   removeGroupMember,
   renameGroup,
@@ -126,11 +124,6 @@ function sendRefillGigGroup({ groupId, ...body }: GigGroupRefill & { groupId: st
 }
 
 export const refillGigGroupMutation = organisationMutation(sendRefillGigGroup)
-
-export const recordMembershipMutation = organisationMutation(
-  ({ groupId, ...record }: { groupId: string } & MembershipRecord) =>
-    recordMembership({ path: { groupId }, body: { ...record, lastDay: lastDayOf(record.lastDay) } })
-)
 
 export const correctMembershipMutation = organisationMutation(
   ({ membershipId, ...correction }: { membershipId: string } & MembershipCorrection) =>

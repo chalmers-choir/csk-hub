@@ -140,7 +140,7 @@ fixed Groups. Rerun it to add missing defaults without changing existing records
 | `/events/manage/...` | Events and Rehearsal schedules a User may manage | Event managers |
 | `/messages`, `/messages/$conversationId` | Conversations | Active User |
 | `/members` | Searchable directory of other members | Active User |
-| `/members/$memberId` | Shared profile of an active User | Active User |
+| `/members/$memberId` | Shared profile of an active User; Admins edit their history there | Active User |
 | `/me` | Own profile | Active User |
 | `/me/edit` | Edit own Voice capabilities | Active User |
 | `/me/settings` | Account settings | User |
@@ -150,7 +150,6 @@ fixed Groups. Rerun it to add missing defaults without changing existing records
 | `/admin/choir-positions` | Each Choir's Positions and Föräldramötet | Admin |
 | `/admin/committees` | Committees and other CSK-wide Groups, with their Helpers and members | Admin |
 | `/admin/gig-groups`, `/admin/gig-groups/$groupId` | Gig groups, their line-ups and Gigledare | Admin |
-| `/admin/group-history/$groupId` | One Group's past participation and corrections | Admin |
 | `/admin/events/...` | All Events, Locations and absence reasons | Admin |
 | `/admin/users` | Users: invitations, imports, roles, deactivation and Erasure | Admin |
 | `/admin/notifications` | Broadcast push notifications | Admin |

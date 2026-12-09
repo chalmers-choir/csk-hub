@@ -12,15 +12,16 @@ import {
 } from "@csk-hub/shared/core/org-structure"
 import { yearLabel } from "@csk-hub/shared/features/org-structure/roster"
 import { useSelector } from "@tanstack/react-form"
-import type { ReactElement } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { SelectField } from "@/shared/forms/fields"
 import { withFieldGroup } from "@/shared/forms/form"
 import { useGroupLabel } from "../../group-label"
-import { correctTenureMutation, recordTenureMutation } from "../../mutations"
+import { correctTenureMutation, deleteAppointmentMutation, recordTenureMutation } from "../../mutations"
 import { GroupCommandDialog } from "../group-command-dialog"
+import { DeleteRecord } from "./DeleteRecord"
 import {
   contextKind,
+  type DialogState,
   gigGroupsSungIn,
   isAnnual,
   lastDayOf,
@@ -70,23 +71,25 @@ function tenureDefaults(code: PositionCode, contexts: { value: string }[], year:
 export function RecordTenureDialog({
   history,
   today,
-  trigger
+  year,
+  ...dialog
 }: {
   history: MemberHistory
   today: IsoDate
-  trigger: ReactElement
-}) {
+  /** The year it was held in, when known. */
+  year?: number
+} & DialogState) {
   const t = useTranslations("OrgAdmin.memberHistory")
   const contexts = useContexts(history)
   const code = PositionCode.Chair
   return (
     <GroupCommandDialog
-      trigger={trigger}
+      {...dialog}
       title={t("recordTenure")}
       description={t("recordDescription")}
       defaultValues={{
         userId: history.person.id,
-        ...tenureDefaults(code, contexts(code), currentOrganisationYear(today))
+        ...tenureDefaults(code, contexts(code), year ?? currentOrganisationYear(today))
       }}
       mutation={recordTenureMutation}
       submitLabel={t("add")}
@@ -100,19 +103,18 @@ export function CorrectTenureDialog({
   history,
   appointment,
   today,
-  trigger
+  ...dialog
 }: {
   history: MemberHistory
   appointment: Appointment
   today: IsoDate
-  trigger: ReactElement
-}) {
+} & DialogState) {
   const t = useTranslations("OrgAdmin.memberHistory")
   const labels = useTranslations("Groups.positionLabels")
   const { id, positionCode, contextGroupId, organisationYear, startDate, endDate } = appointment
   return (
     <GroupCommandDialog
-      trigger={trigger}
+      {...dialog}
       title={t("correctTenure", { position: labels(positionCodeKey(positionCode)) })}
       description={t("correctDescription")}
       defaultValues={{
@@ -126,6 +128,9 @@ export function CorrectTenureDialog({
       }}
       mutation={correctTenureMutation}
       submitLabel={t("save")}
+      secondaryAction={(close) => (
+        <DeleteRecord values={{ appointmentId: id }} mutation={deleteAppointmentMutation} onDeleted={close} />
+      )}
     >
       {(form) => <TenureFields form={form} fields={TENURE} history={history} today={today} appointment={appointment} />}
     </GroupCommandDialog>

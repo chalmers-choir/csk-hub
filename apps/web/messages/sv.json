@@ -809,10 +809,8 @@
       "invalid-voices": "Välj endast de delstämmor som visas.",
       "unexpected": "Det gick inte att spara din profil. Försök igen."
     },
-    "tabs": {
-      "profile": "Profil",
-      "history": "Historik"
-    }
+    "editHistory": "Redigera historik",
+    "doneEditingHistory": "Klar"
   },
   "Groups": {
     "saved": "Sparat",
@@ -1364,55 +1362,7 @@
       "startsOn": "{year} börjar {date}.",
       "plannedNotice": "De som läggs till här börjar det datumet.",
       "notSetUp": "Inget är planerat än. När den första personen läggs till skapas årets styrelse och kommittéer.",
-      "finishedNotice": "{year} är avslutat. Fel rättas under Historik."
-    },
-    "history": {
-      "link": "Historik",
-      "linkFor": "Historik för {name}",
-      "titleFor": "{name}: historik",
-      "description": "Allt som är registrerat om gruppen. Rätta fel här, och gör vanliga ändringar där gruppen hanteras.",
-      "view": "Vy",
-      "positions": "Poster",
-      "members": "Medlemmar",
-      "period": "Period",
-      "manage": "Gå till {page}",
-      "loading": "Laddar historik",
-      "archivedDescription": "Gruppen är arkiverad. Det som har avslutats kan fortfarande rättas, men inget nytt kan läggas till.",
-      "search": "Sök på namn",
-      "noHolders": "Ingen registrerad.",
-      "noMembers": "Ingen här.",
-      "granted": "Genom andra poster",
-      "grantedDescription": "Innehas i en annan grupp och rättas där.",
-      "since": "Sedan {start}",
-      "range": "{start} – {end}",
-      "correct": "Rätta",
-      "correctFor": "Rätta {name}",
-      "correctDescription": "Ändrar själva uppgiften, som om den alltid varit så.",
-      "recordMember": "Lägg till saknad medlem",
-      "recordHolder": "Lägg till saknad innehavare",
-      "recordDescription": "För något som har hänt men aldrig registrerats.",
-      "record": "Lägg till",
-      "save": "Spara",
-      "person": "Person",
-      "otherPerson": "Någon annan än {name}",
-      "position": "Post",
-      "year": "Verksamhetsår",
-      "heldIn": "Innehas i",
-      "section": "Stämgrupp",
-      "voice": "Stämma",
-      "firstDay": "Första dag",
-      "lastDay": "Sista dag",
-      "lastDayHelp": "Lämna tomt om det fortsätter.",
-      "somethingElse": "Något annat är fel",
-      "status": {
-        "ended": "Tidigare ({count})",
-        "current": "Nuvarande ({count})",
-        "planned": "Planerade ({count})"
-      },
-      "badge": {
-        "current": "Nu",
-        "planned": "Planerad"
-      }
+      "finishedNotice": "{year} är avslutat. Fel rättas från personens profil, eller med Rätta på raden."
     },
     "positions": {
       "inContext": "{position}, {context}",
@@ -1546,10 +1496,7 @@
       "endsLeading": "{name} slutar också som gigledare."
     },
     "memberHistory": {
-      "title": "Historik",
-      "description": "Allt {name} har varit med i. Rätta fel här; ändringar från i dag görs där gruppen hanteras.",
       "loading": "Laddar historik",
-      "addMissing": "Lägg till saknad",
       "addPlacement": "Körplacering",
       "addTenure": "Post",
       "addCommittee": "Kommittéår",
@@ -1560,9 +1507,7 @@
       "nothingElse": "Inget mer registrerat.",
       "since": "Sedan {start}",
       "range": "{start} – {end}",
-      "voiceFrom": "{voice} från {date}",
       "noVoice": "Ingen stämma",
-      "now": "Nu",
       "planned": "Planerad",
       "recordPlacement": "Lägg till saknad körplacering",
       "correctPlacement": "Rätta placering i {choir}",
@@ -1600,10 +1545,24 @@
       "group": "Grupp",
       "archived": "{name} (arkiverad)",
       "delete": "Radera uppgift…",
-      "deleteTitle": "Radera uppgiften?",
-      "deleteDescription": "Bara för en uppgift som är fel: det blir som om den aldrig hänt. För att avsluta en period, rätta dess sista dag i stället.",
-      "deleteConfirm": "Radera",
-      "deleted": "Raderad"
+      "deleteConfirm": "Radera: det hände aldrig",
+      "deleted": "Raderad",
+      "recordPeriod": "Lägg till en period",
+      "recordInYear": "Lägg till en period {year}",
+      "addInYear": "Lägg till {year}",
+      "addChoirPlacement": "Lägg till körplacering",
+      "placementHint": "En kör, med stämbyten",
+      "tenureHint": "Styrelse, kör, stämgrupp, kommitté eller giggrupp",
+      "committeeHint": "Ett år i en kommitté",
+      "groupHint": "Även arkiverade",
+      "kindPosition": "Post",
+      "kindCommittee": "Kommitté",
+      "kindGroup": "Grupp",
+      "current": "Aktuell",
+      "fromDate": "från {date}",
+      "recruits": "rekryterar {voice}",
+      "correct": "Rätta",
+      "correctFor": "Rätta uppgiften om {name}"
     }
   },
   "Errors": {

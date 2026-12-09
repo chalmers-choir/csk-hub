@@ -11,6 +11,7 @@ import { AlertCircleIcon, CheckIcon } from "lucide-react"
 import { useTranslations } from "@/core/i18n/translations"
 import { Badge } from "@/shared/ui/base/badge"
 import { cn } from "@/shared/utils"
+import { CorrectRecord } from "../member-history/CorrectRecord"
 import { usePeople } from "../PeopleContext"
 import { useShortDate } from "../positions/SlotRow"
 import { AddMembersDialog, RemoveMemberDialog } from "./MemberDialogs"
@@ -42,10 +43,17 @@ export function Roster({
               ))
             : null}
           <MemberName member={member} />
+          <CorrectMember member={member} />
           {editable ? <RemoveMemberDialog member={member} name={name} /> : null}
         </li>
       ))}
     </ul>
+  )
+}
+
+function CorrectMember({ member }: { member: RosterMember }) {
+  return (
+    <CorrectRecord userId={member.userId} name={member.name} record={{ kind: "membership", id: member.membershipId }} />
   )
 }
 
@@ -142,7 +150,10 @@ export function RecruitmentRoster({
             {members.map((member) => (
               <div key={member.membershipId} className="flex items-center justify-between gap-2">
                 <MemberName member={member} />
-                {editable ? <RemoveMemberDialog member={member} name={name} /> : null}
+                <span className="flex items-center">
+                  <CorrectMember member={member} />
+                  {editable ? <RemoveMemberDialog member={member} name={name} /> : null}
+                </span>
               </div>
             ))}
             {editable ? (

@@ -162,13 +162,15 @@ of them are for Admins.
 | Choir Positions | Each Choir's Positions, the annual ones for this year and next, and Stämföräldrar. |
 | Committees | Rosters, with Positions set elsewhere shown read-only, and other CSK-wide Groups. |
 | Gig groups | Line-ups by Voice, saved as one refill, and Gigledare. |
-| Group history | Corrections and past periods of any Group. |
 | A member's history | One person's past, on their profile: everything above, from their side. |
+
+There is no history page per Group. A roster row's Correct opens the same correction, with deletion,
+as the member's history, and finished years are corrected the same way.
 
 The pages reach the module through the routes in [`http/`](http/routes.ts), under
 `/api/v1/organisation` (and the overview's `/api/v1/admin/overview`): `routes.ts` for Choirs, Board
 and Choir Positions, [`group-routes.ts`](http/group-routes.ts) for committees, Other Groups and gig
-groups, [`history-routes.ts`](http/history-routes.ts) for Group history, and
+groups, [`history-routes.ts`](http/history-routes.ts) for recording and correcting tenures and memberships, and
 [`member-history-routes.ts`](http/member-history-routes.ts) for a member's history. A middleware on that
 prefix requires `org.manage` before a request's input is read. Reads
 come from [`read-models/`](read-models/rosters.ts), which check no permission; their shapes are the read models in `@csk-hub/shared/features/org-structure/model`, named

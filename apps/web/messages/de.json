@@ -809,10 +809,8 @@
       "invalid-voices": "Wähle nur die aufgeführten Stimmen.",
       "unexpected": "Dein Profil konnte nicht gespeichert werden. Bitte versuche es erneut."
     },
-    "tabs": {
-      "profile": "Profil",
-      "history": "Verlauf"
-    }
+    "editHistory": "Verlauf bearbeiten",
+    "doneEditingHistory": "Fertig"
   },
   "Groups": {
     "saved": "Gespeichert",
@@ -1364,55 +1362,7 @@
       "startsOn": "{year} beginnt am {date}.",
       "plannedNotice": "Wer hier hinzugefügt wird, beginnt an diesem Tag.",
       "notSetUp": "Noch ist nichts geplant. Mit der ersten Person werden Vorstand und Ausschüsse dieses Jahres angelegt.",
-      "finishedNotice": "{year} ist abgeschlossen. Fehler werden unter Verlauf korrigiert."
-    },
-    "history": {
-      "link": "Verlauf",
-      "linkFor": "Verlauf von {name}",
-      "titleFor": "{name}: Verlauf",
-      "description": "Alles, was über diese Gruppe erfasst ist. Korrigiere hier Fehler; gewöhnliche Änderungen machst du dort, wo die Gruppe verwaltet wird.",
-      "view": "Ansicht",
-      "positions": "Ämter",
-      "members": "Mitglieder",
-      "period": "Zeitraum",
-      "manage": "Zu {page}",
-      "loading": "Verlauf wird geladen",
-      "archivedDescription": "Diese Gruppe ist archiviert. Abgeschlossenes kann noch korrigiert werden; Neues kann nicht hinzugefügt werden.",
-      "search": "Nach Name suchen",
-      "noHolders": "Niemand erfasst.",
-      "noMembers": "Niemand hier.",
-      "granted": "Über andere Ämter",
-      "grantedDescription": "In einer anderen Gruppe gehalten und dort korrigiert.",
-      "since": "Seit {start}",
-      "range": "{start} – {end}",
-      "correct": "Korrigieren",
-      "correctFor": "{name} korrigieren",
-      "correctDescription": "Ändert den Eintrag selbst, als wäre er immer so gewesen.",
-      "recordMember": "Fehlendes Mitglied hinzufügen",
-      "recordHolder": "Fehlende Besetzung hinzufügen",
-      "recordDescription": "Für etwas, das geschehen ist, aber nie erfasst wurde.",
-      "record": "Hinzufügen",
-      "save": "Speichern",
-      "person": "Person",
-      "otherPerson": "Jemand anderes als {name}",
-      "position": "Amt",
-      "year": "Organisationsjahr",
-      "heldIn": "Gehalten in",
-      "section": "Stimmgruppe",
-      "voice": "Stimme",
-      "firstDay": "Erster Tag",
-      "lastDay": "Letzter Tag",
-      "lastDayHelp": "Leer lassen, wenn es weitergeht.",
-      "somethingElse": "Etwas anderes ist falsch",
-      "status": {
-        "ended": "Früher ({count})",
-        "current": "Aktuell ({count})",
-        "planned": "Geplant ({count})"
-      },
-      "badge": {
-        "current": "Jetzt",
-        "planned": "Geplant"
-      }
+      "finishedNotice": "{year} ist abgeschlossen. Fehler werden im Profil der Person korrigiert, oder mit Korrigieren in ihrer Zeile."
     },
     "positions": {
       "inContext": "{position}, {context}",
@@ -1546,10 +1496,7 @@
       "endsLeading": "{name} ist dann auch nicht mehr Gigleitung."
     },
     "memberHistory": {
-      "title": "Verlauf",
-      "description": "Alles, woran {name} beteiligt war. Korrigiere hier Fehler; Änderungen ab heute machst du dort, wo die Gruppe verwaltet wird.",
       "loading": "Verlauf wird geladen",
-      "addMissing": "Fehlendes hinzufügen",
       "addPlacement": "Chorplatzierung",
       "addTenure": "Amt",
       "addCommittee": "Ausschussjahr",
@@ -1560,9 +1507,7 @@
       "nothingElse": "Nichts weiter erfasst.",
       "since": "Seit {start}",
       "range": "{start} – {end}",
-      "voiceFrom": "{voice} ab {date}",
       "noVoice": "Keine Stimme",
-      "now": "Jetzt",
       "planned": "Geplant",
       "recordPlacement": "Fehlende Chorplatzierung hinzufügen",
       "correctPlacement": "Platzierung in {choir} korrigieren",
@@ -1600,10 +1545,24 @@
       "group": "Gruppe",
       "archived": "{name} (archiviert)",
       "delete": "Eintrag löschen…",
-      "deleteTitle": "Diesen Eintrag löschen?",
-      "deleteDescription": "Nur für einen falschen Eintrag: Es ist dann, als wäre er nie geschehen. Um einen Zeitraum zu beenden, korrigiere stattdessen den letzten Tag.",
-      "deleteConfirm": "Löschen",
-      "deleted": "Gelöscht"
+      "deleteConfirm": "Löschen: Es ist nie geschehen",
+      "deleted": "Gelöscht",
+      "recordPeriod": "Zeitraum erfassen",
+      "recordInYear": "Zeitraum in {year} erfassen",
+      "addInYear": "In {year} hinzufügen",
+      "addChoirPlacement": "Chorplatzierung hinzufügen",
+      "placementHint": "Ein Chor, mit seinen Stimmwechseln",
+      "tenureHint": "Vorstand, Chor, Stimmgruppe, Ausschuss oder Giggruppe",
+      "committeeHint": "Ein Jahr in einem Ausschuss",
+      "groupHint": "Auch archivierte",
+      "kindPosition": "Amt",
+      "kindCommittee": "Ausschuss",
+      "kindGroup": "Gruppe",
+      "current": "Aktuell",
+      "fromDate": "ab {date}",
+      "recruits": "wirbt {voice} an",
+      "correct": "Korrigieren",
+      "correctFor": "Eintrag von {name} korrigieren"
     }
   },
   "Errors": {

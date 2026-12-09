@@ -1,34 +1,11 @@
 import { createRoute, z } from "@hono/zod-openapi"
-import { commandResponses, errorResponses, jsonBody, jsonResponse, notFound } from "@/core/http"
-import { addDirectMembership, correctDirectMembership } from "../direct-membership"
-import { cskToday } from "../effective-reads"
+import { commandResponses, jsonBody } from "@/core/http"
+import { correctDirectMembership } from "../direct-membership"
 import { correctTenure, recordTenure } from "../member-history"
-import { getGroupHistory } from "../read-models/group-history"
-import { GroupLabelSchema } from "./group-label"
-import {
-  createOrganisationRouter,
-  dayAfter,
-  organisationYear,
-  permissionsOf,
-  readFailures,
-  runCommand,
-  userId
-} from "./organisation"
-import {
-  day,
-  GroupTypeSchema,
-  OrganisationPermissionsSchema,
-  organisationViolations,
-  PersonSchema,
-  PositionCodeSchema,
-  VoiceDivisionSchema,
-  VoiceFamilySchema,
-  VoiceSchema
-} from "./schemas"
+import { createOrganisationRouter, dayAfter, organisationYear, runCommand, userId } from "./organisation"
+import { day, organisationViolations, PositionCodeSchema, VoiceDivisionSchema, VoiceFamilySchema } from "./schemas"
 
-/* Group history: reading it, and recording or correcting past, present and planned participation. */
-
-const groupParams = z.object({ groupId: z.uuid() })
+/* Recording or correcting past, present and planned participation. */
 
 const membershipFields = {
   startDate: day(),
@@ -47,90 +24,6 @@ const tenureFields = {
   startDate: day(),
   lastDay: day().optional().openapi({ description: "Inclusive." })
 }
-
-const HistoryTenureFields = {
-  id: z.string(),
-  userId: z.string(),
-  name: z.string(),
-  positionCode: PositionCodeSchema,
-  contextGroupId: z.string(),
-  organisationYear: z.int().nullable(),
-  startDate: day(),
-  endDate: day().nullable().openapi({ description: "Exclusive." })
-}
-
-const HistoryTenureSchema = z.object(HistoryTenureFields).openapi("HistoryTenure")
-
-const GroupHistoryFields = {
-  group: z.object({
-    id: z.string(),
-    label: GroupLabelSchema,
-    type: GroupTypeSchema,
-    active: z.boolean(),
-    organisationYear: z.int().nullable()
-  }),
-  sectionVoice: VoiceSchema.nullable(),
-  memberships: z.array(
-    z
-      .object({
-        id: z.string(),
-        userId: z.string(),
-        groupId: z.string(),
-        name: z.string(),
-        startDate: day(),
-        endDate: day().nullable().openapi({ description: "Exclusive." }),
-        voice: VoiceDivisionSchema.nullable(),
-        voiceFamily: VoiceFamilySchema.nullable()
-      })
-      .openapi("HistoryMembership")
-  ),
-  appointments: z.array(HistoryTenureSchema).openapi({ description: "Positions held in this Group." }),
-  granted: z
-    .array(z.object({ ...HistoryTenureFields, contextLabel: GroupLabelSchema }).openapi("GrantedTenure"))
-    .openapi({ description: "Held elsewhere, with Membership here." }),
-  contexts: z
-    .array(z.object({ id: z.string(), organisationYear: z.int().nullable(), label: GroupLabelSchema }))
-    .openapi({ description: "The Groups a record could belong to instead of this one." }),
-  placementSections: z
-    .array(z.object({ id: z.string(), active: z.boolean(), voice: VoiceSchema, label: GroupLabelSchema }))
-    .openapi({ description: "The Sections of this Section's Choir, archived ones included." }),
-  years: z.array(z.int()).openapi({ description: "For a Choir's annual Positions, newest first." }),
-  positionCodes: z.array(PositionCodeSchema),
-  people: z.array(PersonSchema)
-}
-
-const getGroupHistoryRoute = createRoute({
-  method: "get",
-  path: "/organisation/groups/{groupId}/history",
-  operationId: "getGroupHistory",
-  summary: "A Group's past, present and planned participation.",
-  tags: ["org-structure"],
-  request: { params: groupParams },
-  responses: {
-    200: jsonResponse(
-      "The history.",
-      z
-        .object({ today: day(), ...GroupHistoryFields, permissions: OrganisationPermissionsSchema })
-        .openapi("GroupHistory")
-    ),
-    400: errorResponses[400],
-    ...readFailures,
-    404: errorResponses[404]
-  }
-})
-
-const recordMembershipRoute = createRoute({
-  method: "post",
-  path: "/organisation/groups/{groupId}/memberships",
-  operationId: "recordMembership",
-  summary: "Records a past, current or planned membership of a Group.",
-  tags: ["org-structure"],
-  request: {
-    params: groupParams,
-    ...jsonBody(z.object({ userId, ...membershipFields }).openapi("MembershipRecord"))
-  },
-  responses: { ...commandResponses("Recorded."), 409: organisationViolations }
-})
 
 const correctMembershipRoute = createRoute({
   method: "put",
@@ -171,21 +64,8 @@ const correctAppointmentRoute = createRoute({
   responses: { ...commandResponses("Corrected."), 409: organisationViolations }
 })
 
-/** A Group's history, and recording or correcting its Memberships and appointments. */
-export const groupHistoryRouter = createOrganisationRouter()
-  .openapi(getGroupHistoryRoute, async (c) => {
-    const today = cskToday()
-    const history = await getGroupHistory(c.var.services.database, c.req.valid("param").groupId, today)
-    if (!history) return notFound(c)
-    return c.json({ today, ...history, permissions: permissionsOf(c) }, 200)
-  })
-  .openapi(recordMembershipRoute, async (c) => {
-    const { groupId } = c.req.valid("param")
-    const { lastDay, ...input } = c.req.valid("json")
-    return runCommand(c, (database) =>
-      addDirectMembership(database, { ...input, groupId, endDate: lastDay ? dayAfter(lastDay) : undefined })
-    )
-  })
+/** Recording and correcting Memberships and appointments, from a member's history or a roster. */
+export const historyRouter = createOrganisationRouter()
   .openapi(correctMembershipRoute, async (c) => {
     const { membershipId } = c.req.valid("param")
     const { lastDay, ...input } = c.req.valid("json")

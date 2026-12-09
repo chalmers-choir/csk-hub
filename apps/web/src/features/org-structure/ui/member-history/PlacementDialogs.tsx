@@ -1,17 +1,21 @@
 import type { ChoirPlacementRecord, HistoryChoirPlacement, MemberHistory } from "@csk-hub/api-client"
 import { useSelector } from "@tanstack/react-form"
 import { Plus, X } from "lucide-react"
-import type { ReactElement } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { withFieldGroup } from "@/shared/forms/form"
 import { Button } from "@/shared/ui/base/button"
-import { correctChoirPlacementMutation, recordChoirPlacementMutation } from "../../mutations"
+import {
+  correctChoirPlacementMutation,
+  deleteChoirPlacementMutation,
+  recordChoirPlacementMutation
+} from "../../mutations"
 import { GroupCommandDialog } from "../group-command-dialog"
-import { choirDivisions, lastDayOf } from "./history-options"
+import { DeleteRecord } from "./DeleteRecord"
+import { choirDivisions, type DialogState, lastDayOf } from "./history-options"
 
 type Placement = Omit<ChoirPlacementRecord, "lastDay"> & { lastDay: string }
 
-export function RecordPlacementDialog({ history, trigger }: { history: MemberHistory; trigger: ReactElement }) {
+export function RecordPlacementDialog({ history, ...dialog }: { history: MemberHistory } & DialogState) {
   const t = useTranslations("OrgAdmin.memberHistory")
   // Most backfills are earlier years in the Choir the person sings in now.
   const latest = history.placements.toSorted((a, b) => b.startDate.localeCompare(a.startDate))[0]
@@ -28,7 +32,7 @@ export function RecordPlacementDialog({ history, trigger }: { history: MemberHis
   }
   return (
     <GroupCommandDialog
-      trigger={trigger}
+      {...dialog}
       title={t("recordPlacement")}
       description={t("recordDescription")}
       defaultValues={values}
@@ -43,12 +47,11 @@ export function RecordPlacementDialog({ history, trigger }: { history: MemberHis
 export function CorrectPlacementDialog({
   history,
   placement,
-  trigger
+  ...dialog
 }: {
   history: MemberHistory
   placement: HistoryChoirPlacement
-  trigger: ReactElement
-}) {
+} & DialogState) {
   const t = useTranslations("OrgAdmin.memberHistory")
   const choir = history.choirs.find(({ id }) => id === placement.choirId)
   const values = {
@@ -60,12 +63,19 @@ export function CorrectPlacementDialog({
   }
   return (
     <GroupCommandDialog
-      trigger={trigger}
+      {...dialog}
       title={t("correctPlacement", { choir: choir?.name ?? "" })}
       description={t("correctDescription")}
       defaultValues={values}
       mutation={correctChoirPlacementMutation}
       submitLabel={t("save")}
+      secondaryAction={(close) => (
+        <DeleteRecord
+          values={{ membershipId: placement.membershipId }}
+          mutation={deleteChoirPlacementMutation}
+          onDeleted={close}
+        />
+      )}
     >
       {(form) => <PlacementFields form={form} fields={PLACEMENT} history={history} current={placement.choirId} />}
     </GroupCommandDialog>
