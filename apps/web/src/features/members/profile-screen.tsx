@@ -2,13 +2,17 @@ import type { MemberProfile, MemberProfileView } from "@csk-hub/api-client"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { ArrowLeft, Award, MessageCircle, Music2, PencilLine, Settings, Users } from "lucide-react"
+import { Suspense } from "react"
+import { useCapabilities } from "@/core/api-client/capabilities"
 import { useTranslations } from "@/core/i18n/translations"
 import { StartConversationDialog } from "@/features/messaging"
+import { MemberHistoryPanel, MemberHistorySkeleton } from "@/features/org-structure"
 import { useGroupLabel } from "@/features/org-structure/group-label"
 import { Badge } from "@/shared/ui/base/badge"
 import { buttonVariants } from "@/shared/ui/base/button"
 import { Card, CardContent } from "@/shared/ui/base/card"
 import { Skeleton } from "@/shared/ui/base/skeleton"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/base/tabs"
 import { MemberAvatar } from "@/shared/ui/member-avatar"
 import { ChoirCard, MemberGroupsCard } from "./AffiliationCards"
 import { usePositionLabel } from "./group-label"
@@ -26,11 +30,36 @@ export function MemberProfileScreen({ memberId }: { memberId: string }) {
         {t("directoryTitle")}
       </Link>
       <ProfileHeader data={data} />
+      {useCapabilities()?.permissions.manageOrganisation ? (
+        <Tabs defaultValue="profile" className="gap-6">
+          <TabsList aria-label={profile.name}>
+            <TabsTrigger value="profile">{t("tabs.profile")}</TabsTrigger>
+            <TabsTrigger value="history">{t("tabs.history")}</TabsTrigger>
+          </TabsList>
+          <TabsContent value="profile" className="flex flex-col gap-8">
+            <ProfileDetails profile={profile} />
+          </TabsContent>
+          <TabsContent value="history">
+            <Suspense fallback={<MemberHistorySkeleton />}>
+              <MemberHistoryPanel memberId={memberId} />
+            </Suspense>
+          </TabsContent>
+        </Tabs>
+      ) : (
+        <ProfileDetails profile={profile} />
+      )}
+    </main>
+  )
+}
+
+function ProfileDetails({ profile }: { profile: MemberProfile }) {
+  return (
+    <>
       <ProfilePositions positions={profile.positions} />
       <ProfileChoirs choirs={profile.choirs} />
       <ProfileGroups groups={profile.groups} />
       <ProfileVoices capabilities={profile.capabilities} />
-    </main>
+    </>
   )
 }
 

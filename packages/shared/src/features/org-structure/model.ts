@@ -165,3 +165,37 @@ export type YearContext = {
   /** Whether the year's annual Groups exist yet. */
   setUp: boolean
 }
+
+/** One period in a Choir, with the Voices sung during it; each Voice puts the singer in a Section. */
+export type HistoryChoirPlacement = {
+  membershipId: string
+  choirId: string
+  startDate: IsoDate
+  /** Exclusive. */
+  endDate: IsoDate | null
+  voices: { sectionId: string; voice: VoiceDivision; startDate: IsoDate; endDate: IsoDate | null }[]
+}
+
+/** Everything one person has been part of, as an Admin records and corrects it. */
+export type MemberHistory = {
+  person: { id: string; name: string }
+  placements: HistoryChoirPlacement[]
+  appointments: (Omit<HistoryTenure, "userId" | "name"> & { contextLabel: Required<GroupLabelInput> })[]
+  /** Memberships outside the Choirs and their Sections. */
+  memberships: {
+    id: string
+    groupId: string
+    label: Required<GroupLabelInput>
+    type: GroupType
+    organisationYear: number | null
+    voice: VoiceDivision | null
+    voiceFamily: VoiceFamily | null
+    startDate: IsoDate
+    /** Exclusive. */
+    endDate: IsoDate | null
+  }[]
+  /** Every Choir with its Sections, archived ones included. */
+  choirs: { id: string; name: string; active: boolean; sections: { id: string; voice: Voice; active: boolean }[] }[]
+  /** The Groups without a year that take Members directly, such as gig groups, archived ones included. */
+  groups: { id: string; label: Required<GroupLabelInput>; type: GroupType; active: boolean }[]
+}

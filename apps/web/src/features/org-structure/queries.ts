@@ -6,7 +6,8 @@ import {
   getCommitteesRoster,
   getGigGroup,
   getGigGroups,
-  getGroupHistory
+  getGroupHistory,
+  getMemberHistory
 } from "@csk-hub/api-client"
 import { GroupType } from "@csk-hub/shared/core/org-structure"
 import { queryOptions } from "@tanstack/react-query"
@@ -83,6 +84,14 @@ export function groupHistoryQuery(groupId: string) {
   return queryOptions({
     queryKey: [...organisationQueryKey, "history", groupId],
     queryFn: () => read(getGroupHistory({ path: { groupId } }))
+  })
+}
+
+/** Everything one person has been part of, for an Admin to record and correct. */
+export function memberHistoryQuery(userId: string) {
+  return queryOptions({
+    queryKey: [...organisationQueryKey, "member-history", userId],
+    queryFn: () => read(getMemberHistory({ path: { userId } }))
   })
 }
 

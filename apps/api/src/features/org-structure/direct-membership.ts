@@ -23,7 +23,7 @@ import { directMembership, group, positionAppointment, section } from "@/core/db
 import { voiceCapability } from "@/core/db/schema/voice"
 import { appointmentMemberships } from "./appointment-memberships"
 import { cskToday } from "./effective-reads"
-import { requireActiveGroup, requireGroup } from "./lookup"
+import { requireGroup } from "./lookup"
 import { lockUser, RuleViolation, requireDate, runOrgStructureCommand } from "./operation"
 
 type Period = { startDate: IsoDate; endDate: IsoDate | null }
@@ -86,7 +86,8 @@ export async function listDirectMembershipsOfUser(database: Database, userId: st
       sectionVoice: section.voice,
       startDate: directMembership.startDate,
       endDate: directMembership.endDate,
-      voice: directMembership.voice
+      voice: directMembership.voice,
+      voiceFamily: directMembership.voiceFamily
     })
     .from(directMembership)
     .innerJoin(group, eq(group.id, directMembership.groupId))
@@ -96,6 +97,7 @@ export async function listDirectMembershipsOfUser(database: Database, userId: st
     .orderBy(desc(directMembership.startDate))
   return rows.map(({ groupType, choirName, sectionVoice, ...row }) => ({
     ...row,
+    groupType: groupType as GroupType,
     groupName: groupType === GroupType.Section ? sectionName(choirName, sectionVoice) : row.groupName
   }))
 }
@@ -125,7 +127,7 @@ export function correctDirectMembership(
   return runOrgStructureCommand(database, async (tx) => {
     const current = await membershipForEdit(tx, input.membershipId)
     await requireAllowedMembershipTransfer(tx, current.groupId, input.groupId)
-    const values = await membershipValues(tx, { ...input, userId: current.userId }, true)
+    const values = await membershipValues(tx, { ...input, userId: current.userId })
     if (values.voice !== current.voice || values.voiceFamily !== current.voiceFamily) await requireSungVoice(tx, values)
     await tx.update(directMembership).set(values).where(eq(directMembership.id, current.id))
     await validateUserParticipation(tx, current.userId)
@@ -282,7 +284,7 @@ export function endDirectMembership(database: Database, input: { membershipId: s
   })
 }
 
-async function membershipForEdit(tx: Transaction, id: string) {
+export async function membershipForEdit(tx: Transaction, id: string) {
   const [initial] = await tx.select().from(directMembership).where(eq(directMembership.id, id))
   if (!initial) throw new RuleViolation("not-a-member")
   await lockUser(tx, initial.userId)
@@ -301,8 +303,9 @@ async function requireAllowedMembershipTransfer(tx: Transaction, originalGroupId
     throw new RuleViolation("section-requires-placement")
 }
 
-async function membershipValues(tx: Transaction, input: MembershipInput, correction = false) {
-  const target = correction ? await requireGroup(tx, input.groupId) : await requireActiveGroup(tx, input.groupId)
+/** The row to store for a period. An archived Group takes only periods that are already over. */
+export async function membershipValues(tx: Transaction, input: MembershipInput) {
+  const target = await requireGroup(tx, input.groupId)
   const policy = GROUP_POLICIES[target.type]
   if (policy.directMembership === "no") throw new RuleViolation("direct-membership-forbidden")
   const startDate = requireDate(input.startDate)
@@ -332,7 +335,8 @@ async function membershipValues(tx: Transaction, input: MembershipInput, correct
 async function ensurePlacementChoir(tx: Transaction, input: typeof directMembership.$inferInsert) {
   const target = await requireGroup(tx, input.groupId)
   if (target.type !== GroupType.Section || !target.choirId) return
-  await requireActiveGroup(tx, target.choirId)
+  const owner = await requireGroup(tx, target.choirId)
+  if (!owner.active && (input.endDate == null || input.endDate > cskToday())) throw new RuleViolation("group-archived")
   const direct = await tx
     .select()
     .from(directMembership)

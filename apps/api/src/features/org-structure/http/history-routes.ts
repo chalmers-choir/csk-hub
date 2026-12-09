@@ -1,9 +1,8 @@
-import { POSITION_DEFINITIONS } from "@csk-hub/shared/core/org-structure"
 import { createRoute, z } from "@hono/zod-openapi"
 import { commandResponses, errorResponses, jsonBody, jsonResponse, notFound } from "@/core/http"
-import { appointPosition, correctAnnualAppointment, correctFluidAppointment } from "../appointments"
 import { addDirectMembership, correctDirectMembership } from "../direct-membership"
 import { cskToday } from "../effective-reads"
+import { correctTenure, recordTenure } from "../member-history"
 import { getGroupHistory } from "../read-models/group-history"
 import { GroupLabelSchema } from "./group-label"
 import {
@@ -41,7 +40,9 @@ const membershipFields = {
 const tenureFields = {
   userId,
   positionCode: PositionCodeSchema,
-  contextGroupId: z.uuid(),
+  contextGroupId: z.uuid().optional().openapi({
+    description: "Without it, a Position held in an annual Group is held in that of its year, set up if need be."
+  }),
   organisationYear: organisationYear.optional(),
   startDate: day(),
   lastDay: day().optional().openapi({ description: "Inclusive." })
@@ -193,24 +194,15 @@ export const groupHistoryRouter = createOrganisationRouter()
     )
   })
   .openapi(recordAppointmentRoute, async (c) => {
-    const { lastDay, organisationYear, ...input } = c.req.valid("json")
-    const annual = POSITION_DEFINITIONS[input.positionCode].endPolicy === "annual"
+    const { lastDay, ...input } = c.req.valid("json")
     return runCommand(c, (database) =>
-      appointPosition(database, {
-        ...input,
-        organisationYear: annual ? organisationYear : undefined,
-        endDate: lastDay ? dayAfter(lastDay) : undefined
-      })
+      recordTenure(database, { ...input, endDate: lastDay ? dayAfter(lastDay) : undefined })
     )
   })
   .openapi(correctAppointmentRoute, async (c) => {
     const { appointmentId } = c.req.valid("param")
-    const { lastDay, organisationYear, ...input } = c.req.valid("json")
-    const endDate = lastDay ? dayAfter(lastDay) : null
-    return runCommand(c, async (database) => {
-      if (POSITION_DEFINITIONS[input.positionCode].endPolicy === "fluid")
-        return correctFluidAppointment(database, { ...input, appointmentId, endDate })
-      if (organisationYear === undefined || endDate === null) return { success: false, error: "period-conflict" }
-      return correctAnnualAppointment(database, { ...input, appointmentId, organisationYear, endDate })
-    })
+    const { lastDay, ...input } = c.req.valid("json")
+    return runCommand(c, (database) =>
+      correctTenure(database, { ...input, appointmentId, endDate: lastDay ? dayAfter(lastDay) : null })
+    )
   })

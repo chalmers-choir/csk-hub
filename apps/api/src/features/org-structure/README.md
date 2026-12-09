@@ -68,7 +68,8 @@ Admin reads and commands rely on the routes' `org.manage` middleware, which auth
 before parsing input (see [Admin pages](#admin-pages)).
 
 Admin forms accept the inclusive last day and store the following day as the exclusive end.
-Non-annual archival preserves dated participation and still allows corrections to ended periods.
+Non-annual archival preserves dated participation and still accepts ended periods, recorded or
+corrected, so that history can be filled in after a Group is archived.
 Preparing an annual year creates its Groups without copying participation.
 
 ## Public interface
@@ -129,10 +130,25 @@ See the [matching rules](../../cli/README.md#creating-the-org-structure) before 
 ## Filling a year
 
 `fillPosition`, `addGroupMembers` and `refillGigGroup` are the everyday commands behind the Admin pages.
-The first person planned in the current or next year sets up all of that year's annual Groups; a finished
-year is never set up. Reads in `roster-reads.ts` therefore list every Position and committee of a year
+The first person planned in the current or next year sets up all of that year's annual Groups. On those
+pages a finished year is never set up; only a [member's history](#a-members-history) sets one up, to
+record what happened in it. Reads in `roster-reads.ts` therefore list every Position and committee of a year
 whether or not its Groups exist. `roster.ts` holds the universal rules both sides share: what counts as
 vacant or missing, the default dates, and the one place a singer takes when CSK sings as one choir.
+
+## A member's history
+
+[`member-history.ts`](member-history.ts) records and corrects one person's past, to fill in years
+before they had an account or put a mistake right. It is not for changes from today, which belong on
+the roster pages. Its commands use the same rules as the rest of the module:
+
+- A Choir placement is one Choir Membership with the Voices sung in turn. Each Voice becomes a period
+  in the Section that sings it, so an Admin never picks a Section. Correcting a placement keeps its
+  Choir Membership and writes its Section periods again.
+- A Position or committee is named by its year, and the year's Groups are set up if they never were.
+- Deleting is for a record that should never have existed: it is removed, not ended. A placement
+  whose dates a Position depends on, such as a Stämförälder's Section, refuses deletion until that
+  Position is corrected or deleted. There is no audit trail yet.
 
 ## Admin pages
 
@@ -147,11 +163,13 @@ of them are for Admins.
 | Committees | Rosters, with Positions set elsewhere shown read-only, and other CSK-wide Groups. |
 | Gig groups | Line-ups by Voice, saved as one refill, and Gigledare. |
 | Group history | Corrections and past periods of any Group. |
+| A member's history | One person's past, on their profile: everything above, from their side. |
 
 The pages reach the module through the routes in [`http/`](http/routes.ts), under
 `/api/v1/organisation` (and the overview's `/api/v1/admin/overview`): `routes.ts` for Choirs, Board
 and Choir Positions, [`group-routes.ts`](http/group-routes.ts) for committees, Other Groups and gig
-groups, and [`history-routes.ts`](http/history-routes.ts) for Group history. A middleware on that
+groups, [`history-routes.ts`](http/history-routes.ts) for Group history, and
+[`member-history-routes.ts`](http/member-history-routes.ts) for a member's history. A middleware on that
 prefix requires `org.manage` before a request's input is read. Reads
 come from [`read-models/`](read-models/rosters.ts), which check no permission; their shapes are the read models in `@csk-hub/shared/features/org-structure/model`, named
 for the contract in [`http/schemas.ts`](http/schemas.ts). A refused command answers 409 with its
