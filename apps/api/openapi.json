@@ -1508,6 +1508,367 @@
           "positions"
         ]
       },
+      "MemberHistory": {
+        "type": "object",
+        "properties": {
+          "person": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          },
+          "placements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HistoryChoirPlacement"
+            }
+          },
+          "appointments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MemberTenure"
+            }
+          },
+          "memberships": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MemberGroupMembership"
+            },
+            "description": "Memberships outside the Choirs and their Sections."
+          },
+          "choirs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "active": {
+                  "type": "boolean"
+                },
+                "sections": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "voice": {
+                        "type": "string",
+                        "enum": [
+                          "S",
+                          "A",
+                          "T",
+                          "B",
+                          "S1",
+                          "S2",
+                          "A1",
+                          "A2",
+                          "T1",
+                          "T2",
+                          "B1",
+                          "B2"
+                        ]
+                      },
+                      "active": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "voice",
+                      "active"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "active",
+                "sections"
+              ]
+            }
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "label": {
+                  "$ref": "#/components/schemas/GroupLabel"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "choir",
+                    "section",
+                    "board",
+                    "gig-group",
+                    "gig-committee",
+                    "social-committee",
+                    "concert-committee",
+                    "recruitment-committee",
+                    "tour-committee",
+                    "nomination-committee",
+                    "web-team",
+                    "parents-meeting",
+                    "archives",
+                    "memorisation-committee",
+                    "other"
+                  ]
+                },
+                "active": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "label",
+                "type",
+                "active"
+              ]
+            },
+            "description": "The Groups without a year that take Members directly, archived ones included."
+          }
+        },
+        "required": [
+          "person",
+          "placements",
+          "appointments",
+          "memberships",
+          "choirs",
+          "groups"
+        ]
+      },
+      "HistoryChoirPlacement": {
+        "type": "object",
+        "properties": {
+          "membershipId": {
+            "type": "string"
+          },
+          "choirId": {
+            "type": "string"
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "endDate": {
+            "type": "string",
+            "nullable": true,
+            "format": "date",
+            "description": "Exclusive."
+          },
+          "voices": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "sectionId": {
+                  "type": "string"
+                },
+                "voice": {
+                  "type": "string",
+                  "enum": [
+                    "S1",
+                    "S2",
+                    "A1",
+                    "A2",
+                    "T1",
+                    "T2",
+                    "B1",
+                    "B2"
+                  ]
+                },
+                "startDate": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "endDate": {
+                  "type": "string",
+                  "nullable": true,
+                  "format": "date",
+                  "description": "Exclusive."
+                }
+              },
+              "required": [
+                "sectionId",
+                "voice",
+                "startDate",
+                "endDate"
+              ]
+            }
+          }
+        },
+        "required": [
+          "membershipId",
+          "choirId",
+          "startDate",
+          "endDate",
+          "voices"
+        ]
+      },
+      "MemberTenure": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "positionCode": {
+            "type": "string",
+            "enum": [
+              "ordforande",
+              "vice-ordforande",
+              "kassor",
+              "sekreterare",
+              "pr-mastare",
+              "forsta-konsertmastare",
+              "csk-gigmastare",
+              "sexmastare",
+              "sexmastarinna",
+              "ekonomiskt-ansvarig",
+              "dirigent",
+              "notfiskal",
+              "choir-konsertmastare",
+              "choir-gigmastare",
+              "stamforalder",
+              "gigledare"
+            ]
+          },
+          "contextGroupId": {
+            "type": "string"
+          },
+          "contextLabel": {
+            "$ref": "#/components/schemas/GroupLabel"
+          },
+          "organisationYear": {
+            "type": "integer",
+            "nullable": true
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "endDate": {
+            "type": "string",
+            "nullable": true,
+            "format": "date",
+            "description": "Exclusive."
+          }
+        },
+        "required": [
+          "id",
+          "positionCode",
+          "contextGroupId",
+          "contextLabel",
+          "organisationYear",
+          "startDate",
+          "endDate"
+        ]
+      },
+      "MemberGroupMembership": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "groupId": {
+            "type": "string"
+          },
+          "label": {
+            "$ref": "#/components/schemas/GroupLabel"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "choir",
+              "section",
+              "board",
+              "gig-group",
+              "gig-committee",
+              "social-committee",
+              "concert-committee",
+              "recruitment-committee",
+              "tour-committee",
+              "nomination-committee",
+              "web-team",
+              "parents-meeting",
+              "archives",
+              "memorisation-committee",
+              "other"
+            ]
+          },
+          "organisationYear": {
+            "type": "integer",
+            "nullable": true
+          },
+          "voice": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "S1",
+              "S2",
+              "A1",
+              "A2",
+              "T1",
+              "T2",
+              "B1",
+              "B2",
+              null
+            ]
+          },
+          "voiceFamily": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "S",
+              "A",
+              "T",
+              "B",
+              null
+            ]
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "endDate": {
+            "type": "string",
+            "nullable": true,
+            "format": "date",
+            "description": "Exclusive."
+          }
+        },
+        "required": [
+          "id",
+          "groupId",
+          "label",
+          "type",
+          "organisationYear",
+          "voice",
+          "voiceFamily",
+          "startDate",
+          "endDate"
+        ]
+      },
       "ProfileEditor": {
         "type": "object",
         "properties": {
@@ -6013,367 +6374,6 @@
           "startDate"
         ]
       },
-      "MemberHistory": {
-        "type": "object",
-        "properties": {
-          "person": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "string"
-              },
-              "name": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "id",
-              "name"
-            ]
-          },
-          "placements": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/HistoryChoirPlacement"
-            }
-          },
-          "appointments": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/MemberTenure"
-            }
-          },
-          "memberships": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/MemberGroupMembership"
-            },
-            "description": "Memberships outside the Choirs and their Sections."
-          },
-          "choirs": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string"
-                },
-                "name": {
-                  "type": "string"
-                },
-                "active": {
-                  "type": "boolean"
-                },
-                "sections": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "id": {
-                        "type": "string"
-                      },
-                      "voice": {
-                        "type": "string",
-                        "enum": [
-                          "S",
-                          "A",
-                          "T",
-                          "B",
-                          "S1",
-                          "S2",
-                          "A1",
-                          "A2",
-                          "T1",
-                          "T2",
-                          "B1",
-                          "B2"
-                        ]
-                      },
-                      "active": {
-                        "type": "boolean"
-                      }
-                    },
-                    "required": [
-                      "id",
-                      "voice",
-                      "active"
-                    ]
-                  }
-                }
-              },
-              "required": [
-                "id",
-                "name",
-                "active",
-                "sections"
-              ]
-            }
-          },
-          "groups": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string"
-                },
-                "label": {
-                  "$ref": "#/components/schemas/GroupLabel"
-                },
-                "type": {
-                  "type": "string",
-                  "enum": [
-                    "choir",
-                    "section",
-                    "board",
-                    "gig-group",
-                    "gig-committee",
-                    "social-committee",
-                    "concert-committee",
-                    "recruitment-committee",
-                    "tour-committee",
-                    "nomination-committee",
-                    "web-team",
-                    "parents-meeting",
-                    "archives",
-                    "memorisation-committee",
-                    "other"
-                  ]
-                },
-                "active": {
-                  "type": "boolean"
-                }
-              },
-              "required": [
-                "id",
-                "label",
-                "type",
-                "active"
-              ]
-            },
-            "description": "The Groups without a year that take Members directly, archived ones included."
-          }
-        },
-        "required": [
-          "person",
-          "placements",
-          "appointments",
-          "memberships",
-          "choirs",
-          "groups"
-        ]
-      },
-      "HistoryChoirPlacement": {
-        "type": "object",
-        "properties": {
-          "membershipId": {
-            "type": "string"
-          },
-          "choirId": {
-            "type": "string"
-          },
-          "startDate": {
-            "type": "string",
-            "format": "date"
-          },
-          "endDate": {
-            "type": "string",
-            "nullable": true,
-            "format": "date",
-            "description": "Exclusive."
-          },
-          "voices": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "sectionId": {
-                  "type": "string"
-                },
-                "voice": {
-                  "type": "string",
-                  "enum": [
-                    "S1",
-                    "S2",
-                    "A1",
-                    "A2",
-                    "T1",
-                    "T2",
-                    "B1",
-                    "B2"
-                  ]
-                },
-                "startDate": {
-                  "type": "string",
-                  "format": "date"
-                },
-                "endDate": {
-                  "type": "string",
-                  "nullable": true,
-                  "format": "date",
-                  "description": "Exclusive."
-                }
-              },
-              "required": [
-                "sectionId",
-                "voice",
-                "startDate",
-                "endDate"
-              ]
-            }
-          }
-        },
-        "required": [
-          "membershipId",
-          "choirId",
-          "startDate",
-          "endDate",
-          "voices"
-        ]
-      },
-      "MemberTenure": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "positionCode": {
-            "type": "string",
-            "enum": [
-              "ordforande",
-              "vice-ordforande",
-              "kassor",
-              "sekreterare",
-              "pr-mastare",
-              "forsta-konsertmastare",
-              "csk-gigmastare",
-              "sexmastare",
-              "sexmastarinna",
-              "ekonomiskt-ansvarig",
-              "dirigent",
-              "notfiskal",
-              "choir-konsertmastare",
-              "choir-gigmastare",
-              "stamforalder",
-              "gigledare"
-            ]
-          },
-          "contextGroupId": {
-            "type": "string"
-          },
-          "contextLabel": {
-            "$ref": "#/components/schemas/GroupLabel"
-          },
-          "organisationYear": {
-            "type": "integer",
-            "nullable": true
-          },
-          "startDate": {
-            "type": "string",
-            "format": "date"
-          },
-          "endDate": {
-            "type": "string",
-            "nullable": true,
-            "format": "date",
-            "description": "Exclusive."
-          }
-        },
-        "required": [
-          "id",
-          "positionCode",
-          "contextGroupId",
-          "contextLabel",
-          "organisationYear",
-          "startDate",
-          "endDate"
-        ]
-      },
-      "MemberGroupMembership": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "groupId": {
-            "type": "string"
-          },
-          "label": {
-            "$ref": "#/components/schemas/GroupLabel"
-          },
-          "type": {
-            "type": "string",
-            "enum": [
-              "choir",
-              "section",
-              "board",
-              "gig-group",
-              "gig-committee",
-              "social-committee",
-              "concert-committee",
-              "recruitment-committee",
-              "tour-committee",
-              "nomination-committee",
-              "web-team",
-              "parents-meeting",
-              "archives",
-              "memorisation-committee",
-              "other"
-            ]
-          },
-          "organisationYear": {
-            "type": "integer",
-            "nullable": true
-          },
-          "voice": {
-            "type": "string",
-            "nullable": true,
-            "enum": [
-              "S1",
-              "S2",
-              "A1",
-              "A2",
-              "T1",
-              "T2",
-              "B1",
-              "B2",
-              null
-            ]
-          },
-          "voiceFamily": {
-            "type": "string",
-            "nullable": true,
-            "enum": [
-              "S",
-              "A",
-              "T",
-              "B",
-              null
-            ]
-          },
-          "startDate": {
-            "type": "string",
-            "format": "date"
-          },
-          "endDate": {
-            "type": "string",
-            "nullable": true,
-            "format": "date",
-            "description": "Exclusive."
-          }
-        },
-        "required": [
-          "id",
-          "groupId",
-          "label",
-          "type",
-          "organisationYear",
-          "voice",
-          "voiceFamily",
-          "startDate",
-          "endDate"
-        ]
-      },
       "ChoirPlacementRecord": {
         "type": "object",
         "properties": {
@@ -7905,6 +7905,57 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/MemberProfileView"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource does not exist or is not visible to the current User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/members/{memberId}/history": {
+      "get": {
+        "operationId": "getMemberHistory",
+        "summary": "Everything an active member has been part of: Choir placements, Positions and Group Memberships.",
+        "tags": [
+          "members"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "memberId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The history.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberHistory"
                 }
               }
             }
@@ -13423,68 +13474,6 @@
           },
           "413": {
             "description": "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/organisation/members/{userId}/history": {
-      "get": {
-        "operationId": "getMemberHistory",
-        "summary": "Everything one person has been part of: Choir placements, Positions and Group Memberships.",
-        "tags": [
-          "org-structure"
-        ],
-        "parameters": [
-          {
-            "schema": {
-              "type": "string",
-              "minLength": 1
-            },
-            "required": true,
-            "name": "userId",
-            "in": "path"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "The history.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MemberHistory"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "No active signed-in User.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "The current User may not perform this operation.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "The resource does not exist or is not visible to the current User.",
             "content": {
               "application/json": {
                 "schema": {

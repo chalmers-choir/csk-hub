@@ -176,6 +176,11 @@ export const listMembers = <ThrowOnError extends boolean = false>(options?: Opti
 export const getMemberProfile = <ThrowOnError extends boolean = false>(options: Options<GetMemberProfileData, ThrowOnError>): RequestResult<GetMemberProfileResponses, GetMemberProfileErrors, ThrowOnError> => (options.client ?? client).get<GetMemberProfileResponses, GetMemberProfileErrors, ThrowOnError>({ url: '/api/v1/members/{memberId}', ...options });
 
 /**
+ * Everything an active member has been part of: Choir placements, Positions and Group Memberships.
+ */
+export const getMemberHistory = <ThrowOnError extends boolean = false>(options: Options<GetMemberHistoryData, ThrowOnError>): RequestResult<GetMemberHistoryResponses, GetMemberHistoryErrors, ThrowOnError> => (options.client ?? client).get<GetMemberHistoryResponses, GetMemberHistoryErrors, ThrowOnError>({ url: '/api/v1/members/{memberId}/history', ...options });
+
+/**
  * The editable profile details of a member whose profile the caller may edit: only their own.
  */
 export const getProfileEditor = <ThrowOnError extends boolean = false>(options: Options<GetProfileEditorData, ThrowOnError>): RequestResult<GetProfileEditorResponses, GetProfileEditorErrors, ThrowOnError> => (options.client ?? client).get<GetProfileEditorResponses, GetProfileEditorErrors, ThrowOnError>({ url: '/api/v1/members/{memberId}/profile', ...options });
@@ -827,11 +832,6 @@ export const correctAppointment = <ThrowOnError extends boolean = false>(options
         ...options.headers
     }
 });
-
-/**
- * Everything one person has been part of: Choir placements, Positions and Group Memberships.
- */
-export const getMemberHistory = <ThrowOnError extends boolean = false>(options: Options<GetMemberHistoryData, ThrowOnError>): RequestResult<GetMemberHistoryResponses, GetMemberHistoryErrors, ThrowOnError> => (options.client ?? client).get<GetMemberHistoryResponses, GetMemberHistoryErrors, ThrowOnError>({ url: '/api/v1/organisation/members/{userId}/history', ...options });
 
 /**
  * Records a past, current or planned period in a Choir, with the Voices sung during it.

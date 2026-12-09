@@ -171,8 +171,9 @@ The pages reach the module through the routes in [`http/`](http/routes.ts), unde
 `/api/v1/organisation` (and the overview's `/api/v1/admin/overview`): `routes.ts` for Choirs, Board
 and Choir Positions, [`group-routes.ts`](http/group-routes.ts) for committees, Other Groups and gig
 groups, [`history-routes.ts`](http/history-routes.ts) for recording and correcting tenures and memberships, and
-[`member-history-routes.ts`](http/member-history-routes.ts) for a member's history. A middleware on that
-prefix requires `org.manage` before a request's input is read. Reads
+[`member-history-routes.ts`](http/member-history-routes.ts) for correcting a member's history. A middleware on that
+prefix requires `org.manage` before a request's input is read. Reading a member's history is open to every
+member: the members module serves `getMemberHistory` at `/api/v1/members/{memberId}/history`. Reads
 come from [`read-models/`](read-models/rosters.ts), which check no permission; their shapes are the read models in `@csk-hub/shared/features/org-structure/model`, named
 for the contract in [`http/schemas.ts`](http/schemas.ts). A refused command answers 409 with its
 `OrgStructureViolation` as the code (`group-name-taken` travels as `GROUP_NAME_TAKEN`). Admin forms send

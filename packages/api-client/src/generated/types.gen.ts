@@ -397,6 +397,85 @@ export type MemberGroup = {
     }>;
 };
 
+export type MemberHistory = {
+    person: {
+        id: string;
+        name: string;
+    };
+    placements: Array<HistoryChoirPlacement>;
+    appointments: Array<MemberTenure>;
+    /**
+     * Memberships outside the Choirs and their Sections.
+     */
+    memberships: Array<MemberGroupMembership>;
+    choirs: Array<{
+        id: string;
+        name: string;
+        active: boolean;
+        sections: Array<{
+            id: string;
+            voice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2';
+            active: boolean;
+        }>;
+    }>;
+    /**
+     * The Groups without a year that take Members directly, archived ones included.
+     */
+    groups: Array<{
+        id: string;
+        label: GroupLabel;
+        type: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'other';
+        active: boolean;
+    }>;
+};
+
+export type HistoryChoirPlacement = {
+    membershipId: string;
+    choirId: string;
+    startDate: string;
+    /**
+     * Exclusive.
+     */
+    endDate: string | null;
+    voices: Array<{
+        sectionId: string;
+        voice: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2';
+        startDate: string;
+        /**
+         * Exclusive.
+         */
+        endDate: string | null;
+    }>;
+};
+
+export type MemberTenure = {
+    id: string;
+    positionCode: 'ordforande' | 'vice-ordforande' | 'kassor' | 'sekreterare' | 'pr-mastare' | 'forsta-konsertmastare' | 'csk-gigmastare' | 'sexmastare' | 'sexmastarinna' | 'ekonomiskt-ansvarig' | 'dirigent' | 'notfiskal' | 'choir-konsertmastare' | 'choir-gigmastare' | 'stamforalder' | 'gigledare';
+    contextGroupId: string;
+    contextLabel: GroupLabel;
+    organisationYear: number | null;
+    startDate: string;
+    /**
+     * Exclusive.
+     */
+    endDate: string | null;
+};
+
+export type MemberGroupMembership = {
+    id: string;
+    groupId: string;
+    label: GroupLabel;
+    type: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'other';
+    organisationYear: number | null;
+    voice: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
+    voiceFamily: 'S' | 'A' | 'T' | 'B' | null;
+    startDate: string;
+    /**
+     * Exclusive.
+     */
+    endDate: string | null;
+};
+
 export type ProfileEditor = {
     voices: Array<'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2'>;
 };
@@ -1664,85 +1743,6 @@ export type TenureCorrection = {
     lastDay?: string;
 };
 
-export type MemberHistory = {
-    person: {
-        id: string;
-        name: string;
-    };
-    placements: Array<HistoryChoirPlacement>;
-    appointments: Array<MemberTenure>;
-    /**
-     * Memberships outside the Choirs and their Sections.
-     */
-    memberships: Array<MemberGroupMembership>;
-    choirs: Array<{
-        id: string;
-        name: string;
-        active: boolean;
-        sections: Array<{
-            id: string;
-            voice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2';
-            active: boolean;
-        }>;
-    }>;
-    /**
-     * The Groups without a year that take Members directly, archived ones included.
-     */
-    groups: Array<{
-        id: string;
-        label: GroupLabel;
-        type: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'other';
-        active: boolean;
-    }>;
-};
-
-export type HistoryChoirPlacement = {
-    membershipId: string;
-    choirId: string;
-    startDate: string;
-    /**
-     * Exclusive.
-     */
-    endDate: string | null;
-    voices: Array<{
-        sectionId: string;
-        voice: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2';
-        startDate: string;
-        /**
-         * Exclusive.
-         */
-        endDate: string | null;
-    }>;
-};
-
-export type MemberTenure = {
-    id: string;
-    positionCode: 'ordforande' | 'vice-ordforande' | 'kassor' | 'sekreterare' | 'pr-mastare' | 'forsta-konsertmastare' | 'csk-gigmastare' | 'sexmastare' | 'sexmastarinna' | 'ekonomiskt-ansvarig' | 'dirigent' | 'notfiskal' | 'choir-konsertmastare' | 'choir-gigmastare' | 'stamforalder' | 'gigledare';
-    contextGroupId: string;
-    contextLabel: GroupLabel;
-    organisationYear: number | null;
-    startDate: string;
-    /**
-     * Exclusive.
-     */
-    endDate: string | null;
-};
-
-export type MemberGroupMembership = {
-    id: string;
-    groupId: string;
-    label: GroupLabel;
-    type: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'other';
-    organisationYear: number | null;
-    voice: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
-    voiceFamily: 'S' | 'A' | 'T' | 'B' | null;
-    startDate: string;
-    /**
-     * Exclusive.
-     */
-    endDate: string | null;
-};
-
 export type ChoirPlacementRecord = {
     choirId: string;
     startDate: string;
@@ -2442,6 +2442,37 @@ export type GetMemberProfileResponses = {
 };
 
 export type GetMemberProfileResponse = GetMemberProfileResponses[keyof GetMemberProfileResponses];
+
+export type GetMemberHistoryData = {
+    body?: never;
+    path: {
+        memberId: string;
+    };
+    query?: never;
+    url: '/api/v1/members/{memberId}/history';
+};
+
+export type GetMemberHistoryErrors = {
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The resource does not exist or is not visible to the current User.
+     */
+    404: ApiError;
+};
+
+export type GetMemberHistoryError = GetMemberHistoryErrors[keyof GetMemberHistoryErrors];
+
+export type GetMemberHistoryResponses = {
+    /**
+     * The history.
+     */
+    200: MemberHistory;
+};
+
+export type GetMemberHistoryResponse = GetMemberHistoryResponses[keyof GetMemberHistoryResponses];
 
 export type GetProfileEditorData = {
     body?: never;
@@ -5301,41 +5332,6 @@ export type CorrectAppointmentResponses = {
 };
 
 export type CorrectAppointmentResponse = CorrectAppointmentResponses[keyof CorrectAppointmentResponses];
-
-export type GetMemberHistoryData = {
-    body?: never;
-    path: {
-        userId: string;
-    };
-    query?: never;
-    url: '/api/v1/organisation/members/{userId}/history';
-};
-
-export type GetMemberHistoryErrors = {
-    /**
-     * No active signed-in User.
-     */
-    401: ApiError;
-    /**
-     * The current User may not perform this operation.
-     */
-    403: ApiError;
-    /**
-     * The resource does not exist or is not visible to the current User.
-     */
-    404: ApiError;
-};
-
-export type GetMemberHistoryError = GetMemberHistoryErrors[keyof GetMemberHistoryErrors];
-
-export type GetMemberHistoryResponses = {
-    /**
-     * The history.
-     */
-    200: MemberHistory;
-};
-
-export type GetMemberHistoryResponse = GetMemberHistoryResponses[keyof GetMemberHistoryResponses];
 
 export type RecordChoirPlacementData = {
     body: ChoirPlacementRecord;

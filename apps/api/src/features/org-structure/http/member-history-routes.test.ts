@@ -11,9 +11,13 @@ describeWithDatabase("a member's history over HTTP", database, (t) => {
   afterAll(() => t.drop())
   const h = createApiHarness(t)
 
-  test("is only for those who manage the organisation", async () => {
+  test("is corrected only by those who manage the organisation", async () => {
     const { member, cookie } = await h.signedIn({ name: "Singer" })
-    const response = await h.request(`/api/v1/organisation/members/${member.id}/history`, { cookie })
+    const response = await h.request(`/api/v1/organisation/members/${member.id}/choir-placements`, {
+      method: "POST",
+      cookie,
+      body: { choirId: await t.groupId("KK"), startDate: "2008-08-25", voices: [] }
+    })
     expect(response.status).toBe(403)
   })
 
@@ -24,7 +28,7 @@ describeWithDatabase("a member's history over HTTP", database, (t) => {
     const send = (method: "POST" | "DELETE", path: string, body?: unknown) =>
       h.request(`/api/v1/organisation${path}`, { method, cookie, body })
     const read = async () => {
-      const response = await h.request(`/api/v1/organisation/members/${userId}/history`, { cookie })
+      const response = await h.request(`/api/v1/members/${userId}/history`, { cookie })
       expect(response.status).toBe(200)
       return (await response.json()) as {
         placements: { membershipId: string; voices: { voice: string }[] }[]

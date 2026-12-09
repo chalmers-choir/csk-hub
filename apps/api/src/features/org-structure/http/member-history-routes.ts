@@ -1,5 +1,5 @@
 import { createRoute, z } from "@hono/zod-openapi"
-import { commandResponses, errorResponses, jsonBody, jsonResponse, notFound } from "@/core/http"
+import { commandResponses, jsonBody } from "@/core/http"
 import {
   correctChoirPlacement,
   deleteAppointment,
@@ -8,9 +8,8 @@ import {
   recordChoirPlacement,
   recordMembership
 } from "../member-history"
-import { getMemberHistory } from "../read-models/member-history"
 import { GroupLabelSchema } from "./group-label"
-import { createOrganisationRouter, dayAfter, organisationYear, readFailures, runCommand, userId } from "./organisation"
+import { createOrganisationRouter, dayAfter, organisationYear, runCommand, userId } from "./organisation"
 import {
   day,
   GroupTypeSchema,
@@ -21,7 +20,7 @@ import {
   VoiceSchema
 } from "./schemas"
 
-/* One person's history: reading it, recording and correcting Choir placements, and deleting mistaken records. */
+/* Correcting one person's history: recording and correcting Choir placements, and deleting mistaken records. */
 
 const memberParams = z.object({ userId })
 const membershipParams = z.object({ membershipId: z.uuid() })
@@ -29,7 +28,8 @@ const membershipParams = z.object({ membershipId: z.uuid() })
 const label = GroupLabelSchema
 const exclusiveEnd = day().nullable().openapi({ description: "Exclusive." })
 
-const MemberHistorySchema = z
+/** A person's whole history; members read it through `GET /members/{memberId}/history`. */
+export const MemberHistorySchema = z
   .object({
     person: z.object({ id: z.string(), name: z.string() }),
     placements: z.array(
@@ -97,20 +97,6 @@ const placementFields = {
     .array(z.object({ startDate: day(), voice: VoiceDivisionSchema }))
     .openapi({ description: "In order; the first starts on the placement's first day." })
 }
-
-const getMemberHistoryRoute = createRoute({
-  method: "get",
-  path: "/organisation/members/{userId}/history",
-  operationId: "getMemberHistory",
-  summary: "Everything one person has been part of: Choir placements, Positions and Group Memberships.",
-  tags: ["org-structure"],
-  request: { params: memberParams },
-  responses: {
-    200: jsonResponse("The history.", MemberHistorySchema),
-    ...readFailures,
-    404: errorResponses[404]
-  }
-})
 
 const recordChoirPlacementRoute = createRoute({
   method: "post",
@@ -204,13 +190,8 @@ function placement({
   return { ...input, endDate: lastDay ? dayAfter(lastDay) : null }
 }
 
-/** One person's history, and the commands only it offers. */
+/** The commands only one person's history offers. */
 export const memberHistoryRouter = createOrganisationRouter()
-  .openapi(getMemberHistoryRoute, async (c) => {
-    const history = await getMemberHistory(c.var.services.database, c.req.valid("param").userId)
-    if (!history) return notFound(c)
-    return c.json(history, 200)
-  })
   .openapi(recordChoirPlacementRoute, async (c) => {
     const { userId } = c.req.valid("param")
     const input = placement(c.req.valid("json"))

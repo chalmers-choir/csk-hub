@@ -60,11 +60,11 @@ export function gigGroupQuery(groupId: string) {
   })
 }
 
-/** Everything one person has been part of, for an Admin to record and correct. */
-export function memberHistoryQuery(userId: string) {
+/** Everything one person has been part of. Any member may read it; Admins correct it. */
+export function memberHistoryQuery(memberId: string) {
   return queryOptions({
-    queryKey: [...organisationQueryKey, "member-history", userId],
-    queryFn: () => read(getMemberHistory({ path: { userId } }))
+    queryKey: [...organisationQueryKey, "member-history", memberId],
+    queryFn: () => read(getMemberHistory({ path: { memberId } }))
   })
 }
 
