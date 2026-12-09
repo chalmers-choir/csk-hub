@@ -782,18 +782,9 @@
     "settings": "Kontoinställningar",
     "message": "Skicka meddelande",
     "positions": "Poster",
-    "choirs": "Körer",
-    "section": "Stämgrupp",
-    "assignedVoice": "Sjunger {voice}",
-    "memberSince": "Medlem sedan {date}",
-    "groups": "CSK-gemensamma grupper",
-    "canSing": "Kan sjunga",
-    "notRecorded": "Inte registrerat",
-    "noChoirs": "Inga aktuella körmedlemskap.",
-    "groupContext": "{group} ({choir})",
-    "association": "CSK",
+    "groups": "Grupper",
+    "notRecorded": "Inte registrerat än",
     "username": "@{username}",
-    "sectionVoice": "Stämgruppens stämma: {voice}",
     "searching": "Söker…",
     "editProfile": "Redigera profil",
     "editProfileDescription": "Berätta vilka stämmor du kan sjunga.",
@@ -810,7 +801,41 @@
       "unexpected": "Det gick inte att spara din profil. Försök igen."
     },
     "editHistory": "Redigera historik",
-    "doneEditingHistory": "Klar"
+    "doneEditingHistory": "Klar",
+    "history": "Historik",
+    "historyTitle": "{name}s historik",
+    "inCskSince": "I CSK sedan",
+    "tenure": "{date} · {duration}",
+    "viewHistory": "Visa historik",
+    "range": "Omfång",
+    "rangeHigh": "Sopran · högt",
+    "rangeLow": "lågt · Bas",
+    "canSingVoice": ": kan sjunga",
+    "cannotSingVoice": ": inte angivet",
+    "singsIn": "Sjunger nu i",
+    "moreGigGroups": "+{count}",
+    "reach": {
+      "csk": "CSK",
+      "choir": "Kör",
+      "section": "Stämma",
+      "gig": "Giggrupp"
+    },
+    "association": "CSK",
+    "canSing": "Kan sjunga"
+  },
+  "MemberCv": {
+    "nothingRecorded": "Inget registrerat än.",
+    "current": "Nuvarande",
+    "joined": "Gick med i {section}",
+    "transferred": "Bytte till {section}",
+    "left": "Lämnade {choir}",
+    "positionIn": "{position} {group}",
+    "lasted": "i {duration}",
+    "duration": {
+      "months": "{months} mån",
+      "years": "{years} år",
+      "yearsMonths": "{years} år {months} mån"
+    }
   },
   "Groups": {
     "saved": "Sparat",

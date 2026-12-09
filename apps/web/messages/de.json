@@ -782,18 +782,9 @@
     "settings": "Kontoeinstellungen",
     "message": "Nachricht senden",
     "positions": "Ämter",
-    "choirs": "Chöre",
-    "section": "Stimmgruppe",
-    "assignedVoice": "Singt {voice}",
-    "memberSince": "Mitglied seit {date}",
-    "groups": "CSK-weite Gruppen",
-    "canSing": "Kann singen",
-    "notRecorded": "Nicht erfasst",
-    "noChoirs": "Keine aktuellen Chormitgliedschaften.",
-    "groupContext": "{group} ({choir})",
-    "association": "CSK",
+    "groups": "Gruppen",
+    "notRecorded": "Noch nicht erfasst",
     "username": "@{username}",
-    "sectionVoice": "Stimme der Stimmgruppe: {voice}",
     "searching": "Suche läuft…",
     "editProfile": "Profil bearbeiten",
     "editProfileDescription": "Teile mit, welche Stimmen du singen kannst.",
@@ -810,7 +801,41 @@
       "unexpected": "Dein Profil konnte nicht gespeichert werden. Bitte versuche es erneut."
     },
     "editHistory": "Verlauf bearbeiten",
-    "doneEditingHistory": "Fertig"
+    "doneEditingHistory": "Fertig",
+    "history": "Verlauf",
+    "historyTitle": "Verlauf von {name}",
+    "inCskSince": "Bei CSK seit",
+    "tenure": "{date} · {duration}",
+    "viewHistory": "Verlauf ansehen",
+    "range": "Stimmumfang",
+    "rangeHigh": "Sopran · hoch",
+    "rangeLow": "tief · Bass",
+    "canSingVoice": ": kann singen",
+    "cannotSingVoice": ": nicht angegeben",
+    "singsIn": "Singt jetzt in",
+    "moreGigGroups": "+{count}",
+    "reach": {
+      "csk": "CSK",
+      "choir": "Chor",
+      "section": "Stimme",
+      "gig": "Giggruppe"
+    },
+    "association": "CSK",
+    "canSing": "Kann singen"
+  },
+  "MemberCv": {
+    "nothingRecorded": "Noch nichts erfasst.",
+    "current": "Aktuell",
+    "joined": "{section} beigetreten",
+    "transferred": "Gewechselt zu {section}",
+    "left": "{choir} verlassen",
+    "positionIn": "{position} {group}",
+    "lasted": "für {duration}",
+    "duration": {
+      "months": "{months} Mon.",
+      "years": "{years} J.",
+      "yearsMonths": "{years} J. {months} Mon."
+    }
   },
   "Groups": {
     "saved": "Gespeichert",

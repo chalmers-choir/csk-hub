@@ -5,7 +5,7 @@ import { MemberProfilePage, MemberProfileSkeleton } from "@/features/members"
 import { memberProfileQuery } from "@/features/members/queries"
 
 // Member IDs are Better Auth's own, not UUIDs.
-export const Route = createFileRoute("/_app/members/$memberId")({
+export const Route = createFileRoute("/_app/members/$memberId/")({
   loader: async ({ context, location, params }) => {
     const query = memberProfileQuery(params.memberId)
     await load(context, location, query)

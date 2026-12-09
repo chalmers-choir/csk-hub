@@ -782,18 +782,9 @@
     "settings": "Account settings",
     "message": "Message",
     "positions": "Positions",
-    "choirs": "Choirs",
-    "section": "Section",
-    "assignedVoice": "Sings {voice}",
-    "memberSince": "Member since {date}",
-    "groups": "CSK-wide groups",
-    "canSing": "Can sing",
-    "notRecorded": "Not recorded",
-    "noChoirs": "No current Choir Memberships.",
-    "groupContext": "{group} ({choir})",
-    "association": "CSK",
+    "groups": "Groups",
+    "notRecorded": "Not yet recorded",
     "username": "@{username}",
-    "sectionVoice": "Section Voice: {voice}",
     "searching": "Searching…",
     "editProfile": "Edit profile",
     "editProfileDescription": "Share which Voices you can sing.",
@@ -810,7 +801,41 @@
       "unexpected": "Your profile could not be saved. Please try again."
     },
     "editHistory": "Edit history",
-    "doneEditingHistory": "Done"
+    "doneEditingHistory": "Done editing",
+    "history": "History",
+    "historyTitle": "{name}'s history",
+    "inCskSince": "In CSK since",
+    "tenure": "{date} · {duration}",
+    "viewHistory": "View history",
+    "range": "Range",
+    "rangeHigh": "Soprano · high",
+    "rangeLow": "low · Bass",
+    "canSingVoice": ": can sing",
+    "cannotSingVoice": ": not reported",
+    "singsIn": "Sings now in",
+    "moreGigGroups": "+{count}",
+    "reach": {
+      "csk": "CSK",
+      "choir": "Choir",
+      "section": "Section",
+      "gig": "Gig group"
+    },
+    "association": "CSK",
+    "canSing": "Can sing"
+  },
+  "MemberCv": {
+    "nothingRecorded": "Nothing recorded yet.",
+    "current": "Current",
+    "joined": "Joined {section}",
+    "transferred": "Transferred to {section}",
+    "left": "Left {choir}",
+    "positionIn": "{position} {group}",
+    "lasted": "for {duration}",
+    "duration": {
+      "months": "{months} mo",
+      "years": "{years} yr",
+      "yearsMonths": "{years} yr {months} mo"
+    }
   },
   "Groups": {
     "saved": "Saved",
