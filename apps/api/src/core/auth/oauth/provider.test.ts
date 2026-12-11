@@ -6,6 +6,7 @@ import {
   signInScope
 } from "@csk-hub/shared/core/auth/oauth/catalogue"
 import { logger } from "@csk-hub/shared/core/logging"
+import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import {
   cskToday,
   currentOrganisationYear,
@@ -112,12 +113,15 @@ describeWithDatabase("Hub OIDC provider", database, (t) => {
     })}`
   }
 
-  async function register(headers: Headers, options: { scope?: string; metadata?: Record<string, unknown> } = {}) {
+  async function register(
+    headers: Headers,
+    options: { scope?: string; metadata?: Record<string, unknown>; redirectUris?: string[] } = {}
+  ) {
     return auth.api.adminCreateOAuthClient({
       headers,
       body: {
         client_name: "Test app",
-        redirect_uris: ["http://localhost:8787/callback"],
+        redirect_uris: options.redirectUris ?? ["http://localhost:8787/callback"],
         application_type: "web",
         token_endpoint_auth_method: "client_secret_basic",
         grant_types: ["authorization_code"],
@@ -193,6 +197,22 @@ describeWithDatabase("Hub OIDC provider", database, (t) => {
         url: expect.stringContaining("/sign-in-error?error=invalid_redirect")
       })
       expect(warn).toHaveBeenNthCalledWith(2, "auth.oauth.authorize.rejected", context)
+    } finally {
+      warn.mockRestore()
+    }
+  })
+
+  test("does not log a Login Client error whose callback shares the Hub error path", async () => {
+    const owner = await account("admin")
+    const redirectUri = `http://localhost:8787${ROUTES.signInError}`
+    const client = await register(owner.headers, { redirectUris: [redirectUri] })
+    const warn = spyOn(logger, "warn").mockImplementation(() => {})
+    try {
+      const response = await request(authorization(client.client_id, { redirect_uri: redirectUri, prompt: "none" }))
+      const destination = new URL(response.headers.get("location") ?? "")
+      expect(`${destination.origin}${destination.pathname}`).toBe(redirectUri)
+      expect(destination.searchParams.get("error")).toBe("login_required")
+      expect(warn).not.toHaveBeenCalledWith("auth.oauth.authorize.rejected", expect.anything())
     } finally {
       warn.mockRestore()
     }
