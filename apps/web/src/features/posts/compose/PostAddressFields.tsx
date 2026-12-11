@@ -271,7 +271,6 @@ function AddressEditor({
                           invalid={invalid}
                           value={row.voiceCapability ?? row.voiceFamily ?? ""}
                           disabled={Boolean(unavailable)}
-                          capabilityTargetsEnabled={options.voiceCapabilityTargetsEnabled}
                           capabilityLabel={capabilityLabel}
                           onChange={(criterion) => changeRow(row.key, criterion)}
                         />

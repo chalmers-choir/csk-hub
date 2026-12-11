@@ -49,7 +49,6 @@ export const envSchema = z
     SMTP_PASSWORD: emptyAsUnset(z.string().min(1).optional()),
     SMTP_FROM: emptyAsUnset(z.email().optional()),
 
-    VOICE_CAPABILITY_TARGET_WRITES: z.enum(["true", "false"]).optional(),
     LOG_DATABASE: z.enum(["true", "false"]).default("false"),
 
     VAPID_PUBLIC_KEY: z
@@ -96,12 +95,6 @@ function getEnv() {
 
 function isProduction() {
   return ["production", "staging"].includes(getEnv().ENVIRONMENT)
-}
-
-export function voiceCapabilityTargetWritesEnabled() {
-  const { ENVIRONMENT, VOICE_CAPABILITY_TARGET_WRITES } = getEnv()
-  if (VOICE_CAPABILITY_TARGET_WRITES !== undefined) return VOICE_CAPABILITY_TARGET_WRITES === "true"
-  return ENVIRONMENT === "development" || ENVIRONMENT === "test"
 }
 
 export { type Env, getEnv, isProduction }

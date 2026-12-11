@@ -7,7 +7,6 @@ import { postDocument } from "@csk-hub/shared/features/posts/post-document"
 import { validationMessageIds } from "@csk-hub/shared/shared/schemas"
 import { createRoute, z } from "@hono/zod-openapi"
 import type { Context } from "hono"
-import { voiceCapabilityTargetWritesEnabled } from "@/core/config/env"
 import {
   createRouter,
   domainError,
@@ -71,7 +70,6 @@ const ComposeOptionsSchema = z
     groups: z
       .array(z.object({ id: z.string(), active: z.boolean(), label: GroupLabelSchema }))
       .openapi({ description: "Every Group the options mention, unsorted: clients sort by their own label." }),
-    voiceCapabilityTargetsEnabled: z.boolean(),
     publisherIds: z.array(z.string()).openapi({ description: "Groups the caller may publish as." }),
     audiencesByPublisher: z.record(z.string(), z.array(z.string())).openapi({
       description: 'For each publisher id (`""` for personal), the Groups the caller may address.'
@@ -145,8 +143,6 @@ function readContent(c: Context, input: z.infer<typeof PostContentSchema>, audie
     ...(targets.success ? [] : zodIssues(targets.error, ["targets"]))
   ]
   if (!body || !targets.success) return { failure: validationFailure(c, issues) }
-  if (targets.data.some(({ voiceCapability }) => voiceCapability) && !voiceCapabilityTargetWritesEnabled())
-    return { failure: forbidden(c) }
   if (audienceRequired && !input.audienceAll && targets.data.length === 0)
     return { failure: validationFailure(c, [{ path: ["targets"], code: validationMessageIds.audienceRequired }]) }
   const content: PostContent = {

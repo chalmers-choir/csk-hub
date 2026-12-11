@@ -13,8 +13,8 @@ type Publication = { post: PostAttributes; targets: readonly PostAudienceTarget[
 
 const change = { kind: "posts.changed" } as const
 
-/** Every active User with the relationships the Post policies judge them by. */
-async function listActiveReaders(tx: Transaction, publications: Publication[]) {
+/** Every active User with the relationships the Post policies judge them by for these publications. */
+async function listActiveReaders(tx: Transaction, publications: readonly Publication[]) {
   const { users, groups, memberships, positionAppointments, today } = await getPostRefreshFacts(tx)
   const membershipsByUser = Map.groupBy(memberships, ({ userId }) => userId)
   const appointmentsByUser = Map.groupBy(positionAppointments, ({ userId }) => userId)

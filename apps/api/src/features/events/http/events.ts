@@ -1,6 +1,5 @@
 import { createRoute, z } from "@hono/zod-openapi"
 import type { Context } from "hono"
-import { voiceCapabilityTargetWritesEnabled } from "@/core/config/env"
 import {
   commandResponses,
   createRouter,
@@ -63,7 +62,6 @@ const FormOptionsSchema = z
     groups: z
       .array(z.object({ id: z.string(), active: z.boolean(), label: GroupLabelSchema }))
       .openapi({ description: "Every Group the form may name, unsorted: clients sort by their own label." }),
-    voiceCapabilityTargetsEnabled: z.boolean(),
     organiserGroupIds: z.array(z.string()).openapi({ description: "The Groups offered as the Organiser group." }),
     users: z
       .array(z.object({ id: z.string(), name: z.string(), email: z.string().nullable() }))
@@ -120,8 +118,6 @@ const EventEditorSchema = z
 function readForm(c: Context, body: z.infer<typeof EventFormBodySchema>) {
   const parsed = eventFormSchema.safeParse(body)
   if (!parsed.success) return { failure: validationFailure(c, zodIssues(parsed.error)) }
-  if (parsed.data.targets?.some(({ voiceCapability }) => voiceCapability) && !voiceCapabilityTargetWritesEnabled())
-    return { failure: forbidden(c) }
   return { input: parsed.data }
 }
 

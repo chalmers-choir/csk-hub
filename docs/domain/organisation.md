@@ -93,7 +93,8 @@ tenure stays in history. For David to continue next year takes a new appointment
 ### Voices
 
 A Voice is a family (S, A, T, B) or one of its divisions (S1 to B2). What someone can sing is
-self-reported, stored in divisions, edited only by themselves, and separate from their placement.
+self-reported, stored in divisions, edited only by themselves, and separate from their placement. Posts
+and Events can be meant for those who can sing a Voice, so changing it can change what someone sees.
 
 ### Reminders, not rules
 

@@ -6,7 +6,6 @@ import { AuthorizationDeniedError, type RequestAuthorization } from "@/core/auth
 import type { PostAttributes, PostRelationships } from "@/core/authz/model"
 import { matchesPostTarget } from "@/core/authz/post-audience"
 import { canAddressPostGroup, canRepresentPostGroup } from "@/core/authz/post-policies"
-import { voiceCapabilityTargetWritesEnabled } from "@/core/config/env"
 import type { Database } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import { post, postTarget } from "@/core/db/schema/posts"
@@ -396,8 +395,7 @@ export async function getPostComposeOptions(
       return {
         groups,
         publisherIds: publishers.map((p) => p.id),
-        audiencesByPublisher,
-        voiceCapabilityTargetsEnabled: voiceCapabilityTargetWritesEnabled()
+        audiencesByPublisher
       }
     },
     database,

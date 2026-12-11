@@ -184,6 +184,18 @@ describe("Group Post access end to end", () => {
     env.REDIS_URL = "redis://localhost:6379"
     try {
       await db.delete(activityDelivery)
+      // The singer declares the Voice; the new reader belongs to the Group without it.
+      await membership(newReader, kk)
+      await db.insert(voiceCapability).values({ userId: singer, voice: "B2" })
+      const capabilityId = await publish(alice, {
+        ...address,
+        targets: [{ groupId: kk, voiceFamily: null, voiceCapability: "B2" }]
+      })
+      await expectRefreshes([alice, admin, singer], [singer], capabilityId)
+      await db.delete(voiceCapability).where(eq(voiceCapability.userId, singer))
+      await db
+        .delete(directMembership)
+        .where(and(eq(directMembership.userId, newReader), eq(directMembership.groupId, kk)))
       const id = await publish(alice, address)
       // Alice is in the Audience too, but published it; the Admin reads it without being addressed.
       await expectRefreshes([alice, admin, singer], [singer], id)

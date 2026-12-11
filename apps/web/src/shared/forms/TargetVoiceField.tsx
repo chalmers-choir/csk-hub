@@ -13,7 +13,6 @@ export function TargetVoiceField({
   label,
   anyVoiceLabel,
   value,
-  capabilityTargetsEnabled,
   capabilityLabel,
   onChange,
   disabled,
@@ -22,13 +21,11 @@ export function TargetVoiceField({
   label: string
   anyVoiceLabel: string
   value: string
-  capabilityTargetsEnabled: boolean
   capabilityLabel: (voice: VoiceDivision) => string
   onChange: (criterion: VoiceCriterion) => void
   disabled?: boolean
   invalid?: boolean
 }) {
-  const divisions = capabilityTargetsEnabled ? VOICE_DIVISIONS : isVoiceDivision(value) ? [value] : []
   return (
     <SelectField
       label={label}
@@ -38,7 +35,7 @@ export function TargetVoiceField({
       options={[
         { value: "", label: anyVoiceLabel },
         ...VOICE_FAMILIES.map((voice) => ({ value: voice, label: voice })),
-        ...divisions.map((voice) => ({ value: voice, label: capabilityLabel(voice) }))
+        ...VOICE_DIVISIONS.map((voice) => ({ value: voice, label: capabilityLabel(voice) }))
       ]}
       onValueChange={(voice) =>
         onChange({

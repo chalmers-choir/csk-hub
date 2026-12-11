@@ -476,12 +476,7 @@ const EventFields = withForm({
           </CardContent>
         </Card>
 
-        <TargetRows
-          form={form}
-          groupOptions={groupOptions(t("anyGroup"))}
-          error={errorFor("targets")}
-          capabilityTargetsEnabled={options.voiceCapabilityTargetsEnabled}
-        />
+        <TargetRows form={form} groupOptions={groupOptions(t("anyGroup"))} error={errorFor("targets")} />
         <DetailRows form={form} error={errorFor("details")} />
       </>
     )
@@ -514,9 +509,8 @@ const TargetRows = withForm({
   props: {} as {
     groupOptions: { value: string; label: string }[]
     error: string | undefined
-    capabilityTargetsEnabled: boolean
   },
-  render: function Render({ form, groupOptions, error, capabilityTargetsEnabled }) {
+  render: function Render({ form, groupOptions, error }) {
     const t = useTranslations("Events.form")
     const rows = useRowKeys(form.getFieldValue("targets").length)
     const capabilityLabel = useVoiceCapabilityLabel()
@@ -544,7 +538,6 @@ const TargetRows = withForm({
                         label={t("targetVoice")}
                         anyVoiceLabel={t("anyVoice")}
                         value={field.state.value.voiceCapability || field.state.value.voiceFamily}
-                        capabilityTargetsEnabled={capabilityTargetsEnabled}
                         capabilityLabel={capabilityLabel}
                         onChange={({ voiceFamily, voiceCapability }) =>
                           field.handleChange((target) => ({

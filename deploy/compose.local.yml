@@ -5,9 +5,6 @@ services:
   postgres:
     ports:
       - "127.0.0.1:${DB_PORT:-5434}:5432"
-  api:
-    environment:
-      VOICE_CAPABILITY_TARGET_WRITES: "true"
   web:
     ports: !override
       - "127.0.0.1:${APP_PORT:-8443}:8443"

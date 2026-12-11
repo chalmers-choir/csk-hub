@@ -12,7 +12,6 @@ export type ComposeGroup = { id: string; active: boolean; name: string }
 
 /** The compose options with every Group named in the reader's locale and sorted by that name. */
 export type PostComposeOptions = {
-  voiceCapabilityTargetsEnabled: boolean
   groups: ComposeGroup[]
   publishers: ComposeGroup[]
   /** For each publisher id (`""` for personal), the Groups it may address. */
@@ -26,7 +25,6 @@ export function useComposeOptions() {
       .map(({ id, active, label }) => ({ id, active, name: groupLabel(label) }))
       .sort((a, b) => a.name.localeCompare(b.name))
     return {
-      voiceCapabilityTargetsEnabled: options.voiceCapabilityTargetsEnabled,
       groups,
       publishers: groups.filter((group) => options.publisherIds.includes(group.id)),
       audiencesByPublisher: options.audiencesByPublisher
