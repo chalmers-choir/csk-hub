@@ -598,7 +598,7 @@
     "confirmAndSendInvites": "Confirm and send invites",
     "reactivate": "Reactivate",
     "reactivateDescription": "This restores the member's access so they can sign in to {appName} again.",
-    "memberActivated": "Member reactivated",
+    "memberReactivated": "Member reactivated",
     "memberCanSignIn": "{memberName} can sign in again.",
     "deactivate": "Deactivate",
     "deactivateDescription": "The member will stop receiving notifications and lose access to their account. Their account and history will be kept, and an admin can restore access later.",
@@ -1821,7 +1821,6 @@
     "home": "Go to the start page"
   },
   "AssociationStatus": {
-    "label": "Membership status",
     "active": "Active member",
     "passive": "Passive member",
     "former": "Former member",

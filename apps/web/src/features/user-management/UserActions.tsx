@@ -62,7 +62,7 @@ function getUserActionConfig(
       requiresConfirmation: false,
       submitClassName: reactivateButtonClassName,
       success: () => ({
-        title: t("memberActivated"),
+        title: t("memberReactivated"),
         description: t("memberCanSignIn", { memberName: userName })
       })
     },

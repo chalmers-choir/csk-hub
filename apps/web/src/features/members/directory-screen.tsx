@@ -164,8 +164,8 @@ export function MemberDirectoryScreen({ search }: { search: DirectorySearch }) {
                     <MemberAvatar name={member.name} image={member.image} />
                     <div className="min-w-0">
                       <h2 className="font-heading font-semibold wrap-break-word">{member.name}</h2>
-                      {member.associationStatus === "passive" || member.associationStatus === "former" ? (
-                        <AssociationStatusBadge status={member.associationStatus} className="mt-1" />
+                      {member.associationStatus === "passive" ? (
+                        <AssociationStatusBadge status="passive" className="mt-1" />
                       ) : null}
                       <p className="mt-1 min-h-4 text-xs text-muted-foreground wrap-break-word">
                         {member.username ? t("username", { username: member.username }) : null}

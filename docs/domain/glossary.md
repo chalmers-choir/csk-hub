@@ -36,8 +36,9 @@ _Avoid_: Registration, sign-up, enrolment
 A User's relationship with CSK itself, apart from their Hub access, Group Memberships, Position
 appointments and permission roles. Its status is Active, Passive or Former. A User may have none:
 an external Dirigent who has never been a CSK member, or an account awaiting classification. An
-Admin changes it explicitly, and the change applies on the day it is made.
-_Avoid_: Membership (which is in a Group), member status, account status
+Admin changes it explicitly, and the change applies on the day it is made. The Hub's copy calls
+its status "Membership status", where the page makes clear it is not a Group's.
+_Avoid_: Membership on its own (which is in a Group), account status
 
 **Active member**:
 A current CSK member participating normally. An Invite makes an Active member unless the Admin
