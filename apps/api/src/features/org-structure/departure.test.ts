@@ -3,9 +3,14 @@ import { GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
 import { eq } from "drizzle-orm"
 import { associationMembership } from "@/core/db/schema/association-membership"
 import { directMembership, positionAppointment } from "@/core/db/schema/org-structure"
-import { appointPosition, createOrganisationGroup } from "./appointments"
+import {
+  appointPosition,
+  correctAnnualAppointment,
+  correctFluidAppointment,
+  createOrganisationGroup
+} from "./appointments"
 import { departFromGroups, planDeparture } from "./departure"
-import { addDirectMembership, changeDirectMembership } from "./direct-membership"
+import { addDirectMembership, changeDirectMembership, correctDirectMembership } from "./direct-membership"
 import { placeSinger, startMembership } from "./membership"
 import {
   createOrgStructureTestDatabase,
@@ -170,6 +175,82 @@ describe.skipIf(!database)("departure from CSK", () => {
           startDate: "2073-01-01"
         })
       ).toEqual({ success: false, error: "former-member" })
+    })
+
+    test("keeps a correctable history, but no correction reopens it past today", async () => {
+      const userId = await t.singer("B1")
+      const section = await t.groupId("KKB")
+      const board = expectSuccess(
+        await createOrganisationGroup(
+          t.db,
+          { name: uniqueName("Board"), type: GroupType.Board, organisationYear: 2020 },
+          "4000-01-01"
+        )
+      )
+      expectSuccess(
+        await placeSinger(t.db, { userId, choirId: await t.groupId("KK"), voice: "B1", startDate: "2020-01-01" })
+      )
+      const parent = expectSuccess(
+        await appointPosition(t.db, {
+          userId,
+          positionCode: PositionCode.SectionParent,
+          contextGroupId: section,
+          startDate: "2020-02-01",
+          endDate: "2022-01-01"
+        })
+      )
+      const chair = expectSuccess(
+        await appointPosition(t.db, {
+          userId,
+          positionCode: PositionCode.Chair,
+          contextGroupId: board.id,
+          organisationYear: 2020,
+          startDate: "2020-07-01"
+        })
+      )
+      expectSuccess(await departFromGroups(t.db, { userId, today: "2021-01-01" }))
+      await t.db.insert(associationMembership).values({ userId, status: "former" })
+      const [placement] = (await periodsOf(userId)).memberships.filter((row) => row.groupId === section)
+      const today = "2021-06-01"
+      const correctPlacement = (endDate: string | null) =>
+        correctDirectMembership(
+          t.db,
+          { membershipId: placement.id, groupId: section, startDate: "2020-01-05", endDate, voice: "B1" },
+          today
+        )
+      const correctParent = (endDate: string | null) =>
+        correctFluidAppointment(
+          t.db,
+          {
+            appointmentId: parent.id,
+            userId,
+            positionCode: PositionCode.SectionParent,
+            contextGroupId: section,
+            startDate: "2020-02-01",
+            endDate
+          },
+          today
+        )
+      const correctChair = (endDate: string) =>
+        correctAnnualAppointment(
+          t.db,
+          {
+            appointmentId: chair.id,
+            userId,
+            positionCode: PositionCode.Chair,
+            contextGroupId: board.id,
+            organisationYear: 2020,
+            startDate: "2020-08-01",
+            endDate
+          },
+          today
+        )
+
+      for (const reopening of [correctPlacement(null), correctParent(null), correctChair("2021-07-01")])
+        expect(await reopening).toEqual({ success: false, error: "former-member" })
+      expectSuccess(await correctParent("2020-12-01"))
+      expectSuccess(await correctChair("2021-01-01"))
+      expectSuccess(await correctPlacement("2021-01-01"))
     })
 
     test("cannot be moved into a new period, though the existing record stays as it is", async () => {

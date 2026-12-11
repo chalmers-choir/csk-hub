@@ -24,6 +24,7 @@ import {
   lockUser,
   RuleViolation,
   requireDate,
+  requireNoReopening,
   requireNotFormer,
   runOrgStructureCommand
 } from "./operation"
@@ -370,7 +371,8 @@ export function correctAnnualAppointment(
     organisationYear: number
     startDate: IsoDate
     endDate: IsoDate
-  }
+  },
+  today: IsoDate = cskToday()
 ) {
   return runOrgStructureCommand(database, async (tx) => {
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`org-structure:appointment:${input.appointmentId}`}))`)
@@ -394,7 +396,8 @@ export function correctAnnualAppointment(
     const endDate = requireDate(input.endDate)
     if (startDate < bounds.startDate || endDate > bounds.endDate || endDate <= startDate)
       throw new RuleViolation("period-conflict")
-    const historical = endDate <= cskToday()
+    await requireNoReopening(tx, { userId: input.userId, endDate, stored: existing, today })
+    const historical = endDate <= today
     if (!context.active && !historical) throw new RuleViolation("group-archived")
     if (
       definition.prerequisite &&
@@ -429,7 +432,8 @@ export function correctFluidAppointment(
     contextGroupId: string
     startDate: IsoDate
     endDate: IsoDate | null
-  }
+  },
+  today: IsoDate = cskToday()
 ) {
   return runOrgStructureCommand(database, async (tx) => {
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`org-structure:appointment:${input.appointmentId}`}))`)
@@ -447,7 +451,8 @@ export function correctFluidAppointment(
     const startDate = requireDate(input.startDate)
     const endDate = input.endDate === null ? null : requireDate(input.endDate)
     if (endDate !== null && endDate <= startDate) throw new RuleViolation("period-conflict")
-    const historical = endDate !== null && endDate <= cskToday()
+    await requireNoReopening(tx, { userId: input.userId, endDate, stored: existing, today })
+    const historical = endDate !== null && endDate <= today
     if (!context.active && !historical) throw new RuleViolation("group-archived")
     await resolveGrantGroups(tx, definition, context, undefined, historical)
     await tx

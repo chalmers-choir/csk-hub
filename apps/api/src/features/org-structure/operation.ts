@@ -83,6 +83,25 @@ export async function requireNotFormer(tx: Transaction, userId: string) {
 }
 
 /**
+ * Lets a correction rewrite a Former member's history, but refuses one that would make their
+ * participation reach past `today`, unless the stored period already did. Call after `lockUser`.
+ */
+export async function requireNoReopening(
+  tx: Transaction,
+  {
+    userId,
+    endDate,
+    stored,
+    today
+  }: { userId: string; endDate: IsoDate | null; stored: { userId: string; endDate: string | null }; today: IsoDate }
+) {
+  const reachesPast = (end: string | null) => end === null || end > today
+  if (!reachesPast(endDate)) return
+  if (stored.userId === userId && reachesPast(stored.endDate)) return
+  await requireNotFormer(tx, userId)
+}
+
+/**
  * Serializes commands that give a Position a holder, so they wait here instead of on each other
  * inside the occupancy exclusion constraint, which deadlocks. Name every Position the command
  * writes; the locks are taken in a fixed order. Call once, after every `lockUser` and before the

@@ -24,7 +24,14 @@ import { voiceCapability } from "@/core/db/schema/voice"
 import { appointmentMemberships } from "./appointment-memberships"
 import { cskToday } from "./effective-reads"
 import { requireActiveGroup, requireGroup } from "./lookup"
-import { lockUser, RuleViolation, requireDate, requireNotFormer, runOrgStructureCommand } from "./operation"
+import {
+  lockUser,
+  RuleViolation,
+  requireDate,
+  requireNoReopening,
+  requireNotFormer,
+  runOrgStructureCommand
+} from "./operation"
 
 type Period = { startDate: IsoDate; endDate: IsoDate | null }
 type MembershipInput = {
@@ -123,12 +130,14 @@ export function correctDirectMembership(
     endDate: IsoDate | null
     voice?: VoiceDivision | null
     voiceFamily?: VoiceFamily | null
-  }
+  },
+  today: IsoDate = cskToday()
 ) {
   return runOrgStructureCommand(database, async (tx) => {
     const current = await membershipForEdit(tx, input.membershipId)
     await requireAllowedMembershipTransfer(tx, current.groupId, input.groupId)
-    const values = await membershipValues(tx, { ...input, userId: current.userId })
+    const values = await membershipValues(tx, { ...input, userId: current.userId }, true)
+    await requireNoReopening(tx, { userId: current.userId, endDate: values.endDate, stored: current, today })
     if (values.voice !== current.voice || values.voiceFamily !== current.voiceFamily) await requireSungVoice(tx, values)
     await tx.update(directMembership).set(values).where(eq(directMembership.id, current.id))
     await validateUserParticipation(tx, current.userId)
