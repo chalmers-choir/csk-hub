@@ -1,5 +1,5 @@
 import type { EventFormValues } from "@csk-hub/shared/features/events/form-values"
-import { collectsParticipation } from "@csk-hub/shared/features/events/model"
+import { collectsParticipation, collectsRegistrations, hasOptions } from "@csk-hub/shared/features/events/model"
 import { optionalText } from "@/shared/forms/values"
 
 export const EMPTY_EVENT_FORM: Omit<EventFormValues, "type" | "participationMode"> = {
@@ -21,7 +21,9 @@ export const EMPTY_EVENT_FORM: Omit<EventFormValues, "type" | "participationMode
   contactDetails: "",
   costInfo: "",
   targets: [],
-  details: []
+  details: [],
+  registrationCapacity: "",
+  questions: []
 }
 
 /**
@@ -58,6 +60,22 @@ export function eventBody(values: EventFormValues) {
       groupId: row.groupId || undefined,
       voiceFamily: row.voiceFamily || undefined
     })),
-    details: values.details.map(({ label, value }) => ({ label, value }))
+    details: values.details.map(({ label, value }) => ({ label, value })),
+    registration: collectsRegistrations(values.participationMode) ? registrationBody(values) : undefined
+  }
+}
+
+/** A blank capacity is no limit; one that is not a whole number is left for the API to refuse. */
+function registrationBody({ registrationCapacity, questions }: EventFormValues) {
+  const capacity = optionalText(registrationCapacity)
+  return {
+    capacity: capacity === undefined ? undefined : Number(capacity),
+    questions: questions.map(({ id, label, kind, required, options }) => ({
+      id: id || undefined,
+      label,
+      kind,
+      required,
+      options: hasOptions(kind) ? options.map((option) => ({ id: option.id || undefined, label: option.label })) : []
+    }))
   }
 }

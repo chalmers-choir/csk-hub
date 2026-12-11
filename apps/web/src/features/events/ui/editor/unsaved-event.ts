@@ -4,7 +4,9 @@ import {
   EVENT_TYPES,
   type EventType,
   PARTICIPATION_MODES,
-  type ParticipationMode
+  type ParticipationMode,
+  REGISTRATION_QUESTION_KINDS,
+  type RegistrationQuestionKind
 } from "@csk-hub/shared/features/events/model"
 
 const TEXT_FIELDS = [
@@ -22,11 +24,26 @@ const TEXT_FIELDS = [
   "responsibleUserId",
   "contactName",
   "contactDetails",
-  "costInfo"
+  "costInfo",
+  "registrationCapacity"
 ] as const satisfies readonly (keyof EventFormValues)[]
 
 function isEventType(value: unknown): value is EventType {
   return EVENT_TYPES.includes(value as EventType)
+}
+
+function isQuestionKind(value: unknown): value is RegistrationQuestionKind {
+  return REGISTRATION_QUESTION_KINDS.includes(value as RegistrationQuestionKind)
+}
+
+function rows(value: unknown) {
+  return Array.isArray(value)
+    ? value.filter((row): row is Record<string, unknown> => typeof row === "object" && row !== null)
+    : []
+}
+
+function string(value: unknown) {
+  return typeof value === "string" ? value : ""
 }
 
 function isParticipationMode(value: unknown): value is ParticipationMode {
@@ -39,12 +56,7 @@ export function parseStoredEvent(value: unknown): EventFormValues | null {
   const stored = value as Record<string, unknown>
   if (!isEventType(stored.type) || !isParticipationMode(stored.participationMode)) return null
   const text = (field: string) => (typeof stored[field] === "string" ? (stored[field] as string) : "")
-  const list = (field: string) =>
-    Array.isArray(stored[field])
-      ? (stored[field] as unknown[]).filter(
-          (row): row is Record<string, unknown> => typeof row === "object" && row !== null
-        )
-      : []
+  const list = (field: string) => rows(stored[field])
 
   return {
     ...(Object.fromEntries(TEXT_FIELDS.map((field) => [field, text(field)])) as Pick<
@@ -62,7 +74,20 @@ export function parseStoredEvent(value: unknown): EventFormValues | null {
     details: list("details").map((row) => ({
       label: typeof row.label === "string" ? row.label : "",
       value: typeof row.value === "string" ? row.value : ""
-    }))
+    })),
+    questions: list("questions").flatMap((row) =>
+      isQuestionKind(row.kind)
+        ? [
+            {
+              id: string(row.id),
+              label: string(row.label),
+              kind: row.kind,
+              required: row.required === true,
+              options: rows(row.options).map((option) => ({ id: string(option.id), label: string(option.label) }))
+            }
+          ]
+        : []
+    )
   }
 }
 

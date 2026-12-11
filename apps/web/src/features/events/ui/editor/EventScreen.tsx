@@ -1,16 +1,21 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
+import { Suspense } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { PageBreadcrumb } from "@/core/navigation/PageBreadcrumb"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { updateEventMutation } from "../../mutations"
 import { eventEditorQuery } from "../../queries"
+import { EventRegistrations, EventRegistrationsSkeleton } from "../registrations/EventRegistrations"
 import { EventResponses } from "../responses/EventResponses"
 import { StatusBadge } from "../StatusBadge"
 import { EventForm } from "./EventForm"
 import { EventLifecycle } from "./EventLifecycle"
 import { FormSkeleton } from "./NewEventScreen"
 
-/** An Event's management page: its lifecycle, its Responses for Admins, and the form. */
+/**
+ * An Event's management page: its lifecycle, its Responses for Admins, its Registrations for
+ * everyone who manages it, and the form.
+ */
 export function EventScreen({ eventId }: { eventId: string }) {
   const { data: editor } = useSuspenseQuery(eventEditorQuery(eventId))
   const t = useTranslations("Events")
@@ -26,6 +31,11 @@ export function EventScreen({ eventId }: { eventId: string }) {
       </div>
       <EventLifecycle eventId={editor.id} title={editor.title} status={editor.status} impact={editor.impact} />
       {editor.responses ? <EventResponses view={editor.responses} /> : null}
+      {editor.values.participationMode === "Registration" ? (
+        <Suspense fallback={<EventRegistrationsSkeleton />}>
+          <EventRegistrations eventId={editor.id} />
+        </Suspense>
+      ) : null}
       <EventForm
         mutation={updateEventMutation(editor.id)}
         initial={editor.values}

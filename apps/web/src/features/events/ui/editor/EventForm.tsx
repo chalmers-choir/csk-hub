@@ -18,7 +18,7 @@ import { useSelector } from "@tanstack/react-form"
 import { type UseMutationOptions, useMutation } from "@tanstack/react-query"
 import { Link, type LinkOptions } from "@tanstack/react-router"
 import { ArrowDown, ArrowUp, Plus, X } from "lucide-react"
-import { type ReactNode, useId, useRef, useState } from "react"
+import { type ReactNode, useId } from "react"
 import { useUserUnsavedForm } from "@/core/auth/use-user-unsaved-form"
 import { useTranslations } from "@/core/i18n/translations"
 import type { EventCommandError } from "@/features/events/ui/command-state"
@@ -37,6 +37,8 @@ import { toast } from "@/shared/ui/base/toast"
 import { LeaveUnsavedFormDialog } from "@/shared/ui/LeaveUnsavedFormDialog"
 import type { EventFormOptions } from "../../queries"
 import { ERROR_FIELD, type EventFormField, useEventErrorMessage } from "../errors"
+import { RegistrationFields } from "./RegistrationFields"
+import { useRowKeys } from "./row-keys"
 import { eventFormVersion, parseStoredEvent } from "./unsaved-event"
 
 const DEFAULT_LENGTH_MINUTES = 120
@@ -475,33 +477,14 @@ const EventFields = withForm({
           </CardContent>
         </Card>
 
+        {mode === "Registration" ? <RegistrationFields form={form} error={errorFor("registration")} /> : null}
+
         <TargetRows form={form} groupOptions={groupOptions(t("anyGroup"))} error={errorFor("targets")} />
         <DetailRows form={form} error={errorFor("details")} />
       </>
     )
   }
 })
-
-/**
- * Keys that stay with their rows, so React moves a row's controls, and the focus in them, with
- * it when rows are reordered. Each change to the rows goes through here as well as the form.
- */
-function useRowKeys(count: number) {
-  const next = useRef(count)
-  const [keys, setKeys] = useState(() => Array.from({ length: count }, (_, index) => `r${index}`))
-  return {
-    keys,
-    add: () => setKeys((current) => [...current, `r${next.current++}`]),
-    remove: (index: number) => setKeys((current) => current.filter((_, at) => at !== index)),
-    move: (index: number, by: -1 | 1) =>
-      setKeys((current) => {
-        const moved = [...current]
-        const [key] = moved.splice(index, 1)
-        if (key) moved.splice(index + by, 0, key)
-        return moved
-      })
-  }
-}
 
 const TargetRows = withForm({
   defaultValues: {} as EventFormValues,

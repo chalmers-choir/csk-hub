@@ -15,6 +15,7 @@ import { type EventPage, eventPageQuery } from "../queries"
 import { StatusBadge } from "../ui/StatusBadge"
 import { eventDays } from "./days"
 import { EventKind } from "./EventKind"
+import { RegistrationCard } from "./RegistrationCard"
 import { ResponseBar } from "./ResponseBar"
 
 /**
@@ -60,6 +61,9 @@ export function EventPageScreen({ eventId }: { eventId: string }) {
           <ResponseRow eventId={page.id} canRespond={page.permissions.respond} responses={page.responses} />
         ) : null}
         <EventFacts page={page} />
+        {page.registration ? (
+          <RegistrationCard eventId={page.id} startsAt={page.startsAt} registration={page.registration} />
+        ) : null}
         {page.description ? <RichTextContent document={page.description} /> : null}
         {page.responses?.summary ? (
           <ResponseSummary mode={page.responses.mode} summary={page.responses.summary} />
