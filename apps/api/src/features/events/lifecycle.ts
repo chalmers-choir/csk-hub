@@ -4,8 +4,12 @@ import type { Database } from "@/core/db"
 import { event, eventAttendance, eventRegistration, eventResponse } from "@/core/db/schema/events"
 import { RuleViolation, runEventCommand } from "./operation"
 import { eventRefreshRecipients, queueEventRefresh } from "./refresh"
+import { fillOpenPlaces, registrationEvent } from "./registrations"
 
-/** Cancelling keeps the Event and everything recorded for it. */
+/**
+ * Cancelling keeps the Event and everything recorded for it, and closes its Registration. A
+ * reinstated Event gives any places freed meanwhile to its queue.
+ */
 export function changeEventStatus(database: Database, { eventId, status }: { eventId: string; status: EventStatus }) {
   return runEventCommand(database, async (tx) => {
     const [row] = await tx.select({ status: event.status }).from(event).where(eq(event.id, eventId)).for("update")
@@ -13,6 +17,7 @@ export function changeEventStatus(database: Database, { eventId, status }: { eve
     if (!statusChangesFrom(row.status).includes(status)) throw new RuleViolation("status-change-not-allowed")
     const selection = eq(event.id, eventId)
     await tx.update(event).set({ status }).where(selection)
+    if (status === "Published") await fillOpenPlaces(tx, await registrationEvent(tx, eventId), new Date())
     await queueEventRefresh(tx, await eventRefreshRecipients(tx, selection))
   })
 }

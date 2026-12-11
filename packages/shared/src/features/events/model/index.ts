@@ -2,6 +2,8 @@ import type {
   EVENT_STATUS_VALUES,
   EVENT_TYPE_VALUES,
   PARTICIPATION_MODE_VALUES,
+  REGISTRATION_QUESTION_KIND_VALUES,
+  REGISTRATION_STATUS_VALUES,
   RSVP_ANSWER_VALUES
 } from "../../../shared/enum-values"
 
@@ -23,6 +25,8 @@ export type EventType = (typeof EVENT_TYPE_VALUES)[number]
 export type EventStatus = (typeof EVENT_STATUS_VALUES)[number]
 export type ParticipationMode = (typeof PARTICIPATION_MODE_VALUES)[number]
 export type RsvpAnswer = (typeof RSVP_ANSWER_VALUES)[number]
+export type RegistrationStatus = (typeof REGISTRATION_STATUS_VALUES)[number]
+export type RegistrationQuestionKind = (typeof REGISTRATION_QUESTION_KIND_VALUES)[number]
 
 /** The organiser may override the default. */
 export const DEFAULT_PARTICIPATION_MODE: Record<EventType, ParticipationMode> = {
@@ -61,6 +65,30 @@ export function collectsParticipation(mode: ParticipationMode) {
 
 export function collectsResponses(mode: ParticipationMode) {
   return mode === "ResponseRequired" || mode === "ResponseRequiredStrict"
+}
+
+export function collectsRegistrations(mode: ParticipationMode) {
+  return mode === "Registration"
+}
+
+/** In the order the question editor offers them. */
+export const REGISTRATION_QUESTION_KINDS: readonly RegistrationQuestionKind[] = [
+  "Text",
+  "Checkbox",
+  "SingleChoice",
+  "MultipleChoice"
+]
+
+export function hasOptions(kind: RegistrationQuestionKind) {
+  return kind === "SingleChoice" || kind === "MultipleChoice"
+}
+
+/**
+ * Sign-ups and answer edits close at the deadline, or at the start without one; withdrawing stays
+ * open until the start.
+ */
+export function registrationClosesAt(event: { startsAt: Date; respondBy: Date | null }) {
+  return event.respondBy ?? event.startsAt
 }
 
 /** Maybe only where the Audience need not commit. */

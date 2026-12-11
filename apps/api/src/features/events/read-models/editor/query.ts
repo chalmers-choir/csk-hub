@@ -8,6 +8,7 @@ import { event, eventDetail, eventTarget, gig, location, rehearsal, socialEvent 
 import { listActiveGroups, listGroupLabelParts } from "@/features/org-structure"
 import { type EventsAccess, getEventManagementScope, managedEventGroupIds, withEventPermission } from "../../access"
 import { getEventDeletionImpact } from "../../lifecycle"
+import { listRegistrationQuestions } from "../../registration-form"
 
 type KeptOptions = { locationIds?: string[]; groupIds?: string[]; userIds?: string[]; organiserGroupId?: string | null }
 
@@ -133,7 +134,9 @@ export async function getEventEditor(access: EventsAccess, eventId: string) {
         groupId: groupId ?? "",
         voiceFamily: voiceFamily ?? ""
       })),
-      details
+      details,
+      registrationCapacity: stored.registrationCapacity === null ? "" : String(stored.registrationCapacity),
+      questions: await listRegistrationQuestions(db, eventId)
     }
 
     return {

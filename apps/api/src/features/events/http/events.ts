@@ -33,6 +33,7 @@ import {
   ManagementCapabilitiesSchema,
   NullableEventDocumentSchema,
   ParticipationModeSchema,
+  RegistrationQuestionSchema,
   TargetSchema,
   violations,
   whenQuery
@@ -91,7 +92,9 @@ const FormValuesSchema = z
     contactDetails: z.string(),
     costInfo: z.string(),
     targets: z.array(z.object({ groupId: z.string(), voiceFamily: z.string() })),
-    details: z.array(z.object({ label: z.string(), value: z.string() }))
+    details: z.array(z.object({ label: z.string(), value: z.string() })),
+    registrationCapacity: z.string().openapi({ description: "Blank for no limit." }),
+    questions: z.array(RegistrationQuestionSchema)
   })
   .openapi("EventFormValues", {
     description:

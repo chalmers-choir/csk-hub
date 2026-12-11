@@ -12,7 +12,8 @@ export const ROUTES = {
   activationFailed: "/activation-failed",
   resetPassword: "/reset-password",
   messages: "/messages",
-  news: "/news"
+  news: "/news",
+  events: "/events"
 } as const
 
 /** A Conversation's page, which a new-message push opens. */
@@ -23,4 +24,9 @@ export function conversationPath(conversationId: string) {
 /** A Post's permalink, which a new-Post push opens. */
 export function postPath(postId: string) {
   return `${ROUTES.news}/${encodeURIComponent(postId)}`
+}
+
+/** An Event's page, which a promotion push opens. */
+export function eventPath(eventId: string) {
+  return `${ROUTES.events}/${encodeURIComponent(eventId)}`
 }

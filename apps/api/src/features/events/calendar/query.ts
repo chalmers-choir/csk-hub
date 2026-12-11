@@ -1,5 +1,6 @@
 import {
   byPresentValue,
+  collectsRegistrations,
   collectsResponses,
   type EventStatus,
   type EventType,
@@ -36,6 +37,8 @@ import {
 } from "@/features/org-structure"
 import { type EventsAccess, eventGroupContext } from "../access"
 import { type AudienceTarget, inAudience } from "../audience"
+import { listRegistrationQuestions } from "../registration-form"
+import { getOwnRegistration, registrationCounts, registrationOpen } from "../registrations"
 import { listActiveAudience, listPickableAbsenceReasons, listResponses } from "../responses"
 
 /** `group` holds the parts a client names the Target group by. */
@@ -181,6 +184,7 @@ export async function getEventPage(
       callTime: event.callTime,
       respondBy: event.respondBy,
       participationMode: event.participationMode,
+      registrationCapacity: event.registrationCapacity,
       seriesId: event.seriesId,
       locationText: event.locationText,
       locationName: location.name,
@@ -256,7 +260,41 @@ export async function getEventPage(
           seesAnswers: row.type !== "Rehearsal" || canManage,
           now
         })
+      : null,
+    registration: collectsRegistrations(row.participationMode)
+      ? await registrationForAudience(database, row, viewer.userId, {
+          inAudience: inAudience(memberships, { ...row, targets }, now),
+          now
+        })
       : null
+  }
+}
+
+/**
+ * The form, the headcount and the viewer's own Registration with their answers; never anyone
+ * else's. The Audience may sign up while Registration is open, and withdraw until the start.
+ */
+async function registrationForAudience(
+  database: Database,
+  row: { id: string; status: EventStatus; startsAt: Date; respondBy: Date | null; registrationCapacity: number | null },
+  viewerId: string,
+  { inAudience, now }: { inAudience: boolean; now: Date }
+) {
+  const [questions, counts, own] = [
+    await listRegistrationQuestions(database, row.id),
+    await registrationCounts(database, row.id),
+    await getOwnRegistration(database, { eventId: row.id, userId: viewerId })
+  ]
+  const active = own !== null && own.status !== "Withdrawn"
+  return {
+    respondBy: row.respondBy,
+    capacity: row.registrationCapacity,
+    placesLeft: row.registrationCapacity === null ? null : Math.max(0, row.registrationCapacity - counts.confirmed),
+    waitlisted: counts.waitlisted,
+    canRegister: inAudience && registrationOpen(row, now),
+    canWithdraw: active && row.status === "Published" && now < row.startsAt,
+    questions,
+    own
   }
 }
 
