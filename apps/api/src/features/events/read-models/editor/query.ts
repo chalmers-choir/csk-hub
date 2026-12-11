@@ -2,6 +2,7 @@ import type { EventFormValues } from "@csk-hub/shared/features/events/form-value
 import { addDays, type EventStatus, stockholmDate, stockholmLocalDateTime } from "@csk-hub/shared/features/events/model"
 import { type AnyColumn, asc, eq, inArray, isNull, or, sql } from "drizzle-orm"
 import { AuthorizationDeniedError } from "@/core/authz"
+import { voiceCapabilityTargetWritesEnabled } from "@/core/config/env"
 import type { Transaction } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import { event, eventDetail, eventTarget, gig, location, rehearsal, socialEvent } from "@/core/db/schema/events"
@@ -50,6 +51,7 @@ async function loadEventFormOptions(database: Transaction, authorize: EventsAcce
     .orderBy(asc(user.name))
 
   return {
+    voiceCapabilityTargetsEnabled: voiceCapabilityTargetWritesEnabled(),
     canCreate: access.actor?.isAdmin === true || groupIds.length > 0,
     locations,
     // The Event's own organiser stays offered, as the Board edits Choir rehearsals it cannot organise.
@@ -87,7 +89,11 @@ export async function getEventEditor(access: EventsAccess, eventId: string) {
     if (!row) return null
 
     const targets = await db
-      .select({ groupId: eventTarget.groupId, voiceFamily: eventTarget.voiceFamily })
+      .select({
+        groupId: eventTarget.groupId,
+        voiceFamily: eventTarget.voiceFamily,
+        voiceCapability: eventTarget.voiceCapability
+      })
       .from(eventTarget)
       .where(eq(eventTarget.eventId, eventId))
     const details = await db
@@ -129,9 +135,10 @@ export async function getEventEditor(access: EventsAccess, eventId: string) {
       contactName: row.contactName ?? "",
       contactDetails: row.contactDetails ?? "",
       costInfo: row.costInfo ?? "",
-      targets: targets.map(({ groupId, voiceFamily }) => ({
+      targets: targets.map(({ groupId, voiceFamily, voiceCapability }) => ({
         groupId: groupId ?? "",
-        voiceFamily: voiceFamily ?? ""
+        voiceFamily: voiceFamily ?? "",
+        voiceCapability: voiceCapability ?? ""
       })),
       details
     }

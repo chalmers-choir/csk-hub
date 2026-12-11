@@ -1,13 +1,18 @@
-import type { PostComposeOptions as ApiComposeOptions, PostAudienceTarget } from "@csk-hub/api-client"
+import type { PostComposeOptions as ApiComposeOptions, CreatePostData } from "@csk-hub/api-client"
 import { useGroupLabel } from "@/features/org-structure/group-label"
 
 /** Who a Post is from and to, as the form edits it. */
-export type PostAddress = { publisherGroupId: string | null; audienceAll: boolean; targets: PostAudienceTarget[] }
+export type PostAddress = {
+  publisherGroupId: string | null
+  audienceAll: boolean
+  targets: CreatePostData["body"]["targets"]
+}
 
 export type ComposeGroup = { id: string; active: boolean; name: string }
 
 /** The compose options with every Group named in the reader's locale and sorted by that name. */
 export type PostComposeOptions = {
+  voiceCapabilityTargetsEnabled: boolean
   groups: ComposeGroup[]
   publishers: ComposeGroup[]
   /** For each publisher id (`""` for personal), the Groups it may address. */
@@ -21,6 +26,7 @@ export function useComposeOptions() {
       .map(({ id, active, label }) => ({ id, active, name: groupLabel(label) }))
       .sort((a, b) => a.name.localeCompare(b.name))
     return {
+      voiceCapabilityTargetsEnabled: options.voiceCapabilityTargetsEnabled,
       groups,
       publishers: groups.filter((group) => options.publisherIds.includes(group.id)),
       audiencesByPublisher: options.audiencesByPublisher

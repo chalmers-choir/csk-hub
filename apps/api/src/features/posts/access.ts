@@ -7,6 +7,7 @@ import { canRepresentPostGroup } from "@/core/authz/post-policies"
 import type { Database, Transaction } from "@/core/db"
 import { post, postTarget } from "@/core/db/schema/posts"
 import { getPostAuthorizationFacts, lockCurrentGroupAuthorizationFacts } from "@/features/org-structure"
+import { listVoiceCapabilities } from "@/features/voice"
 
 /**
  * For writes only: fresh identity and relationship/archive locks, acquired before any Post lock.
@@ -47,8 +48,13 @@ export const POST_READ = { readOnly: true } as const
  */
 export async function getPostReadScope(database: Transaction, access: RequestAuthorization) {
   const actor = access.requirePermission({ action: "app.access" })
-  const relationships = await getPostAuthorizationFacts(database, actor.userId)
+  const relationships = await getPostReadRelationships(database, actor.userId)
   return { actor, relationships }
+}
+
+export async function getPostReadRelationships(database: Database, userId: string) {
+  const relationships = await getPostAuthorizationFacts(database, userId)
+  return { ...relationships, voiceCapabilities: await listVoiceCapabilities(database, userId) }
 }
 
 export function managedPostGroupIds(actor: AuthorizationActor, relationships: PostRelationships) {
@@ -89,7 +95,11 @@ export function publishedPostVisibility(
                 and(
                   eq(postTarget.postId, post.id),
                   or(isNull(postTarget.groupId), inArray(postTarget.groupId, memberIds)),
-                  or(isNull(postTarget.voiceFamily), ...voiceMatches)
+                  or(isNull(postTarget.voiceFamily), ...voiceMatches),
+                  or(
+                    isNull(postTarget.voiceCapability),
+                    inArray(sql`${postTarget.voiceCapability}::voice`, relationships.voiceCapabilities ?? [])
+                  )
                 )
               )
           )

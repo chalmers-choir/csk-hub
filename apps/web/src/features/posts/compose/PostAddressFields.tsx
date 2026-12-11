@@ -1,12 +1,12 @@
-import type { PostAudienceTarget } from "@csk-hub/api-client"
-import { VOICE_FAMILIES } from "@csk-hub/shared/features/voice/model"
 import { validationMessageIds } from "@csk-hub/shared/shared/schemas"
 import { PencilIcon } from "lucide-react"
 import { AnimatePresence, MotionConfig, motion } from "motion/react"
 import { useId, useRef, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { useValidationMessage } from "@/core/i18n/validation-errors"
+import { useVoiceCapabilityLabel } from "@/core/i18n/voice-capability"
 import { SelectField } from "@/shared/forms/fields"
+import { TargetVoiceField } from "@/shared/forms/TargetVoiceField"
 import { Button, buttonVariants } from "@/shared/ui/base/button"
 import {
   Dialog,
@@ -23,6 +23,7 @@ import { cn } from "@/shared/utils"
 import { PostAudience } from "../PostAudience"
 import type { PostAddress, PostComposeOptions } from "./post-address"
 
+type PostAudienceTarget = PostAddress["targets"][number]
 type TargetRow = PostAudienceTarget & { key: number }
 
 type AddressOptions = {
@@ -43,7 +44,7 @@ const blurIn = {
 }
 
 function isIncomplete(target: PostAudienceTarget | undefined) {
-  return target !== undefined && target.groupId === null && target.voiceFamily === null
+  return target !== undefined && target.groupId === null && target.voiceFamily === null && !target.voiceCapability
 }
 
 /**
@@ -84,9 +85,10 @@ export function PostAddressFields({
         : undefined
   const targets = address.targets
     .filter((target) => !isIncomplete(target))
-    .map(({ groupId, voiceFamily }) => ({
+    .map(({ groupId, voiceFamily, voiceCapability }) => ({
       groupName: groupId === null ? null : (options.groups.find((g) => g.id === groupId)?.name ?? ""),
-      voiceFamily
+      voiceFamily,
+      voiceCapability
     }))
   return (
     <MotionConfig reducedMotion="user">
@@ -160,6 +162,7 @@ function AddressEditor({
   const common = useTranslations("Common")
   const formatValidation = useValidationMessage()
   const id = useId()
+  const capabilityLabel = useVoiceCapabilityLabel()
   const [publisherGroupId, setPublisherGroupId] = useState(initial.publisherGroupId)
   const [audience, setAudience] = useState(initial.audienceAll ? "all" : initial.targets.length ? "targets" : "")
   const [rows, setRows] = useState<TargetRow[]>(() => initial.targets.map((target, key) => ({ ...target, key })))
@@ -262,18 +265,15 @@ function AddressEditor({
                           ]}
                           onValueChange={(groupId) => changeRow(row.key, { groupId: groupId || null })}
                         />
-                        <SelectField
+                        <TargetVoiceField
                           label={t("targetVoice")}
+                          anyVoiceLabel={t("anyVoice")}
                           invalid={invalid}
-                          value={row.voiceFamily ?? ""}
+                          value={row.voiceCapability ?? row.voiceFamily ?? ""}
                           disabled={Boolean(unavailable)}
-                          options={[
-                            { value: "", label: t("anyVoice") },
-                            ...VOICE_FAMILIES.map((voice) => ({ value: voice, label: voice }))
-                          ]}
-                          onValueChange={(voice) =>
-                            changeRow(row.key, { voiceFamily: (voice || null) as PostAudienceTarget["voiceFamily"] })
-                          }
+                          capabilityTargetsEnabled={options.voiceCapabilityTargetsEnabled}
+                          capabilityLabel={capabilityLabel}
+                          onChange={(criterion) => changeRow(row.key, criterion)}
                         />
                         <Button
                           type="button"
@@ -315,7 +315,7 @@ function AddressEditor({
             onDone({
               publisherGroupId,
               audienceAll: audience === "all",
-              targets: audience === "targets" ? rows.map(({ groupId, voiceFamily }) => ({ groupId, voiceFamily })) : []
+              targets: audience === "targets" ? rows.map(({ key: _key, ...target }) => target) : []
             })
           }
         >

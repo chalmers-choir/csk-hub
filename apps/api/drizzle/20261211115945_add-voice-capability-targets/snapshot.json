@@ -1,0 +1,274 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "5eb09fab-f561-4a8c-b98f-33f360629ecd",
+  "prevIds": [
+    "30862dc4-b713-4e58-a462-fdad3f6670fd",
+    "c5e7dd0b-e3ae-43a7-8b52-c920a70a5355"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "event_target",
+        "voice_capability"
+      ],
+      "writes": [
+        "s|col|public.event_target.voice_capability",
+        "n|col|public.event_target.voice_capability",
+        "e|col|public.event_target.voice_capability"
+      ],
+      "reads": [
+        "n|tbl|public.event_target",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "post_target",
+        "voice_capability"
+      ],
+      "writes": [
+        "s|col|public.post_target.voice_capability",
+        "n|col|public.post_target.voice_capability",
+        "e|col|public.post_target.voice_capability"
+      ],
+      "reads": [
+        "n|tbl|public.post_target",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "event_target"
+      ],
+      "writes": [
+        "s|uq|public.event_target.event_target_unique"
+      ],
+      "reads": [
+        "n|tbl|public.event_target",
+        "n|sch|public",
+        "n|col|public.event_target.event_id",
+        "n|col|public.event_target.group_id",
+        "n|col|public.event_target.voice_family",
+        "n|col|public.event_target.voice_capability",
+        "e|col|public.event_target.event_id",
+        "e|col|public.event_target.group_id",
+        "e|col|public.event_target.voice_family"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.event_target.event_id.group_id.voice_family"
+      ],
+      "sqlHash": "4d57cb4257ac67a2"
+    },
+    {
+      "statementType": "alter_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "post_target"
+      ],
+      "writes": [
+        "s|uq|public.post_target.post_target_unique"
+      ],
+      "reads": [
+        "n|tbl|public.post_target",
+        "n|sch|public",
+        "n|col|public.post_target.post_id",
+        "n|col|public.post_target.group_id",
+        "n|col|public.post_target.voice_family",
+        "n|col|public.post_target.voice_capability",
+        "e|col|public.post_target.post_id",
+        "e|col|public.post_target.group_id",
+        "e|col|public.post_target.voice_family"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.post_target.group_id.post_id.voice_family"
+      ],
+      "sqlHash": "ffb4a6e9546d1194"
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "event_target"
+      ],
+      "writes": [
+        "s|ck|public.event_target.event_target_voice_criterion_check",
+        "n|ck|public.event_target.event_target_voice_criterion_check",
+        "e|ck|public.event_target.event_target_voice_criterion_check",
+        "n|con|public.event_target.event_target_voice_criterion_check"
+      ],
+      "reads": [
+        "n|tbl|public.event_target",
+        "n|sch|public",
+        "n|col|public.event_target.voice_family",
+        "n|col|public.event_target.voice_capability"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "post_target"
+      ],
+      "writes": [
+        "s|ck|public.post_target.post_target_voice_criterion_check",
+        "n|ck|public.post_target.post_target_voice_criterion_check",
+        "e|ck|public.post_target.post_target_voice_criterion_check",
+        "n|con|public.post_target.post_target_voice_criterion_check"
+      ],
+      "reads": [
+        "n|tbl|public.post_target",
+        "n|sch|public",
+        "n|col|public.post_target.voice_family",
+        "n|col|public.post_target.voice_capability"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "event_target"
+      ],
+      "writes": [
+        "s|ck|public.event_target.event_target_not_empty_check"
+      ],
+      "reads": [
+        "n|tbl|public.event_target",
+        "n|sch|public",
+        "n|col|public.event_target.group_id",
+        "n|col|public.event_target.voice_family",
+        "n|col|public.event_target.voice_capability",
+        "e|col|public.event_target.group_id",
+        "e|col|public.event_target.voice_family"
+      ],
+      "sqlHash": "66a75ab839fc38db"
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "post_target"
+      ],
+      "writes": [
+        "s|ck|public.post_target.post_target_not_empty_check"
+      ],
+      "reads": [
+        "n|tbl|public.post_target",
+        "n|sch|public",
+        "n|col|public.post_target.group_id",
+        "n|col|public.post_target.voice_family",
+        "n|col|public.post_target.voice_capability",
+        "e|col|public.post_target.group_id",
+        "e|col|public.post_target.voice_family"
+      ],
+      "sqlHash": "755c5f90d54bbbb2"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "event_target",
+        "name": "voice_capability",
+        "type": "voice_division",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "post_target",
+        "name": "voice_capability",
+        "type": "voice_division",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "event_target",
+        "name": "event_target_voice_criterion_check",
+        "value": "\"voice_family\" IS NULL OR \"voice_capability\" IS NULL",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "post_target",
+        "name": "post_target_voice_criterion_check",
+        "value": "\"voice_family\" IS NULL OR \"voice_capability\" IS NULL",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "uniques\u0000[\"public\",\"event_target\",\"event_target_unique\"]",
+      "set": {
+        "columns": [
+          "event_id",
+          "group_id",
+          "voice_family",
+          "voice_capability"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "uniques\u0000[\"public\",\"post_target\",\"post_target_unique\"]",
+      "set": {
+        "columns": [
+          "post_id",
+          "group_id",
+          "voice_family",
+          "voice_capability"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"event_target\",\"event_target_not_empty_check\"]",
+      "set": {
+        "value": "\"group_id\" IS NOT NULL OR \"voice_family\" IS NOT NULL OR \"voice_capability\" IS NOT NULL"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"post_target\",\"post_target_not_empty_check\"]",
+      "set": {
+        "value": "\"group_id\" IS NOT NULL OR \"voice_family\" IS NOT NULL OR \"voice_capability\" IS NOT NULL"
+      }
+    }
+  ]
+}

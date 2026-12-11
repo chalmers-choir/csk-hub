@@ -546,15 +546,15 @@ describe("Group Post access end to end", () => {
     for (const userId of [kkBass, mkBass, soprano]) {
       const expected =
         userId === soprano
-          ? [{ group: named("KK"), voiceFamily: "S" as const }]
-          : [{ group: null, voiceFamily: "B" as const }]
+          ? [{ group: named("KK"), voiceFamily: "S" as const, voiceCapability: null }]
+          : [{ group: null, voiceFamily: "B" as const, voiceCapability: null }]
       expect((await reads.getPublishedPost(dependencies(userId), mixed))?.targets).toEqual(expected)
       expect((await wholeFeed(dependencies(userId).withAccess)).find((p) => p.id === mixed)?.targets).toEqual(expected)
     }
     expect((await reads.getPublishedPost(dependencies(alice), mixed))?.targets).toEqual([])
     expect((await reads.getEditablePost(dependencies(alice), mixed))?.targets).toHaveLength(2)
     expect((await reads.getEditablePost(dependencies(alice), csk))?.targets).toEqual([
-      { groupId: null, voiceFamily: "B" }
+      { groupId: null, voiceFamily: "B", voiceCapability: null }
     ])
     await commands.editPublishedPostCommand(dependencies(alice), {
       postId: csk,
@@ -718,7 +718,7 @@ describe("Group Post access end to end", () => {
           authorName: visible ? creator : null,
           lastEditorName: visible ? creator : null,
           audienceAll: false,
-          targets: userId === reader ? [{ group: named("KK"), voiceFamily: null }] : []
+          targets: userId === reader ? [{ group: named("KK"), voiceFamily: null, voiceCapability: null }] : []
         })
         expect(result).not.toHaveProperty("authorId")
       }
@@ -745,8 +745,8 @@ describe("Group Post access end to end", () => {
       expect(result?.targets).toHaveLength(2)
       expect(result?.targets).toEqual(
         expect.arrayContaining([
-          { group: named("KK"), voiceFamily: null },
-          { group: named("CSK group"), voiceFamily: null }
+          { group: named("KK"), voiceFamily: null, voiceCapability: null },
+          { group: named("CSK group"), voiceFamily: null, voiceCapability: null }
         ])
       )
     }
@@ -756,7 +756,8 @@ describe("Group Post access end to end", () => {
       .update(directMembership)
       .set({ endDate: today })
       .where(and(eq(directMembership.userId, reader), eq(directMembership.groupId, gigGroup)))
-    for (const result of await summaries()) expect(result?.targets).toEqual([{ group: named("KK"), voiceFamily: null }])
+    for (const result of await summaries())
+      expect(result?.targets).toEqual([{ group: named("KK"), voiceFamily: null, voiceCapability: null }])
     const all = await publish(admin, { publisherGroupId: null, audienceAll: true, targets: [] })
     expect(await reads.getPublishedPost(dependencies(reader), all)).toMatchObject({
       audienceAll: true,

@@ -54,9 +54,11 @@ export function eventBody(values: EventFormValues) {
       contactDetails: shown(values.contactDetails, type === "Gig")
     },
     social: { costInfo: shown(values.costInfo, type === "Social") },
+    voiceCapabilityTargetsSupported: true as const,
     targets: values.targets.map((row) => ({
       groupId: row.groupId || undefined,
-      voiceFamily: row.voiceFamily || undefined
+      voiceFamily: row.voiceFamily || undefined,
+      voiceCapability: row.voiceCapability || undefined
     })),
     details: values.details.map(({ label, value }) => ({ label, value }))
   }

@@ -7,7 +7,7 @@ import {
   PARTICIPATION_MODES,
   type ParticipationMode
 } from "@csk-hub/shared/features/events/model"
-import { VOICE_FAMILIES } from "@csk-hub/shared/features/voice/model"
+import { VOICE_DIVISIONS, VOICE_FAMILIES } from "@csk-hub/shared/features/voice/model"
 import { z } from "@hono/zod-openapi"
 import { domainErrorResponse, errorResponses } from "@/core/http"
 import { NullableGroupLabelSchema } from "@/features/org-structure"
@@ -56,4 +56,10 @@ export const ManagementCapabilitiesSchema = z
   })
   .openapi("EventManagementCapabilities", { description: "UI hints; every operation checks again." })
 
-export const TargetSchema = z.object({ group: NullableGroupLabelSchema, voiceFamily: VoiceFamilySchema.nullable() })
+export const VoiceCapabilitySchema = z.enum(VOICE_DIVISIONS)
+
+export const TargetSchema = z.object({
+  group: NullableGroupLabelSchema,
+  voiceFamily: VoiceFamilySchema.nullable(),
+  voiceCapability: VoiceCapabilitySchema.nullable()
+})

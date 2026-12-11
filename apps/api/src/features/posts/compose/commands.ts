@@ -46,7 +46,11 @@ async function writePost<Saved extends { id: string }>(
       const [resource] = postId ? await tx.select().from(post).where(eq(post.id, postId)).for("update") : []
       const targets = postId
         ? await tx
-            .select({ groupId: postTarget.groupId, voiceFamily: postTarget.voiceFamily })
+            .select({
+              groupId: postTarget.groupId,
+              voiceFamily: postTarget.voiceFamily,
+              voiceCapability: postTarget.voiceCapability
+            })
             .from(postTarget)
             .where(eq(postTarget.postId, postId))
         : []
@@ -58,6 +62,9 @@ async function writePost<Saved extends { id: string }>(
       if (postId && (!resource || !Number.isSafeInteger(revision) || resource.revision !== revision))
         return { status: "conflict" as const }
       if (content) {
+        // Earlier editors can silently drop a capability from a scoped Target.
+        if (content.voiceCapabilityTargetsSupported === false && targets.some(({ voiceCapability }) => voiceCapability))
+          return { status: "unauthorized" as const }
         const proposed = {
           publisherGroupId: content.publisherGroupId,
           audienceAll: content.audienceAll,

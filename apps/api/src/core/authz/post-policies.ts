@@ -116,7 +116,7 @@ function canAddressPost(actor: AuthorizationActor, context: PermissionContext["p
     samePostTargets(targets, proposed.targets)
   if (!publishing && unchanged) return true
   return proposed.targets.every((rule) => {
-    if (rule.groupId === null) return rule.voiceFamily !== null
+    if (rule.groupId === null) return rule.voiceFamily !== null || Boolean(rule.voiceCapability)
     const target = relationships.groups.find((g) => g.id === rule.groupId)
     return target && canAddressPostGroup(actor, target, publisher, relationships)
   })

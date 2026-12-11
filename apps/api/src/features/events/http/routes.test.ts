@@ -178,6 +178,118 @@ describeWithDatabase("Events over HTTP", database, (t) => {
     expect((await h.request("/api/v1/events")).status).toBe(401)
   })
 
+  test("the current capability Audience can find and respond to Events", async () => {
+    const admin = await h.signedIn({ role: "admin" })
+    const singer = await h.signedIn({ name: "Capable singer" })
+    const assignedBass = await h.signedIn()
+    const choir = await t.choir()
+    const bassSection = await t.group("section", choir)
+    await joining(assignedBass.member.id, choir)
+    await t.db.insert(directMembership).values({
+      userId: assignedBass.member.id,
+      groupId: bassSection,
+      voice: "B2",
+      startDate: "2020-01-01"
+    })
+    const capability = { voiceCapability: "B2" }
+    const create = (overrides: Record<string, unknown> = {}) =>
+      h.request("/api/v1/events", {
+        cookie: admin.cookie,
+        body: form({
+          targets: [capability, { voiceCapability: "B1" }],
+          participationMode: "ResponseRequired",
+          ...overrides
+        })
+      })
+    const publish = async (overrides: Record<string, unknown> = {}) => {
+      const created = await create(overrides)
+      expect(created.status).toBe(201)
+      const { id } = await json(created)
+      const path = `/api/v1/events/${id}`
+      expect((await h.request(`${path}/status`, { cookie: admin.cookie, body: { status: "Published" } })).status).toBe(
+        204
+      )
+      return path
+    }
+    const upcoming = await publish({ respondBy: `${addDays(today, -1)}T18:00` })
+    const scoped = await publish({ targets: [{ ...capability, groupId: choir }] })
+    const mixed = await publish({ targets: [capability, { groupId: bassSection }] })
+    const yesterday = addDays(today, -1)
+    const past = await publish({
+      schedule: { allDay: false, startsAt: `${yesterday}T18:00`, endsAt: `${yesterday}T20:00` }
+    })
+    expect((await h.request(`${scoped}/status`, { cookie: admin.cookie, body: { status: "Cancelled" } })).status).toBe(
+      204
+    )
+    const page = (path: string, cookie = singer.cookie) => h.request(path, { cookie })
+    const respond = (path: string, answer = "Yes") =>
+      h.request(`${path}/response`, { cookie: singer.cookie, body: { answer } })
+    const declare = async (voices: string[]) => {
+      const saved = await h.request(`/api/v1/members/${singer.member.id}/profile`, {
+        method: "PUT",
+        cookie: singer.cookie,
+        body: { voices }
+      })
+      expect(saved.status).toBe(200)
+    }
+
+    const updateScoped = (body: Record<string, unknown>) =>
+      h.request(scoped, { method: "PUT", cookie: admin.cookie, body: form(body) })
+    expect((await updateScoped({ targets: [{ groupId: choir }] })).status).toBe(403)
+    expect(
+      (
+        await updateScoped({
+          voiceCapabilityTargetsSupported: true,
+          targets: [{ ...capability, groupId: choir }],
+          participationMode: "ResponseRequired"
+        })
+      ).status
+    ).toBe(204)
+    expect((await create({ targets: [{ ...capability, voiceFamily: "B" }] })).status).toBe(400)
+    expect((await page(upcoming)).status).toBe(404)
+    expect((await page(past)).status).toBe(404)
+    expect(await json(await respond(upcoming))).toEqual({ code: "NOT_IN_AUDIENCE" })
+    expect(await json(await page(upcoming, admin.cookie))).toMatchObject({
+      responses: { summary: { notAnswered: 0 } }
+    })
+    expect((await page(upcoming, assignedBass.cookie)).status).toBe(404)
+    expect((await page(mixed, assignedBass.cookie)).status).toBe(200)
+    await declare(["B2"])
+    expect((await page(scoped)).status).toBe(404)
+    expect(await json(await page(mixed))).toMatchObject({ responses: { summary: { notAnswered: 2 } } })
+    await joining(singer.member.id, choir)
+    expect(await json(await page(scoped))).toMatchObject({
+      status: "Cancelled",
+      permissions: { respond: false }
+    })
+    expect(await json(await page(upcoming))).toMatchObject({
+      targets: expect.arrayContaining([
+        { group: null, voiceFamily: null, voiceCapability: "B1" },
+        { group: null, voiceFamily: null, voiceCapability: "B2" }
+      ]),
+      permissions: { respond: true },
+      responses: { summary: { notAnswered: 1 } }
+    })
+    const calendar = await json(await page("/api/v1/events"))
+    expect(calendar.items).toContainEqual(expect.objectContaining({ id: upcoming.split("/").at(-1) }))
+    expect((await page(past)).status).toBe(200)
+    expect(await json(await respond(past))).toEqual({ code: "EVENT_STARTED" })
+    expect(await json(await respond(upcoming))).toEqual({ late: true })
+    await declare([])
+    expect((await page(scoped)).status).toBe(404)
+    expect(await json(await page(mixed, admin.cookie))).toMatchObject({ responses: { summary: { notAnswered: 1 } } })
+    const refreshedCalendar = await json(await page("/api/v1/events"))
+    expect(refreshedCalendar.items).not.toContainEqual(expect.objectContaining({ id: upcoming.split("/").at(-1) }))
+    expect((await page(upcoming)).status).toBe(404)
+    expect((await page(past)).status).toBe(404)
+    expect(await json(await respond(upcoming, "Maybe"))).toEqual({ code: "NOT_IN_AUDIENCE" })
+    expect(await json(await page(upcoming, admin.cookie))).toMatchObject({
+      responses: { summary: { notAnswered: 0, byAnswer: { Yes: ["Capable singer"] } } }
+    })
+    await declare(["B1"])
+    expect((await respond(upcoming, "Maybe")).status).toBe(200)
+  })
+
   test("a member answers No with an Absence reason, and the Event page shows it to them alone", async () => {
     const admin = await h.signedIn({ role: "admin" })
     const reason = await h.request("/api/v1/events/absence-reasons", {
@@ -499,6 +611,7 @@ describeWithDatabase("Events over HTTP", database, (t) => {
     const save = (body: unknown) => h.request(`/api/v1/events/${one.id}`, { method: "PUT", cookie: board.cookie, body })
     expect((await save(rehearsal())).status).toBe(204)
     expect((await save(rehearsal({ targets: [{ groupId: choir, voiceFamily: "B" }] }))).status).toBe(403)
+    expect((await save(rehearsal({ targets: [{ groupId: choir, voiceCapability: "B2" }] }))).status).toBe(403)
     expect((await save(rehearsal({ type: "Gig" }))).status).toBe(403)
     expect((await save(rehearsal({ organiserGroupId: undefined }))).status).toBe(403)
 

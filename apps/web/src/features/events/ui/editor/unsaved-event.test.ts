@@ -33,7 +33,11 @@ const paragraph = (text: string) => ({
 
 describe("the Event form's unsaved copy", () => {
   test("survives storage: a copy reads back as the same form values", () => {
-    const values = { ...SAVED, description: paragraph("Kavaj"), targets: [{ groupId: "kk", voiceFamily: "" }] }
+    const values = {
+      ...SAVED,
+      description: paragraph("Kavaj"),
+      targets: [{ groupId: "kk", voiceFamily: "", voiceCapability: "B2" }]
+    }
     expect(parseStoredEvent(JSON.parse(JSON.stringify(values)))).toEqual(values)
   })
 

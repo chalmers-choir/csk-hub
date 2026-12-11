@@ -3,6 +3,7 @@ import { useSuspenseQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { CalendarPlus, CalendarRange, ListChecks, MapPin } from "lucide-react"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
+import { useVoiceCapabilityLabel } from "@/core/i18n/voice-capability"
 import { PageBreadcrumb } from "@/core/navigation/PageBreadcrumb"
 import { useGroupLabel } from "@/features/org-structure/group-label"
 import { Badge } from "@/shared/ui/base/badge"
@@ -90,6 +91,7 @@ function EventRow({ row }: { row: ManagedEvent }) {
   const types = useTranslations("Events.types")
   const format = useFormatter()
   const groupLabel = useGroupLabel()
+  const capabilityLabel = useVoiceCapabilityLabel()
   // An all-day Event ends at 00:00 after its last day, which is the day to show.
   const when = row.allDay
     ? format.dateTimeRange(row.startsAt, stockholmInstant(addDays(stockholmDate(row.endsAt), -1)) as Date, {
@@ -100,9 +102,18 @@ function EventRow({ row }: { row: ManagedEvent }) {
     row.targets.length === 0
       ? t("everyoneInCsk")
       : row.targets
-          .map(({ group, voiceFamily }) => ({ group: group ? groupLabel(group) : null, voiceFamily }))
-          .sort((a, b) => byPresentValue(a.group, b.group) || byPresentValue(a.voiceFamily, b.voiceFamily))
-          .map(({ group, voiceFamily }) => {
+          .map(({ group, voiceFamily, voiceCapability }) => ({
+            group: group ? groupLabel(group) : null,
+            voiceFamily,
+            voiceCapability
+          }))
+          .sort(
+            (a, b) =>
+              byPresentValue(a.group, b.group) ||
+              byPresentValue(a.voiceFamily ?? a.voiceCapability, b.voiceFamily ?? b.voiceCapability)
+          )
+          .map(({ group, voiceFamily, voiceCapability }) => {
+            if (voiceCapability) return capabilityLabel(voiceCapability, group)
             if (group && voiceFamily) return t("voiceInGroup", { voice: voiceFamily, group })
             if (voiceFamily) return t("voiceInCsk", { voice: voiceFamily })
             return group ?? ""

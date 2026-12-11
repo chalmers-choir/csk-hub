@@ -3,9 +3,10 @@ import { and, desc, eq, inArray, isNull, type SQL, sql } from "drizzle-orm"
 import { alias, type SelectedFields } from "drizzle-orm/pg-core"
 import { z } from "zod"
 import { AuthorizationDeniedError, type RequestAuthorization } from "@/core/authz"
-import type { PostAttributes, PostAudienceTarget, PostRelationships } from "@/core/authz/model"
+import type { PostAttributes, PostRelationships } from "@/core/authz/model"
 import { matchesPostTarget } from "@/core/authz/post-audience"
 import { canAddressPostGroup, canRepresentPostGroup } from "@/core/authz/post-policies"
+import { voiceCapabilityTargetWritesEnabled } from "@/core/config/env"
 import type { Database } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import { post, postTarget } from "@/core/db/schema/posts"
@@ -18,6 +19,8 @@ import {
   publishedPostVisibility
 } from "./access"
 
+type StoredTarget = Pick<typeof postTarget.$inferSelect, "groupId" | "voiceFamily" | "voiceCapability">
+
 export type NewsFeedEntry = {
   id: string
   title: string
@@ -25,7 +28,11 @@ export type NewsFeedEntry = {
   showAuthor: boolean
   audienceAll: boolean
   /** Only audience targets matched by the current reader; management alone adds no chip. */
-  targets: { group: GroupLabelParts | null; voiceFamily: PostAudienceTarget["voiceFamily"] }[]
+  targets: {
+    group: GroupLabelParts | null
+    voiceFamily: StoredTarget["voiceFamily"]
+    voiceCapability: StoredTarget["voiceCapability"]
+  }[]
   publisher: GroupLabelParts | null
   lastEditorName: string | null
   lastEditorRecorded: boolean
@@ -47,7 +54,7 @@ export type EditablePost = {
   savedAt: Date
   publisherGroupId: string | null
   audienceAll: boolean
-  targets: PostAudienceTarget[]
+  targets: StoredTarget[]
   revision: number
   identityFixed: boolean
   recalled: boolean
@@ -87,7 +94,12 @@ async function publishedReadModels<Row extends PublishedRow>(
 ) {
   if (rows.length === 0) return []
   const targets = await database
-    .select({ postId: postTarget.postId, groupId: postTarget.groupId, voiceFamily: postTarget.voiceFamily })
+    .select({
+      postId: postTarget.postId,
+      groupId: postTarget.groupId,
+      voiceFamily: postTarget.voiceFamily,
+      voiceCapability: postTarget.voiceCapability
+    })
     .from(postTarget)
     .where(
       inArray(
@@ -124,7 +136,11 @@ async function publishedReadModels<Row extends PublishedRow>(
         lastEditorRecorded: showEditor && row.lastEditorRecorded,
         targets: audience
           .filter((target) => access.actor !== null && matchesPostTarget(access.actor, target, relationships))
-          .map(({ groupId, voiceFamily }) => ({ group: groupId ? (labels.get(groupId) ?? null) : null, voiceFamily }))
+          .map(({ groupId, voiceFamily, voiceCapability }) => ({
+            group: groupId ? (labels.get(groupId) ?? null) : null,
+            voiceFamily,
+            voiceCapability
+          }))
       }
     ]
   })
@@ -313,7 +329,11 @@ export async function getEditablePost(
         access.requirePermission({ action: "post.update", context: { post: row ?? null, relationships } })
         if (!row) return null
         const targets = await tx
-          .select({ groupId: postTarget.groupId, voiceFamily: postTarget.voiceFamily })
+          .select({
+            groupId: postTarget.groupId,
+            voiceFamily: postTarget.voiceFamily,
+            voiceCapability: postTarget.voiceCapability
+          })
           .from(postTarget)
           .where(eq(postTarget.postId, postId))
         const recalled = row.firstPublishedAt !== null && row.publisherGroupId !== null && row.publishedAt === null
@@ -373,7 +393,12 @@ export async function getPostComposeOptions(
           .filter((target) => canAddressPostGroup(actor, target, publisher, relationships))
           .map((g) => g.id)
       }
-      return { groups, publisherIds: publishers.map((p) => p.id), audiencesByPublisher }
+      return {
+        groups,
+        publisherIds: publishers.map((p) => p.id),
+        audiencesByPublisher,
+        voiceCapabilityTargetsEnabled: voiceCapabilityTargetWritesEnabled()
+      }
     },
     database,
     POST_READ

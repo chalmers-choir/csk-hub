@@ -21,7 +21,13 @@ import {
 } from "../service"
 import { listUnreadPostIds } from "../unread/service"
 import { postAccess } from "./context"
-import { PostPermissionsSchema, postIdParams, RichTextDocumentSchema, VoiceFamilySchema } from "./schemas"
+import {
+  PostPermissionsSchema,
+  postIdParams,
+  RichTextDocumentSchema,
+  VoiceCapabilitySchema,
+  VoiceFamilySchema
+} from "./schemas"
 
 const PublishedPostFields = {
   id: z.string(),
@@ -40,7 +46,11 @@ const PublishedPostFields = {
 }
 
 const ReaderTargetSchema = z
-  .object({ group: NullableGroupLabelSchema, voiceFamily: VoiceFamilySchema.nullable() })
+  .object({
+    group: NullableGroupLabelSchema,
+    voiceFamily: VoiceFamilySchema.nullable(),
+    voiceCapability: VoiceCapabilitySchema.nullable()
+  })
   .openapi("PostReaderTarget", { description: "An audience target that matches the reader; null group is all CSK." })
 
 const NewsFeedEntrySchema = z

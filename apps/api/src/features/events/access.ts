@@ -1,11 +1,13 @@
 import { GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
 import type { EventType } from "@csk-hub/shared/features/events/model"
-import type { VoiceFamily } from "@csk-hub/shared/features/voice/model"
 import { eq } from "drizzle-orm"
-import type { RequestAuthorization } from "@/core/authz"
+import { AuthorizationDeniedError, type RequestAuthorization } from "@/core/authz"
 import type { Database, Transaction } from "@/core/db"
 import { event, eventTarget } from "@/core/db/schema/events"
 import { getGroupAuthorizationFacts, lockGroupAuthorizationFacts } from "@/features/org-structure"
+import type { AudienceTarget } from "./audience"
+
+type EventTargetInput = Omit<AudienceTarget, "groupType">
 
 /**
  * Resolves the request's actor afresh on a connection, as `forCurrentRequest` of
@@ -81,13 +83,12 @@ function scheduledChoirIds(access: EventAccess, facts: GroupFacts) {
     .map(({ id }) => id)
 }
 
-type TargetInput = { groupId: string | null; voiceFamily: string | null }
-
-export function targetFacts(facts: GroupFacts, targets: readonly TargetInput[]) {
-  return targets.map(({ groupId, voiceFamily }) => ({
+export function targetFacts(facts: GroupFacts, targets: readonly EventTargetInput[]) {
+  return targets.map(({ groupId, voiceFamily, voiceCapability }) => ({
     groupId,
     groupType: facts.groups.find(({ id }) => id === groupId)?.type ?? null,
-    voiceFamily: voiceFamily as VoiceFamily | null
+    voiceFamily,
+    voiceCapability: voiceCapability ?? null
   }))
 }
 
@@ -107,7 +108,12 @@ export async function withEventPermission<T>(
   }: {
     action: EventAction | "event.create"
     eventId: string | null
-    proposed?: { organiserGroupId: string | null; type?: EventType; targets?: readonly TargetInput[] }
+    proposed?: {
+      organiserGroupId: string | null
+      type?: EventType
+      targets?: readonly EventTargetInput[]
+      voiceCapabilityTargetsSupported?: boolean
+    }
   },
   work: (database: Transaction, actorId: string) => Promise<T>
 ): Promise<T> {
@@ -139,7 +145,11 @@ export async function withEventPermission<T>(
       const stable = resource && resource.organiserGroupId === observed?.organiserGroupId
       const stored = resource
         ? await tx
-            .select({ groupId: eventTarget.groupId, voiceFamily: eventTarget.voiceFamily })
+            .select({
+              groupId: eventTarget.groupId,
+              voiceFamily: eventTarget.voiceFamily,
+              voiceCapability: eventTarget.voiceCapability
+            })
             .from(eventTarget)
             .where(eq(eventTarget.eventId, resource.id))
         : []
@@ -150,7 +160,7 @@ export async function withEventPermission<T>(
         targets
       }
       if (action === "event.update") {
-        access.requirePermission({
+        const request = {
           action,
           context: {
             ...context,
@@ -164,7 +174,13 @@ export async function withEventPermission<T>(
               targets: proposed?.targets ? targetFacts(facts, proposed.targets) : targets
             }
           }
-        })
+        } as const
+        access.requirePermission(request)
+        if (
+          proposed?.voiceCapabilityTargetsSupported === false &&
+          targets.some(({ voiceCapability }) => voiceCapability)
+        )
+          throw new AuthorizationDeniedError(request, actor)
       } else {
         access.requirePermission({ action, context })
       }
@@ -244,7 +260,7 @@ type StoredEventFacts = {
   organiserGroupId: string | null
   type: EventType
   seriesId: string | null
-  targets: readonly TargetInput[]
+  targets: readonly EventTargetInput[]
 }
 type EventInstanceContext = ReturnType<typeof eventGroupContext> & {
   event: StoredEventFacts

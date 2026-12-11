@@ -1,3 +1,4 @@
+import type { VoiceDivision } from "@csk-hub/shared/features/voice/model"
 import type { user } from "@/core/db/schema/auth"
 import type { event } from "@/core/db/schema/events"
 import type { group, positionAppointment } from "@/core/db/schema/org-structure"
@@ -21,12 +22,15 @@ export type PositionAppointmentAttributes = Readonly<
 
 export type PostGroupAttributes = GroupAttributes & Readonly<{ choirId: string | null }>
 export type PostRelationships = Readonly<{
+  voiceCapabilities?: readonly VoiceDivision[]
   today: string
   groups: readonly PostGroupAttributes[]
   memberships: readonly (Pick<AudienceMembership, "groupId" | "voice" | "startDate" | "endDate"> & { userId: string })[]
   positionAppointments: readonly PositionAppointmentAttributes[]
 }>
-export type PostAudienceTarget = Pick<typeof postTarget.$inferSelect, "groupId" | "voiceFamily">
+export type PostAudienceTarget = Pick<typeof postTarget.$inferSelect, "groupId" | "voiceFamily"> & {
+  voiceCapability?: VoiceDivision | null
+}
 export type PostAddress = { publisherGroupId: string | null; audienceAll: boolean; targets: PostAudienceTarget[] }
 type PostContext = Readonly<{
   post: PostAttributes | null
@@ -57,6 +61,7 @@ export type EventViewAttributes = EventAttributes &
 type EventViewContext = Omit<EventContext, "event"> &
   Readonly<{
     event: EventViewAttributes | null
+    voiceCapabilities?: readonly VoiceDivision[]
     audienceMemberships: readonly AudienceMembership[]
     now: Date
   }>

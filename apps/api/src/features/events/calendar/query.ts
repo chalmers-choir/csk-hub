@@ -10,7 +10,7 @@ import {
   stockholmDate
 } from "@csk-hub/shared/features/events/model"
 import type { RichTextDocument } from "@csk-hub/shared/features/rich-text/document"
-import type { VoiceFamily } from "@csk-hub/shared/features/voice/model"
+import type { VoiceDivision } from "@csk-hub/shared/features/voice/model"
 import { and, asc, eq, gt, inArray, ne } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
 import { z } from "zod"
@@ -34,12 +34,13 @@ import {
   listMembershipsOfUser,
   lockGroupAuthorizationFacts
 } from "@/features/org-structure"
+import { listVoiceCapabilities } from "@/features/voice"
 import { type EventsAccess, eventGroupContext } from "../access"
 import { type AudienceTarget, inAudience } from "../audience"
 import { listActiveAudience, listPickableAbsenceReasons, listResponses } from "../responses"
 
 /** `group` holds the parts a client names the Target group by. */
-export type CalendarTarget = AudienceTarget & { group: GroupLabelParts | null }
+export type CalendarTarget = AudienceTarget & { group: GroupLabelParts | null; voiceCapability: VoiceDivision | null }
 
 export type UpcomingEvent = {
   id: string
@@ -103,6 +104,7 @@ export async function listUpcomingEventsForUser(
   )
   const memberships = await listMembershipsOfUser(database, { userId: userId, from: earliest })
 
+  const voiceCapabilities = await listVoiceCapabilities(database, userId)
   const facts = await getGroupAuthorizationFacts(database, userId)
   const events = rows.flatMap((row) => {
     const eventTargets = targets.get(row.id) ?? []
@@ -116,6 +118,7 @@ export async function listUpcomingEventsForUser(
             event: row,
             targets: eventTargets,
             audienceMemberships: memberships,
+            voiceCapabilities,
             now
           }
         }
@@ -209,12 +212,14 @@ export async function getEventPage(
     userId: viewer.userId,
     from: stockholmDate(row.startsAt)
   })
+  const voiceCapabilities = await listVoiceCapabilities(database, viewer.userId)
   const facts = await getGroupAuthorizationFacts(database, viewer.userId)
   const context = {
     ...eventGroupContext(facts, row.organiserGroupId),
     event: row,
     targets,
     audienceMemberships: memberships,
+    voiceCapabilities,
     now
   }
   if (!evaluatePermission(viewer, { action: "event.view", context })) return null
@@ -248,10 +253,10 @@ export async function getEventPage(
     leaderName: row.type === "Rehearsal" ? row.leaderName : null,
     responsibleName: row.type === "Gig" ? row.responsibleName : null,
     costInfo: row.type === "Social" ? row.costInfo : null,
-    targets: targets.map(({ group, voiceFamily }) => ({ group, voiceFamily })),
+    targets: targets.map(({ group, voiceFamily, voiceCapability }) => ({ group, voiceFamily, voiceCapability })),
     responses: collectsResponses(row.participationMode)
       ? await responsesForAudience(database, row, viewer.userId, {
-          inAudience: inAudience(memberships, { ...row, targets }, now),
+          inAudience: inAudience(memberships, { ...row, targets }, now, voiceCapabilities),
           // Who comes to a Rehearsal is for those who run it; other Events show it to their Audience.
           seesAnswers: row.type !== "Rehearsal" || canManage,
           now
@@ -312,7 +317,12 @@ async function targetsOf(database: Database, eventIds: string[]) {
   const byEvent = new Map<string, CalendarTarget[]>()
   if (eventIds.length === 0) return byEvent
   const rows = await database
-    .select({ eventId: eventTarget.eventId, groupId: eventTarget.groupId, voiceFamily: eventTarget.voiceFamily })
+    .select({
+      eventId: eventTarget.eventId,
+      groupId: eventTarget.groupId,
+      voiceFamily: eventTarget.voiceFamily,
+      voiceCapability: eventTarget.voiceCapability
+    })
     .from(eventTarget)
     .where(inArray(eventTarget.eventId, eventIds))
   // Through org-structure, which alone reads its tables.
@@ -321,14 +331,15 @@ async function targetsOf(database: Database, eventIds: string[]) {
   ])
   // Clients order the Targets by their own labels; only the voice families need an order here.
   const targets = rows
-    .map(({ eventId, groupId, voiceFamily }) => {
+    .map(({ eventId, groupId, voiceFamily, voiceCapability }) => {
       const found = groupId ? groups.get(groupId) : undefined
       return {
         eventId,
         groupId,
         groupType: found?.type ?? null,
         group: found ?? null,
-        voiceFamily: voiceFamily as VoiceFamily | null
+        voiceFamily,
+        voiceCapability
       }
     })
     .sort((a, b) => byPresentValue(a.voiceFamily, b.voiceFamily))

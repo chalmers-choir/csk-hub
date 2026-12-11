@@ -244,7 +244,9 @@ describe.skipIf(!database)("calendar reads", () => {
           { label: "Dress code", value: "Kavaj" },
           { label: "Bring", value: "Music folder" }
         ],
-        targets: [{ group: expect.objectContaining({ type: "choir", name: "KK" }), voiceFamily: "B" }]
+        targets: [
+          { group: expect.objectContaining({ type: "choir", name: "KK" }), voiceFamily: "B", voiceCapability: null }
+        ]
       })
       expect(page?.callTime?.toISOString()).toBe(at("2026-10-21T16:30").toISOString())
       expect(JSON.stringify(page)).not.toContain("Eva Berg")

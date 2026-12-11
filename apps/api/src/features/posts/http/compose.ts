@@ -7,6 +7,7 @@ import { postDocument } from "@csk-hub/shared/features/posts/post-document"
 import { validationMessageIds } from "@csk-hub/shared/shared/schemas"
 import { createRoute, z } from "@hono/zod-openapi"
 import type { Context } from "hono"
+import { voiceCapabilityTargetWritesEnabled } from "@/core/config/env"
 import {
   createRouter,
   domainError,
@@ -34,12 +35,22 @@ import {
 import type { PostContent } from "../lifecycle"
 import { getEditablePost, getPostComposeOptions, listOwnDrafts } from "../service"
 import { postAccess } from "./context"
-import { PostPermissionsSchema, postIdParams, RichTextDocumentSchema, VoiceFamilySchema } from "./schemas"
+import {
+  PostPermissionsSchema,
+  postIdParams,
+  RichTextDocumentSchema,
+  VoiceCapabilitySchema,
+  VoiceFamilySchema
+} from "./schemas"
 
 const AudienceTargetSchema = z
-  .object({ groupId: z.string().nullable(), voiceFamily: VoiceFamilySchema.nullable() })
+  .object({
+    groupId: z.string().nullable(),
+    voiceFamily: VoiceFamilySchema.nullable(),
+    voiceCapability: VoiceCapabilitySchema.nullable()
+  })
   .openapi("PostAudienceTarget", {
-    description: "Group and Voice family must both match; null matches any. Targets combine with OR."
+    description: "The Group and any Voice criterion must both match. Targets combine with OR."
   })
 
 const OwnDraftsSchema = z
@@ -60,6 +71,7 @@ const ComposeOptionsSchema = z
     groups: z
       .array(z.object({ id: z.string(), active: z.boolean(), label: GroupLabelSchema }))
       .openapi({ description: "Every Group the options mention, unsorted: clients sort by their own label." }),
+    voiceCapabilityTargetsEnabled: z.boolean(),
     publisherIds: z.array(z.string()).openapi({ description: "Groups the caller may publish as." }),
     audiencesByPublisher: z.record(z.string(), z.array(z.string())).openapi({
       description: 'For each publisher id (`""` for personal), the Groups the caller may address.'
@@ -90,12 +102,16 @@ const EditablePostSchema = z
 const PostAddressFields = {
   publisherGroupId: z.uuid().nullable(),
   audienceAll: z.boolean(),
-  targets: postTargetValuesSchema.openapi({ description: "Each target names a Group, a Voice family or both." })
+  targets: postTargetValuesSchema.openapi({
+    description:
+      "A Target can name a Group, an assigned Voice family or a declared Voice division. Either Voice criterion may be scoped to a Group."
+  })
 }
 
 const PostContentSchema = z.object({
   title: z.string().trim().min(1).max(POST_TITLE_MAX_LENGTH),
   body: RichTextDocumentSchema,
+  voiceCapabilityTargetsSupported: z.literal(true).optional(),
   ...PostAddressFields
 })
 
@@ -129,6 +145,8 @@ function readContent(c: Context, input: z.infer<typeof PostContentSchema>, audie
     ...(targets.success ? [] : zodIssues(targets.error, ["targets"]))
   ]
   if (!body || !targets.success) return { failure: validationFailure(c, issues) }
+  if (targets.data.some(({ voiceCapability }) => voiceCapability) && !voiceCapabilityTargetWritesEnabled())
+    return { failure: forbidden(c) }
   if (audienceRequired && !input.audienceAll && targets.data.length === 0)
     return { failure: validationFailure(c, [{ path: ["targets"], code: validationMessageIds.audienceRequired }]) }
   const content: PostContent = {
@@ -136,7 +154,8 @@ function readContent(c: Context, input: z.infer<typeof PostContentSchema>, audie
     body,
     publisherGroupId: input.publisherGroupId,
     audienceAll: input.audienceAll,
-    targets: targets.data
+    targets: targets.data,
+    voiceCapabilityTargetsSupported: input.voiceCapabilityTargetsSupported === true
   }
   return { content }
 }

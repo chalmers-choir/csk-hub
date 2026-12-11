@@ -135,7 +135,13 @@ function validated({ title, body, publisherGroupId, audienceAll, targets }: Post
 }
 
 function requestBody({ title, body, publisherGroupId, audienceAll, targets }: PostFormInput) {
-  return { title, body: body as RichTextDocument, publisherGroupId, audienceAll, targets }
+  return {
+    title,
+    body: body as RichTextDocument,
+    publisherGroupId,
+    audienceAll,
+    targets
+  }
 }
 
 async function write<T>(call: () => Promise<ApiResult<T>>): Promise<T> {
@@ -174,7 +180,12 @@ export function saveDraftMutation(postId: string) {
     mutationFn: async ({ publish, revision, ...values }) => {
       const current = revisionOf(revision, () => new PostFormFailure("editConflict"))
       const body = validated(values, publish)
-      return write(() => saveDraft({ path: { postId }, body: { ...body, publish, revision: current } }))
+      return write(() =>
+        saveDraft({
+          path: { postId },
+          body: { ...body, publish, revision: current, voiceCapabilityTargetsSupported: true }
+        })
+      )
     },
     onSuccess: refreshPosts
   })
@@ -186,7 +197,12 @@ export function editPublishedPostMutation(postId: string) {
     mutationFn: async ({ publish: _publish, revision, ...values }) => {
       const current = revisionOf(revision, () => new PostFormFailure("editConflict"))
       const body = validated(values, true)
-      return write(() => editPublishedPost({ path: { postId }, body: { ...body, revision: current } }))
+      return write(() =>
+        editPublishedPost({
+          path: { postId },
+          body: { ...body, revision: current, voiceCapabilityTargetsSupported: true }
+        })
+      )
     },
     onSuccess: refreshPosts
   })

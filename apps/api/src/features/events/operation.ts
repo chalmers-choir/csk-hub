@@ -28,6 +28,7 @@ const CONSTRAINT_VIOLATIONS: Record<string, EventViolation> = {
   event_detail_label_not_blank_check: "detail-incomplete",
   event_target_event_id_event_id_fk: "event-not-found",
   event_target_group_id_group_id_fk: "target-group-not-found",
+  event_target_voice_criterion_check: "target-voice-conflict",
   event_target_not_empty_check: "target-empty",
   event_target_unique: "target-duplicate",
   rehearsal_event_id_type_event_id_type_fk: "event-not-found",

@@ -42,6 +42,7 @@ const choir = { id: "choir", name: "Kammarkören", active: true }
 const options = {
   groups: [choir],
   publishers: [choir],
+  voiceCapabilityTargetsEnabled: true,
   audiencesByPublisher: { "": [choir.id], [choir.id]: [choir.id] }
 } as PostComposeOptions
 

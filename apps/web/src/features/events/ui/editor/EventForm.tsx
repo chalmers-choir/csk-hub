@@ -13,7 +13,6 @@ import {
   EVENT_TYPES,
   PARTICIPATION_MODES
 } from "@csk-hub/shared/features/events/model"
-import { VOICE_FAMILIES } from "@csk-hub/shared/features/voice/model"
 import { useSelector } from "@tanstack/react-form"
 import { type UseMutationOptions, useMutation } from "@tanstack/react-query"
 import { Link, type LinkOptions } from "@tanstack/react-router"
@@ -21,6 +20,7 @@ import { ArrowDown, ArrowUp, Plus, X } from "lucide-react"
 import { type ReactNode, useId, useRef, useState } from "react"
 import { useUserUnsavedForm } from "@/core/auth/use-user-unsaved-form"
 import { useTranslations } from "@/core/i18n/translations"
+import { useVoiceCapabilityLabel } from "@/core/i18n/voice-capability"
 import type { EventCommandError } from "@/features/events/ui/command-state"
 import { useGroupLabel } from "@/features/org-structure/group-label"
 import { RichTextEditor } from "@/features/rich-text"
@@ -28,6 +28,7 @@ import { followStart } from "@/shared/date-time"
 import { type CommandError, commandState } from "@/shared/forms/command-state"
 import { DateField, DateTimeField } from "@/shared/forms/fields"
 import { useAppForm, withForm } from "@/shared/forms/form"
+import { TargetVoiceField } from "@/shared/forms/TargetVoiceField"
 import { Alert, AlertAction, AlertDescription } from "@/shared/ui/base/alert"
 import { Button, buttonVariants } from "@/shared/ui/base/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/base/card"
@@ -475,7 +476,12 @@ const EventFields = withForm({
           </CardContent>
         </Card>
 
-        <TargetRows form={form} groupOptions={groupOptions(t("anyGroup"))} error={errorFor("targets")} />
+        <TargetRows
+          form={form}
+          groupOptions={groupOptions(t("anyGroup"))}
+          error={errorFor("targets")}
+          capabilityTargetsEnabled={options.voiceCapabilityTargetsEnabled}
+        />
         <DetailRows form={form} error={errorFor("details")} />
       </>
     )
@@ -505,14 +511,15 @@ function useRowKeys(count: number) {
 
 const TargetRows = withForm({
   defaultValues: {} as EventFormValues,
-  props: {} as { groupOptions: { value: string; label: string }[]; error: string | undefined },
-  render: function Render({ form, groupOptions, error }) {
+  props: {} as {
+    groupOptions: { value: string; label: string }[]
+    error: string | undefined
+    capabilityTargetsEnabled: boolean
+  },
+  render: function Render({ form, groupOptions, error, capabilityTargetsEnabled }) {
     const t = useTranslations("Events.form")
     const rows = useRowKeys(form.getFieldValue("targets").length)
-    const voiceOptions = [
-      { value: "", label: t("anyVoice") },
-      ...VOICE_FAMILIES.map((voice) => ({ value: voice, label: voice }))
-    ]
+    const capabilityLabel = useVoiceCapabilityLabel()
 
     return (
       <Card>
@@ -531,9 +538,24 @@ const TargetRows = withForm({
                       <field.SelectField label={t("targetGroup", { number: index + 1 })} options={groupOptions} />
                     )}
                   </form.AppField>
-                  <form.AppField name={`targets[${index}].voiceFamily`}>
-                    {(field) => <field.SelectField label={t("targetVoice")} options={voiceOptions} />}
-                  </form.AppField>
+                  <form.Field name={`targets[${index}]`}>
+                    {(field) => (
+                      <TargetVoiceField
+                        label={t("targetVoice")}
+                        anyVoiceLabel={t("anyVoice")}
+                        value={field.state.value.voiceCapability || field.state.value.voiceFamily}
+                        capabilityTargetsEnabled={capabilityTargetsEnabled}
+                        capabilityLabel={capabilityLabel}
+                        onChange={({ voiceFamily, voiceCapability }) =>
+                          field.handleChange((target) => ({
+                            ...target,
+                            voiceFamily: voiceFamily ?? "",
+                            voiceCapability: voiceCapability ?? ""
+                          }))
+                        }
+                      />
+                    )}
+                  </form.Field>
                   <Button
                     type="button"
                     variant="ghost"
@@ -556,7 +578,7 @@ const TargetRows = withForm({
                   size="sm"
                   onClick={() => {
                     rows.add()
-                    targets.pushValue({ groupId: "", voiceFamily: "" })
+                    targets.pushValue({ groupId: "", voiceFamily: "", voiceCapability: "" })
                   }}
                 >
                   <Plus aria-hidden="true" />

@@ -595,6 +595,7 @@ export type PostComposeOptions = {
         active: boolean;
         label: GroupLabel;
     }>;
+    voiceCapabilityTargetsEnabled: boolean;
     /**
      * Groups the caller may publish as.
      */
@@ -636,11 +637,12 @@ export type RichTextDocument = {
 };
 
 /**
- * Group and Voice family must both match; null matches any. Targets combine with OR.
+ * The Group and any Voice criterion must both match. Targets combine with OR.
  */
 export type PostAudienceTarget = {
     groupId: string | null;
     voiceFamily: 'S' | 'A' | 'T' | 'B' | null;
+    voiceCapability: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
 };
 
 /**
@@ -710,6 +712,7 @@ export type PostReaderTarget = {
         sectionVoice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
     } | null;
     voiceFamily: 'S' | 'A' | 'T' | 'B' | null;
+    voiceCapability: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
 };
 
 export type NewsFeedEntry = {
@@ -831,6 +834,7 @@ export type ManagedEvent = {
             sectionVoice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
         } | null;
         voiceFamily: 'S' | 'A' | 'T' | 'B' | null;
+        voiceCapability: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
     }>;
 };
 
@@ -869,6 +873,7 @@ export type EventFormOptions = {
         active: boolean;
         label: GroupLabel;
     }>;
+    voiceCapabilityTargetsEnabled: boolean;
     /**
      * The Groups offered as the Organiser group.
      */
@@ -888,7 +893,7 @@ export type CreatedEvent = {
 };
 
 export type EventViolation = {
-    code: 'EVENT_NOT_FOUND' | 'TITLE_REQUIRED' | 'DESCRIPTION_INVALID' | 'INVALID_DATE' | 'ENDS_BEFORE_START' | 'CALL_TIME_AFTER_START' | 'RESPOND_BY_AFTER_START' | 'RESPOND_BY_WITHOUT_PARTICIPATION' | 'PARTICIPATION_MODE_LOCKED' | 'STATUS_CHANGE_NOT_ALLOWED' | 'LOCATION_NOT_FOUND' | 'LOCATION_ARCHIVED' | 'LOCATION_NAME_REQUIRED' | 'LOCATION_NAME_TAKEN' | 'INVALID_MAP_URL' | 'ORGANISER_GROUP_NOT_FOUND' | 'ORGANISER_GROUP_ARCHIVED' | 'TARGET_GROUP_NOT_FOUND' | 'TARGET_GROUP_ARCHIVED' | 'TARGET_EMPTY' | 'TARGET_DUPLICATE' | 'DETAIL_INCOMPLETE' | 'USER_NOT_FOUND' | 'NOT_IN_AUDIENCE' | 'RESPONSES_CLOSED' | 'EVENT_STARTED' | 'MAYBE_NOT_ALLOWED' | 'ABSENCE_REASON_REQUIRED' | 'ABSENCE_REASON_CONFLICT' | 'REASON_ONLY_WITH_NO' | 'ABSENCE_REASON_NOT_FOUND' | 'ABSENCE_REASON_ARCHIVED' | 'ABSENCE_REASON_LABEL_REQUIRED' | 'ABSENCE_REASON_LABEL_TAKEN' | 'LAST_DAY_BEFORE_FIRST' | 'DATE_IN_PAST' | 'NO_DATES' | 'TOO_MANY_DATES' | 'SERIES_NAME_REQUIRED' | 'NOT_A_CHOIR';
+    code: 'EVENT_NOT_FOUND' | 'TITLE_REQUIRED' | 'DESCRIPTION_INVALID' | 'INVALID_DATE' | 'ENDS_BEFORE_START' | 'CALL_TIME_AFTER_START' | 'RESPOND_BY_AFTER_START' | 'RESPOND_BY_WITHOUT_PARTICIPATION' | 'PARTICIPATION_MODE_LOCKED' | 'STATUS_CHANGE_NOT_ALLOWED' | 'LOCATION_NOT_FOUND' | 'LOCATION_ARCHIVED' | 'LOCATION_NAME_REQUIRED' | 'LOCATION_NAME_TAKEN' | 'INVALID_MAP_URL' | 'ORGANISER_GROUP_NOT_FOUND' | 'ORGANISER_GROUP_ARCHIVED' | 'TARGET_GROUP_NOT_FOUND' | 'TARGET_GROUP_ARCHIVED' | 'TARGET_EMPTY' | 'TARGET_VOICE_CONFLICT' | 'TARGET_DUPLICATE' | 'DETAIL_INCOMPLETE' | 'USER_NOT_FOUND' | 'NOT_IN_AUDIENCE' | 'RESPONSES_CLOSED' | 'EVENT_STARTED' | 'MAYBE_NOT_ALLOWED' | 'ABSENCE_REASON_REQUIRED' | 'ABSENCE_REASON_CONFLICT' | 'REASON_ONLY_WITH_NO' | 'ABSENCE_REASON_NOT_FOUND' | 'ABSENCE_REASON_ARCHIVED' | 'ABSENCE_REASON_LABEL_REQUIRED' | 'ABSENCE_REASON_LABEL_TAKEN' | 'LAST_DAY_BEFORE_FIRST' | 'DATE_IN_PAST' | 'NO_DATES' | 'TOO_MANY_DATES' | 'SERIES_NAME_REQUIRED' | 'NOT_A_CHOIR';
 };
 
 /**
@@ -929,9 +934,11 @@ export type EventForm = {
     social: {
         costInfo?: string;
     };
+    voiceCapabilityTargetsSupported?: true;
     targets: Array<{
         groupId?: string;
         voiceFamily?: 'S' | 'A' | 'T' | 'B';
+        voiceCapability?: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2';
     }>;
     details: Array<{
         label: string;
@@ -1014,6 +1021,7 @@ export type EventFormValues = {
     targets: Array<{
         groupId: string;
         voiceFamily: string;
+        voiceCapability: string;
     }>;
     details: Array<{
         label: string;
@@ -1252,6 +1260,7 @@ export type EventPage = {
             sectionVoice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
         } | null;
         voiceFamily: 'S' | 'A' | 'T' | 'B' | null;
+        voiceCapability: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
     }>;
     /**
      * UI hints; every operation checks again.
@@ -3145,14 +3154,16 @@ export type CreatePostData = {
     body: {
         title: string;
         body: RichTextDocument;
+        voiceCapabilityTargetsSupported?: true;
         publisherGroupId: string | null;
         audienceAll: boolean;
         /**
-         * Each target names a Group, a Voice family or both.
+         * A Target can name a Group, an assigned Voice family or a declared Voice division. Either Voice criterion may be scoped to a Group.
          */
         targets: Array<{
             groupId: string | null;
             voiceFamily: 'S' | 'A' | 'T' | 'B' | null;
+            voiceCapability?: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
         }>;
         publish: boolean;
     };
@@ -3207,14 +3218,16 @@ export type SaveDraftData = {
     body: {
         title: string;
         body: RichTextDocument;
+        voiceCapabilityTargetsSupported?: true;
         publisherGroupId: string | null;
         audienceAll: boolean;
         /**
-         * Each target names a Group, a Voice family or both.
+         * A Target can name a Group, an assigned Voice family or a declared Voice division. Either Voice criterion may be scoped to a Group.
          */
         targets: Array<{
             groupId: string | null;
             voiceFamily: 'S' | 'A' | 'T' | 'B' | null;
+            voiceCapability?: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
         }>;
         publish: boolean;
         /**
@@ -3275,14 +3288,16 @@ export type EditPublishedPostData = {
     body: {
         title: string;
         body: RichTextDocument;
+        voiceCapabilityTargetsSupported?: true;
         publisherGroupId: string | null;
         audienceAll: boolean;
         /**
-         * Each target names a Group, a Voice family or both.
+         * A Target can name a Group, an assigned Voice family or a declared Voice division. Either Voice criterion may be scoped to a Group.
          */
         targets: Array<{
             groupId: string | null;
             voiceFamily: 'S' | 'A' | 'T' | 'B' | null;
+            voiceCapability?: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
         }>;
         /**
          * The revision the caller loaded.
