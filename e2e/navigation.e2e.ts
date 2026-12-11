@@ -192,7 +192,6 @@ test("navigating between pages does not request the session again", async ({ pag
     await expect(page).toHaveURL(path)
   }
   await page.getByLabel("Find a member").fill(tenor.username)
-  await page.getByRole("button", { name: "Search" }).click()
   await profileLink(page).click()
   await expect(profile(page)).toBeVisible()
   await startPage(page).click()

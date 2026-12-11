@@ -759,6 +759,11 @@
     "groupUpdateFailed": "Unable to update the conversation. Please try again."
   },
   "MemberProfiles": {
+    "rosterView": "Roster",
+    "viewMode": "View mode",
+    "tileView": "Tiles",
+    "loadingMoreMembers": "Loading more members…",
+    "retryLoadingMembers": "Retry loading members",
     "directoryTitle": "Members",
     "directoryDescription": "Meet the people who make up CSK.",
     "searchLabel": "Find a member",
