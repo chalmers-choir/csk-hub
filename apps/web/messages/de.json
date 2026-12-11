@@ -46,6 +46,91 @@
       "signIn": "Bei Hub anmelden"
     },
     "privacy": {
+      "viewLabel": "Ansicht der Datenschutzerklärung",
+      "view": {
+        "standard": "Datenschutzerklärung in Alltagssprache",
+        "technical": "Technische Referenz zur Kontolöschung"
+      },
+      "technical": {
+        "title": "Technische Referenz zur Kontolöschung",
+        "intro": "So verarbeitet CSK Hub die einzelnen Datensätze bei einer Kontolöschung auf Anfrage.",
+        "workflow": {
+          "title": "So wird eine Löschanfrage umgesetzt",
+          "request": "Sende Anfragen zur Kontolöschung an <email></email>. Eine berechtigte Person aus der Verwaltung deaktiviert das Konto zuerst. Dadurch enden die Hub-Sitzungen und die Anmeldung wird gesperrt. Das Konto und seine Datensätze bleiben nach der Deaktivierung bestehen.",
+          "transaction": "Der Admin-Endpunkt <endpoint></endpoint> erfordert eine Texteingabe zur Bestätigung. Die Löschung des eigenen Kontos oder des letzten Administratorkontos wird abgelehnt. Der Hub löscht das Konto in einer einzigen PostgreSQL-Transaktion. Fremdschlüssel steuern, welche abhängigen Zeilen gelöscht und welche Kontoverweise auf NULL gesetzt werden. Datenbanktrigger leeren die angegebenen Textfelder in Veranstaltungsdaten. Schlägt die Transaktion fehl, werden alle diese Änderungen rückgängig gemacht."
+        },
+        "deleted": {
+          "title": "Gelöschte Datensätze"
+        },
+        "retained": {
+          "title": "Datensätze, die ohne Kontoverweis erhalten bleiben"
+        },
+        "separate": {
+          "title": "Separat behandelte Daten"
+        },
+        "records": {
+          "profile": {
+            "label": "Konto und Profil",
+            "body": "Interne Konto-ID, Name, E-Mail-Adresse, Benutzername und angezeigter Benutzername, Profilbildverweis, Zeitstempel, Zugriffsrollen, Status der E-Mail-Bestätigung und der Zwei-Faktor-Anmeldung sowie Status, Grund und Ablauf der Deaktivierung."
+          },
+          "credentials": {
+            "label": "Zugangsdaten und Sitzungen",
+            "body": "Zugangsdaten und verknüpfte Anmeldedatensätze einschließlich Passwort-Hash und gespeicherter Token von Anmeldeanbietern. Sitzungstoken, Zeitstempel, Ablaufdatum, IP-Adresse und Browserdaten werden mit den Sitzungen gelöscht. Zwei-Faktor-Geheimnisse, Wiederherstellungscodes und Verifizierungsstatus sowie öffentliche Passkey-Schlüssel, Anmeldedaten-IDs und Gerätemetadaten werden gelöscht."
+          },
+          "oauth": {
+            "label": "Zugriff für verbundene Dienste",
+            "body": "Kontobezogene OAuth-Freigaben und gespeicherte Zugriffs- und Aktualisierungstoken werden gelöscht. Gehört dem Konto ein OAuth-Client, werden auch der Client und seine abhängigen Freigaben, Token und Ressourcenverknüpfungen gelöscht."
+          },
+          "membership": {
+            "label": "Mitgliedschaften und Einstellungen",
+            "body": "Aktuelle und frühere Mitgliedschaften in Chören, Stimmgruppen und anderen Gruppen sowie Ämter werden samt Datumsangaben, Stimmzuordnung und Organisationsjahr gelöscht. Gespeicherte Einstellungen, Angaben zu singbaren Stimmlagen und aktuelle sowie frühere Mitgliedschaften in Gruppenunterhaltungen werden ebenfalls gelöscht."
+          },
+          "delivery": {
+            "label": "Lesestatus und Benachrichtigungen",
+            "body": "Lesezeitpunkte für Beiträge und Lesepositionen in Unterhaltungen werden gelöscht. Der Hub löscht Push-Abonnements samt Endpunkten, Verschlüsselungsschlüsseln, Gerätedaten und Abonnementstatus. An das Konto adressierte Zustelldatensätze einschließlich Titeln, Vorschauen, Links und Zustellstatus werden gelöscht."
+          },
+          "posts": {
+            "label": "Beiträge und Entwürfe",
+            "body": "Verweise auf die Person, die den Beitrag erstellt oder zuletzt bearbeitet hat, werden entfernt, wenn sie auf das gelöschte Konto zeigen. Persönliche Beiträge und Gruppenbeiträge behalten Titel, formatierten Text, Suchindex, Zielgruppen, Zeitstempel für Veröffentlichung und Bearbeitung, Beitragsstatus und Revisionsstand. Bei Beiträgen im Namen einer Gruppe bleibt die Gruppe als Herausgeberin eingetragen. Wird die Person angezeigt, erscheint nach der Löschung des Verweises „Ehemaliges Mitglied“. Zurückgezogene Beiträge sowie unveröffentlichte und verworfene Entwürfe bleiben in der Datenbank. Private Entwürfe verlieren ihre Zuordnung und verworfene Entwürfe bleiben verborgen."
+          },
+          "messages": {
+            "label": "Einzel- und Gruppenunterhaltungen",
+            "body": "Der Absenderverweis in Einzel- und Gruppennachrichten wird entfernt. Nachrichtentext, Zeitstempel, Nachrichtenreihenfolge und Schlüssel für wiederholte Anfragen bleiben erhalten. Gruppenunterhaltungen behalten ihren Namen, die übrigen Mitglieder und die Metadaten zur Erstellung, einschließlich eines eventuell gespeicherten Schlüssels für wiederholte Anfragen und eines Hashs aus dem ursprünglichen Namen und den Mitglieds-IDs. Der Verweis auf das gelöschte Konto, das die Gruppe erstellt hat, wird entfernt. Das verbleibende Mitglied kann den bisherigen Direktverlauf unter „Ehemaliges Mitglied“ lesen. Der Hub sperrt neue Nachrichten in der Unterhaltung. Werden beide Konten gelöscht, entfallen beide Teilnehmerverweise und niemand aus der Unterhaltung kann den gespeicherten Verlauf öffnen."
+          },
+          "assignments": {
+            "label": "Veranstaltungen und Aufgaben",
+            "body": "Veranstaltungen behalten Titel, Beschreibungen, Termine, Orte, Zielgruppen und organisierende Gruppen. Verweise auf das gelöschte Konto als Ersteller, Probenleitung oder Kontaktperson für einen Auftritt werden entfernt."
+          },
+          "rsvp": {
+            "label": "Zu- und Absagen",
+            "body": "Der Teilnehmerverweis, der Antwortkommentar und der frei formulierte Abwesenheitsgrund werden entfernt. Die Antwort, der Zeitpunkt und ein gegebenenfalls ausgewählter vorgegebener Abwesenheitsgrund bleiben erhalten."
+          },
+          "registration": {
+            "label": "Veranstaltungsanmeldungen",
+            "body": "Der Teilnehmerverweis, der Anmeldekommentar und Freitextantworten werden entfernt. Anmelde- und Rückzugsstatus, Zeitstempel, Checkbox-Werte, gewählte Optionen und Verknüpfungen zu den Fragen bleiben erhalten."
+          },
+          "attendance": {
+            "label": "Anwesenheit",
+            "body": "Verweise auf das gelöschte Konto als teilnehmende oder erfassende Person werden entfernt. Anwesenheitsstatus und Erfassungszeitpunkt bleiben erhalten."
+          },
+          "verification": {
+            "label": "Verifizierungsdaten",
+            "body": "Temporäre Datensätze für Einladungen, Passwortwiederherstellung und Verifizierung haben eigene Gültigkeits- und Löschregeln. Sie haben keinen Fremdschlüssel zum Konto und können nach dessen Löschung gespeichert bleiben."
+          },
+          "outbox": {
+            "label": "Zustellungen an andere Mitglieder",
+            "body": "Ausstehende oder frühere Zustelldatensätze für andere Mitglieder können weiterhin Titel, Vorschauen oder Links mit Bezug zum gelöschten Konto enthalten. Der Zustelldienst kann Datensätze löschen, die älter als sieben Tage sind."
+          },
+          "redis": {
+            "label": "Echtzeit-Zustellung",
+            "body": "Wenn Redis aktiv ist, kann der Stream des Kontos weiterhin Zustell-IDs unter einem Schlüssel enthalten, der von der Konto-ID abgeleitet ist. Der Stream läuft 24 Stunden nach dem letzten Schreibvorgang ab."
+          },
+          "copies": {
+            "label": "Inhalte, Protokolle, Sicherungen und externe Kopien",
+            "body": "Text und Kontext können eine Person in gespeicherten Beiträgen, Nachrichten, Veranstaltungsbeschreibungen und Gruppennamen weiterhin identifizierbar machen. Betriebsprotokolle, Sicherungskopien, E-Mails, zugestellte Push-Nachrichten sowie Daten bei verbundenen Diensten, im Browser und auf Geräten werden separat behandelt. Das gilt auch für Token und Daten, die bereits an einen anderen Dienst übermittelt wurden. Melde dich bei uns, wenn du bestimmte Angaben entfernen lassen möchtest."
+          }
+        }
+      },
       "intro": "Lies diese Hinweise, bevor du dein erstes Passwort festlegst. Hier erklärt Chalmers Sångkör, welche Daten wir über CSK Hub erheben, warum wir sie verwenden und was mit ihnen geschieht, wenn du den Hub verlässt.",
       "controller": {
         "title": "Verantwortlicher",

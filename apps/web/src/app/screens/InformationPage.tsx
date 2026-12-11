@@ -8,11 +8,13 @@ export function InformationPage({
   path,
   title,
   intro,
+  headerActions,
   sections
 }: {
   path: "/privacy" | "/support"
   title: string
   intro: string
+  headerActions?: ReactNode
   sections: InformationSection[]
 }) {
   const t = useTranslations("Public.info")
@@ -21,6 +23,7 @@ export function InformationPage({
   return (
     <article className="pb-12">
       <header id={path.slice(1)} className="space-y-4 border-y py-8 sm:py-12">
+        {headerActions}
         <h1 className="text-3xl font-semibold tracking-tight sm:text-5xl">{title}</h1>
         <p className="max-w-prose text-base leading-relaxed text-muted-foreground sm:text-lg">{intro}</p>
       </header>
@@ -33,7 +36,7 @@ export function InformationPage({
           <ul className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-2 lg:grid-cols-1">
             {sections.map((section) => (
               <li key={section.id}>
-                <Link to={path} hash={section.id} className="block rounded py-1 hover:underline">
+                <Link to={path} search={true} hash={section.id} className="block rounded py-1 hover:underline">
                   {section.title}
                 </Link>
               </li>

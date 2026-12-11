@@ -46,6 +46,91 @@
       "signIn": "Logga in på Hub"
     },
     "privacy": {
+      "viewLabel": "Visningsläge för integritetspolicyn",
+      "view": {
+        "standard": "Integritetspolicy i klartext",
+        "technical": "Teknisk referens för kontoradering"
+      },
+      "technical": {
+        "title": "Teknisk referens för kontoradering",
+        "intro": "Så hanterar CSK Hub varje typ av uppgift när ett konto raderas på begäran.",
+        "workflow": {
+          "title": "Så hanteras en begäran om radering",
+          "request": "Skicka din begäran om kontoradering till <email></email>. En behörig administratör avaktiverar först kontot. Det avslutar Hub-sessionerna och spärrar inloggning. Kontot och dess uppgifter finns kvar efter avaktiveringen.",
+          "transaction": "Administratörens API-anrop <endpoint></endpoint> kräver en inskriven bekräftelse. En administratör kan inte radera sitt eget konto eller den sista administratörens konto. Hub raderar kontot i en enda PostgreSQL-transaktion. Främmande nycklar styr vilka beroende rader som tas bort och vilka kontoreferenser som sätts till NULL. Databastriggers rensar de angivna fritextfälten i evenemang. Om transaktionen misslyckas återställs alla dessa ändringar."
+        },
+        "deleted": {
+          "title": "Poster som raderas"
+        },
+        "retained": {
+          "title": "Poster som behålls utan kontokoppling"
+        },
+        "separate": {
+          "title": "Uppgifter som hanteras separat"
+        },
+        "records": {
+          "profile": {
+            "label": "Konto och profil",
+            "body": "Internt konto-id, namn, e-postadress, användarnamn och visningsnamn, referens till profilbild, kontots tidsstämplar, behörighetsroller, status för e-postverifiering och tvåfaktorsinloggning samt avaktiveringens status, skäl och sluttid."
+          },
+          "credentials": {
+            "label": "Inloggningsuppgifter och sessioner",
+            "body": "Inloggningsuppgifter och länkade inloggningsposter, inklusive lösenordshash och eventuella sparade token från inloggningsleverantörer. Sessionstoken, tidsstämplar, giltighetstid, IP-adress och webbläsaruppgifter försvinner med sessionerna. Tvåfaktorshemligheter, återställningskoder och verifieringsstatus samt passkeys med publika nycklar, uppgifts-id och enhetsmetadata raderas."
+          },
+          "oauth": {
+            "label": "Åtkomst för anslutna tjänster",
+            "body": "Kontots OAuth-medgivanden och sparade åtkomst- och uppdateringstoken raderas. Om kontot äger en OAuth-klient raderas även klienten och dess tillhörande medgivanden, token och resurskopplingar."
+          },
+          "membership": {
+            "label": "Medlemskap och inställningar",
+            "body": "Aktuella och tidigare medlemskap i körer, stämmor och andra grupper samt uppdrag raderas, inklusive datum, stämtillhörighet och verksamhetsår. Sparade inställningar, uppgifter om vilka stämmor medlemmen kan sjunga samt aktuella och tidigare medlemskap i gruppkonversationer raderas också."
+          },
+          "delivery": {
+            "label": "Lässtatus och aviseringar",
+            "body": "Tidpunkter då inlägg lästes och läspositioner i konversationer raderas. Pushprenumerationer raderas tillsammans med adresser, krypteringsnycklar, enhetsuppgifter och prenumerationsstatus. Leveransposter till kontot raderas, inklusive rubriker, förhandsvisningar, länkar och leveransstatus."
+          },
+          "posts": {
+            "label": "Inlägg och utkast",
+            "body": "Referenser till skribent och senaste redigerare rensas där de pekar på det raderade kontot. Personliga inlägg och gruppinlägg behåller rubrik, formaterad text, sökindex, målgrupper, tidsstämplar för publicering och redigering, inläggets status samt revisionsnummer. Inlägg som publicerats för en grupp behåller gruppen som avsändare. Om skribenten eller redigeraren visas står det ”Tidigare medlem” när referensen har rensats. Återkallade inlägg och opublicerade eller kasserade utkast finns också kvar i databasen. Privata utkast förlorar sin ägare och kasserade utkast förblir dolda."
+          },
+          "messages": {
+            "label": "Direkt- och gruppkonversationer",
+            "body": "Avsändarreferensen rensas från direkt- och gruppmeddelanden. Text, tidsstämplar, meddelandenas ordning och nycklar för upprepade anrop finns kvar. Gruppkonversationen behåller sitt namn, återstående medlemmar och uppgifter om hur den skapades, inklusive eventuell nyckel för upprepade anrop och en hash av det ursprungliga namnet och medlems-id:n. Referensen till den raderade skaparen rensas. Den andra deltagaren kan läsa den tidigare direktkonversationen under ”Tidigare medlem”. Hub spärrar nya meddelanden i konversationen. Om båda kontona raderas rensas båda deltagarreferenserna och historiken finns kvar i databasen utan att någon deltagare kan öppna den."
+          },
+          "assignments": {
+            "label": "Evenemang och uppdrag",
+            "body": "Evenemang behåller rubriker, beskrivningar, tider, platser, målgrupper och arrangörsgrupper. Referenser till den raderade medlemmen rensas om medlemmen skapade ett evenemang, ledde en repetition eller var kontaktperson för ett gig."
+          },
+          "rsvp": {
+            "label": "Evenemangssvar",
+            "body": "Deltagarreferensen, svarskommentaren och fritexten för frånvaroorsaken rensas. Svaret, svarstiden och en eventuell vald fördefinierad frånvaroorsak finns kvar."
+          },
+          "registration": {
+            "label": "Evenemangsanmälningar",
+            "body": "Deltagarreferensen, anmälningskommentaren och fritextsvaren rensas. Status, tider för anmälan och återtagande, kryssrutesvar, valda alternativ och kopplingar till frågorna finns kvar."
+          },
+          "attendance": {
+            "label": "Närvaro",
+            "body": "Referenser till den raderade deltagaren eller den som registrerade närvaron rensas där de förekommer. Närvarostatus och tidpunkt för registreringen finns kvar."
+          },
+          "verification": {
+            "label": "Verifieringsposter",
+            "body": "Tillfälliga poster för inbjudan, lösenordsåterställning och verifiering har egna giltighetstider och rensningsregler. De saknar främmande nyckel till kontot och kan finnas kvar efter raderingen."
+          },
+          "outbox": {
+            "label": "Leveranser till andra mottagare",
+            "body": "Väntande eller tidigare leveranser till andra medlemmar kan fortfarande innehålla rubriker, förhandsvisningar eller länkar som rör den raderade medlemmen. Leveranstjänsten kan rensa poster som är äldre än sju dagar."
+          },
+          "redis": {
+            "label": "Realtidsleverans",
+            "body": "Om Redis används kan kontots ström fortfarande innehålla leverans-id:n under en nyckel som härletts från kontots id. Strömmen löper ut 24 timmar efter den senaste skrivningen."
+          },
+          "copies": {
+            "label": "Innehåll, loggar, säkerhetskopior och externa kopior",
+            "body": "Text och sammanhang kan fortfarande identifiera en person i sparade inlägg, meddelanden, evenemangsbeskrivningar och gruppnamn. Loggar, säkerhetskopior, e-post, levererade pushaviseringar, anslutna tjänster samt data i webbläsare och på enheter hanteras separat. Det gäller även token och uppgifter som redan lämnats ut till en annan tjänst. Kontakta oss om du vill att en viss uppgift ska tas bort."
+          }
+        }
+      },
       "intro": "Läs den här policyn innan du väljer ditt första lösenord. Här beskriver Chalmers Sångkör vilka uppgifter vi samlar in via CSK Hub, varför vi använder dem och vad som händer med dem när du lämnar Hub.",
       "controller": {
         "title": "Personuppgiftsansvarig",

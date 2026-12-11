@@ -46,6 +46,91 @@
       "signIn": "Sign in to Hub"
     },
     "privacy": {
+      "viewLabel": "Privacy policy view",
+      "view": {
+        "standard": "Plain-language policy",
+        "technical": "Technical erasure reference"
+      },
+      "technical": {
+        "title": "Account erasure reference",
+        "intro": "Record-by-record behavior when CSK Hub erases an account in response to a request.",
+        "workflow": {
+          "title": "How an erasure request is applied",
+          "request": "Send account erasure requests to <email></email>. An authorised administrator deactivates the account first, which ends Hub sessions and blocks sign-in. Deactivation leaves the account and its records in place.",
+          "transaction": "The admin endpoint <endpoint></endpoint> requires typed confirmation and rejects self-erasure and erasure of the last administrator. It deletes the account in one PostgreSQL transaction. Foreign keys delete dependent rows or set account references to NULL, and event triggers clear the specified text. A failed transaction rolls back all of these changes."
+        },
+        "deleted": {
+          "title": "Records deleted"
+        },
+        "retained": {
+          "title": "Records retained with account links removed"
+        },
+        "separate": {
+          "title": "Data handled separately"
+        },
+        "records": {
+          "profile": {
+            "label": "Account and profile",
+            "body": "Internal account ID, name, email, username and display username, profile image reference, account timestamps, access roles, email verification and two-factor flags, and deactivation status, reason and expiry."
+          },
+          "credentials": {
+            "label": "Credentials and sessions",
+            "body": "Credential and linked sign-in records, including the password hash and any stored provider tokens. Session tokens, timestamps, expiry, IP address and browser information are removed with their session rows. Two-factor secrets, recovery codes and verification state, and passkey public keys, credential IDs and device metadata are deleted."
+          },
+          "oauth": {
+            "label": "Connected-service access",
+            "body": "Account-linked OAuth consents and stored access and refresh tokens are deleted. If the account owns an OAuth client, that client and its dependent grants, tokens and resource associations are deleted too."
+          },
+          "membership": {
+            "label": "Membership and preferences",
+            "body": "Current and historical choir, section and other group memberships and role appointments, including dates, voice assignment and organisational year, are deleted. Saved preferences, voice capabilities and current and past group conversation memberships are also deleted."
+          },
+          "delivery": {
+            "label": "Read state and notifications",
+            "body": "Post read timestamps and conversation read positions are deleted. Browser push subscriptions are deleted, including endpoints, encryption keys, device details and subscription status. Activity deliveries addressed to the account are deleted, including titles, previews, links and delivery state."
+          },
+          "posts": {
+            "label": "Posts and drafts",
+            "body": "The author and last editor references are cleared wherever they point to the erased account. Personal and group posts retain their title, rich text, search index, audience and targets, publication and edit timestamps, lifecycle status and revision. Posts published on behalf of a group keep the group as publisher. Where a cleared author or editor is shown, the byline uses “Former member”. Recalled posts and unpublished or discarded drafts also remain stored. Private drafts lose their owner and discarded drafts stay hidden."
+          },
+          "messages": {
+            "label": "Direct and group conversations",
+            "body": "The sender reference is cleared in direct and group messages. Text, timestamps, message order and retry keys remain. Group chats keep their name, remaining members and creation metadata, including any retry key and hash of the original name and member IDs, while the erased creator reference is cleared. The remaining participant can read direct history under “Former member” and the Hub blocks new messages in that conversation. If both accounts are erased, both participant references are cleared and the history remains stored without a participant who can open it."
+          },
+          "assignments": {
+            "label": "Events and assignments",
+            "body": "Events retain their titles, descriptions, schedules, locations, audiences and organising groups. References to the erased event creator, rehearsal leader or gig contact are cleared."
+          },
+          "rsvp": {
+            "label": "Event responses",
+            "body": "The participant link, response comment and written absence reason are cleared. The response, response time and any selected preset absence reason remain."
+          },
+          "registration": {
+            "label": "Event registrations",
+            "body": "The participant link, registration comment and free-text answers are cleared. Registration and withdrawal status and timestamps, checkbox values, selected options and question links remain."
+          },
+          "attendance": {
+            "label": "Attendance",
+            "body": "References to the erased participant or recorder are cleared wherever they occur. Attendance status and recording time remain."
+          },
+          "verification": {
+            "label": "Verification records",
+            "body": "Temporary invitation, password recovery and verification records have their own expiry and cleanup rules. They have no account foreign key and may remain after erasure."
+          },
+          "outbox": {
+            "label": "Other recipients’ deliveries",
+            "body": "Pending or historical delivery rows addressed to other members can still contain a title, preview or link referring to the erased member. The outbox worker can clear deliveries older than seven days."
+          },
+          "redis": {
+            "label": "Live delivery broker",
+            "body": "Where Redis is enabled, the stream for the account may still hold delivery IDs under a key derived from the account ID. The stream expires 24 hours after its last write."
+          },
+          "copies": {
+            "label": "Content, logs, backups and external copies",
+            "body": "Text and context can still identify someone in retained posts, messages, event descriptions or group names. Account erasure also leaves copies in operational logs, backups, email, delivered push notifications, connected services and browser or device storage to their own handling. This includes tokens or data already issued to another service. Contact us about removal of specific information."
+          }
+        }
+      },
       "intro": "Read this notice before setting your first password. It explains what Chalmers Sångkör collects through CSK Hub, why we use it, and what happens to it when you leave.",
       "controller": {
         "title": "Who is responsible",

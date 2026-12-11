@@ -27,6 +27,31 @@ test("Support links to its sections and account recovery on a phone", async ({ p
   await expect(page).toHaveURL(/\/forgot-password$/)
 })
 
+test("the privacy policy switches to a shareable technical erasure reference on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await chooseLocale(page, "en")
+  await page.goto("/privacy")
+
+  const switcher = page.getByRole("navigation", { name: "Privacy policy view" })
+  await expect(switcher.getByRole("link", { name: "Plain-language policy" })).toHaveAttribute("aria-current", "page")
+  await switcher.getByRole("link", { name: "Technical erasure reference" }).click()
+  await expect(page).toHaveURL(/\/privacy\?view=technical$/)
+  await expect(page.getByRole("heading", { level: 1, name: "Account erasure reference" })).toBeVisible()
+  await expect(switcher.getByRole("link", { name: "Technical erasure reference" })).toHaveAttribute(
+    "aria-current",
+    "page"
+  )
+  await page.getByRole("link", { name: "Records retained with account links removed" }).click()
+  await expect(page).toHaveURL(/\/privacy\?view=technical#retained$/)
+  await page.reload()
+  await expect(page.getByText("Posts and drafts", { exact: true })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375)
+
+  await switcher.getByRole("link", { name: "Plain-language policy" }).click()
+  await expect(page).toHaveURL(/\/privacy$/)
+  await expect(page.getByRole("heading", { level: 1, name: "Privacy policy" })).toBeVisible()
+})
+
 test("a member with an authenticator app completes sign-in with its code", async ({ page, users }) => {
   const secure = await users.withTotp("Secure Sam")
   await chooseLocale(page, "en")
