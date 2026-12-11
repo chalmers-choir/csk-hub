@@ -637,8 +637,7 @@
       "deactivateFirst": "Inaktivera användaren innan du raderar den.",
       "confirmationMismatch": "Skriv raderingsbekräftelsen exakt för att radera användaren.",
       "alreadyActivated": "Användaren har redan aktiverat sitt konto.",
-      "twoFactorNotEnabled": "Användaren har inte tvåfaktorsinloggning.",
-      "cannotResetOwnTwoFactor": "Stäng av din egen tvåfaktorsinloggning i dina inställningar."
+      "memberKeepsAccess": "Aktiva och passiva medlemmar behåller sin åtkomst. Markera medlemmen som före detta först."
     },
     "actionsFor": "Åtgärder för {memberName}",
     "manageRoles": "Hantera roller",
@@ -1066,8 +1065,7 @@
       "organisation-year-too-far-ahead": "Årsgrupper kan bara förberedas till och med nästa verksamhetsår.",
       "group-name-derived": "Gruppens namn härleds från dess typ, verksamhetsår, kör eller sektionens stämma och kan inte ändras.",
       "voice-not-sung-by-member": "Personen har varken angett stämman eller sjunger den i en kör.",
-      "group-name-ambiguous": "Flera grupper har det här namnet. Byt namn på en av dem eller lägg till det för hand.",
-      "history-changed": "Historiken har ändrats sedan planen kontrollerades. Kontrollera den igen."
+      "former-member": "Personen har lämnat CSK. Gör personen till aktiv eller passiv medlem innan den får en ny plats."
     },
     "positionLabels": {
       "Chair": "Ordförande",

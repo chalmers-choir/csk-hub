@@ -23,8 +23,8 @@ import { directMembership, group, positionAppointment, section } from "@/core/db
 import { voiceCapability } from "@/core/db/schema/voice"
 import { appointmentMemberships } from "./appointment-memberships"
 import { cskToday } from "./effective-reads"
-import { requireGroup } from "./lookup"
-import { lockUser, RuleViolation, requireDate, runOrgStructureCommand } from "./operation"
+import { requireActiveGroup, requireGroup } from "./lookup"
+import { lockUser, RuleViolation, requireDate, requireNotFormer, runOrgStructureCommand } from "./operation"
 
 type Period = { startDate: IsoDate; endDate: IsoDate | null }
 type MembershipInput = {
@@ -45,6 +45,7 @@ type MembershipInput = {
 export function addDirectMembership(database: Database, input: MembershipInput) {
   return runOrgStructureCommand(database, async (tx) => {
     await lockUser(tx, input.userId)
+    await requireNotFormer(tx, input.userId)
     const values = await membershipValues(tx, input)
     await requireSungVoice(tx, values)
     await ensurePlacementChoir(tx, values)
@@ -184,6 +185,7 @@ export function changeDirectMembership(
       await validateUserParticipation(tx, current.userId)
       return { id: current.id }
     }
+    await requireNotFormer(tx, current.userId)
     await tx.update(directMembership).set({ endDate: date }).where(eq(directMembership.id, current.id))
     const [created] = await tx.insert(directMembership).values(values).returning({ id: directMembership.id })
     if (input.endAppointments) await endUncoveredAppointments(tx, current.userId, date, today)

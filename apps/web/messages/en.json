@@ -637,8 +637,7 @@
       "deactivateFirst": "Deactivate the user before deleting them.",
       "confirmationMismatch": "Type the deletion confirmation exactly to erase this user.",
       "alreadyActivated": "That user has already completed account activation.",
-      "twoFactorNotEnabled": "That user does not use two-factor sign-in.",
-      "cannotResetOwnTwoFactor": "Turn off your own two-factor sign-in in your settings."
+      "memberKeepsAccess": "Active and passive members keep their access. Mark the member as former first."
     },
     "actionsFor": "Actions for {memberName}",
     "manageRoles": "Manage roles",
@@ -1066,8 +1065,7 @@
       "organisation-year-too-far-ahead": "Annual groups can only be prepared up to the next organisational year.",
       "group-name-derived": "This group’s name is derived from its type, year, choir, or Section Voice and cannot be renamed.",
       "voice-not-sung-by-member": "They neither declare that Voice nor sing it in a Choir.",
-      "group-name-ambiguous": "Several groups have this name. Rename one, or add this by hand.",
-      "history-changed": "The history has changed since the plan was checked. Check it again."
+      "former-member": "This person has left CSK. Make them an Active or Passive member before giving them a new place."
     },
     "positionLabels": {
       "Chair": "Chair",

@@ -10,7 +10,8 @@ export const USER_COMMAND_VIOLATIONS = [
   "cannot-change-self",
   "last-admin",
   "deactivate-first",
-  "confirmation-mismatch"
+  "confirmation-mismatch",
+  "member-keeps-access"
 ] as const
 
 export type UserCommandViolation = (typeof USER_COMMAND_VIOLATIONS)[number]

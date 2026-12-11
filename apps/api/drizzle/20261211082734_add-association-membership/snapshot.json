@@ -1,0 +1,236 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "8f7a544b-ddad-4491-ad42-3617ad7a9775",
+  "prevIds": [
+    "30862dc4-b713-4e58-a462-fdad3f6670fd",
+    "c5e7dd0b-e3ae-43a7-8b52-c920a70a5355"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "association_status"
+      ],
+      "writes": [
+        "s|enum|public.association_status",
+        "n|enum|public.association_status",
+        "e|enum|public.association_status",
+        "n|type|public.association_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "association_membership"
+      ],
+      "writes": [
+        "s|tbl|public.association_membership",
+        "n|tbl|public.association_membership",
+        "e|tbl|public.association_membership",
+        "n|rel|public.association_membership",
+        "n|type|public.association_membership",
+        "n|rel|public.association_membership_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.association_status"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "association_membership"
+      ],
+      "writes": [
+        "s|fk|public.association_membership.association_membership_user_id_user_id_fkey",
+        "n|fk|public.association_membership.association_membership_user_id_user_id_fkey",
+        "e|fk|public.association_membership.association_membership_user_id_user_id_fkey",
+        "n|con|public.association_membership.association_membership_user_id_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.association_membership",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.association_membership.user_id",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "association_membership"
+      ],
+      "writes": [
+        "s|fk|public.association_membership.association_membership_changed_by_user_id_fkey",
+        "n|fk|public.association_membership.association_membership_changed_by_user_id_fkey",
+        "e|fk|public.association_membership.association_membership_changed_by_user_id_fkey",
+        "n|con|public.association_membership.association_membership_changed_by_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.association_membership",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.association_membership.changed_by",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "association_membership",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "association_status",
+        "values": [
+          "active",
+          "passive",
+          "former"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "association_membership",
+        "name": "user_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "association_membership",
+        "name": "status",
+        "type": "association_status",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "association_membership",
+        "name": "changed_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "association_membership",
+        "name": "changed_by",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "association_membership",
+        "name": "association_membership_user_id_user_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "user_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "association_membership",
+        "name": "association_membership_changed_by_user_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "changed_by"
+        ],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "association_membership",
+        "name": "association_membership_pkey",
+        "columns": [
+          "user_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

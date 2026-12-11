@@ -637,8 +637,7 @@
       "deactivateFirst": "Deaktiviere den Benutzer, bevor du ihn löschst.",
       "confirmationMismatch": "Gib die Löschbestätigung genau ein, um diesen Benutzer zu löschen.",
       "alreadyActivated": "Der Benutzer hat die Kontoaktivierung bereits abgeschlossen.",
-      "twoFactorNotEnabled": "Dieser Benutzer nutzt keine Zwei-Faktor-Anmeldung.",
-      "cannotResetOwnTwoFactor": "Schalte deine eigene Zwei-Faktor-Anmeldung in deinen Einstellungen aus."
+      "memberKeepsAccess": "Aktive und passive Mitglieder behalten ihren Zugang. Markiere das Mitglied zuerst als ehemalig."
     },
     "actionsFor": "Aktionen für {memberName}",
     "manageRoles": "Rollen verwalten",
@@ -1066,8 +1065,7 @@
       "organisation-year-too-far-ahead": "Jahresgruppen können nur bis zum nächsten Organisationsjahr vorbereitet werden.",
       "group-name-derived": "Die Bezeichnung dieser Gruppe wird aus Typ, Organisationsjahr, Chor oder der Stimme der Sektion abgeleitet und kann nicht geändert werden.",
       "voice-not-sung-by-member": "Die Person hat diese Stimme weder angegeben noch singt sie sie in einem Chor.",
-      "group-name-ambiguous": "Mehrere Gruppen haben diesen Namen. Benenne eine um oder füge dies von Hand hinzu.",
-      "history-changed": "Der Verlauf hat sich seit der Prüfung des Plans geändert. Prüfe ihn erneut."
+      "former-member": "Diese Person hat CSK verlassen. Mache sie zu einem aktiven oder passiven Mitglied, bevor sie einen neuen Platz erhält."
     },
     "positionLabels": {
       "Chair": "Vorsitzende:r",

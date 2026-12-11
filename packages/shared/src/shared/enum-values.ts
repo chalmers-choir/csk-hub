@@ -20,3 +20,5 @@ export const EVENT_STATUS_VALUES = ["Draft", "Published", "Cancelled"] as const
 export const PARTICIPATION_MODE_VALUES = ["None", "ResponseRequired", "ResponseRequiredStrict", "Registration"] as const
 
 export const RSVP_ANSWER_VALUES = ["Yes", "No", "Maybe"] as const
+
+export const ASSOCIATION_STATUS_VALUES = ["active", "passive", "former"] as const
