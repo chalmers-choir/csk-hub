@@ -5,6 +5,7 @@ import { describeWithDatabase } from "@test/database"
 import { and, eq } from "drizzle-orm"
 import { getEnv } from "@/core/config/env"
 import { activityDelivery } from "@/core/db/schema/activity"
+import { user } from "@/core/db/schema/auth"
 import { event } from "@/core/db/schema/events"
 import { directMembership } from "@/core/db/schema/org-structure"
 import { createEventsTestDatabase, uniqueName } from "../test-support"
@@ -344,6 +345,8 @@ describeWithDatabase("Registrations over HTTP", database, (t) => {
       }
     })
     expect(reopened.status).toBe(204)
+    // A withdrawal after the deadline in force then stays flagged when the deadline moves.
+    expect((await roster(eventId, organiser.cookie)).withdrawn[0]?.withdrawnAfterDeadline).toBe(true)
     expect(await json(await register(eventId, late.cookie, allergies(questions)))).toEqual({ status: "Waitlisted" })
     const noRoom = await promote(organiser.cookie, (await roster(eventId, organiser.cookie)).waitlisted[0]?.id)
     expect(await json(noRoom)).toEqual({ code: "NO_PLACE_AVAILABLE" })
@@ -432,6 +435,8 @@ describeWithDatabase("Registrations over HTTP", database, (t) => {
     })
     expect(exported.headers.get("content-type")).toContain("text/csv")
     expect(exported.headers.get("content-disposition")).toContain("attachment")
+    const bytes = new Uint8Array(await exported.clone().arrayBuffer())
+    expect([...bytes.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf])
     const lines = (await exported.text()).trim().split("\r\n")
     expect(lines).toEqual(['"Name","Allergies","Alcohol"', `"'=Ada","'=HYPERLINK(""x""), ""quoted""","Yes"`])
   })
@@ -523,5 +528,53 @@ describeWithDatabase("Registrations over HTTP", database, (t) => {
       .from(event)
       .where(and(eq(event.id, eventId)))
     expect(stored).toEqual([{ capacity: null }])
+  })
+
+  test("without a deadline sign-ups stay open until the start, and nothing changes after it", async () => {
+    const { eventId, choir, questions } = await sittning({ capacity: 5 })
+    const ada = await member(choir, "Ada")
+    const bo = await member(choir, "Bo")
+    await register(eventId, ada.cookie, allergies(questions))
+    expect(await ownRegistration(eventId, ada.cookie)).toMatchObject({ status: "Registered" })
+
+    // Started an hour ago and still running.
+    await t.db
+      .update(event)
+      .set({ startsAt: new Date(Date.now() - 3600_000), respondBy: null })
+      .where(eq(event.id, eventId))
+    expect(await json(await register(eventId, bo.cookie, allergies(questions)))).toEqual({ code: "EVENT_STARTED" })
+    const withdrawal = await h.request(`/api/v1/events/${eventId}/registration`, {
+      method: "DELETE",
+      cookie: ada.cookie
+    })
+    expect(await json(withdrawal)).toEqual({ code: "EVENT_STARTED" })
+  })
+
+  test("an erased User's Registration keeps its record but holds no place", async () => {
+    const { eventId, choir, organiser, questions } = await sittning({ capacity: 1 })
+    const ada = await member(choir, "Ada")
+    const bo = await member(choir, "Bo")
+    const cy = await member(choir, "Cy")
+    await register(eventId, ada.cookie, allergies(questions, "Shellfish"))
+    await register(eventId, bo.cookie, allergies(questions))
+    await register(eventId, cy.cookie, allergies(questions))
+    await t.db.delete(user).where(eq(user.id, bo.member.id))
+    await t.db.delete(user).where(eq(user.id, ada.member.id))
+
+    // Erasure frees Ada's place; the next change that fills places skips the erased Bo for Cy.
+    expect(await json(await register(eventId, cy.cookie, allergies(questions, "Nuts")))).toEqual({
+      status: "Registered"
+    })
+    const { confirmed, waitlisted } = await roster(eventId, organiser.cookie)
+    expect(confirmed.map(({ name, userId }) => ({ name, userId }))).toEqual([
+      { name: null, userId: null },
+      { name: "Cy", userId: cy.member.id }
+    ])
+    expect(confirmed[0]?.answers[0]?.text).toBeNull()
+    expect(waitlisted).toEqual([])
+    const csv = await (
+      await h.request(`/api/v1/events/${eventId}/registrations/export?locale=en`, { cookie: organiser.cookie })
+    ).text()
+    expect(csv.trim().split("\r\n")).toEqual(['"Name","Allergies"', '"Cy","Nuts"'])
   })
 })

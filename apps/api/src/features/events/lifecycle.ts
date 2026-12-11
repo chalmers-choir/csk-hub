@@ -4,7 +4,7 @@ import type { Database } from "@/core/db"
 import { event, eventAttendance, eventRegistration, eventResponse } from "@/core/db/schema/events"
 import { RuleViolation, runEventCommand } from "./operation"
 import { eventRefreshRecipients, queueEventRefresh } from "./refresh"
-import { fillOpenPlaces, registrationEvent } from "./registrations"
+import { fillOpenPlaces, lockRegistrationEvent } from "./registrations"
 
 /**
  * Cancelling keeps the Event and everything recorded for it, and closes its Registration. A
@@ -17,7 +17,7 @@ export function changeEventStatus(database: Database, { eventId, status }: { eve
     if (!statusChangesFrom(row.status).includes(status)) throw new RuleViolation("status-change-not-allowed")
     const selection = eq(event.id, eventId)
     await tx.update(event).set({ status }).where(selection)
-    if (status === "Published") await fillOpenPlaces(tx, await registrationEvent(tx, eventId), new Date())
+    if (status === "Published") await fillOpenPlaces(tx, await lockRegistrationEvent(tx, eventId), new Date())
     await queueEventRefresh(tx, await eventRefreshRecipients(tx, selection))
   })
 }

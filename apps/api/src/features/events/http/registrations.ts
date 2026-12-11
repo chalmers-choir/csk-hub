@@ -1,5 +1,9 @@
 import { locales } from "@csk-hub/shared/core/i18n/locales"
-import { LONG_TEXT_MAX_LENGTH, MAX_REGISTRATION_QUESTIONS } from "@csk-hub/shared/features/events/limits"
+import {
+  LONG_TEXT_MAX_LENGTH,
+  MAX_QUESTION_OPTIONS,
+  MAX_REGISTRATION_QUESTIONS
+} from "@csk-hub/shared/features/events/limits"
 import { createRoute, z } from "@hono/zod-openapi"
 import {
   commandResponses,
@@ -37,7 +41,7 @@ const RegistrationBodySchema = z
           checked: z.boolean().optional().openapi({ description: "For a Checkbox question." }),
           optionIds: z
             .array(z.uuid())
-            .max(50)
+            .max(MAX_QUESTION_OPTIONS)
             .optional()
             .openapi({ description: "For a choice question: one for SingleChoice." })
         })

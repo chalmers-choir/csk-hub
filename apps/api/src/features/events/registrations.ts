@@ -10,7 +10,7 @@ import {
   registrationClosesAt,
   stockholmDate
 } from "@csk-hub/shared/features/events/model"
-import { and, asc, eq, inArray, sql } from "drizzle-orm"
+import { and, asc, eq, inArray, isNotNull, sql } from "drizzle-orm"
 import type { Database, Transaction } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import {
@@ -51,7 +51,7 @@ type RegistrationEvent = {
  * Sign-ups, withdrawals, promotions and capacity changes for one Event lock its row first, so the
  * headcount a command checks cannot change before it writes.
  */
-async function lockRegistrationEvent(tx: Transaction, eventId: string): Promise<RegistrationEvent> {
+export async function lockRegistrationEvent(tx: Transaction, eventId: string): Promise<RegistrationEvent> {
   const [row] = await tx
     .select({
       id: event.id,
@@ -156,7 +156,11 @@ export function withdrawRegistration(
     if (now >= row.startsAt) throw new RuleViolation("event-started")
     const [withdrawn] = await tx
       .update(eventRegistration)
-      .set({ status: "Withdrawn", withdrawnAt: now })
+      .set({
+        status: "Withdrawn",
+        withdrawnAt: now,
+        withdrawnAfterDeadline: row.respondBy !== null && now > row.respondBy
+      })
       .where(
         and(
           eq(eventRegistration.eventId, eventId),
@@ -204,15 +208,15 @@ export async function fillOpenPlaces(tx: Transaction, row: RegistrationEvent, no
   await notifyPromoted(tx, row, await fillPlaces(tx, row))
 }
 
-/** The Event's row as `fillOpenPlaces` needs it, for a caller that has already locked it. */
-export async function registrationEvent(tx: Transaction, eventId: string) {
-  return lockRegistrationEvent(tx, eventId)
-}
-
+/** An erased User's Registration keeps its row but no longer holds a place or waits for one. */
 export async function countConfirmed(database: Database, eventId: string) {
   return database.$count(
     eventRegistration,
-    and(eq(eventRegistration.eventId, eventId), eq(eventRegistration.status, "Registered"))
+    and(
+      eq(eventRegistration.eventId, eventId),
+      eq(eventRegistration.status, "Registered"),
+      isNotNull(eventRegistration.userId)
+    )
   )
 }
 
@@ -226,7 +230,13 @@ function queue(database: Database, eventId: string, limit?: number) {
   const query = database
     .select({ id: eventRegistration.id, userId: eventRegistration.userId })
     .from(eventRegistration)
-    .where(and(eq(eventRegistration.eventId, eventId), eq(eventRegistration.status, "Waitlisted")))
+    .where(
+      and(
+        eq(eventRegistration.eventId, eventId),
+        eq(eventRegistration.status, "Waitlisted"),
+        isNotNull(eventRegistration.userId)
+      )
+    )
     .orderBy(asc(eventRegistration.registeredAt), asc(eventRegistration.id))
   return limit === undefined ? query : query.limit(limit)
 }
@@ -354,7 +364,8 @@ export async function listRegistrations(database: Database, eventId: string) {
       name: user.name,
       status: eventRegistration.status,
       registeredAt: eventRegistration.registeredAt,
-      withdrawnAt: eventRegistration.withdrawnAt
+      withdrawnAt: eventRegistration.withdrawnAt,
+      withdrawnAfterDeadline: eventRegistration.withdrawnAfterDeadline
     })
     .from(eventRegistration)
     .leftJoin(user, eq(user.id, eventRegistration.userId))
@@ -388,7 +399,6 @@ export async function getOwnRegistration(database: Database, { eventId, userId }
   }
 }
 
-/** How many hold a place and how many wait. */
 export async function registrationCounts(database: Database, eventId: string) {
   const [counts] = await database
     .select({
@@ -396,7 +406,7 @@ export async function registrationCounts(database: Database, eventId: string) {
       waitlisted: sql<number>`count(*) filter (where ${eventRegistration.status} = 'Waitlisted')::int`
     })
     .from(eventRegistration)
-    .where(eq(eventRegistration.eventId, eventId))
+    .where(and(eq(eventRegistration.eventId, eventId), isNotNull(eventRegistration.userId)))
   return counts ?? { confirmed: 0, waitlisted: 0 }
 }
 

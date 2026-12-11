@@ -4487,7 +4487,7 @@
                     "type": "string",
                     "format": "uuid"
                   },
-                  "maxItems": 50,
+                  "maxItems": 20,
                   "description": "For a choice question: one for SingleChoice."
                 }
               },

@@ -36,7 +36,7 @@ import { voiceFamily } from "./voice"
 //   4. the `event_registration_question_check` trigger and its function
 //   5. the `event_registration_answer_check` trigger and its function
 //   6. the `event_response_erasure` and `event_registration_erasure` triggers and their functions
-// `drizzle/20261211112150_event-registration-capacity/migration.sql` replaces the function of (3).
+// `drizzle/20261227095854_event-registration-capacity/migration.sql` replaces the function of (3).
 // drizzle-kit neither generates nor diffs them. A regenerated migration loses them unless they are
 // copied back, and changing one later takes a hand-written migration. The triggers raise errors
 // that name a constraint, so callers can map them like any other constraint violation.
@@ -50,7 +50,6 @@ export const participationMode = pgEnum("participation_mode", PARTICIPATION_MODE
 
 export const rsvpAnswer = pgEnum("rsvp_answer", RSVP_ANSWER_VALUES)
 export const attendanceStatus = pgEnum("attendance_status", ["Present", "Excused", "Absent"])
-// Registered is a confirmed place; Waitlisted waits for one.
 export const registrationStatus = pgEnum("registration_status", REGISTRATION_STATUS_VALUES)
 export const registrationQuestionKind = pgEnum("registration_question_kind", REGISTRATION_QUESTION_KIND_VALUES)
 
@@ -328,7 +327,7 @@ export const eventRegistrationQuestionOption = pgTable(
  * No row means not signed up, never a No or an absence. Withdrawing keeps the row and its answers.
  * A surrogate key lets the row outlive its User.
  *
- * Hand-written in drizzle/20261211112150_event-registration-capacity/migration.sql, replacing (3) of the events
+ * Hand-written in drizzle/20261227095854_event-registration-capacity/migration.sql, replacing (3) of the events
  * migration: the `event_registration_check` trigger accepts a Registration only on an Event in
  * Registration mode, and an active one (Registered or Waitlisted) only while the Event is Published
  * (`event_registration_mode_check`).
@@ -347,7 +346,9 @@ export const eventRegistration = pgTable(
     comment: text("comment"),
     // The place in the waitlist queue. Signing up or rejoining sets it; edits and promotions keep it.
     registeredAt: timestamp("registered_at", { withTimezone: true }).defaultNow().notNull(),
-    withdrawnAt: timestamp("withdrawn_at", { withTimezone: true })
+    withdrawnAt: timestamp("withdrawn_at", { withTimezone: true }),
+    // Set when withdrawn after the sign-up deadline in force then; a later deadline keeps it.
+    withdrawnAfterDeadline: boolean("withdrawn_after_deadline").default(false).notNull()
   },
   (table) => [
     // Erased Users (null) do not collide.

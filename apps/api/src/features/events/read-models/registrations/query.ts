@@ -30,17 +30,14 @@ export async function getEventRegistrations(
       .where(eq(event.id, eventId))
     if (!row) return null
     const questions = await listRegistrationQuestions(db, eventId)
-    const registrations = (await listRegistrations(db, eventId)).map((registration) => ({
-      ...registration,
-      withdrawnAfterDeadline:
-        registration.withdrawnAt !== null && row.respondBy !== null && registration.withdrawnAt > row.respondBy
-    }))
+    const registrations = await listRegistrations(db, eventId)
     const confirmed = registrations.filter(({ status }) => status === "Registered")
-    const waitlisted = registrations.filter(({ status }) => status === "Waitlisted")
+    // An erased User's Registration waits for nothing; it stays only in the confirmed or withdrawn record.
+    const waitlisted = registrations.filter(({ status, userId }) => status === "Waitlisted" && userId !== null)
     const withdrawn = registrations
       .filter(({ status }) => status === "Withdrawn")
       .sort((a, b) => (a.withdrawnAt?.getTime() ?? 0) - (b.withdrawnAt?.getTime() ?? 0))
-    const room = row.capacity === null || confirmed.length < row.capacity
+    const room = row.capacity === null || confirmed.filter(({ userId }) => userId !== null).length < row.capacity
     return {
       title: row.title,
       capacity: row.capacity,

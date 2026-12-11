@@ -280,11 +280,10 @@ async function registrationForAudience(
   viewerId: string,
   { inAudience, now }: { inAudience: boolean; now: Date }
 ) {
-  const [questions, counts, own] = [
-    await listRegistrationQuestions(database, row.id),
-    await registrationCounts(database, row.id),
-    await getOwnRegistration(database, { eventId: row.id, userId: viewerId })
-  ]
+  // One at a time: a transaction runs its queries in turn.
+  const questions = await listRegistrationQuestions(database, row.id)
+  const counts = await registrationCounts(database, row.id)
+  const own = await getOwnRegistration(database, { eventId: row.id, userId: viewerId })
   const active = own !== null && own.status !== "Withdrawn"
   return {
     respondBy: row.respondBy,

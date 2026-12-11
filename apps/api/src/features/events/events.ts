@@ -28,7 +28,7 @@ import { lockGroupForReference } from "@/features/org-structure"
 import { RuleViolation, runEventCommand, optionalText as text } from "./operation"
 import { eventRefreshRecipients, queueEventRefresh } from "./refresh"
 import { type RegistrationQuestionInput, saveRegistrationQuestions } from "./registration-form"
-import { countConfirmed, fillOpenPlaces, registrationEvent } from "./registrations"
+import { countConfirmed, fillOpenPlaces, lockRegistrationEvent } from "./registrations"
 
 /**
  * When an Event happens. A timed Event takes its instants; an all-day Event takes calendar
@@ -133,7 +133,7 @@ export function updateEvent(database: Database, { eventId, ...input }: EventInpu
     await writeParts(tx, eventId, input, kept)
     if (collectsRegistrations(values.participationMode)) {
       await saveRegistrationQuestions(tx, eventId, input.registration?.questions ?? [])
-      await fillOpenPlaces(tx, await registrationEvent(tx, eventId), new Date())
+      await fillOpenPlaces(tx, await lockRegistrationEvent(tx, eventId), new Date())
     }
     await queueEventRefresh(tx, [...previousReaders, ...(await eventRefreshRecipients(tx, selection))])
   })

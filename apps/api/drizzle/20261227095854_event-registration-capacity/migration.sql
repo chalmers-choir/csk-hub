@@ -1,5 +1,6 @@
 ALTER TYPE "registration_status" ADD VALUE 'Waitlisted' BEFORE 'Withdrawn';--> statement-breakpoint
 ALTER TABLE "event" ADD COLUMN "registration_capacity" integer;--> statement-breakpoint
+ALTER TABLE "event_registration" ADD COLUMN "withdrawn_after_deadline" boolean DEFAULT false NOT NULL;--> statement-breakpoint
 CREATE INDEX "event_registration_queue_idx" ON "event_registration" ("event_id","status","registered_at");--> statement-breakpoint
 ALTER TABLE "event" ADD CONSTRAINT "event_registration_capacity_check" CHECK ("registration_capacity" IS NULL OR ("registration_capacity" > 0 AND "participation_mode" = 'Registration'));--> statement-breakpoint
 -- Added by hand, because Drizzle cannot express triggers: replaces the function of

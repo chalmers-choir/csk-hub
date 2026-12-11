@@ -40,13 +40,6 @@ export function RegistrationCard({
   const { own, canRegister, canWithdraw } = registration
   const active = own !== null && own.status !== "Withdrawn"
   const [editing, setEditing] = useState(false)
-  // A saved form ends the edit; the page reloads with the saved answers.
-  const savedAt = own?.registeredAt.getTime()
-  const [seenSave, setSeenSave] = useState(savedAt)
-  if (seenSave !== savedAt) {
-    setSeenSave(savedAt)
-    setEditing(false)
-  }
 
   const closesAt = registrationClosesAt({ startsAt, respondBy: registration.respondBy })
   const deadline = format.dateTime(closesAt, { dateStyle: "medium", timeStyle: "short" })
@@ -71,10 +64,10 @@ export function RegistrationCard({
         {own ? <OwnStatus own={own} /> : null}
         {canRegister && (!active || editing) ? (
           <RegistrationForm
-            key={savedAt ?? "new"}
             eventId={eventId}
             registration={registration}
             submitLabel={active ? t("save") : full ? t("joinWaitlist") : t("signUp")}
+            onSaved={() => setEditing(false)}
             onCancel={active ? () => setEditing(false) : undefined}
           />
         ) : active ? (
@@ -160,11 +153,13 @@ function RegistrationForm({
   eventId,
   registration,
   submitLabel,
+  onSaved,
   onCancel
 }: {
   eventId: string
   registration: PageRegistration
   submitLabel: string
+  onSaved: () => void
   onCancel?: () => void
 }) {
   const t = useTranslations("Events.registration")
@@ -187,8 +182,10 @@ function RegistrationForm({
   }
   const form = useTypedForm(defaultValues, (value) =>
     save.mutate(value, {
-      onSuccess: ({ status }) =>
+      onSuccess: ({ status }) => {
         toast.add({ type: "success", title: status === "Waitlisted" ? t("savedWaitlisted") : t("savedRegistered") })
+        onSaved()
+      }
     })
   )
 
