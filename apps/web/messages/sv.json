@@ -526,7 +526,7 @@
     "description": "Hantera alla som har åtkomst till {appName}.",
     "loading": "Laddar medlemmar",
     "search": "Sök namn eller e-post",
-    "active": "Aktiva medlemmar",
+    "active": "Med åtkomst",
     "deactivated": "Inaktiverade medlemmar",
     "all": "Alla medlemmar",
     "roles": "Roller",
@@ -536,7 +536,7 @@
     "actions": "Åtgärder",
     "emailVerified": "E-post verifierad",
     "emailNotVerified": "E-post inte verifierad",
-    "activeStatus": "Aktiv",
+    "activeStatus": "Har åtkomst",
     "deactivatedStatus": "Inaktiverad",
     "pending": "Väntande",
     "noMatches": "Inga medlemmar matchar dessa filter.",
@@ -644,7 +644,32 @@
     "dialogTitle": "{action} {memberName}?",
     "typeToConfirm": "Skriv {confirmation} för att bekräfta",
     "admin": "Administratör",
-    "adminDescription": "Kan bjuda in och hantera medlemmar."
+    "adminDescription": "Kan bjuda in och hantera medlemmar.",
+    "access": "Åtkomst",
+    "allStatuses": "Alla statusar",
+    "changeStatus": "Ändra medlemsstatus",
+    "associationStatus": "Medlemsstatus",
+    "association": {
+      "title": "Medlemsstatus för {memberName}",
+      "description": "Passiva medlemmar behåller sina platser och sin åtkomst medan de tar en paus. Före detta medlemmar lämnar alla nuvarande uppställningar i dag men kan fortfarande logga in.",
+      "status": "Medlemsstatus",
+      "save": "Spara status",
+      "saving": "Sparar…",
+      "saved": "Medlemsstatus uppdaterad",
+      "markFormer": "Markera som före detta",
+      "previewLoading": "Kontrollerar nuvarande platser…",
+      "previewFailed": "Det gick inte att visa vad som skulle avslutas. Försök igen.",
+      "departureSummary": "Att markera {memberName} som före detta gäller från i dag.",
+      "nothingEnds": "{memberName} har inga nuvarande eller planerade platser.",
+      "endsToday": "Avslutas i dag",
+      "cancelled": "Ställs in innan det börjar",
+      "since": "{label}, sedan {date}",
+      "from": "{label}, från {date}",
+      "positionIn": "{position}, {context}",
+      "keepsAdmin": "{memberName} behåller administratörsrollen. Ändra roller separat vid behov.",
+      "historyKept": "Tidigare perioder finns kvar i historiken. Konversationer påverkas inte."
+    },
+    "invitationStatusDescription": "Välj inget föreningsmedlemskap för någon utanför CSK, till exempel en gästdirigent."
   },
   "AccountSettings": {
     "pageTitle": "Kontoinställningar",
@@ -1411,7 +1436,9 @@
       "erased": "Raderad medlem",
       "late": "Sent",
       "notAnsweredTitle": "Inte svarat ({count})",
-      "everyoneAnswered": "Alla har svarat."
+      "everyoneAnswered": "Alla har svarat.",
+      "includePassive": "Visa passiva medlemmar",
+      "includeFormer": "Visa före detta medlemmar"
     },
     "schedule": {
       "title": "Repetitionsschema",
@@ -1792,5 +1819,12 @@
     "failedDescription": "Sidan kunde inte laddas. Kontrollera din anslutning och försök igen.",
     "retry": "Försök igen",
     "home": "Till startsidan"
+  },
+  "AssociationStatus": {
+    "label": "Medlemsstatus",
+    "active": "Aktiv medlem",
+    "passive": "Passiv medlem",
+    "former": "Före detta medlem",
+    "none": "Inget föreningsmedlemskap"
   }
 }

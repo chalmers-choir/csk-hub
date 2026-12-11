@@ -1,0 +1,28 @@
+import type { AssociationStatus } from "@csk-hub/shared/features/user-management/association"
+import { useTranslations } from "@/core/i18n/translations"
+import { Badge } from "@/shared/ui/base/badge"
+
+const variants = { active: "secondary", passive: "outline", former: "ghost" } as const
+
+/** A User's Association membership status; nothing for a User without one. */
+export function AssociationStatusBadge({
+  status,
+  className
+}: {
+  status: AssociationStatus | null | undefined
+  className?: string
+}) {
+  const t = useTranslations("AssociationStatus")
+  if (!status) return null
+  return (
+    <Badge variant={variants[status]} className={className}>
+      {t(status)}
+    </Badge>
+  )
+}
+
+/** The label of a status, or of having none. */
+export function useAssociationStatusLabel() {
+  const t = useTranslations("AssociationStatus")
+  return (status: AssociationStatus | null) => t(status ?? "none")
+}

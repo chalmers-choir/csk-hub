@@ -526,7 +526,7 @@
     "description": "Manage everyone with access to {appName}.",
     "loading": "Loading members",
     "search": "Search name or email",
-    "active": "Active members",
+    "active": "With access",
     "deactivated": "Deactivated members",
     "all": "All members",
     "roles": "Roles",
@@ -536,7 +536,7 @@
     "actions": "Actions",
     "emailVerified": "Email verified",
     "emailNotVerified": "Email not verified",
-    "activeStatus": "Active",
+    "activeStatus": "Has access",
     "deactivatedStatus": "Deactivated",
     "pending": "Pending",
     "noMatches": "No members match these filters.",
@@ -644,7 +644,32 @@
     "dialogTitle": "{action} {memberName}?",
     "typeToConfirm": "Type {confirmation} to confirm",
     "admin": "Admin",
-    "adminDescription": "Can invite and manage members."
+    "adminDescription": "Can invite and manage members.",
+    "access": "Access",
+    "allStatuses": "All statuses",
+    "changeStatus": "Change membership status",
+    "associationStatus": "Membership status",
+    "association": {
+      "title": "Membership status for {memberName}",
+      "description": "Passive members keep their places and access while taking a break. Former members leave every current roster today but can still sign in.",
+      "status": "Membership status",
+      "save": "Save status",
+      "saving": "Saving…",
+      "saved": "Membership status updated",
+      "markFormer": "Mark as former",
+      "previewLoading": "Checking current places…",
+      "previewFailed": "What would end could not be loaded. Please try again.",
+      "departureSummary": "Marking {memberName} as former takes effect today.",
+      "nothingEnds": "{memberName} has no current or planned places.",
+      "endsToday": "Ends today",
+      "cancelled": "Cancelled before it begins",
+      "since": "{label}, since {date}",
+      "from": "{label}, from {date}",
+      "positionIn": "{position}, {context}",
+      "keepsAdmin": "{memberName} keeps the Admin role. Change roles separately if needed.",
+      "historyKept": "Earlier periods stay in the history. Conversations are unchanged."
+    },
+    "invitationStatusDescription": "Choose no association membership for someone outside CSK, such as a visiting conductor."
   },
   "AccountSettings": {
     "pageTitle": "Account settings",
@@ -1411,7 +1436,9 @@
       "erased": "Erased member",
       "late": "Late",
       "notAnsweredTitle": "Not answered ({count})",
-      "everyoneAnswered": "Everyone has answered."
+      "everyoneAnswered": "Everyone has answered.",
+      "includePassive": "Include passive members",
+      "includeFormer": "Include former members"
     },
     "schedule": {
       "title": "Rehearsal schedule",
@@ -1792,5 +1819,12 @@
     "failedDescription": "The page could not be loaded. Check your connection and try again.",
     "retry": "Try again",
     "home": "Go to the start page"
+  },
+  "AssociationStatus": {
+    "label": "Membership status",
+    "active": "Active member",
+    "passive": "Passive member",
+    "former": "Former member",
+    "none": "No association membership"
   }
 }

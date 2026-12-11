@@ -73,9 +73,9 @@ export function singsFamily(voices: VoiceDivision[], family: VoiceFamily) {
   return voices.some((voice) => familyOf(voice) === family)
 }
 
-/** Someone who belongs to no Choir and is not about to. */
-export function isUnplaced(person: { choirs: unknown[]; planned: unknown[] }) {
-  return person.choirs.length === 0 && person.planned.length === 0
+/** Someone who belongs to no Choir and is not about to, and who has not left CSK. */
+export function isUnplaced(person: { choirs: unknown[]; planned: unknown[]; associationStatus: string | null }) {
+  return person.associationStatus !== "former" && person.choirs.length === 0 && person.planned.length === 0
 }
 
 export type Placement = {

@@ -23,7 +23,8 @@ import { memberHistoryQuery } from "@/features/org-structure/queries"
 import { buttonVariants } from "@/shared/ui/base/button"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { MemberAvatar } from "@/shared/ui/member-avatar"
-import { cn } from "@/shared/utils"
+import { ChoirCard, MemberGroupsCard } from "./AffiliationCards"
+import { AssociationStatusBadge } from "./association-status"
 import { usePositionLabel } from "./group-label"
 import { memberProfileQuery } from "./queries"
 
@@ -58,12 +59,18 @@ function Identity({ data }: { data: MemberProfileView }) {
     </>
   )
   return (
-    <header className="flex items-center gap-4">
-      <MemberAvatar name={profile.name} image={profile.image} />
-      <div className="min-w-0 flex-1">
-        <h1 className="font-heading text-2xl font-semibold wrap-break-word sm:text-3xl">{profile.name}</h1>
-        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-          {profile.username ? <span>{t("username", { username: profile.username })}</span> : null}
+    <Card className="relative bg-linear-to-br from-primary/8 via-card to-card">
+      <CardContent className="flex flex-col gap-6 sm:flex-row sm:items-center">
+        <MemberAvatar name={profile.name} image={profile.image} large />
+        <div className="min-w-0 flex-1">
+          <p className="mb-2 text-xs font-medium uppercase tracking-widest text-muted-foreground">{t("association")}</p>
+          <h1 className="font-heading text-3xl font-semibold wrap-break-word sm:text-4xl">{profile.name}</h1>
+          <AssociationStatusBadge status={profile.associationStatus} className="mt-2" />
+          {profile.username ? (
+            <p className="mt-2 text-muted-foreground wrap-break-word">
+              {t("username", { username: profile.username })}
+            </p>
+          ) : null}
           {profile.email ? (
             <span className="truncate">
               <span className="sr-only">{t("email")}</span>

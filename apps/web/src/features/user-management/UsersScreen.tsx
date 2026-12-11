@@ -64,7 +64,8 @@ export function UsersScreenSkeleton() {
               <TableHead>{common("name")}</TableHead>
               <TableHead>{common("email")}</TableHead>
               <TableHead>{t("role")}</TableHead>
-              <TableHead>{t("status")}</TableHead>
+              <TableHead>{t("associationStatus")}</TableHead>
+              <TableHead>{t("access")}</TableHead>
               <TableHead>{t("joined")}</TableHead>
             </TableRow>
           </TableHeader>

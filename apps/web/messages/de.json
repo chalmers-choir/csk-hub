@@ -526,7 +526,7 @@
     "description": "Verwalte alle Personen mit Zugriff auf {appName}.",
     "loading": "Mitglieder werden geladen",
     "search": "Name oder E-Mail suchen",
-    "active": "Aktive Mitglieder",
+    "active": "Mit Zugang",
     "deactivated": "Deaktivierte Mitglieder",
     "all": "Alle Mitglieder",
     "roles": "Rollen",
@@ -536,7 +536,7 @@
     "actions": "Aktionen",
     "emailVerified": "E-Mail bestätigt",
     "emailNotVerified": "E-Mail nicht bestätigt",
-    "activeStatus": "Aktiv",
+    "activeStatus": "Hat Zugang",
     "deactivatedStatus": "Deaktiviert",
     "pending": "Ausstehend",
     "noMatches": "Keine Mitglieder entsprechen diesen Filtern.",
@@ -644,7 +644,32 @@
     "dialogTitle": "{action} {memberName}?",
     "typeToConfirm": "Zum Bestätigen {confirmation} eingeben",
     "admin": "Administrator",
-    "adminDescription": "Kann Mitglieder einladen und verwalten."
+    "adminDescription": "Kann Mitglieder einladen und verwalten.",
+    "access": "Zugang",
+    "allStatuses": "Alle Status",
+    "changeStatus": "Mitgliedsstatus ändern",
+    "associationStatus": "Mitgliedsstatus",
+    "association": {
+      "title": "Mitgliedsstatus von {memberName}",
+      "description": "Passive Mitglieder behalten ihre Plätze und ihren Zugang während einer Pause. Ehemalige Mitglieder verlassen heute alle aktuellen Besetzungen, können sich aber weiterhin anmelden.",
+      "status": "Mitgliedsstatus",
+      "save": "Status speichern",
+      "saving": "Wird gespeichert…",
+      "saved": "Mitgliedsstatus aktualisiert",
+      "markFormer": "Als ehemalig markieren",
+      "previewLoading": "Aktuelle Plätze werden geprüft…",
+      "previewFailed": "Was enden würde, konnte nicht geladen werden. Bitte versuche es erneut.",
+      "departureSummary": "{memberName} als ehemalig zu markieren gilt ab heute.",
+      "nothingEnds": "{memberName} hat keine aktuellen oder geplanten Plätze.",
+      "endsToday": "Endet heute",
+      "cancelled": "Wird vor Beginn abgesagt",
+      "since": "{label}, seit {date}",
+      "from": "{label}, ab {date}",
+      "positionIn": "{position}, {context}",
+      "keepsAdmin": "{memberName} behält die Admin-Rolle. Ändere Rollen bei Bedarf separat.",
+      "historyKept": "Frühere Zeiträume bleiben im Verlauf. Unterhaltungen bleiben unverändert."
+    },
+    "invitationStatusDescription": "Wähle keine Vereinsmitgliedschaft für jemanden außerhalb von CSK, etwa einen Gastdirigenten."
   },
   "AccountSettings": {
     "pageTitle": "Kontoeinstellungen",
@@ -1411,7 +1436,9 @@
       "erased": "Gelöschtes Mitglied",
       "late": "Verspätet",
       "notAnsweredTitle": "Nicht geantwortet ({count})",
-      "everyoneAnswered": "Alle haben geantwortet."
+      "everyoneAnswered": "Alle haben geantwortet.",
+      "includePassive": "Passive Mitglieder einbeziehen",
+      "includeFormer": "Ehemalige Mitglieder einbeziehen"
     },
     "schedule": {
       "title": "Probenplan",
@@ -1792,5 +1819,12 @@
     "failedDescription": "Die Seite konnte nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.",
     "retry": "Erneut versuchen",
     "home": "Zur Startseite"
+  },
+  "AssociationStatus": {
+    "label": "Mitgliedsstatus",
+    "active": "Aktives Mitglied",
+    "passive": "Passives Mitglied",
+    "former": "Ehemaliges Mitglied",
+    "none": "Keine Vereinsmitgliedschaft"
   }
 }

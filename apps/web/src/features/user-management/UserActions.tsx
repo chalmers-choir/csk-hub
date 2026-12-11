@@ -1,4 +1,5 @@
 import { app } from "@csk-hub/shared/core/config/app"
+import { type AssociationStatus, keepsHubAccess } from "@csk-hub/shared/features/user-management/association"
 import { ADMIN_ROLE, hasAdminRole, USER_ROLE } from "@csk-hub/shared/shared/roles"
 import { useSelector } from "@tanstack/react-form"
 import { useMutation } from "@tanstack/react-query"
@@ -26,6 +27,7 @@ import {
 } from "@/shared/ui/base/dropdown-menu"
 import { Input } from "@/shared/ui/base/input"
 import { toast } from "@/shared/ui/base/toast"
+import { AssociationStatusDialog } from "./association/AssociationStatusDialog"
 import { type UserAction, userActionMutation } from "./mutations"
 
 const destructiveMenuItemClassName =
@@ -127,6 +129,7 @@ export function UserActions({
   userName,
   email,
   deactivated,
+  associationStatus,
   hasPassword,
   twoFactorEnabled,
   role
@@ -135,6 +138,7 @@ export function UserActions({
   userName: string
   email: string
   deactivated: boolean
+  associationStatus: AssociationStatus | null
   hasPassword: boolean
   twoFactorEnabled: boolean
   role: string
@@ -145,6 +149,7 @@ export function UserActions({
   const userAction = useMutation(userActionMutation)
   const pending = userAction.isPending
   const [dialogAction, setDialogAction] = useState<UserAction | null>(null)
+  const [changingStatus, setChangingStatus] = useState(false)
   const form = useAppForm({
     defaultValues: { confirmation: "", admin: hasAdminRole(role) },
     onSubmit: ({ value }) => {
@@ -208,6 +213,7 @@ export function UserActions({
           >
             {t("manageRoles")}
           </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => setChangingStatus(true)}>{t("changeStatus")}</DropdownMenuItem>
           {!hasPassword ? (
             <DropdownMenuItem onClick={() => setDialogAction("invite")}>{t("sendInvitation")}</DropdownMenuItem>
           ) : null}
@@ -218,7 +224,7 @@ export function UserActions({
             >
               {t("reactivate")}
             </DropdownMenuItem>
-          ) : (
+          ) : keepsHubAccess(associationStatus) ? null : (
             <DropdownMenuItem className={destructiveMenuItemClassName} onClick={() => setDialogAction("deactivate")}>
               {t("deactivate")}
             </DropdownMenuItem>
@@ -230,6 +236,13 @@ export function UserActions({
           ) : null}
         </DropdownMenuContent>
       </DropdownMenu>
+      <AssociationStatusDialog
+        userId={userId}
+        userName={userName}
+        status={associationStatus}
+        open={changingStatus}
+        onOpenChange={setChangingStatus}
+      />
       <AlertDialog
         open={dialogAction !== null}
         onOpenChange={(open) => {
