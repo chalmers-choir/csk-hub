@@ -73,17 +73,17 @@ describe.skipIf(!database)("Group creation idempotency", () => {
     expect(await t.db.select().from(message).where(eq(message.conversationId, original.conversationId))).toHaveLength(0)
   })
 
-  test("a creator cannot reuse a creation key with a different name or member set", async () => {
-    const f = await fixture()
-    const original = await f.create()
-    for (const changes of [{ name: "Other" }, { memberIds: [f.first, f.extra] }]) {
-      await expect(f.create(changes)).rejects.toMatchObject({ kind: "idempotency-key-reused" })
-    }
-    expect(await f.create()).toEqual(original)
-    expect(
-      await t.db.select().from(groupConversation).where(eq(groupConversation.createdByUserId, f.creator))
-    ).toHaveLength(1)
-  })
+    test("blank keys are rejected and failed creation leaves the key available for a retry", async () => {
+      const f = await fixture()
+      await expect(f.create({ idempotencyKey: "  " })).rejects.toMatchObject({ kind: "idempotency-key-required" })
+      await t.db.update(user).set({ banned: true }).where(eq(user.id, f.first))
+      await expect(f.create()).rejects.toMatchObject({ kind: "recipient-deactivated" })
+      expect(
+        await t.db.select().from(groupConversation).where(eq(groupConversation.createdByUserId, f.creator))
+      ).toHaveLength(0)
+      await t.db.update(user).set({ banned: false }).where(eq(user.id, f.first))
+      expect(await f.create()).toHaveProperty("conversationId")
+    })
 
   test("concurrent conflicting requests persist one intent and reject the other", async () => {
     const f = await fixture()

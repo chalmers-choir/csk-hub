@@ -80,13 +80,13 @@ describeWithDatabase("Events over HTTP", database, (t) => {
     const admin = await h.createMember({ role: "admin" })
     const originalReader = await h.createMember()
     const newReader = await h.createMember()
-    const inactiveReader = await h.createMember()
+    const deactivatedReader = await h.createMember()
     const outsider = await h.signedIn()
     await t.representative(organiser.member.id, organiserGroupId)
     await joining(originalReader.id, originalChoir)
     await joining(newReader.id, newChoir)
-    await joining(inactiveReader.id, originalChoir)
-    await h.setAccount(inactiveReader.id, { banned: true })
+    await joining(deactivatedReader.id, originalChoir)
+    await h.setAccount(deactivatedReader.id, { banned: true })
 
     const eventId = await stored(
       {

@@ -19,7 +19,7 @@ export async function listUsers(database: Database) {
       ),
       twoFactorEnabled: user.twoFactorEnabled,
       role: user.role,
-      inactive: user.banned,
+      deactivated: user.banned,
       createdAt: user.createdAt
     })
     .from(user)

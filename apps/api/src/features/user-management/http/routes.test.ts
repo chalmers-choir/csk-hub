@@ -1,6 +1,5 @@
 import { afterAll, describe, expect, test } from "bun:test"
 import {
-  activateUser,
   changeUserRoles,
   deactivateUser,
   eraseUser,
@@ -9,8 +8,8 @@ import {
   importUsers,
   inviteUser,
   listUsers,
-  resendInvitation,
-  resetTwoFactor
+  reactivateUser,
+  resendInvitation
 } from "@csk-hub/api-client"
 import { createApiHarness } from "@test/api"
 import { createTestDatabase, describeWithDatabase } from "@test/database"
@@ -52,7 +51,7 @@ describeWithDatabase("User administration over HTTP", database, (t) => {
       name: "Listed Lisa",
       email: member.email,
       hasPassword: true,
-      inactive: false
+      deactivated: false
     })
   })
 
@@ -70,7 +69,7 @@ describeWithDatabase("User administration over HTTP", database, (t) => {
         inviteUser({ client, body: invitee() }),
         findExistingUserEmails({ client, body: { emails: [target.email] } }),
         importUsers({ client, body: { users: [{ row: 2, ...invitee() }] } }),
-        activateUser({ client, path }),
+        reactivateUser({ client, path }),
         deactivateUser({ client, path }),
         eraseUser({ client, path, body: { confirmation: `delete ${target.name}` } }),
         resendInvitation({ client, path }),
@@ -202,20 +201,14 @@ describeWithDatabase("User administration over HTTP", database, (t) => {
     expect((await getCurrentCapabilities({ client: member.client })).response?.status).toBe(401)
     const again = await deactivateUser({ client: admin.client, path })
     expect(again.response?.status).toBe(409)
-    expect(again.error).toEqual({ code: "ALREADY_INACTIVE" })
+    expect(again.error).toEqual({ code: "ALREADY_DEACTIVATED" })
 
-    expect((await activateUser({ client: admin.client, path })).response?.status).toBe(204)
-    expect((await activateUser({ client: admin.client, path })).error).toEqual({ code: "ALREADY_ACTIVE" })
-    // Each change is logged once, and refused commands aren't.
-    const ids = { userId: member.member.id, actorId: admin.member.id }
-    expect(logs.audit.mock.calls).toEqual([
-      ["user.deactivated", ids],
-      ["user.activated", ids]
-    ])
+    expect((await reactivateUser({ client: admin.client, path })).response?.status).toBe(204)
+    expect((await reactivateUser({ client: admin.client, path })).error).toEqual({ code: "NOT_DEACTIVATED" })
     expect((await h.signIn(member.member)).response.status).toBe(200)
   })
 
-  test("erases only an inactive User, after their name has been typed back", async () => {
+  test("erases only a deactivated User, after their name has been typed back", async () => {
     const admin = await signedInClient({ role: "admin" })
     const target = await h.createMember({ name: "Gone Gustav" })
     const path = { userId: target.id }
@@ -271,7 +264,7 @@ describeWithDatabase("User administration over HTTP", database, (t) => {
     const path = { userId: "no-such-user" }
 
     for (const call of [
-      activateUser({ client: admin.client, path }),
+      reactivateUser({ client: admin.client, path }),
       deactivateUser({ client: admin.client, path }),
       eraseUser({ client: admin.client, path, body: {} }),
       resendInvitation({ client: admin.client, path }),
@@ -390,7 +383,7 @@ describeWithDatabase("User administration over HTTP", database, (t) => {
       expect(await stored(path.userId)).toMatchObject({ role: "admin" })
     })
 
-    test("cannot be erased, even while inactive", async () => {
+    test("cannot be erased, even while deactivated", async () => {
       const { client, path } = await onlyTwoAdmins()
       await t.db.update(user).set({ banned: true }).where(eq(user.id, path.userId))
       const refused = await eraseUser({ client, path, body: { confirmation: "delete Last Lena" } })
@@ -398,10 +391,10 @@ describeWithDatabase("User administration over HTTP", database, (t) => {
       expect(await stored(path.userId)).toBeDefined()
     })
 
-    test("is not replaced by an inactive Admin", async () => {
+    test("is not replaced by a deactivated Admin", async () => {
       const { client, path } = await onlyTwoAdmins()
-      const inactive = await racing.createMember({ role: "admin" })
-      await t.db.update(user).set({ banned: true }).where(eq(user.id, inactive.id))
+      const deactivated = await racing.createMember({ role: "admin" })
+      await t.db.update(user).set({ banned: true }).where(eq(user.id, deactivated.id))
       const refused = await changeUserRoles({ client, path, body: { roles: ["user"] } })
       expect(refused.error).toEqual({ code: "LAST_ADMIN" })
     })

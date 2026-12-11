@@ -30,7 +30,7 @@ import { type UserAction, userActionMutation } from "./mutations"
 
 const destructiveMenuItemClassName =
   "!text-destructive hover:!bg-destructive/20 focus:!bg-destructive/20 data-highlighted:!bg-destructive/20 focus:!text-destructive"
-const activateButtonClassName =
+const reactivateButtonClassName =
   "bg-yellow-400 text-yellow-950 hover:bg-yellow-300 dark:bg-yellow-500 dark:hover:bg-yellow-400"
 
 type DialogCopy = {
@@ -52,13 +52,13 @@ function getUserActionConfig(
   email: string
 ): Record<UserAction, UserActionConfig> {
   return {
-    activate: {
-      title: t("activate"),
-      description: t("activateDescription", { appName: app.name }),
-      submitLabel: t("activate"),
+    reactivate: {
+      title: t("reactivate"),
+      description: t("reactivateDescription", { appName: app.name }),
+      submitLabel: t("reactivate"),
       submitVariant: "default",
       requiresConfirmation: false,
-      submitClassName: activateButtonClassName,
+      submitClassName: reactivateButtonClassName,
       success: () => ({
         title: t("memberActivated"),
         description: t("memberCanSignIn", { memberName: userName })
@@ -126,7 +126,7 @@ export function UserActions({
   userId,
   userName,
   email,
-  inactive,
+  deactivated,
   hasPassword,
   twoFactorEnabled,
   role
@@ -134,7 +134,7 @@ export function UserActions({
   userId: string
   userName: string
   email: string
-  inactive: boolean
+  deactivated: boolean
   hasPassword: boolean
   twoFactorEnabled: boolean
   role: string
@@ -180,7 +180,7 @@ export function UserActions({
     form.setFieldValue("confirmation", "")
   }
 
-  const dialogCopy = userActionConfig[dialogAction ?? "activate"]
+  const dialogCopy = userActionConfig[dialogAction ?? "reactivate"]
 
   return (
     <>
@@ -211,22 +211,19 @@ export function UserActions({
           {!hasPassword ? (
             <DropdownMenuItem onClick={() => setDialogAction("invite")}>{t("sendInvitation")}</DropdownMenuItem>
           ) : null}
-          {twoFactorEnabled ? (
-            <DropdownMenuItem onClick={() => setDialogAction("resetTwoFactor")}>{t("resetTwoFactor")}</DropdownMenuItem>
-          ) : null}
-          {inactive ? (
+          {deactivated ? (
             <DropdownMenuItem
               className="text-yellow-700 focus:text-yellow-800 dark:text-yellow-400 dark:focus:text-yellow-300"
-              onClick={() => setDialogAction("activate")}
+              onClick={() => setDialogAction("reactivate")}
             >
-              {t("activate")}
+              {t("reactivate")}
             </DropdownMenuItem>
           ) : (
             <DropdownMenuItem className={destructiveMenuItemClassName} onClick={() => setDialogAction("deactivate")}>
               {t("deactivate")}
             </DropdownMenuItem>
           )}
-          {inactive ? (
+          {deactivated ? (
             <DropdownMenuItem className={destructiveMenuItemClassName} onClick={() => setDialogAction("delete")}>
               {t("delete")}
             </DropdownMenuItem>

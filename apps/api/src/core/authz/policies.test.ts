@@ -309,7 +309,7 @@ describe("member and administrative policies", () => {
     }
   })
 
-  test("missing or inactive target profiles deny all member actions", () => {
+  test("missing or deactivated target profiles deny all member actions", () => {
     for (const resource of [null, { ...member, banned: true }]) {
       for (const action of ["member.read", "member.readEmail", "member.editProfile"] as const) {
         expect(evaluatePermission(owner, { action, context: { member: resource } })).toBe(false)

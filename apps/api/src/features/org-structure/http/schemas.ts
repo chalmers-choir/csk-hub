@@ -59,7 +59,7 @@ const SlotHolderSchema = z
     appointmentId: z.string(),
     userId: z.string(),
     name: z.string(),
-    inactive: z.boolean(),
+    deactivated: z.boolean(),
     startDate: day(),
     endDate: day().nullable().openapi({ description: "Exclusive." })
   })

@@ -30,8 +30,8 @@ const statusOf: Record<MessagingErrorKind, 400 | 401 | 403 | 404 | 409> = {
   "conversation-view-forbidden": 403,
   "conversation-unavailable": 404,
   "conversation-not-found": 404,
-  "recipient-inactive": 409,
-  "conversation-recipient-inactive": 409,
+  "recipient-deactivated": 409,
+  "conversation-recipient-deactivated": 409,
   "idempotency-key-reused": 409
 }
 

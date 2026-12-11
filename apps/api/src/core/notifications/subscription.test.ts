@@ -78,9 +78,17 @@ describe.skipIf(!database)("push subscription ownership", () => {
       return providerResponse
     })
 
-    const sending = delivery.sendToAll(t.db, { body: "Hello" })
-    try {
-      await started.promise
+    test("the push recipient picker searches wildcard characters literally", async () => {
+      await subscribe(t.db, firstUser, subscription)
+      await subscribe(t.db, secondUser, { ...subscription, endpoint: `${subscription.endpoint}-second` })
+      await t.db.update(user).set({ name: "Singer %_\\" }).where(eq(user.id, firstUser))
+      for (const search of ["%", "_", "\\"]) {
+        expect((await listUsersWithActiveSubscriptions(t.db, search)).map(({ id }) => id)).toEqual([firstUser])
+      }
+    })
+
+    test("deactivated Users are excluded from every delivery operation and the picker", async () => {
+      await subscribe(t.db, firstUser, subscription)
       await t.db.update(user).set({ banned: true }).where(eq(user.id, firstUser))
     } finally {
       release.resolve()

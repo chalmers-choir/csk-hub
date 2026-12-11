@@ -24,11 +24,11 @@ describe.skipIf(!database)("rosters and Positions by year", () => {
   const TODAY = "2060-11-25"
   afterAll(() => t.drop())
   let singer: string
-  let inactive: string
+  let deactivated: string
 
   beforeAll(async () => {
     singer = await t.singer("B2")
-    inactive = await t.user("Inactive")
+    deactivated = await t.user("Deactivated")
     expectSuccess(
       await placeSinger(t.db, {
         userId: singer,
@@ -42,7 +42,7 @@ describe.skipIf(!database)("rosters and Positions by year", () => {
         t.db,
         {
           target: { type: GroupType.NominationCommittee, organisationYear: 2060 },
-          members: [{ userId: singer }, { userId: inactive }],
+          members: [{ userId: singer }, { userId: deactivated }],
           startDate: "2060-07-01"
         },
         TODAY
@@ -51,21 +51,21 @@ describe.skipIf(!database)("rosters and Positions by year", () => {
     expectSuccess(
       await fillPosition(
         t.db,
-        { userId: inactive, positionCode: PositionCode.Chair, organisationYear: 2060, startDate: "2060-07-01" },
+        { userId: deactivated, positionCode: PositionCode.Chair, organisationYear: 2060, startDate: "2060-07-01" },
         TODAY
       )
     )
-    await t.db.update(user).set({ banned: true }).where(eq(user.id, inactive))
+    await t.db.update(user).set({ banned: true }).where(eq(user.id, deactivated))
   })
 
-  test("people carry their placements and every Voice they declare or sing; Inactive Users are left out", async () => {
+  test("people carry their placements and every Voice they declare or sing; Deactivated Users are left out", async () => {
     const people = await listPeople(t.db, TODAY)
     expect(people.find(({ id }) => id === singer)).toMatchObject({
       choirs: [{ name: "MK" }],
       placements: [{ sectionName: "MKB1", voice: "B1", divided: true, choirSince: "2055-08-20" }],
       voices: ["B1", "B2"]
     })
-    expect(people.some(({ id }) => id === inactive)).toBe(false)
+    expect(people.some(({ id }) => id === deactivated)).toBe(false)
   })
 
   test("Choirs and Sections come in reference order", async () => {
@@ -74,12 +74,12 @@ describe.skipIf(!database)("rosters and Positions by year", () => {
     expect(choirs[1]?.sections.map(({ name }) => name)).toEqual(["DKS1", "DKS2", "DKA1", "DKA2"])
   })
 
-  test("every Position is listed, vacant or not, and an Inactive holder is marked rather than hidden", async () => {
+  test("every Position is listed, vacant or not, and an Deactivated holder is marked rather than hidden", async () => {
     const slots = await listPositionSlots(t.db, 2060, TODAY)
     // Eight Board offices, two committee offices, four per Choir and one per Section.
     expect(slots).toHaveLength(8 + 2 + 3 * 4 + 12)
     expect(slots.find(({ positionCode }) => positionCode === PositionCode.Chair)?.holders).toMatchObject([
-      { userId: inactive, inactive: true }
+      { userId: deactivated, deactivated: true }
     ])
     expect(slotsGranting(slots, GroupType.GigCommittee).map(({ positionCode }) => positionCode)).toEqual([
       PositionCode.OrganisationGigCoordinator,
@@ -102,11 +102,11 @@ describe.skipIf(!database)("rosters and Positions by year", () => {
     })
   })
 
-  test("a roster leaves out Inactive Users until its year is over", async () => {
+  test("a roster leaves out Deactivated Users until its year is over", async () => {
     const members = async (today: string) =>
       (await listCommittees(t.db, 2060, today)).find(({ key }) => key === GroupType.NominationCommittee)?.members
     expect(await members(TODAY)).toMatchObject([{ userId: singer, choirs: [{ name: "MK" }] }])
-    expect((await members("2061-07-01"))?.map(({ userId }) => userId).sort()).toEqual([inactive, singer].sort())
+    expect((await members("2061-07-01"))?.map(({ userId }) => userId).sort()).toEqual([deactivated, singer].sort())
   })
 
   test("ongoing committees and Other Groups belong to no year", async () => {

@@ -290,7 +290,7 @@ describeWithDatabase("Conversations and Messages over HTTP", database, (t) => {
     expect(page.data).toMatchObject({ canSend: false, otherMemberProfileId: null, otherMemberImage: null })
     expect(page.data?.messages.map((item) => item.text)).toEqual(["Still here"])
     expect(sent.response?.status).toBe(409)
-    expect(sent.error).toEqual({ code: "CONVERSATION_RECIPIENT_INACTIVE" })
+    expect(sent.error).toEqual({ code: "CONVERSATION_RECIPIENT_DEACTIVATED" })
     expect((await listConversations({ client: recipient.client })).response?.status).toBe(401)
   })
 

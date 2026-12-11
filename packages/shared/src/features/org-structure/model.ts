@@ -32,7 +32,7 @@ export type SlotHolder = {
   appointmentId: string
   userId: string
   name: string
-  inactive: boolean
+  deactivated: boolean
   startDate: IsoDate
   endDate: IsoDate | null
 }

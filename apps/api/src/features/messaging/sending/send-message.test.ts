@@ -23,14 +23,14 @@ const messaging = {
 } as unknown as import("@/features/messaging/model/context").MessagingContext
 
 describe("sendMessage", () => {
-  test("rejects a direct conversation whose counterpart is inactive", async () => {
-    resolveActiveDirectCounterpart.mockRejectedValueOnce(new MessagingAccessError("conversation-recipient-inactive"))
+  test("rejects a direct conversation whose counterpart is deactivated", async () => {
+    resolveActiveDirectCounterpart.mockRejectedValueOnce(new MessagingAccessError("conversation-recipient-deactivated"))
     const tx = { select: () => ({ from: () => ({ where: () => ({ limit: async () => [{ kind: "direct" }] }) }) }) }
     db.transaction.mockImplementationOnce((callback: (transaction: typeof tx) => unknown) => callback(tx))
 
     await expect(
       sendMessage(messaging, { conversationId: "conversation-1", text: "Hello", idempotencyKey: "request-1" })
-    ).rejects.toMatchObject({ kind: "conversation-recipient-inactive" })
+    ).rejects.toMatchObject({ kind: "conversation-recipient-deactivated" })
 
     expect(requirePermission).toHaveBeenCalledTimes(1)
     expect(requirePermission).toHaveBeenCalledWith({ action: "app.access" }, tx)

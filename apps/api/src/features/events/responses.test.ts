@@ -225,7 +225,7 @@ describe.skipIf(!database)("Responses", () => {
     expectSuccess(await createAbsenceReason(t.db, { label: renamed }))
   })
 
-  test("lists the active Audience by the same rule, without Inactive Users", async () => {
+  test("lists the active Audience by the same rule, without Deactivated Users", async () => {
     const leaver = await t.user("Leaver")
     await t.db.insert(directMembership).values({ userId: leaver, groupId: choirId, startDate: "2020-01-01" })
     await t.db.update(user).set({ banned: true }).where(eq(user.id, leaver))

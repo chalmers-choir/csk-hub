@@ -61,11 +61,11 @@ describe.skipIf(!database)("Self-reported profile capabilities", () => {
     const actor = await member()
     await setVoiceCapabilities(db, { userId: actor.userId, voices: ["T1"] })
     await db.update(user).set({ banned: true }).where(eq(user.id, actor.userId))
-    expect(await saveOwnVoiceCapabilities(db, actor, ["B1"])).toEqual({ status: "error", error: "inactive-user" })
+    expect(await saveOwnVoiceCapabilities(db, actor, ["B1"])).toEqual({ status: "error", error: "deactivated-user" })
     expect(await listVoiceCapabilities(db, actor.userId)).toEqual(["T1"])
     expect(await saveOwnVoiceCapabilities(db, { userId: "missing" }, ["B1"])).toEqual({
       status: "error",
-      error: "inactive-user"
+      error: "deactivated-user"
     })
   })
 })

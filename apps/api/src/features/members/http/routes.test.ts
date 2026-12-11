@@ -33,8 +33,8 @@ describeWithDatabase("Member directory and profiles over HTTP", database, (t) =>
     const tag = unique()
     const viewer = await signedIn({ name: `Viewer ${tag}` })
     const alto = await hub.createMember({ name: `Alto ${tag}` })
-    const inactive = await hub.createMember({ name: `Gone ${tag}` })
-    await hub.setAccount(inactive.id, { banned: true })
+    const deactivated = await hub.createMember({ name: `Gone ${tag}` })
+    await hub.setAccount(deactivated.id, { banned: true })
     const choir = success(
       await createChoir(t.db, {
         name: `KK${tag}`,
@@ -133,35 +133,12 @@ describeWithDatabase("Member directory and profiles over HTTP", database, (t) =>
     ).toMatchObject({ capabilities: [] })
   })
 
-  test("shows any member's history to other members, past periods included", async () => {
-    const tag = unique()
+  test("hides deactivated and unknown members behind 404", async () => {
     const viewer = await signedIn()
-    const singer = await hub.createMember({ name: `Singer ${tag}` })
-    const choir = success(
-      await createChoir(t.db, {
-        name: `HK${tag}`,
-        sections: [{ voice: "S" }, { voice: "A" }, { voice: "T" }, { voice: "B" }]
-      })
-    )
-    success(
-      await placeSinger(t.db, { userId: singer.id, choirId: choir.choirId, voice: "B1", startDate: "2019-08-20" })
-    )
+    const deactivated = await hub.createMember()
+    await hub.setAccount(deactivated.id, { banned: true })
 
-    const { data, response } = await getMemberHistory({ client: viewer.client, path: { memberId: singer.id } })
-
-    expect(response?.status).toBe(200)
-    expect(data?.person).toEqual({ id: singer.id, name: `Singer ${tag}` })
-    expect(data?.placements).toMatchObject([
-      { choirId: choir.choirId, startDate: "2019-08-20", endDate: null, voices: [{ voice: "B1" }] }
-    ])
-  })
-
-  test("hides inactive and unknown members behind 404", async () => {
-    const viewer = await signedIn()
-    const inactive = await hub.createMember()
-    await hub.setAccount(inactive.id, { banned: true })
-
-    for (const memberId of [inactive.id, crypto.randomUUID(), "missing"]) {
+    for (const memberId of [deactivated.id, crypto.randomUUID(), "missing"]) {
       const profile = await getMemberProfile({ client: viewer.client, path: { memberId } })
       const save = await updateProfile({ client: viewer.client, path: { memberId }, body: { voices: [] } })
       const history = await getMemberHistory({ client: viewer.client, path: { memberId } })

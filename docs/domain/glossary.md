@@ -32,8 +32,10 @@ immediately — it is an action, not a pending object that can be cancelled.
 _Avoid_: Registration, sign-up, enrolment
 
 **Deactivated User**:
-A User whose access has been withdrawn, typically because they have left the organisation.
-They cannot sign in or receive Hub notifications, and their record preserves their historical participation.
+A User whose Hub access an Admin has withdrawn. They cannot sign in and are hidden from the
+default User list, but the record survives so that historical participation remains intact.
+Only a Former member or a User without an Association membership can be deactivated; leaving
+CSK does not deactivate anyone by itself.
 _Avoid_: Inactive, deleted, banned, archived, disabled
 
 **Erasure**:

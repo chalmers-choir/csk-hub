@@ -1,5 +1,5 @@
 import type { DomainErrorAnswer } from "@/core/http"
-import { inactiveViewerAnswer } from "@/features/members/http"
+import { deactivatedViewerAnswer } from "@/features/members/http"
 import { messagingErrorAnswer } from "@/features/messaging/http"
 
 /**
@@ -8,4 +8,4 @@ import { messagingErrorAnswer } from "@/features/messaging/http"
  * failure as a result does so instead; list an error here only when it is thrown from deep
  * inside a service, where a result would have to pass through every caller.
  */
-export const domainErrors: readonly DomainErrorAnswer[] = [messagingErrorAnswer, inactiveViewerAnswer]
+export const domainErrors: readonly DomainErrorAnswer[] = [messagingErrorAnswer, deactivatedViewerAnswer]

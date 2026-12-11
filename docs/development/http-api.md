@@ -70,7 +70,7 @@ handler: give it an answer with `answerDomainError(ErrorClass, (error, c) => …
 `apps/api/src/api/domain-errors.ts`. The API's one `onError`, `apiErrorHandler(domainErrors)`, tries
 that list before the shared failures. Don't attach `onError` to a feature router. Two features use
 the list: Messaging's `MessagingAccessError`, which answers 404 for a Conversation the caller may
-not see, and members' `InactiveViewerError`, which answers 401 for a caller deactivated mid-request.
+not see, and members' `DeactivatedViewerError`, which answers 401 for a caller deactivated mid-request.
 
 `GET /api/v1/me` (`getCurrentActor`) returns the application contract's actor facts. Use it
 when refreshing authority after a 401 or an account-status event.

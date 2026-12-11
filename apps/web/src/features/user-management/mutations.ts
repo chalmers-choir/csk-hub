@@ -1,5 +1,4 @@
 import {
-  activateUser,
   changeUserRoles,
   deactivateUser,
   eraseUser,
@@ -7,6 +6,7 @@ import {
   type InviteUserError,
   importUsers as inviteRows,
   inviteUser,
+  reactivateUser,
   resendInvitation,
   resetTwoFactor,
   type UserImportResult
@@ -22,13 +22,13 @@ import { CommandError } from "@/shared/forms/command-state"
 import { optionalText } from "@/shared/forms/values"
 import { usersQuery } from "./queries"
 
-export type UserAction = "activate" | "deactivate" | "delete" | "invite" | "resetTwoFactor" | "role"
+export type UserAction = "reactivate" | "deactivate" | "delete" | "invite" | "role"
 
 const commandFailures = [...USER_COMMAND_VIOLATIONS, "user-not-found", "unavailable"] as const
 const refusalLabels = {
   "user-not-found": "userNotFound",
-  "already-active": "alreadyActive",
-  "already-inactive": "alreadyInactive",
+  "not-deactivated": "notDeactivated",
+  "already-deactivated": "alreadyDeactivated",
   "deactivate-first": "deactivateFirst",
   "confirmation-mismatch": "confirmationMismatch",
   "already-activated": "alreadyActivated",
@@ -68,8 +68,8 @@ export type UserActionInput = {
 function send({ action, userId, confirmation, roles = [] }: UserActionInput): Promise<ApiResult<unknown>> {
   const path = { userId }
   switch (action) {
-    case "activate":
-      return activateUser({ path })
+    case "reactivate":
+      return reactivateUser({ path })
     case "deactivate":
       return deactivateUser({ path })
     case "delete":

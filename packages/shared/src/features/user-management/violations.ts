@@ -3,8 +3,8 @@
  * (`LAST_ADMIN`), which the web app translates.
  */
 export const USER_COMMAND_VIOLATIONS = [
-  "already-active",
-  "already-inactive",
+  "not-deactivated",
+  "already-deactivated",
   "already-activated",
   "two-factor-not-enabled",
   "cannot-change-self",

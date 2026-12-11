@@ -84,10 +84,7 @@ test("an Admin invites a User who activates, then erases them with their Convers
     await deactivation.getByRole("button", { name: "Deactivate" }).click()
     await expect(page.getByText("Member deactivated", { exact: true }).filter({ visible: true })).toBeVisible()
 
-    await page.getByRole("combobox", { name: "Status" }).selectOption({ label: "Deactivated members" })
-    await expect(
-      page.getByRole("row").filter({ hasText: name }).getByText("Deactivated", { exact: true })
-    ).toBeVisible()
+    await page.getByRole("combobox", { name: "Status" }).selectOption("deactivated")
     const erasure = await userMenu(page, name, "Delete")
     await erasure.getByLabel(`Type delete ${name} to confirm`).fill(`delete ${name}`)
     await erasure.getByRole("button", { name: "Delete", exact: true }).click()

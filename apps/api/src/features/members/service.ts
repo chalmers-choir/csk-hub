@@ -14,10 +14,10 @@ import { buildAffiliations } from "./affiliations"
 export const DIRECTORY_PAGE_SIZE = 24
 const activeUser = () => or(eq(user.banned, false), isNull(user.banned))
 
-export class InactiveViewerError extends Error {
+export class DeactivatedViewerError extends Error {
   constructor() {
     super("An active User is required to browse members.")
-    this.name = "InactiveViewerError"
+    this.name = "DeactivatedViewerError"
   }
 }
 
@@ -28,7 +28,7 @@ export async function requireActiveViewer(database: Database, viewerId: string, 
     .where(and(eq(user.id, viewerId), activeUser()))
     .limit(1)
   const [viewer] = lock ? await query.for("no key update") : await query
-  if (!viewer) throw new InactiveViewerError()
+  if (!viewer) throw new DeactivatedViewerError()
   return viewer
 }
 

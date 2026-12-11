@@ -236,7 +236,7 @@ async function presentProfile(database: Database, profile: Profile) {
   }
 }
 
-/** Facts for the `member.*` policies, or null when the member is unknown or inactive. */
+/** Facts for the `member.*` policies, or null when the member is unknown or deactivated. */
 async function memberFacts(database: Database, viewerId: string, memberId: string) {
   const profile = await getMemberProfile(database, { viewerId, memberId })
   return profile ? { profile, context: { member: { id: profile.id, banned: profile.banned } } } : null
@@ -303,6 +303,6 @@ export const membersRouter = createRouter()
       c.req.valid("json").voices
     )
     if (result.status === "success") return c.json({ voices: result.voices }, 200)
-    if (result.status === "error" && result.error === "inactive-user") return unauthenticated(c)
+    if (result.status === "error" && result.error === "deactivated-user") return unauthenticated(c)
     return validationFailure(c, [{ path: ["voices"], code: "invalid_value" }])
   })

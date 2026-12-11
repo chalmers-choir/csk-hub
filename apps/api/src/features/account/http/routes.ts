@@ -159,7 +159,7 @@ const removePushSubscriptionRoute = createRoute({
   operationId: "removePushSubscription",
   summary:
     "Removes the caller's own binding for a push endpoint, as on disabling notifications or signing out. " +
-    "A signed-in User who has been deactivated may still remove theirs.",
+    "A signed-in User who has become deactivated may still remove theirs.",
   description: "Sent as POST so the endpoint, a bearer-like secret, stays out of URLs and logs.",
   tags: ["account"],
   request: jsonBody(EndpointSchema),

@@ -15,7 +15,7 @@ export async function requireActiveDirectRecipient(tx: Transaction, recipientId:
     .limit(1)
 
   if (!recipient) throw new MessagingAccessError("recipient-required")
-  if (recipient.banned) throw new MessagingAccessError("recipient-inactive")
+  if (recipient.banned) throw new MessagingAccessError("recipient-deactivated")
 
   return recipient.id
 }
@@ -53,7 +53,7 @@ export async function resolveActiveDirectCounterpart(tx: Transaction, conversati
       banned: otherMember?.banned ?? false
     })
   )
-    throw new MessagingAccessError("conversation-recipient-inactive")
+    throw new MessagingAccessError("conversation-recipient-deactivated")
 
   return otherMember.id
 }
