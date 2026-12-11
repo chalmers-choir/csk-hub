@@ -2,6 +2,8 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import type { OrgStructureResult } from "@csk-hub/shared/core/org-structure"
 import { GroupType } from "@csk-hub/shared/core/org-structure"
 import { stockholmInstant } from "@csk-hub/shared/features/events/model"
+import { eq } from "drizzle-orm"
+import { associationMembership } from "@/core/db/schema/association-membership"
 import {
   createChoir,
   createOrganisationGroup,
@@ -354,6 +356,19 @@ describe.skipIf(!database)("calendar reads", () => {
 
       const admin = await getEventPage(t.db, rehearsalId, { userId: users.Admin as string, isAdmin: true }, NOW)
       expect(admin?.responses?.summary).toEqual({ byAnswer: { Yes: ["Maja"], No: [], Maybe: [] }, notAnswered: 1 })
+    })
+
+    test("nobody waits for a Passive or Former member's Response, though they may give one", async () => {
+      const olof = users.Olof as string
+      for (const status of ["passive", "former"] as const) {
+        await t.db
+          .insert(associationMembership)
+          .values({ userId: olof, status })
+          .onConflictDoUpdate({ target: associationMembership.userId, set: { status } })
+        const page = await getEventPage(t.db, eventId, { userId: olof, isAdmin: false }, NOW)
+        expect(page?.responses).toMatchObject({ canRespond: true, summary: { notAnswered: 0 } })
+      }
+      await t.db.delete(associationMembership).where(eq(associationMembership.userId, olof))
     })
 
     test("the list shows each User's own status, and none on Events that take no Responses", async () => {

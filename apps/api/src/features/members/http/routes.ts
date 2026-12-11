@@ -1,5 +1,6 @@
 import { PositionCode } from "@csk-hub/shared/core/org-structure"
 import { VOICE_DIVISIONS, type VoiceDivision } from "@csk-hub/shared/features/voice/model"
+import { ASSOCIATION_STATUS_VALUES } from "@csk-hub/shared/shared/enum-values"
 import { createRoute, z } from "@hono/zod-openapi"
 import type { Database } from "@/core/db"
 import {
@@ -25,12 +26,17 @@ import { DIRECTORY_PAGE_SIZE, getMemberProfile, listMemberDirectory } from "../s
 
 const VoiceDivisionSchema = z.enum(VOICE_DIVISIONS as [VoiceDivision, ...VoiceDivision[]])
 
+const AssociationStatusSchema = z.enum(ASSOCIATION_STATUS_VALUES).nullable().openapi({
+  description: "The member's Association membership status; null without one, as for an external Dirigent."
+})
+
 const DirectoryMemberSchema = z
   .object({
     id: z.string(),
     name: z.string(),
     username: z.string().nullable(),
     image: z.string().nullable(),
+    associationStatus: AssociationStatusSchema,
     choirs: z.array(
       z.object({
         id: z.string(),
@@ -69,6 +75,7 @@ const MemberProfileSchema = z
     image: z.string().nullable(),
     email: z.string().nullable().openapi({ description: "Present only when the caller may read it." }),
     isOwn: z.boolean(),
+    associationStatus: AssociationStatusSchema,
     capabilities: z.array(VoiceDivisionSchema).openapi({ description: "Self-reported voices the member can sing." }),
     choirs: z.array(MemberGroupFields.extend({ section: MemberGroupFields.nullable() })),
     groups: z.array(MemberGroupSchema).openapi({ description: "Current Groups outside any Choir." }),
@@ -223,6 +230,7 @@ async function presentProfile(database: Database, profile: Profile) {
     image: profile.image,
     email: profile.email,
     isOwn: profile.isOwn,
+    associationStatus: profile.associationStatus,
     capabilities: profile.capabilities,
     choirs: profile.choirs.map((choir) => ({ ...group(choir), section: choir.section ? group(choir.section) : null })),
     groups: profile.groups.map(group),

@@ -15,3 +15,8 @@ export const invitationStatusSchema = z.enum(INVITATION_STATUSES).nullable()
 export function keepsHubAccess(status: AssociationStatus | null) {
   return status === "active" || status === "passive"
 }
+
+/** Passive and Former members may respond to an Event, but nobody waits for their Response. */
+export function expectedToRespond(status: AssociationStatus | null) {
+  return status !== "passive" && status !== "former"
+}

@@ -10,6 +10,7 @@ import {
   stockholmDate
 } from "@csk-hub/shared/features/events/model"
 import type { RichTextDocument } from "@csk-hub/shared/features/rich-text/document"
+import { expectedToRespond } from "@csk-hub/shared/features/user-management/association"
 import type { VoiceFamily } from "@csk-hub/shared/features/voice/model"
 import { and, asc, eq, gt, inArray, ne } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
@@ -302,7 +303,9 @@ async function responsesForAudience(
     summary: viewer.seesAnswers
       ? {
           byAnswer: { Yes: names("Yes"), No: names("No"), Maybe: names("Maybe") },
-          notAnswered: audience.filter(({ id }) => !answered.has(id)).length
+          notAnswered: audience.filter(
+            ({ id, associationStatus }) => !answered.has(id) && expectedToRespond(associationStatus)
+          ).length
         }
       : null
   }

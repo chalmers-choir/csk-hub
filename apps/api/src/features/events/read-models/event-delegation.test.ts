@@ -66,7 +66,7 @@ describeWithDatabase("Event delegation at protected reads and writes", database,
     )
     expect(beforeResponse).toMatchObject({
       counts: { Yes: 0 },
-      notAnswered: expect.arrayContaining([{ id: singer, name: "Respondent" }])
+      notAnswered: expect.arrayContaining([{ id: singer, name: "Respondent", associationStatus: null }])
     })
     expect(await getEventResponses({ database: t.db, authorize }, { eventId: id, now })).toMatchObject({
       counts: { Yes: 1 },

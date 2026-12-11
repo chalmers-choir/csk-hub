@@ -7,6 +7,7 @@ import {
 import type { VoiceFamily } from "@csk-hub/shared/features/voice/model"
 import { and, asc, eq, isNull, or } from "drizzle-orm"
 import type { Database, Transaction } from "@/core/db"
+import { associationMembership } from "@/core/db/schema/association-membership"
 import { user } from "@/core/db/schema/auth"
 import { absenceReason, event, eventResponse, eventTarget } from "@/core/db/schema/events"
 import { listGroupNames, listMembershipsOfUser, listMembershipsOnDate } from "@/features/org-structure"
@@ -160,10 +161,12 @@ export function listResponses(database: Database, eventId: string) {
       absenceReasonId: eventResponse.absenceReasonId,
       reasonLabel: absenceReason.label,
       reasonText: eventResponse.reasonText,
-      respondedAt: eventResponse.respondedAt
+      respondedAt: eventResponse.respondedAt,
+      associationStatus: associationMembership.status
     })
     .from(eventResponse)
     .leftJoin(user, eq(user.id, eventResponse.userId))
+    .leftJoin(associationMembership, eq(associationMembership.userId, eventResponse.userId))
     .leftJoin(absenceReason, eq(absenceReason.id, eventResponse.absenceReasonId))
     .where(eq(eventResponse.eventId, eventId))
     .orderBy(asc(user.name), asc(eventResponse.id))
@@ -178,8 +181,8 @@ export function listPickableAbsenceReasons(database: Database, keptId: string | 
 }
 
 /**
- * The active Users in an Event's Audience, by the rule `inAudience` applies to one User. Deactivated
- * Users are left out: they can no longer answer.
+ * The Users in an Event's Audience, by the rule `inAudience` applies to one User, with their
+ * Association membership status. Deactivated Users are left out: they can no longer answer.
  */
 export async function listActiveAudience(
   database: Database,
@@ -189,8 +192,9 @@ export async function listActiveAudience(
   const targets = await audienceTargets(database, eventRow.id)
   // shortcut: reads every active User; fine at CSK's size, narrow by Membership if it grows.
   const users = await database
-    .select({ id: user.id, name: user.name })
+    .select({ id: user.id, name: user.name, associationStatus: associationMembership.status })
     .from(user)
+    .leftJoin(associationMembership, eq(associationMembership.userId, user.id))
     .where(or(isNull(user.banned), eq(user.banned, false)))
   // No Targets: everyone in CSK, Membership or not.
   if (targets.length === 0) return users

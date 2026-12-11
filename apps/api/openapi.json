@@ -974,6 +974,17 @@
             "type": "string",
             "nullable": true
           },
+          "associationStatus": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "active",
+              "passive",
+              "former",
+              null
+            ],
+            "description": "The member's Association membership status; null without one, as for an external Dirigent."
+          },
           "choirs": {
             "type": "array",
             "items": {
@@ -1004,6 +1015,7 @@
           "name",
           "username",
           "image",
+          "associationStatus",
           "choirs"
         ]
       },
@@ -1070,6 +1082,17 @@
           },
           "isOwn": {
             "type": "boolean"
+          },
+          "associationStatus": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "active",
+              "passive",
+              "former",
+              null
+            ],
+            "description": "The member's Association membership status; null without one, as for an external Dirigent."
           },
           "capabilities": {
             "type": "array",
@@ -1355,6 +1378,7 @@
           "image",
           "email",
           "isOwn",
+          "associationStatus",
           "capabilities",
           "choirs",
           "groups",
@@ -3640,6 +3664,17 @@
                     },
                     "late": {
                       "type": "boolean"
+                    },
+                    "associationStatus": {
+                      "type": "string",
+                      "nullable": true,
+                      "enum": [
+                        "active",
+                        "passive",
+                        "former",
+                        null
+                      ],
+                      "description": "The person's Association membership status today; null without one."
                     }
                   },
                   "required": [
@@ -3651,7 +3686,8 @@
                     "reasonLabel",
                     "reasonText",
                     "respondedAt",
-                    "late"
+                    "late",
+                    "associationStatus"
                   ]
                 }
               },
@@ -3665,13 +3701,26 @@
                     },
                     "name": {
                       "type": "string"
+                    },
+                    "associationStatus": {
+                      "type": "string",
+                      "nullable": true,
+                      "enum": [
+                        "active",
+                        "passive",
+                        "former",
+                        null
+                      ],
+                      "description": "The person's Association membership status today; null without one."
                     }
                   },
                   "required": [
                     "id",
-                    "name"
+                    "name",
+                    "associationStatus"
                   ]
-                }
+                },
+                "description": "Everyone in the Audience who has not answered, Passive and Former members included."
               }
             },
             "required": [
@@ -5000,6 +5049,17 @@
           "name": {
             "type": "string"
           },
+          "associationStatus": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "active",
+              "passive",
+              "former",
+              null
+            ],
+            "description": "Null without an Association membership, as for an external Dirigent."
+          },
           "choirs": {
             "type": "array",
             "items": {
@@ -5056,12 +5116,13 @@
         "required": [
           "id",
           "name",
+          "associationStatus",
           "choirs",
           "placements",
           "planned",
           "voices"
         ],
-        "description": "An active User as the Admin pages' pickers and rosters show them. Sorted by name."
+        "description": "A User who is not deactivated, as the Admin pages' pickers and rosters show them. Sorted by name."
       },
       "SingerPlacement": {
         "type": "object",

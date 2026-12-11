@@ -24,6 +24,7 @@ import { compareVoices, isVoiceDivision } from "@csk-hub/shared/features/voice/m
 import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, lte, or } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
 import type { Database } from "@/core/db"
+import { associationMembership } from "@/core/db/schema/association-membership"
 import { user } from "@/core/db/schema/auth"
 import { directMembership, group, positionAppointment, section } from "@/core/db/schema/org-structure"
 import { voiceCapability } from "@/core/db/schema/voice"
@@ -53,7 +54,12 @@ function coversDate(date: IsoDate) {
 export async function listPeople(database: Database, date: IsoDate): Promise<Person[]> {
   const owningChoir = alias(group, "person_owning_choir")
   const [users, memberships, capabilities] = await Promise.all([
-    database.select({ id: user.id, name: user.name }).from(user).where(activeUser).orderBy(asc(user.name)),
+    database
+      .select({ id: user.id, name: user.name, associationStatus: associationMembership.status })
+      .from(user)
+      .leftJoin(associationMembership, eq(associationMembership.userId, user.id))
+      .where(activeUser)
+      .orderBy(asc(user.name)),
     database
       .select({
         membership: directMembership,
@@ -77,7 +83,7 @@ export async function listPeople(database: Database, date: IsoDate): Promise<Per
     database.select().from(voiceCapability)
   ])
   return users
-    .map(({ id, name }) => {
+    .map(({ id, name, associationStatus }) => {
       const own = memberships.filter(({ membership }) => membership.userId === id)
       const choirs = own
         .filter(({ type, membership }) => type === GroupType.Choir && membership.startDate <= date)
@@ -108,7 +114,7 @@ export async function listPeople(database: Database, date: IsoDate): Promise<Per
       const planned = all.filter(({ startDate }) => startDate > date)
       const declared = capabilities.filter(({ userId }) => userId === id).map(({ voice }) => voice)
       const voices = [...new Set([...declared, ...placements.map(({ voice }) => voice)])].sort(compareVoices)
-      return { id, name, choirs, placements, planned, voices }
+      return { id, name, associationStatus, choirs, placements, planned, voices }
     })
     .sort((a, b) => a.name.localeCompare(b.name, "sv"))
 }

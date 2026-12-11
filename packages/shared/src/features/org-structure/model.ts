@@ -1,4 +1,5 @@
 import type { CommitteeType, GroupLabelInput, GroupType, IsoDate, PositionCode } from "../../core/org-structure"
+import type { AssociationStatus } from "../user-management/association"
 import type { Voice, VoiceDivision, VoiceFamily } from "../voice/model"
 import type { Placement } from "./roster"
 
@@ -19,6 +20,7 @@ export type SingerPlacement = Placement & {
 export type Person = {
   id: string
   name: string
+  associationStatus: AssociationStatus | null
   choirs: { id: string; name: string; since: IsoDate }[]
   placements: SingerPlacement[]
   planned: SingerPlacement[]

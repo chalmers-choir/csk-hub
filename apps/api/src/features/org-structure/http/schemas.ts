@@ -1,6 +1,6 @@
 import { GroupType, ORG_STRUCTURE_VIOLATIONS, PositionCode } from "@csk-hub/shared/core/org-structure"
 import { VOICE_DIVISIONS, VOICE_FAMILIES, type VoiceDivision } from "@csk-hub/shared/features/voice/model"
-import { VOICES } from "@csk-hub/shared/shared/enum-values"
+import { ASSOCIATION_STATUS_VALUES, VOICES } from "@csk-hub/shared/shared/enum-values"
 import { z } from "@hono/zod-openapi"
 import { domainErrorResponse } from "@/core/http"
 
@@ -41,13 +41,17 @@ export const PersonSchema = z
   .object({
     id: z.string(),
     name: z.string(),
+    associationStatus: z
+      .enum(ASSOCIATION_STATUS_VALUES)
+      .nullable()
+      .openapi({ description: "Null without an Association membership, as for an external Dirigent." }),
     choirs: z.array(z.object({ id: z.string(), name: z.string(), since: day() })),
     placements: z.array(SingerPlacementSchema),
     planned: z.array(SingerPlacementSchema),
     voices: z.array(VoiceDivisionSchema).openapi({ description: "Declared or sung in a Section." })
   })
   .openapi("OrganisationPerson", {
-    description: "An active User as the Admin pages' pickers and rosters show them. Sorted by name."
+    description: "A User who is not deactivated, as the Admin pages' pickers and rosters show them. Sorted by name."
   })
 
 export const ChoirStructureSchema = z

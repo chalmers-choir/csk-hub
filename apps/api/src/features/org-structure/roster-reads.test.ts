@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import { GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
 import { slotsGranting } from "@csk-hub/shared/features/org-structure/roster"
 import { eq } from "drizzle-orm"
+import { associationMembership } from "@/core/db/schema/association-membership"
 import { user } from "@/core/db/schema/auth"
 import { createOrganisationGroup } from "./appointments"
 import { addDirectMembership } from "./direct-membership"
@@ -58,9 +59,11 @@ describe.skipIf(!database)("rosters and Positions by year", () => {
     await t.db.update(user).set({ banned: true }).where(eq(user.id, deactivated))
   })
 
-  test("people carry their placements and every Voice they declare or sing; Deactivated Users are left out", async () => {
+  test("people carry their status, placements and every Voice they declare or sing; Deactivated Users are left out", async () => {
+    await t.db.insert(associationMembership).values({ userId: singer, status: "passive" })
     const people = await listPeople(t.db, TODAY)
     expect(people.find(({ id }) => id === singer)).toMatchObject({
+      associationStatus: "passive",
       choirs: [{ name: "MK" }],
       placements: [{ sectionName: "MKB1", voice: "B1", divided: true, choirSince: "2055-08-20" }],
       voices: ["B1", "B2"]
