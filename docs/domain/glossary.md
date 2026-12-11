@@ -291,6 +291,20 @@ see it; a comment or reason only to the User and the organisers.
 No Response means "not answered yet", never a No. Shown as "RSVP" in the Hub.
 _Avoid_: RSVP (outside the Hub's copy), reply, Registration, Attendance
 
+**Registration**:
+A User's sign-up for an Event in Registration mode, with their answers to the organiser's
+questions. Only the Audience signs up, for themselves, once, until the sign-up deadline (or
+the start without one); they may edit their answers until then and withdraw until the start.
+A Registration either holds a confirmed place or waits on the Waitlist. Withdrawing keeps the
+row and its answers; the answers are visible only to the User and the Event's managers.
+_Avoid_: RSVP, Response, ticket, booking
+
+**Waitlist**:
+The Registrations waiting for a place at an Event whose capacity is taken, first come first
+served by when they signed up. Before the deadline the first in line gets a freed place by
+itself; after it, an Event manager promotes them. A promoted User is notified.
+_Avoid_: Queue (in the Hub's copy), reserve list, standby
+
 **Absence reason**:
 Why a User answers No: one of the Admins' preset reasons, such as Sick or Exam, or their own
 words. A reason is required in the strict response mode and optional otherwise. Preset reasons

@@ -130,6 +130,7 @@ const exportEventRegistrationsRoute = createRoute({
   },
   responses: {
     200: { description: "The CSV file.", content: { "text/csv": { schema: z.string() } } },
+    400: errorResponses[400],
     401: errorResponses[401],
     404: errorResponses[404]
   }
