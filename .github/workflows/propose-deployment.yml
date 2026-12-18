@@ -26,7 +26,7 @@ jobs:
       - name: Ask csk-infra for a deployment PR
         env:
           GH_TOKEN: ${{ secrets.CSK_INFRA_TOKEN }}
-          INFRA_REPO: ${{ vars.CSK_INFRA_REPO || 'liamcco/csk-infra' }}
+          INFRA_REPO: ${{ vars.CSK_INFRA_REPO || 'chalmers-choir/csk-infra' }}
           APP: csk-hub
           MIGRATIONS_DIR: apps/api/drizzle
           TAG: ${{ github.event.release.tag_name }}
