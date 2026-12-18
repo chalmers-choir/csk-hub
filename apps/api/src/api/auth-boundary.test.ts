@@ -89,17 +89,22 @@ describeWithDatabase("API auth boundary over HTTP", database, (t) => {
     expect(me.headers.get("cache-control")).toBe("private, no-store")
   })
 
-  test("clears a stale session's secure cookies over HTTPS", async () => {
+  test("clears a stale session's host-only cookies over HTTPS", async () => {
     const secureHub = createApiHarness(t, { origin: "https://hub.example" })
     const { member, cookie } = await secureHub.signedIn()
-    expect(cookie).toStartWith("__Secure-better-auth.")
+    expect(cookie).toStartWith("__Host-better-auth.")
 
     await t.db.delete(session).where(eq(session.userId, member.id))
 
     const me = await secureHub.request("/api/v1/me", { cookie })
     expect(me.status).toBe(401)
-    expect(clearedCookies(me)).toEqual(sessionCookieNames("__Secure-"))
-    for (const value of me.headers.getSetCookie()) expect(value).toContain("Secure")
+    expect(clearedCookies(me)).toEqual(sessionCookieNames("__Host-"))
+    // Browsers reject a __Host- cookie unless it is Secure, Path=/ and has no Domain.
+    for (const value of me.headers.getSetCookie()) {
+      expect(value).toContain("Secure")
+      expect(value).toContain("Path=/")
+      expect(value.toLowerCase()).not.toContain("domain=")
+    }
   })
 
   test("neither extends a session nor sets cookies while reading authority", async () => {

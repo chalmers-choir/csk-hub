@@ -6,6 +6,11 @@ GitHub Release. See "Releasing" in [deploy/README.md](deploy/README.md#releasing
 
 ## Unreleased
 
+### Security
+
+- Over HTTPS, Hub's sign-in cookies are now `__Host-` cookies, so another site under the same
+  parent domain cannot set or overwrite them. Everyone is signed out once after the upgrade.
+
 ## v0.1.0 — 2026-12-18
 
 The first organised beta of CSK Hub, and the first release published as images for self-hosting.
