@@ -6,6 +6,14 @@ GitHub Release. See "Releasing" in [deploy/README.md](deploy/README.md#releasing
 
 ## Unreleased
 
+## v0.1.1 — 2026-12-18
+
+A security update for self-hosting Hub next to other apps on the same domain.
+
+### Before upgrading
+
+- Everyone is signed out once and signs in again.
+
 ### Security
 
 - Over HTTPS, Hub's sign-in cookies are now `__Host-` cookies, so another site under the same
