@@ -21,6 +21,13 @@ Single-context layout: `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/a
 
 Use the task-based reading index in `CONTRIBUTING.md#which-guide-to-read` to select relevant guides and sections. Read `docs/code-style.md` when writing or reviewing code, and `docs/codebase-structure.md` when adding or reorganizing modules, changing dependencies, composing screens, or choosing tests. Read `apps/web/src/core/i18n/README.md` when adding user-facing copy or changing locale behavior. Follow applicable conventions; do not load every linked guide for every task.
 
+### Changelog
+
+When a change is visible to members or administrators, or needs a configuration, migration or
+deployment step, add a short English entry under Unreleased in `CHANGELOG.md`. Say which roles it
+affects and flag breaking changes. Releasing moves those entries into a version section; see
+"Releasing" in `deploy/README.md`.
+
 ### Checks
 
 Run the checks that cover the change, not the whole pipeline after every edit:
