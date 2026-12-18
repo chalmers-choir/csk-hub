@@ -28,6 +28,23 @@ export type AuthSettings = {
  * session caching. Every host builds its instance here so identity behaviour cannot diverge.
  * Creating an instance reads no environment and opens no connection.
  */
+/**
+ * Over HTTPS every Better Auth cookie is `__Host-`: the browser then accepts it only with Secure,
+ * Path=/ and no Domain, so a sibling subdomain of Hub's host cannot set or overwrite it. Better Auth
+ * would name them `__Secure-`, which a sibling can still shadow with a parent-domain cookie, so its
+ * own prefix is turned off and Secure is set directly. Plain-HTTP local development keeps the
+ * unprefixed names.
+ */
+export function hostOnlyCookies(baseURL: AuthSettings["baseURL"]): BetterAuthOptions["advanced"] {
+  const https = typeof baseURL === "string" ? baseURL.startsWith("https://") : baseURL.protocol === "https"
+  if (!https) return {}
+  return {
+    useSecureCookies: false,
+    cookiePrefix: "__Host-better-auth",
+    defaultCookieAttributes: { secure: true, path: "/" }
+  }
+}
+
 export function createAuth({
   database,
   baseURL,
@@ -41,7 +58,7 @@ export function createAuth({
     appName: app.name,
     baseURL,
     ...(secret ? { secret } : {}),
-    ...(advanced ? { advanced } : {}),
+    advanced: { ...hostOnlyCookies(baseURL), ...advanced },
     disabledPaths: ["/token", ...oauthDisabledPaths],
     database: drizzleAdapter(database, {
       provider: "pg",

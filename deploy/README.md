@@ -140,21 +140,43 @@ status --yes` reads their status. `reset`, seeds and Studio are not in the image
 
 ## Releasing
 
+Versions follow [SemVer](https://semver.org/) with a `v` prefix on Git tags: `v0.x.y` while in beta,
+`-rc.N` for release candidates. Each tag is fixed once pushed; ship fixes under a new version.
+
+1. Move the entries under Unreleased in [CHANGELOG.md](../CHANGELOG.md) into a section headed
+   `## vX.Y.Z — YYYY-MM-DD`. Add upgrade, configuration and migration steps, then merge.
+2. Tag the merged commit and push the tag:
+
+   ```bash
+   git tag -a v0.2.0 -m "CSK Hub v0.2.0" origin/master
+   git push origin v0.2.0
+   ```
+
+3. The Release workflow ([release.yml](../.github/workflows/release.yml)) builds both targets once
+   for `linux/amd64` and pushes `ghcr.io/<owner>/csk-hub-api` and `-web`, each tagged `0.2.0` and
+   `sha-<commit>`. It then drafts a GitHub Release from the changelog section, the image digests
+   and generated PR notes, marked as a pre-release for `0.x` and `-rc` versions.
+4. Review the draft, title it `CSK Hub vX.Y.Z — Short description`, and publish it.
+5. To deploy, pin the new digests in the production manifest in `csk-infra`. A tag, an image or a
+   published release changes nothing in production by itself.
+
+The workflow needs the repository variable `VAPID_PUBLIC_KEY`, equal to the production stack's
+`VAPID_PUBLIC_KEY`, because the web build inlines it. It runs no tests: tag a commit whose checks
+passed locally (`bun run pr:full`).
+
+To build without tagging, `deploy/publish-image.sh` builds and checks one commit from a clean
+worktree:
+
 ```bash
 deploy/publish-image.sh --ref origin/master            # build, check and push; prints digests
-deploy/publish-image.sh --ref origin/master --deploy   # ...and deploy that exact pair
 deploy/publish-image.sh --ref HEAD --no-push           # build and check only, into local Docker
 ```
 
-Publishing checks out exactly that commit in a temporary worktree, runs lint, typecheck and the
-tests, builds both targets for `PLATFORM` (default `linux/amd64`) and pushes
-`IMAGE-api:sha-<commit>` and `IMAGE-web:sha-<commit>` (default `IMAGE` is
-`ghcr.io/herr-ek/csk-hub`). The checks require a local PostgreSQL URL in `.env` (or `ENV_FILE`)
-and credentials that can create disposable databases. Publishing needs `VITE_VAPID_PUBLIC_KEY`
-and an existing registry login.
-`--deploy` calls `deploy-image.sh`, which posts the stack's Portainer webhook
-(`PORTAINER_WEBHOOK_URL`, a credential kept out of the repository) with both image references.
-Neither script has been run against a registry or Portainer.
+It pushes `IMAGE-api:sha-<commit>` and `IMAGE-web:sha-<commit>` (default `IMAGE` is
+`ghcr.io/herr-ek/csk-hub`). Its checks require a local PostgreSQL URL in `.env` (or `ENV_FILE`) and
+credentials that can create disposable databases. It needs `VITE_VAPID_PUBLIC_KEY` and an existing
+registry login. `--deploy` also calls `deploy-image.sh`, which posts a Portainer webhook
+(`PORTAINER_WEBHOOK_URL`); webhooks need Portainer Business Edition.
 
 ## Vercel
 
