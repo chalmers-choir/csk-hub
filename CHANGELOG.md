@@ -12,3 +12,7 @@ GitHub Release. See "Releasing" in [deploy/README.md](deploy/README.md#releasing
   (`GET /api/v1/account/push-subscriptions/public-key`). Changing the VAPID key pair needs only the
   API's environment, and the `VITE_VAPID_PUBLIC_KEY` build variable (in Vercel and as a build
   argument) is no longer used. Keeping the same key pair keeps existing subscriptions.
+- `GET /api/health` answers 200 with `{"status":"ok","version":…}` once the database answers, and
+  503 before. The API image's healthcheck uses it instead of `/api/auth/ok`.
+- `bun run db:migrate` runs migrations in the API image, the same command as every CSK app.
+  `bun cli.js migrate --yes` still works, so existing stacks need no change.

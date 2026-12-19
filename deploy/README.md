@@ -48,7 +48,7 @@ services reach each other by name (`postgres`, `redis`, `api:3000`).
 | Service | Runs | Connects as |
 | --- | --- | --- |
 | `postgres`, `redis` | PostgreSQL 17, Redis 7 | |
-| `migrate` | `bun cli.js migrate --yes`, then exits | `csk_hub`, the schema owner |
+| `migrate` | `bun run db:migrate` (`bun cli.js migrate --yes`), then exits | `csk_hub`, the schema owner |
 | `api` | `bun api.js`: `/api/v1`, Better Auth (`/api/auth`) and OIDC discovery | `csk_hub_app`, data only |
 | `web` | Caddy: the SPA with the API behind it, on one origin | |
 

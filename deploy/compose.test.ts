@@ -26,7 +26,9 @@ describe("Compose stack", () => {
   })
 
   test("migrate runs once, unattended, after the database is healthy, and is never restarted", () => {
-    expect(migrate?.command).toEqual(["bun", "cli.js", "migrate", "--yes"])
+    // The image's db:migrate script is `bun cli.js migrate --yes` (deploy/Dockerfile).
+    expect(migrate?.command).toEqual(["bun", "run", "db:migrate"])
+    expect(read("Dockerfile")).toContain(`"db:migrate": "bun cli.js migrate --yes"`)
     expect(migrate?.restart).toBe("no")
     expect(migrate?.depends_on?.postgres).toEqual({ condition: "service_healthy" })
   })

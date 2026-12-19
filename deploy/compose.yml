@@ -64,7 +64,7 @@ services:
   migrate:
     image: *api-image
     # --yes: the database is not on this container, so the CLI would otherwise ask to confirm.
-    command: ["bun", "cli.js", "migrate", "--yes"]
+    command: ["bun", "run", "db:migrate"]
     restart: "no"
     # The image's health check asks the API server, which this job never starts.
     healthcheck:
