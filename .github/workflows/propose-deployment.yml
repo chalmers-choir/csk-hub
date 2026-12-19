@@ -1,5 +1,6 @@
-# When a GitHub Release is published, asks csk-infra to open a deployment PR that pins this
-# release's images in the production stack. Publishing still deploys nothing: merging that PR does.
+# When a GitHub Release is published, asks csk-infra to deploy it. csk-infra decides by the version:
+# a test release (v0.3.0-rc.1) goes to staging only; a real release (v0.3.0) goes to staging and gets
+# a deployment PR for production, where merging that PR is what deploys.
 #
 # Needs the secret CSK_INFRA_TOKEN: a fine-grained token with "Actions: Read and write" on
 # csk-infra only, which lets it start csk-infra's "Propose deployment" workflow and nothing else.
@@ -23,7 +24,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Ask csk-infra for a deployment PR
+      - name: Ask csk-infra to deploy the release
         env:
           GH_TOKEN: ${{ secrets.CSK_INFRA_TOKEN }}
           INFRA_REPO: ${{ vars.CSK_INFRA_REPO || 'chalmers-choir/csk-infra' }}
@@ -44,7 +45,14 @@ jobs:
             echo "::error::The release notes list no pinned images; was the release drafted by the Release workflow?"
             exit 1
           fi
-          previous="$(git describe --tags --abbrev=0 --match 'v[0-9]*' "${TAG}^" 2>/dev/null || true)"
+          # The release to compare migrations with. For a real release, the previous real one, which
+          # production runs: comparing with its own release candidate would hide migrations the
+          # candidate added. For a test release, the previous tag of any kind.
+          if [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            previous="$(git describe --tags --abbrev=0 --match 'v[0-9]*' --exclude 'v*-*' "${TAG}^" 2>/dev/null || true)"
+          else
+            previous="$(git describe --tags --abbrev=0 --match 'v[0-9]*' "${TAG}^" 2>/dev/null || true)"
+          fi
           if [ -z "$previous" ]; then
             migrations=unknown
           elif git diff --quiet "$previous" "$TAG" -- "$MIGRATIONS_DIR"; then
@@ -55,4 +63,4 @@ jobs:
           gh workflow run propose-deployment.yml --repo "$INFRA_REPO" \
             -f app="$APP" -f version="${TAG#v}" -f images="$images" \
             -f release_url="$RELEASE_URL" -f migrations="$migrations"
-          echo "Asked $INFRA_REPO to propose $APP ${TAG#v} (migrations: $migrations)."
+          echo "Asked $INFRA_REPO to deploy $APP ${TAG#v} (migrations since ${previous:-the first release}: $migrations)."
