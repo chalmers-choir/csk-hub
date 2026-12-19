@@ -24,7 +24,8 @@ export function getMessageLayout(
   return messages.map((message, index) => {
     const previous = messages[index - 1]
 
-    if (!previous) return { startsNewGroup: true, showsDayDivider: true, showsTimeSeparator: false }
+    // Every date divider carries the time of its first Message, on the same line.
+    if (!previous) return { startsNewGroup: true, showsDayDivider: true, showsTimeSeparator: true }
 
     const elapsed = message.sentAt.getTime() - previous.sentAt.getTime()
     const showsDayDivider = !isSameCalendarDay(message.sentAt, previous.sentAt, calendarDay)
@@ -38,7 +39,7 @@ export function getMessageLayout(
         previous.authorUserId !== message.authorUserId ||
         elapsed >= GROUP_BREAK_MS,
       showsDayDivider,
-      showsTimeSeparator: !showsDayDivider && elapsed >= TIME_SEPARATOR_MS
+      showsTimeSeparator: showsDayDivider || elapsed >= TIME_SEPARATOR_MS
     }
   })
 }
