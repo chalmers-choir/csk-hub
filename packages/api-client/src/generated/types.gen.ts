@@ -216,7 +216,7 @@ export type OidcClient = {
     disabled: boolean;
     signIn: boolean;
     scopes: Array<string>;
-    claimGroups: Array<'website-access' | 'bookie-access' | 'klokkylen-access'>;
+    claimGroups: Array<'website-access' | 'bookie-access' | 'klokkylen-access' | 'utantill-access'>;
     clientCredentialsScopes: Array<string>;
 };
 
@@ -232,7 +232,7 @@ export type OidcClientCommand = {
     signIn: boolean;
     redirectUrls: Array<string>;
     scopes: Array<string>;
-    claimGroups: Array<'website-access' | 'bookie-access' | 'klokkylen-access'>;
+    claimGroups: Array<'website-access' | 'bookie-access' | 'klokkylen-access' | 'utantill-access'>;
     clientCredentialsScopes: Array<string>;
     action: 'create';
 } | {
@@ -240,7 +240,7 @@ export type OidcClientCommand = {
     signIn: boolean;
     redirectUrls: Array<string>;
     scopes: Array<string>;
-    claimGroups: Array<'website-access' | 'bookie-access' | 'klokkylen-access'>;
+    claimGroups: Array<'website-access' | 'bookie-access' | 'klokkylen-access' | 'utantill-access'>;
     clientCredentialsScopes: Array<string>;
     action: 'edit';
     clientId: string;

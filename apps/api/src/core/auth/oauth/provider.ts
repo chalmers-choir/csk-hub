@@ -16,6 +16,7 @@ import { user } from "@/core/db/schema/auth"
 import { bookieAccessRoles } from "./bookie-access"
 import { readClaimSettings } from "./client-claims"
 import { klokkylenAccessRoles } from "./klokkylen-access"
+import { utantillAccessRoles } from "./utantill-access"
 import { websiteAccessRoles } from "./website-access"
 
 // Management is exposed only through validated, Admin-only API routes. Direct server API
@@ -32,7 +33,8 @@ export const oauthDisabledPaths = [
 const claimGroupRoles: Record<ClaimGroupId, (database: Database, userId: string) => Promise<string[]>> = {
   "website-access": websiteAccessRoles,
   "bookie-access": bookieAccessRoles,
-  "klokkylen-access": klokkylenAccessRoles
+  "klokkylen-access": klokkylenAccessRoles,
+  "utantill-access": utantillAccessRoles
 }
 
 /**

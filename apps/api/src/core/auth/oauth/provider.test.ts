@@ -527,6 +527,32 @@ describe.skipIf(!database)("Hub OIDC provider", () => {
     expect(banned.ok ? (await banned.json())[klokkylen] : undefined).toBeUndefined()
   })
 
+  test("utantill-access claim is released to active Admins only", async () => {
+    const admin = await account("admin")
+    const bannedAdmin = await account("admin")
+    const member = await account("user")
+    const utantill = claimName("utantill-access")
+    const scope = "openid profile"
+    const enabled = await register(admin.headers, { metadata: withReleasedClaims({}, ["utantill-access"]) })
+    const notEnabled = await register(admin.headers)
+    const releasedTo = async (subject: { cookie: string }, client = enabled) =>
+      (
+        await (
+          await userInfo(await accessToken(client.client_id, client.client_secret as string, subject, scope))
+        ).json()
+      )[utantill]
+
+    expect(await releasedTo(admin)).toEqual(["utantill-admin"])
+    expect(await releasedTo(admin, notEnabled)).toBeUndefined()
+    expect(await releasedTo(member)).toBeUndefined()
+
+    await t.db.update(schema.user).set({ banned: true }).where(eq(schema.user.id, bannedAdmin.id))
+    const banned = await userInfo(
+      await accessToken(enabled.client_id, enabled.client_secret as string, bannedAdmin, scope)
+    )
+    expect(banned.ok ? (await banned.json())[utantill] : undefined).toBeUndefined()
+  })
+
   test("editing claim settings keeps an unrelated metadata key", async () => {
     const owner = await account("admin")
     const created = await register(owner.headers, { metadata: { "internal-note": "keep" } })

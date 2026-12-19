@@ -705,7 +705,8 @@
               "enum": [
                 "website-access",
                 "bookie-access",
-                "klokkylen-access"
+                "klokkylen-access",
+                "utantill-access"
               ]
             }
           },
@@ -786,7 +787,8 @@
                   "enum": [
                     "website-access",
                     "bookie-access",
-                    "klokkylen-access"
+                    "klokkylen-access",
+                    "utantill-access"
                   ]
                 }
               },
@@ -845,7 +847,8 @@
                   "enum": [
                     "website-access",
                     "bookie-access",
-                    "klokkylen-access"
+                    "klokkylen-access",
+                    "utantill-access"
                   ]
                 }
               },
