@@ -2,14 +2,15 @@
 #
 #   git tag -a v0.2.0 -m "CSK Hub v0.2.0" && git push origin v0.2.0
 #
-# Builds the api and web targets of deploy/Dockerfile once, pushes each to GHCR as
-# ghcr.io/<owner>/csk-hub-{api,web} tagged 0.2.0 and sha-<commit>, and drafts a pre-release (0.x
-# or -rc) with the CHANGELOG section and the image digests. A maintainer reviews and publishes
-# the draft. Publishing deploys nothing: production changes when csk-infra pins the new digests.
-# See "Releasing" in deploy/README.md.
+# Runs the organization's shared release workflow: it builds the api and web targets of
+# deploy/Dockerfile once, pushes each to GHCR as ghcr.io/<owner>/csk-hub-{api,web} tagged 0.2.0 and
+# sha-<commit>, and drafts a pre-release (0.x or -rc) with the CHANGELOG section and the image
+# digests. A maintainer reviews and publishes the draft. Publishing deploys nothing by itself: see
+# "Releasing" in deploy/README.md. Every step also runs from a laptop: "Without GitHub Actions" there.
 #
 # Needs the repository variable VAPID_PUBLIC_KEY (Settings → Secrets and variables → Actions →
 # Variables): the web build inlines it, so it must equal the production stack's VAPID_PUBLIC_KEY.
+# The release fails if it is empty.
 
 name: Release
 
@@ -25,125 +26,17 @@ permissions:
   contents: read
 
 jobs:
-  images:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
-    env:
-      IMAGE: ghcr.io/${{ github.repository_owner }}/csk-hub
-    outputs:
-      api: ${{ steps.api.outputs.digest }}
-      web: ${{ steps.web.outputs.digest }}
-    steps:
-      - name: Require VAPID_PUBLIC_KEY
-        env:
-          VAPID_PUBLIC_KEY: ${{ vars.VAPID_PUBLIC_KEY }}
-        run: |
-          if [ -z "$VAPID_PUBLIC_KEY" ]; then
-            echo "::error::Set the repository variable VAPID_PUBLIC_KEY to the production stack's VAPID_PUBLIC_KEY."
-            exit 1
-          fi
-
-      - uses: actions/checkout@v5
-
-      - uses: docker/setup-buildx-action@v3
-
-      - uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - id: api-meta
-        uses: docker/metadata-action@v5
-        with:
-          images: ${{ env.IMAGE }}-api
-          tags: |
-            type=semver,pattern={{version}}
-            type=sha,prefix=sha-,format=long
-
-      - id: api
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          file: deploy/Dockerfile
-          target: api
-          platforms: linux/amd64
-          push: true
-          tags: ${{ steps.api-meta.outputs.tags }}
-          labels: ${{ steps.api-meta.outputs.labels }}
-          cache-from: type=gha,scope=api
-          cache-to: type=gha,mode=max,scope=api
-
-      - id: web-meta
-        uses: docker/metadata-action@v5
-        with:
-          images: ${{ env.IMAGE }}-web
-          tags: |
-            type=semver,pattern={{version}}
-            type=sha,prefix=sha-,format=long
-
-      - id: web
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          file: deploy/Dockerfile
-          target: web
-          platforms: linux/amd64
-          push: true
-          build-args: VITE_VAPID_PUBLIC_KEY=${{ vars.VAPID_PUBLIC_KEY }}
-          tags: ${{ steps.web-meta.outputs.tags }}
-          labels: ${{ steps.web-meta.outputs.labels }}
-          cache-from: type=gha,scope=web
-          cache-to: type=gha,mode=max,scope=web
-
-      - name: Record the digests
-        run: |
-          {
-            echo "### Images for ${GITHUB_REF_NAME} ($GITHUB_SHA)"
-            echo
-            echo "- \`${IMAGE}-api:${GITHUB_REF_NAME#v}@${{ steps.api.outputs.digest }}\`"
-            echo "- \`${IMAGE}-web:${GITHUB_REF_NAME#v}@${{ steps.web.outputs.digest }}\`"
-          } >> "$GITHUB_STEP_SUMMARY"
-
-  # Only this job may write releases, and only after every image is published.
-  draft-release:
-    needs: images
-    runs-on: ubuntu-latest
+  release:
+    uses: chalmers-choir/.github/.github/workflows/release.yml@v1
     permissions:
       contents: write
-    steps:
-      - uses: actions/checkout@v5
-
-      - name: Draft the GitHub Release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
-          IMAGE: ghcr.io/${{ github.repository_owner }}/csk-hub
-          API_DIGEST: ${{ needs.images.outputs.api }}
-          WEB_DIGEST: ${{ needs.images.outputs.web }}
-        run: |
-          version="${TAG#v}"
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            echo "A release for $TAG already exists; leaving it as it is. The digests are in the images job summary."
-            exit 0
-          fi
-          {
-            # The CHANGELOG section headed "## vX.Y.Z — date", up to the next version.
-            awk -v tag="$TAG" '
-              $0 ~ "^## " { if (found) exit; if ($2 == tag) { found = 1; next } }
-              found { print }
-            ' CHANGELOG.md
-            echo
-            echo "## Images"
-            echo
-            echo "| Image | Reference |"
-            echo "| --- | --- |"
-            echo "| API | \`${IMAGE}-api:${version}@${API_DIGEST}\` |"
-            echo "| Web | \`${IMAGE}-web:${version}@${WEB_DIGEST}\` |"
-          } > notes.md
-          flags=(--draft --verify-tag --generate-notes --title "CSK Hub ${TAG}" --notes-file notes.md)
-          # Beta (0.x) and release candidates are pre-releases.
-          if [[ "$version" == 0.* || "$version" == *-* ]]; then flags+=(--prerelease); fi
-          gh release create "$TAG" "${flags[@]}"
+      packages: write
+    with:
+      title: CSK Hub
+      images: |
+        [
+          { "name": "csk-hub-api", "label": "API", "file": "deploy/Dockerfile", "target": "api" },
+          { "name": "csk-hub-web", "label": "Web", "file": "deploy/Dockerfile", "target": "web" }
+        ]
+      build-args: |
+        VITE_VAPID_PUBLIC_KEY=${{ vars.VAPID_PUBLIC_KEY }}

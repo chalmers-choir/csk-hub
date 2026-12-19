@@ -157,7 +157,8 @@ production only. A release candidate needs no changelog section; tag it the same
    git push origin v0.2.0
    ```
 
-3. The Release workflow ([release.yml](../.github/workflows/release.yml)) builds both targets once
+3. The Release workflow ([release.yml](../.github/workflows/release.yml)), the organization's
+   shared one, builds both targets once
    for `linux/amd64` and pushes `ghcr.io/<owner>/csk-hub-api` and `-web`, each tagged `0.2.0` and
    `sha-<commit>`. It then drafts a GitHub Release from the changelog section, the image digests
    and generated PR notes, marked as a pre-release for `0.x` and `-rc` versions.
@@ -171,6 +172,38 @@ production only. A release candidate needs no changelog section; tag it the same
 The workflow needs the repository variable `VAPID_PUBLIC_KEY`, equal to the production stack's
 `VAPID_PUBLIC_KEY`, because the web build inlines it. It runs no tests: tag a commit whose checks
 passed locally (`bun run pr:full`).
+
+### Without GitHub Actions
+
+Both workflows are thin wrappers around scripts in
+[chalmers-choir/.github](https://github.com/chalmers-choir/.github/blob/main/scripts/README.md), so
+when Actions is down, run steps 3 and 5 from your checkout instead. They make the same images,
+release and csk-infra PRs:
+
+```bash
+S=~/projects/csk/chalmers-choir-github/scripts   # a checkout of chalmers-choir/.github
+gh auth token | docker login ghcr.io -u "$(gh api user -q .login)" --password-stdin
+
+# 3. Images and the draft release
+$S/release-images.sh --tag v0.2.0 \
+  --image csk-hub-api=deploy/Dockerfile:api --image csk-hub-web=deploy/Dockerfile:web \
+  --build-arg VITE_VAPID_PUBLIC_KEY="$(gh variable get VAPID_PUBLIC_KEY -R herr-ek/csk-hub)" \
+  | tee images.txt
+$S/draft-release.sh --tag v0.2.0 --title "CSK Hub" \
+  "API=$(awk '$1 == "csk-hub-api" { print $2 }' images.txt)" \
+  "Web=$(awk '$1 == "csk-hub-web" { print $2 }' images.txt)"
+
+# 5. After publishing: deploy. --dry-run first; --local runs csk-infra's side from your checkout too
+$S/request-deployment.sh --tag v0.2.0 --app csk-hub --migrations apps/api/drizzle \
+  --local ~/projects/csk/csk-infra --dry-run
+```
+
+The scripts take the repository from the `origin` remote, so in a checkout where `origin` is a
+fork they release the fork. Pushing images needs a token with `write:packages`
+(`gh auth refresh -s write:packages`). See also csk-infra's
+[docs/emergency.md](https://github.com/chalmers-choir/csk-infra/blob/main/docs/emergency.md).
+
+### Building one commit
 
 To build without tagging, `deploy/publish-image.sh` builds and checks one commit from a clean
 worktree:
