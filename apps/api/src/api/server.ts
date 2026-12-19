@@ -16,7 +16,6 @@ const features = featureReport(env)
 const shutdown = new AbortController()
 
 const { host, database, delivery } = createHost(env, {
-  publicOrigin: new URL(env.BETTER_AUTH_URL).origin,
   // Outbox delivery runs here, independently of requests; writes wake it after they commit.
   startDelivery: startActivityWorker,
   shutdown: shutdown.signal

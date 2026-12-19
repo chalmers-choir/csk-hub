@@ -93,9 +93,8 @@ when refreshing authority after a 401 or an account-status event.
   the answers the middleware adds to writes (403 and 413).
 - `host.ts`: `createHost(env, …)` builds the `ApiHost` once: the database, Better Auth, session
   resolution and outbox delivery.
-- `server.ts` (standalone Bun) and `vercel.ts` (the Vercel Function) call `createHost` and
-  `createApi`, and keep only what differs between them: how delivery runs, the public origin and,
-  on the server, shutdown.
+- `server.ts`: the standalone Bun process. It calls `createHost` and `createApi`, starts the
+  delivery worker and stops everything on shutdown.
 
 Tests build the API with [`createApiHarness`](../apps/api/test/api.ts), which passes its own host.
 

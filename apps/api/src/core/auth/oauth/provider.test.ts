@@ -21,7 +21,6 @@ import * as schema from "@/core/db/schema/auth"
 import { choir, directMembership, group, positionAppointment } from "@/core/db/schema/org-structure"
 import { createTestDatabase, describeWithDatabase } from "../../../../test/database"
 import { createTestMailer } from "../../../../test/mailer"
-import { createAuthPlugins } from "../auth-plugins"
 import { createAuth } from "../create-auth"
 import { readClaimSettings, readClientMetadata, withReleasedClaims } from "./client-claims"
 import { createOAuthProvider } from "./provider"
@@ -220,18 +219,6 @@ describeWithDatabase("Hub OIDC provider", database, (t) => {
 
   test("rejects an unknown Login Client on the Hub", async () => {
     expectHubError(await request(authorization("unknown-client")), "invalid_client")
-  })
-
-  test("discovery metadata uses the allowed preview request host and auth path", async () => {
-    const deployment = "https://deployment.example.test"
-    const branch = "branch.example.test"
-    const preview = betterAuth({
-      ...auth.options,
-      baseURL: { allowedHosts: [new URL(deployment).host, branch], fallback: deployment, protocol: "https" },
-      plugins: [...createAuthPlugins(t.db, true, createTestMailer().mailer)]
-    })
-    const metadata = await preview.api.getOpenIdConfig({ headers: new Headers({ host: branch }) })
-    expect(metadata.issuer).toBe(`https://${branch}/api/auth`)
   })
 
   test("shared Admin management, fresh permissions, rotation, disabling and discovery", async () => {

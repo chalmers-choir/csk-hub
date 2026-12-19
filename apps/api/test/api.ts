@@ -46,6 +46,7 @@ export function createApiHarness(
     override({
       auth,
       database: database.db,
+      publicOrigin: origin,
       connectBroker: null,
       scheduleDelivery: () => {
         delivery.scheduled++

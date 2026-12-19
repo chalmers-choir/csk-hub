@@ -41,7 +41,7 @@ app in `apps/web`, code both use in `packages/shared` and the generated SDK in `
 [codebase structure](docs/codebase-structure.md#workspace-packages)). The API serves `/api/*` and
 `/.well-known/*`; the web app is static files served beside it under one origin. `bun run dev`
 serves the app at `http://localhost:3000`. The web server proxies API paths to port 3101.
-[`deploy/`](deploy/README.md) holds the Compose stack, the release images and the Vercel notes.
+[`deploy/`](deploy/README.md) holds the Compose stack and the release images.
 
 ## Local development
 
@@ -194,13 +194,6 @@ Email delivery is controlled by `EMAIL_MODE`:
   default.
 - `smtp` sends through Gmail SMTP. Configure `SMTP_HOST` (`smtp.gmail.com`),
   `SMTP_PORT` (`587`), `SMTP_USER`, `SMTP_PASSWORD`, and `SMTP_FROM`.
-
-## Web Analytics
-
-Vercel Web Analytics tracks page views with `@vercel/analytics/react`, loaded only in Vercel
-builds (Vercel sets `VERCEL=1` while building; see `apps/web/vite.config.ts`). Enable Web
-Analytics in the Vercel project's Analytics tab, then deploy the app to start collecting data. No
-environment variables are required. Local and Docker builds load no analytics.
 
 ## Checks and useful commands
 

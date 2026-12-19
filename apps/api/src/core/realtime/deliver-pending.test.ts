@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, mock, spyOn, test } from "bun:test"
+import { beforeEach, describe, expect, mock, test } from "bun:test"
 import type { Database } from "@/core/db"
 import type { ActivityDeliveryDeps } from "./delivery-access"
 
@@ -39,14 +39,6 @@ if (!process.env.CSK_DISPATCH_TEST) {
   const { deliverPendingActivity } = await import("./deliver-pending")
   const { DispatchWakeup } = await import("./dispatch-wakeup")
   const { startActivityWorker } = await import("./worker")
-  const { createRequestDelivery } = await import("./request-delivery")
-
-  /** Per-request delivery as Vercel runs it, with `waitUntil()` collecting the kept-alive runs. */
-  function requestDelivery() {
-    const kept: Promise<void>[] = []
-    return { schedule: createRequestDelivery(deps, (work) => kept.push(work)), kept }
-  }
-
   /** Makes every wait block until it is aborted, as an idle worker's poll would. */
   function blockWaits() {
     sleep.mockImplementation(
@@ -144,79 +136,6 @@ if (!process.env.CSK_DISPATCH_TEST) {
     test("an already aborted run does not claim anything", async () => {
       await deliverPendingActivity(deps, AbortSignal.abort())
       expect(dispatch).not.toHaveBeenCalled()
-    })
-  })
-
-  describe("per-request delivery (Vercel)", () => {
-    test("a write hands its delivery run to the host to keep alive", async () => {
-      const { schedule, kept } = requestDelivery()
-      schedule()
-      expect(kept).toHaveLength(1)
-      await kept[0]
-      expect(dispatch).toHaveBeenCalledTimes(1)
-      expect(dispatch.mock.calls[0][0]).toBe(deps)
-    })
-
-    test("concurrent writes share one run", async () => {
-      const release = Promise.withResolvers<void>()
-      const started = Promise.withResolvers<void>()
-      let active = 0
-      let maximum = 0
-      dispatch.mockImplementation(async () => {
-        maximum = Math.max(maximum, ++active)
-        started.resolve()
-        await release.promise
-        active--
-        return { processed: 1 }
-      })
-      const { schedule, kept } = requestDelivery()
-      schedule()
-      await started.promise
-      schedule()
-      release.resolve()
-      await Promise.all(kept)
-      expect(kept).toHaveLength(2)
-      expect(maximum).toBe(1)
-    })
-
-    test("a later write wakes a run waiting for a deadline", async () => {
-      const waiting = Promise.withResolvers<void>()
-      nextDelay.mockResolvedValueOnce(90_000)
-      sleep.mockImplementationOnce(async (_delay, _value, options) => {
-        waiting.resolve()
-        await new Promise<void>((resolve) => options?.signal.addEventListener("abort", () => resolve(), { once: true }))
-      })
-      const { schedule, kept } = requestDelivery()
-      schedule()
-      await waiting.promise
-      schedule()
-      await Promise.all(kept)
-      expect(dispatch).toHaveBeenCalledTimes(2)
-    })
-
-    test("a write after the window expired waits for the wave, then gets a fresh window", async () => {
-      const stop = new AbortController()
-      const release = Promise.withResolvers<void>()
-      const started = Promise.withResolvers<void>()
-      const timeout = spyOn(AbortSignal, "timeout").mockReturnValueOnce(stop.signal)
-      dispatch.mockImplementationOnce(async () => {
-        started.resolve()
-        await release.promise
-        return { processed: 1 }
-      })
-      try {
-        const { schedule, kept } = requestDelivery()
-        schedule()
-        await started.promise
-        stop.abort()
-        schedule()
-        release.resolve()
-        await Promise.all(kept)
-        expect(dispatch).toHaveBeenCalledTimes(2)
-        expect(dispatch.mock.calls[1][1]?.aborted).toBe(false)
-      } finally {
-        timeout.mockRestore()
-      }
     })
   })
 }

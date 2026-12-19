@@ -1,12 +1,11 @@
 # Deployment
 
-How CSK Hub is packaged: two release images (API and web), a Compose stack that runs them locally,
-and the Vercel setup. Production and staging run the images from
+How CSK Hub is packaged: two release images (API and web) and a Compose stack that runs them
+locally. Production and staging run the images from
 [chalmers-choir/csk-infra](https://github.com/chalmers-choir/csk-infra) (`base/csk-hub/compose.yml`,
 pinned per environment), on the shared PostgreSQL behind GUD's Traefik; see "Releasing" below.
-Packaging files live here following the other CSK apps' layout. Vercel requires `vercel.json` and
-`api/index.mjs` at the repository root, which also holds `.dockerignore` because it is the Docker
-build context.
+Packaging files live here following the other CSK apps' layout. The repository root holds
+`.dockerignore` because it is the Docker build context.
 
 ## Shared dev
 
@@ -81,6 +80,10 @@ On every start:
 3. `api` starts only if `migrate` exited successfully. After a failed migration it stays stopped,
    and `docker compose logs migrate` says why.
 4. `web` starts once `api` is healthy.
+
+**Leaving `REDIS_URL` unset disables both realtime and push notifications**, which share the
+outbox that Redis serves. The API process delivers the outbox with a worker of its own; see the
+[real-time delivery guide](../apps/api/src/core/realtime/README.md#the-delivery-worker).
 
 `web` routes by path: `/api`, `/api/*` and `/.well-known/*` go to `api`, which answers unknown
 API paths with `404 {"code":"NOT_FOUND"}`. Any other path ending in a file extension is a static
@@ -162,45 +165,6 @@ and [deployment policy](https://github.com/chalmers-choir/csk-infra/blob/main/do
 For Hub include `releases/vVERSION.json` with sv, en and de, or apply
 `skip-whats-new` for a reviewed exemption. [Announcement format](https://github.com/chalmers-choir/csk-shared/tree/main/packages/release-notes).
 Members can revisit history at /changelog.
-
-## Vercel
-
-One Vercel project, with the repository root as its Root Directory, builds the SPA and one
-Function for `/api/*` and `/.well-known/*`. These parts are Vercel-only; the Docker stack uses
-none of them:
-
-- `vercel.json` (JSON allows no comments): install and build commands, rewrites, the history
-  fallback and the same headers as the `Caddyfile`. `buildCommand` runs `vercel-build`, which
-  bundles the API, before it builds the web app.
-- `api/index.mjs`: the Function, importing that bundle.
-- `apps/api/src/api/vercel.ts`: assembles the API for the Function. A preview accepts writes from
-  the host it was reached on, and Better Auth allows its deployment and branch hostnames.
-
-`vercel.json` also sets the framework preset, the output directory and the Function's 300-second
-limit, which the four-minute event stream and the delivery run after a write need. `engines` in the
-root `package.json` pins Node.js 24.x. Both take precedence over the dashboard, where only
-**Automatically expose System Environment Variables** needs enabling.
-
-| Variable | Value |
-| --- | --- |
-| `BETTER_AUTH_URL` | Production's canonical HTTPS origin. Previews use `VERCEL_URL` and `VERCEL_BRANCH_URL` instead. |
-| `BETTER_AUTH_SECRET` | The environment's Better Auth secret. |
-| `POSTGRES_URL` | The environment's pooled database connection. TLS is verified against Supabase's CA. |
-| `REDIS_URL`, `REDIS_KEY_PREFIX` | A Redis 7+ connection (`rediss://` when remote), with different prefixes for Production and Preview. |
-| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | A matching key pair for push. |
-| `EMAIL_MODE`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | `smtp` and the provider's STARTTLS settings to send real email. |
-| `CONTACT_EMAIL` | Optional. |
-
-Leave `ENVIRONMENT` unset so the API uses `VERCEL_ENV`. Don't set `POSTGRES_URL_PROD`.
-
-**Leaving `REDIS_URL` unset disables both realtime and push notifications**, which share the
-outbox that Redis serves. In the stack the API process delivers the outbox with a worker of its
-own; on Vercel each write keeps a delivery run of up to 30 seconds alive with `waitUntil()`, so
-work left over waits for the next write. See the [real-time delivery guide](../apps/api/src/core/realtime/README.md#on-vercel).
-
-Nothing checks migrations during a build. Before releasing a commit that needs a new schema, run
-`bun run ops migrate --prod` from a maintainer's machine, with `POSTGRES_URL_PROD` set to the
-direct connection.
 
 ## Backups
 

@@ -22,7 +22,6 @@
     "@csk-hub/shared": "workspace:*",
     "@hono/zod-openapi": "^1.6.3",
     "@tiptap/core": "3.31.3",
-    "@vercel/functions": "3.11.3",
     "better-auth": "1.7.25",
     "drizzle-orm": "1.0.0-rc.5",
     "hono": "^4.13.19",

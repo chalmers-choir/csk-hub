@@ -49,6 +49,6 @@ drizzle-kit's bundled config, with no file-tracing configuration.
 ## Direct versus pooled connections
 
 Supabase exposes a transaction pooler on port 6543 and a direct connection on port 5432.
-The deployed app can use the pooled string Vercel injects. Migrations cannot run through
+The deployed app can use the pooled string. Migrations cannot run through
 the transaction pooler, so the production URL the CLI uses (`POSTGRES_URL_PROD`) must
 be the direct connection.

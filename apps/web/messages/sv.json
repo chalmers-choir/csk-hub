@@ -40,7 +40,7 @@
       "dataTitle": "Medlemsuppgifter",
       "dataBody": "Hub använder ditt namn, din e-postadress, ditt användarnamn, din profilbild, din kontostatus och dina körtillhörigheter för att hantera ditt konto och medlemskap i kören. Även innehåll som du delar, till exempel inlägg och meddelanden, samt dina inställningar lagras. Tillgången till medlemsuppgifter beror på roll och behörighet.",
       "technicalTitle": "Inloggning och tjänsteleverantörer",
-      "technicalBody": "Hub använder kakor för inloggning och inställningar. Sessionsuppgifter kan innehålla din IP-adress och information om webbläsare eller enhet för kontosäkerhet. Leverantörer av webbhotell, databas och e-post behandlar uppgifter för att driva tjänsten. Webbplatsen använder Vercel Web Analytics för att förstå hur webbplatsen används.",
+      "technicalBody": "Hub använder kakor för inloggning och inställningar. Sessionsuppgifter kan innehålla din IP-adress och information om webbläsare eller enhet för kontosäkerhet. Leverantörer av webbhotell, databas och e-post behandlar uppgifter för att driva tjänsten.",
       "contactTitle": "Kontakt",
       "privacyContact": "Mejla oss om du har frågor om dina uppgifter eller vill begära tillgång, rättelse eller radering. Konto- och köruppgifter sparas så länge de behövs för att driva tjänsten och hantera körmedlemskap. Kontakta oss om just dina uppgifter.",
       "supportIntro": "Behöver du hjälp med CSK Hub? Kontakta oss via e-post.",

@@ -82,9 +82,8 @@ The command prints both before asking for confirmation. `POSTGRES_URL` must be s
 Migration SQL lives in `apps/api/drizzle/`. The CLI, release image and test databases use
 drizzle-orm's migrator. Drizzle Kit handles migration generation, checks and Studio.
 
-Nothing checks migrations during a build. On Vercel, run `bun run ops migrate --prod` before
-releasing a commit that needs a new schema. In the Compose stack, the `migrate` job runs on
-every start (see [`deploy/README.md`](../../../../deploy/README.md)).
+In the Compose stack, the `migrate` job applies pending migrations on every start (see
+[`deploy/README.md`](../../../../deploy/README.md)).
 
 TLS verification follows the shared policy in `src/core/db/tls.ts`; see
 `src/core/db/README.md`.

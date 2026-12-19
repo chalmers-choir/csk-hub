@@ -41,7 +41,7 @@ const auth = createAuth({
   mailer: createTestMailer().mailer
 })
 
-function apiWith(overrides: Partial<ApiHost> = {}, publicOrigin?: string) {
+function apiWith(overrides: Partial<ApiHost> = {}, publicOrigin = "http://hub.test") {
   return createApi({
     auth,
     database: db,
@@ -248,7 +248,7 @@ describe("API assembly", () => {
     }
   })
 
-  test("accepts writes only from the request's own host", async () => {
+  test("accepts writes only from the configured public origin", async () => {
     const api = apiWith()
     function write(origin?: string) {
       return api.request("http://hub.test/api/v1/does-not-exist", {

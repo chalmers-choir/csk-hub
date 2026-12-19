@@ -11,8 +11,6 @@ import { conversationActivityPolicy } from "@/features/messaging/activity"
 type Delivery = { wake: () => void }
 
 type HostOptions<D extends Delivery> = {
-  /** The origin writes must come from; `undefined` accepts the host each request was sent to. */
-  publicOrigin: string | undefined
   /** Starts this process's outbox delivery. The host calls it only when realtime is on. */
   startDelivery: (deps: ActivityDeliveryDeps) => D
   /** Ends open event streams when the process stops. */
@@ -37,13 +35,7 @@ function brokerFromEnv(redisUrl: string | undefined): ConnectActivityBroker | nu
  */
 export function createHost<D extends Delivery>(
   env: Env,
-  {
-    publicOrigin,
-    startDelivery,
-    shutdown,
-    connectBroker = brokerFromEnv(env.REDIS_URL),
-    mailer = authMailer
-  }: HostOptions<D>
+  { startDelivery, shutdown, connectBroker = brokerFromEnv(env.REDIS_URL), mailer = authMailer }: HostOptions<D>
 ) {
   const database = createDb(env.POSTGRES_URL)
   const auth = createConfiguredAuth(database, mailer)
@@ -53,7 +45,8 @@ export function createHost<D extends Delivery>(
   const host: ApiHost = {
     auth,
     database,
-    publicOrigin,
+    // Writes must come from the public origin browsers use; Hub's own servers send it too.
+    publicOrigin: new URL(env.BETTER_AUTH_URL).origin,
     connectBroker,
     scheduleDelivery: delivery?.wake ?? (() => {}),
     shutdown,

@@ -18,7 +18,7 @@ changing the code they cover; loading every guide before every edit is unnecessa
 | Adding user-facing copy, changing translations or locale behavior | [Internationalization](apps/web/src/core/i18n/README.md) |
 | Changing database connections or TLS policy | [Database infrastructure](apps/api/src/core/db/README.md) |
 | Running or changing migrations, Studio, or seeding | [Database operations](apps/api/src/cli/README.md) |
-| Packaging, the Compose stack, releasing or Vercel settings | [Deployment](deploy/README.md) |
+| Packaging, the Compose stack or releasing | [Deployment](deploy/README.md) |
 | Changing domain concepts or making architectural decisions | [Glossary](GLOSSARY.md), applicable [ADRs](docs/adr/), and the ADR guidance below |
 | Adding or migrating application authorization | [Application authorization](docs/authorization.md), and [authz interface](apps/api/src/core/authz/README.md) |
 | Working on a feature with its own guide | That feature's `README.md`, such as [rich text](apps/web/src/features/rich-text/README.md) |

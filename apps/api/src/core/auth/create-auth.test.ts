@@ -10,15 +10,6 @@ describe("hostOnlyCookies", () => {
     })
   })
 
-  test("applies to a preview's dynamic HTTPS base URL", () => {
-    const preview = {
-      allowedHosts: ["hub-git-x.vercel.app"],
-      fallback: "https://hub.vercel.app",
-      protocol: "https" as const
-    }
-    expect(hostOnlyCookies(preview)?.cookiePrefix).toBe("__Host-better-auth")
-  })
-
   test("leaves plain-HTTP local development unprefixed", () => {
     expect(hostOnlyCookies("http://localhost:3000")).toEqual({})
   })
