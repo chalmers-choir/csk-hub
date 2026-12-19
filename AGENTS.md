@@ -25,8 +25,8 @@ Use the task-based reading index in `CONTRIBUTING.md#which-guide-to-read` to sel
 
 When a change is visible to members or administrators, or needs a configuration, migration or
 deployment step, add a short English entry under Unreleased in `CHANGELOG.md`. Say which roles it
-affects and flag breaking changes. Releasing moves those entries into a version section; see
-"Releasing" in `deploy/README.md`.
+affects and flag breaking changes. Releasing moves those entries into a version section and adds
+the in-app release notes for members; see "Releasing" in `deploy/README.md`.
 
 ### Checks
 

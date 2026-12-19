@@ -20,6 +20,29 @@
       "empty": "Nothing has been published yet."
     }
   },
+  "WhatsNew": {
+    "label": "What's new",
+    "title": "What's new in {appName}",
+    "open": "What's new · v{version}",
+    "unread": "Unread",
+    "dismiss": "Hide release summary",
+    "release": "v{version} · {date}",
+    "releases": {
+      "v0_6_0": {
+        "summary": "See what changes in each new version of Hub, starting here.",
+        "notes": {
+          "whatsNew": {
+            "title": "What's new",
+            "body": "After an update, the home page shows a short summary of what has changed. Open it for the full notes, or hide it. You can read them again from the link at the bottom of the home page."
+          },
+          "localeFlags": {
+            "title": "Language picker",
+            "body": "The flags in the language picker now line up with the language names."
+          }
+        }
+      }
+    }
+  },
   "Metadata": {
     "description": "The digital hub for Chalmers Sångkör"
   },
