@@ -1,21 +1,22 @@
 # Deployment
 
-How CSK Hub is packaged and hosted: two release images (API and web), a Compose stack that runs
-them, the scripts that publish and deploy them, and the Vercel setup. Packaging files live here
-following Bookie's layout. Vercel requires `vercel.json` and `api/index.mjs` at the repository root,
-which also holds `.dockerignore` because it is the Docker build context.
+How CSK Hub is packaged: two release images (API and web), a Compose stack that runs them locally,
+and the Vercel setup. Production and staging run the images from
+[chalmers-choir/csk-infra](https://github.com/chalmers-choir/csk-infra) (`base/csk-hub/compose.yml`,
+pinned per environment), on the shared PostgreSQL behind GUD's Traefik; see "Releasing" below.
+Packaging files live here following the other CSK apps' layout. Vercel requires `vercel.json` and
+`api/index.mjs` at the repository root, which also holds `.dockerignore` because it is the Docker
+build context.
 
 | File | Purpose |
 | --- | --- |
 | `Dockerfile` | The release images (targets `api` and `web`). The build context is the repository root. |
-| `compose.yml` | The stack: `postgres`, `redis`, `migrate`, `api` and `web`. |
+| `compose.yml` | The local stack: `postgres`, `redis`, `migrate`, `api` and `web`. |
 | `compose.local.yml` | Local stack only: keeps the ports on loopback and publishes the database. |
 | `compose.dev.yml` | PostgreSQL and Redis only, for `bun run dev`. |
 | `Caddyfile` | The web server's routes and headers. |
 | `local-stack.sh` | Start, validate, stop and reset the stack from this checkout. |
 | `validate-stack.ts` | The checks `local-stack.sh validate` runs through the stack's origin. |
-| `stack.env.example` | The stack's configuration; copy to `stack.env` or enter it in Portainer. |
-| `publish-image.sh`, `deploy-image.sh` | Build, check, publish and deploy a pair of images. |
 | `compose.test.ts` | Checks the stack's start order, networking and routes (`bun run tst`). |
 
 ## Local development
@@ -40,7 +41,12 @@ The API and the web app build independently:
 - `web` (`--target web`): Caddy with the SPA's static build and the `Caddyfile`. It holds no
   secrets.
 
-## The stack
+## The local stack
+
+`compose.yml` runs both images the way a deployment does, with its own PostgreSQL, for trying the
+images and for the stack journeys (`bun run e2e --stack`). csk-infra's stack runs the same images
+with two differences: the database is the shared server, whose provision job creates the roles, and
+Traefik terminates TLS in front of `web`.
 
 Everything runs on the stack's private network. Only `web` publishes a port (`APP_PORT`);
 services reach each other by name (`postgres`, `redis`, `api:3000`).
@@ -82,7 +88,7 @@ and its sign-in rate limit.
 The API accepts unsafe requests only from the public origin (`BETTER_AUTH_URL`). It reaches the
 database with `sslmode=disable`: the connection never leaves the private network.
 
-### Run it locally
+### Run it
 
 Needs Docker and Bun (`bun install` first).
 
@@ -197,21 +203,6 @@ fork they release the fork. Pushing images needs a token with `write:packages`
 (`gh auth refresh -s write:packages`). See also csk-infra's
 [docs/emergency.md](https://github.com/chalmers-choir/csk-infra/blob/main/docs/emergency.md).
 
-### Building one commit
-
-To build without tagging, `deploy/publish-image.sh` builds and checks one commit from a clean
-worktree:
-
-```bash
-deploy/publish-image.sh --ref origin/master            # build, check and push; prints digests
-deploy/publish-image.sh --ref HEAD --no-push           # build and check only, into local Docker
-```
-
-It pushes `IMAGE-api:sha-<commit>` and `IMAGE-web:sha-<commit>` (default `IMAGE` is
-`ghcr.io/herr-ek/csk-hub`). Its checks require a local PostgreSQL URL in `.env` (or `ENV_FILE`) and
-credentials that can create disposable databases. It needs an existing registry login. `--deploy` also calls `deploy-image.sh`, which posts a Portainer webhook
-(`PORTAINER_WEBHOOK_URL`); webhooks need Portainer Business Edition.
-
 ## Vercel
 
 One Vercel project, with the repository root as its Root Directory, builds the SPA and one
@@ -253,7 +244,6 @@ direct connection.
 
 ## Backups
 
-The `postgres_data` volume persists data across restarts and redeploys. **It is not a backup**:
-it lives on the same host, and deleting the stack's volumes, host failure or a bad migration
-loses it. Backup and restore are not implemented here. Who backs up what, and how recovery
-works, must be agreed with GUD before real data is stored.
+The local stack's `postgres_data` volume persists data across restarts. It is not a backup.
+Production's database is the shared server in csk-infra; see its
+[docs/postgres.md](https://github.com/chalmers-choir/csk-infra/blob/main/docs/postgres.md#backups-next-step).

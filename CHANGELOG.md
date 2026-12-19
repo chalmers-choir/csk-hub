@@ -23,3 +23,7 @@ GitHub Release. See "Releasing" in [deploy/README.md](deploy/README.md#releasing
   503 before. The API image's healthcheck uses it instead of `/api/auth/ok`.
 - `bun run db:migrate` runs migrations in the API image, the same command as every CSK app.
   `bun cli.js migrate --yes` still works, so existing stacks need no change.
+- `deploy/publish-image.sh`, `deploy/deploy-image.sh` and `deploy/stack.env.example` are gone:
+  releases build through the shared release workflow and deploy through csk-infra, whose
+  `base/csk-hub/compose.yml` and `stack.env.example` replace them. `deploy/compose.yml` now only
+  runs the local stack.

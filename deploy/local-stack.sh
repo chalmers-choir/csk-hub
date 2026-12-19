@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Run the whole Hub stack locally from this checkout, as deploy/compose.yml deploys it:
-# PostgreSQL, Redis, migrate, the standalone API and the web server, on one HTTPS origin.
+# Run the whole Hub stack locally from this checkout, from deploy/compose.yml: PostgreSQL, Redis,
+# migrate, the standalone API and the web server, on one HTTPS origin.
 # The Compose project and the database are named after this worktree, so parallel worktrees
 # keep separate containers, volumes, images and data.
 #

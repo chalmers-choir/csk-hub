@@ -1,8 +1,9 @@
-# The CSK Hub stack: PostgreSQL, Redis, a one-shot migration job, the standalone API and the static
-# web server, which serves the SPA and proxies the API under one origin. migrate and api run the API
-# image; web runs the web image (deploy/Dockerfile targets `api` and `web`).
-# Configuration comes from stack.env (see stack.env.example and README.md); for a local stack,
-# deploy/local-stack.sh writes it and adds compose.local.yml.
+# The local CSK Hub stack: PostgreSQL, Redis, a one-shot migration job, the standalone API and the
+# static web server, which serves the SPA and proxies the API under one origin. migrate and api run
+# the API image; web runs the web image (deploy/Dockerfile targets `api` and `web`).
+# deploy/local-stack.sh writes its configuration (deploy/local.env) and adds compose.local.yml.
+# Production and staging don't use this file: they run csk-infra's base/csk-hub/compose.yml, on the
+# shared PostgreSQL behind Traefik.
 #
 # Start order: postgres and redis become healthy; migrate applies pending migrations as the schema
 # owner, grants the runtime role data access and exits; api starts only after migrate succeeded;
