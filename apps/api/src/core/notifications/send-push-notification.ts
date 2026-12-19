@@ -90,12 +90,12 @@ async function deliverOne(database: Database, stored: StoredSubscription, payloa
 }
 
 /** A notification may only lead into this app, so its url is sent as a normalized internal path. */
-function toPayload({ body, url, tag }: PushNotification) {
+function toPayload({ title, body, url, tag }: PushNotification) {
   const path = url === undefined ? undefined : parseSafeInternalPath(url)
   if (url !== undefined && path === undefined) {
     throw new Error(`A push notification url must be a same-origin path, not ${url}`)
   }
-  return JSON.stringify({ title: app.name, body, url: path, tag })
+  return JSON.stringify({ title: title || app.name, body, url: path, tag })
 }
 
 async function sendToSubscriptions(

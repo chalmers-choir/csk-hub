@@ -3,10 +3,11 @@ import { AsyncLocalStorage } from "node:async_hooks"
 import { createTestDatabase } from "@test/database"
 import { and, eq, inArray, sql } from "drizzle-orm"
 import { createClient } from "redis"
+import type { Database } from "@/core/db"
 import { activityDelivery } from "@/core/db/schema/activity"
 import { session, user } from "@/core/db/schema/auth"
 import { conversation, conversationReadState, groupConversation } from "@/core/db/schema/messaging"
-import type { NotificationDeliveryResult } from "@/core/notifications/types"
+import type { NotificationDeliveryResult, PushNotification } from "@/core/notifications/types"
 
 // Real PostgreSQL/Redis, with only request identity and the external Web Push boundary replaced.
 // Keep these mocks isolated from the existing action/command unit tests.
@@ -52,7 +53,11 @@ if (!process.env.CSK_ACTIVITY_TEST) {
     const fixtureConversations: string[] = []
     const identity = new AsyncLocalStorage<{ userId: string; sessionId: string }>()
     const push = mock(
-      async (): Promise<NotificationDeliveryResult> => ({
+      async (
+        _database: Database,
+        _recipient: string | string[],
+        _notification: PushNotification
+      ): Promise<NotificationDeliveryResult> => ({
         success: true,
         accepted: 1,
         failed: 0,
@@ -290,7 +295,7 @@ if (!process.env.CSK_ACTIVITY_TEST) {
         }
       })
 
-      test("Group previews retain the send-time name and leave push content unchanged", async () => {
+      test("Group previews retain the send-time group name and push notifications name the sender", async () => {
         const sender = await singer()
         const recipient = await singer()
         const group = await identity.run(sender, () =>
@@ -330,9 +335,14 @@ if (!process.env.CSK_ACTIVITY_TEST) {
         }
         await makePushDue()
         await dispatchActivity(outbox)
-        expect(push).toHaveBeenCalledWith(testDatabase.db, recipient.userId, {
+        expect(push).toHaveBeenCalledTimes(1)
+        const [database, userId, notification] = push.mock.calls[0]
+        expect(database).toBe(testDatabase.db)
+        expect(userId).toBe(recipient.userId)
+        expect(notification).toEqual({
+          title: "Singer",
           body: text.trim(),
-          url: delivery.href,
+          url: `/messages/${group.conversationId}`,
           tag: delivery.id
         })
       })
@@ -416,19 +426,19 @@ if (!process.env.CSK_ACTIVITY_TEST) {
         }
       })
 
-      test("concurrent dispatches lease fallback once; presentation carries a Conversation link", async () => {
+      test("concurrent dispatches send one Direct Message push with the sender and Conversation link", async () => {
         const { recipient, sent } = await direct()
         await makePushDue()
         await Promise.all([dispatchActivity(outbox), dispatchActivity(outbox)])
         expect(push).toHaveBeenCalledTimes(1)
-        expect(push).toHaveBeenCalledWith(
-          testDatabase.db,
-          recipient.userId,
-          expect.objectContaining({
-            body: "Private Message",
-            url: `/messages/${sent.conversationId}`
-          })
-        )
+        const [database, userId, notification] = push.mock.calls[0]
+        expect(database).toBe(testDatabase.db)
+        expect(userId).toBe(recipient.userId)
+        expect(notification).toMatchObject({
+          title: "Singer",
+          body: "Private Message",
+          url: `/messages/${sent.conversationId}`
+        })
       })
 
       test("broker failure preserves publication for retry while offline push still works", async () => {
