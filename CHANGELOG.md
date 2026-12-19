@@ -6,6 +6,12 @@ GitHub Release. See "Releasing" in [deploy/README.md](deploy/README.md#releasing
 
 ## Unreleased
 
+## v0.5.0 — 2026-12-19
+
+The first release from chalmers-choir/csk-hub. It follows v0.3.1, which production runs and which
+was released from liamcco/csk-hub; there are no migrations since. Admins get a claim group for
+Utantill. Nothing changes for members.
+
 ### For administrators
 
 - **Utantill access control.** Admins can enable the new Utantill access control claim group on an
@@ -15,6 +21,17 @@ GitHub Release. See "Releasing" in [deploy/README.md](deploy/README.md#releasing
 
 ### For deployers
 
+- **The images move to `ghcr.io/chalmers-choir/csk-hub-api` and `-web`**, published by this
+  repository. csk-infra's pins switch owner with this release's deployment PR. If a pull fails with
+  "denied", make the new packages public (csk-infra's docs/setup.md).
+- `deploy/publish-image.sh`, `deploy/deploy-image.sh` and `deploy/stack.env.example` are gone:
+  releases build through the shared release workflow and deploy through csk-infra, whose
+  `base/csk-hub/compose.yml` and `stack.env.example` replace them. `deploy/compose.yml` now only
+  runs the local stack.
+
+Already released in v0.3.0 and v0.3.1 from liamcco/csk-hub, listed here because this changelog
+starts with this release:
+
 - The web build no longer has the VAPID public key built in: the browser reads it from the API
   (`GET /api/v1/account/push-subscriptions/public-key`). Changing the VAPID key pair needs only the
   API's environment, and the `VITE_VAPID_PUBLIC_KEY` build variable (in Vercel and as a build
@@ -23,7 +40,3 @@ GitHub Release. See "Releasing" in [deploy/README.md](deploy/README.md#releasing
   503 before. The API image's healthcheck uses it instead of `/api/auth/ok`.
 - `bun run db:migrate` runs migrations in the API image, the same command as every CSK app.
   `bun cli.js migrate --yes` still works, so existing stacks need no change.
-- `deploy/publish-image.sh`, `deploy/deploy-image.sh` and `deploy/stack.env.example` are gone:
-  releases build through the shared release workflow and deploy through csk-infra, whose
-  `base/csk-hub/compose.yml` and `stack.env.example` replace them. `deploy/compose.yml` now only
-  runs the local stack.
