@@ -6,6 +6,12 @@ GitHub Release. See "Releasing" in [deploy/README.md](deploy/README.md#releasing
 
 ## Unreleased
 
+### For members
+
+- **What's new.** After an update, the home page shows a short summary of what has changed, with a
+  link to the full release notes. Members can hide it; the link stays at the bottom of the page.
+- The flags in the language picker line up with the language names.
+
 ## v0.5.0 — 2026-12-19
 
 The first release from chalmers-choir/csk-hub. It follows v0.3.1, which production runs and which

@@ -152,7 +152,11 @@ Staging only moves forward, so a hotfix `v0.2.1` released while staging runs `v0
 production only. A release candidate needs no changelog section; tag it the same way as below.
 
 1. Move the entries under Unreleased in [CHANGELOG.md](../CHANGELOG.md) into a section headed
-   `## vX.Y.Z — YYYY-MM-DD`. Add upgrade, configuration and migration steps, then merge.
+   `## vX.Y.Z — YYYY-MM-DD`. Add upgrade, configuration and migration steps. If members or
+   administrators will notice the release, put a short note for them first in
+   [releases.ts](../apps/web/src/features/home/releases.ts), with its summary and notes under
+   `WhatsNew.releases` in every catalogue in `apps/web/messages/`; the home page announces the
+   first entry. Then merge.
 2. Tag the merged commit and push the tag:
 
    ```bash
