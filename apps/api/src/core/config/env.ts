@@ -14,6 +14,9 @@ const envSchema = z
 
     POSTGRES_URL: z.string(),
 
+    // The release the image was built from (deploy/Dockerfile), reported on /api/health.
+    APP_VERSION: emptyAsUnset(z.string().min(1).default("dev")),
+
     REDIS_URL: emptyAsUnset(
       z
         .string()

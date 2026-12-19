@@ -1,0 +1,29 @@
+# When a GitHub Release is published, asks csk-infra to deploy it. csk-infra decides by the version:
+# a test release (v0.3.0-rc.1) goes to staging only; a real release (v0.3.0) goes to staging and gets
+# a deployment PR for production, where merging that PR is what deploys.
+#
+# Runs the organization's shared workflow, which also runs from a laptop ("Without GitHub Actions"
+# in deploy/README.md).
+#
+# Needs the secret CSK_INFRA_TOKEN: a fine-grained token with "Actions: Read and write" on
+# csk-infra only, which lets it start csk-infra's "Propose deployment" workflow and nothing else.
+# Without it this workflow skips. Set the variable CSK_INFRA_REPO if csk-infra has moved.
+
+name: Propose deployment
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  propose:
+    uses: chalmers-choir/.github/.github/workflows/propose-deployment.yml@v1
+    with:
+      app: csk-hub
+      migrations: apps/api/drizzle
+      infra-repo: ${{ vars.CSK_INFRA_REPO || 'chalmers-choir/csk-infra' }}
+    secrets:
+      CSK_INFRA_TOKEN: ${{ secrets.CSK_INFRA_TOKEN }}

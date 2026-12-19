@@ -25,7 +25,6 @@ dist/
 
 # local Compose stacks
 /deploy/local.env
-/deploy/stack.env
 
 # misc
 .DS_Store

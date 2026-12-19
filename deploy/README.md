@@ -1,21 +1,22 @@
 # Deployment
 
-How CSK Hub is packaged and hosted: two release images (API and web), a Compose stack that runs
-them, the scripts that publish and deploy them, and the Vercel setup. Packaging files live here
-following Bookie's layout. Vercel requires `vercel.json` and `api/index.mjs` at the repository root,
-which also holds `.dockerignore` because it is the Docker build context.
+How CSK Hub is packaged: two release images (API and web), a Compose stack that runs them locally,
+and the Vercel setup. Production and staging run the images from
+[chalmers-choir/csk-infra](https://github.com/chalmers-choir/csk-infra) (`base/csk-hub/compose.yml`,
+pinned per environment), on the shared PostgreSQL behind GUD's Traefik; see "Releasing" below.
+Packaging files live here following the other CSK apps' layout. Vercel requires `vercel.json` and
+`api/index.mjs` at the repository root, which also holds `.dockerignore` because it is the Docker
+build context.
 
 | File | Purpose |
 | --- | --- |
 | `Dockerfile` | The release images (targets `api` and `web`). The build context is the repository root. |
-| `compose.yml` | The stack: `postgres`, `redis`, `migrate`, `api` and `web`. |
+| `compose.yml` | The local stack: `postgres`, `redis`, `migrate`, `api` and `web`. |
 | `compose.local.yml` | Local stack only: keeps the ports on loopback and publishes the database. |
 | `compose.dev.yml` | PostgreSQL and Redis only, for `bun run dev`. |
 | `Caddyfile` | The web server's routes and headers. |
 | `local-stack.sh` | Start, validate, stop and reset the stack from this checkout. |
 | `validate-stack.ts` | The checks `local-stack.sh validate` runs through the stack's origin. |
-| `stack.env.example` | The stack's configuration; copy to `stack.env` or enter it in Portainer. |
-| `publish-image.sh`, `deploy-image.sh` | Build, check, publish and deploy a pair of images. |
 | `compose.test.ts` | Checks the stack's start order, networking and routes (`bun run tst`). |
 
 ## Local development
@@ -40,10 +41,12 @@ The API and the web app build independently:
 - `web` (`--target web`): Caddy with the SPA's static build and the `Caddyfile`. It holds no
   secrets.
 
-Vite inlines `VITE_VAPID_PUBLIC_KEY` into the browser bundle, so the web build requires it as a
-build argument: use the stack's `VAPID_PUBLIC_KEY`. A new key pair means a new web image.
+## The local stack
 
-## The stack
+`compose.yml` runs both images the way a deployment does, with its own PostgreSQL, for trying the
+images and for the stack journeys (`bun run e2e --stack`). csk-infra's stack runs the same images
+with two differences: the database is the shared server, whose provision job creates the roles, and
+Traefik terminates TLS in front of `web`.
 
 Everything runs on the stack's private network. Only `web` publishes a port (`APP_PORT`);
 services reach each other by name (`postgres`, `redis`, `api:3000`).
@@ -51,7 +54,7 @@ services reach each other by name (`postgres`, `redis`, `api:3000`).
 | Service | Runs | Connects as |
 | --- | --- | --- |
 | `postgres`, `redis` | PostgreSQL 17, Redis 7 | |
-| `migrate` | `bun cli.js migrate --yes`, then exits | `csk_hub`, the schema owner |
+| `migrate` | `bun run db:migrate` (`bun cli.js migrate --yes`), then exits | `csk_hub`, the schema owner |
 | `api` | `bun api.js`: `/api/v1`, Better Auth (`/api/auth`) and OIDC discovery | `csk_hub_app`, data only |
 | `web` | Caddy: the SPA with the API behind it, on one origin | |
 
@@ -85,7 +88,7 @@ and its sign-in rate limit.
 The API accepts unsafe requests only from the public origin (`BETTER_AUTH_URL`). It reaches the
 database with `sslmode=disable`: the connection never leaves the private network.
 
-### Run it locally
+### Run it
 
 Needs Docker and Bun (`bun install` first).
 
@@ -140,21 +143,65 @@ status --yes` reads their status. `reset`, seeds and Studio are not in the image
 
 ## Releasing
 
+Versions follow [SemVer](https://semver.org/) with a `v` prefix on Git tags: `v0.x.y` while in beta,
+`-rc.N` for release candidates. Each tag is fixed once pushed; ship fixes under a new version.
+
+The tag decides where a release goes: a release candidate (`v0.3.0-rc.1`) deploys to staging only,
+and a release (`v0.3.0`) deploys to staging and gets a production deployment PR in `csk-infra`.
+Staging only moves forward, so a hotfix `v0.2.1` released while staging runs `v0.3.0-rc.1` goes to
+production only. A release candidate needs no changelog section; tag it the same way as below.
+
+1. Move the entries under Unreleased in [CHANGELOG.md](../CHANGELOG.md) into a section headed
+   `## vX.Y.Z — YYYY-MM-DD`. Add upgrade, configuration and migration steps, then merge.
+2. Tag the merged commit and push the tag:
+
+   ```bash
+   git tag -a v0.2.0 -m "CSK Hub v0.2.0" origin/master
+   git push origin v0.2.0
+   ```
+
+3. The Release workflow ([release.yml](../.github/workflows/release.yml)), the organization's
+   shared one, builds both targets once
+   for `linux/amd64` and pushes `ghcr.io/<owner>/csk-hub-api` and `-web`, each tagged `0.2.0` and
+   `sha-<commit>`. It then drafts a GitHub Release from the changelog section, the image digests
+   and generated PR notes, marked as a pre-release for `0.x` and `-rc` versions.
+4. Review the draft, title it `CSK Hub vX.Y.Z — Short description`, and publish it.
+5. Publishing runs [propose-deployment.yml](../.github/workflows/propose-deployment.yml), which asks
+   `csk-infra` to deploy the release: to staging at once, and for a release, as a deployment PR
+   that says whether migrations changed since the previous release. Merging that PR deploys to
+   production; nothing else does. It needs the secret `CSK_INFRA_TOKEN` (without it, it skips with
+   a notice) and the variable `CSK_INFRA_REPO` if `csk-infra` isn't `chalmers-choir/csk-infra`.
+
+The workflow runs no tests: tag a commit whose checks passed locally (`bun run pr:full`).
+
+### Without GitHub Actions
+
+Both workflows are thin wrappers around scripts in
+[chalmers-choir/.github](https://github.com/chalmers-choir/.github/blob/main/scripts/README.md), so
+when Actions is down, run steps 3 and 5 from your checkout instead. They make the same images,
+release and csk-infra PRs:
+
 ```bash
-deploy/publish-image.sh --ref origin/master            # build, check and push; prints digests
-deploy/publish-image.sh --ref origin/master --deploy   # ...and deploy that exact pair
-deploy/publish-image.sh --ref HEAD --no-push           # build and check only, into local Docker
+S=~/projects/csk/chalmers-choir-github/scripts   # a checkout of chalmers-choir/.github
+gh auth token | docker login ghcr.io -u "$(gh api user -q .login)" --password-stdin
+
+# 3. Images and the draft release
+$S/release-images.sh --tag v0.2.0 \
+  --image csk-hub-api=deploy/Dockerfile:api --image csk-hub-web=deploy/Dockerfile:web \
+  | tee images.txt
+$S/draft-release.sh --tag v0.2.0 --title "CSK Hub" \
+  "API=$(awk '$1 == "csk-hub-api" { print $2 }' images.txt)" \
+  "Web=$(awk '$1 == "csk-hub-web" { print $2 }' images.txt)"
+
+# 5. After publishing: deploy. --dry-run first; --local runs csk-infra's side from your checkout too
+$S/request-deployment.sh --tag v0.2.0 --app csk-hub --migrations apps/api/drizzle \
+  --local ~/projects/csk/csk-infra --dry-run
 ```
 
-Publishing checks out exactly that commit in a temporary worktree, runs lint, typecheck and the
-tests, builds both targets for `PLATFORM` (default `linux/amd64`) and pushes
-`IMAGE-api:sha-<commit>` and `IMAGE-web:sha-<commit>` (default `IMAGE` is
-`ghcr.io/herr-ek/csk-hub`). The checks require a local PostgreSQL URL in `.env` (or `ENV_FILE`)
-and credentials that can create disposable databases. Publishing needs `VITE_VAPID_PUBLIC_KEY`
-and an existing registry login.
-`--deploy` calls `deploy-image.sh`, which posts the stack's Portainer webhook
-(`PORTAINER_WEBHOOK_URL`, a credential kept out of the repository) with both image references.
-Neither script has been run against a registry or Portainer.
+The scripts take the repository from the `origin` remote, so in a checkout where `origin` is a
+fork they release the fork. Pushing images needs a token with `write:packages`
+(`gh auth refresh -s write:packages`). See also csk-infra's
+[docs/emergency.md](https://github.com/chalmers-choir/csk-infra/blob/main/docs/emergency.md).
 
 ## Vercel
 
@@ -181,7 +228,6 @@ root `package.json` pins Node.js 24.x. Both take precedence over the dashboard, 
 | `POSTGRES_URL` | The environment's pooled database connection. TLS is verified against Supabase's CA. |
 | `REDIS_URL`, `REDIS_KEY_PREFIX` | A Redis 7+ connection (`rediss://` when remote), with different prefixes for Production and Preview. |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | A matching key pair for push. |
-| `VITE_VAPID_PUBLIC_KEY` | The same value as `VAPID_PUBLIC_KEY`; embedded at build time. |
 | `EMAIL_MODE`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | `smtp` and the provider's STARTTLS settings to send real email. |
 | `CONTACT_EMAIL` | Optional. |
 
@@ -198,7 +244,6 @@ direct connection.
 
 ## Backups
 
-The `postgres_data` volume persists data across restarts and redeploys. **It is not a backup**:
-it lives on the same host, and deleting the stack's volumes, host failure or a bad migration
-loses it. Backup and restore are not implemented here. Who backs up what, and how recovery
-works, must be agreed with GUD before real data is stored.
+The local stack's `postgres_data` volume persists data across restarts. It is not a backup.
+Production's database is the shared server in csk-infra; see its
+[docs/postgres.md](https://github.com/chalmers-choir/csk-infra/blob/main/docs/postgres.md#backups-next-step).

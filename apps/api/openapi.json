@@ -385,6 +385,18 @@
           "locale"
         ]
       },
+      "PushPublicKey": {
+        "type": "object",
+        "properties": {
+          "publicKey": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "publicKey"
+        ]
+      },
       "PushSubscriptionStatus": {
         "type": "object",
         "properties": {
@@ -693,7 +705,8 @@
               "enum": [
                 "website-access",
                 "bookie-access",
-                "klokkylen-access"
+                "klokkylen-access",
+                "utantill-access"
               ]
             }
           },
@@ -774,7 +787,8 @@
                   "enum": [
                     "website-access",
                     "bookie-access",
-                    "klokkylen-access"
+                    "klokkylen-access",
+                    "utantill-access"
                   ]
                 }
               },
@@ -833,7 +847,8 @@
                   "enum": [
                     "website-access",
                     "bookie-access",
-                    "klokkylen-access"
+                    "klokkylen-access",
+                    "utantill-access"
                   ]
                 }
               },
@@ -7111,6 +7126,38 @@
           },
           "413": {
             "description": "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/account/push-subscriptions/public-key": {
+      "get": {
+        "operationId": "getPushPublicKey",
+        "summary": "The VAPID public key a browser subscribes with.",
+        "description": "Read at runtime so a new key pair needs no new web build. `null` when this deployment has no key pair, so push can't be enabled.",
+        "tags": [
+          "account"
+        ],
+        "responses": {
+          "200": {
+            "description": "The key, base64url-encoded as `PushManager.subscribe` takes it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushPublicKey"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
             "content": {
               "application/json": {
                 "schema": {

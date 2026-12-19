@@ -1298,6 +1298,10 @@
       "klokkylen-access": {
         "title": "Zugriffskontrolle Klokkylen",
         "description": "Klokkylen-Admin für aktive Hub-Admins und aktuelle Mitglieder der Sexmästeriet."
+      },
+      "utantill-access": {
+        "title": "Zugriffskontrolle Utantill",
+        "description": "Utantill-Admin für aktive Hub-Admins."
       }
     },
     "save": "Speichern",

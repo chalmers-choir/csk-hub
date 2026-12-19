@@ -1298,6 +1298,10 @@
       "klokkylen-access": {
         "title": "Behörighet för Klokkylen",
         "description": "Klokkyladministratör för aktiva Hub-administratörer och nuvarande medlemmar i Sexmästeriet."
+      },
+      "utantill-access": {
+        "title": "Behörighet för Utantill",
+        "description": "Utantilladministratör för aktiva Hub-administratörer."
       }
     },
     "save": "Spara",
