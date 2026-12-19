@@ -38,12 +38,13 @@ if (process.env.CSK_PUSH_SETTINGS_TEST_FILE !== import.meta.path) {
   const originalServiceWorker = Object.getOwnPropertyDescriptor(navigator, "serviceWorker")
   const originalPushManager = Object.getOwnPropertyDescriptor(window, "PushManager")
   const originalNotification = Object.getOwnPropertyDescriptor(window, "Notification")
-  const originalVapidKey = process.env.VITE_VAPID_PUBLIC_KEY
+  const getKey = mock(async (): Promise<string | null> => "AQAB")
 
   const translate = (key: string) => key
   mock.module("@/core/i18n/translations", () => ({ useTranslations: () => translate }))
   mock.module("./push-subscriptions", () => ({
     getPushSubscriptionBinding: getBinding,
+    getPushSubscriptionKey: getKey,
     subscribeUserToPush: subscribe,
     unsubscribeUserFromPush: mock(),
     sendPushNotificationTest: mock()
@@ -60,7 +61,7 @@ if (process.env.CSK_PUSH_SETTINGS_TEST_FILE !== import.meta.path) {
     getRegistration.mockReset().mockResolvedValue(registration)
     getSubscription.mockReset().mockResolvedValue(subscription)
     browserSubscribe.mockReset().mockResolvedValue(subscription)
-    process.env.VITE_VAPID_PUBLIC_KEY = "AQAB"
+    getKey.mockReset().mockResolvedValue("AQAB")
     Object.defineProperty(navigator, "serviceWorker", {
       configurable: true,
       value: { register, getRegistration, ready: Promise.resolve(registration) }
@@ -75,8 +76,6 @@ if (process.env.CSK_PUSH_SETTINGS_TEST_FILE !== import.meta.path) {
   afterEach(async () => {
     await act(async () => root.unmount())
     container.remove()
-    if (originalVapidKey === undefined) delete process.env.VITE_VAPID_PUBLIC_KEY
-    else process.env.VITE_VAPID_PUBLIC_KEY = originalVapidKey
     for (const [target, name, descriptor] of [
       [navigator, "serviceWorker", originalServiceWorker],
       [window, "PushManager", originalPushManager],
@@ -179,6 +178,43 @@ if (process.env.CSK_PUSH_SETTINGS_TEST_FILE !== import.meta.path) {
 
     expect([...container.querySelectorAll("button")].map((button) => button.textContent)).toContain("disable")
     expect(container.textContent).not.toContain("disabled")
+  })
+
+  test("a new browser subscription uses the key the server gives", async () => {
+    getSubscription.mockResolvedValueOnce(null)
+    await renderSettings()
+    await clickButton("enable")
+
+    expect(getKey).toHaveBeenCalledTimes(1)
+    expect(browserSubscribe).toHaveBeenCalledWith({
+      userVisibleOnly: true,
+      applicationServerKey: Uint8Array.from([1, 0, 1])
+    })
+    expect(subscribe).toHaveBeenCalledTimes(1)
+  })
+
+  test("without a server key, says push isn't configured and asks for no permission", async () => {
+    getSubscription.mockResolvedValueOnce(null)
+    getKey.mockResolvedValue(null)
+    const requestPermission = mock(async () => "granted")
+    Object.defineProperty(window, "Notification", {
+      configurable: true,
+      value: { permission: "default", requestPermission }
+    })
+    await renderSettings()
+    await clickButton("enable")
+
+    expect(container.textContent).toContain("notConfigured")
+    expect(requestPermission).not.toHaveBeenCalled()
+    expect(browserSubscribe).not.toHaveBeenCalled()
+  })
+
+  test("rebinding an existing browser subscription needs no key", async () => {
+    await renderSettings()
+    await clickButton("reconnect")
+
+    expect(getKey).not.toHaveBeenCalled()
+    expect(subscribe).toHaveBeenCalledTimes(1)
   })
 
   test("an older focus lookup cannot replace a newer confirmed binding", async () => {

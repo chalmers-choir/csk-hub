@@ -20,8 +20,8 @@ fixture Users per worker, starts the API and Vite on ports of their own (`E2E_PO
 and the port after it, or free ports when those are taken), so the journeys run beside
 `bun run dev`, and drops the database at the end. It needs
 `POSTGRES_URL` and `BETTER_AUTH_SECRET` from the env file; with `REDIS_URL` set, the API gets a
-Redis key prefix of its own. The dev web server uses a fixture VAPID public key because the push
-journey stubs browser push.
+Redis key prefix of its own. The API serves a fixture VAPID public key because the push journey
+stubs browser push.
 
 **Stack mode** (`--stack`) reads `deploy/local.env` (or `STACK_ENV`), runs one worker unless
 given `--workers`, seeds the fixture Users into the stack's own database, which `compose.local.yml` publishes on 127.0.0.1, and opens the

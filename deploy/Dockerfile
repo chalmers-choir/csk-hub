@@ -5,7 +5,7 @@
 #       migrate  bun cli.js migrate --yes  (applies pending migrations, grants the runtime role, exits)
 #       api      bun api.js                (the standalone Hono API; the default command)
 #       and the database CLI (`bun cli.js --help`) for the container's console.
-#   docker build -f deploy/Dockerfile --target web --build-arg VITE_VAPID_PUBLIC_KEY=... .
+#   docker build -f deploy/Dockerfile --target web .
 #       web      Caddy serving the SPA's static files, with the API behind it on the same origin.
 
 ARG BUN_VERSION=1.4.3
@@ -26,10 +26,6 @@ FROM source AS api-build
 RUN bun run --cwd apps/api build
 
 FROM source AS web-build
-# Inlined into the browser bundle; must match the VAPID_PUBLIC_KEY the API runs with.
-ARG VITE_VAPID_PUBLIC_KEY
-RUN test -n "$VITE_VAPID_PUBLIC_KEY" || { echo "Build with --build-arg VITE_VAPID_PUBLIC_KEY=<the stack's VAPID_PUBLIC_KEY>." >&2; exit 1; }
-ENV VITE_VAPID_PUBLIC_KEY=${VITE_VAPID_PUBLIC_KEY}
 RUN bun run --cwd apps/web build
 
 FROM oven/bun:${BUN_VERSION}-slim AS api

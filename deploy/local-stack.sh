@@ -92,8 +92,7 @@ case "${1:-}" in
   up)
     write_env
     docker build --file "$here/Dockerfile" --target api --tag "$CSK_HUB_API_IMAGE" "$root"
-    docker build --file "$here/Dockerfile" --target web --tag "$CSK_HUB_WEB_IMAGE" \
-      --build-arg VITE_VAPID_PUBLIC_KEY="$(env_value VAPID_PUBLIC_KEY)" "$root"
+    docker build --file "$here/Dockerfile" --target web --tag "$CSK_HUB_WEB_IMAGE" "$root"
     compose up --detach --wait
     echo "The Hub is running at $(env_value BETTER_AUTH_URL) (Compose project $project)."
     ;;

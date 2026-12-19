@@ -12,8 +12,6 @@
 #   IMAGE                          repository prefix (default ghcr.io/herr-ek/csk-hub); the images
 #                                  are published as ${IMAGE}-api and ${IMAGE}-web
 #   PLATFORM                       target platform (default linux/amd64; confirm GUD's CPU at rollout)
-#   VITE_VAPID_PUBLIC_KEY          required; inlined into the browser bundle, so it must match the
-#                                  stack's VAPID_PUBLIC_KEY
 #   ENV_FILE                       environment for the tests (default .env in this checkout)
 #   SKIP_CHECKS=1                  skip lint, typecheck and tests (emergencies only)
 set -euo pipefail
@@ -38,10 +36,6 @@ done
 
 if [[ -z "$ref" ]]; then
   echo "✖ --ref is required, e.g. --ref origin/master." >&2
-  exit 1
-fi
-if [[ -z "${VITE_VAPID_PUBLIC_KEY:-}" ]]; then
-  echo "✖ VITE_VAPID_PUBLIC_KEY is required: the browser bundle needs the stack's VAPID_PUBLIC_KEY." >&2
   exit 1
 fi
 if [[ "$deploy" == true && "$push" == false ]]; then
@@ -91,7 +85,6 @@ publish() {
     --label "org.opencontainers.image.source=https://github.com/herr-ek/csk-hub"
     --tag "$tag"
   )
-  [[ "$target" == web ]] && args+=(--build-arg "VITE_VAPID_PUBLIC_KEY=${VITE_VAPID_PUBLIC_KEY}")
   if [[ "$push" == false ]]; then
     docker buildx build "${args[@]}" --load "$checkout" >&2
     echo "$tag"

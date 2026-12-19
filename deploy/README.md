@@ -40,9 +40,6 @@ The API and the web app build independently:
 - `web` (`--target web`): Caddy with the SPA's static build and the `Caddyfile`. It holds no
   secrets.
 
-Vite inlines `VITE_VAPID_PUBLIC_KEY` into the browser bundle, so the web build requires it as a
-build argument: use the stack's `VAPID_PUBLIC_KEY`. A new key pair means a new web image.
-
 ## The stack
 
 Everything runs on the stack's private network. Only `web` publishes a port (`APP_PORT`);
@@ -169,9 +166,7 @@ production only. A release candidate needs no changelog section; tag it the same
    production; nothing else does. It needs the secret `CSK_INFRA_TOKEN` (without it, it skips with
    a notice) and the variable `CSK_INFRA_REPO` if `csk-infra` isn't `chalmers-choir/csk-infra`.
 
-The workflow needs the repository variable `VAPID_PUBLIC_KEY`, equal to the production stack's
-`VAPID_PUBLIC_KEY`, because the web build inlines it. It runs no tests: tag a commit whose checks
-passed locally (`bun run pr:full`).
+The workflow runs no tests: tag a commit whose checks passed locally (`bun run pr:full`).
 
 ### Without GitHub Actions
 
@@ -187,7 +182,6 @@ gh auth token | docker login ghcr.io -u "$(gh api user -q .login)" --password-st
 # 3. Images and the draft release
 $S/release-images.sh --tag v0.2.0 \
   --image csk-hub-api=deploy/Dockerfile:api --image csk-hub-web=deploy/Dockerfile:web \
-  --build-arg VITE_VAPID_PUBLIC_KEY="$(gh variable get VAPID_PUBLIC_KEY -R herr-ek/csk-hub)" \
   | tee images.txt
 $S/draft-release.sh --tag v0.2.0 --title "CSK Hub" \
   "API=$(awk '$1 == "csk-hub-api" { print $2 }' images.txt)" \
@@ -215,8 +209,7 @@ deploy/publish-image.sh --ref HEAD --no-push           # build and check only, i
 
 It pushes `IMAGE-api:sha-<commit>` and `IMAGE-web:sha-<commit>` (default `IMAGE` is
 `ghcr.io/herr-ek/csk-hub`). Its checks require a local PostgreSQL URL in `.env` (or `ENV_FILE`) and
-credentials that can create disposable databases. It needs `VITE_VAPID_PUBLIC_KEY` and an existing
-registry login. `--deploy` also calls `deploy-image.sh`, which posts a Portainer webhook
+credentials that can create disposable databases. It needs an existing registry login. `--deploy` also calls `deploy-image.sh`, which posts a Portainer webhook
 (`PORTAINER_WEBHOOK_URL`); webhooks need Portainer Business Edition.
 
 ## Vercel
@@ -244,7 +237,6 @@ root `package.json` pins Node.js 24.x. Both take precedence over the dashboard, 
 | `POSTGRES_URL` | The environment's pooled database connection. TLS is verified against Supabase's CA. |
 | `REDIS_URL`, `REDIS_KEY_PREFIX` | A Redis 7+ connection (`rediss://` when remote), with different prefixes for Production and Preview. |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | A matching key pair for push. |
-| `VITE_VAPID_PUBLIC_KEY` | The same value as `VAPID_PUBLIC_KEY`; embedded at build time. |
 | `EMAIL_MODE`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | `smtp` and the provider's STARTTLS settings to send real email. |
 | `CONTACT_EMAIL` | Optional. |
 

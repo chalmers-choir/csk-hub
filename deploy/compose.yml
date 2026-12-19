@@ -92,8 +92,7 @@ services:
 
   # The static web server (Caddy): the SPA with history fallback for web paths, and the API behind
   # it. SITE_ADDRESS is the address it serves: https://localhost:8443 locally (Caddy's own
-  # certificate), or plain http behind a TLS-terminating proxy. The VAPID public key is built into
-  # the image; it must match the API's VAPID_PUBLIC_KEY.
+  # certificate), or plain http behind a TLS-terminating proxy.
   web:
     image: ${CSK_HUB_WEB_IMAGE:?Set CSK_HUB_WEB_IMAGE to the published web image, ideally pinned by digest}
     restart: unless-stopped

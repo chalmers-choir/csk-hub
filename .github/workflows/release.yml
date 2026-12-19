@@ -7,10 +7,6 @@
 # sha-<commit>, and drafts a pre-release (0.x or -rc) with the CHANGELOG section and the image
 # digests. A maintainer reviews and publishes the draft. Publishing deploys nothing by itself: see
 # "Releasing" in deploy/README.md. Every step also runs from a laptop: "Without GitHub Actions" there.
-#
-# Needs the repository variable VAPID_PUBLIC_KEY (Settings → Secrets and variables → Actions →
-# Variables): the web build inlines it, so it must equal the production stack's VAPID_PUBLIC_KEY.
-# The release fails if it is empty.
 
 name: Release
 
@@ -38,5 +34,3 @@ jobs:
           { "name": "csk-hub-api", "label": "API", "file": "deploy/Dockerfile", "target": "api" },
           { "name": "csk-hub-web", "label": "Web", "file": "deploy/Dockerfile", "target": "web" }
         ]
-      build-args: |
-        VITE_VAPID_PUBLIC_KEY=${{ vars.VAPID_PUBLIC_KEY }}

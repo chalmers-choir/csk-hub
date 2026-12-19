@@ -119,6 +119,10 @@ export type LocalePreference = {
     locale: 'en' | 'sv' | 'de';
 };
 
+export type PushPublicKey = {
+    publicKey: string | null;
+};
+
 export type PushSubscriptionStatus = {
     binding: 'bound' | 'unbound' | 'unsupported';
 };
@@ -2027,6 +2031,31 @@ export type UpdateLocalePreferenceResponses = {
 };
 
 export type UpdateLocalePreferenceResponse = UpdateLocalePreferenceResponses[keyof UpdateLocalePreferenceResponses];
+
+export type GetPushPublicKeyData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/account/push-subscriptions/public-key';
+};
+
+export type GetPushPublicKeyErrors = {
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+};
+
+export type GetPushPublicKeyError = GetPushPublicKeyErrors[keyof GetPushPublicKeyErrors];
+
+export type GetPushPublicKeyResponses = {
+    /**
+     * The key, base64url-encoded as `PushManager.subscribe` takes it.
+     */
+    200: PushPublicKey;
+};
+
+export type GetPushPublicKeyResponse = GetPushPublicKeyResponses[keyof GetPushPublicKeyResponses];
 
 export type GetPushSubscriptionStatusData = {
     body: PushEndpoint;

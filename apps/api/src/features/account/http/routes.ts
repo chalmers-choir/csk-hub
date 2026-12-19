@@ -4,6 +4,7 @@ import { getErrorCode, getErrorName, getErrorStatus } from "@csk-hub/shared/shar
 import { validationMessageIds } from "@csk-hub/shared/shared/schemas"
 import { createRoute, z } from "@hono/zod-openapi"
 import type { Context } from "hono"
+import { getEnv } from "@/core/config/env"
 import {
   apiError,
   createRouter,
@@ -77,6 +78,25 @@ const updateLocalePreferenceRoute = createRoute({
   tags: ["account"],
   request: jsonBody(z.object({ locale: z.enum(locales) }).openapi("LocalePreference")),
   responses: { 204: { description: "Saved." }, 400: errorResponses[400], 401: errorResponses[401] }
+})
+
+const getPushPublicKeyRoute = createRoute({
+  method: "get",
+  middleware: requireMember,
+  path: "/account/push-subscriptions/public-key",
+  operationId: "getPushPublicKey",
+  summary: "The VAPID public key a browser subscribes with.",
+  description:
+    "Read at runtime so a new key pair needs no new web build. `null` when this deployment has no key pair, " +
+    "so push can't be enabled.",
+  tags: ["account"],
+  responses: {
+    200: jsonResponse(
+      "The key, base64url-encoded as `PushManager.subscribe` takes it.",
+      z.object({ publicKey: z.string().nullable() }).openapi("PushPublicKey")
+    ),
+    401: errorResponses[401]
+  }
 })
 
 const getPushSubscriptionStatusRoute = createRoute({
@@ -193,6 +213,7 @@ export const accountRouter = createRouter()
     await updateUserPreferences(c.var.services.database, userId, { locale: c.req.valid("json").locale })
     return c.body(null, 204)
   })
+  .openapi(getPushPublicKeyRoute, (c) => c.json({ publicKey: getEnv().VAPID_PUBLIC_KEY || null }, 200))
   .openapi(getPushSubscriptionStatusRoute, async (c) => {
     const { userId } = c.var.actor
     try {

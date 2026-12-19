@@ -1,4 +1,5 @@
 import {
+  getPushPublicKey,
   getPushSubscriptionStatus,
   registerPushSubscription,
   removePushSubscription,
@@ -11,6 +12,11 @@ async function unwrap<T>(call: Promise<ApiResult<T>>): Promise<T> {
   const { data, error, response } = await call
   if (response?.ok) return data as T
   throw new ApiRequestError(response?.status ?? 0, error)
+}
+
+/** The VAPID public key to subscribe with, or `null` when this deployment has no key pair. */
+export async function getPushSubscriptionKey() {
+  return (await unwrap(getPushPublicKey())).publicKey
 }
 
 /**
