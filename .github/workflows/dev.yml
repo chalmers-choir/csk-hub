@@ -9,7 +9,7 @@ on:
       pr:
         description: Open Hub PR number to deploy
         required: true
-        type: number
+        type: string
 
 permissions:
   contents: read
@@ -44,4 +44,4 @@ jobs:
       CSK_INFRA_TOKEN: ${{ secrets.CSK_INFRA_TOKEN }}
     with:
       app: csk-hub
-      pr: ${{ github.event.issue.number || inputs.pr }}
+      pr: ${{ format('{0}', github.event.issue.number || inputs.pr) }}
