@@ -1,12 +1,13 @@
 # Publishes the release images when a version tag is pushed, then drafts the GitHub Release.
 #
-#   git tag -a v0.2.0 -m "CSK Hub v0.2.0" && git push origin v0.2.0
+#   git tag -a v0.6.0 -m "CSK Hub v0.6.0" && git push origin v0.6.0
 #
-# Runs the organization's shared release workflow: it builds the api and web targets of
-# deploy/Dockerfile once, pushes each to GHCR as ghcr.io/<owner>/csk-hub-{api,web} tagged 0.2.0 and
-# sha-<commit>, and drafts a pre-release (0.x or -rc) with the CHANGELOG section and the image
-# digests. A maintainer reviews and publishes the draft. Publishing deploys nothing by itself: see
-# "Releasing" in deploy/README.md. Every step also runs from a laptop: "Without GitHub Actions" there.
+# Runs the checks (checks.yml) on the tagged commit, then the organization's shared release
+# workflow: it builds the api and web targets of deploy/Dockerfile once, pushes each to GHCR as
+# ghcr.io/<owner>/csk-hub-{api,web} tagged 0.6.0 and sha-<commit>, and drafts a pre-release (0.x or
+# -rc) with the CHANGELOG section and the image digests. A maintainer reviews and publishes the
+# draft. Publishing deploys nothing by itself: see "Releasing" in deploy/README.md. Every step also
+# runs from a laptop: "Without GitHub Actions" there.
 
 name: Release
 
@@ -22,7 +23,11 @@ permissions:
   contents: read
 
 jobs:
+  checks:
+    uses: ./.github/workflows/checks.yml
+
   release:
+    needs: checks
     uses: chalmers-choir/.github/.github/workflows/release.yml@v1
     permissions:
       contents: write

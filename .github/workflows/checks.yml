@@ -1,0 +1,62 @@
+# Runs `bun run pr` (tests, lint, typecheck, api:check) and the production build on every pull
+# request and every push to master. The release workflow calls it on the tagged commit too, so a
+# failing check stops a release before any image is built.
+#
+# PostgreSQL and Redis run as service containers, and REQUIRE_TEST_DATABASE / REQUIRE_TEST_REDIS make
+# the database and realtime suites fail when a service is missing instead of skipping. The browser
+# journeys (`bun run e2e`, part of `pr:full`) don't run here.
+
+name: Checks
+
+on:
+  pull_request:
+    paths-ignore: ["**.md", "docs/**"]
+  push:
+    branches: [master]
+    paths-ignore: ["**.md", "docs/**"]
+  workflow_call:
+
+# A new push to a pull request cancels its older run. Runs on master and releases always finish.
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: csk_hub
+          POSTGRES_PASSWORD: ci-only
+          POSTGRES_DB: csk_hub
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U csk_hub -d csk_hub"
+          --health-interval 2s --health-timeout 2s --health-retries 15
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 2s --health-timeout 2s --health-retries 15
+    env:
+      POSTGRES_URL: postgresql://csk_hub:ci-only@localhost:5432/csk_hub
+      REQUIRE_TEST_DATABASE: "1"
+      REQUIRE_TEST_REDIS: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          # The release images' version (BUN_VERSION in deploy/Dockerfile).
+          bun-version: 1.4.3
+      - run: bun install --frozen-lockfile
+      - run: bun run pr
+      - run: bun run build
