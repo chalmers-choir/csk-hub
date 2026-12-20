@@ -1,0 +1,23 @@
+name: Deploy PR to shared dev
+run-name: "Deploy Hub PR #${{ inputs.pr }} to dev"
+
+on:
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Open Hub PR number to deploy
+        required: true
+        type: number
+
+permissions:
+  contents: read
+  pull-requests: read
+  packages: write
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/master'
+    uses: chalmers-choir/csk-infra/.github/workflows/deploy-dev.yml@main
+    with:
+      app: csk-hub
+      pr: ${{ inputs.pr }}
