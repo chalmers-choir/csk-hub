@@ -18,6 +18,8 @@ jobs:
   deploy:
     if: github.ref == 'refs/heads/master'
     uses: chalmers-choir/csk-infra/.github/workflows/deploy-dev.yml@main
+    secrets:
+      CSK_INFRA_TOKEN: ${{ secrets.CSK_INFRA_TOKEN }}
     with:
       app: csk-hub
       pr: ${{ inputs.pr }}
