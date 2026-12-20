@@ -1,5 +1,5 @@
 import { logger } from "@csk-hub/shared/core/logging"
-import { getEnv } from "@/core/config/env"
+import { featureReport, getEnv } from "@/core/config/env"
 import { MAX_REQUEST_BODY_BYTES } from "@/core/http"
 import { startActivityWorker } from "@/core/realtime/worker"
 import { createApi } from "./app"
@@ -12,6 +12,7 @@ import { createHost } from "./host"
  */
 
 const env = getEnv()
+const features = featureReport(env)
 const shutdown = new AbortController()
 
 const { host, database, delivery } = createHost(env, {
@@ -31,7 +32,7 @@ const server = Bun.serve({
   maxRequestBodySize: 2 * MAX_REQUEST_BODY_BYTES,
   fetch: createApi(host).fetch
 })
-logger.info("api.started", { port: server.port })
+logger.info("api.started", { port: server.port, features })
 
 async function stop(signal: string) {
   logger.info("api.stopping", { signal })

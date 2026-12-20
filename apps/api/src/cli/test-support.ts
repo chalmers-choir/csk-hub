@@ -11,8 +11,8 @@ export const cliEnvironment = {
     BETTER_AUTH_URL: "http://hub.test",
     BETTER_AUTH_SECRET: "cli-disposable-test-secret-0123456789abcdef",
     EMAIL_MODE: "log",
-    VAPID_PUBLIC_KEY: "unused",
-    VAPID_PRIVATE_KEY: "unused"
+    VAPID_PUBLIC_KEY: "",
+    VAPID_PRIVATE_KEY: ""
   }
 }
 

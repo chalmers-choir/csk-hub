@@ -213,7 +213,9 @@ export const accountRouter = createRouter()
     await updateUserPreferences(c.var.services.database, userId, { locale: c.req.valid("json").locale })
     return c.body(null, 204)
   })
-  .openapi(getPushPublicKeyRoute, (c) => c.json({ publicKey: getEnv().VAPID_PUBLIC_KEY || null }, 200))
+  .openapi(getPushPublicKeyRoute, (c) =>
+    c.json({ publicKey: (getEnv().VAPID_PRIVATE_KEY && getEnv().VAPID_PUBLIC_KEY) || null }, 200)
+  )
   .openapi(getPushSubscriptionStatusRoute, async (c) => {
     const { userId } = c.var.actor
     try {

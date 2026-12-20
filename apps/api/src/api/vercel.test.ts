@@ -83,8 +83,8 @@ describe("the Vercel Function", () => {
         // Nothing here connects: these requests need neither the database nor a session.
         POSTGRES_URL: "postgresql://nobody@127.0.0.1:1/unused",
         BETTER_AUTH_SECRET: "vercel-test-secret-0123456789abcdef-0123",
-        VAPID_PUBLIC_KEY: "unused",
-        VAPID_PRIVATE_KEY: "unused",
+        VAPID_PUBLIC_KEY: "",
+        VAPID_PRIVATE_KEY: "",
         ...environment
       },
       stdout: "pipe",
