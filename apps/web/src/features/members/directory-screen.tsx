@@ -1,5 +1,5 @@
 import { useDebouncedValue } from "@tanstack/react-pacer/debouncer"
-import { useInfiniteQuery } from "@tanstack/react-query"
+import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query"
 import { Link, useNavigate } from "@tanstack/react-router"
 import { ChevronRight, LayoutGrid, List } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
@@ -46,7 +46,7 @@ export function MemberDirectoryScreen({ search }: { search: DirectorySearch }) {
   const [searchInput, setSearchInput] = useState(search.query)
   const [searchQuery] = useDebouncedValue(searchInput.trim(), { wait: 250 })
   const { data, fetchNextPage, hasNextPage, isFetching, isFetchNextPageError, isPending, isError, refetch } =
-    useInfiniteQuery(directoryQuery({ query: searchQuery, page: 1 }))
+    useInfiniteQuery({ ...directoryQuery({ query: searchQuery, page: 1 }), placeholderData: keepPreviousData })
   const members = data?.pages.flatMap((page) => page.items) ?? []
   const total = data?.pages[0]?.total ?? 0
   const loadMoreRef = useRef<HTMLDivElement>(null)
@@ -67,7 +67,7 @@ export function MemberDirectoryScreen({ search }: { search: DirectorySearch }) {
   const navigate = useNavigate()
   useEffect(() => {
     if (searchQuery !== search.query) {
-      void navigate({ to: "/members", search: { query: searchQuery || undefined }, replace: true })
+      void navigate({ to: "/members", search: { query: searchQuery || undefined }, replace: true, resetScroll: false })
     }
   }, [searchQuery, search.query, navigate])
   return (
@@ -208,12 +208,29 @@ export function MemberDirectoryScreen({ search }: { search: DirectorySearch }) {
 export function MemberDirectorySkeleton() {
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-8 sm:px-6" aria-busy="true">
-      <Skeleton className="h-9 w-44" />
-      <Skeleton className="h-4 w-72 max-w-full" />
-      <Skeleton className="h-10 w-full" />
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {Array.from({ length: 6 }, (_, index) => (
-          <Skeleton key={index} className="h-40 rounded-4xl" />
+      <div>
+        <Skeleton className="mb-2 h-4 w-28" />
+        <Skeleton className="h-9 w-44" />
+        <Skeleton className="mt-2 h-6 w-full max-w-md" />
+      </div>
+      <div>
+        <Skeleton className="mb-2 h-5 w-28" />
+        <Skeleton className="h-9 w-full" />
+      </div>
+      <div className="flex items-center justify-between">
+        <Skeleton className="h-5 w-24" />
+        <Skeleton className="h-10 w-18 rounded-lg" />
+      </div>
+      <div className="divide-y divide-border border-y border-border">
+        {Array.from({ length: 8 }, (_, index) => (
+          <div key={index} className="flex items-center gap-4 py-2">
+            <Skeleton className="size-[66px] shrink-0 rounded-full" />
+            <div className="min-w-0 flex-1">
+              <Skeleton className="h-5 w-full max-w-48" />
+              <Skeleton className="mt-2 h-4 w-24" />
+            </div>
+            <Skeleton className="size-4" />
+          </div>
         ))}
       </div>
     </main>
