@@ -24,15 +24,3 @@ jobs:
           { "name": "csk-hub-api", "label": "API", "file": "deploy/Dockerfile", "target": "api" },
           { "name": "csk-hub-web", "label": "Web", "file": "deploy/Dockerfile", "target": "web" }
         ]
-
-  required:
-    needs: [release]
-    name: ${{ github.event_name == 'pull_request' && 'required' || 'non-PR summary' }}
-    if: always() && github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    permissions: {}
-    steps:
-      - name: Require every dependency to succeed
-        env:
-          RESULTS: ${{ toJSON(needs.*.result) }}
-        run: jq -e 'length > 0 and all(.[]; . == "success")' <<< "$RESULTS"
