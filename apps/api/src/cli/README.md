@@ -10,7 +10,7 @@ bun run ops                      # status, then an interactive menu
 bun run ops status               # migration status of POSTGRES_URL and POSTGRES_URL_PROD
 bun run ops migrate              # apply pending migrations
 bun run ops studio               # Drizzle Studio
-bun run ops org bootstrap        # default Choirs, Sections and fixed Groups; new environments only
+bun run ops org bootstrap        # add missing default Choirs, Sections and fixed Groups
 bun run ops admin bootstrap --email <email> --name <name>   # invite an Admin
 bun run ops admin recover --email <email>                   # password reset for an Admin
 bun run ops grant-admin <email>  # make an existing user an Admin
@@ -53,9 +53,13 @@ The guards look at the connection string actually used, not at flags.
 ## Creating the org structure
 
 `org bootstrap` creates the Choirs MK, DK and KK with their Sections, the continuing Groups and
-the annual Groups of the current and following Organisational year, in one transaction. It does
-nothing once any Group exists, so it never brings back a default that Admins renamed, archived or
-deleted. Later Organisational years are set up by the Admin workflows when first filled.
+the annual Groups of the current and following Organisational year, in one transaction. Rerun it to
+add missing defaults. It preserves existing records, including archived Groups and earlier years.
+Continuing Groups match by type and annual Groups by type and year.
+
+Choirs match by exact name. Renaming MK to Manskören means the next run adds a separate MK.
+An archived MK still counts as present. For active default Choirs, only missing Sections in a
+subset of the standard Voice layout are added. Custom layouts are left alone.
 
 ## Admin accounts
 
@@ -87,8 +91,8 @@ TLS verification follows the shared policy in `src/core/db/tls.ts`; see
 
 ## Local demo data
 
-After `bun run ops migrate`, run `bun run ops seed-demo`. It creates the default org structure
-if there is none, sets up the current and following Organisational year, then seeds people,
+After `bun run ops migrate`, run `bun run ops seed-demo`. It adds missing defaults with
+`org bootstrap`, then seeds people,
 placements, Posts and Events, all in one transaction. It never resets the database. To run the
 individual seeds, do `org bootstrap`, `seed-users`, `seed-groups`, `seed-posts`, then
 `seed-events`.

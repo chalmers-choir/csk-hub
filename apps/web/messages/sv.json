@@ -1489,6 +1489,7 @@
       "withoutSectionSince": "Utan stämgrupp, sedan {date}",
       "also": "även {voice} i {choir}",
       "place": "Placera",
+      "noPlacementOptions": "Skapa först en kör med stämgrupper för att kunna placera sångare.",
       "placeTitle": "Placera {name}",
       "giveSection": "Ge stämgrupp",
       "joinChoir": "Gå med i en till kör",

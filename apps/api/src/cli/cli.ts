@@ -28,7 +28,7 @@ const PRODUCTION_COMMANDS = {
   status: "Migration status",
   migrate: "Run migrations",
   studio: "Open Drizzle Studio",
-  "org bootstrap": "Create the default org structure (new environments only)",
+  "org bootstrap": "Create missing default Choirs, Sections and groups",
   "admin bootstrap": "Invite an Admin, or resend their activation or recovery email",
   "admin recover": "Send an existing Admin a password-reset email",
   "grant-admin": "Make an existing user an Admin"
@@ -58,7 +58,7 @@ const USAGE = `Usage: bun run ops [command] [--prod] [--yes] [--help]   (in the 
   status                                     migration status of POSTGRES_URL and POSTGRES_URL_PROD
   migrate                                    apply pending migrations
   studio                                     Drizzle Studio (checkout only)
-  org bootstrap                              create the default org structure in a new environment
+  org bootstrap                              create missing default Choirs, Sections and groups
   admin bootstrap --email <email> --name <name>
   admin recover --email <email>              send a password-reset email to an existing Admin
   grant-admin <email>                        make an existing user an Admin

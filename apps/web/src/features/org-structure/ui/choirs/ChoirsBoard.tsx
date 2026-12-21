@@ -39,6 +39,9 @@ export function ChoirsBoard({ choirs, people, dependents, today }: BoardProps) {
           className="w-full sm:w-64"
         />
       </div>
+      {!choirs.some((choir) => choir.sections.length > 0) ? (
+        <p className="text-sm text-muted-foreground">{t("noPlacementOptions")}</p>
+      ) : null}
       {unplaced.length > 0 ? (
         <section className="flex flex-col gap-3 rounded-2xl border border-primary/40 bg-primary/5 p-4">
           <h2 className="font-medium">{t("unplaced", { count: unplaced.length })}</h2>

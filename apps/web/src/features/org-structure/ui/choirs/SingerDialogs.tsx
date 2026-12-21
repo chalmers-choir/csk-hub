@@ -40,7 +40,7 @@ type Placement = { choirId: string } & SingerPlacementInput
 
 export function PlaceSingerDialog({
   person,
-  choirs,
+  choirs: availableChoirs,
   today,
   trigger
 }: {
@@ -50,10 +50,12 @@ export function PlaceSingerDialog({
   trigger: ReactElement
 }) {
   const t = useTranslations("OrgAdmin.choirs")
+  const choirs = availableChoirs.filter((choir) => choir.sections.length > 0)
   const suggested =
     choirs.find((choir) => voiceOptions(choir).some(({ voice }) => person.voices.includes(voice))) ?? choirs[0]
+  if (!suggested) return null
   const values: Placement = {
-    choirId: suggested?.id ?? "",
+    choirId: suggested.id,
     userId: person.id,
     voice: firstVoice(person, suggested) ?? ("" as VoiceDivision),
     startDate: today
@@ -69,7 +71,7 @@ export function PlaceSingerDialog({
     >
       {(form) => (
         <>
-          {suggested ? <PlacementFields form={form} person={person} choirs={choirs} /> : null}
+          <PlacementFields form={form} person={person} choirs={choirs} />
           <form.AppField name="startDate">
             {(field) => <field.DateField label={t("firstDay")} required />}
           </form.AppField>

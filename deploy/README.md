@@ -143,7 +143,7 @@ database and email configuration. That database is not on the container, so each
 to type `prod`; without a terminal, pass `--yes`.
 
 ```bash
-bun cli.js org bootstrap                                              # once, in a new environment
+bun cli.js org bootstrap                                              # add missing defaults
 bun cli.js admin bootstrap --email person@example.org --name "Person"
 bun cli.js admin recover --email person@example.org
 bun cli.js grant-admin person@example.org

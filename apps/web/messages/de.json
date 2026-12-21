@@ -1489,6 +1489,7 @@
       "withoutSectionSince": "Ohne Stimmgruppe, seit {date}",
       "also": "auch {voice} in {choir}",
       "place": "Einteilen",
+      "noPlacementOptions": "Lege zuerst einen Chor mit Stimmgruppen an, um Sängerinnen und Sänger einzuteilen.",
       "placeTitle": "{name} einteilen",
       "giveSection": "Stimmgruppe zuweisen",
       "joinChoir": "Weiterem Chor beitreten",
