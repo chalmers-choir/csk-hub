@@ -13,6 +13,10 @@ GitHub Release. See "Releasing" in [deploy/README.md](deploy/README.md#releasing
 - After shared dev setup, maintainers with write access can deploy a trusted Hub PR
   by commenting `/deploy` or running the workflow manually. See `deploy/README.md`.
 
+### Deployment
+
+- Administrators can check email, push and live updates in the API startup log. Missing VAPID keys disable push for members. Malformed keys stop startup.
+
 ### For members
 
 - **What's new.** After an update, the home page shows a short summary of what has changed, with a

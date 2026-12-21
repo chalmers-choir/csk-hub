@@ -104,7 +104,7 @@ async function sendToSubscriptions(
   notification: PushNotification
 ): Promise<NotificationDeliveryResult> {
   const payload = toPayload(notification)
-  if (subscriptions.length === 0) {
+  if (!getEnv().VAPID_PRIVATE_KEY || !getEnv().VAPID_PUBLIC_KEY || subscriptions.length === 0) {
     return { success: false, error: "noActiveSubscriptions", accepted: 0, failed: 0, failureCategories: {} }
   }
   let nextIndex = 0
