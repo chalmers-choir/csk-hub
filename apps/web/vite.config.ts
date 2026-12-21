@@ -59,7 +59,7 @@ export default defineConfig(({ mode }) => {
       HUB_RELEASES: JSON.stringify(
         readdirSync(path("../../releases"))
           .filter((name) => name.endsWith(".json"))
-          .map((name) => JSON.parse(readFileSync(path("../../releases/" + name), "utf8")))
+          .map((name) => JSON.parse(readFileSync(path(`../../releases/${name}`), "utf8")))
       ),
       "import.meta.env.VERCEL_ANALYTICS": JSON.stringify(env.VERCEL === "1")
     },

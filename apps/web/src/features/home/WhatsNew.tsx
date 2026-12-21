@@ -49,7 +49,7 @@ export function ChangelogScreen() {
 export function useWhatsNew() {
   const { current: latest } = useReleases()
   const t = useTranslations("WhatsNew")
-  const storageKey = "csk-hub:whats-new:" + latest?.version
+  const storageKey = `csk-hub:whats-new:${latest?.version}`
   const [dismissed, setDismissed] = useState("")
   const [open, setOpen] = useState(false)
   const history = (

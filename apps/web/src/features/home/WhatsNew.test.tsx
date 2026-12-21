@@ -6,7 +6,7 @@ import file from "../../../../../releases/v0.6.0.json"
 import { ReleaseNotes } from "./WhatsNew"
 
 test("Hub renders localized notes only for the matching version", () => {
-  const releases = [validate(file, locales)]
+  const releases = [validate(file, ["sv", "en", "de"])]
   for (const locale of locales) {
     const options = { version: file.version, locale, defaultLocale: "sv", environment: "production" } as const
     const release = getCurrentRelease(releases, options)
