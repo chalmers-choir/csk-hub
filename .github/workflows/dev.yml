@@ -1,5 +1,5 @@
 name: Deploy PR to shared dev
-run-name: "Deploy Hub PR #${{ github.event.issue.number || inputs.pr }} to dev"
+run-name: "Deploy PR #${{ github.event.issue.number || inputs.pr }} to dev"
 
 on:
   issue_comment:
@@ -7,41 +7,24 @@ on:
   workflow_dispatch:
     inputs:
       pr:
-        description: Open Hub PR number to deploy
+        description: Open PR number to deploy
         required: true
         type: string
 
 permissions:
   contents: read
-  pull-requests: read
+  pull-requests: write
   packages: write
 
 jobs:
-  authorize:
+  deploy:
     if: >-
-      github.ref == 'refs/heads/master' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
       (github.event_name == 'workflow_dispatch' ||
        (github.event.issue.pull_request && github.event.comment.body == '/deploy'))
-    runs-on: ubuntu-latest
-    permissions:
-      pull-requests: read
-    steps:
-      - name: Require repository write access before using shared dev
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          permission=$(gh api "repos/$GITHUB_REPOSITORY/collaborators/$GITHUB_ACTOR/permission" --jq .permission)
-          case "$permission" in
-            admin|write|maintain) ;;
-            *) echo '::error::Shared dev requires write access to Hub'; exit 1 ;;
-          esac
-
-  deploy:
-    needs: authorize
-    uses: chalmers-choir/csk-infra/.github/workflows/deploy-dev.yml@main
+    uses: chalmers-choir/.github/.github/workflows/deploy-dev.yml@v1
     secrets:
       CSK_INFRA_TOKEN: ${{ secrets.CSK_INFRA_TOKEN }}
     with:
-      app: csk-hub
+      app: ${{ github.event.repository.name }}
       pr: ${{ format('{0}', github.event.issue.number || inputs.pr) }}
