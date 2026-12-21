@@ -130,7 +130,7 @@ export function NewsScreen() {
                   params={{ postId: entry.id }}
                   className="group block focus-visible:outline-none"
                 >
-                  <Card className="transition-colors group-hover:bg-muted/50 group-focus-visible:ring-2 group-focus-visible:ring-ring">
+                  <Card className="transition-colors group-hover:bg-muted/50 dark:group-hover:bg-muted group-focus-visible:ring-2 group-focus-visible:ring-ring">
                     <CardHeader>
                       <CardTitle className={cn("text-lg break-words", entry.unread && "font-semibold")}>
                         {entry.title}
