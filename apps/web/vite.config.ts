@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import babel from "@rolldown/plugin-babel"
 import tailwindcss from "@tailwindcss/vite"
@@ -53,7 +54,15 @@ export default defineConfig(({ mode }) => {
     },
     envDir,
     // Vercel-only: Vercel sets VERCEL=1 while it builds; Web Analytics loads only in that build.
-    define: { "import.meta.env.VERCEL_ANALYTICS": JSON.stringify(env.VERCEL === "1") },
+    define: {
+      HUB_VERSION: JSON.stringify(env.APP_VERSION ?? readFileSync(path("../../VERSION"), "utf8").trim()),
+      HUB_RELEASES: JSON.stringify(
+        readdirSync(path("../../releases"))
+          .filter((name) => name.endsWith(".json"))
+          .map((name) => JSON.parse(readFileSync(path("../../releases/" + name), "utf8")))
+      ),
+      "import.meta.env.VERCEL_ANALYTICS": JSON.stringify(env.VERCEL === "1")
+    },
     build: { outDir: "dist", emptyOutDir: true, sourcemap: true },
     server: {
       port: Number(env.WEB_DEV_PORT || 3000),

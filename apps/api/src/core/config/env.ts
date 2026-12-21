@@ -7,8 +7,8 @@ function emptyAsUnset<T extends z.ZodType>(schema: T) {
 
 const envSchema = z
   .object({
-    ENVIRONMENT: z.enum(["development", "test", "preview", "production"]).default("development"),
-    VERCEL_ENV: z.enum(["development", "preview", "production"]).optional(),
+    ENVIRONMENT: z.enum(["development", "test", "preview", "staging", "production"]).default("development"),
+    VERCEL_ENV: z.enum(["development", "preview", "staging", "production"]).optional(),
     VERCEL_URL: z.string().min(1).optional(),
     VERCEL_BRANCH_URL: z.string().min(1).optional(),
 
@@ -87,7 +87,7 @@ function getEnv() {
 }
 
 function isProduction() {
-  return getEnv().ENVIRONMENT === "production"
+  return ["production", "staging"].includes(getEnv().ENVIRONMENT)
 }
 
 export { type Env, getEnv, isProduction }

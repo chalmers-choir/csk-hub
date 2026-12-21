@@ -1,31 +1,19 @@
 import { app } from "@csk-hub/shared/core/config/app"
+import { Link } from "@tanstack/react-router"
 import { NewspaperIcon, XIcon } from "lucide-react"
 import { useState } from "react"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
 import { Button } from "@/shared/ui/base/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/ui/base/dialog"
-import { type Release, releases } from "./releases"
-
-const [latest, ...previous] = releases
-const storageKey = "csk-hub:whats-new"
-
-function readSeen() {
-  try {
-    return localStorage.getItem(storageKey) === latest.version
-  } catch {
-    return false
-  }
-}
+import { type Release, useReleases } from "./releases"
 
 export function ReleaseNotes({ release }: { release: Release }) {
-  const t = useTranslations(`WhatsNew.releases.${release.key}`)
-
   return (
     <div className="grid gap-4 leading-relaxed">
-      {release.notes.map((note) => (
-        <div key={note}>
-          <h3 className="font-medium">{t(`notes.${note}.title`)}</h3>
-          <p className="text-muted-foreground">{t(`notes.${note}.body`)}</p>
+      {release.changes.map((note) => (
+        <div key={note.title}>
+          <h3 className="font-medium">{note.title}</h3>
+          <p className="text-muted-foreground">{note.description}</p>
         </div>
       ))}
     </div>
@@ -40,20 +28,46 @@ function ReleaseHeading({ release }: { release: Release }) {
   return <>{t("release", { version: release.version, date })}</>
 }
 
-/** Shows the latest release summary until it is read or dismissed, and a link to all release notes. */
-export function useWhatsNew() {
+export function ChangelogScreen() {
+  const { history } = useReleases()
   const t = useTranslations("WhatsNew")
-  const summary = useTranslations(`WhatsNew.releases.${latest.key}`)
-  const [seen, setSeen] = useState(readSeen)
-  const [open, setOpen] = useState(false)
+  return (
+    <section className="mx-auto max-w-2xl space-y-8 p-6">
+      <h1 className="text-2xl font-semibold">{t("history")}</h1>
+      {history.map((release) => (
+        <article key={release.version} className="space-y-4">
+          <h2 className="text-lg font-medium">
+            <ReleaseHeading release={release} />
+          </h2>
+          <ReleaseNotes release={release} />
+        </article>
+      ))}
+    </section>
+  )
+}
 
+export function useWhatsNew() {
+  const { current: latest } = useReleases()
+  const t = useTranslations("WhatsNew")
+  const storageKey = "csk-hub:whats-new:" + latest?.version
+  const [dismissed, setDismissed] = useState("")
+  const [open, setOpen] = useState(false)
+  const history = (
+    <Link to="/changelog" className="underline underline-offset-4">
+      {t("history")}
+    </Link>
+  )
+  if (!latest) return { link: history, banner: null, dialog: null }
+  let seen = dismissed === storageKey
+  try {
+    seen ||= localStorage.getItem(storageKey) === "seen"
+  } catch {}
   function dismiss() {
-    setSeen(true)
+    setDismissed(storageKey)
     try {
-      localStorage.setItem(storageKey, latest.version)
+      localStorage.setItem(storageKey, "seen")
     } catch {}
   }
-
   function show() {
     dismiss()
     setOpen(true)
@@ -79,7 +93,7 @@ export function useWhatsNew() {
         </span>
         {link}
       </div>
-      <p className="mt-1 text-muted-foreground">{summary("summary")}</p>
+      <p className="mt-1 text-muted-foreground">{latest.summary}</p>
       <Button
         variant="ghost"
         size="icon-sm"
@@ -102,17 +116,9 @@ export function useWhatsNew() {
           </DialogDescription>
         </DialogHeader>
         <ReleaseNotes release={latest} />
-        {previous.map((release) => (
-          <details key={release.version} className="border-t">
-            <summary className="cursor-pointer py-4 font-medium">
-              <ReleaseHeading release={release} />
-            </summary>
-            <ReleaseNotes release={release} />
-          </details>
-        ))}
       </DialogContent>
     </Dialog>
   )
 
-  return { banner, link: seen ? link : null, dialog }
+  return { banner, link: history, dialog }
 }

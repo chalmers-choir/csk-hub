@@ -1,63 +1,17 @@
-import { afterEach, describe, expect, test } from "bun:test"
+import { expect, test } from "bun:test"
+import { getCurrentRelease, validate } from "@chalmers-choir/release-notes"
 import { locales } from "@csk-hub/shared/core/i18n/locales"
-import { registerDom } from "@test/dom"
 import { renderToStaticMarkup } from "react-dom/server"
-import { IntlProvider } from "@/core/i18n/I18nProvider"
-import { getMessages } from "@/core/i18n/messages"
-import { releases } from "./releases"
-import { ReleaseNotes, useWhatsNew } from "./WhatsNew"
+import file from "../../../../../releases/v0.6.0.json"
+import { ReleaseNotes } from "./WhatsNew"
 
-registerDom()
-
-function Home() {
-  const { banner, link } = useWhatsNew()
-  return (
-    <>
-      {banner}
-      <footer>{link}</footer>
-    </>
-  )
-}
-
-const render = (node: React.ReactNode) =>
-  renderToStaticMarkup(
-    <IntlProvider locale="en" messages={getMessages("en")} timeZone="UTC">
-      {node}
-    </IntlProvider>
-  )
-
-afterEach(() => localStorage.clear())
-
-describe("WhatsNew", () => {
-  test("every release has notes in every locale", () => {
-    for (const locale of locales) {
-      for (const release of releases) {
-        const markup = renderToStaticMarkup(
-          <IntlProvider
-            locale={locale}
-            messages={getMessages(locale)}
-            timeZone="UTC"
-            onError={(error) => {
-              throw error
-            }}
-          >
-            <ReleaseNotes release={release} />
-          </IntlProvider>
-        )
-        expect(markup.match(/<h3/g)?.length).toBe(release.notes.length)
-      }
-    }
-  })
-
-  test("shows the latest summary until it has been seen, then only the link", () => {
-    const summary = getMessages("en").WhatsNew.releases[releases[0].key].summary
-    const unseen = render(<Home />)
-    expect(unseen).toContain(summary)
-    expect(unseen).not.toContain("<footer><button")
-
-    localStorage.setItem("csk-hub:whats-new", releases[0].version)
-    const seen = render(<Home />)
-    expect(seen).not.toContain(summary)
-    expect(seen).toContain(`What&#x27;s new · v${releases[0].version}`)
-  })
+test("Hub renders localized notes only for the matching version", () => {
+  const releases = [validate(file, locales)]
+  for (const locale of locales) {
+    const options = { version: file.version, locale, defaultLocale: "sv", environment: "production" } as const
+    const release = getCurrentRelease(releases, options)
+    if (!release) throw Error("Missing announcement")
+    expect(renderToStaticMarkup(<ReleaseNotes release={release} />).match(/<h3/g)?.length).toBe(release.changes.length)
+    expect(getCurrentRelease(releases, { ...options, version: "0.6.1" })).toBeUndefined()
+  }
 })

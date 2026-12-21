@@ -27,21 +27,7 @@
     "unread": "Oläst",
     "dismiss": "Dölj nyheter",
     "release": "v{version} · {date}",
-    "releases": {
-      "v0_6_0": {
-        "summary": "Här ser du vad som är nytt i varje version av Hub, med början nu.",
-        "notes": {
-          "whatsNew": {
-            "title": "Nyheter",
-            "body": "Efter en uppdatering visar startsidan en kort sammanfattning av vad som har ändrats. Öppna den för att läsa mer eller dölj den. Du hittar nyheterna igen via länken längst ned på startsidan."
-          },
-          "localeFlags": {
-            "title": "Språkväljaren",
-            "body": "Flaggorna i språkväljaren ligger nu i linje med språkens namn."
-          }
-        }
-      }
-    }
+    "history": "Versionshistorik"
   },
   "Metadata": {
     "description": "Chalmers Sångkörs digitala nav"

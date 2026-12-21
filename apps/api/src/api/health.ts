@@ -16,6 +16,6 @@ export function healthCheck(database: ApiHost["database"]) {
     } catch {
       return c.json({ status: "unavailable", version }, 503)
     }
-    return c.json({ status: "ok", version })
+    return c.json({ status: "ok", version, environment: getEnv().ENVIRONMENT })
   }
 }

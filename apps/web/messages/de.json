@@ -27,21 +27,7 @@
     "unread": "Ungelesen",
     "dismiss": "Neuigkeiten ausblenden",
     "release": "v{version} · {date}",
-    "releases": {
-      "v0_6_0": {
-        "summary": "Hier siehst du, was sich in jeder neuen Version von Hub ändert – ab jetzt.",
-        "notes": {
-          "whatsNew": {
-            "title": "Neuigkeiten",
-            "body": "Nach einem Update zeigt die Startseite eine kurze Zusammenfassung der Änderungen. Öffne sie für alle Details oder blende sie aus. Über den Link unten auf der Startseite kannst du sie jederzeit wieder lesen."
-          },
-          "localeFlags": {
-            "title": "Sprachauswahl",
-            "body": "Die Flaggen in der Sprachauswahl stehen jetzt auf einer Linie mit den Sprachnamen."
-          }
-        }
-      }
-    }
+    "history": "Versionsverlauf"
   },
   "Metadata": {
     "description": "Das digitale Zentrum von Chalmers Sångkör"

@@ -14,6 +14,7 @@ import { Route as PublicRouteImport } from './routes/_public'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppSplatRouteImport } from './routes/_app/$'
 import { Route as AppAdminRouteRouteImport } from './routes/_app/admin/route'
+import { Route as AppChangelogRouteImport } from './routes/_app/changelog'
 import { Route as AppEventsRouteRouteImport } from './routes/_app/events/route'
 import { Route as AppMeRouteRouteImport } from './routes/_app/me/route'
 import { Route as AppMessagesRouteRouteImport } from './routes/_app/messages/route'
@@ -87,6 +88,11 @@ const AppSplatRoute = AppSplatRouteImport.update({
 const AppAdminRouteRoute = AppAdminRouteRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppChangelogRoute = AppChangelogRouteImport.update({
+  id: '/changelog',
+  path: '/changelog',
   getParentRoute: () => AppRoute,
 } as any)
 const AppEventsRouteRoute = AppEventsRouteRouteImport.update({
@@ -360,6 +366,7 @@ export interface FileRoutesByFullPath {
   '/messages': typeof AppMessagesRouteRouteWithChildren
   '/news': typeof AppNewsRouteRouteWithChildren
   '/$': typeof AppSplatRoute
+  '/changelog': typeof AppChangelogRoute
   '/activate': typeof PublicActivateRoute
   '/privacy': typeof PublicPrivacyRoute
   '/support': typeof PublicSupportRoute
@@ -410,6 +417,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof AppIndexRoute
   '/$': typeof AppSplatRoute
+  '/changelog': typeof AppChangelogRoute
   '/activate': typeof PublicActivateRoute
   '/privacy': typeof PublicPrivacyRoute
   '/support': typeof PublicSupportRoute
@@ -464,6 +472,7 @@ export interface FileRoutesById {
   '/_app/messages': typeof AppMessagesRouteRouteWithChildren
   '/_app/news': typeof AppNewsRouteRouteWithChildren
   '/_app/$': typeof AppSplatRoute
+  '/_app/changelog': typeof AppChangelogRoute
   '/_public/_sign-in': typeof PublicSignInRouteWithChildren
   '/_public/activate': typeof PublicActivateRoute
   '/_public/privacy': typeof PublicPrivacyRoute
@@ -523,6 +532,7 @@ export interface FileRouteTypes {
     | '/messages'
     | '/news'
     | '/$'
+    | '/changelog'
     | '/activate'
     | '/privacy'
     | '/support'
@@ -573,6 +583,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/$'
+    | '/changelog'
     | '/activate'
     | '/privacy'
     | '/support'
@@ -626,6 +637,7 @@ export interface FileRouteTypes {
     | '/_app/messages'
     | '/_app/news'
     | '/_app/$'
+    | '/_app/changelog'
     | '/_public/_sign-in'
     | '/_public/activate'
     | '/_public/privacy'
@@ -716,6 +728,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AppAdminRouteRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/changelog': {
+      id: '/_app/changelog'
+      path: '/changelog'
+      fullPath: '/changelog'
+      preLoaderRoute: typeof AppChangelogRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/events': {
@@ -1234,6 +1253,7 @@ interface AppRouteChildren {
   AppMessagesRouteRoute: typeof AppMessagesRouteRouteWithChildren
   AppNewsRouteRoute: typeof AppNewsRouteRouteWithChildren
   AppSplatRoute: typeof AppSplatRoute
+  AppChangelogRoute: typeof AppChangelogRoute
   AppIndexRoute: typeof AppIndexRoute
   AppMembersMemberIdRoute: typeof AppMembersMemberIdRoute
   AppOauthConsentRoute: typeof AppOauthConsentRoute
@@ -1247,6 +1267,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppMessagesRouteRoute: AppMessagesRouteRouteWithChildren,
   AppNewsRouteRoute: AppNewsRouteRouteWithChildren,
   AppSplatRoute: AppSplatRoute,
+  AppChangelogRoute: AppChangelogRoute,
   AppIndexRoute: AppIndexRoute,
   AppMembersMemberIdRoute: AppMembersMemberIdRoute,
   AppOauthConsentRoute: AppOauthConsentRoute,
