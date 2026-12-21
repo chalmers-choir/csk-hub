@@ -6,6 +6,11 @@ GitHub Release. See "Releasing" in [deploy/README.md](deploy/README.md#releasing
 
 ## Unreleased
 
+### For maintainers
+
+- After shared dev setup, maintainers with write access can deploy a trusted Hub PR
+  by commenting `/deploy` or running the workflow manually. See `deploy/README.md`.
+
 ### For members
 
 - **What's new.** After an update, the home page shows a short summary of what has changed, with a

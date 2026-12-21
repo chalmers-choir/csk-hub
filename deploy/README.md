@@ -8,6 +8,18 @@ Packaging files live here following the other CSK apps' layout. Vercel requires 
 `api/index.mjs` at the repository root, which also holds `.dockerignore` because it is the Docker
 build context.
 
+## Shared dev
+
+After [one-time setup](https://github.com/chalmers-choir/csk-infra/blob/main/docs/dev.md),
+post `/deploy` as a new standalone conversation comment on an open, trusted PR from this
+repository. You need Hub write access. Editing a comment or pushing a commit does not trigger
+a deployment. Check **Actions → Deploy PR to shared dev** for progress and the health check.
+The workflow deploys the current PR head and replaces the shared preview at
+https://dev-portal.chalmerssangkor.se. You can also run the workflow manually on master.
+The PR must include the web build marker in `deploy/Dockerfile`.
+
+## Deployment files
+
 | File | Purpose |
 | --- | --- |
 | `Dockerfile` | The release images (targets `api` and `web`). The build context is the repository root. |
