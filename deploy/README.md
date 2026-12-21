@@ -155,69 +155,13 @@ status --yes` reads their status. `reset`, seeds and Studio are not in the image
 
 ## Releasing
 
-Versions follow [SemVer](https://semver.org/) with a `v` prefix on Git tags: `v0.x.y` while in beta,
-`-rc.N` for release candidates. Each tag is fixed once pushed; ship fixes under a new version.
+Change only `VERSION` to declare a release. Review the PR preview before merging.
+Ordinary PRs need no release edits. See [releasing](https://github.com/chalmers-choir/.github/blob/main/docs/releasing.md)
+and [deployment policy](https://github.com/chalmers-choir/csk-infra/blob/main/docs/deployment-policy.md).
 
-The tag decides where a release goes: a release candidate (`v0.3.0-rc.1`) deploys to staging only,
-and a release (`v0.3.0`) deploys to staging and gets a production deployment PR in `csk-infra`.
-Staging only moves forward, so a hotfix `v0.2.1` released while staging runs `v0.3.0-rc.1` goes to
-production only. A release candidate needs no changelog section; tag it the same way as below.
-
-1. Move the entries under Unreleased in [CHANGELOG.md](../CHANGELOG.md) into a section headed
-   `## vX.Y.Z — YYYY-MM-DD`. Add upgrade, configuration and migration steps. If members or
-   administrators will notice the release, put a short note for them first in
-   [releases.ts](../apps/web/src/features/home/releases.ts), with its summary and notes under
-   `WhatsNew.releases` in every catalogue in `apps/web/messages/`; the home page announces the
-   first entry. Then merge.
-2. Tag the merged commit and push the tag:
-
-   ```bash
-   git tag -a v0.2.0 -m "CSK Hub v0.2.0" origin/master
-   git push origin v0.2.0
-   ```
-
-3. The Release workflow ([release.yml](../.github/workflows/release.yml)), the organization's
-   shared one, builds both targets once
-   for `linux/amd64` and pushes `ghcr.io/<owner>/csk-hub-api` and `-web`, each tagged `0.2.0` and
-   `sha-<commit>`. It then drafts a GitHub Release from the changelog section, the image digests
-   and generated PR notes, marked as a pre-release for `0.x` and `-rc` versions.
-4. Review the draft, title it `CSK Hub vX.Y.Z — Short description`, and publish it.
-5. Publishing runs [propose-deployment.yml](../.github/workflows/propose-deployment.yml), which asks
-   `csk-infra` to deploy the release: to staging at once, and for a release, as a deployment PR
-   that says whether migrations changed since the previous release. Merging that PR deploys to
-   production; nothing else does. It needs the secret `CSK_INFRA_TOKEN` (without it, it skips with
-   a notice) and the variable `CSK_INFRA_REPO` if `csk-infra` isn't `chalmers-choir/csk-infra`.
-
-The workflow runs no tests: tag a commit whose checks passed locally (`bun run pr:full`).
-
-### Without GitHub Actions
-
-Both workflows are thin wrappers around scripts in
-[chalmers-choir/.github](https://github.com/chalmers-choir/.github/blob/main/scripts/README.md), so
-when Actions is down, run steps 3 and 5 from your checkout instead. They make the same images,
-release and csk-infra PRs:
-
-```bash
-S=~/projects/csk/chalmers-choir-github/scripts   # a checkout of chalmers-choir/.github
-gh auth token | docker login ghcr.io -u "$(gh api user -q .login)" --password-stdin
-
-# 3. Images and the draft release
-$S/release-images.sh --tag v0.2.0 \
-  --image csk-hub-api=deploy/Dockerfile:api --image csk-hub-web=deploy/Dockerfile:web \
-  | tee images.txt
-$S/draft-release.sh --tag v0.2.0 --title "CSK Hub" \
-  "API=$(awk '$1 == "csk-hub-api" { print $2 }' images.txt)" \
-  "Web=$(awk '$1 == "csk-hub-web" { print $2 }' images.txt)"
-
-# 5. After publishing: deploy. --dry-run first; --local runs csk-infra's side from your checkout too
-$S/request-deployment.sh --tag v0.2.0 --app csk-hub --migrations apps/api/drizzle \
-  --local ~/projects/csk/csk-infra --dry-run
-```
-
-The scripts take the repository from the `origin` remote, so in a checkout where `origin` is a
-fork they release the fork. Pushing images needs a token with `write:packages`
-(`gh auth refresh -s write:packages`). See also csk-infra's
-[docs/emergency.md](https://github.com/chalmers-choir/csk-infra/blob/main/docs/emergency.md).
+For Hub include `releases/vVERSION.json` with sv, en and de, or apply
+`skip-whats-new` for a reviewed exemption. [Announcement format](https://github.com/chalmers-choir/csk-shared/tree/main/packages/release-notes).
+Members can revisit history at /changelog.
 
 ## Vercel
 

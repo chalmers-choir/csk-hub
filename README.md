@@ -220,3 +220,15 @@ bun run ops         # database status and guarded database operations
 See [`GLOSSARY.md`](GLOSSARY.md) for project context and the
 [contribution guide](CONTRIBUTING.md#which-guide-to-read) for the task-based index
 of code conventions and module guides.
+
+## Releases
+
+Change only `VERSION` to declare a release. Review the PR preview before merging.
+Ordinary PRs need no release edits. See [releasing](https://github.com/chalmers-choir/.github/blob/main/docs/releasing.md)
+and [deployment policy](https://github.com/chalmers-choir/csk-infra/blob/main/docs/deployment-policy.md).
+
+For Hub include `releases/vVERSION.json` with sv, en and de, or apply
+`skip-whats-new` for a reviewed exemption. [Announcement format](https://github.com/chalmers-choir/csk-shared/tree/main/packages/release-notes).
+Members can revisit history at /changelog.
+
+[Archived technical history](docs/release-history.md)

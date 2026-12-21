@@ -181,7 +181,11 @@ describe("API assembly", () => {
     const healthy = await apiWith().request("/api/health")
     expect(healthy.status).toBe(200)
     expect(healthy.headers.get("cache-control")).toBe("no-store")
-    expect(await healthy.json()).toEqual({ status: "ok", version: getEnv().APP_VERSION })
+    expect(await healthy.json()).toEqual({
+      status: "ok",
+      version: getEnv().APP_VERSION,
+      environment: getEnv().ENVIRONMENT
+    })
 
     const failingDatabase = {
       execute: async () => {

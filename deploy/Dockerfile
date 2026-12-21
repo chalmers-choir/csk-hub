@@ -27,6 +27,7 @@ FROM source AS api-build
 RUN bun run --cwd apps/api build
 
 FROM source AS web-build
+ARG APP_VERSION
 RUN bun run --cwd apps/web build
 
 FROM oven/bun:${BUN_VERSION}-slim AS api
@@ -43,7 +44,10 @@ COPY <<'JSON' package.json
 JSON
 COPY --from=api-build /app/apps/api/dist/api.js /app/apps/api/dist/cli.js ./
 COPY --from=api-build /app/apps/api/drizzle ./drizzle
+# Bind runtime reporting to this image even if Compose overrides APP_VERSION.
+RUN printf '%s\n' "$APP_VERSION" > /app/build-version.txt
 USER bun
+ENTRYPOINT ["sh", "-ec", "APP_VERSION=$(cat /app/build-version.txt); export APP_VERSION; exec \"$@\"", "release"]
 EXPOSE 3000
 HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=3 \
   CMD ["bun", "-e", "const r = await fetch('http://127.0.0.1:3000/api/health'); process.exit(r.ok ? 0 : 1)"]

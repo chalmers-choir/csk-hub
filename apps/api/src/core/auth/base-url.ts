@@ -1,7 +1,7 @@
 import type { BetterAuthOptions } from "better-auth"
 
 type BaseURLEnvironment = {
-  ENVIRONMENT: "development" | "test" | "preview" | "production"
+  ENVIRONMENT: "development" | "test" | "preview" | "staging" | "production"
   BETTER_AUTH_URL: string
   VERCEL_URL?: string
   VERCEL_BRANCH_URL?: string
