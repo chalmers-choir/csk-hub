@@ -45,8 +45,8 @@ export default defineConfig({
             BETTER_AUTH_URL: E2E_ORIGIN,
             ENVIRONMENT: "test",
             EMAIL_MODE: "log",
-            // The push journey stubs the browser's push service, so any decodable key will do.
-            VAPID_PUBLIC_KEY: "AQAB"
+            // The push journey stubs the browser's push service, but the API still validates the public key length.
+            VAPID_PUBLIC_KEY: "BAyJ7L6c-05VyAKxMGZB97ncY8_stdCR8n03VsIN5TmmCR1uLKLFGyaY4wjiiwXfDnS9cWmgxTVjSIpCk8so8n4"
           }
         },
         {

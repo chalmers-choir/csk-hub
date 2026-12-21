@@ -126,8 +126,8 @@ individual seed commands are also available; see
 [local demo data](apps/api/src/cli/README.md#local-demo-data).
 
 `bun run ops org bootstrap` creates only the Choirs MK, DK and KK with their Sections and the
-fixed Groups, in a new environment. `bun run ops reset` starts the local database over: it
-erases it, migrates it from scratch and creates that structure.
+fixed Groups. Rerun it to add missing defaults without changing existing records.
+`bun run ops reset` erases the local database, migrates it from scratch and creates that structure.
 
 ## Routes
 

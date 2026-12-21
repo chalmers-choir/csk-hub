@@ -123,8 +123,8 @@ Database tests create, migrate, and drop disposable PostgreSQL databases using t
 The cutover tests cover refusal with unchanged legacy data/schema/ledger and migration of an empty
 organisation followed by an idempotent `org bootstrap` with valid annual years. Enum renames
 remain necessary because earlier migrations define the legacy PostgreSQL enum even without rows.
-`org bootstrap` ([`defaults/`](defaults/index.ts)) creates the default structure only while no Group
-exists, so it never brings back a default that Admins renamed, archived or deleted.
+`org bootstrap` ([`defaults/`](defaults/index.ts)) adds missing defaults without editing existing Groups.
+See the [matching rules](../../cli/README.md#creating-the-org-structure) before rerunning after a Choir rename.
 
 ## Filling a year
 

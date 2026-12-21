@@ -1,8 +1,6 @@
 #!/usr/bin/env bun
-import { cskToday, currentOrganisationYear } from "@csk-hub/shared/core/org-structure"
 import type { Db } from "@/core/db/client"
 import { bootstrapOrgStructure } from "@/features/org-structure/defaults"
-import { prepareOrganisationYear } from "@/features/org-structure/group-management"
 import { SEED_PASSWORD, type SeedDatabase } from "./data"
 import { seedEvents } from "./events"
 import { seedGroups } from "./groups"
@@ -14,12 +12,6 @@ import { seedUsers } from "./users"
 export async function seedDemo(database: SeedDatabase) {
   return database.transaction(async (tx) => {
     const org = await bootstrapOrgStructure(tx)
-    // The bootstrap runs once, so a demo seeded again in a later year sets up that year here.
-    const year = currentOrganisationYear(cskToday())
-    for (const organisationYear of [year, year + 1]) {
-      const prepared = await prepareOrganisationYear(tx, organisationYear)
-      if (!prepared.success) throw new Error(`Could not set up ${organisationYear}: ${prepared.error}`)
-    }
     return {
       org,
       users: await seedUsers(tx),
@@ -34,7 +26,7 @@ export async function seedDemo(database: SeedDatabase) {
 export async function runSeedDemo(database: Db) {
   const result = await seedDemo(database)
   console.log(
-    `${result.org.created ? "Created the default org structure. " : ""}Created ${result.users.created} users, ${result.groups.created.length} groups, ${result.posts.created} Posts and ${result.events.created.length} Events; placed ${result.groups.placed} singers.`
+    `${result.org.created ? "Added missing org defaults. " : ""}Created ${result.users.created} users, ${result.groups.created.length} groups, ${result.posts.created} Posts and ${result.events.created.length} Events; placed ${result.groups.placed} singers.`
   )
   console.log(
     `Login: singer-001@example.com … singer-100@example.com. Password: ${SEED_PASSWORD}. First three: Admins.`

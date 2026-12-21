@@ -35,11 +35,7 @@ export async function migrate(database: Db, { runtimeUrl }: { runtimeUrl?: strin
 
 export async function orgBootstrap(database: Db): Promise<number> {
   const { created } = await bootstrapOrgStructure(database)
-  console.log(
-    created
-      ? "Created the default Choirs, Sections and groups."
-      : "This environment already has groups; nothing was created."
-  )
+  console.log(created ? "Created missing defaults in the org structure." : "No defaults to add, nothing was created.")
   return 0
 }
 

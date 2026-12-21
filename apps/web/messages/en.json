@@ -1489,6 +1489,7 @@
       "withoutSectionSince": "Without a Section, since {date}",
       "also": "also {voice} in {choir}",
       "place": "Place",
+      "noPlacementOptions": "To place singers, first set up a Choir with Sections.",
       "placeTitle": "Place {name}",
       "giveSection": "Give a Section",
       "joinChoir": "Join another Choir",
