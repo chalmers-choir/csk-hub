@@ -6,6 +6,8 @@ GitHub Release. See "Releasing" in [deploy/README.md](deploy/README.md#releasing
 
 ## Unreleased
 
+- Maintainers get a thumbs-up on accepted `/deploy` comments and a preview link after verification.
+
 ### For maintainers
 
 - After shared dev setup, maintainers with write access can deploy a trusted Hub PR
