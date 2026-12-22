@@ -32,8 +32,10 @@ export {
 } from "./effective-reads"
 export { listOrganisationGroups, prepareOrganisationYear, updateOrganisationGroup } from "./group-management"
 export { GroupLabelSchema, NullableGroupLabelSchema } from "./http/group-label"
+export { MemberHistorySchema } from "./http/member-history-routes"
 export { changeVoice, endMembership, placeSinger, placeSingerInSection, startMembership } from "./membership"
 export { type GroupLabelParts, listGroupLabelParts } from "./read-models/group-labels"
+export { getMemberHistory } from "./read-models/member-history"
 export { getOrgAttention } from "./read-models/rosters"
 export {
   getCurrentPositionHolder,

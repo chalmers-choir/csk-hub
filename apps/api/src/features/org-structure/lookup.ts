@@ -12,12 +12,6 @@ export async function requireGroup(tx: Transaction, groupId: string): Promise<Gr
   return row
 }
 
-export async function requireActiveGroup(tx: Transaction, groupId: string): Promise<GroupRow> {
-  const row = await requireGroup(tx, groupId)
-  if (!row.active) throw new RuleViolation("group-archived")
-  return row
-}
-
 export async function findCurrentMembership(tx: Transaction, userId: string, groupId: string) {
   const [row] = await tx
     .select()

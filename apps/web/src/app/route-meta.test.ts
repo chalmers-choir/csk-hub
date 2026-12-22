@@ -6,7 +6,7 @@ import { createMemoryHistory } from "@tanstack/react-router"
 import { registerDom } from "@test/dom"
 import { sessionQuery } from "@/core/auth/session"
 import { getTranslator } from "@/core/i18n/messages"
-import { breadcrumbTrail, type Crumb } from "@/core/navigation/breadcrumbs"
+import { breadcrumbTrail } from "@/core/navigation/breadcrumbs"
 import { postQuery } from "@/features/posts/queries"
 import { createAppRouter } from "./AppRouter"
 
@@ -136,16 +136,6 @@ describe("breadcrumbs", () => {
       return last && last.to !== path ? [`${route.id} ends at ${last.to}`] : []
     })
     expect(misnamed).toEqual([])
-  })
-
-  test("take the sections above a page from its loader when its data decides them", () => {
-    const choirsAdmin: Crumb[] = [
-      { label: "admin", to: "/admin" },
-      { label: "adminChoirs", to: "/admin/choirs" }
-    ]
-    const matches = router().matchRoutes(`/admin/group-history/${id}`)
-    const page = { ...matches.at(-1), loaderData: { crumbParents: choirsAdmin } }
-    expect(breadcrumbTrail([...matches.slice(0, -1), page] as typeof matches)).toEqual(choirsAdmin)
   })
 })
 

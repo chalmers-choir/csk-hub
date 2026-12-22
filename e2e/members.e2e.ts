@@ -27,6 +27,14 @@ test("a member searches the directory and opens another member's profile", async
   await expect(page.getByRole("heading", { level: 1, name: tenor.name })).toBeVisible()
   await expect(page.getByText(`@${tenor.username}`)).toBeVisible()
   await expect(page.getByText(tenor.email)).toHaveCount(0)
+
+  // Every member reads another's history, but only Admins correct it.
+  await page.getByRole("link", { name: /View history/ }).click()
+  await expect(page).toHaveURL(new RegExp(`/members/${tenor.id}/history$`))
+  await expect(page.getByRole("heading", { level: 1, name: tenor.name })).toBeVisible()
+  await expect(page.getByRole("button", { name: "Edit history" })).toHaveCount(0)
+  await page.getByRole("link", { name: "Back to profile" }).click()
+  await expect(page).toHaveURL(new RegExp(`/members/${tenor.id}$`))
 })
 
 test("a member edits their own voices and sees them on their profile", async ({ page }) => {
@@ -50,8 +58,8 @@ test("a member edits their own voices and sees them on their profile", async ({ 
 
   await page.getByRole("link", { name: "Back to profile" }).first().click()
   await expect(page).toHaveURL(/\/me$/)
-  const voices = page.getByRole("region", { name: "Can sing" })
-  await expect(voices.getByText("A2", { exact: true })).toHaveCount(wanted ? 1 : 0)
+  const range = page.getByRole("region", { name: "Range" })
+  await expect(range.getByText(wanted ? "A2: can sing" : "A2: not reported", { exact: true })).toBeVisible()
 })
 
 test("another member's profile has no edit control, the API refuses the edit, and unknown members are not found", async ({
@@ -63,6 +71,12 @@ test("another member's profile has no edit control, the API refuses the edit, an
   await expect(page.getByRole("heading", { level: 1, name: alto.name })).toBeVisible()
   await expect(page.getByRole("link", { name: "Edit profile" })).toHaveCount(0)
   await expect(page.getByText(alto.email)).toHaveCount(0)
+
+  await page.goto(`/members/${alto.id}/history`)
+  await page.getByRole("button", { name: "Edit history" }).click()
+  await expect(page.getByRole("button", { name: "Record a period" })).toBeVisible()
+  await page.getByRole("button", { name: "Done editing" }).click()
+  await expect(page.getByRole("button", { name: "Edit history" })).toBeVisible()
 
   const status = await page.evaluate(
     async (memberId) =>

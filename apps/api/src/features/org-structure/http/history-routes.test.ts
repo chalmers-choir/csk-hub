@@ -9,22 +9,9 @@ import {
 } from "@csk-hub/shared/core/org-structure"
 import { createApiHarness } from "@test/api"
 import { describeWithDatabase } from "@test/database"
-import { eq } from "drizzle-orm"
-import { directMembership } from "@/core/db/schema/org-structure"
-import {
-  appointPosition,
-  listAppointmentsForGroup,
-  listAppointmentsOfUser,
-  listEffectiveMembersAt
-} from "../appointments"
-import {
-  addDirectMembership,
-  endDirectMembership,
-  listDirectMembersAt,
-  listDirectMemberships
-} from "../direct-membership"
+import { listAppointmentsForGroup, listAppointmentsOfUser } from "../appointments"
+import { addDirectMembership, endDirectMembership, listDirectMemberships } from "../direct-membership"
 import { listOrganisationGroups, prepareOrganisationYear } from "../group-management"
-import { placeSinger } from "../membership"
 import { archiveGroup, createChoir } from "../structure"
 import { createOrgStructureTestDatabase, expectSuccess } from "../test-support"
 
@@ -34,10 +21,9 @@ const today = cskToday()
 const thisYear = currentOrganisationYear(today)
 /** A finished year, so its records are history whenever the tests run. */
 const pastYear = thisYear - 2
-const past = organisationYearPeriod(pastYear)
 const inPast = (monthDay: string, offset = 0) => `${pastYear + offset}-${monthDay}`
 
-describeWithDatabase("Group history over HTTP", database, (t) => {
+describeWithDatabase("Recording and correcting history over HTTP", database, (t) => {
   afterAll(() => t.drop())
   const h = createApiHarness(t)
 
@@ -54,26 +40,6 @@ describeWithDatabase("Group history over HTTP", database, (t) => {
     expect(response.status).toBe(409)
     expect(await response.json()).toEqual({ code })
   }
-  type Label = { type: string; name: string | null; organisationYear: number | null }
-  async function readHistory(groupId: string) {
-    const { cookie } = await asAdmin()
-    const response = await h.request(`/api/v1/organisation/groups/${groupId}/history`, { cookie })
-    expect(response.status).toBe(200)
-    return (await response.json()) as {
-      today: string
-      permissions: { manage: boolean }
-      group: { id: string; label: Label; type: string; active: boolean; organisationYear: number | null }
-      sectionVoice: string | null
-      memberships: Record<string, unknown>[]
-      appointments: { userId: string; contextGroupId: string }[]
-      granted: { userId: string; contextGroupId: string; contextLabel: Label }[]
-      contexts: { id: string; organisationYear: number | null; label: Label }[]
-      placementSections: { id: string; active: boolean; voice: string; label: Label }[]
-      years: number[]
-      positionCodes: string[]
-      people: { name: string }[]
-    }
-  }
   async function groupOfYear(type: GroupType, year: number) {
     expectSuccess(await prepareOrganisationYear(t.db, year))
     const groups = await listOrganisationGroups(t.db, organisationYearPeriod(year).startDate)
@@ -82,59 +48,17 @@ describeWithDatabase("Group history over HTTP", database, (t) => {
     return found.id
   }
 
-  test("a Group's history separates its own tenures from those that grant it, and names Groups by their parts", async () => {
-    const board = await groupOfYear(GroupType.Board, pastYear)
-    const recruitment = await groupOfYear(GroupType.RecruitmentCommittee, pastYear)
-    const userId = await t.user("Vice chair")
-    expectSuccess(
-      await appointPosition(t.db, {
-        userId,
-        positionCode: PositionCode.ViceChair,
-        contextGroupId: board,
-        startDate: past.startDate
-      })
-    )
-    const own = await readHistory(board)
-    expect(own).toMatchObject({
-      today,
-      permissions: { manage: true },
-      group: {
-        id: board,
-        type: GroupType.Board,
-        organisationYear: pastYear,
-        label: { type: GroupType.Board, name: null, organisationYear: pastYear }
-      },
-      appointments: [{ userId }],
-      granted: []
-    })
-    expect(own.positionCodes).toContain(PositionCode.ViceChair)
-    expect(own.contexts).toContainEqual(expect.objectContaining({ id: board, organisationYear: pastYear }))
-    const granted = await readHistory(recruitment)
-    expect(granted.appointments).toEqual([])
-    expect(granted.granted).toMatchObject([
-      { userId, contextGroupId: board, contextLabel: { type: GroupType.Board, organisationYear: pastYear } }
-    ])
-    expect(own.people.map(({ name }) => name)).toContain("Vice chair")
-  })
-
-  test("a missing Group has no history", async () => {
-    const { cookie } = await asAdmin()
-    const response = await h.request(`/api/v1/organisation/groups/${crypto.randomUUID()}/history`, { cookie })
-    expect(response.status).toBe(404)
-    expect(await response.json()).toEqual({ code: "NOT_FOUND" })
-    expect((await h.request("/api/v1/organisation/groups/not-an-id/history", { cookie })).status).toBe(400)
-  })
-
-  test("a membership is recorded and corrected with inclusive dates; a refused correction changes nothing", async () => {
+  test("a membership is corrected with inclusive dates; a refused correction changes nothing", async () => {
     const archives = await groupOfYear(GroupType.Archives, pastYear)
     const userId = await t.user("Archivist")
-    const recorded = await send("POST", `/groups/${archives}/memberships`, {
-      userId,
-      startDate: inPast("09-01"),
-      lastDay: inPast("06-30", 1)
-    })
-    expect(recorded.status).toBe(204)
-    expect(await listDirectMembersAt(t.db, archives, inPast("06-30", 1))).toMatchObject([{ userId }])
+    expectSuccess(
+      await addDirectMembership(t.db, {
+        userId,
+        groupId: archives,
+        startDate: inPast("09-01"),
+        endDate: inPast("07-01", 1)
+      })
+    )
     const [membership] = await listDirectMemberships(t.db, archives)
     const correct = (startDate: string, lastDay: string) =>
       send("PUT", `/memberships/${membership?.id}`, { groupId: archives, startDate, lastDay })
@@ -143,34 +67,6 @@ describeWithDatabase("Group history over HTTP", database, (t) => {
     expect(await listDirectMemberships(t.db, archives)).toMatchObject([
       { id: membership?.id, startDate: inPast("10-01"), endDate: inPast("06-01", 1) }
     ])
-    // The record keeps the person visible, without their email.
-    const [shown] = (await readHistory(archives)).memberships
-    expect(shown).toMatchObject({ id: membership?.id, userId, name: "Archivist" })
-    expect(shown).not.toHaveProperty("email")
-  })
-
-  test("a Board takes no recorded members, and a gig membership needs a Voice without moving a Section", async () => {
-    const board = await groupOfYear(GroupType.Board, pastYear)
-    await expectViolation(
-      await send("POST", `/groups/${board}/memberships`, { userId: await t.user(), startDate: past.startDate }),
-      "DIRECT_MEMBERSHIP_FORBIDDEN"
-    )
-    expect(await t.db.select().from(directMembership).where(eq(directMembership.groupId, board))).toEqual([])
-
-    const created = await send("POST", "/gig-groups", { name: "History ensemble" })
-    expect(created.status).toBe(204)
-    const gigGroup = await t.groupId("History ensemble")
-    const userId = await t.singer("B1")
-    const sectionId = await t.groupId("KKB")
-    const from = shiftDate(today, -60)
-    expectSuccess(await placeSinger(t.db, { choirId: await t.groupId("KK"), userId, voice: "B2", startDate: from }))
-    const record = (body: Record<string, unknown>) =>
-      send("POST", `/groups/${gigGroup}/memberships`, { userId, startDate: from, ...body })
-    await expectViolation(await record({}), "INVALID_MEMBERSHIP_VOICE")
-    expect((await record({ voice: "B9" })).status).toBe(400)
-    expect((await record({ voice: "B1" })).status).toBe(204)
-    expect(await listEffectiveMembersAt(t.db, gigGroup, today)).toMatchObject([{ userId, voice: "B1" }])
-    expect(await listEffectiveMembersAt(t.db, sectionId, today)).toMatchObject([{ userId, voice: "B2" }])
   })
 
   test("a past placement can be corrected into an archived sibling Section, a future one cannot", async () => {
@@ -194,17 +90,6 @@ describeWithDatabase("Group history over HTTP", database, (t) => {
       })
     )
     expectSuccess(await archiveGroup(t.db, choirId))
-    const history = await readHistory(source)
-    expect(history.sectionVoice).toBe("S")
-    expect(history.placementSections).toHaveLength(4)
-    expect(history.placementSections).toContainEqual(
-      expect.objectContaining({
-        id: destination,
-        active: false,
-        voice: "B",
-        label: expect.objectContaining({ choirName: "ArchivedChoir", sectionVoice: "B" })
-      })
-    )
     const correct = (startDate: string, lastDay: string) =>
       send("PUT", `/memberships/${membership.id}`, { groupId: destination, startDate, lastDay, voice: "B1" })
     expect((await correct("2020-01-01", "2020-06-30")).status).toBe(204)

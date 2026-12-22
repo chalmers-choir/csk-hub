@@ -41,7 +41,6 @@ import { Route as AppMeIndexRouteImport } from './routes/_app/me/index'
 import { Route as AppMeEditRouteImport } from './routes/_app/me/edit'
 import { Route as AppMeSettingsRouteImport } from './routes/_app/me/settings'
 import { Route as AppMembersIndexRouteImport } from './routes/_app/members/index'
-import { Route as AppMembersMemberIdRouteImport } from './routes/_app/members/$memberId'
 import { Route as AppMessagesIndexRouteImport } from './routes/_app/messages/index'
 import { Route as AppMessagesConversationIdRouteImport } from './routes/_app/messages/$conversationId'
 import { Route as AppNewsIndexRouteImport } from './routes/_app/news/index'
@@ -59,11 +58,12 @@ import { Route as AppAdminEventsLocationsRouteImport } from './routes/_app/admin
 import { Route as AppAdminEventsNewRouteImport } from './routes/_app/admin/events/new'
 import { Route as AppAdminGigGroupsIndexRouteImport } from './routes/_app/admin/gig-groups/index'
 import { Route as AppAdminGigGroupsGroupIdRouteImport } from './routes/_app/admin/gig-groups/$groupId'
-import { Route as AppAdminGroupHistoryGroupIdRouteImport } from './routes/_app/admin/group-history/$groupId'
 import { Route as AppEventsManageIndexRouteImport } from './routes/_app/events/manage/index'
 import { Route as AppEventsManageEventIdRouteImport } from './routes/_app/events/manage/$eventId'
 import { Route as AppEventsManageNewRouteImport } from './routes/_app/events/manage/new'
 import { Route as AppEventsManageRehearsalsRouteImport } from './routes/_app/events/manage/rehearsals'
+import { Route as AppMembersMemberIdIndexRouteImport } from './routes/_app/members/$memberId/index'
+import { Route as AppMembersMemberIdHistoryRouteImport } from './routes/_app/members/$memberId/history'
 import { Route as AppNewsPostIdIndexRouteImport } from './routes/_app/news/$postId/index'
 import { Route as AppNewsPostIdEditRouteImport } from './routes/_app/news/$postId/edit'
 
@@ -224,11 +224,6 @@ const AppMembersIndexRoute = AppMembersIndexRouteImport.update({
   path: '/members/',
   getParentRoute: () => AppRoute,
 } as any)
-const AppMembersMemberIdRoute = AppMembersMemberIdRouteImport.update({
-  id: '/members/$memberId',
-  path: '/members/$memberId',
-  getParentRoute: () => AppRoute,
-} as any)
 const AppMessagesIndexRoute = AppMessagesIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -320,12 +315,6 @@ const AppAdminGigGroupsGroupIdRoute =
     path: '/$groupId',
     getParentRoute: () => AppAdminGigGroupsRouteRoute,
   } as any)
-const AppAdminGroupHistoryGroupIdRoute =
-  AppAdminGroupHistoryGroupIdRouteImport.update({
-    id: '/group-history/$groupId',
-    path: '/group-history/$groupId',
-    getParentRoute: () => AppAdminRouteRoute,
-  } as any)
 const AppEventsManageIndexRoute = AppEventsManageIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -346,6 +335,17 @@ const AppEventsManageRehearsalsRoute =
     id: '/rehearsals',
     path: '/rehearsals',
     getParentRoute: () => AppEventsManageRouteRoute,
+  } as any)
+const AppMembersMemberIdIndexRoute = AppMembersMemberIdIndexRouteImport.update({
+  id: '/members/$memberId/',
+  path: '/members/$memberId/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMembersMemberIdHistoryRoute =
+  AppMembersMemberIdHistoryRouteImport.update({
+    id: '/members/$memberId/history',
+    path: '/members/$memberId/history',
+    getParentRoute: () => AppRoute,
   } as any)
 const AppNewsPostIdIndexRoute = AppNewsPostIdIndexRouteImport.update({
   id: '/$postId/',
@@ -384,7 +384,6 @@ export interface FileRoutesByFullPath {
   '/events/$eventId': typeof AppEventsEventIdRoute
   '/me/edit': typeof AppMeEditRoute
   '/me/settings': typeof AppMeSettingsRoute
-  '/members/$memberId': typeof AppMembersMemberIdRoute
   '/messages/$conversationId': typeof AppMessagesConversationIdRoute
   '/news/new': typeof AppNewsNewRoute
   '/oauth/consent': typeof AppOauthConsentRoute
@@ -404,14 +403,15 @@ export interface FileRoutesByFullPath {
   '/admin/events/locations': typeof AppAdminEventsLocationsRoute
   '/admin/events/new': typeof AppAdminEventsNewRoute
   '/admin/gig-groups/$groupId': typeof AppAdminGigGroupsGroupIdRoute
-  '/admin/group-history/$groupId': typeof AppAdminGroupHistoryGroupIdRoute
   '/events/manage/$eventId': typeof AppEventsManageEventIdRoute
   '/events/manage/new': typeof AppEventsManageNewRoute
   '/events/manage/rehearsals': typeof AppEventsManageRehearsalsRoute
+  '/members/$memberId/history': typeof AppMembersMemberIdHistoryRoute
   '/news/$postId/edit': typeof AppNewsPostIdEditRoute
   '/admin/events/': typeof AppAdminEventsIndexRoute
   '/admin/gig-groups/': typeof AppAdminGigGroupsIndexRoute
   '/events/manage/': typeof AppEventsManageIndexRoute
+  '/members/$memberId/': typeof AppMembersMemberIdIndexRoute
   '/news/$postId/': typeof AppNewsPostIdIndexRoute
 }
 export interface FileRoutesByTo {
@@ -432,7 +432,6 @@ export interface FileRoutesByTo {
   '/events/$eventId': typeof AppEventsEventIdRoute
   '/me/edit': typeof AppMeEditRoute
   '/me/settings': typeof AppMeSettingsRoute
-  '/members/$memberId': typeof AppMembersMemberIdRoute
   '/messages/$conversationId': typeof AppMessagesConversationIdRoute
   '/news/new': typeof AppNewsNewRoute
   '/oauth/consent': typeof AppOauthConsentRoute
@@ -452,14 +451,15 @@ export interface FileRoutesByTo {
   '/admin/events/locations': typeof AppAdminEventsLocationsRoute
   '/admin/events/new': typeof AppAdminEventsNewRoute
   '/admin/gig-groups/$groupId': typeof AppAdminGigGroupsGroupIdRoute
-  '/admin/group-history/$groupId': typeof AppAdminGroupHistoryGroupIdRoute
   '/events/manage/$eventId': typeof AppEventsManageEventIdRoute
   '/events/manage/new': typeof AppEventsManageNewRoute
   '/events/manage/rehearsals': typeof AppEventsManageRehearsalsRoute
+  '/members/$memberId/history': typeof AppMembersMemberIdHistoryRoute
   '/news/$postId/edit': typeof AppNewsPostIdEditRoute
   '/admin/events': typeof AppAdminEventsIndexRoute
   '/admin/gig-groups': typeof AppAdminGigGroupsIndexRoute
   '/events/manage': typeof AppEventsManageIndexRoute
+  '/members/$memberId': typeof AppMembersMemberIdIndexRoute
   '/news/$postId': typeof AppNewsPostIdIndexRoute
 }
 export interface FileRoutesById {
@@ -492,7 +492,6 @@ export interface FileRoutesById {
   '/_app/events/$eventId': typeof AppEventsEventIdRoute
   '/_app/me/edit': typeof AppMeEditRoute
   '/_app/me/settings': typeof AppMeSettingsRoute
-  '/_app/members/$memberId': typeof AppMembersMemberIdRoute
   '/_app/messages/$conversationId': typeof AppMessagesConversationIdRoute
   '/_app/news/new': typeof AppNewsNewRoute
   '/_app/oauth/consent': typeof AppOauthConsentRoute
@@ -512,14 +511,15 @@ export interface FileRoutesById {
   '/_app/admin/events/locations': typeof AppAdminEventsLocationsRoute
   '/_app/admin/events/new': typeof AppAdminEventsNewRoute
   '/_app/admin/gig-groups/$groupId': typeof AppAdminGigGroupsGroupIdRoute
-  '/_app/admin/group-history/$groupId': typeof AppAdminGroupHistoryGroupIdRoute
   '/_app/events/manage/$eventId': typeof AppEventsManageEventIdRoute
   '/_app/events/manage/new': typeof AppEventsManageNewRoute
   '/_app/events/manage/rehearsals': typeof AppEventsManageRehearsalsRoute
+  '/_app/members/$memberId/history': typeof AppMembersMemberIdHistoryRoute
   '/_app/news/$postId/edit': typeof AppNewsPostIdEditRoute
   '/_app/admin/events/': typeof AppAdminEventsIndexRoute
   '/_app/admin/gig-groups/': typeof AppAdminGigGroupsIndexRoute
   '/_app/events/manage/': typeof AppEventsManageIndexRoute
+  '/_app/members/$memberId/': typeof AppMembersMemberIdIndexRoute
   '/_app/news/$postId/': typeof AppNewsPostIdIndexRoute
 }
 export interface FileRouteTypes {
@@ -550,7 +550,6 @@ export interface FileRouteTypes {
     | '/events/$eventId'
     | '/me/edit'
     | '/me/settings'
-    | '/members/$memberId'
     | '/messages/$conversationId'
     | '/news/new'
     | '/oauth/consent'
@@ -570,14 +569,15 @@ export interface FileRouteTypes {
     | '/admin/events/locations'
     | '/admin/events/new'
     | '/admin/gig-groups/$groupId'
-    | '/admin/group-history/$groupId'
     | '/events/manage/$eventId'
     | '/events/manage/new'
     | '/events/manage/rehearsals'
+    | '/members/$memberId/history'
     | '/news/$postId/edit'
     | '/admin/events/'
     | '/admin/gig-groups/'
     | '/events/manage/'
+    | '/members/$memberId/'
     | '/news/$postId/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -598,7 +598,6 @@ export interface FileRouteTypes {
     | '/events/$eventId'
     | '/me/edit'
     | '/me/settings'
-    | '/members/$memberId'
     | '/messages/$conversationId'
     | '/news/new'
     | '/oauth/consent'
@@ -618,14 +617,15 @@ export interface FileRouteTypes {
     | '/admin/events/locations'
     | '/admin/events/new'
     | '/admin/gig-groups/$groupId'
-    | '/admin/group-history/$groupId'
     | '/events/manage/$eventId'
     | '/events/manage/new'
     | '/events/manage/rehearsals'
+    | '/members/$memberId/history'
     | '/news/$postId/edit'
     | '/admin/events'
     | '/admin/gig-groups'
     | '/events/manage'
+    | '/members/$memberId'
     | '/news/$postId'
   id:
     | '__root__'
@@ -657,7 +657,6 @@ export interface FileRouteTypes {
     | '/_app/events/$eventId'
     | '/_app/me/edit'
     | '/_app/me/settings'
-    | '/_app/members/$memberId'
     | '/_app/messages/$conversationId'
     | '/_app/news/new'
     | '/_app/oauth/consent'
@@ -677,14 +676,15 @@ export interface FileRouteTypes {
     | '/_app/admin/events/locations'
     | '/_app/admin/events/new'
     | '/_app/admin/gig-groups/$groupId'
-    | '/_app/admin/group-history/$groupId'
     | '/_app/events/manage/$eventId'
     | '/_app/events/manage/new'
     | '/_app/events/manage/rehearsals'
+    | '/_app/members/$memberId/history'
     | '/_app/news/$postId/edit'
     | '/_app/admin/events/'
     | '/_app/admin/gig-groups/'
     | '/_app/events/manage/'
+    | '/_app/members/$memberId/'
     | '/_app/news/$postId/'
   fileRoutesById: FileRoutesById
 }
@@ -919,13 +919,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppMembersIndexRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/members/$memberId': {
-      id: '/_app/members/$memberId'
-      path: '/members/$memberId'
-      fullPath: '/members/$memberId'
-      preLoaderRoute: typeof AppMembersMemberIdRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/_app/messages/': {
       id: '/_app/messages/'
       path: '/'
@@ -1045,13 +1038,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminGigGroupsGroupIdRouteImport
       parentRoute: typeof AppAdminGigGroupsRouteRoute
     }
-    '/_app/admin/group-history/$groupId': {
-      id: '/_app/admin/group-history/$groupId'
-      path: '/group-history/$groupId'
-      fullPath: '/admin/group-history/$groupId'
-      preLoaderRoute: typeof AppAdminGroupHistoryGroupIdRouteImport
-      parentRoute: typeof AppAdminRouteRoute
-    }
     '/_app/events/manage/': {
       id: '/_app/events/manage/'
       path: '/'
@@ -1079,6 +1065,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/events/manage/rehearsals'
       preLoaderRoute: typeof AppEventsManageRehearsalsRouteImport
       parentRoute: typeof AppEventsManageRouteRoute
+    }
+    '/_app/members/$memberId/': {
+      id: '/_app/members/$memberId/'
+      path: '/members/$memberId'
+      fullPath: '/members/$memberId/'
+      preLoaderRoute: typeof AppMembersMemberIdIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/members/$memberId/history': {
+      id: '/_app/members/$memberId/history'
+      path: '/members/$memberId/history'
+      fullPath: '/members/$memberId/history'
+      preLoaderRoute: typeof AppMembersMemberIdHistoryRouteImport
+      parentRoute: typeof AppRoute
     }
     '/_app/news/$postId/': {
       id: '/_app/news/$postId/'
@@ -1144,7 +1144,6 @@ interface AppAdminRouteRouteChildren {
   AppAdminOidcClientsRoute: typeof AppAdminOidcClientsRoute
   AppAdminUsersRoute: typeof AppAdminUsersRoute
   AppAdminIndexRoute: typeof AppAdminIndexRoute
-  AppAdminGroupHistoryGroupIdRoute: typeof AppAdminGroupHistoryGroupIdRoute
 }
 
 const AppAdminRouteRouteChildren: AppAdminRouteRouteChildren = {
@@ -1159,7 +1158,6 @@ const AppAdminRouteRouteChildren: AppAdminRouteRouteChildren = {
   AppAdminOidcClientsRoute: AppAdminOidcClientsRoute,
   AppAdminUsersRoute: AppAdminUsersRoute,
   AppAdminIndexRoute: AppAdminIndexRoute,
-  AppAdminGroupHistoryGroupIdRoute: AppAdminGroupHistoryGroupIdRoute,
 }
 
 const AppAdminRouteRouteWithChildren = AppAdminRouteRoute._addFileChildren(
@@ -1255,9 +1253,10 @@ interface AppRouteChildren {
   AppSplatRoute: typeof AppSplatRoute
   AppChangelogRoute: typeof AppChangelogRoute
   AppIndexRoute: typeof AppIndexRoute
-  AppMembersMemberIdRoute: typeof AppMembersMemberIdRoute
   AppOauthConsentRoute: typeof AppOauthConsentRoute
   AppMembersIndexRoute: typeof AppMembersIndexRoute
+  AppMembersMemberIdHistoryRoute: typeof AppMembersMemberIdHistoryRoute
+  AppMembersMemberIdIndexRoute: typeof AppMembersMemberIdIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -1269,9 +1268,10 @@ const AppRouteChildren: AppRouteChildren = {
   AppSplatRoute: AppSplatRoute,
   AppChangelogRoute: AppChangelogRoute,
   AppIndexRoute: AppIndexRoute,
-  AppMembersMemberIdRoute: AppMembersMemberIdRoute,
   AppOauthConsentRoute: AppOauthConsentRoute,
   AppMembersIndexRoute: AppMembersIndexRoute,
+  AppMembersMemberIdHistoryRoute: AppMembersMemberIdHistoryRoute,
+  AppMembersMemberIdIndexRoute: AppMembersMemberIdIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
