@@ -72,6 +72,7 @@ export function createAuth({
       revokeSessionsOnPasswordReset: true
     },
     session: {
+      expiresIn: 30 * 24 * 60 * 60,
       cookieCache: {
         enabled: true,
         maxAge: 300
