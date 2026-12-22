@@ -149,6 +149,33 @@ test("an unknown path shows Page not found inside the app", async ({ page }) => 
   await expect(primaryNavigation(page)).toBeVisible()
 })
 
+test("a locale bundle failure offers to reload the app", async ({ page }) => {
+  await chooseLocale(page, "de")
+  const localeBundle = (url: URL) => /\/(messages\/de\.json|assets\/de-[\w-]+\.js)$/.test(url.pathname)
+  await page.route(localeBundle, (route) => route.abort())
+
+  await page.goto("/login")
+  await expect(page.getByRole("heading", { name: "CSK Hub konnte nicht geladen werden" })).toBeVisible()
+
+  await page.unroute(localeBundle)
+  await page.getByRole("button", { name: "Seite neu laden" }).click()
+  await expect(page.getByRole("heading", { name: "Anmelden" })).toBeVisible()
+})
+
+test("an initial session failure can be retried", async ({ page }) => {
+  await signIn(page, alto)
+  await chooseLocale(page, "de")
+  const sessionRead = (url: URL) => url.pathname === "/api/auth/get-session"
+  await page.route(sessionRead, (route) => route.fulfill({ status: 500, json: { code: "INTERNAL" } }))
+
+  await page.goto("/members")
+  await expect(page.getByRole("heading", { name: "Etwas ist schiefgelaufen" })).toBeVisible()
+
+  await page.unroute(sessionRead)
+  await page.getByRole("button", { name: "Erneut versuchen" }).click()
+  await expect(page.getByRole("heading", { name: "Mitglieder", exact: true })).toBeVisible()
+})
+
 test("signing out returns to the login screen and protects the app again", async ({ page }) => {
   await signIn(page, alto)
 
