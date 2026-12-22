@@ -6,8 +6,12 @@ import { directoryQuery, directoryRequest, directorySearch } from "@/features/me
 
 export const Route = createFileRoute("/_app/members/")({
   validateSearch: directorySearch,
-  loaderDeps: ({ search }) => ({ request: directoryRequest(search) }),
-  loader: ({ context, location, deps: { request } }) => load(context, location, directoryQuery(request)),
+  // Keep the same route mounted while the screen filters and mirrors the query in the URL.
+  loader: ({ context, location, cause }) => {
+    if (cause === "stay") return
+    const request = directoryRequest(directorySearch.parse(location.search))
+    return load(context, location, directoryQuery(request))
+  },
   head: ({ match }) => pageTitle(match, match.context.t("MemberProfiles.directoryTitle")),
   pendingComponent: MemberDirectorySkeleton,
   component: MemberDirectoryRoute

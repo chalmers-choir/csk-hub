@@ -9,14 +9,15 @@ test("a member searches the directory and opens another member's profile", async
   await primaryNavigation(page).getByRole("link", { name: "Members", exact: true }).click()
 
   await page.getByLabel("Find a member").fill("nobody-by-this-name")
-  await page.getByRole("button", { name: "Search" }).click()
   await expect(page.getByText("No members match your search.")).toBeVisible()
-  await page.getByRole("link", { name: "Clear search" }).click()
+  await page.getByLabel("Find a member").clear()
   await expect(page).toHaveURL(/\/members$/)
 
   await page.getByLabel("Find a member").fill(tenor.name)
-  await page.getByRole("button", { name: "Search" }).click()
   await expect(page).toHaveURL(/\/members\?query=Tenor\+Tor$/)
+  await page.getByRole("button", { name: "Tiles" }).click()
+  await expect(page.getByRole("button", { name: "Tiles" })).toHaveAttribute("aria-pressed", "true")
+  await page.getByRole("button", { name: "Roster" }).click()
   // By address: a stack that ran the journeys before holds earlier runs' members of the same name.
   const result = page.locator(`a[href="/members/${tenor.id}"]`)
   await expect(result).toContainText(tenor.name)
@@ -81,4 +82,24 @@ test("another member's profile has no edit control, the API refuses the edit, an
 
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible()
   await expect(primaryNavigation(page)).toBeVisible()
+})
+
+test("the directory loads another batch when scrolling", async ({ page }) => {
+  await signIn(page, alto)
+  await page.route("**/api/v1/members?*", async (route) => {
+    const url = new URL(route.request().url())
+    const batch = Number(url.searchParams.get("page") || 1)
+    const items = Array.from({ length: batch === 1 ? 24 : 1 }, (_, index) => ({
+      id: `00000000-0000-4000-8000-${String((batch - 1) * 24 + index + 1).padStart(12, "0")}`,
+      name: `Directory singer ${String((batch - 1) * 24 + index + 1).padStart(2, "0")}`,
+      username: null,
+      image: null,
+      choirs: []
+    }))
+    await route.fulfill({ json: { query: "", page: batch, totalPages: 2, total: 25, items } })
+  })
+  await page.goto("/members")
+  await expect(page.getByText("Directory singer 01")).toBeVisible()
+  await page.getByText("Directory singer 24").scrollIntoViewIfNeeded()
+  await expect(page.getByText("Directory singer 25")).toBeVisible()
 })

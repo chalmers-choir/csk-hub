@@ -759,6 +759,11 @@
     "groupUpdateFailed": "Det gick inte att uppdatera konversationen. Försök igen."
   },
   "MemberProfiles": {
+    "rosterView": "Lista",
+    "viewMode": "Visningsläge",
+    "tileView": "Rutor",
+    "loadingMoreMembers": "Laddar fler medlemmar…",
+    "retryLoadingMembers": "Försök ladda medlemmar igen",
     "directoryTitle": "Medlemmar",
     "directoryDescription": "Möt människorna som utgör CSK.",
     "searchLabel": "Hitta en medlem",
