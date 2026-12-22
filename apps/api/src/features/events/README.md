@@ -82,7 +82,7 @@ Protected management reads and commands take `EventsAccess` from
 connection, which the HTTP layer binds to the request's validated session.
 When managing an Event, authorize the instance with its `event.*` policy. See
 [Event authorization](../../../../../docs/authorization.md#events) for organiser
-scope, the Board's rehearsal grant, and delegated field access.
+scope, the Board and Dirigent rehearsal grants, and delegated field access.
 
 ## The Audience
 

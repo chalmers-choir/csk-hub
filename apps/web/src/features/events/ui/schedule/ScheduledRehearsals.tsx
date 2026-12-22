@@ -33,11 +33,13 @@ type Location = { id: string; name: string; active: boolean }
 export function ScheduledRehearsals({
   rehearsals,
   locations,
-  when
+  when,
+  canPublishDrafts
 }: {
   rehearsals: Row[]
   locations: Location[]
   when: "upcoming" | "past"
+  canPublishDrafts: boolean
 }) {
   const t = useTranslations("Events.schedule")
   const drafts = rehearsals.filter(({ status }) => status === "Draft")
@@ -48,7 +50,7 @@ export function ScheduledRehearsals({
 
   return (
     <div className="flex flex-col gap-3">
-      {drafts.length > 0 ? (
+      {canPublishDrafts && drafts.length > 0 ? (
         <div>
           <EventCommandDialog
             trigger={<Button type="button">{t("publish.button", { count: drafts.length })}</Button>}

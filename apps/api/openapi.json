@@ -4019,7 +4019,7 @@
                 "label"
               ]
             },
-            "description": "The active Choirs, unsorted."
+            "description": "The active Choirs the caller may schedule, unsorted."
           },
           "locations": {
             "type": "array",
@@ -4105,13 +4105,18 @@
           "today": {
             "type": "string",
             "description": "Today in Europe/Stockholm, the earliest day a Series may start."
+          },
+          "canManageSeries": {
+            "type": "boolean",
+            "description": "May generate a Series and publish Drafts in bulk."
           }
         },
         "required": [
           "choirs",
           "locations",
           "rehearsals",
-          "today"
+          "today",
+          "canManageSeries"
         ]
       },
       "RehearsalSeriesPreview": {
@@ -11338,8 +11343,8 @@
     "/api/v1/events/rehearsal-schedule": {
       "get": {
         "operationId": "getRehearsalSchedule",
-        "summary": "The Choirs' Series Rehearsals the caller may schedule, with the Choirs and Locations to choose from.",
-        "description": "For Admins and current Position holders of an active Board group (`event.scheduleRehearsals`).",
+        "summary": "The Series Rehearsals the caller may manage, with the Choirs and Locations to choose from.",
+        "description": "Admins and current Board Position holders can generate Series and publish Drafts in bulk. Current Conductors can manage individual Rehearsals in their own active Choir's Series.",
         "tags": [
           "events"
         ],
