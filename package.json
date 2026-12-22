@@ -3,9 +3,6 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "engines": {
-    "node": "24.x"
-  },
   "workspaces": [
     "apps/*",
     "packages/*"
@@ -13,7 +10,6 @@
   "scripts": {
     "dev": "bun run --filter @csk-hub/api --filter @csk-hub/web dev",
     "build": "bun run --cwd apps/api build && bun run --cwd apps/web build",
-    "vercel-build": "bun build apps/api/src/api/vercel.ts --target=node --external=pg-native --outfile=apps/api/dist/vercel.mjs",
     "tst": "bun test --dots",
     "lint": "biome check",
     "typecheck": "bun run --cwd packages/shared typecheck && bun run --cwd packages/api-client typecheck && bun run --cwd apps/api typecheck && bun run --cwd apps/web typecheck && tsc --noEmit -p deploy && tsc --noEmit -p e2e",

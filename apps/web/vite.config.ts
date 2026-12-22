@@ -53,15 +53,13 @@ export default defineConfig(({ mode }) => {
       ]
     },
     envDir,
-    // Vercel-only: Vercel sets VERCEL=1 while it builds; Web Analytics loads only in that build.
     define: {
       HUB_VERSION: JSON.stringify(env.APP_VERSION ?? readFileSync(path("../../VERSION"), "utf8").trim()),
       HUB_RELEASES: JSON.stringify(
         readdirSync(path("../../releases"))
           .filter((name) => name.endsWith(".json"))
           .map((name) => JSON.parse(readFileSync(path(`../../releases/${name}`), "utf8")))
-      ),
-      "import.meta.env.VERCEL_ANALYTICS": JSON.stringify(env.VERCEL === "1")
+      )
     },
     build: { outDir: "dist", emptyOutDir: true, sourcemap: true },
     server: {

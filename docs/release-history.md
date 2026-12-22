@@ -23,6 +23,14 @@ GitHub Release. See "Releasing" in [deploy/README.md](deploy/README.md#releasing
   link to the full release notes. Members can hide it; the link stays at the bottom of the page.
 - The flags in the language picker line up with the language names.
 
+### For deployers
+
+- **Breaking: Vercel is no longer supported.** CSK Hub deploys only as the Docker images. The
+  Vercel Function, `vercel.json`, the per-request delivery run and the preview-deployment auth
+  hosts are gone. `ENVIRONMENT` no longer accepts `preview`, and the API ignores `VERCEL_ENV`,
+  `VERCEL_URL` and `VERCEL_BRANCH_URL`.
+- The web app no longer loads Vercel Web Analytics, and the privacy notice no longer mentions it.
+
 ## v0.5.0 — 2026-12-19
 
 The first release from chalmers-choir/csk-hub. It follows v0.3.1, which production runs and which

@@ -23,7 +23,7 @@ describe("createHost", () => {
   test("gives delivery and the event stream the broker it was given", async () => {
     const connectBroker = mock(async () => ({}) as ActivityBroker)
     const { started, wake, startDelivery } = recordingDelivery()
-    const { host, delivery } = createHost(env, { publicOrigin: undefined, startDelivery, connectBroker })
+    const { host, delivery } = createHost(env, { startDelivery, connectBroker })
 
     expect(started).toHaveLength(1)
     expect(started[0]?.connectBroker).toBe(connectBroker)
@@ -38,7 +38,7 @@ describe("createHost", () => {
 
   test("without a broker starts no delivery, and scheduling delivery does nothing", () => {
     const { started, startDelivery } = recordingDelivery()
-    const { host, delivery } = createHost(env, { publicOrigin: undefined, startDelivery, connectBroker: null })
+    const { host, delivery } = createHost(env, { startDelivery, connectBroker: null })
 
     expect(started).toEqual([])
     expect(delivery).toBeUndefined()
@@ -48,8 +48,8 @@ describe("createHost", () => {
 
   test("builds the broker from REDIS_URL, without connecting", () => {
     const { startDelivery } = recordingDelivery()
-    const off = createHost({ ...env, REDIS_URL: undefined }, { publicOrigin: undefined, startDelivery })
-    const on = createHost({ ...env, REDIS_URL: "redis://127.0.0.1:1" }, { publicOrigin: undefined, startDelivery })
+    const off = createHost({ ...env, REDIS_URL: undefined }, { startDelivery })
+    const on = createHost({ ...env, REDIS_URL: "redis://127.0.0.1:1" }, { startDelivery })
 
     expect(off.host.connectBroker).toBeNull()
     expect(on.host.connectBroker).toBeFunction()
@@ -63,7 +63,7 @@ describeWithDatabase("createHost with a database", database, (t) => {
   const { startDelivery } = recordingDelivery()
   const { host, database: pool } = createHost(
     { ...env, POSTGRES_URL: t.url },
-    { publicOrigin: undefined, startDelivery, connectBroker: null, mailer }
+    { startDelivery, connectBroker: null, mailer }
   )
   afterAll(async () => {
     await pool.$client.end()

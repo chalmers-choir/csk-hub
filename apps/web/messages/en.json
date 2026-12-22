@@ -40,7 +40,7 @@
       "dataTitle": "Member information",
       "dataBody": "Hub uses your name, email, username, profile photo, account status and choir affiliations to manage your account and choir membership. It also stores content you share, such as posts and messages, and your preferences. Access to member information depends on your role and permissions.",
       "technicalTitle": "Sign-in and service providers",
-      "technicalBody": "Hub uses cookies for sign-in and preferences. Session records may include your IP address and browser or device information for account security. Hosting, database and email providers process data to run the service. The website uses Vercel Web Analytics to understand website usage.",
+      "technicalBody": "Hub uses cookies for sign-in and preferences. Session records may include your IP address and browser or device information for account security. Hosting, database and email providers process data to run the service.",
       "contactTitle": "Contact",
       "privacyContact": "For questions about your data, or to request access, correction or deletion, email us. Account and choir records are kept as needed to operate the service and manage choir membership; contact us about your specific records.",
       "supportIntro": "Need help with CSK Hub? Contact us by email.",

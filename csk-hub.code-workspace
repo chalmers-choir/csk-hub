@@ -36,11 +36,7 @@
       ["cva\\(([^)]*)\\)", "[\"'`]([^\"'`]*).*?[\"'`]"],
       ["cx\\(([^)]*)\\)", "[\"'`]([^\"'`]*).*?[\"'`]"]
     ],
-    "files.exclude": {
-      "**/.vercel": true
-    },
     "search.exclude": {
-      "**/.vercel": true,
       "**/bun.lock": true,
       "**/drizzle": true
     },

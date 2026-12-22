@@ -5,7 +5,7 @@ import { client } from "@csk-hub/api-client"
 import { defaultLocale } from "@csk-hub/shared/core/i18n/locales"
 import { timeZone } from "@csk-hub/shared/core/i18n/time-zone"
 import { QueryClientProvider } from "@tanstack/react-query"
-import { lazy, StrictMode, Suspense } from "react"
+import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
 import { configureBrowserApiClient } from "@/core/api-client/browser"
 import { capabilitiesQuery } from "@/core/api-client/capabilities"
@@ -19,11 +19,6 @@ import { Toaster } from "@/shared/ui/base/toast"
 import { AppRouterProvider, createAppRouter } from "./AppRouter"
 import { createQueryClient } from "./query-client"
 import { registerServiceWorker } from "./service-worker"
-
-// Web Analytics page views, in Vercel builds only.
-const Analytics = import.meta.env.VERCEL_ANALYTICS
-  ? lazy(() => import("@vercel/analytics/react").then((m) => ({ default: m.Analytics })))
-  : () => null
 
 configureBrowserApiClient(client)
 const queryClient = createQueryClient()
@@ -66,9 +61,6 @@ createRoot(document.getElementById("root") as HTMLElement).render(
       <I18nProvider initial={{ locale, messages }}>
         <AppRouterProvider router={router} sessionSync={sessionSync} />
         <Toaster />
-        <Suspense fallback={null}>
-          <Analytics />
-        </Suspense>
       </I18nProvider>
     </QueryClientProvider>
   </StrictMode>

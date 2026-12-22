@@ -40,7 +40,7 @@
       "dataTitle": "Mitgliedsdaten",
       "dataBody": "Hub verwendet deinen Namen, deine E-Mail-Adresse, deinen Benutzernamen, dein Profilfoto, deinen Kontostatus und deine Chorzugehörigkeiten, um dein Konto und deine Chormitgliedschaft zu verwalten. Auch geteilte Inhalte wie Beiträge und Nachrichten sowie deine Einstellungen werden gespeichert. Der Zugriff auf Mitgliedsdaten richtet sich nach Rolle und Berechtigungen.",
       "technicalTitle": "Anmeldung und Dienstleister",
-      "technicalBody": "Hub verwendet Cookies für die Anmeldung und Einstellungen. Sitzungsdaten können aus Sicherheitsgründen deine IP-Adresse und Informationen zu Browser oder Gerät enthalten. Hosting-, Datenbank- und E-Mail-Anbieter verarbeiten Daten für den Betrieb des Dienstes. Die Website verwendet Vercel Web Analytics, um die Nutzung der Website zu verstehen.",
+      "technicalBody": "Hub verwendet Cookies für die Anmeldung und Einstellungen. Sitzungsdaten können aus Sicherheitsgründen deine IP-Adresse und Informationen zu Browser oder Gerät enthalten. Hosting-, Datenbank- und E-Mail-Anbieter verarbeiten Daten für den Betrieb des Dienstes.",
       "contactTitle": "Kontakt",
       "privacyContact": "Bei Fragen zu deinen Daten oder für Anfragen zu Auskunft, Berichtigung oder Löschung schreibe uns eine E-Mail. Konto- und Chordaten werden aufbewahrt, solange sie für den Betrieb des Dienstes und die Verwaltung der Chormitgliedschaft benötigt werden. Kontaktiere uns zu deinen konkreten Daten.",
       "supportIntro": "Brauchst du Hilfe mit CSK Hub? Kontaktiere uns per E-Mail.",
