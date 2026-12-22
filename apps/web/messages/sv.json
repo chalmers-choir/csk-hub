@@ -34,15 +34,10 @@
   },
   "Public": {
     "info": {
+      "contents": "På den här sidan",
       "privacyTitle": "Integritetspolicy",
       "supportTitle": "Support",
-      "privacyIntro": "Den här policyn beskriver hur CSK Hub, Chalmers Sångkörs digitala tjänst, hanterar dina uppgifter.",
-      "dataTitle": "Medlemsuppgifter",
-      "dataBody": "Hub använder ditt namn, din e-postadress, ditt användarnamn, din profilbild, din kontostatus och dina körtillhörigheter för att hantera ditt konto och medlemskap i kören. Även innehåll som du delar, till exempel inlägg och meddelanden, samt dina inställningar lagras. Tillgången till medlemsuppgifter beror på roll och behörighet.",
-      "technicalTitle": "Inloggning och tjänsteleverantörer",
-      "technicalBody": "Hub använder kakor för inloggning och inställningar. Sessionsuppgifter kan innehålla din IP-adress och information om webbläsare eller enhet för kontosäkerhet. Leverantörer av webbhotell, databas och e-post behandlar uppgifter för att driva tjänsten.",
       "contactTitle": "Kontakt",
-      "privacyContact": "Mejla oss om du har frågor om dina uppgifter eller vill begära tillgång, rättelse eller radering. Konto- och köruppgifter sparas så länge de behövs för att driva tjänsten och hantera körmedlemskap. Kontakta oss om just dina uppgifter.",
       "supportIntro": "Behöver du hjälp med CSK Hub? Kontakta oss via e-post.",
       "supportDetails": "Berätta vad du försökte göra, vad som gick fel och vilken enhet och webbläsare du använder. Skicka aldrig ditt lösenord eller dina tvåfaktorskoder.",
       "loginHelpTitle": "Problem med inloggningen?",
@@ -50,10 +45,161 @@
       "resetPassword": "Återställ lösenord",
       "signIn": "Logga in på Hub"
     },
+    "privacy": {
+      "viewLabel": "Visningsläge för integritetspolicyn",
+      "view": {
+        "standard": "Integritetspolicy i klartext",
+        "technical": "Teknisk referens för kontoradering"
+      },
+      "technical": {
+        "title": "Teknisk referens för kontoradering",
+        "intro": "Så hanterar CSK Hub varje typ av uppgift när ett konto raderas på begäran.",
+        "workflow": {
+          "title": "Så hanteras en begäran om radering",
+          "request": "Skicka din begäran om kontoradering till <email></email>. En behörig administratör avaktiverar först kontot. Det avslutar Hub-sessionerna och spärrar inloggning. Kontot och dess uppgifter finns kvar efter avaktiveringen.",
+          "transaction": "Administratörens API-anrop <endpoint></endpoint> kräver en inskriven bekräftelse. En administratör kan inte radera sitt eget konto eller den sista administratörens konto. Hub raderar kontot i en enda PostgreSQL-transaktion. Främmande nycklar styr vilka beroende rader som tas bort och vilka kontoreferenser som sätts till NULL. Databastriggers rensar de angivna fritextfälten i evenemang. Om transaktionen misslyckas återställs alla dessa ändringar."
+        },
+        "deleted": {
+          "title": "Poster som raderas"
+        },
+        "retained": {
+          "title": "Poster som behålls utan kontokoppling"
+        },
+        "separate": {
+          "title": "Uppgifter som hanteras separat"
+        },
+        "records": {
+          "profile": {
+            "label": "Konto och profil",
+            "body": "Internt konto-id, namn, e-postadress, användarnamn och visningsnamn, referens till profilbild, kontots tidsstämplar, behörighetsroller, status för e-postverifiering och tvåfaktorsinloggning samt avaktiveringens status, skäl och sluttid."
+          },
+          "credentials": {
+            "label": "Inloggningsuppgifter och sessioner",
+            "body": "Inloggningsuppgifter och länkade inloggningsposter, inklusive lösenordshash och eventuella sparade token från inloggningsleverantörer. Sessionstoken, tidsstämplar, giltighetstid, IP-adress och webbläsaruppgifter försvinner med sessionerna. Tvåfaktorshemligheter, återställningskoder och verifieringsstatus samt passkeys med publika nycklar, uppgifts-id och enhetsmetadata raderas."
+          },
+          "oauth": {
+            "label": "Åtkomst för anslutna tjänster",
+            "body": "Kontots OAuth-medgivanden och sparade åtkomst- och uppdateringstoken raderas. Om kontot äger en OAuth-klient raderas även klienten och dess tillhörande medgivanden, token och resurskopplingar."
+          },
+          "membership": {
+            "label": "Medlemskap och inställningar",
+            "body": "Aktuella och tidigare medlemskap i körer, stämmor och andra grupper samt uppdrag raderas, inklusive datum, stämtillhörighet och verksamhetsår. Sparade inställningar, uppgifter om vilka stämmor medlemmen kan sjunga samt aktuella och tidigare medlemskap i gruppkonversationer raderas också."
+          },
+          "delivery": {
+            "label": "Lässtatus och aviseringar",
+            "body": "Tidpunkter då inlägg lästes och läspositioner i konversationer raderas. Pushprenumerationer raderas tillsammans med adresser, krypteringsnycklar, enhetsuppgifter och prenumerationsstatus. Leveransposter till kontot raderas, inklusive rubriker, förhandsvisningar, länkar och leveransstatus."
+          },
+          "posts": {
+            "label": "Inlägg och utkast",
+            "body": "Referenser till skribent och senaste redigerare rensas där de pekar på det raderade kontot. Personliga inlägg och gruppinlägg behåller rubrik, formaterad text, sökindex, målgrupper, tidsstämplar för publicering och redigering, inläggets status samt revisionsnummer. Inlägg som publicerats för en grupp behåller gruppen som avsändare. Om skribenten eller redigeraren visas står det ”Tidigare medlem” när referensen har rensats. Återkallade inlägg och opublicerade eller kasserade utkast finns också kvar i databasen. Privata utkast förlorar sin ägare och kasserade utkast förblir dolda."
+          },
+          "messages": {
+            "label": "Direkt- och gruppkonversationer",
+            "body": "Avsändarreferensen rensas från direkt- och gruppmeddelanden. Text, tidsstämplar, meddelandenas ordning och nycklar för upprepade anrop finns kvar. Gruppkonversationen behåller sitt namn, återstående medlemmar och uppgifter om hur den skapades, inklusive eventuell nyckel för upprepade anrop och en hash av det ursprungliga namnet och medlems-id:n. Referensen till den raderade skaparen rensas. Den andra deltagaren kan läsa den tidigare direktkonversationen under ”Tidigare medlem”. Hub spärrar nya meddelanden i konversationen. Om båda kontona raderas rensas båda deltagarreferenserna och historiken finns kvar i databasen utan att någon deltagare kan öppna den."
+          },
+          "assignments": {
+            "label": "Evenemang och uppdrag",
+            "body": "Evenemang behåller rubriker, beskrivningar, tider, platser, målgrupper och arrangörsgrupper. Referenser till den raderade medlemmen rensas om medlemmen skapade ett evenemang, ledde en repetition eller var kontaktperson för ett gig."
+          },
+          "rsvp": {
+            "label": "Evenemangssvar",
+            "body": "Deltagarreferensen, svarskommentaren och fritexten för frånvaroorsaken rensas. Svaret, svarstiden och en eventuell vald fördefinierad frånvaroorsak finns kvar."
+          },
+          "registration": {
+            "label": "Evenemangsanmälningar",
+            "body": "Deltagarreferensen, anmälningskommentaren och fritextsvaren rensas. Status, tider för anmälan och återtagande, kryssrutesvar, valda alternativ och kopplingar till frågorna finns kvar."
+          },
+          "attendance": {
+            "label": "Närvaro",
+            "body": "Referenser till den raderade deltagaren eller den som registrerade närvaron rensas där de förekommer. Närvarostatus och tidpunkt för registreringen finns kvar."
+          },
+          "verification": {
+            "label": "Verifieringsposter",
+            "body": "Tillfälliga poster för inbjudan, lösenordsåterställning och verifiering har egna giltighetstider och rensningsregler. De saknar främmande nyckel till kontot och kan finnas kvar efter raderingen."
+          },
+          "outbox": {
+            "label": "Leveranser till andra mottagare",
+            "body": "Väntande eller tidigare leveranser till andra medlemmar kan fortfarande innehålla rubriker, förhandsvisningar eller länkar som rör den raderade medlemmen. Leveranstjänsten kan rensa poster som är äldre än sju dagar."
+          },
+          "redis": {
+            "label": "Realtidsleverans",
+            "body": "Om Redis används kan kontots ström fortfarande innehålla leverans-id:n under en nyckel som härletts från kontots id. Strömmen löper ut 24 timmar efter den senaste skrivningen."
+          },
+          "copies": {
+            "label": "Innehåll, loggar, säkerhetskopior och externa kopior",
+            "body": "Text och sammanhang kan fortfarande identifiera en person i sparade inlägg, meddelanden, evenemangsbeskrivningar och gruppnamn. Loggar, säkerhetskopior, e-post, levererade pushaviseringar, anslutna tjänster samt data i webbläsare och på enheter hanteras separat. Det gäller även token och uppgifter som redan lämnats ut till en annan tjänst. Kontakta oss om du vill att en viss uppgift ska tas bort."
+          }
+        }
+      },
+      "intro": "Läs den här policyn innan du väljer ditt första lösenord. Här beskriver Chalmers Sångkör vilka uppgifter vi samlar in via CSK Hub, varför vi använder dem och vad som händer med dem när du lämnar Hub.",
+      "controller": {
+        "title": "Personuppgiftsansvarig",
+        "body": "Chalmers Sångkör är personuppgiftsansvarig för behandlingen i CSK Hub. Hub är körens tjänst för medlemsadministration, kommunikation och planering av körens verksamhet.",
+        "details": "Kontakta <email></email> om du har frågor om personuppgifter eller vill utöva dina rättigheter. Chalmers Sångkör, Teknologgården 2, 412 58 Göteborg."
+      },
+      "accounts": {
+        "title": "Inbjudan och konto",
+        "body": "En administratör i kören anger ditt namn och din e-postadress när du bjuds in individuellt eller via en importerad medlemslista. Vi skapar ett konto med ett internt ID, datum för när kontot skapades och uppdaterades samt information om kontoaktivering och verifiering av e-postadressen. Hub sparar också användarnamn, eventuellt visningsnamn och eventuell profilbild, behörighetsroller samt eventuell avaktiveringsstatus och anledning.",
+        "details": "Vi använder uppgifterna för att bjuda in och identifiera medlemmar, ge kontoåtkomst och hantera behörigheter. Vårt berättigade intresse enligt artikel 6.1 f i GDPR är att driva en intern tjänst för kören och styra vem som får åtkomst. För att aktivera ett inbjudet konto behövs namn, e-postadress och ett första lösenord. Utan dem går kontot inte att aktivera. Frivilliga profil- och säkerhetsinställningar görs separat."
+      },
+      "choir": {
+        "title": "Körmedlemskap och uppdrag",
+        "body": "Vi registrerar nuvarande och tidigare medlemskap i körer, stämmor och andra grupper, inklusive start- och slutdatum och i förekommande fall stämtillhörighet. Vi sparar uppdrag, deras datum och verksamhetsår, vilka stämmor du kan sjunga och det språk du valt att spara. Vissa uppgifter kan du ändra själv. Andra uppgifter registreras eller uppdateras av körens administratörer och personer med behörighet att hantera grupper.",
+        "details": "Vårt berättigade intresse enligt artikel 6.1 f är att hålla ordning på medlemskap och uppdrag, tilldela åtkomst och planera körens verksamhet. Inloggade medlemmar kan se de profil- och köruppgifter som visas i medlemsregistret. Din e-postadress döljs när andra medlemmar tittar på din profil och är tillgänglig för behöriga kontoadministratörer."
+      },
+      "content": {
+        "title": "Inlägg och konversationer",
+        "body": "Hub sparar rubriker och innehåll, utkast, författare och redaktörer, publicerande grupper och målgrupper, tidpunkter och vilka inlägg du har läst. I direkt- och gruppkonversationer sparar vi deltagare, gruppnamn och medlemshistorik, meddelandetext, vem som skickade varje meddelande och när, samt hur långt varje deltagare har läst.",
+        "details": "Vi använder uppgifterna för att dela környheter, möjliggöra konversationer och visa olästa meddelanden och inlägg. Vårt berättigade intresse enligt artikel 6.1 f är att medlemmarna ska kunna samordna körens verksamhet. Inlägg visas för avsedda målgrupper och behöriga redaktörer. Konversationer är tillgängliga för deltagarna enligt respektive konversations åtkomstregler. Uppgifter du skriver i delad text kan fortfarande identifiera dig efter att kontot har raderats."
+      },
+      "events": {
+        "title": "Evenemang och närvaro",
+        "body": "För repetitioner och andra evenemang sparar vi svar och svarstidpunkter, kommentarer, förvalda eller egna frånvaroorsaker, anmälningar och tidpunkter för återtagna anmälningar, samt svar på anmälningsfrågor. Vi sparar också registrerad närvaro, vem som registrerade den och när, samt uppgifter om vem som skapade evenemanget, är ledare eller är ansvarig.",
+        "details": "Vårt berättigade intresse enligt artikel 6.1 f är att planera och genomföra evenemang och dokumentera deltagande. Du lämnar dina egna svar och anmälningsuppgifter. Behöriga arrangörer registrerar närvaro och ansvariga. Svarskommentarer och frånvaroorsaker är tillgängliga för dig och behöriga arrangörer. Vissa evenemang kräver ett svar för att du ska kunna anmäla dig eller en frånvaroorsak om du tackar nej. Välj om möjligt en allmän orsak och undvik att lämna känsliga uppgifter, till exempel en diagnos, i fritext."
+      },
+      "security": {
+        "title": "Inloggning, säkerhet och notiser",
+        "body": "Hub sparar en hash av ditt lösenord, sessionstoken och deras giltighetstid, IP-adress och webbläsaruppgifter för sessioner samt tillfälliga verifieringsuppgifter för inbjudningar, kontoåterställning och inloggningskoder. Om du använder tvåfaktorsautentisering eller nycklar för lösenordsfri inloggning sparar Hub också nödvändiga tvåfaktorsuppgifter och återställningskoder eller publika nycklar, nyckelidentifierare och enhetsuppgifter.",
+        "details": "Vårt berättigade intresse enligt artikel 6.1 f är att säkra konton och hålla tjänsten tillgänglig. För att leverera notiser som du begärt i webbläsaren sparar vi enhetens namn, prenumerationsadress och krypteringsnycklar, webbläsaruppgifter och leveransstatus. Hub sparar även aktivitets- och leveransuppgifter som kan innehålla rubriker, förhandsvisningar och länkar. Du kan stänga av pushnotiser i Hub eller återkalla behörigheten i webbläsaren."
+      },
+      "sharing": {
+        "title": "Mottagare och anslutna tjänster",
+        "body": "Åtkomsten i Hub beror på roller och målgrupp för respektive funktion. Leverantörer kan behandla uppgifter för att drifta webbplatsen och databasen, skicka e-post, förmedla uppdateringar i realtid och leverera pushnotiser i webbläsaren. E-post kan innehålla inbjudningar eller länkar för inloggning och kontoåterställning. Pushleverantörer får prenumerationsadressen och det krypterade meddelandet. Förhandsvisningar kan visas på din enhet.",
+        "details": "När du använder Hub för att logga in i en ansluten körtjänst kan tjänsten, beroende på behörighet, få ett användar-ID, profil- eller e-postuppgifter och roller som gäller den tjänsten. Hub sparar tillstånd och token för dessa anslutningar. Uppgifter som en ansluten tjänst har tagit emot hanteras av den tjänsten. Kontakta oss för information om aktuella leverantörer, eventuella överföringar utanför EU eller EES och vilka skyddsåtgärder som då gäller. Vårt berättigade intresse enligt artikel 6.1 f är att ge medlemmar tillgång till anslutna körtjänster och leverera notiser de begär."
+      },
+      "cookies": {
+        "title": "Kakor och webbläsarlagring",
+        "body": "Inloggningskakor håller din session öppen. När du väljer att bli ihågkommen gäller inloggningskakan i upp till sju dagar åt gången. Annars används en sessionskaka som är knuten till webbläsarsessionen. Cachen för en ihågkommen session gäller i fem minuter. Tvåfaktorsverifiering använder en kaka i upp till tio minuter och en enhet som du väljer att lita på kan kommas ihåg i upp till 30 dagar. Utmaningar för lösenordsfri inloggning och bekräftelse vid utloggning från anslutna tjänster kan använda kakor som gäller i upp till fem minuter. Språkkakan (LOCALE) gäller i upp till ett år och sidomenyns inställning (sidebar_state) i upp till sju dagar.",
+        "details": "Webbläsaren sparar också ditt tema tills du ändrar det eller rensar webbplatsdata, tillfälliga markeringar som förhindrar upprepade notiser och rensas efter sju dagar, och kan spara osparade formulärutkast i fliken. Du kan rensa dessa uppgifter i webbläsarens inställningar. Om du blockerar inloggningskakor går det inte att logga in."
+      },
+      "analytics": {
+        "title": "Webbstatistik",
+        "body": "När Vercel Web Analytics är aktiverat använder vi tjänsten för att förstå vilka delar av Hub som används. Vårt berättigade intresse enligt artikel 6.1 f är att förstå och förbättra tjänsten. Vercel mäter besök utan statistikkakor.",
+        "details": "Vercel får uppgifter som besökta webbadresser, hänvisande sidor, ungefärlig plats samt information om webbläsare och enhet. Vercel använder en besöksidentifierare som bygger på anropet i upp till 24 timmar. Läs <vercel>Vercels beskrivning av vilka uppgifter som samlas in</vercel>."
+      },
+      "retention": {
+        "title": "Hur länge uppgifter sparas",
+        "body": "Vi sparar kontouppgifter så länge de behövs för åtkomst och medlemsadministration. Avaktivering avslutar kontots sessioner och spärrar inloggning. Kontot, medlemshistoriken och innehållet finns kvar i Hub och kontot kan återaktiveras. Hub har ingen automatisk tidsgräns för radering efter avaktivering. Vi sparar gemensamma köruppgifter så länge de behövs för att organisera verksamheten och bevara dess historik.",
+        "details": "Inbjudningslänkar upphör att gälla efter sju dagar och verifieringskoder för e-post efter fem minuter. En utgången länk eller kod går inte att använda. Leveransposter som är äldre än sju dagar rensas automatiskt när leveranstjänsten körs. Driftloggar kan innehålla sökvägar, statuskoder och e-postadresser som hör till vissa kontomeddelanden. Hanteringen av loggar, driftens säkerhetskopior och uppgifter som redan lämnats till andra tjänster beror på vilka system som används. Kontakta oss om du vill veta vilka lagringstider som gäller för dina uppgifter."
+      },
+      "erasure": {
+        "title": "Vad som tas bort vid radering",
+        "body": "När en administratör har raderat ett avaktiverat konto tar Hub bort kontot och dess inloggningsuppgifter, tvåfaktorsuppgifter och nycklar för lösenordsfri inloggning, sessioner, kontots tillstånd och token för anslutna tjänster, inställningar, uppgifter om vilka stämmor du kan sjunga, medlemskap och uppdrag, läsmarkeringar, pushprenumerationer och kontots leveransposter.",
+        "details": "Hub tar bort kopplingen till ditt konto från gemensamma poster som inlägg, meddelanden i direkt- och gruppkonversationer och evenemangsuppdrag. Delad text och evenemangsposter kan finnas kvar. Evenemangssvar behåller själva svaret, tidpunkten och eventuell förvald frånvaroorsak. Anmälningar behåller status, tidpunkter, kryssrutesvar och valda alternativ. Närvaroposter behåller status och tidpunkter. Hub tar bort svars- och anmälningskommentarer, fritext om frånvaroorsaker och fritextsvar på anmälningsfrågor. Innehåll kan fortfarande identifiera dig genom texten eller sammanhanget.",
+        "limitations": "I en direktkonversation kan den andra medlemmen läsa tidigare meddelanden och ser dig som ”Tidigare medlem”. Det går inte längre att skicka nya meddelanden i konversationen. Om båda kontona raderas kan meddelandena finnas kvar utan koppling till något av kontona. Kopior i e-post, loggar, säkerhetskopior, på enheter och i anslutna tjänster hanteras separat. Kontakta oss om du vill begära att en viss uppgift tas bort."
+      },
+      "rights": {
+        "title": "Dina rättigheter",
+        "body": "Du kan begära tillgång till och en kopia av dina uppgifter och begära att vi rättar eller raderar dem, begränsar behandlingen eller prövar din invändning. Du kan begära dataportabilitet när behandlingen är automatiserad och grundas på samtycke eller avtal. När behandlingen grundas på samtycke kan du återkalla det när som helst. Återkallelsen gäller den fortsatta behandlingen. Hub använder kontostatus och roller för att styra åtkomst. Hub fattar inga beslut som enbart grundas på automatiserad behandling och som får rättsliga eller liknande betydande följder för dig.",
+        "details": "Skicka din begäran till <email></email>. Vi kan behöva uppgifter för att bekräfta din identitet och svarar normalt inom en månad. Du kan också lämna klagomål till <imy>Integritetsskyddsmyndigheten (IMY)</imy> eller en annan behörig tillsynsmyndighet."
+      }
+    },
     "activation": {
       "pageTitle": "Aktivera ditt konto",
       "title": "Aktivera ditt CSK-konto",
       "description": "Välj ett lösenord för att slutföra skapandet av ditt konto.",
+      "privacyNotice": "Läs <policy>integritetspolicyn</policy> innan du aktiverar ditt konto. Den öppnas i en ny flik.",
+      "privacyRead": "Jag har läst integritetspolicyn.",
       "password": "Lösenord",
       "confirmPassword": "Bekräfta lösenord",
       "submitting": "Aktiverar…",
@@ -112,6 +258,7 @@
       }
     },
     "passwordReset": {
+      "firstPasswordPrivacy": "Väljer du ditt första lösenord? Läs <policy>integritetspolicyn</policy> innan du fortsätter. Den öppnas i en ny flik.",
       "requestPageTitle": "Återställ lösenord",
       "resetPageTitle": "Välj ett nytt lösenord",
       "requestTitle": "Återställ lösenordet",

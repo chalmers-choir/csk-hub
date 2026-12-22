@@ -1,17 +1,21 @@
 import { minPasswordLength } from "@csk-hub/shared/shared/schemas"
 import { useMutation } from "@tanstack/react-query"
 import { getRouteApi, Link } from "@tanstack/react-router"
+import { useState } from "react"
 import { useSessionChanged } from "@/core/auth/session-sync"
 import { useTranslations } from "@/core/i18n/translations"
 import { useAppForm } from "@/shared/forms/form"
 import { Button } from "@/shared/ui/base/button"
-import { FieldError, FieldGroup } from "@/shared/ui/base/field"
+import { Checkbox } from "@/shared/ui/base/checkbox"
+import { FieldError, FieldGroup, FieldLabel } from "@/shared/ui/base/field"
 import { activateAccountMutation } from "./mutations"
 
 const activateRoute = getRouteApi("/_public/activate")
 
 export function ActivationForm() {
   const t = useTranslations("Public.activation")
+  const tInfo = useTranslations("Public.info")
+  const [policyRead, setPolicyRead] = useState(false)
   const sessionChanged = useSessionChanged()
   const { error } = activateRoute.useSearch()
   const activate = useMutation(activateAccountMutation)
@@ -58,10 +62,25 @@ export function ActivationForm() {
         <form
           onSubmit={(event) => {
             event.preventDefault()
-            void form.handleSubmit()
+            if (policyRead) void form.handleSubmit()
           }}
           className="space-y-4"
         >
+          <div className="space-y-3 rounded-lg border p-4 text-sm">
+            <p>
+              {t.rich("privacyNotice", {
+                policy: () => (
+                  <Link to="/privacy" target="_blank" rel="noreferrer" className="underline underline-offset-4">
+                    {tInfo("privacyTitle")}
+                  </Link>
+                )
+              })}
+            </p>
+            <div className="flex items-start gap-2">
+              <Checkbox id="activation-policy-read" checked={policyRead} onCheckedChange={setPolicyRead} />
+              <FieldLabel htmlFor="activation-policy-read">{t("privacyRead")}</FieldLabel>
+            </div>
+          </div>
           <FieldGroup>
             <form.AppField name="password">
               {(field) => (
@@ -91,7 +110,7 @@ export function ActivationForm() {
                   : undefined}
             </FieldError>
           </FieldGroup>
-          <Button type="submit" disabled={activate.isPending}>
+          <Button type="submit" disabled={!policyRead || activate.isPending}>
             {activate.isPending ? t("submitting") : t("submit")}
           </Button>
         </form>

@@ -1,6 +1,8 @@
 import { afterAll, expect, test } from "bun:test"
 import {
   addGroupConversationMembers,
+  deactivateUser,
+  eraseUser,
   getConversation,
   getConversationUnread,
   leaveGroupConversation,
@@ -88,6 +90,50 @@ describeWithDatabase("Conversations and Messages over HTTP", database, (t) => {
     })
     expect(forged.response?.status).toBe(400)
     expect(forged.error).toEqual({ code: "READ_POSITION_INVALID" })
+  })
+
+  test("erasure keeps Direct Conversation history read-only for the remaining User", async () => {
+    const admin = await signedIn({ role: "admin" })
+    const { sender, recipient, conversationId } = await direct("Rehearsal at seven")
+    const userPath = { userId: sender.member.id }
+    const conversationPath = { conversationId }
+
+    expect((await deactivateUser({ client: admin.client, path: userPath })).response?.status).toBe(204)
+    expect(
+      (
+        await eraseUser({
+          client: admin.client,
+          path: userPath,
+          body: { confirmation: `delete ${sender.member.name}` }
+        })
+      ).response?.status
+    ).toBe(204)
+
+    const inbox = await listConversations({ client: recipient.client })
+    expect(inbox.data?.items).toMatchObject([
+      { id: conversationId, otherMemberName: null, canSend: false, unreadCount: 1 }
+    ])
+    const page = await getConversation({ client: recipient.client, path: conversationPath })
+    expect(page.data).toMatchObject({
+      otherMemberName: null,
+      otherMemberProfileId: null,
+      canSend: false,
+      messages: [{ text: "Rehearsal at seven", authorUserId: null }]
+    })
+    const read = await markConversationRead({
+      client: recipient.client,
+      path: conversationPath,
+      body: { sequence: 1, token: page.data?.readToken ?? "" }
+    })
+    expect(read.data).toEqual({ changed: true })
+    expect((await getConversationUnread({ client: recipient.client })).data).toEqual({ count: 0 })
+    expect((await send(recipient, conversationId, "Can you confirm?")).error).toEqual({
+      code: "CONVERSATION_RECIPIENT_INACTIVE"
+    })
+    expect((await getConversation({ client: admin.client, path: conversationPath })).error).toEqual({
+      code: "CONVERSATION_VIEW_FORBIDDEN"
+    })
+    expect((await getConversation({ client: sender.client, path: conversationPath })).response?.status).toBe(401)
   })
 
   test("a retried Message with the same key is stored once and scheduled once", async () => {
@@ -302,10 +348,12 @@ describeWithDatabase("Conversations and Messages over HTTP", database, (t) => {
     const conversationId = await group("Tenors", stayer, [erased.member.id])
     await send(erased, conversationId, "Remember the folder")
 
-    await h.auth.api.removeUser({
-      headers: new Headers({ cookie: admin.cookie }),
-      body: { userId: erased.member.id }
-    })
+    const path = { userId: erased.member.id }
+    expect((await deactivateUser({ client: admin.client, path })).response?.status).toBe(204)
+    expect(
+      (await eraseUser({ client: admin.client, path, body: { confirmation: `delete ${erased.member.name}` } })).response
+        ?.status
+    ).toBe(204)
 
     const page = await getConversation({ client: stayer.client, path: { conversationId } })
     expect(page.data?.messages).toMatchObject([

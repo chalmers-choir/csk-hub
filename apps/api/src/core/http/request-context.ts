@@ -29,7 +29,6 @@ type AdministrationEndpoint =
   | "signInMagicLink"
   | "banUser"
   | "unbanUser"
-  | "removeUser"
   | "setRole"
   | "getOpenIdConfig"
   | "getOAuthClients"

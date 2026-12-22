@@ -1,4 +1,4 @@
-import { createFileRoute, Outlet } from "@tanstack/react-router"
+import { createFileRoute, Outlet, useMatchRoute } from "@tanstack/react-router"
 import { SavedLocale } from "@/app/SavedLocale"
 import { sessionScope, useSession } from "@/core/auth/session"
 import { useSaveLocalePreference } from "@/core/i18n/locale-preference"
@@ -13,8 +13,10 @@ export const Route = createFileRoute("/_public")({ component: PublicLayout })
 function PublicLayout() {
   const session = useSession()
   const preference = useSaveLocalePreference()
+  const matchRoute = useMatchRoute()
+  const wide = Boolean(matchRoute({ to: "/privacy" }) || matchRoute({ to: "/support" }))
   return (
-    <CenteredPage>
+    <CenteredPage wide={wide}>
       {session && <SavedLocale key={sessionScope(session)} />}
       <div className="flex w-full items-center gap-4 justify-between">
         <ThemeSwitch />
