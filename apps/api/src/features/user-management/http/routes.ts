@@ -166,7 +166,7 @@ const importUsersRoute = createRoute({
   }
 })
 
-const activateUserRoute = command("activate", "activateUser", "Reactivates an inactive User. Admins only.")
+const activateUserRoute = command("activate", "activateUser", "Reactivates a deactivated User. Admins only.")
 
 const deactivateUserRoute = command(
   "deactivate",
@@ -178,7 +178,7 @@ const eraseUserRoute = createRoute({
   method: "post",
   path: "/users/{userId}/erase",
   operationId: "eraseUser",
-  summary: "Erases an inactive User. The confirmation must read `delete <name>`.",
+  summary: "Erases a deactivated User. The confirmation must read `delete <name>`.",
   tags: ["users"],
   request: {
     params: userParams,

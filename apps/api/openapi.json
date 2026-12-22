@@ -1955,7 +1955,7 @@
                 },
                 "canSend": {
                   "type": "boolean",
-                  "description": "False after departure or when the other member is inactive."
+                  "description": "False after departure or when the other member’s account is deactivated."
                 }
               },
               "required": [
@@ -7475,7 +7475,7 @@
     "/api/v1/account/push-subscriptions/remove": {
       "post": {
         "operationId": "removePushSubscription",
-        "summary": "Removes the caller's own binding for a push endpoint, as on disabling notifications or signing out. A signed-in User who has become inactive may still remove theirs.",
+        "summary": "Removes the caller's own binding for a push endpoint, as on disabling notifications or signing out. A signed-in User who has been deactivated may still remove theirs.",
         "description": "Sent as POST so the endpoint, a bearer-like secret, stays out of URLs and logs.",
         "tags": [
           "account"
@@ -14090,7 +14090,7 @@
     "/api/v1/users/{userId}/activate": {
       "post": {
         "operationId": "activateUser",
-        "summary": "Reactivates an inactive User. Admins only.",
+        "summary": "Reactivates a deactivated User. Admins only.",
         "tags": [
           "users"
         ],
@@ -14280,7 +14280,7 @@
     "/api/v1/users/{userId}/erase": {
       "post": {
         "operationId": "eraseUser",
-        "summary": "Erases an inactive User. The confirmation must read `delete <name>`.",
+        "summary": "Erases a deactivated User. The confirmation must read `delete <name>`.",
         "tags": [
           "users"
         ],

@@ -91,7 +91,7 @@ org-structure. See the [schema guide](../../../../../docs/schemas/Events%20-%20D
 for Target matching and timing. To find Users who have yet to respond,
 `listActiveAudience` in `responses.ts` applies `inAudience` to every User
 with a Membership in a Target's groups that day (org-structure's `listMembershipsOnDate`), or to
-every User for an Event without Targets, and leaves Inactive Users out.
+every User for an Event without Targets, and leaves Deactivated Users out.
 
 A Rehearsal is labelled by its kind (`rehearsalKind` in the model), derived from its Targets and
 Series: Choir rehearsal, Extra rehearsal, Sectional rehearsal or Rehearsal.

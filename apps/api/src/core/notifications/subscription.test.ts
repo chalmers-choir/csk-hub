@@ -67,7 +67,7 @@ if (process.env.CSK_NOTIFICATION_TEST_FILE !== import.meta.path) {
       }
     })
 
-    test("inactive Users are excluded from every delivery operation and the picker", async () => {
+    test("deactivated Users are excluded from every delivery operation and the picker", async () => {
       await subscribe(t.db, firstUser, subscription)
       await t.db.update(user).set({ banned: true }).where(eq(user.id, firstUser))
       for (const send of [
@@ -81,6 +81,35 @@ if (process.env.CSK_NOTIFICATION_TEST_FILE !== import.meta.path) {
       expect(await listUsersWithActiveSubscriptions(t.db, firstUser)).toEqual([])
       expect(sendNotification).not.toHaveBeenCalled()
       expect(await t.db.select().from(pushSubscription)).toMatchObject([{ status: "active" }])
+    })
+
+    test("a broadcast skips waiting devices when their User is deactivated during delivery", async () => {
+      const endpoints = Array.from({ length: 6 }, (_, index) => `${subscription.endpoint}-${index}`)
+      for (const endpoint of endpoints) await subscribe(t.db, firstUser, { ...subscription, endpoint })
+
+      const started = Promise.withResolvers<void>()
+      const release = Promise.withResolvers<void>()
+      const providerResponse = { statusCode: 201, body: "", headers: {} }
+      sendNotification.mockImplementation(async () => {
+        if (sendNotification.mock.calls.length === 5) started.resolve()
+        await release.promise
+        return providerResponse
+      })
+
+      const sending = delivery.sendToAll(t.db, { body: "Hello" })
+      try {
+        await started.promise
+        await t.db.update(user).set({ banned: true }).where(eq(user.id, firstUser))
+      } finally {
+        release.resolve()
+        await sending
+        sendNotification.mockResolvedValue(providerResponse)
+      }
+      expect(await sending).toMatchObject({ accepted: 5, failed: 0 })
+      expect(sendNotification).toHaveBeenCalledTimes(5)
+      expect((await t.db.select().from(pushSubscription)).map(({ status }) => status)).toEqual(
+        endpoints.map(() => "active")
+      )
     })
 
     test("false and null activity flags remain eligible", async () => {

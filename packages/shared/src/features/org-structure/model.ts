@@ -92,7 +92,7 @@ export type GigGroup = {
   id: string
   name: string
   active: boolean
-  /** Current and planned members; Inactive Users are left out. */
+  /** Current and planned members; Deactivated Users are left out. */
   members: RosterMember[]
   /** The Gigledare Position, with its current and planned holders. */
   leader: PositionSlot
