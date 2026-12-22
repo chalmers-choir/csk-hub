@@ -1,5 +1,6 @@
 import { drizzleAdapter } from "@better-auth/drizzle-adapter/relations-v2"
 import { app } from "@csk-hub/shared/core/config/app"
+import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import { type BetterAuthOptions, betterAuth } from "better-auth"
 import { testUtils } from "better-auth/plugins"
 import type { Database } from "@/core/db"
@@ -60,6 +61,7 @@ export function createAuth({
     ...(secret ? { secret } : {}),
     advanced: { ...hostOnlyCookies(baseURL), ...advanced },
     disabledPaths: ["/token", ...oauthDisabledPaths],
+    onAPIError: { errorURL: ROUTES.signInError },
     database: drizzleAdapter(database, {
       provider: "pg",
       schema

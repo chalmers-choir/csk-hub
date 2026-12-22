@@ -78,6 +78,18 @@
       "description": "Dieser Aktivierungslink ist ungültig, abgelaufen oder wurde bereits verwendet.",
       "requestFreshLink": "Neuen Passwort-Link anfordern"
     },
+    "signInError": {
+      "title": "Anmeldung fehlgeschlagen",
+      "contact": "Wenn du dich bei einer App anmelden wolltest, wende dich an deren Betreiber oder an einen CSK Hub-Admin.",
+      "home": "Zur CSK Hub-Startseite",
+      "errors": {
+        "invalid_redirect": "Die Weiterleitungsadresse dieser App ist in CSK Hub nicht registriert. Die App-Konfiguration muss korrigiert werden.",
+        "invalid_client": "CSK Hub kennt diese App nicht. Ihre Anmeldekonfiguration muss überprüft werden.",
+        "client_disabled": "Die Anmeldung über diese App wurde in CSK Hub deaktiviert.",
+        "unauthorized_client": "Diese App ist nicht dafür eingerichtet, Mitglieder über CSK Hub anzumelden.",
+        "generic": "CSK Hub konnte diese Anmeldeanfrage nicht abschließen."
+      }
+    },
     "login": {
       "pageTitle": "Anmelden",
       "title": "Anmelden",

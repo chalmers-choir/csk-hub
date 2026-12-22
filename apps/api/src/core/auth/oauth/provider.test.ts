@@ -1,11 +1,12 @@
-import { afterAll, describe, expect, test } from "bun:test"
-import { drizzleAdapter } from "@better-auth/drizzle-adapter/relations-v2"
+import { afterAll, expect, spyOn, test } from "bun:test"
 import {
   type ClaimGroupId,
   claimGroups,
   type OAuthCatalogue,
   signInScope
 } from "@csk-hub/shared/core/auth/oauth/catalogue"
+import { logger } from "@csk-hub/shared/core/logging"
+import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import {
   cskToday,
   currentOrganisationYear,
@@ -18,11 +19,12 @@ import { admin, jwt } from "better-auth/plugins"
 import { and, eq } from "drizzle-orm"
 import * as schema from "@/core/db/schema/auth"
 import { choir, directMembership, group, positionAppointment } from "@/core/db/schema/org-structure"
-import { createTestDatabase } from "../../../../test/database"
+import { createTestDatabase, describeWithDatabase } from "../../../../test/database"
 import { createTestMailer } from "../../../../test/mailer"
 import { createAuthPlugins } from "../auth-plugins"
+import { createAuth } from "../create-auth"
 import { readClaimSettings, readClientMetadata, withReleasedClaims } from "./client-claims"
-import { createOAuthProvider, oauthDisabledPaths } from "./provider"
+import { createOAuthProvider } from "./provider"
 
 const database = await createTestDatabase()
 
@@ -32,19 +34,18 @@ function claimName(id: ClaimGroupId): string {
   return group.claim
 }
 
-describe.skipIf(!database)("Hub OIDC provider", () => {
-  const t = database as NonNullable<typeof database>
+describeWithDatabase("Hub OIDC provider", database, (t) => {
   const { mailer, sent } = createTestMailer()
   /** The latest two-factor code Better Auth sent. */
   const otp = () => sent.findLast(({ kind }) => kind === "sendTwoFactorOtp")?.otp ?? ""
   const origin = "http://localhost:3000"
-  const auth = betterAuth({
+  const auth = createAuth({
     baseURL: origin,
     secret: "oidc-provider-integration-test-secret-123456789",
-    database: drizzleAdapter(t?.db, { provider: "pg", schema }),
-    disabledPaths: ["/token", ...oauthDisabledPaths],
-    emailAndPassword: { enabled: true },
-    plugins: [...createAuthPlugins(t?.db, true, mailer)]
+    database: t.db,
+    production: false,
+    allowLocalCallbacks: true,
+    mailer
   })
   afterAll(() => t.drop())
 
@@ -85,8 +86,7 @@ describe.skipIf(!database)("Hub OIDC provider", () => {
   async function account(role: "admin" | "user") {
     const email = `${crypto.randomUUID()}@example.com`
     const password = "oidc-provider-test-password"
-    const result = await auth.api.signUpEmail({ body: { name: "Singer", email, password } })
-    await t.db.update(schema.user).set({ role }).where(eq(schema.user.id, result.user.id))
+    const result = await auth.api.createUser({ body: { name: "Singer", email, password, role } })
     const response = await request("/sign-in/email", { email, password })
     return {
       email,
@@ -113,12 +113,15 @@ describe.skipIf(!database)("Hub OIDC provider", () => {
     })}`
   }
 
-  async function register(headers: Headers, options: { scope?: string; metadata?: Record<string, unknown> } = {}) {
+  async function register(
+    headers: Headers,
+    options: { scope?: string; metadata?: Record<string, unknown>; redirectUris?: string[] } = {}
+  ) {
     return auth.api.adminCreateOAuthClient({
       headers,
       body: {
         client_name: "Test app",
-        redirect_uris: ["http://localhost:8787/callback"],
+        redirect_uris: options.redirectUris ?? ["http://localhost:8787/callback"],
         application_type: "web",
         token_endpoint_auth_method: "client_secret_basic",
         grant_types: ["authorization_code"],
@@ -159,6 +162,66 @@ describe.skipIf(!database)("Hub OIDC provider", () => {
     return request("/oauth2/userinfo", undefined, "", `Bearer ${token}`)
   }
 
+  function expectHubError(response: Response, error: string) {
+    expect(response.status).toBe(302)
+    const destination = new URL(response.headers.get("location") ?? "", origin)
+    expect(destination.origin).toBe(origin)
+    expect(destination.pathname).toBe("/sign-in-error")
+    expect(destination.searchParams.get("error")).toBe(error)
+    expect(destination.searchParams.has("code")).toBe(false)
+  }
+
+  test("rejects unregistered callbacks on the Hub and logs the submitted client and URI", async () => {
+    const owner = await account("admin")
+    const client = await register(owner.headers)
+    const redirectUri = "https://login-client.example.test/unregistered"
+    const warn = spyOn(logger, "warn").mockImplementation(() => {})
+    try {
+      const invalid = await request(authorization(client.client_id, { redirect_uri: redirectUri }))
+      expectHubError(invalid, "invalid_redirect")
+      const context = {
+        clientId: client.client_id,
+        redirectUri,
+        error: "invalid_redirect"
+      }
+      expect(warn).toHaveBeenNthCalledWith(1, "auth.oauth.authorize.rejected", context)
+
+      const form = new URLSearchParams({
+        client_id: client.client_id,
+        redirect_uri: redirectUri,
+        response_type: "code"
+      })
+      const json = await request("/oauth2/authorize", form)
+      expect(await json.json()).toMatchObject({
+        redirect: true,
+        url: expect.stringContaining("/sign-in-error?error=invalid_redirect")
+      })
+      expect(warn).toHaveBeenNthCalledWith(2, "auth.oauth.authorize.rejected", context)
+    } finally {
+      warn.mockRestore()
+    }
+  })
+
+  test("does not log a Login Client error whose callback shares the Hub error path", async () => {
+    const owner = await account("admin")
+    const redirectUri = `http://localhost:8787${ROUTES.signInError}`
+    const client = await register(owner.headers, { redirectUris: [redirectUri] })
+    const warn = spyOn(logger, "warn").mockImplementation(() => {})
+    try {
+      const response = await request(authorization(client.client_id, { redirect_uri: redirectUri, prompt: "none" }))
+      const destination = new URL(response.headers.get("location") ?? "")
+      expect(`${destination.origin}${destination.pathname}`).toBe(redirectUri)
+      expect(destination.searchParams.get("error")).toBe("login_required")
+      expect(warn).not.toHaveBeenCalledWith("auth.oauth.authorize.rejected", expect.anything())
+    } finally {
+      warn.mockRestore()
+    }
+  })
+
+  test("rejects an unknown Login Client on the Hub", async () => {
+    expectHubError(await request(authorization("unknown-client")), "invalid_client")
+  })
+
   test("discovery metadata uses the allowed preview request host and auth path", async () => {
     const deployment = "https://deployment.example.test"
     const branch = "branch.example.test"
@@ -177,7 +240,9 @@ describe.skipIf(!database)("Hub OIDC provider", () => {
     const member = await account("user")
     const client = await register(first.headers)
     expect(client.client_secret).toBeString()
-    expect(await auth.api.getOAuthClients({ headers: second.headers })).toHaveLength(1)
+    expect(await auth.api.getOAuthClients({ headers: second.headers })).toContainEqual(
+      expect.objectContaining({ client_id: client.client_id })
+    )
     await auth.api.adminUpdateOAuthClient({
       headers: second.headers,
       body: { client_id: client.client_id, update: { client_name: "Renamed" } }
@@ -251,7 +316,7 @@ describe.skipIf(!database)("Hub OIDC provider", () => {
     const disabledToken = await exchange(client.client_id, rotated.client_secret as string, pendingCode)
     expect(disabledToken.status).not.toBe(200)
     const disabled = await request(authorization(client.client_id), undefined, member.cookie)
-    expect(disabled.headers.get("location") ?? "").not.toContain("code=")
+    expectHubError(disabled, "client_disabled")
     await auth.api.adminUpdateOAuthClient({
       headers: second.headers,
       body: { client_id: client.client_id, update: { disabled: false } }
@@ -263,7 +328,7 @@ describe.skipIf(!database)("Hub OIDC provider", () => {
     await expect(auth.api.getOAuthClients({ headers: second.headers })).rejects.toThrow()
   })
 
-  test("signed login continuation, prompt=login, explicit consent, redirect validation and PKCE", async () => {
+  test("signed login continuation, prompt=login, explicit consent and PKCE", async () => {
     const owner = await account("admin")
     const member = await account("user")
     const client = await register(owner.headers)
@@ -294,12 +359,6 @@ describe.skipIf(!database)("Hub OIDC provider", () => {
       member.cookie
     )
     expect((await accepted.json()).url).toContain("code=")
-    const invalid = await request(
-      authorization(client.client_id, { redirect_uri: "https://attacker.example/callback" }),
-      undefined,
-      member.cookie
-    )
-    expect(invalid.headers.get("location") ?? "").not.toContain("https://attacker.example")
     const noPkce = new URL(authorization(client.client_id), origin)
     noPkce.searchParams.delete("code_challenge")
     const denied = await request(`${noPkce.pathname}${noPkce.search}`, undefined, member.cookie)
@@ -628,7 +687,7 @@ describe.skipIf(!database)("Hub OIDC provider", () => {
           headers: { cookie: owner.cookie, accept: "text/html" }
         })
       )
-      const location = new URL(refused.headers.get("location") as string)
+      const location = new URL(refused.headers.get("location") as string, origin)
       expect(location.searchParams.get("error")).toBe(error)
       expect(location.searchParams.has("code")).toBe(false)
     }

@@ -78,6 +78,18 @@
       "description": "This activation link is invalid, expired, or has already been used.",
       "requestFreshLink": "Request a fresh password link"
     },
+    "signInError": {
+      "title": "Sign-in failed",
+      "contact": "If you were signing in to an app, contact whoever runs it or a CSK Hub Admin.",
+      "home": "Go to CSK Hub home",
+      "errors": {
+        "invalid_redirect": "This app’s callback address isn’t registered in CSK Hub. The app’s setup needs to be corrected.",
+        "invalid_client": "CSK Hub doesn’t recognize this app. Its sign-in setup needs to be checked.",
+        "client_disabled": "Sign-in through this app has been disabled in CSK Hub.",
+        "unauthorized_client": "This app isn’t configured to sign members in with CSK Hub.",
+        "generic": "CSK Hub couldn’t complete this sign-in request."
+      }
+    },
     "login": {
       "pageTitle": "Sign in",
       "title": "Sign in",

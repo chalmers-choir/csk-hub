@@ -78,6 +78,18 @@
       "description": "Den här aktiveringslänken är ogiltig, har gått ut eller har redan använts.",
       "requestFreshLink": "Begär en ny lösenordslänk"
     },
+    "signInError": {
+      "title": "Inloggningen misslyckades",
+      "contact": "Om du försökte logga in i en app, kontakta den som ansvarar för appen eller en administratör för CSK Hub.",
+      "home": "Till startsidan i CSK Hub",
+      "errors": {
+        "invalid_redirect": "Appens omdirigeringsadress är inte registrerad i CSK Hub. Appens inställningar behöver rättas.",
+        "invalid_client": "CSK Hub känner inte igen den här appen. Appens inloggningsinställningar behöver kontrolleras.",
+        "client_disabled": "Inloggning via den här appen har inaktiverats i CSK Hub.",
+        "unauthorized_client": "Den här appen är inte konfigurerad för att logga in medlemmar via CSK Hub.",
+        "generic": "CSK Hub kunde inte slutföra den här inloggningsbegäran."
+      }
+    },
     "login": {
       "pageTitle": "Logga in",
       "title": "Logga in",

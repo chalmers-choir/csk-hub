@@ -1,23 +1,35 @@
 import { createHash } from "node:crypto"
 import { expect, test } from "@playwright/test"
 import { E2E_OIDC_REDIRECT_URI } from "./fixtures"
-import { fixtures, signIn } from "./support"
+import { chooseLocale, fixtures, signIn } from "./support"
 
 const { alto, tenor, oidcClient } = fixtures
 
-function authorizePath(scope = "openid profile") {
+function authorizePath(redirectUri = E2E_OIDC_REDIRECT_URI) {
   const verifier = "v".repeat(64)
   const challenge = createHash("sha256").update(verifier).digest("base64url")
   return `/api/auth/oauth2/authorize?${new URLSearchParams({
     client_id: oidcClient.clientId,
-    redirect_uri: E2E_OIDC_REDIRECT_URI,
+    redirect_uri: redirectUri,
     response_type: "code",
-    scope,
+    scope: "openid profile",
     state: "journey-state",
     code_challenge: challenge,
     code_challenge_method: "S256"
   })}`
 }
+
+test("an unregistered callback shows the Hub sign-in error in the member's language", async ({ page }) => {
+  await signIn(page, alto)
+  await chooseLocale(page, "de")
+  await page.goto(authorizePath(`${E2E_OIDC_REDIRECT_URI}/unregistered`))
+
+  await expect(page).toHaveURL(/\/sign-in-error\?error=invalid_redirect(?:&|$)/)
+  await expect(page.getByRole("heading", { name: "Anmeldung fehlgeschlagen" })).toBeVisible()
+  await expect(page.getByText("Die Weiterleitungsadresse dieser App ist in CSK Hub nicht registriert.")).toBeVisible()
+  await expect(page.getByText("invalid_redirect", { exact: true })).toBeVisible()
+  await expect(page.getByRole("link", { name: "Zur CSK Hub-Startseite" })).toHaveAttribute("href", "/")
+})
 
 test("a member allows a Hub OIDC client and the client receives a code", async ({ page }) => {
   await signIn(page, alto)
