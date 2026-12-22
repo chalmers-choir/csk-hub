@@ -1318,6 +1318,7 @@
   "Realtime": {
     "groupMessage": "{sender} · {conversation}",
     "newMessage": "Neue Nachricht",
+    "newPost": "Neuer Beitrag",
     "notification": "Benachrichtigung",
     "open": "Öffnen"
   },

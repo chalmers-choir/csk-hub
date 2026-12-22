@@ -26,7 +26,18 @@ changing the code they cover; loading every guide before every edit is unnecessa
 ## Architectural decision records
 
 We use [ADRs](docs/adr/) to remember important architectural decisions and why
-we made them. Feel free to draft an ADR before the team has discussed it.
+we made them. Write an ADR only when all three conditions hold.
+
+- **Hard to reverse.** Changing course would require a migration, a contract
+  change, or rework across features.
+- **Surprising without context.** A reader might undo the decision without
+  knowing why we made it.
+- **A real tradeoff.** The team considered a reasonable alternative.
+
+For product behaviour a revert can undo, such as notification triggers, copy,
+or defaults, agree in the issue or PR and explain the reasoning next to the code.
+
+Feel free to draft an ADR before the team has discussed it.
 Before merging, the team should have discussed and agreed on the decision.
 A merged ADR means that discussion has happened, wherever it took place.
 A conversation with your agent doesn't replace the team discussion.

@@ -10,10 +10,16 @@ export const ROUTES = {
   activate: "/activate",
   activationFailed: "/activation-failed",
   resetPassword: "/reset-password",
-  messages: "/messages"
+  messages: "/messages",
+  news: "/news"
 } as const
 
 /** A Conversation's page, which a new-message push opens. */
 export function conversationPath(conversationId: string) {
   return `${ROUTES.messages}/${encodeURIComponent(conversationId)}`
+}
+
+/** A Post's permalink, which a new-Post push opens. */
+export function postPath(postId: string) {
+  return `${ROUTES.news}/${encodeURIComponent(postId)}`
 }

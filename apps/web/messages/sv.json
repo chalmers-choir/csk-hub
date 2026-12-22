@@ -1318,6 +1318,7 @@
   "Realtime": {
     "groupMessage": "{sender} · {conversation}",
     "newMessage": "Nytt meddelande",
+    "newPost": "Nytt inlägg",
     "notification": "Avisering",
     "open": "Öppna"
   },

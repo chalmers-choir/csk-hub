@@ -139,7 +139,7 @@ A feature that notifies Users on its own events, such as a published Post or a n
 - Set `url` to the item's permalink and `tag` to `<feature>:<id>`.
 - Whether inactive Users are excluded is still open in #99; follow its decision once made.
 
-Notifying on events the product has said are silent, such as publishing a Post, is a product decision first: record it in an ADR before wiring it in.
+Before notifying on an event the product treats as silent, such as editing or republishing a Post, get the team’s agreement in the issue or PR.
 
 When a provider returns HTTP 404 or 410, or stored subscription data fails validation, this module marks that subscription disabled so future sends skip it. It also tracks delivery timestamps and atomically increments failure counts in SQL, avoiding lost increments from concurrent sends. Sanitized failure counts are logged without endpoint, key, or message contents. Features must not mutate those lifecycle fields directly.
 
