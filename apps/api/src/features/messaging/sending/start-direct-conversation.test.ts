@@ -61,7 +61,7 @@ describe("startDirectConversation", () => {
     expect(updateSet).toHaveBeenCalledWith({ lastReadSequence: 1 })
   })
 
-  test("rejects an inactive recipient even when a client submits its ID directly", async () => {
+  test("rejects a deactivated recipient even when a client submits its ID directly", async () => {
     execute.mockClear()
     const transactionSelect = mock()
     transactionSelect.mockReturnValueOnce(selectRows([{ id: "recipient", banned: true }]))
@@ -70,7 +70,7 @@ describe("startDirectConversation", () => {
 
     await expect(
       startDirectConversation(messaging, { recipientId: "recipient", text: "Hello", idempotencyKey: "request-2" })
-    ).rejects.toMatchObject({ kind: "recipient-inactive" })
+    ).rejects.toMatchObject({ kind: "recipient-deactivated" })
 
     expect(execute).not.toHaveBeenCalled()
   })

@@ -685,8 +685,8 @@ if (!process.env.CSK_ACTIVITY_TEST) {
 
       test("notifications include active Users without push subscriptions", async () => {
         const member = await singer()
-        const inactive = await singer()
-        await testDatabase.db.update(user).set({ banned: true }).where(eq(user.id, inactive.userId))
+        const deactivated = await singer()
+        await testDatabase.db.update(user).set({ banned: true }).where(eq(user.id, deactivated.userId))
         push.mockResolvedValueOnce({
           success: false,
           error: "noActiveSubscriptions",

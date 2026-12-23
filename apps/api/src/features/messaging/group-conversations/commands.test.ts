@@ -102,7 +102,7 @@ describe("Group Conversation commands", () => {
     expect(tx.execute).toHaveBeenCalledTimes(1)
     expect(tx.select).toHaveBeenCalledTimes(2)
   })
-  test("rejects inactive recipients before creating anything", async () => {
+  test("rejects deactivated recipients before creating anything", async () => {
     selects.push(
       [],
       [
@@ -113,7 +113,7 @@ describe("Group Conversation commands", () => {
     await expect(
       createGroupConversation(messaging, { name: "Planning", memberIds: ["member"], idempotencyKey: "intent-1" })
     ).rejects.toMatchObject({
-      kind: "recipient-inactive"
+      kind: "recipient-deactivated"
     })
     expect(inserts).toEqual([])
   })
@@ -147,7 +147,7 @@ describe("Group Conversation commands", () => {
     ).rejects.toMatchObject({ kind: "recipient-required" })
     expect(inserts).toEqual([])
   })
-  test("rejects an inactive user in a batch before changing memberships", async () => {
+  test("rejects a deactivated user in a batch before changing memberships", async () => {
     selects.push(
       [{ nextMessageSequence: 7 }],
       [{ leftAt: null }],
@@ -159,7 +159,7 @@ describe("Group Conversation commands", () => {
     await expect(
       addGroupConversationMembers(messaging, { conversationId: "group-1", memberIds: ["first", "second"] })
     ).rejects.toMatchObject({
-      kind: "recipient-inactive"
+      kind: "recipient-deactivated"
     })
     expect(inserts).toEqual([])
   })

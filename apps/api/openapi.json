@@ -974,6 +974,17 @@
             "type": "string",
             "nullable": true
           },
+          "associationStatus": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "active",
+              "passive",
+              "former",
+              null
+            ],
+            "description": "The member's Association membership status; null without one, as for an external Dirigent."
+          },
           "choirs": {
             "type": "array",
             "items": {
@@ -1004,6 +1015,7 @@
           "name",
           "username",
           "image",
+          "associationStatus",
           "choirs"
         ]
       },
@@ -1070,6 +1082,17 @@
           },
           "isOwn": {
             "type": "boolean"
+          },
+          "associationStatus": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "active",
+              "passive",
+              "former",
+              null
+            ],
+            "description": "The member's Association membership status; null without one, as for an external Dirigent."
           },
           "capabilities": {
             "type": "array",
@@ -1355,6 +1378,7 @@
           "image",
           "email",
           "isOwn",
+          "associationStatus",
           "capabilities",
           "choirs",
           "groups",
@@ -2148,13 +2172,13 @@
               "MESSAGE_TOO_LONG",
               "SIGN_IN_REQUIRED",
               "RECIPIENT_REQUIRED",
-              "RECIPIENT_INACTIVE",
+              "RECIPIENT_DEACTIVATED",
               "IDEMPOTENCY_KEY_REQUIRED",
               "IDEMPOTENCY_KEY_REUSED",
               "SELF_RECIPIENT",
               "CONVERSATION_SEND_FORBIDDEN",
               "GROUP_MANAGEMENT_FORBIDDEN",
-              "CONVERSATION_RECIPIENT_INACTIVE",
+              "CONVERSATION_RECIPIENT_DEACTIVATED",
               "CONVERSATION_UNAVAILABLE",
               "CONVERSATION_VIEW_FORBIDDEN",
               "CONVERSATION_NOT_FOUND",
@@ -3640,6 +3664,17 @@
                     },
                     "late": {
                       "type": "boolean"
+                    },
+                    "associationStatus": {
+                      "type": "string",
+                      "nullable": true,
+                      "enum": [
+                        "active",
+                        "passive",
+                        "former",
+                        null
+                      ],
+                      "description": "The person's Association membership status today; null without one."
                     }
                   },
                   "required": [
@@ -3651,7 +3686,8 @@
                     "reasonLabel",
                     "reasonText",
                     "respondedAt",
-                    "late"
+                    "late",
+                    "associationStatus"
                   ]
                 }
               },
@@ -3665,13 +3701,26 @@
                     },
                     "name": {
                       "type": "string"
+                    },
+                    "associationStatus": {
+                      "type": "string",
+                      "nullable": true,
+                      "enum": [
+                        "active",
+                        "passive",
+                        "former",
+                        null
+                      ],
+                      "description": "The person's Association membership status today; null without one."
                     }
                   },
                   "required": [
                     "id",
-                    "name"
+                    "name",
+                    "associationStatus"
                   ]
-                }
+                },
+                "description": "Everyone in the Audience who has not answered, Passive and Former members included."
               }
             },
             "required": [
@@ -5000,6 +5049,17 @@
           "name": {
             "type": "string"
           },
+          "associationStatus": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "active",
+              "passive",
+              "former",
+              null
+            ],
+            "description": "Null without an Association membership, as for an external Dirigent."
+          },
           "choirs": {
             "type": "array",
             "items": {
@@ -5056,12 +5116,13 @@
         "required": [
           "id",
           "name",
+          "associationStatus",
           "choirs",
           "placements",
           "planned",
           "voices"
         ],
-        "description": "An active User as the Admin pages' pickers and rosters show them. Sorted by name."
+        "description": "A User who is not deactivated, as the Admin pages' pickers and rosters show them. Sorted by name."
       },
       "SingerPlacement": {
         "type": "object",
@@ -5380,7 +5441,7 @@
           "name": {
             "type": "string"
           },
-          "inactive": {
+          "deactivated": {
             "type": "boolean"
           },
           "startDate": {
@@ -5398,7 +5459,7 @@
           "appointmentId",
           "userId",
           "name",
-          "inactive",
+          "deactivated",
           "startDate",
           "endDate"
         ]
@@ -5565,7 +5626,8 @@
               "ALREADY_HOLDING_POSITION",
               "ALREADY_HOLDING_ELECTED_POST",
               "NOT_HOLDING_POSITION",
-              "PERIOD_CONFLICT"
+              "PERIOD_CONFLICT",
+              "FORMER_MEMBER"
             ]
           }
         },
@@ -6595,9 +6657,20 @@
             "type": "string",
             "nullable": true
           },
-          "inactive": {
+          "deactivated": {
             "type": "boolean",
             "nullable": true
+          },
+          "associationStatus": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "active",
+              "passive",
+              "former",
+              null
+            ],
+            "description": "Null for a User without an Association membership, such as an external Dirigent."
           },
           "createdAt": {
             "type": "string",
@@ -6612,7 +6685,8 @@
           "emailVerified",
           "hasPassword",
           "role",
-          "inactive",
+          "deactivated",
+          "associationStatus",
           "createdAt"
         ]
       },
@@ -6673,6 +6747,16 @@
           "email": {
             "type": "string",
             "minLength": 1
+          },
+          "associationStatus": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "active",
+              "passive",
+              null
+            ],
+            "default": "active"
           }
         },
         "required": [
@@ -6803,6 +6887,17 @@
             },
             "minItems": 1,
             "maxItems": 50
+          },
+          "associationStatus": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "active",
+              "passive",
+              null
+            ],
+            "default": "active",
+            "description": "Given to every imported User."
           }
         },
         "required": [
@@ -6829,13 +6924,14 @@
           "code": {
             "type": "string",
             "enum": [
-              "ALREADY_ACTIVE",
-              "ALREADY_INACTIVE",
+              "NOT_DEACTIVATED",
+              "ALREADY_DEACTIVATED",
               "ALREADY_ACTIVATED",
               "CANNOT_CHANGE_SELF",
               "LAST_ADMIN",
               "DEACTIVATE_FIRST",
-              "CONFIRMATION_MISMATCH"
+              "CONFIRMATION_MISMATCH",
+              "MEMBER_KEEPS_ACCESS"
             ]
           }
         },
@@ -6869,6 +6965,159 @@
         "required": [
           "roles"
         ]
+      },
+      "AssociationStatusChange": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "active",
+              "passive",
+              "former",
+              null
+            ]
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "DeparturePreview": {
+        "type": "object",
+        "properties": {
+          "memberships": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "group": {
+                  "$ref": "#/components/schemas/DepartureGroup"
+                },
+                "startDate": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "endDate": {
+                  "type": "string",
+                  "nullable": true,
+                  "format": "date"
+                },
+                "outcome": {
+                  "type": "string",
+                  "enum": [
+                    "end",
+                    "cancel"
+                  ],
+                  "description": "`end` closes the period today; `cancel` removes one that would begin today or later."
+                }
+              },
+              "required": [
+                "id",
+                "group",
+                "startDate",
+                "endDate",
+                "outcome"
+              ]
+            }
+          },
+          "appointments": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "positionCode": {
+                  "type": "string",
+                  "enum": [
+                    "ordforande",
+                    "vice-ordforande",
+                    "kassor",
+                    "sekreterare",
+                    "pr-mastare",
+                    "forsta-konsertmastare",
+                    "csk-gigmastare",
+                    "sexmastare",
+                    "sexmastarinna",
+                    "ekonomiskt-ansvarig",
+                    "dirigent",
+                    "notfiskal",
+                    "choir-konsertmastare",
+                    "choir-gigmastare",
+                    "stamforalder",
+                    "gigledare"
+                  ]
+                },
+                "context": {
+                  "$ref": "#/components/schemas/DepartureGroup"
+                },
+                "organisationYear": {
+                  "type": "integer",
+                  "nullable": true
+                },
+                "startDate": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "endDate": {
+                  "type": "string",
+                  "nullable": true,
+                  "format": "date"
+                },
+                "outcome": {
+                  "type": "string",
+                  "enum": [
+                    "end",
+                    "cancel"
+                  ],
+                  "description": "`end` closes the period today; `cancel` removes one that would begin today or later."
+                }
+              },
+              "required": [
+                "id",
+                "positionCode",
+                "context",
+                "organisationYear",
+                "startDate",
+                "endDate",
+                "outcome"
+              ]
+            }
+          },
+          "keepsAdminRole": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "memberships",
+          "appointments",
+          "keepsAdminRole"
+        ]
+      },
+      "DepartureGroup": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/GroupLabel"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id"
+            ]
+          }
+        ],
+        "description": "What a client needs to name a Group in its own locale: annual Groups are named by type and year, Sections by Choir and Section Voice."
       },
       "BroadcastResult": {
         "anyOf": [
@@ -8270,7 +8519,7 @@
             }
           },
           "409": {
-            "description": "Messaging codes: `RECIPIENT_INACTIVE`, `IDEMPOTENCY_KEY_REUSED`, `CONVERSATION_RECIPIENT_INACTIVE`.",
+            "description": "Messaging codes: `RECIPIENT_DEACTIVATED`, `IDEMPOTENCY_KEY_REUSED`, `CONVERSATION_RECIPIENT_DEACTIVATED`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -8556,7 +8805,7 @@
             }
           },
           "409": {
-            "description": "Messaging codes: `RECIPIENT_INACTIVE`, `IDEMPOTENCY_KEY_REUSED`, `CONVERSATION_RECIPIENT_INACTIVE`.",
+            "description": "Messaging codes: `RECIPIENT_DEACTIVATED`, `IDEMPOTENCY_KEY_REUSED`, `CONVERSATION_RECIPIENT_DEACTIVATED`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -8778,7 +9027,7 @@
             }
           },
           "409": {
-            "description": "Messaging codes: `RECIPIENT_INACTIVE`, `IDEMPOTENCY_KEY_REUSED`, `CONVERSATION_RECIPIENT_INACTIVE`.",
+            "description": "Messaging codes: `RECIPIENT_DEACTIVATED`, `IDEMPOTENCY_KEY_REUSED`, `CONVERSATION_RECIPIENT_DEACTIVATED`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -14092,10 +14341,10 @@
         }
       }
     },
-    "/api/v1/users/{userId}/activate": {
+    "/api/v1/users/{userId}/reactivate": {
       "post": {
-        "operationId": "activateUser",
-        "summary": "Reactivates a deactivated User. Admins only.",
+        "operationId": "reactivateUser",
+        "summary": "Reactivates a Deactivated User. Admins only.",
         "tags": [
           "users"
         ],
@@ -14285,7 +14534,7 @@
     "/api/v1/users/{userId}/erase": {
       "post": {
         "operationId": "eraseUser",
-        "summary": "Erases a deactivated User. The confirmation must read `delete <name>`.",
+        "summary": "Erases a Deactivated User. The confirmation must read `delete <name>`.",
         "tags": [
           "users"
         ],
@@ -14580,6 +14829,174 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/UserAdministrationUnavailable"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/{userId}/association-status": {
+      "post": {
+        "operationId": "changeAssociationStatus",
+        "summary": "Sets a User's Association membership status, or clears it. Admins only.",
+        "description": "Becoming `former` ends the User's current Group Memberships and Position appointments today and cancels later ones, all with the status change. Becoming `active` or `passive` restores withdrawn Hub access.",
+        "tags": [
+          "users"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "userId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssociationStatusChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserNotFound"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A domain rule refused the operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserCommandViolation"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The change could not be made; nothing says whether trying again will help.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserAdministrationUnavailable"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/{userId}/departure": {
+      "get": {
+        "operationId": "getDeparturePreview",
+        "summary": "What marking a User Former today would end and cancel. Admins only.",
+        "tags": [
+          "users"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "userId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The Memberships and appointments that departure changes, and whether the User keeps the Admin role.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeparturePreview"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserNotFound"
                 }
               }
             }

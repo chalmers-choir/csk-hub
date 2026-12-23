@@ -9,6 +9,7 @@ import { Card, CardContent } from "@/shared/ui/base/card"
 import { Input } from "@/shared/ui/base/input"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { MemberAvatar } from "@/shared/ui/member-avatar"
+import { AssociationStatusBadge } from "./association-status"
 import { type DirectorySearch, directoryQuery } from "./queries"
 
 function DirectoryAvatar({
@@ -170,6 +171,9 @@ export function MemberDirectoryScreen({ search }: { search: DirectorySearch }) {
                   </div>
                   {member.username ? (
                     <p className="text-sm text-muted-foreground">{t("username", { username: member.username })}</p>
+                  ) : null}
+                  {member.associationStatus === "passive" ? (
+                    <AssociationStatusBadge status="passive" className="mt-1" />
                   ) : null}
                 </div>
                 {variant !== "B" ? (

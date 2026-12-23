@@ -10,7 +10,8 @@ else here, or that we don't use for this. For how the ideas connect, read the
 ## People and Posts
 
 **User**:
-A person with an account in CSK Hub. User status is distinct from Membership in a Group.
+A person with an account in CSK Hub. Hub access, Association membership and Membership in a
+Group are distinct.
 
 **CSK**:
 Chalmers Sångkör is the single student association served by the platform. CSK is also the name of the collective choir formed when singers from the association appear together.
@@ -31,9 +32,37 @@ obtainable only this way; there is no public sign-up. An Invite creates the User
 immediately — it is an action, not a pending object that can be cancelled.
 _Avoid_: Registration, sign-up, enrolment
 
+**Association membership**:
+A User's relationship with CSK itself, apart from their Hub access, Group Memberships, Position
+appointments and permission roles. Its status is Active, Passive or Former. A User may have none:
+an external Dirigent who has never been a CSK member, or an account awaiting classification. An
+Admin changes it explicitly, and the change applies on the day it is made. The Hub's copy calls
+its status "Membership status", where the page makes clear it is not a Group's.
+_Avoid_: Membership on its own (which is in a Group), account status
+
+**Active member**:
+A current CSK member participating normally. An Invite makes an Active member unless the Admin
+chooses otherwise.
+
+**Passive member**:
+A current CSK member taking time off. They keep their Choir and Section placements, their access
+and what their Groups can see, and may respond to Events; nobody waits for their Response.
+_Avoid_: Inactive, on leave
+
+**Former member**:
+Someone who has left CSK. Becoming Former ends their current Memberships and Position
+appointments that day, cancels planned ones and keeps earlier periods. They keep their Hub access
+and Admin role until an Admin changes them separately, and get no new place in a Group until they
+are Active or Passive again, though past ones can still be recorded. Returning leaves earlier places
+ended.
+_Avoid_: Deactivated, alumni, removed
+
 **Deactivated User**:
-A User whose access has been withdrawn, typically because they have left the organisation.
-They cannot sign in or receive Hub notifications, and their record preserves their historical participation.
+A User whose Hub access an Admin has withdrawn. They cannot sign in or receive Hub
+notifications and are hidden from the default User list, but the record survives so that historical
+participation remains intact.
+Only a Former member or a User without an Association membership can be deactivated; leaving
+CSK does not deactivate anyone by itself.
 _Avoid_: Inactive, deleted, banned, archived, disabled
 
 **Erasure**:

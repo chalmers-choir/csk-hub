@@ -1,6 +1,7 @@
 import type { IsoDate, OrgStructureResult, OrgStructureViolation } from "@csk-hub/shared/core/org-structure"
-import { sql } from "drizzle-orm"
+import { and, eq, sql } from "drizzle-orm"
 import type { Database, Transaction } from "@/core/db"
+import { associationMembership } from "@/core/db/schema/association-membership"
 
 /** Raised inside a command to roll it back; `runOrgStructureCommand` turns it into a result. */
 export class RuleViolation extends Error {
@@ -67,6 +68,37 @@ export async function runOrgStructureCommand<T>(
  */
 export async function lockUser(tx: Transaction, userId: string) {
   await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`org-structure:user:${userId}`}))`)
+}
+
+/**
+ * Refuses new participation for a Former member. Departure changes the status under the same User
+ * lock, so call this after `lockUser`.
+ */
+export async function requireNotFormer(tx: Transaction, userId: string) {
+  const [former] = await tx
+    .select({ userId: associationMembership.userId })
+    .from(associationMembership)
+    .where(and(eq(associationMembership.userId, userId), eq(associationMembership.status, "former")))
+  if (former) throw new RuleViolation("former-member")
+}
+
+/**
+ * Lets a Former member's history be recorded and corrected, but refuses a period that reaches past
+ * `today`, unless it corrects a `stored` one that already did. Call after `lockUser`.
+ */
+export async function requireEndedIfFormer(
+  tx: Transaction,
+  {
+    userId,
+    endDate,
+    stored,
+    today
+  }: { userId: string; endDate: IsoDate | null; stored?: { userId: string; endDate: string | null }; today: IsoDate }
+) {
+  const reachesPast = (end: string | null) => end === null || end > today
+  if (!reachesPast(endDate)) return
+  if (stored?.userId === userId && reachesPast(stored.endDate)) return
+  await requireNotFormer(tx, userId)
 }
 
 /**

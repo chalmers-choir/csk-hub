@@ -530,8 +530,8 @@
     "description": "Hantera alla som har åtkomst till {appName}.",
     "loading": "Laddar medlemmar",
     "search": "Sök namn eller e-post",
-    "active": "Aktiva medlemmar",
-    "inactive": "Inaktiverade medlemmar",
+    "active": "Med åtkomst",
+    "deactivated": "Inaktiverade medlemmar",
     "all": "Alla medlemmar",
     "roles": "Roller",
     "role": "Roll",
@@ -540,8 +540,8 @@
     "actions": "Åtgärder",
     "emailVerified": "E-post verifierad",
     "emailNotVerified": "E-post inte verifierad",
-    "activeStatus": "Aktiv",
-    "inactiveStatus": "Inaktiverad",
+    "activeStatus": "Har åtkomst",
+    "deactivatedStatus": "Inaktiverad",
     "pending": "Väntande",
     "noMatches": "Inga medlemmar matchar dessa filter.",
     "add": "Lägg till medlem",
@@ -600,9 +600,9 @@
     "discard": "Kassera",
     "sendingInvites": "Skickar inbjudningar",
     "confirmAndSendInvites": "Bekräfta och skicka inbjudningar",
-    "activate": "Aktivera",
-    "activateDescription": "Detta återställer medlemmens åtkomst så att de kan logga in på {appName} igen.",
-    "memberActivated": "Medlem aktiverad",
+    "reactivate": "Återaktivera",
+    "reactivateDescription": "Detta återställer medlemmens åtkomst så att de kan logga in på {appName} igen.",
+    "memberReactivated": "Medlem återaktiverad",
     "memberCanSignIn": "{memberName} kan logga in igen.",
     "deactivate": "Inaktivera",
     "deactivateDescription": "Medlemmen slutar få aviseringar och förlorar åtkomsten till sitt konto. Kontot och historiken behålls och en administratör kan återställa åtkomsten senare.",
@@ -625,8 +625,8 @@
     "memberActionErrors": {
       "unavailable": "Det gick inte att utföra åtgärden just nu. Försök igen.",
       "userNotFound": "Användaren kunde inte hittas.",
-      "alreadyActive": "Användaren är redan aktiv.",
-      "alreadyInactive": "Användaren är redan inaktiverad.",
+      "notDeactivated": "Användaren är inte inaktiverad.",
+      "alreadyDeactivated": "Användaren är redan inaktiverad.",
       "cannotDeactivateSelf": "Du kan inte inaktivera ditt eget konto.",
       "cannotEraseSelf": "Du kan inte radera ditt eget konto.",
       "cannotChangeOwnRole": "Du kan inte ändra din egen roll.",
@@ -635,14 +635,40 @@
       "cannotDemoteLastAdmin": "Du kan inte ta bort administratörsrollen från den sista kvarvarande administratören.",
       "deactivateFirst": "Inaktivera användaren innan du raderar den.",
       "confirmationMismatch": "Skriv raderingsbekräftelsen exakt för att radera användaren.",
-      "alreadyActivated": "Användaren har redan aktiverat sitt konto."
+      "alreadyActivated": "Användaren har redan aktiverat sitt konto.",
+      "memberKeepsAccess": "Aktiva och passiva medlemmar behåller sin åtkomst. Markera medlemmen som före detta först."
     },
     "actionsFor": "Åtgärder för {memberName}",
     "manageRoles": "Hantera roller",
     "dialogTitle": "{action} {memberName}?",
     "typeToConfirm": "Skriv {confirmation} för att bekräfta",
     "admin": "Administratör",
-    "adminDescription": "Kan bjuda in och hantera medlemmar."
+    "adminDescription": "Kan bjuda in och hantera medlemmar.",
+    "access": "Åtkomst",
+    "allStatuses": "Alla statusar",
+    "changeStatus": "Ändra medlemsstatus",
+    "associationStatus": "Medlemsstatus",
+    "association": {
+      "title": "Medlemsstatus för {memberName}",
+      "description": "Passiva medlemmar behåller sina platser och sin åtkomst medan de tar en paus. Före detta medlemmar lämnar alla nuvarande uppställningar i dag men kan fortfarande logga in.",
+      "status": "Medlemsstatus",
+      "save": "Spara status",
+      "saving": "Sparar…",
+      "saved": "Medlemsstatus uppdaterad",
+      "markFormer": "Markera som före detta",
+      "previewLoading": "Kontrollerar nuvarande platser…",
+      "previewFailed": "Det gick inte att visa vad som skulle avslutas. Försök igen.",
+      "departureSummary": "Att markera {memberName} som före detta gäller från i dag.",
+      "nothingEnds": "{memberName} har inga nuvarande eller planerade platser.",
+      "endsToday": "Avslutas i dag",
+      "cancelled": "Ställs in innan det börjar",
+      "since": "{label}, sedan {date}",
+      "from": "{label}, från {date}",
+      "positionIn": "{position}, {context}",
+      "keepsAdmin": "{memberName} behåller administratörsrollen. Ändra roller separat vid behov.",
+      "historyKept": "Tidigare perioder finns kvar i historiken. Konversationer påverkas inte."
+    },
+    "invitationStatusDescription": "Välj inget föreningsmedlemskap för någon utanför CSK, till exempel en gästdirigent."
   },
   "AccountSettings": {
     "pageTitle": "Kontoinställningar",
@@ -867,7 +893,7 @@
     "startConversationFailed": "Det gick inte att starta konversationen. Försök igen.",
     "sending": "Skickar…",
     "sendMessage": "Skicka meddelande",
-    "otherMemberInactive": "Den andra medlemmens konto är inaktiverat.",
+    "otherMemberDeactivated": "Den andra medlemmens konto är inaktiverat.",
     "loadOlder": "Läs in äldre meddelanden",
     "loadOlderFailed": "Det gick inte att läsa in äldre meddelanden. Försök igen.",
     "sentAt": "Skickat {date}",
@@ -880,12 +906,12 @@
       "idempotency-key-required": "Det gick inte att slutföra begäran. Försök igen.",
       "idempotency-key-reused": "Den här begäran har redan använts med andra uppgifter. Försök igen.",
       "self-recipient": "Du kan inte starta en konversation med dig själv.",
-      "recipient-inactive": "Mottagarens konto är inaktiverat.",
+      "recipient-deactivated": "Mottagarens konto är inaktiverat.",
       "conversation-send-forbidden": "Du kan inte skicka meddelanden i den här konversationen.",
       "group-management-forbidden": "Du kan inte hantera den här gruppkonversationen.",
       "conversation-unavailable": "Den här konversationen kan inte ta emot meddelanden.",
       "conversation-read-only": "Den här konversationen är skrivskyddad.",
-      "conversation-recipient-inactive": "Den här konversationen är skrivskyddad eftersom den andra medlemmens konto är inaktiverat.",
+      "conversation-recipient-deactivated": "Den här konversationen är skrivskyddad eftersom den andra medlemmens konto är inaktiverat.",
       "conversation-view-forbidden": "Du kan inte visa den här konversationen.",
       "conversation-not-found": "Den här konversationen kunde inte hittas.",
       "read-position-invalid": "Den här läspositionen är ogiltig.",
@@ -955,7 +981,7 @@
     "backToProfile": "Tillbaka till profilen",
     "editErrors": {
       "sign-in-required": "Logga in för att redigera din profil.",
-      "inactive-user": "Ditt konto är inaktiverat.",
+      "deactivated-user": "Ditt konto är inaktiverat.",
       "invalid-voices": "Välj endast de delstämmor som visas.",
       "unexpected": "Det gick inte att spara din profil. Försök igen."
     },
@@ -1062,7 +1088,8 @@
       "annual-group-needs-year": "Denna årsgrupp saknar ett fastställt verksamhetsår. Förbered eller välj en grupp för rätt år, eller fastställ gruppens år innan deltagande läggs till eller korrigeras.",
       "organisation-year-too-far-ahead": "Årsgrupper kan bara förberedas till och med nästa verksamhetsår.",
       "group-name-derived": "Gruppens namn härleds från dess typ, verksamhetsår, kör eller sektionens stämma och kan inte ändras.",
-      "voice-not-sung-by-member": "Personen har varken angett stämman eller sjunger den i en kör."
+      "voice-not-sung-by-member": "Personen har varken angett stämman eller sjunger den i en kör.",
+      "former-member": "Personen har lämnat CSK. Gör personen till aktiv eller passiv medlem innan den får en ny plats."
     },
     "positionLabels": {
       "Chair": "Ordförande",
@@ -1408,7 +1435,9 @@
       "erased": "Raderad medlem",
       "late": "Sent",
       "notAnsweredTitle": "Inte svarat ({count})",
-      "everyoneAnswered": "Alla har svarat."
+      "everyoneAnswered": "Alla har svarat.",
+      "includePassive": "Visa passiva medlemmar",
+      "includeFormer": "Visa före detta medlemmar"
     },
     "schedule": {
       "title": "Repetitionsschema",
@@ -1564,7 +1593,7 @@
       "vacant": "Vakant",
       "nobody": "Ingen",
       "planned": "Planerad",
-      "inactive": "Inaktiverad",
+      "deactivated": "Inaktiverad",
       "appoint": "Tillsätt",
       "replace": "Ersätt",
       "plan": "Planera",
@@ -1767,5 +1796,11 @@
     "failedDescription": "Sidan kunde inte laddas. Kontrollera din anslutning och försök igen.",
     "retry": "Försök igen",
     "home": "Till startsidan"
+  },
+  "AssociationStatus": {
+    "active": "Aktiv medlem",
+    "passive": "Passiv medlem",
+    "former": "Före detta medlem",
+    "none": "Inget föreningsmedlemskap"
   }
 }

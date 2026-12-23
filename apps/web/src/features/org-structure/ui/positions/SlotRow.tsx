@@ -50,7 +50,7 @@ export function SlotRow({
               <span className="text-muted-foreground italic">{t("vacant")}</span>
             )}
             {shown && shown !== current ? <Badge variant="outline">{t("planned")}</Badge> : null}
-            {shown?.inactive ? <Badge variant="destructive">{t("inactive")}</Badge> : null}
+            {shown?.deactivated ? <Badge variant="destructive">{t("deactivated")}</Badge> : null}
           </p>
         )}
         {phase === "ended"
@@ -75,7 +75,7 @@ export function SlotRow({
               <Button
                 type="button"
                 size="sm"
-                variant={shown && !shown.inactive ? "ghost" : "outline"}
+                variant={shown && !shown.deactivated ? "ghost" : "outline"}
                 aria-label={t("actionFor", {
                   action: shown ? t(shown === current ? "replace" : "change") : t("fill"),
                   position: positionName(slot)
@@ -93,7 +93,7 @@ export function SlotRow({
 }
 
 function HolderLink({ holder }: { holder: SlotHolder }) {
-  if (holder.inactive) return <span className="font-medium">{holder.name}</span>
+  if (holder.deactivated) return <span className="font-medium">{holder.name}</span>
   return (
     <Link
       to="/members/$memberId"

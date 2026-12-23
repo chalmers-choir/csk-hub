@@ -1,6 +1,9 @@
+import { PositionCode } from "@csk-hub/shared/core/org-structure"
 import { addUserSchema } from "@csk-hub/shared/features/user-management/add/schemas"
+import { associationStatusSchema, invitationStatusSchema } from "@csk-hub/shared/features/user-management/association"
 import { MAX_IMPORT_USERS } from "@csk-hub/shared/features/user-management/import/schemas"
 import { USER_COMMAND_VIOLATIONS } from "@csk-hub/shared/features/user-management/violations"
+import { ASSOCIATION_STATUS_VALUES } from "@csk-hub/shared/shared/enum-values"
 import { accessRoleNames } from "@csk-hub/shared/shared/roles"
 import { $, createRoute, z } from "@hono/zod-openapi"
 import type { Context } from "hono"
@@ -18,11 +21,13 @@ import {
   type MemberEnv,
   requireMember
 } from "@/core/http"
+import { GroupLabelSchema } from "@/features/org-structure"
+import { changeAssociationStatusCommand, getDeparturePreview } from "../association"
 import {
-  activateUserCommand,
   changeUserRoleCommand,
   deactivateUserCommand,
   eraseUserCommand,
+  reactivateUserCommand,
   resendInvitationCommand,
   type UserAdministration,
   type UserCommandResult
@@ -41,7 +46,11 @@ const AdministeredUserSchema = z
     emailVerified: z.boolean(),
     hasPassword: z.boolean().openapi({ description: "False until the User completes activation." }),
     role: z.string().nullable(),
-    inactive: z.boolean().nullable(),
+    deactivated: z.boolean().nullable(),
+    associationStatus: z
+      .enum(ASSOCIATION_STATUS_VALUES)
+      .nullable()
+      .openapi({ description: "Null for a User without an Association membership, such as an external Dirigent." }),
     createdAt: instant()
   })
   .openapi("AdministeredUser")
@@ -98,7 +107,9 @@ const inviteUserRoute = createRoute({
   operationId: "inviteUser",
   summary: "Creates a User without a password and emails the magic link that activates them. Admins only.",
   tags: ["users"],
-  request: jsonBody(addUserSchema.openapi("UserInvitation")),
+  request: jsonBody(
+    addUserSchema.extend({ associationStatus: invitationStatusSchema.default("active") }).openapi("UserInvitation")
+  ),
   responses: {
     201: jsonResponse(
       "Created. `email-failed` means the User exists but the invitation email could not be sent.",
@@ -146,7 +157,10 @@ const importUsersRoute = createRoute({
         users: z
           .array(addUserSchema.extend({ row: z.int().positive() }))
           .min(1)
-          .max(MAX_IMPORT_USERS)
+          .max(MAX_IMPORT_USERS),
+        associationStatus: invitationStatusSchema
+          .default("active")
+          .openapi({ description: "Given to every imported User." })
       })
       .openapi("UserImport")
   ),
@@ -166,7 +180,7 @@ const importUsersRoute = createRoute({
   }
 })
 
-const activateUserRoute = command("activate", "activateUser", "Reactivates a deactivated User. Admins only.")
+const reactivateUserRoute = command("reactivate", "reactivateUser", "Reactivates a Deactivated User. Admins only.")
 
 const deactivateUserRoute = command(
   "deactivate",
@@ -178,7 +192,7 @@ const eraseUserRoute = createRoute({
   method: "post",
   path: "/users/{userId}/erase",
   operationId: "eraseUser",
-  summary: "Erases a deactivated User. The confirmation must read `delete <name>`.",
+  summary: "Erases a Deactivated User. The confirmation must read `delete <name>`.",
   tags: ["users"],
   request: {
     params: userParams,
@@ -204,6 +218,72 @@ const changeUserRolesRoute = createRoute({
     ...jsonBody(z.object({ roles: z.array(z.enum(accessRoleNames)).min(1) }).openapi("UserRoles"))
   },
   responses: commandFailures
+})
+
+const changeAssociationStatusRoute = createRoute({
+  method: "post",
+  path: "/users/{userId}/association-status",
+  operationId: "changeAssociationStatus",
+  summary: "Sets a User's Association membership status, or clears it. Admins only.",
+  description:
+    "Becoming `former` ends the User's current Group Memberships and Position appointments today and cancels later ones, " +
+    "all with the status change. Becoming `active` or `passive` restores withdrawn Hub access.",
+  tags: ["users"],
+  request: {
+    params: userParams,
+    ...jsonBody(z.object({ status: associationStatusSchema }).openapi("AssociationStatusChange"))
+  },
+  responses: commandFailures
+})
+
+function isoDate() {
+  return z.iso.date().openapi({ format: "date" })
+}
+
+const DepartureGroupSchema = GroupLabelSchema.extend({ id: z.string() }).openapi("DepartureGroup")
+const DepartureOutcomeSchema = z.enum(["end", "cancel"]).openapi({
+  description: "`end` closes the period today; `cancel` removes one that would begin today or later."
+})
+
+const getDeparturePreviewRoute = createRoute({
+  method: "get",
+  path: "/users/{userId}/departure",
+  operationId: "getDeparturePreview",
+  summary: "What marking a User Former today would end and cancel. Admins only.",
+  tags: ["users"],
+  request: { params: userParams },
+  responses: {
+    200: jsonResponse(
+      "The Memberships and appointments that departure changes, and whether the User keeps the Admin role.",
+      z
+        .object({
+          memberships: z.array(
+            z.object({
+              id: z.string(),
+              group: DepartureGroupSchema,
+              startDate: isoDate(),
+              endDate: isoDate().nullable(),
+              outcome: DepartureOutcomeSchema
+            })
+          ),
+          appointments: z.array(
+            z.object({
+              id: z.string(),
+              positionCode: z.enum(PositionCode),
+              context: DepartureGroupSchema,
+              organisationYear: z.int().nullable(),
+              startDate: isoDate(),
+              endDate: isoDate().nullable(),
+              outcome: DepartureOutcomeSchema
+            })
+          ),
+          keepsAdminRole: z.boolean()
+        })
+        .openapi("DeparturePreview")
+    ),
+    ...readFailures,
+    404: userNotFound
+  }
 })
 
 /** Admits only those who may administer Users, before their input is read. Runs after `requireMember`. */
@@ -252,7 +332,10 @@ export const usersRouter = $(createRouter<UsersEnv>().use("/users/*", requireMem
   })
   .openapi(importUsersRoute, async (c) => {
     const rows = c.req.valid("json").users
-    const results = await inviteUsers(c.var.administration, rows)
+    const results = await inviteUsers(c.var.administration, {
+      users: rows,
+      associationStatus: c.req.valid("json").associationStatus
+    })
     const created: z.infer<typeof InvitedRowSchema>[] = []
     const emailFailed: z.infer<typeof InvitedRowSchema>[] = []
     const failed: { row: number; error: "EMAIL_EXISTS" | "UNAVAILABLE" }[] = []
@@ -264,8 +347,8 @@ export const usersRouter = $(createRouter<UsersEnv>().use("/users/*", requireMem
     }
     return c.json({ created, emailFailed, failed }, 200)
   })
-  .openapi(activateUserRoute, async (c) =>
-    answer(c, await activateUserCommand(c.var.administration, c.req.valid("param").userId))
+  .openapi(reactivateUserRoute, async (c) =>
+    answer(c, await reactivateUserCommand(c.var.administration, c.req.valid("param").userId))
   )
   .openapi(deactivateUserRoute, async (c) =>
     answer(c, await deactivateUserCommand(c.var.administration, c.req.valid("param").userId))
@@ -282,4 +365,14 @@ export const usersRouter = $(createRouter<UsersEnv>().use("/users/*", requireMem
     const { userId } = c.req.valid("param")
     const { roles } = c.req.valid("json")
     return answer(c, await changeUserRoleCommand(c.var.administration, { userId, roles }))
+  })
+  .openapi(changeAssociationStatusRoute, async (c) => {
+    const { userId } = c.req.valid("param")
+    const { status } = c.req.valid("json")
+    return answer(c, await changeAssociationStatusCommand(c.var.administration, { userId, status }))
+  })
+  .openapi(getDeparturePreviewRoute, async (c) => {
+    const preview = await getDeparturePreview(c.var.administration.database, { userId: c.req.valid("param").userId })
+    if (!preview) return apiError(c, 404, "USER_NOT_FOUND")
+    return c.json(preview, 200)
   })

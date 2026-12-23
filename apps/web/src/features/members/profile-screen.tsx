@@ -24,6 +24,7 @@ import { buttonVariants } from "@/shared/ui/base/button"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { MemberAvatar } from "@/shared/ui/member-avatar"
 import { cn } from "@/shared/utils"
+import { AssociationStatusBadge } from "./association-status"
 import { usePositionLabel } from "./group-label"
 import { memberProfileQuery } from "./queries"
 
@@ -70,6 +71,7 @@ function Identity({ data }: { data: MemberProfileView }) {
               {profile.email}
             </span>
           ) : null}
+          <AssociationStatusBadge status={profile.associationStatus} />
           <GigBadge groups={profile.groups} />
         </div>
       </div>

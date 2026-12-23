@@ -15,6 +15,13 @@ export {
   replaceAppointmentHolder
 } from "./appointments"
 export {
+  type DepartureGroup,
+  type DepartureOutcome,
+  type DeparturePlan,
+  departFromGroups,
+  planDeparture
+} from "./departure"
+export {
   addDirectMembership,
   changeDirectMembership,
   correctDirectMembership,

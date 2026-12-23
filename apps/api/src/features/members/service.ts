@@ -2,6 +2,7 @@ import type { IsoDate } from "@csk-hub/shared/core/org-structure"
 import { GroupType } from "@csk-hub/shared/core/org-structure"
 import { and, asc, count, eq, ilike, isNull, ne, or } from "drizzle-orm"
 import type { Database } from "@/core/db"
+import { associationMembership } from "@/core/db/schema/association-membership"
 import { user } from "@/core/db/schema/auth"
 import {
   cskToday,
@@ -14,10 +15,10 @@ import { buildAffiliations } from "./affiliations"
 export const DIRECTORY_PAGE_SIZE = 24
 const activeUser = () => or(eq(user.banned, false), isNull(user.banned))
 
-export class InactiveViewerError extends Error {
+export class DeactivatedViewerError extends Error {
   constructor() {
     super("An active User is required to browse members.")
-    this.name = "InactiveViewerError"
+    this.name = "DeactivatedViewerError"
   }
 }
 
@@ -28,7 +29,7 @@ export async function requireActiveViewer(database: Database, viewerId: string, 
     .where(and(eq(user.id, viewerId), activeUser()))
     .limit(1)
   const [viewer] = lock ? await query.for("no key update") : await query
-  if (!viewer) throw new InactiveViewerError()
+  if (!viewer) throw new DeactivatedViewerError()
   return viewer
 }
 
@@ -45,9 +46,11 @@ export async function getMemberProfile(
       name: user.name,
       username: user.username,
       image: user.image,
-      email: user.email
+      email: user.email,
+      associationStatus: associationMembership.status
     })
     .from(user)
+    .leftJoin(associationMembership, eq(associationMembership.userId, user.id))
     .where(and(eq(user.id, memberId), activeUser()))
     .limit(1)
   if (!member) return null
@@ -82,8 +85,15 @@ export async function listMemberDirectory(
   const requestedPage = options.page ?? 1
   const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? Math.min(requestedPage, totalPages) : 1
   const members = await database
-    .select({ id: user.id, name: user.name, username: user.username, image: user.image })
+    .select({
+      id: user.id,
+      name: user.name,
+      username: user.username,
+      image: user.image,
+      associationStatus: associationMembership.status
+    })
     .from(user)
+    .leftJoin(associationMembership, eq(associationMembership.userId, user.id))
     .where(filter)
     .orderBy(asc(user.name), asc(user.username), asc(user.id))
     .limit(DIRECTORY_PAGE_SIZE)

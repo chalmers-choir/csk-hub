@@ -62,10 +62,10 @@ describe("Messages inbox", () => {
     expect(erased).toMatchObject({ otherMemberName: null, canSend: false })
   })
 
-  test("makes an inactive counterpart read-only before the member opens the thread", () => {
-    const [inactive] = toInboxConversations([
+  test("makes a deactivated counterpart read-only before the member opens the thread", () => {
+    const [deactivated] = toInboxConversations([
       {
-        conversationId: "inactive",
+        conversationId: "deactivated",
         otherMemberId: "bea",
         otherMemberName: "Bea",
         otherMemberBanned: true,
@@ -75,6 +75,6 @@ describe("Messages inbox", () => {
       }
     ])
 
-    expect(inactive).toMatchObject({ otherMemberName: "Bea", canSend: false })
+    expect(deactivated).toMatchObject({ otherMemberName: "Bea", canSend: false })
   })
 })

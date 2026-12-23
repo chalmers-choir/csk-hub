@@ -530,8 +530,8 @@
     "description": "Manage everyone with access to {appName}.",
     "loading": "Loading members",
     "search": "Search name or email",
-    "active": "Active members",
-    "inactive": "Deactivated members",
+    "active": "With access",
+    "deactivated": "Deactivated members",
     "all": "All members",
     "roles": "Roles",
     "role": "Role",
@@ -540,8 +540,8 @@
     "actions": "Actions",
     "emailVerified": "Email verified",
     "emailNotVerified": "Email not verified",
-    "activeStatus": "Active",
-    "inactiveStatus": "Deactivated",
+    "activeStatus": "Has access",
+    "deactivatedStatus": "Deactivated",
     "pending": "Pending",
     "noMatches": "No members match these filters.",
     "add": "Add member",
@@ -600,9 +600,9 @@
     "discard": "Discard",
     "sendingInvites": "Sending invites",
     "confirmAndSendInvites": "Confirm and send invites",
-    "activate": "Activate",
-    "activateDescription": "This restores the member's access so they can sign in to {appName} again.",
-    "memberActivated": "Member activated",
+    "reactivate": "Reactivate",
+    "reactivateDescription": "This restores the member's access so they can sign in to {appName} again.",
+    "memberReactivated": "Member reactivated",
     "memberCanSignIn": "{memberName} can sign in again.",
     "deactivate": "Deactivate",
     "deactivateDescription": "The member will stop receiving notifications and lose access to their account. Their account and history will be kept, and an admin can restore access later.",
@@ -625,8 +625,8 @@
     "memberActionErrors": {
       "unavailable": "Unable to complete that user action right now. Please try again.",
       "userNotFound": "That user could not be found.",
-      "alreadyActive": "That user is already active.",
-      "alreadyInactive": "That user is already deactivated.",
+      "notDeactivated": "That user is not deactivated.",
+      "alreadyDeactivated": "That user is already deactivated.",
       "cannotDeactivateSelf": "You cannot deactivate your own account.",
       "cannotEraseSelf": "You cannot erase your own account.",
       "cannotChangeOwnRole": "You cannot change your own role.",
@@ -635,14 +635,40 @@
       "cannotDemoteLastAdmin": "You cannot demote the final remaining admin.",
       "deactivateFirst": "Deactivate the user before deleting them.",
       "confirmationMismatch": "Type the deletion confirmation exactly to erase this user.",
-      "alreadyActivated": "That user has already completed account activation."
+      "alreadyActivated": "That user has already completed account activation.",
+      "memberKeepsAccess": "Active and passive members keep their access. Mark the member as former first."
     },
     "actionsFor": "Actions for {memberName}",
     "manageRoles": "Manage roles",
     "dialogTitle": "{action} {memberName}?",
     "typeToConfirm": "Type {confirmation} to confirm",
     "admin": "Admin",
-    "adminDescription": "Can invite and manage members."
+    "adminDescription": "Can invite and manage members.",
+    "access": "Access",
+    "allStatuses": "All statuses",
+    "changeStatus": "Change membership status",
+    "associationStatus": "Membership status",
+    "association": {
+      "title": "Membership status for {memberName}",
+      "description": "Passive members keep their places and access while taking a break. Former members leave every current roster today but can still sign in.",
+      "status": "Membership status",
+      "save": "Save status",
+      "saving": "Saving…",
+      "saved": "Membership status updated",
+      "markFormer": "Mark as former",
+      "previewLoading": "Checking current places…",
+      "previewFailed": "What would end could not be loaded. Please try again.",
+      "departureSummary": "Marking {memberName} as former takes effect today.",
+      "nothingEnds": "{memberName} has no current or planned places.",
+      "endsToday": "Ends today",
+      "cancelled": "Cancelled before it begins",
+      "since": "{label}, since {date}",
+      "from": "{label}, from {date}",
+      "positionIn": "{position}, {context}",
+      "keepsAdmin": "{memberName} keeps the Admin role. Change roles separately if needed.",
+      "historyKept": "Earlier periods stay in the history. Conversations are unchanged."
+    },
+    "invitationStatusDescription": "Choose no association membership for someone outside CSK, such as a visiting conductor."
   },
   "AccountSettings": {
     "pageTitle": "Account settings",
@@ -867,7 +893,7 @@
     "startConversationFailed": "Unable to start the conversation. Please try again.",
     "sending": "Sending…",
     "sendMessage": "Send message",
-    "otherMemberInactive": "The other member’s account is deactivated.",
+    "otherMemberDeactivated": "The other member’s account is deactivated.",
     "loadOlder": "Load older messages",
     "loadOlderFailed": "Older messages couldn’t be loaded. Please try again.",
     "sentAt": "Sent {date}",
@@ -880,12 +906,12 @@
       "idempotency-key-required": "Unable to complete this request. Please try again.",
       "idempotency-key-reused": "This request was already used with different details. Please try again.",
       "self-recipient": "You cannot start a conversation with yourself.",
-      "recipient-inactive": "That recipient’s account is deactivated.",
+      "recipient-deactivated": "That recipient’s account is deactivated.",
       "conversation-send-forbidden": "You cannot send messages in this conversation.",
       "group-management-forbidden": "You cannot manage this group conversation.",
       "conversation-unavailable": "This conversation cannot receive messages.",
       "conversation-read-only": "This conversation is read-only.",
-      "conversation-recipient-inactive": "This conversation is read-only while the other member’s account is deactivated.",
+      "conversation-recipient-deactivated": "This conversation is read-only while the other member’s account is deactivated.",
       "conversation-view-forbidden": "You cannot view this conversation.",
       "conversation-not-found": "That conversation could not be found.",
       "read-position-invalid": "That read position is invalid.",
@@ -955,7 +981,7 @@
     "backToProfile": "Back to profile",
     "editErrors": {
       "sign-in-required": "Sign in to edit your profile.",
-      "inactive-user": "Your account is deactivated.",
+      "deactivated-user": "Your account is deactivated.",
       "invalid-voices": "Choose only the listed Voice divisions.",
       "unexpected": "Your profile could not be saved. Please try again."
     },
@@ -1062,7 +1088,8 @@
       "annual-group-needs-year": "This annual Group has no concrete year. Prepare or select a Group for the intended year, or reconcile this Group’s year before adding or correcting participation.",
       "organisation-year-too-far-ahead": "Annual groups can only be prepared up to the next organisational year.",
       "group-name-derived": "This group’s name is derived from its type, year, choir, or Section Voice and cannot be renamed.",
-      "voice-not-sung-by-member": "They neither declare that Voice nor sing it in a Choir."
+      "voice-not-sung-by-member": "They neither declare that Voice nor sing it in a Choir.",
+      "former-member": "This person has left CSK. Make them an Active or Passive member before giving them a new place."
     },
     "positionLabels": {
       "Chair": "Chair",
@@ -1408,7 +1435,9 @@
       "erased": "Erased member",
       "late": "Late",
       "notAnsweredTitle": "Not answered ({count})",
-      "everyoneAnswered": "Everyone has answered."
+      "everyoneAnswered": "Everyone has answered.",
+      "includePassive": "Include passive members",
+      "includeFormer": "Include former members"
     },
     "schedule": {
       "title": "Rehearsal schedule",
@@ -1564,7 +1593,7 @@
       "vacant": "Vacant",
       "nobody": "Nobody",
       "planned": "Planned",
-      "inactive": "Deactivated",
+      "deactivated": "Deactivated",
       "appoint": "Appoint",
       "replace": "Replace",
       "plan": "Plan",
@@ -1767,5 +1796,11 @@
     "failedDescription": "The page could not be loaded. Check your connection and try again.",
     "retry": "Try again",
     "home": "Go to the start page"
+  },
+  "AssociationStatus": {
+    "active": "Active member",
+    "passive": "Passive member",
+    "former": "Former member",
+    "none": "No association membership"
   }
 }

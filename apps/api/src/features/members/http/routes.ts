@@ -1,5 +1,6 @@
 import { PositionCode } from "@csk-hub/shared/core/org-structure"
 import { VOICE_DIVISIONS, type VoiceDivision } from "@csk-hub/shared/features/voice/model"
+import { ASSOCIATION_STATUS_VALUES } from "@csk-hub/shared/shared/enum-values"
 import { createRoute, z } from "@hono/zod-openapi"
 import type { Database } from "@/core/db"
 import {
@@ -25,12 +26,17 @@ import { DIRECTORY_PAGE_SIZE, getMemberProfile, listMemberDirectory } from "../s
 
 const VoiceDivisionSchema = z.enum(VOICE_DIVISIONS as [VoiceDivision, ...VoiceDivision[]])
 
+const AssociationStatusSchema = z.enum(ASSOCIATION_STATUS_VALUES).nullable().openapi({
+  description: "The member's Association membership status; null without one, as for an external Dirigent."
+})
+
 const DirectoryMemberSchema = z
   .object({
     id: z.string(),
     name: z.string(),
     username: z.string().nullable(),
     image: z.string().nullable(),
+    associationStatus: AssociationStatusSchema,
     choirs: z.array(
       z.object({
         id: z.string(),
@@ -69,6 +75,7 @@ const MemberProfileSchema = z
     image: z.string().nullable(),
     email: z.string().nullable().openapi({ description: "Present only when the caller may read it." }),
     isOwn: z.boolean(),
+    associationStatus: AssociationStatusSchema,
     capabilities: z.array(VoiceDivisionSchema).openapi({ description: "Self-reported voices the member can sing." }),
     choirs: z.array(MemberGroupFields.extend({ section: MemberGroupFields.nullable() })),
     groups: z.array(MemberGroupSchema).openapi({ description: "Current Groups outside any Choir." }),
@@ -223,6 +230,7 @@ async function presentProfile(database: Database, profile: Profile) {
     image: profile.image,
     email: profile.email,
     isOwn: profile.isOwn,
+    associationStatus: profile.associationStatus,
     capabilities: profile.capabilities,
     choirs: profile.choirs.map((choir) => ({ ...group(choir), section: choir.section ? group(choir.section) : null })),
     groups: profile.groups.map(group),
@@ -236,7 +244,7 @@ async function presentProfile(database: Database, profile: Profile) {
   }
 }
 
-/** Facts for the `member.*` policies, or null when the member is unknown or inactive. */
+/** Facts for the `member.*` policies, or null when the member is unknown or deactivated. */
 async function memberFacts(database: Database, viewerId: string, memberId: string) {
   const profile = await getMemberProfile(database, { viewerId, memberId })
   return profile ? { profile, context: { member: { id: profile.id, banned: profile.banned } } } : null
@@ -303,6 +311,6 @@ export const membersRouter = createRouter()
       c.req.valid("json").voices
     )
     if (result.status === "success") return c.json({ voices: result.voices }, 200)
-    if (result.status === "error" && result.error === "inactive-user") return unauthenticated(c)
+    if (result.status === "error" && result.error === "deactivated-user") return unauthenticated(c)
     return validationFailure(c, [{ path: ["voices"], code: "invalid_value" }])
   })

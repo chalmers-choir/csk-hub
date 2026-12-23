@@ -23,6 +23,7 @@ import { FieldError, FieldGroup } from "@/shared/ui/base/field"
 import { Input } from "@/shared/ui/base/input"
 import { Spinner } from "@/shared/ui/base/spinner"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/base/table"
+import { type InvitationChoice, InvitationStatusField, invitationStatusOf } from "../association/InvitationStatusField"
 import { importUsersMutation } from "../mutations"
 import { findExistingUserEmails } from "../queries"
 
@@ -38,6 +39,7 @@ export function ImportUsersDialog() {
   const [parseError, setParseError] = useState<string>()
   const [fileName, setFileName] = useState("")
   const [existingEmails, setExistingEmails] = useState<Set<string>>(new Set())
+  const [associationStatus, setAssociationStatus] = useState<InvitationChoice>("active")
   const importUsers = useMutation(importUsersMutation)
   const pending = importUsers.isPending
   const report = importUsers.data
@@ -97,7 +99,10 @@ export function ImportUsersDialog() {
   }
 
   function submit() {
-    importUsers.mutate(readyRows.map(({ row, name, email }) => ({ row, name, email })))
+    importUsers.mutate({
+      users: readyRows.map(({ row, name, email }) => ({ row, name, email })),
+      associationStatus: invitationStatusOf(associationStatus)
+    })
   }
 
   function changeOpen(nextOpen: boolean) {
@@ -110,6 +115,7 @@ export function ImportUsersDialog() {
     setRows(null)
     setParseError(undefined)
     setExistingEmails(new Set())
+    setAssociationStatus("active")
   }
 
   const error = importUsers.isError ? t("importActionErrors.invalid-preview") : parseError
@@ -142,6 +148,11 @@ export function ImportUsersDialog() {
               required
               onChange={(event) => void chooseFile(event.target.files?.[0])}
               description={fileName || t("csvColumns")}
+            />
+            <InvitationStatusField
+              value={associationStatus}
+              onChange={setAssociationStatus}
+              disabled={pending || Boolean(report)}
             />
             <FieldError>{error}</FieldError>
           </FieldGroup>

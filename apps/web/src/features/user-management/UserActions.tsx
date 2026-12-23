@@ -1,4 +1,5 @@
 import { app } from "@csk-hub/shared/core/config/app"
+import { type AssociationStatus, keepsHubAccess } from "@csk-hub/shared/features/user-management/association"
 import { ADMIN_ROLE, hasAdminRole, USER_ROLE } from "@csk-hub/shared/shared/roles"
 import { useSelector } from "@tanstack/react-form"
 import { useMutation } from "@tanstack/react-query"
@@ -26,11 +27,12 @@ import {
 } from "@/shared/ui/base/dropdown-menu"
 import { Input } from "@/shared/ui/base/input"
 import { toast } from "@/shared/ui/base/toast"
+import { AssociationStatusDialog } from "./association/AssociationStatusDialog"
 import { type UserAction, userActionMutation } from "./mutations"
 
 const destructiveMenuItemClassName =
   "!text-destructive hover:!bg-destructive/20 focus:!bg-destructive/20 data-highlighted:!bg-destructive/20 focus:!text-destructive"
-const activateButtonClassName =
+const reactivateButtonClassName =
   "bg-yellow-400 text-yellow-950 hover:bg-yellow-300 dark:bg-yellow-500 dark:hover:bg-yellow-400"
 
 type DialogCopy = {
@@ -52,15 +54,15 @@ function getUserActionConfig(
   email: string
 ): Record<UserAction, UserActionConfig> {
   return {
-    activate: {
-      title: t("activate"),
-      description: t("activateDescription", { appName: app.name }),
-      submitLabel: t("activate"),
+    reactivate: {
+      title: t("reactivate"),
+      description: t("reactivateDescription", { appName: app.name }),
+      submitLabel: t("reactivate"),
       submitVariant: "default",
       requiresConfirmation: false,
-      submitClassName: activateButtonClassName,
+      submitClassName: reactivateButtonClassName,
       success: () => ({
-        title: t("memberActivated"),
+        title: t("memberReactivated"),
         description: t("memberCanSignIn", { memberName: userName })
       })
     },
@@ -115,14 +117,16 @@ export function UserActions({
   userId,
   userName,
   email,
-  inactive,
+  deactivated,
+  associationStatus,
   hasPassword,
   role
 }: {
   userId: string
   userName: string
   email: string
-  inactive: boolean
+  deactivated: boolean
+  associationStatus: AssociationStatus | null
   hasPassword: boolean
   role: string
 }) {
@@ -132,6 +136,7 @@ export function UserActions({
   const userAction = useMutation(userActionMutation)
   const pending = userAction.isPending
   const [dialogAction, setDialogAction] = useState<UserAction | null>(null)
+  const [changingStatus, setChangingStatus] = useState(false)
   const form = useAppForm({
     defaultValues: { confirmation: "", admin: hasAdminRole(role) },
     onSubmit: ({ value }) => {
@@ -167,7 +172,7 @@ export function UserActions({
     form.setFieldValue("confirmation", "")
   }
 
-  const dialogCopy = userActionConfig[dialogAction ?? "activate"]
+  const dialogCopy = userActionConfig[dialogAction ?? "reactivate"]
 
   return (
     <>
@@ -195,28 +200,36 @@ export function UserActions({
           >
             {t("manageRoles")}
           </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => setChangingStatus(true)}>{t("changeStatus")}</DropdownMenuItem>
           {!hasPassword ? (
             <DropdownMenuItem onClick={() => setDialogAction("invite")}>{t("sendInvitation")}</DropdownMenuItem>
           ) : null}
-          {inactive ? (
+          {deactivated ? (
             <DropdownMenuItem
               className="text-yellow-700 focus:text-yellow-800 dark:text-yellow-400 dark:focus:text-yellow-300"
-              onClick={() => setDialogAction("activate")}
+              onClick={() => setDialogAction("reactivate")}
             >
-              {t("activate")}
+              {t("reactivate")}
             </DropdownMenuItem>
-          ) : (
+          ) : keepsHubAccess(associationStatus) ? null : (
             <DropdownMenuItem className={destructiveMenuItemClassName} onClick={() => setDialogAction("deactivate")}>
               {t("deactivate")}
             </DropdownMenuItem>
           )}
-          {inactive ? (
+          {deactivated ? (
             <DropdownMenuItem className={destructiveMenuItemClassName} onClick={() => setDialogAction("delete")}>
               {t("delete")}
             </DropdownMenuItem>
           ) : null}
         </DropdownMenuContent>
       </DropdownMenu>
+      <AssociationStatusDialog
+        userId={userId}
+        userName={userName}
+        status={associationStatus}
+        open={changingStatus}
+        onOpenChange={setChangingStatus}
+      />
       <AlertDialog
         open={dialogAction !== null}
         onOpenChange={(open) => {

@@ -22,6 +22,7 @@ describe how things are now.
 | [0016](0016-message-idempotency-is-per-sender.md) | A Message's idempotency key is unique per sender | Accepted | [Messaging](../domain/messaging.md#sending-a-message) |
 | [0017](0017-position-appointments-grant-membership.md) | Position appointments grant Group Membership | Accepted | [Organisation](../domain/organisation.md) |
 | [0018](0018-admins-may-delete-history.md) | Admins may delete history | Accepted | [A member's history](../domain/organisation.md#correcting-history) |
+| [0019](0019-proposed-association-membership-is-separate-from-hub-access.md) | Association membership is separate from Hub access | Proposed | [Leaving CSK](../domain/organisation.md#leaving-csk) |
 
 Every decision except 0001 is in effect in the code. There are no ADRs 0010–0013.
 

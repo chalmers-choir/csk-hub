@@ -24,7 +24,7 @@ import {
 } from "@/features/org-structure"
 import { setVoiceCapabilities } from "@/features/voice"
 import { createTestDatabase } from "../../../test/database"
-import { DIRECTORY_PAGE_SIZE, getMemberProfile, InactiveViewerError, listMemberDirectory } from "./service"
+import { DeactivatedViewerError, DIRECTORY_PAGE_SIZE, getMemberProfile, listMemberDirectory } from "./service"
 
 const database = await createTestDatabase()
 
@@ -71,16 +71,16 @@ describe.skipIf(!database)("Member profile and directory reads", () => {
     })
   })
 
-  test("inactive and missing viewers are refused, including a viewer deactivated after sign-in", async () => {
+  test("deactivated and missing viewers are refused, including a viewer deactivated after sign-in", async () => {
     const viewer = await member()
     const target = await member()
     await db.update(user).set({ banned: true }).where(eq(user.id, viewer))
     await expect(getMemberProfile(db, { viewerId: viewer, memberId: target })).rejects.toBeInstanceOf(
-      InactiveViewerError
+      DeactivatedViewerError
     )
-    await expect(listMemberDirectory(db, { viewerId: viewer })).rejects.toBeInstanceOf(InactiveViewerError)
+    await expect(listMemberDirectory(db, { viewerId: viewer })).rejects.toBeInstanceOf(DeactivatedViewerError)
     await expect(getMemberProfile(db, { viewerId: "missing", memberId: target })).rejects.toBeInstanceOf(
-      InactiveViewerError
+      DeactivatedViewerError
     )
     const active = await member()
     expect(await getMemberProfile(db, { viewerId: active, memberId: viewer })).toBeNull()
@@ -401,13 +401,13 @@ describe.skipIf(!database)("Member profile and directory reads", () => {
     expect(boundary?.groups[0].membershipPeriods.map((period) => period.id)).toEqual([successor.id])
   })
 
-  test("directory paging is stable, includes unassigned Users, searches username literally and hides the viewer and inactive Users", async () => {
+  test("directory paging is stable, includes unassigned Users, searches username literally and hides the viewer and deactivated Users", async () => {
     const token = crypto.randomUUID()
     const viewer = await member(`Directory ${token} 00`)
     const ids = [viewer]
     for (let index = 1; index <= DIRECTORY_PAGE_SIZE + 1; index++)
       ids.push(await member(`Directory ${token} ${String(index).padStart(2, "0")}`))
-    const inactive = await member(`Directory ${token} inactive`, { banned: true })
+    const deactivated = await member(`Directory ${token} deactivated`, { banned: true })
     const first = await listMemberDirectory(db, { viewerId: viewer, query: token })
     const second = await listMemberDirectory(db, { viewerId: viewer, query: token, page: 2 })
     expect(first.total).toBe(DIRECTORY_PAGE_SIZE + 1)
@@ -418,7 +418,7 @@ describe.skipIf(!database)("Member profile and directory reads", () => {
     expect((await listMemberDirectory(db, { viewerId: viewer, query: `Directory ${token} 00` })).total).toBe(0)
     expect(first.members[0]).not.toHaveProperty("email")
     expect(first.members[0]).not.toHaveProperty("role")
-    expect(first.members.map((member) => member.id)).not.toContain(inactive)
+    expect(first.members.map((member) => member.id)).not.toContain(deactivated)
     const literal = await member("Username owner", { username: `unique_${token}` })
     expect(
       (await listMemberDirectory(db, { viewerId: viewer, query: `unique_${token}` })).members.map((member) => member.id)

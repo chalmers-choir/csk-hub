@@ -196,7 +196,7 @@ if (!process.env.CSK_GROUP_CREATION_TEST) {
       const f = await fixture()
       await expect(f.create({ idempotencyKey: "  " })).rejects.toMatchObject({ kind: "idempotency-key-required" })
       await t.db.update(user).set({ banned: true }).where(eq(user.id, f.first))
-      await expect(f.create()).rejects.toMatchObject({ kind: "recipient-inactive" })
+      await expect(f.create()).rejects.toMatchObject({ kind: "recipient-deactivated" })
       expect(
         await t.db.select().from(groupConversation).where(eq(groupConversation.createdByUserId, f.creator))
       ).toHaveLength(0)

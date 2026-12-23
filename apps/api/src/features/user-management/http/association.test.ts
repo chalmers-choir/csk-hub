@@ -1,0 +1,194 @@
+import { afterAll, expect, test } from "bun:test"
+import {
+  changeAssociationStatus,
+  deactivateUser,
+  getCurrentCapabilities,
+  getDeparturePreview,
+  importUsers,
+  inviteUser,
+  listUsers,
+  reactivateUser
+} from "@csk-hub/api-client"
+import { cskToday, PositionCode } from "@csk-hub/shared/core/org-structure"
+import { createApiHarness } from "@test/api"
+import { createTestDatabase, describeWithDatabase } from "@test/database"
+import { eq } from "drizzle-orm"
+import { associationMembership } from "@/core/db/schema/association-membership"
+import { user } from "@/core/db/schema/auth"
+import { directMembership, positionAppointment } from "@/core/db/schema/org-structure"
+import { appointPosition, createChoir, placeSinger } from "@/features/org-structure"
+import { changeAssociationStatusCommand } from "../association"
+
+const database = await createTestDatabase()
+
+function invitee(name = "Invited Ines") {
+  return { name, email: `${crypto.randomUUID()}@example.test` }
+}
+
+function succeeded<T>(result: { success: true; data: T } | { success: false; error: string }): T {
+  if (!result.success) throw new Error(`Expected success, got ${result.error}`)
+  return result.data
+}
+
+describeWithDatabase("Association membership over HTTP", database, (t) => {
+  afterAll(() => t.drop())
+  const h = createApiHarness(t)
+
+  async function admin() {
+    const signedIn = await h.signedIn({ role: "admin" })
+    return h.client(signedIn.cookie)
+  }
+
+  async function statusOf(client: ReturnType<typeof h.client>, userId: string) {
+    return (await listUsers({ client })).data?.items.find((item) => item.id === userId)?.associationStatus
+  }
+
+  async function setStatus(
+    client: ReturnType<typeof h.client>,
+    userId: string,
+    status: "active" | "passive" | "former" | null
+  ) {
+    return changeAssociationStatus({ client, path: { userId }, body: { status } })
+  }
+
+  /** A singer in a Choir of their own since 2020, who also became its Dirigent. */
+  async function placedSinger(name = "Placed Paula") {
+    const choirId = succeeded(
+      await createChoir(t.db, {
+        name: `Choir ${crypto.randomUUID().slice(0, 8)}`,
+        sections: [{ voice: "S" }, { voice: "A" }, { voice: "T" }, { voice: "B" }]
+      })
+    ).choirId
+    const member = await h.signedIn({ name })
+    const { sectionId } = succeeded(
+      await placeSinger(t.db, { userId: member.member.id, choirId, voice: "B1", startDate: "2020-01-01" })
+    )
+    const conductor = succeeded(
+      await appointPosition(t.db, {
+        userId: member.member.id,
+        positionCode: PositionCode.Conductor,
+        contextGroupId: choirId,
+        startDate: "2020-02-01"
+      })
+    )
+    return { ...member, choirId, sectionId, appointmentId: conductor.id }
+  }
+
+  test("an existing account has no status, and an invitation makes an Active member unless told otherwise", async () => {
+    const client = await admin()
+    const existing = await h.createMember()
+    const active = await inviteUser({ client, body: invitee() })
+    const external = await inviteUser({ client, body: { ...invitee("External Erik"), associationStatus: null } })
+
+    expect(await statusOf(client, existing.id)).toBeNull()
+    expect(await statusOf(client, active.data?.id ?? "")).toBe("active")
+    expect(await statusOf(client, external.data?.id ?? "")).toBeNull()
+  })
+
+  test("an import gives its status to every row, and nobody is invited as Former", async () => {
+    const client = await admin()
+    const imported = await importUsers({
+      client,
+      body: { users: [{ row: 2, ...invitee() }], associationStatus: "passive" }
+    })
+    const [created] = imported.data?.created ?? []
+    const createdId = (await listUsers({ client })).data?.items.find((item) => item.email === created?.email)?.id
+
+    expect(await statusOf(client, createdId ?? "")).toBe("passive")
+    const refused = await inviteUser({ client, body: { ...invitee(), associationStatus: "former" as never } })
+    expect(refused.response?.status).toBe(400)
+  })
+
+  test("Active and Passive members keep their access; Former members and Users without a status can lose it", async () => {
+    const client = await admin()
+    const member = await h.createMember()
+    const path = { userId: member.id }
+
+    for (const status of ["active", "passive"] as const) {
+      await setStatus(client, member.id, status)
+      const refused = await deactivateUser({ client, path })
+      expect(refused.response?.status).toBe(409)
+      expect(refused.error).toEqual({ code: "MEMBER_KEEPS_ACCESS" })
+    }
+    for (const status of ["former", null] as const) {
+      await setStatus(client, member.id, status)
+      expect((await deactivateUser({ client, path })).response?.status).toBe(204)
+      expect((await reactivateUser({ client, path })).response?.status).toBe(204)
+    }
+  })
+
+  test("the departure preview names what ends, and that the Admin role stays", async () => {
+    const client = await admin()
+    const singer = await placedSinger()
+    await h.setAccount(singer.member.id, { role: "admin" })
+
+    const preview = await getDeparturePreview({ client, path: { userId: singer.member.id } })
+
+    expect(preview.data?.keepsAdminRole).toBe(true)
+    expect(preview.data?.memberships.map(({ group, outcome }) => [group.id, outcome]).sort()).toEqual(
+      [
+        [singer.choirId, "end"],
+        [singer.sectionId, "end"]
+      ].sort()
+    )
+    expect(preview.data?.appointments).toEqual([
+      expect.objectContaining({ id: singer.appointmentId, positionCode: PositionCode.Conductor, outcome: "end" })
+    ])
+    expect((await getDeparturePreview({ client, path: { userId: "nobody" } })).response?.status).toBe(404)
+  })
+
+  test("a Former member leaves every roster today, keeps signing in, and returns without their old places", async () => {
+    const client = await admin()
+    const singer = await placedSinger("Leaving Lars")
+    const today = cskToday()
+
+    expect((await setStatus(client, singer.member.id, "former")).response?.status).toBe(204)
+
+    const memberships = await t.db.select().from(directMembership).where(eq(directMembership.userId, singer.member.id))
+    expect(memberships.map(({ endDate }) => endDate)).toEqual([today, today])
+    const [appointment] = await t.db
+      .select()
+      .from(positionAppointment)
+      .where(eq(positionAppointment.id, singer.appointmentId))
+    expect(appointment?.endDate).toBe(today)
+    expect((await getCurrentCapabilities({ client: h.client(singer.cookie) })).response?.status).toBe(200)
+
+    await deactivateUser({ client, path: { userId: singer.member.id } })
+    expect((await getCurrentCapabilities({ client: h.client(singer.cookie) })).response?.status).toBe(401)
+    expect((await setStatus(client, singer.member.id, "active")).response?.status).toBe(204)
+    expect((await h.signIn(singer.member)).response.status).toBe(200)
+    const after = await t.db.select().from(directMembership).where(eq(directMembership.userId, singer.member.id))
+    expect(after.map(({ endDate }) => endDate)).toEqual([today, today])
+  })
+
+  test("refuses a missing User and a member without authority", async () => {
+    const client = await admin()
+    const member = await h.signedIn()
+
+    const missing = await setStatus(client, "nobody", "active")
+    expect(missing.response?.status).toBe(404)
+    expect(missing.error).toEqual({ code: "USER_NOT_FOUND" })
+    const forbidden = await setStatus(h.client(member.cookie), member.member.id, "former")
+    expect(forbidden.response?.status).toBe(403)
+    expect(
+      await t.db.select().from(associationMembership).where(eq(associationMembership.userId, member.member.id))
+    ).toEqual([])
+  })
+
+  test("a departure that cannot be recorded with its status changes nothing", async () => {
+    const singer = await placedSinger("Rolled back Rut")
+
+    // An actor who does not exist fails the status write after the departure has run.
+    await expect(
+      changeAssociationStatusCommand(
+        { database: t.db, actorId: "no-such-admin" },
+        { userId: singer.member.id, status: "former" }
+      )
+    ).rejects.toThrow()
+
+    const memberships = await t.db.select().from(directMembership).where(eq(directMembership.userId, singer.member.id))
+    expect(memberships.map(({ endDate }) => endDate)).toEqual([null, null])
+    const [stored] = await t.db.select({ banned: user.banned }).from(user).where(eq(user.id, singer.member.id))
+    expect(stored?.banned).toBe(false)
+  })
+})

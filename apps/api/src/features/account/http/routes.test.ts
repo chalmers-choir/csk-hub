@@ -237,7 +237,7 @@ describeWithDatabase("Push subscriptions over HTTP", database, (t) => {
     }
   })
 
-  test("stops an Inactive User testing, reading or adding bindings", async () => {
+  test("stops an Deactivated User testing, reading or adding bindings", async () => {
     const { member, cookie } = await hub.signedIn()
     const client = hub.client(cookie)
     const subscription = browserSubscription()
@@ -270,7 +270,7 @@ describeWithDatabase("Removing a push binding on sign-out over HTTP", database, 
       .values({ id: crypto.randomUUID(), userId, endpoint: url, p256dh: "key", auth: "auth" })
   }
 
-  test("removes the caller's own binding, even after they became inactive", async () => {
+  test("removes the caller's own binding, even after they became deactivated", async () => {
     const { member, cookie } = await hub.signedIn()
     await bind(member.id, endpoint("own"))
     await hub.setAccount(member.id, { banned: true })

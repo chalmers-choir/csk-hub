@@ -199,7 +199,7 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
               ) : (
                 <UserRoundXIcon className="size-4 shrink-0" aria-hidden="true" />
               )}
-              {t(conversation.kind === "group" ? "leftGroup" : "otherMemberInactive")}
+              {t(conversation.kind === "group" ? "leftGroup" : "otherMemberDeactivated")}
             </p>
           )}
           <MessageComposer conversationId={conversationId} readOnly={!conversation.canSend} />

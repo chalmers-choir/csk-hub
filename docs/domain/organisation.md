@@ -63,6 +63,15 @@ tenure stays in history. For David to continue next year takes a new appointment
 - An archived Group keeps its history, and past periods can still be recorded or corrected in it.
   Archiving a Choir archives its Sections. Annual Groups end with their year and aren't archived by hand.
 
+### Leaving CSK
+
+- Marking someone as a [Former member](glossary.md#people-and-posts) ends their current periods that day and removes those that
+  begin on it or later. Earlier ones stay as they are. The form first shows what will change.
+- A Former member gets no place that reaches past today: no such new Membership or appointment, and no
+  correction that makes a period do so when it didn't before. Past periods can still be recorded and
+  corrected, so that their history can be filled in.
+- Returning as an Active or Passive member brings no earlier place back.
+
 ### Positions
 
 - A Position has at most one holder in its context at a time, and a person holds at most one Position on
@@ -136,6 +145,8 @@ types in [`features/voice/model`](../../packages/shared/src/features/voice/model
 
 - **Write only through the feature's commands.** They lock per User and then per Position, and return a
   typed violation when a rule refuses. Seeds are the deliberate exception and must keep the same rules.
+- **The departure and the status change are one transaction.** `departFromGroups` takes the same lock per
+  User that the check for a Former member relies on; `planDeparture` lists what it would do.
 - **Read with the `listEffective…` functions** when you need who belongs, and
   `getGroupAuthorizationFacts` for permissions.
 - **Permission is the route's job.** Commands and read models check none; a middleware on

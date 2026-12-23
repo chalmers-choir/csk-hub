@@ -9,6 +9,7 @@ import {
 } from "@csk-hub/shared/core/org-structure"
 import { createApiHarness } from "@test/api"
 import { createTestDatabase, describeWithDatabase } from "@test/database"
+import { associationMembership } from "@/core/db/schema/association-membership"
 import { conversation, directConversation } from "@/core/db/schema/messaging"
 import { appointPosition, createChoir, createOrganisationGroup, placeSinger } from "@/features/org-structure"
 
@@ -33,8 +34,8 @@ describeWithDatabase("Member directory and profiles over HTTP", database, (t) =>
     const tag = unique()
     const viewer = await signedIn({ name: `Viewer ${tag}` })
     const alto = await hub.createMember({ name: `Alto ${tag}` })
-    const inactive = await hub.createMember({ name: `Gone ${tag}` })
-    await hub.setAccount(inactive.id, { banned: true })
+    const deactivated = await hub.createMember({ name: `Gone ${tag}` })
+    await hub.setAccount(deactivated.id, { banned: true })
     const choir = success(
       await createChoir(t.db, {
         name: `KK${tag}`,
@@ -42,6 +43,7 @@ describeWithDatabase("Member directory and profiles over HTTP", database, (t) =>
       })
     )
     success(await placeSinger(t.db, { userId: alto.id, choirId: choir.choirId, voice: "A2", startDate: "2024-08-20" }))
+    await t.db.insert(associationMembership).values({ userId: alto.id, status: "passive" })
 
     const { data, response } = await listMembers({ client: viewer.client, query: { query: tag } })
 
@@ -58,6 +60,7 @@ describeWithDatabase("Member directory and profiles over HTTP", database, (t) =>
           name: `Alto ${tag}`,
           username: null,
           image: null,
+          associationStatus: "passive",
           choirs: [{ id: choir.choirId, name: `KK${tag}`, section: `KK${tag}A` }]
         }
       ]
@@ -90,6 +93,19 @@ describeWithDatabase("Member directory and profiles over HTTP", database, (t) =>
     expect(data?.profile).toMatchObject({ id: member.id, name: "Tenor Tor", email: null, isOwn: false })
     expect(data?.permissions).toEqual({ canEdit: false, canReadEmail: false, canMessage: true })
     expect(data?.messageConversationId).toBeNull()
+  })
+
+  test("shows a profile's Association membership status to everyone who can view it, and none when unset", async () => {
+    const viewer = await signedIn()
+    const former = await hub.createMember({ name: "Former Frida" })
+    const external = await hub.createMember({ name: "External Erik" })
+    await t.db.insert(associationMembership).values({ userId: former.id, status: "former" })
+
+    const formerProfile = await getMemberProfile({ client: viewer.client, path: { memberId: former.id } })
+    const externalProfile = await getMemberProfile({ client: viewer.client, path: { memberId: external.id } })
+
+    expect(formerProfile.data?.profile.associationStatus).toBe("former")
+    expect(externalProfile.data?.profile.associationStatus).toBeNull()
   })
 
   test("links an existing Direct Conversation with the member, and none for oneself", async () => {
@@ -156,12 +172,12 @@ describeWithDatabase("Member directory and profiles over HTTP", database, (t) =>
     ])
   })
 
-  test("hides inactive and unknown members behind 404", async () => {
+  test("hides deactivated and unknown members behind 404", async () => {
     const viewer = await signedIn()
-    const inactive = await hub.createMember()
-    await hub.setAccount(inactive.id, { banned: true })
+    const deactivated = await hub.createMember()
+    await hub.setAccount(deactivated.id, { banned: true })
 
-    for (const memberId of [inactive.id, crypto.randomUUID(), "missing"]) {
+    for (const memberId of [deactivated.id, crypto.randomUUID(), "missing"]) {
       const profile = await getMemberProfile({ client: viewer.client, path: { memberId } })
       const save = await updateProfile({ client: viewer.client, path: { memberId }, body: { voices: [] } })
       const history = await getMemberHistory({ client: viewer.client, path: { memberId } })

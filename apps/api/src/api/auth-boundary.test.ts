@@ -189,7 +189,7 @@ describeWithDatabase("API auth boundary over HTTP", database, (t) => {
     expect(stored?.expiresAt.getTime()).toBeLessThanOrEqual(Date.now() + 30 * day)
   })
 
-  test("refuses an Inactive User's existing session and new sign-ins", async () => {
+  test("refuses an Deactivated User's existing session and new sign-ins", async () => {
     const { member, cookie } = await hub.signedIn()
 
     await hub.setAccount(member.id, { banned: true })

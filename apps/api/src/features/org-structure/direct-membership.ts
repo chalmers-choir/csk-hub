@@ -24,7 +24,14 @@ import { voiceCapability } from "@/core/db/schema/voice"
 import { appointmentMemberships } from "./appointment-memberships"
 import { cskToday } from "./effective-reads"
 import { requireGroup } from "./lookup"
-import { lockUser, RuleViolation, requireDate, runOrgStructureCommand } from "./operation"
+import {
+  lockUser,
+  RuleViolation,
+  requireDate,
+  requireEndedIfFormer,
+  requireNotFormer,
+  runOrgStructureCommand
+} from "./operation"
 
 type Period = { startDate: IsoDate; endDate: IsoDate | null }
 type MembershipInput = {
@@ -42,10 +49,11 @@ type MembershipInput = {
  * capability, or a matching Section Voice on the start date. That is never checked again afterwards.
  * Section placement creates independent Choir participation when missing. Board/Föräldramötet refuse additions.
  */
-export function addDirectMembership(database: Database, input: MembershipInput) {
+export function addDirectMembership(database: Database, input: MembershipInput, today: IsoDate = cskToday()) {
   return runOrgStructureCommand(database, async (tx) => {
     await lockUser(tx, input.userId)
     const values = await membershipValues(tx, input)
+    await requireEndedIfFormer(tx, { userId: input.userId, endDate: values.endDate, today })
     await requireSungVoice(tx, values)
     await ensurePlacementChoir(tx, values)
     const [created] = await tx.insert(directMembership).values(values).returning({ id: directMembership.id })
@@ -122,12 +130,14 @@ export function correctDirectMembership(
     endDate: IsoDate | null
     voice?: VoiceDivision | null
     voiceFamily?: VoiceFamily | null
-  }
+  },
+  today: IsoDate = cskToday()
 ) {
   return runOrgStructureCommand(database, async (tx) => {
     const current = await membershipForEdit(tx, input.membershipId)
     await requireAllowedMembershipTransfer(tx, current.groupId, input.groupId)
     const values = await membershipValues(tx, { ...input, userId: current.userId })
+    await requireEndedIfFormer(tx, { userId: current.userId, endDate: values.endDate, stored: current, today })
     if (values.voice !== current.voice || values.voiceFamily !== current.voiceFamily) await requireSungVoice(tx, values)
     await tx.update(directMembership).set(values).where(eq(directMembership.id, current.id))
     await validateUserParticipation(tx, current.userId)
@@ -184,6 +194,7 @@ export function changeDirectMembership(
       await validateUserParticipation(tx, current.userId)
       return { id: current.id }
     }
+    await requireNotFormer(tx, current.userId)
     await tx.update(directMembership).set({ endDate: date }).where(eq(directMembership.id, current.id))
     const [created] = await tx.insert(directMembership).values(values).returning({ id: directMembership.id })
     if (input.endAppointments) await endUncoveredAppointments(tx, current.userId, date, today)

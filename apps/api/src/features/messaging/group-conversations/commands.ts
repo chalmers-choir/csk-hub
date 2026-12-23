@@ -21,7 +21,7 @@ async function requireActiveUsers(tx: Transaction, ids: string[]) {
   for (const id of ids) {
     const member = membersById.get(id)
     if (!member) throw new MessagingAccessError("recipient-required")
-    if (member.banned) throw new MessagingAccessError("recipient-inactive")
+    if (member.banned) throw new MessagingAccessError("recipient-deactivated")
   }
 }
 
