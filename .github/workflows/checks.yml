@@ -1,0 +1,46 @@
+name: Checks
+on:
+  pull_request:
+  # Release calls this workflow for master pushes. PR checks run independently.
+  workflow_call:
+permissions:
+  contents: read
+concurrency:
+  group: checks-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: csk_hub
+          POSTGRES_PASSWORD: csk_hub
+          POSTGRES_DB: csk_hub
+        ports: ["5433:5432"]
+        options: >-
+          --health-cmd "pg_isready -U csk_hub"
+          --health-interval 2s --health-timeout 2s --health-retries 15
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 2s --health-timeout 2s --health-retries 15
+    env:
+      POSTGRES_URL: postgresql://csk_hub:csk_hub@localhost:5433/csk_hub
+      # Fail instead of skipping the suites that need a service.
+      REQUIRE_TEST_DATABASE: "1"
+      REQUIRE_TEST_REDIS: "1"
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.3
+      - run: bun install --frozen-lockfile
+      - run: bun run pr
+      - run: bun run build

@@ -13,7 +13,8 @@ the Compose stack in [`deploy/`](../../deploy).
    read it at `/changelog`. For a release with nothing to tell them, a reviewer can exempt it with the
    label `skip-whats-new`.
 3. Open the PR and review the preview it gets: the announcement, the list of PRs and where it deploys.
-4. Merge. The workflow publishes the images and the GitHub Release, and hands over to csk-infra.
+4. Merge. The workflow runs the [checks](../development/testing.md#which-checks-to-run) on the merged
+   commit. If they pass, it publishes the images and the GitHub Release, and hands over to csk-infra.
 
 The organisation's [release guide](https://github.com/chalmers-choir/.github/blob/main/docs/releasing.md)
 covers versions and recovery, and csk-infra's
