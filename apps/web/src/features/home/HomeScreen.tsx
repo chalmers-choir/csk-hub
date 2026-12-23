@@ -6,15 +6,18 @@ import { LatestPostsCard } from "@/features/posts"
 import { ContentPage } from "@/shared/layouts/content-page"
 import { OverviewCardSkeleton } from "@/shared/layouts/overview-card"
 import { Skeleton } from "@/shared/ui/base/skeleton"
+import { useWhatsNew } from "./WhatsNew"
 
 const WIDE = "md:col-span-2"
 
 export function HomeScreen() {
   const info = useTranslations("Public.info")
+  const whatsNew = useWhatsNew()
 
   return (
     <ContentPage>
       <Greeting />
+      {whatsNew.banner}
       <div className="grid gap-4 md:grid-cols-2">
         <NextEventCard className={WIDE} />
         <ComingUpCard />
@@ -27,7 +30,9 @@ export function HomeScreen() {
         <Link to="/support" className="underline underline-offset-4">
           {info("supportTitle")}
         </Link>
+        {whatsNew.link}
       </div>
+      {whatsNew.dialog}
     </ContentPage>
   )
 }

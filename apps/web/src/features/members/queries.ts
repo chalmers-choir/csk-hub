@@ -1,5 +1,5 @@
 import { getMemberProfile, getProfileEditor, listMembers } from "@csk-hub/api-client"
-import { queryOptions } from "@tanstack/react-query"
+import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query"
 import { z } from "zod"
 import { read } from "@/core/api-client/result"
 import { searchParam } from "@/core/navigation/search"
@@ -36,10 +36,12 @@ export function directoryRequest({ query, page }: z.output<typeof directorySearc
   return { query: query?.trim().slice(0, 200) ?? "", page: page ?? 1 }
 }
 
-/** One page of the member directory. */
+/** The member directory, loaded a page at a time. */
 export function directoryQuery(search: DirectorySearch) {
-  return queryOptions({
-    queryKey: [...membersQueryKey, "directory", search],
-    queryFn: () => read(listMembers({ query: search }))
+  return infiniteQueryOptions({
+    queryKey: [...membersQueryKey, "directory", search.query],
+    initialPageParam: 1,
+    queryFn: ({ pageParam }) => read(listMembers({ query: { query: search.query, page: pageParam } })),
+    getNextPageParam: (page) => (page.page < page.totalPages ? page.page + 1 : undefined)
   })
 }

@@ -7,14 +7,14 @@ import { Card, CardContent } from "@/shared/ui/base/card"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { cn } from "@/shared/utils"
 import { inboxQuery } from "../../queries"
-import { formatMessageSentAt } from "../message-timestamp"
+import { formatMessageSentAt, messageAge } from "../message-timestamp"
 import { StartConversationDialog } from "./start-conversation-dialog"
 
 /**
  * From `md` up the inbox and the open conversation sit side by side, filling the height under the header, each pane
  * scrolling on its own. Below `md` they are separate screens: the inbox, or the conversation full screen.
  */
-const layoutClass = "mx-auto flex w-full max-w-7xl md:min-h-0 md:flex-1 md:gap-6 md:px-6 md:pt-2 md:pb-6 lg:px-8"
+const layoutClass = "mx-auto flex w-full max-w-7xl md:min-h-0 md:flex-1 md:gap-6 md:px-6 md:pt-8 md:pb-6 lg:px-8"
 const inboxClass =
   "mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8 sm:px-6 md:mx-0 md:w-80 md:shrink-0 md:overflow-y-auto md:p-0"
 
@@ -64,9 +64,6 @@ export function MessagesLayout() {
                         <p className={cn("mt-1 truncate text-sm text-muted-foreground", unread && "text-foreground")}>
                           {conversation.preview ?? t("noMessages")}
                         </p>
-                        {!conversation.canSend ? (
-                          <p className="mt-1 text-sm text-muted-foreground">{t("readOnly")}</p>
-                        ) : null}
                       </div>
                       <div className="flex shrink-0 flex-col items-end text-right text-sm text-muted-foreground">
                         <span
@@ -83,8 +80,9 @@ export function MessagesLayout() {
                         <time
                           className={cn("mt-1", unread && "font-medium text-(--nav-current)")}
                           dateTime={conversation.sentAt.toISOString()}
+                          title={formatMessageSentAt(format, conversation.sentAt)}
                         >
-                          {formatMessageSentAt(format, conversation.sentAt)}
+                          <SentAgo sentAt={conversation.sentAt} />
                         </time>
                         {conversation.unreadCount ? (
                           <Badge className="mt-1.5 min-w-5">
@@ -106,6 +104,26 @@ export function MessagesLayout() {
       <Outlet />
     </main>
   )
+}
+
+/** How long ago the last Message was sent: "now", then minutes, hours, days, weeks or years. */
+function SentAgo({ sentAt }: { sentAt: Date }) {
+  const t = useTranslations("Messages")
+  const age = messageAge(sentAt, new Date())
+  switch (age.unit) {
+    case "now":
+      return t("ageNow")
+    case "minutes":
+      return t("ageMinutes", { count: age.count })
+    case "hours":
+      return t("ageHours", { count: age.count })
+    case "days":
+      return t("ageDays", { count: age.count })
+    case "weeks":
+      return t("ageWeeks", { count: age.count })
+    case "years":
+      return t("ageYears", { count: age.count })
+  }
 }
 
 /** `/messages` itself: from `md` up the pane beside the inbox asks for a conversation. */

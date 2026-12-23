@@ -1,3 +1,7 @@
+---
+status: accepted
+---
+
 # Soft deactivation is the default; erasure is the exception
 
 Removing a User marks them inactive rather than deleting the row: they cannot sign in

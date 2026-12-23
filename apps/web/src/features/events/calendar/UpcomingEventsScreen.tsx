@@ -42,7 +42,7 @@ export function UpcomingEventsScreen({ type }: { type: EventType | undefined }) 
   return (
     <ContentPage>
       <UpcomingEventsHeader />
-      {permissions.create ? (
+      {permissions.create || permissions.scheduleRehearsals ? (
         <Link to="/events/manage" className="text-sm underline">
           {routes("eventsManage")}
         </Link>

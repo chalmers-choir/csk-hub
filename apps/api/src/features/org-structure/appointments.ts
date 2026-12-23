@@ -18,7 +18,7 @@ import { directMembership, group, positionAppointment, section } from "@/core/db
 import { appointmentMemberships } from "./appointment-memberships"
 import { validateUserParticipation } from "./direct-membership"
 import { cskToday } from "./effective-reads"
-import { requireActiveGroup, requireGroup } from "./lookup"
+import { requireGroup } from "./lookup"
 import { lockPositions, lockUser, RuleViolation, requireDate, runOrgStructureCommand } from "./operation"
 
 async function resolveGrantGroups(
@@ -169,7 +169,7 @@ export function appointPosition(
   return runOrgStructureCommand(database, async (tx) => {
     await lockUser(tx, input.userId)
     await lockPositions(tx, [input])
-    const context = await requireActiveGroup(tx, input.contextGroupId)
+    const context = await requireGroup(tx, input.contextGroupId)
     const definition = POSITION_DEFINITIONS[input.positionCode]
     if (!definition || context.type !== definition.context) throw new RuleViolation("position-not-allowed")
     const year = input.organisationYear ?? context.organisationYear
@@ -188,6 +188,9 @@ export function appointPosition(
       (bounds && (startDate < bounds.startDate || endDate === null || endDate > bounds.endDate))
     )
       throw new RuleViolation("period-conflict")
+    // An archived Group takes only tenures that are already over.
+    const historical = endDate !== null && endDate <= today
+    if (!context.active && !historical) throw new RuleViolation("group-archived")
     let createdMembershipId: string | undefined
     if (definition.prerequisite) {
       const { memberships, covered } = await prerequisiteCoverage(tx, input.userId, context.id, startDate, endDate)
@@ -203,7 +206,7 @@ export function appointPosition(
       }
     }
 
-    const grantIds = await resolveGrantGroups(tx, definition, context, year ?? undefined)
+    const grantIds = await resolveGrantGroups(tx, definition, context, year ?? undefined, historical)
     if (grantIds.length > 0) await endHelperParticipation(tx, input.userId, grantIds, startDate, endDate, today)
     const [created] = await tx
       .insert(positionAppointment)

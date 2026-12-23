@@ -12,7 +12,6 @@ import { Button } from "@/shared/ui/base/button"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { cn } from "@/shared/utils"
 import { committeesRosterQuery } from "../../queries"
-import { HistoryLink } from "../HistoryLink"
 import { PeopleProvider } from "../PeopleContext"
 import { SlotRow } from "../positions/SlotRow"
 import { YearBanner, YearStepper } from "../YearStepper"
@@ -111,7 +110,6 @@ export function CommitteesScreen({
                 {selected.type === GroupType.Other && selected.groupId ? (
                   <GroupNameActions groupId={selected.groupId} name={nameOf(selected)} />
                 ) : null}
-                {selected.groupId ? <HistoryLink groupId={selected.groupId} /> : null}
                 {annual ? (
                   <YearStepper
                     year={year}

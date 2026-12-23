@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test"
+import { expect, type Page, test } from "@playwright/test"
 import { chooseLocale, fixtures, primaryNavigation, signIn, submitLogin } from "./support"
 
 const { alto, admin } = fixtures
@@ -51,6 +51,83 @@ test("an Admin sees the administration link", async ({ page }) => {
   await expect(primaryNavigation(page).getByRole("link", { name: "Admin" })).toBeVisible()
 })
 
+// Safari's error names no file. TanStack Router reloads once per error message in a session, so after
+// one deployment's reload it no longer reloads for this message.
+const safariImportFailure = "Importing a module script failed."
+
+/** Opens Admin on a phone as if an earlier deployment in this session had already been recovered. */
+async function openAdminAfterEarlierRecovery(page: Page) {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await signIn(page, admin)
+  await page.goto("/admin")
+  await expect(page.getByRole("heading", { name: "Admin", exact: true })).toBeVisible()
+  await page.evaluate(
+    (message) => sessionStorage.setItem(`tanstack_router_reload:${message}`, "1"),
+    safariImportFailure
+  )
+
+  // Stand in for the Members page's outdated chunk, which the router loads with import(), including
+  // the event Vite emits in production. A production build names it after the route file; the
+  // `users-` icon chunk shares the prefix but the Admin page has already loaded it.
+  await page.route(
+    ({ pathname, searchParams }) =>
+      (pathname === "/src/app/routes/_app/admin/users.tsx" && searchParams.has("tsr-split")) ||
+      /^\/assets\/users-[^/]+\.js$/.test(pathname),
+    (route) =>
+      route.fulfill({
+        contentType: "text/javascript",
+        body: `
+          const error = new TypeError(${JSON.stringify(safariImportFailure)});
+          window.dispatchEvent(Object.assign(new Event("vite:preloadError"), { payload: error }));
+          throw error;
+        `
+      }),
+    { times: 1 }
+  )
+}
+
+function membersNavigations(page: Page) {
+  const navigations: string[] = []
+  page.on("request", (request) => {
+    if (request.isNavigationRequest() && new URL(request.url()).pathname === "/admin/users")
+      navigations.push(request.url())
+  })
+  return navigations
+}
+
+test("on Safari, a page whose code a later deployment removed reloads at the requested URL", async ({ page }) => {
+  await openAdminAfterEarlierRecovery(page)
+  await page.route(
+    (url) => url.pathname === "/",
+    (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        body: '<script type="module" src="/assets/updated-entry.js"></script>'
+      }),
+    { times: 1 }
+  )
+
+  const reload = page.waitForRequest(
+    (request) => request.isNavigationRequest() && new URL(request.url()).pathname === "/admin/users"
+  )
+  await page.locator('main a[href="/admin/users"]').click()
+  await reload
+  await expect(page).toHaveURL(/\/admin\/users$/)
+  await expect(page.getByRole("heading", { level: 1, name: "Members" })).toBeVisible()
+})
+
+test("a page whose code fails to load while the build is unchanged shows the error without reloading", async ({
+  page
+}) => {
+  await openAdminAfterEarlierRecovery(page)
+  const navigations = membersNavigations(page)
+
+  await page.locator('main a[href="/admin/users"]').click()
+
+  await expect(page.getByRole("heading", { level: 1, name: "Something went wrong" })).toBeVisible()
+  expect(navigations).toEqual([])
+})
+
 test("on a phone, the menu and the quick-access bar navigate", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await signIn(page, alto)
@@ -70,6 +147,33 @@ test("an unknown path shows Page not found inside the app", async ({ page }) => 
 
   await expect(page.getByRole("heading", { level: 1, name: "Page not found" })).toBeVisible()
   await expect(primaryNavigation(page)).toBeVisible()
+})
+
+test("a locale bundle failure offers to reload the app", async ({ page }) => {
+  await chooseLocale(page, "de")
+  const localeBundle = (url: URL) => /\/(messages\/de\.json|assets\/de-[\w-]+\.js)$/.test(url.pathname)
+  await page.route(localeBundle, (route) => route.abort())
+
+  await page.goto("/login")
+  await expect(page.getByRole("heading", { name: "CSK Hub konnte nicht geladen werden" })).toBeVisible()
+
+  await page.unroute(localeBundle)
+  await page.getByRole("button", { name: "Seite neu laden" }).click()
+  await expect(page.getByRole("heading", { name: "Anmelden" })).toBeVisible()
+})
+
+test("an initial session failure can be retried", async ({ page }) => {
+  await signIn(page, alto)
+  await chooseLocale(page, "de")
+  const sessionRead = (url: URL) => url.pathname === "/api/auth/get-session"
+  await page.route(sessionRead, (route) => route.fulfill({ status: 500, json: { code: "INTERNAL" } }))
+
+  await page.goto("/members")
+  await expect(page.getByRole("heading", { name: "Etwas ist schiefgelaufen" })).toBeVisible()
+
+  await page.unroute(sessionRead)
+  await page.getByRole("button", { name: "Erneut versuchen" }).click()
+  await expect(page.getByRole("heading", { name: "Mitglieder", exact: true })).toBeVisible()
 })
 
 test("signing out returns to the login screen and protects the app again", async ({ page }) => {

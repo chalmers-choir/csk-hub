@@ -25,7 +25,6 @@ dist/
 
 # local Compose stacks
 /deploy/local.env
-/deploy/stack.env
 
 # misc
 .DS_Store
@@ -40,9 +39,6 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env*
 !.env.example
-
-# vercel
-.vercel
 
 # typescript
 *.tsbuildinfo

@@ -1,0 +1,33 @@
+{
+  "version": "0.7.0-beta.1",
+  "date": "2026-12-21",
+  "locales": {
+    "de": {
+      "summary": "Admins sehen jetzt, wann sie Sängerinnen und Sänger einem Chor zuordnen können.",
+      "changes": [
+        {
+          "title": "Chor und Stimmgruppe auswählen",
+          "description": "Zur Auswahl stehen nur Chöre mit Stimmgruppen. Gibt es noch keinen solchen Chor, erklärt ein Hinweis, was zuerst eingerichtet werden muss."
+        }
+      ]
+    },
+    "en": {
+      "summary": "Admins can now see when a choir is ready for singer placement.",
+      "changes": [
+        {
+          "title": "Choosing a choir and section",
+          "description": "Only choirs with sections appear in the placement form. If none are available, the Choirs and voices page explains what to set up first."
+        }
+      ]
+    },
+    "sv": {
+      "summary": "Administratörer ser nu när det går att placera sångare i en kör.",
+      "changes": [
+        {
+          "title": "Välj kör och stämgrupp",
+          "description": "Det går bara att välja körer som har stämgrupper. Om det inte finns någon sådan kör visas en förklaring av vad som behöver skapas först."
+        }
+      ]
+    }
+  }
+}

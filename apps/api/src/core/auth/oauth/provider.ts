@@ -5,7 +5,8 @@ import {
   type OAuthCatalogue,
   oauthCatalogue,
   signInScope,
-  standardLoginScopes
+  standardLoginScopes,
+  websiteRevalidateScope
 } from "@csk-hub/shared/core/auth/oauth/catalogue"
 import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import { hasAdminRole } from "@csk-hub/shared/shared/roles"
@@ -16,6 +17,7 @@ import { user } from "@/core/db/schema/auth"
 import { bookieAccessRoles } from "./bookie-access"
 import { readClaimSettings } from "./client-claims"
 import { klokkylenAccessRoles } from "./klokkylen-access"
+import { utantillAccessRoles } from "./utantill-access"
 import { websiteAccessRoles } from "./website-access"
 
 // Management is exposed only through validated, Admin-only API routes. Direct server API
@@ -32,7 +34,8 @@ export const oauthDisabledPaths = [
 const claimGroupRoles: Record<ClaimGroupId, (database: Database, userId: string) => Promise<string[]>> = {
   "website-access": websiteAccessRoles,
   "bookie-access": bookieAccessRoles,
-  "klokkylen-access": klokkylenAccessRoles
+  "klokkylen-access": klokkylenAccessRoles,
+  "utantill-access": utantillAccessRoles
 }
 
 /**
@@ -42,6 +45,7 @@ const claimGroupRoles: Record<ClaimGroupId, (database: Database, userId: string)
 export function createOAuthProvider(
   database: Database,
   allowLocalCallbacks: boolean,
+  websiteOrigin?: string,
   catalogue: OAuthCatalogue = oauthCatalogue
 ) {
   return oauthProvider({
@@ -70,6 +74,14 @@ export function createOAuthProvider(
       return claims
     },
     grantTypes: ["authorization_code", "client_credentials"],
+    resources: websiteOrigin
+      ? [{ identifier: websiteOrigin, name: "Choir website", allowedScopes: [websiteRevalidateScope] }]
+      : [],
+    // The configuration is the only source of resources, so a restart restores their allowed scopes.
+    resourceSeedMode: "overwrite",
+    // A resource's allowed scopes decide who gets its audience: a client without one of them is
+    // refused. Linking clients to resources as well would be a second grant for Admins to maintain.
+    enforcePerClientResources: false,
     clientReference: () => "csk-hub",
     async clientPrivileges({ action, session }) {
       if (!session || action === "delete") return false

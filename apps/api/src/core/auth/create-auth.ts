@@ -1,5 +1,6 @@
 import { drizzleAdapter } from "@better-auth/drizzle-adapter/relations-v2"
 import { app } from "@csk-hub/shared/core/config/app"
+import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import { type BetterAuthOptions, betterAuth } from "better-auth"
 import { testUtils } from "better-auth/plugins"
 import type { Database } from "@/core/db"
@@ -10,11 +11,13 @@ import { oauthDisabledPaths } from "./oauth/provider"
 
 export type AuthSettings = {
   database: Database
-  baseURL: NonNullable<BetterAuthOptions["baseURL"]>
+  baseURL: string
   /** Production requires email verification and omits Better Auth's test utilities. */
   production: boolean
   /** Lets OIDC clients register plain-HTTP loopback callbacks, for local development only. */
   allowLocalCallbacks?: boolean
+  /** The choir website's origin, the audience of tokens that call it. Unset, Hub issues none. */
+  websiteOrigin?: string
   /** Tests only: a fixed secret. Hosts leave it unset so Better Auth reads BETTER_AUTH_SECRET. */
   secret?: string
   /** Tests only: Better Auth skips origin checks under NODE_ENV=test unless this re-enables them. */
@@ -28,11 +31,28 @@ export type AuthSettings = {
  * session caching. Every host builds its instance here so identity behaviour cannot diverge.
  * Creating an instance reads no environment and opens no connection.
  */
+/**
+ * Over HTTPS every Better Auth cookie is `__Host-`: the browser then accepts it only with Secure,
+ * Path=/ and no Domain, so a sibling subdomain of Hub's host cannot set or overwrite it. Better Auth
+ * would name them `__Secure-`, which a sibling can still shadow with a parent-domain cookie, so its
+ * own prefix is turned off and Secure is set directly. Plain-HTTP local development keeps the
+ * unprefixed names.
+ */
+export function hostOnlyCookies(baseURL: string): BetterAuthOptions["advanced"] {
+  if (!baseURL.startsWith("https://")) return {}
+  return {
+    useSecureCookies: false,
+    cookiePrefix: "__Host-better-auth",
+    defaultCookieAttributes: { secure: true, path: "/" }
+  }
+}
+
 export function createAuth({
   database,
   baseURL,
   production,
   allowLocalCallbacks = false,
+  websiteOrigin,
   secret,
   advanced,
   mailer
@@ -41,8 +61,10 @@ export function createAuth({
     appName: app.name,
     baseURL,
     ...(secret ? { secret } : {}),
-    ...(advanced ? { advanced } : {}),
-    disabledPaths: ["/token", ...oauthDisabledPaths],
+    advanced: { ...hostOnlyCookies(baseURL), ...advanced },
+    onAPIError: { errorURL: ROUTES.signInError },
+    // The Hub owns erasure so the account and all of its dependent records change together.
+    disabledPaths: ["/token", "/admin/remove-user", ...oauthDisabledPaths],
     database: drizzleAdapter(database, {
       provider: "pg",
       schema
@@ -55,12 +77,16 @@ export function createAuth({
       revokeSessionsOnPasswordReset: true
     },
     session: {
+      expiresIn: 30 * 24 * 60 * 60,
       cookieCache: {
         enabled: true,
         maxAge: 300
       }
     },
-    plugins: [...createAuthPlugins(database, allowLocalCallbacks, mailer), ...(production ? [] : [testUtils()])]
+    plugins: [
+      ...createAuthPlugins(database, allowLocalCallbacks, mailer, websiteOrigin),
+      ...(production ? [] : [testUtils()])
+    ]
   } satisfies BetterAuthOptions)
 }
 

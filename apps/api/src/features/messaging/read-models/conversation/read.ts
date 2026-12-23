@@ -40,7 +40,8 @@ export async function markConversationRead(
         .from(directConversation)
         .where(eq(directConversation.conversationId, conversationId))
         .limit(1)
-      if (!pair || !getDirectCounterpartId(pair, userId)) throw new MessagingAccessError("conversation-view-forbidden")
+      if (!pair || getDirectCounterpartId(pair, userId) === undefined)
+        throw new MessagingAccessError("conversation-view-forbidden")
     }
     const moved = await tx
       .update(conversationReadState)

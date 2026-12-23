@@ -8,7 +8,6 @@ import { boardLink, committeeLink } from "@/features/org-structure/ui/command-st
 import { Card, CardContent } from "@/shared/ui/base/card"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { boardRosterQuery } from "../../queries"
-import { HistoryLink } from "../HistoryLink"
 import { PeopleProvider } from "../PeopleContext"
 import { YearBanner, YearStepper } from "../YearStepper"
 import { SlotRow } from "./SlotRow"
@@ -19,7 +18,6 @@ export function BoardScreen({ year }: { year: string | undefined }) {
   const types = useTranslations("Groups.types")
   const { slots, helpers, people, today, years, setUp } = data
   const vacant = slots.filter((slot) => isVacant(slot, today)).length
-  const groupId = slots[0]?.contextGroupId
   return (
     <PeopleProvider people={people} today={today}>
       <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8">
@@ -31,10 +29,7 @@ export function BoardScreen({ year }: { year: string | undefined }) {
               <p className="mt-1 text-sm text-muted-foreground">{t("board.vacancies", { count: vacant })}</p>
             )}
           </div>
-          <div className="flex items-center gap-2">
-            {groupId ? <HistoryLink groupId={groupId} /> : null}
-            <YearStepper year={data.year} years={years} today={today} link={boardLink} />
-          </div>
+          <YearStepper year={data.year} years={years} today={today} link={boardLink} />
         </div>
         <YearBanner year={data.year} today={today} setUp={setUp} />
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

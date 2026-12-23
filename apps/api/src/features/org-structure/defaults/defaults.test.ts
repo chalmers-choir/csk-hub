@@ -3,6 +3,7 @@ import { GROUP_POLICIES, GroupType, sectionName } from "@csk-hub/shared/core/org
 import { eq, sql } from "drizzle-orm"
 import { choir, group, section } from "@/core/db/schema/org-structure"
 import { createTestDatabase } from "../../../../test/database"
+import { createChoir } from "../structure"
 import { bootstrapOrgStructure } from "."
 
 const database = await createTestDatabase()
@@ -64,15 +65,51 @@ describe.skipIf(!database)("org bootstrap", () => {
     expect(await snapshot()).toEqual(before)
   })
 
-  test("never recreates an archived, renamed or deleted default, even in a later year", async () => {
+  test("preserves existing rows while filling missing names, continuing Groups and later years", async () => {
     await bootstrapOrgStructure(t.db, today)
     await t.db.update(group).set({ name: "Manskören" }).where(eq(group.name, "MK"))
     await t.db.update(group).set({ active: false }).where(eq(group.name, "DK"))
     await t.db.delete(group).where(eq(group.type, GroupType.ParentsMeeting))
     const before = await snapshot()
 
+    expect(await bootstrapOrgStructure(t.db, "2028-09-01")).toEqual({ created: true })
+    const after = await snapshot()
+    expect(after).toEqual(expect.arrayContaining(before))
+    expect(after.filter(({ name }) => name === "DK")).toHaveLength(1)
+    expect(after.filter(({ name }) => name === "MK")).toHaveLength(1)
+    expect(after.filter(({ type }) => type === GroupType.ParentsMeeting)).toHaveLength(1)
+    expect(after).toHaveLength(before.length + 5 + 1 + 18)
     expect(await bootstrapOrgStructure(t.db, "2028-09-01")).toEqual({ created: false })
-    expect(await snapshot()).toEqual(before)
+  })
+
+  test("completes a partial Choir and annual set without replacing existing identities", async () => {
+    await bootstrapOrgStructure(t.db, today)
+    const [missing] = await t.db.select().from(section).where(eq(section.voice, "T1"))
+    if (!missing) throw new Error("Expected a T1 Section")
+    await t.db.delete(section).where(eq(section.groupId, missing.groupId))
+    await t.db.delete(group).where(eq(group.id, missing.groupId))
+    await t.db.delete(group).where(eq(group.type, GroupType.Board))
+    const before = await snapshot()
+    expect(await bootstrapOrgStructure(t.db, today)).toEqual({ created: true })
+    const after = await snapshot()
+    expect(after).toEqual(expect.arrayContaining(before))
+    expect(after).toHaveLength(35)
+    expect(await t.db.select().from(section).where(eq(section.voice, "T1"))).toHaveLength(1)
+    expect(await bootstrapOrgStructure(t.db, today)).toEqual({ created: false })
+  })
+
+  test("leaves a custom Choir layout intact while adding the other defaults", async () => {
+    const custom = await createChoir(t.db, {
+      name: "MK",
+      sections: [{ voice: "S" }, { voice: "A" }, { voice: "T" }, { voice: "B" }]
+    })
+    expect(custom.success).toBe(true)
+    const before = await snapshot()
+    expect(await bootstrapOrgStructure(t.db, today)).toEqual({ created: true })
+    const after = await snapshot()
+    expect(after).toEqual(expect.arrayContaining(before))
+    expect(after).toHaveLength(35)
+    expect(await t.db.select().from(section).where(eq(section.voice, "T1"))).toHaveLength(0)
   })
 
   test("two concurrent runs create the defaults once", async () => {

@@ -1,7 +1,12 @@
 import { app } from "@csk-hub/shared/core/config/app"
 import { Link } from "@tanstack/react-router"
-import type { ComponentProps, ReactNode } from "react"
+import { type ComponentProps, type ReactNode, useSyncExternalStore } from "react"
 import { cn } from "@/shared/utils"
+
+function subscribeToScroll(onScroll: () => void) {
+  window.addEventListener("scroll", onScroll, { passive: true })
+  return () => window.removeEventListener("scroll", onScroll)
+}
 
 type NavigationFrameProps = Omit<ComponentProps<"header">, "children"> & {
   links?: ReactNode
@@ -18,6 +23,8 @@ type NavigationFrameProps = Omit<ComponentProps<"header">, "children"> & {
  * `compact-nav` CSS variant read it.
  */
 export function NavigationFrame({ links, end, account, ...props }: NavigationFrameProps) {
+  const scrolled = useSyncExternalStore(subscribeToScroll, () => window.scrollY > 0)
+
   return (
     <>
       <header
@@ -25,7 +32,8 @@ export function NavigationFrame({ links, end, account, ...props }: NavigationFra
         className={cn(
           "group/nav sticky top-0 z-50 max-md:[body:has([data-full-screen])_&]:hidden md:pointer-events-none md:fixed md:inset-x-0",
           // Keeps the header readable over whatever scrolls beneath it, without a box around it.
-          "before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:-z-10 before:h-[calc(100%_+_2.25rem)] before:mask-b-from-60% before:bg-background/80 before:backdrop-blur-lg"
+          scrolled &&
+            "before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:-z-10 before:h-[calc(100%_+_2.25rem)] before:[mask-image:linear-gradient(to_bottom,black_60%,transparent)] before:bg-background/80 before:backdrop-blur-lg"
         )}
         {...props}
       >

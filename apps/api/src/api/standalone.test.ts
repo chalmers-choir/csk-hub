@@ -14,8 +14,8 @@ describe("standalone API", () => {
         POSTGRES_URL: "postgresql://standalone@localhost:1/unused",
         BETTER_AUTH_URL: "http://hub.test",
         BETTER_AUTH_SECRET: "standalone-test-secret-0123456789abcdef",
-        VAPID_PUBLIC_KEY: "unused",
-        VAPID_PRIVATE_KEY: "unused"
+        VAPID_PUBLIC_KEY: "",
+        VAPID_PRIVATE_KEY: ""
       },
       stdout: "pipe",
       stderr: "pipe"
@@ -34,6 +34,7 @@ describe("standalone API", () => {
       }
       const started = JSON.parse(line.split("\n", 1)[0] ?? "")
       expect(started).toMatchObject({ event: "api.started" })
+      expect(started.context.features).toContain("✗ Push notifications missing VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY")
       const base = `http://127.0.0.1:${started.context.port}`
 
       const unknown = await fetch(`${base}/api/v1/does-not-exist`)

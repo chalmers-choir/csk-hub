@@ -12,7 +12,7 @@ const RehearsalScheduleSchema = z
   .object({
     choirs: z
       .array(z.object({ id: z.string(), label: GroupLabelSchema }))
-      .openapi({ description: "The active Choirs, unsorted." }),
+      .openapi({ description: "The active Choirs the caller may schedule, unsorted." }),
     locations: z.array(z.object({ id: z.string(), name: z.string(), active: z.boolean() })),
     rehearsals: z.array(
       z.object({
@@ -28,7 +28,8 @@ const RehearsalScheduleSchema = z
         choir: GroupLabelSchema
       })
     ),
-    today: z.string().openapi({ description: "Today in Europe/Stockholm, the earliest day a Series may start." })
+    today: z.string().openapi({ description: "Today in Europe/Stockholm, the earliest day a Series may start." }),
+    canManageSeries: z.boolean().openapi({ description: "May generate a Series and publish Drafts in bulk." })
   })
   .openapi("RehearsalSchedule")
 
@@ -37,8 +38,9 @@ const getRehearsalScheduleRoute = createRoute({
   middleware: requireMember,
   path: "/events/rehearsal-schedule",
   operationId: "getRehearsalSchedule",
-  summary: "The Choirs' Series Rehearsals the caller may schedule, with the Choirs and Locations to choose from.",
-  description: "For Admins and current Position holders of an active Board group (`event.scheduleRehearsals`).",
+  summary: "The Series Rehearsals the caller may manage, with the Choirs and Locations to choose from.",
+  description:
+    "Admins and current Board Position holders can generate Series and publish Drafts in bulk. Current Conductors can manage individual Rehearsals in their own active Choir's Series.",
   tags: ["events"],
   request: { query: z.object({ when: whenQuery, choir: z.uuid().optional() }) },
   responses: {

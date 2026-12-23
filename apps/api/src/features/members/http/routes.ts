@@ -13,7 +13,13 @@ import {
   validationFailure
 } from "@/core/http"
 import { findDirectConversation } from "@/features/messaging/reading"
-import { type GroupLabelParts, GroupLabelSchema, listGroupLabelParts } from "@/features/org-structure"
+import {
+  type GroupLabelParts,
+  GroupLabelSchema,
+  getMemberHistory,
+  listGroupLabelParts,
+  MemberHistorySchema
+} from "@/features/org-structure"
 import { getOwnVoiceCapabilities, saveOwnVoiceCapabilities } from "../edit-profile/service"
 import { DIRECTORY_PAGE_SIZE, getMemberProfile, listMemberDirectory } from "../service"
 
@@ -137,6 +143,21 @@ const getMemberProfileRoute = createRoute({
   }
 })
 
+const getMemberHistoryRoute = createRoute({
+  method: "get",
+  middleware: requireMember,
+  path: "/members/{memberId}/history",
+  operationId: "getMemberHistory",
+  summary: "Everything an active member has been part of: Choir placements, Positions and Group Memberships.",
+  tags: ["members"],
+  request: { params: memberPath },
+  responses: {
+    200: jsonResponse("The history.", MemberHistorySchema),
+    401: errorResponses[401],
+    404: errorResponses[404]
+  }
+})
+
 const getProfileEditorRoute = createRoute({
   method: "get",
   middleware: requireMember,
@@ -221,7 +242,7 @@ async function memberFacts(database: Database, viewerId: string, memberId: strin
   return profile ? { profile, context: { member: { id: profile.id, banned: profile.banned } } } : null
 }
 
-/** Member directory, profiles and own-profile editing, mounted under `/api/v1`. */
+/** Member directory, profiles, their history and own-profile editing, mounted under `/api/v1`. */
 export const membersRouter = createRouter()
   .openapi(listMembersRoute, async (c) => {
     const { members, ...page } = await listMemberDirectory(c.var.services.database, {
@@ -252,6 +273,14 @@ export const membersRouter = createRouter()
       },
       200
     )
+  })
+  .openapi(getMemberHistoryRoute, async (c) => {
+    const { authorization, actor } = c.var
+    const { memberId } = c.req.valid("param")
+    const facts = await memberFacts(c.var.services.database, actor.userId, memberId)
+    if (!facts || !authorization.can({ action: "member.read", context: facts.context })) return notFound(c)
+    const history = await getMemberHistory(c.var.services.database, memberId)
+    return history ? c.json(history, 200) : notFound(c)
   })
   .openapi(getProfileEditorRoute, async (c) => {
     const { authorization, actor } = c.var

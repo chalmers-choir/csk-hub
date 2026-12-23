@@ -30,6 +30,22 @@ const tenorsDirectory = `/members?query=${tenor.username}`
 const profileLink = (page: Page) => page.locator(`a[href="/members/${tenor.id}"]`)
 const profile = (page: Page) => page.getByRole("heading", { level: 1, name: tenor.name })
 
+test("filtering the directory keeps focus and previous results while the search is slow", async ({ page }) => {
+  await signIn(page, alto)
+  await page.goto(tenorsDirectory)
+  await expect(profileLink(page)).toBeVisible()
+  await page.getByRole("button", { name: "Tiles" }).click()
+  await slowDown(page, "/api/v1/members")
+  const search = page.getByLabel("Find a member")
+  await search.fill("nobody-by-this-name")
+  await expect(page).toHaveURL(/query=nobody-by-this-name$/, { timeout: 2_000 })
+  await expect(search).toBeFocused()
+  await expect(profileLink(page)).toBeVisible()
+  await expect(skeletons(page)).toHaveCount(0)
+  await expect(page.getByText("No members match your search.")).toBeVisible({ timeout: 10_000 })
+  await expect(page.getByRole("button", { name: "Tiles" })).toHaveAttribute("aria-pressed", "true")
+})
+
 test("revisiting a page while its API response is slow shows the cached page and refreshes it", async ({ page }) => {
   await signIn(page, alto)
   await page.goto(tenorsDirectory)
@@ -76,6 +92,22 @@ test("a cached page switches to not found after its background refresh confirms 
   }
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible()
   await expect(profile(page)).toHaveCount(0)
+})
+
+test("a failed page read can be retried without reloading the app", async ({ page }) => {
+  await signIn(page, alto)
+  await chooseLocale(page, "de")
+  const profileRead = (url: URL) => url.pathname === `/api/v1/members/${tenor.id}`
+  await page.route(profileRead, (route) => route.fulfill({ status: 500, json: { code: "INTERNAL" } }))
+
+  await page.goto(`/members/${tenor.id}`)
+  await expect(page.getByRole("heading", { name: "Etwas ist schiefgelaufen" })).toBeVisible()
+  await mark(page)
+
+  await page.unroute(profileRead)
+  await page.getByRole("button", { name: "Erneut versuchen" }).click()
+  await expect(profile(page)).toBeVisible()
+  expect(await marker(page)).toBe("same document")
 })
 
 test("a legacy public URL keeps its query and fragment when canonicalized", async ({ page }) => {
@@ -192,7 +224,6 @@ test("navigating between pages does not request the session again", async ({ pag
     await expect(page).toHaveURL(path)
   }
   await page.getByLabel("Find a member").fill(tenor.username)
-  await page.getByRole("button", { name: "Search" }).click()
   await profileLink(page).click()
   await expect(profile(page)).toBeVisible()
   await startPage(page).click()

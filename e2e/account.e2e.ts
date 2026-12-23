@@ -7,6 +7,51 @@ function invitationLink(token: string) {
   return `/api/auth/magic-link/verify?token=${token}&callbackURL=%2Factivate&errorCallbackURL=%2Factivation-failed`
 }
 
+test("Support links to its sections and account recovery on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await chooseLocale(page, "en")
+  await page.goto("/support")
+
+  await expect(page.getByRole("heading", { level: 1, name: "Support" })).toBeVisible()
+  await expect(page.getByRole("link", { name: "webmaster@choir.chs.chalmers.se" })).toHaveAttribute(
+    "href",
+    "mailto:webmaster@choir.chs.chalmers.se"
+  )
+  const contents = page.getByRole("navigation", { name: "On this page" })
+  await contents.getByRole("link", { name: "Trouble signing in?" }).click()
+  await expect(page).toHaveURL(/\/support#sign-in-help$/)
+  await expect(page.getByRole("heading", { name: "Trouble signing in?" })).toBeInViewport()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375)
+
+  await page.getByRole("link", { name: "Reset password" }).click()
+  await expect(page).toHaveURL(/\/forgot-password$/)
+})
+
+test("the privacy policy switches to a shareable technical erasure reference on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await chooseLocale(page, "en")
+  await page.goto("/privacy")
+
+  const switcher = page.getByRole("navigation", { name: "Privacy policy view" })
+  await expect(switcher.getByRole("link", { name: "Plain-language policy" })).toHaveAttribute("aria-current", "page")
+  await switcher.getByRole("link", { name: "Technical erasure reference" }).click()
+  await expect(page).toHaveURL(/\/privacy\?view=technical$/)
+  await expect(page.getByRole("heading", { level: 1, name: "Account erasure reference" })).toBeVisible()
+  await expect(switcher.getByRole("link", { name: "Technical erasure reference" })).toHaveAttribute(
+    "aria-current",
+    "page"
+  )
+  await page.getByRole("link", { name: "Records retained with account links removed" }).click()
+  await expect(page).toHaveURL(/\/privacy\?view=technical#retained$/)
+  await page.reload()
+  await expect(page.getByText("Posts and drafts", { exact: true })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375)
+
+  await switcher.getByRole("link", { name: "Plain-language policy" }).click()
+  await expect(page).toHaveURL(/\/privacy$/)
+  await expect(page.getByRole("heading", { level: 1, name: "Privacy policy" })).toBeVisible()
+})
+
 test("a member with an authenticator app completes sign-in with its code", async ({ page, users }) => {
   const secure = await users.withTotp("Secure Sam")
   await chooseLocale(page, "en")
@@ -32,7 +77,24 @@ test("an invited member activates their account from a valid link", async ({ pag
   await expect(page).toHaveURL(/\/activate$/)
   await page.getByLabel("Password", { exact: true }).fill("activated-password")
   await page.getByLabel("Confirm password").fill("activated-password")
-  await page.getByRole("button", { name: "Activate account" }).click()
+  const activate = page.getByRole("button", { name: "Activate account" })
+  await expect(activate).toBeDisabled()
+  const policyOpened = page.waitForEvent("popup")
+  await page.getByRole("link", { name: "Privacy policy" }).click()
+  const policy = await policyOpened
+  try {
+    await policy.setViewportSize({ width: 375, height: 812 })
+    await expect(policy.getByRole("heading", { level: 1, name: "Privacy policy" })).toBeVisible()
+    await policy.getByRole("link", { name: "What account erasure removes" }).click()
+    await expect(policy).toHaveURL(/\/privacy#erasure$/)
+    await expect(policy.getByRole("heading", { name: "What account erasure removes" })).toBeInViewport()
+    expect(await policy.evaluate(() => document.documentElement.scrollWidth)).toBe(375)
+  } finally {
+    await policy.close()
+  }
+  await expect(page.getByLabel("Password", { exact: true })).toHaveValue("activated-password")
+  await page.getByRole("checkbox", { name: "I have read the privacy policy." }).check()
+  await activate.click()
 
   await expect(page.getByRole("heading", { level: 1, name: `Hi ${invitee.name.split(" ")[0]}` })).toBeVisible()
 })

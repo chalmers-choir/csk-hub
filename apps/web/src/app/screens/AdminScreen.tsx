@@ -23,7 +23,7 @@ function AdminResourceCard({ resource }: { resource: AdminResource }) {
   const ResourceIcon = resource.icon
   return (
     <Link to={resource.to} className="group focus-visible:outline-none">
-      <Card className="h-full transition-colors group-hover:bg-muted/50 group-focus-visible:ring-2 group-focus-visible:ring-ring">
+      <Card className="h-full transition-colors group-hover:bg-muted/50 dark:group-hover:bg-muted group-focus-visible:ring-2 group-focus-visible:ring-ring">
         <CardHeader className="flex flex-row items-center gap-4">
           <ResourceIcon className="size-12 shrink-0 text-muted-foreground" aria-hidden="true" />
           <div>

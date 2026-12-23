@@ -29,12 +29,8 @@ export const directConversation = pgTable(
     conversationId: uuid("conversation_id")
       .primaryKey()
       .references(() => conversation.id, { onDelete: "cascade" }),
-    firstMemberId: text("first_member_id")
-      .notNull()
-      .references(() => user.id, { onDelete: "restrict" }),
-    secondMemberId: text("second_member_id")
-      .notNull()
-      .references(() => user.id, { onDelete: "restrict" })
+    firstMemberId: text("first_member_id").references(() => user.id, { onDelete: "set null" }),
+    secondMemberId: text("second_member_id").references(() => user.id, { onDelete: "set null" })
   },
   (table) => [
     uniqueIndex("directConversation_member_pair_unique").on(table.firstMemberId, table.secondMemberId),

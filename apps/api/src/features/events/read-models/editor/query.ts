@@ -14,7 +14,7 @@ type KeptOptions = { locationIds?: string[]; groupIds?: string[]; userIds?: stri
 export type EventFormOptions = Awaited<ReturnType<typeof getEventFormOptions>>
 
 /**
- * What the form's pickers offer: active Locations, groups and Users, plus any archived or Inactive
+ * What the form's pickers offer: active Locations, groups and Users, plus any archived or Deactivated
  * one the Event already uses, so editing it never silently drops a value. Groups come unsorted,
  * with the parts a client names them by: clients sort by their own label.
  */

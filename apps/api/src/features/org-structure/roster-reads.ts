@@ -228,7 +228,7 @@ export async function isYearSetUp(database: Database, year: number) {
 
 /**
  * Every committee of a year with its independent members, then the ongoing Groups: continuing committees
- * and active Other Groups. A committee whose year is not set up is listed without a Group. Inactive Users
+ * and active Other Groups. A committee whose year is not set up is listed without a Group. Deactivated Users
  * are left out, except in a finished year.
  */
 export async function listCommittees(database: Database, year: number, today: IsoDate): Promise<Committee[]> {

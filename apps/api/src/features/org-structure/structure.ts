@@ -1,7 +1,7 @@
 import { GROUP_POLICIES, GroupType, hasExplicitGroupName, sectionName } from "@csk-hub/shared/core/org-structure"
 import { contains, type Voice } from "@csk-hub/shared/features/voice/model"
 import { and, eq } from "drizzle-orm"
-import type { Database } from "@/core/db"
+import type { Database, Transaction } from "@/core/db"
 import { choir, group, section } from "@/core/db/schema/org-structure"
 import { RuleViolation, runOrgStructureCommand } from "./operation"
 
@@ -45,17 +45,19 @@ export function createChoir(database: Database, input: CreateChoirInput) {
 
     const sections = []
     for (const definition of input.sections) {
-      const [created] = await tx
-        .insert(group)
-        .values({ type: GroupType.Section, choirId: choirGroup.id })
-        .returning({ id: group.id })
-      if (!created) throw new Error("Section creation did not return a record.")
-      await tx.insert(section).values({ groupId: created.id, voice: definition.voice })
-      sections.push({ id: created.id, name: sectionName(input.name.trim(), definition.voice), voice: definition.voice })
+      const id = await insertSection(tx, choirGroup.id, definition.voice)
+      sections.push({ id, name: sectionName(input.name.trim(), definition.voice), voice: definition.voice })
     }
 
     return { choirId: choirGroup.id, sections }
   })
+}
+
+export async function insertSection(tx: Transaction, choirId: string, voice: Voice) {
+  const [created] = await tx.insert(group).values({ type: GroupType.Section, choirId }).returning({ id: group.id })
+  if (!created) throw new Error("Section creation did not return a record.")
+  await tx.insert(section).values({ groupId: created.id, voice })
+  return created.id
 }
 
 /**

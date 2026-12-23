@@ -1,0 +1,153 @@
+{
+  "version": "0.7.0",
+  "date": "2026-12-23",
+  "locales": {
+    "en": {
+      "summary": "Browse members in two views, explore their history and get notified about new posts.",
+      "changes": [
+        {
+          "title": "Member directory",
+          "description": "Switch between a roster and tiles. Profiles show what members sing, which groups they belong to and how long they’ve been in CSK."
+        },
+        {
+          "title": "Member history",
+          "description": "Admins can add, correct or remove choir placements, voice changes, roles and group memberships directly on a member’s profile."
+        },
+        {
+          "title": "Choosing a choir and section",
+          "description": "Only choirs with sections appear in the placement form. If none are available, the Choirs and voices page explains what to set up first."
+        },
+        {
+          "title": "New posts",
+          "description": "You get a notification when someone first publishes a post for you. Edits and republications stay silent."
+        },
+        {
+          "title": "Rehearsals",
+          "description": "Conductors can edit a single rehearsal in their choir’s series without changing the rest."
+        },
+        {
+          "title": "Staying signed in",
+          "description": "“Keep me signed in” is selected by default and lasts 30 days. Clear it on shared devices."
+        },
+        {
+          "title": "Signing in to other apps",
+          "description": "If Hub rejects an app’s sign-in request, you can now see what went wrong and who to contact."
+        },
+        {
+          "title": "Deactivated accounts",
+          "description": "Deactivation stops pending notifications and blocks access. Admins can restore access later without losing the member’s history."
+        },
+        {
+          "title": "Appearance and loading",
+          "description": "Both themes have warmer colours. Open tabs can recover after an update, and you can retry if Hub can’t load your language."
+        },
+        {
+          "title": "Privacy",
+          "description": "The privacy policy now explains in more detail which data Hub uses and why. New members read it before activating their account. Hub no longer uses Vercel Analytics."
+        },
+        {
+          "title": "Connected apps",
+          "description": "Admins can let Bookie tell the choir’s website when a concert changes. Tick “Refresh the choir website” for Bookie on the OIDC clients page."
+        }
+      ]
+    },
+    "sv": {
+      "summary": "Växla mellan två vyer i medlemsregistret, se medlemmarnas historik och få aviseringar om nya inlägg.",
+      "changes": [
+        {
+          "title": "Medlemsregistret",
+          "description": "Välj mellan lista och rutor. På profilen ser du vilka stämmor medlemmen sjunger, vilka grupper hen tillhör och hur länge hen har varit med i CSK."
+        },
+        {
+          "title": "Medlemshistorik",
+          "description": "Administratörer kan lägga till, rätta eller ta bort körplaceringar, stämbyten, uppdrag och gruppmedlemskap direkt på medlemmens profil."
+        },
+        {
+          "title": "Välj kör och stämgrupp",
+          "description": "Det går bara att välja körer som har stämgrupper. Om det inte finns någon sådan kör visas en förklaring av vad som behöver skapas först."
+        },
+        {
+          "title": "Nya inlägg",
+          "description": "Du får en avisering när någon publicerar ett inlägg för dig för första gången. Ändringar och återpubliceringar ger inga nya aviseringar."
+        },
+        {
+          "title": "Repetitioner",
+          "description": "Dirigenter kan ändra en enskild repetition i den egna körens repetitionsserie utan att påverka resten av serien."
+        },
+        {
+          "title": "Håll mig inloggad",
+          "description": "”Håll mig inloggad” är förvalt och gäller i 30 dagar. Avmarkera rutan om du delar enheten med andra."
+        },
+        {
+          "title": "Inloggning i andra appar",
+          "description": "Om Hub nekar en apps inloggningsförfrågan ser du vad som gick fel och vem du kan kontakta."
+        },
+        {
+          "title": "Inaktiverade konton",
+          "description": "När ett konto inaktiveras stoppas väntande aviseringar och medlemmen förlorar åtkomsten. Administratörer kan återaktivera kontot utan att historiken går förlorad."
+        },
+        {
+          "title": "Utseende och laddning",
+          "description": "Både det ljusa och det mörka temat har fått varmare färger. Öppna flikar kan återhämta sig efter en uppdatering och du kan försöka igen om Hub inte kan läsa in ditt språk."
+        },
+        {
+          "title": "Integritet",
+          "description": "Integritetspolicyn beskriver nu mer utförligt vilka uppgifter Hub använder och varför. Nya medlemmar läser den innan de aktiverar sitt konto. Hub använder inte längre Vercel Analytics."
+        },
+        {
+          "title": "Anslutna appar",
+          "description": "Administratörer kan låta Bookie meddela körens webbplats när en konsert ändras. Markera ”Uppdatera körens webbplats” för Bookie på sidan OIDC-klienter."
+        }
+      ]
+    },
+    "de": {
+      "summary": "Wähle zwischen zwei Ansichten im Mitgliederverzeichnis, sieh dir die Mitgliedshistorie an und erhalte Benachrichtigungen über neue Beiträge.",
+      "changes": [
+        {
+          "title": "Mitgliederverzeichnis",
+          "description": "Wechsle zwischen Liste und Kacheln. Im Profil siehst du, welche Stimmen ein Mitglied singt, welchen Gruppen es angehört und seit wann es bei CSK ist."
+        },
+        {
+          "title": "Mitgliedshistorie",
+          "description": "Admins können direkt im Profil Chorzuordnungen, Stimmwechsel, Ämter und Gruppenmitgliedschaften hinzufügen, korrigieren oder entfernen."
+        },
+        {
+          "title": "Chor und Stimmgruppe auswählen",
+          "description": "Zur Auswahl stehen nur Chöre mit Stimmgruppen. Gibt es noch keinen solchen Chor, erklärt ein Hinweis, was zuerst eingerichtet werden muss."
+        },
+        {
+          "title": "Neue Beiträge",
+          "description": "Du wirst benachrichtigt, wenn jemand einen Beitrag für dich zum ersten Mal veröffentlicht. Änderungen und erneute Veröffentlichungen lösen keine Benachrichtigung aus."
+        },
+        {
+          "title": "Proben",
+          "description": "Dirigentinnen und Dirigenten können einzelne Proben ihres Chors bearbeiten, ohne die übrigen Termine der Serie zu ändern."
+        },
+        {
+          "title": "Angemeldet bleiben",
+          "description": "„Angemeldet bleiben“ ist vorausgewählt und gilt für 30 Tage. Entferne das Häkchen auf gemeinsam genutzten Geräten."
+        },
+        {
+          "title": "Anmeldung bei anderen Apps",
+          "description": "Wenn Hub die Anmeldeanfrage einer App ablehnt, siehst du den Grund und erfährst, an wen du dich wenden kannst."
+        },
+        {
+          "title": "Deaktivierte Konten",
+          "description": "Die Deaktivierung stoppt ausstehende Benachrichtigungen und sperrt den Zugang. Admins können ihn später wiederherstellen. Die Mitgliedshistorie bleibt erhalten."
+        },
+        {
+          "title": "Darstellung und Laden",
+          "description": "Das helle und das dunkle Design haben wärmere Farben. Offene Tabs können nach einem Update automatisch neu laden. Wenn Hub deine Sprache nicht laden kann, kannst du es erneut versuchen."
+        },
+        {
+          "title": "Datenschutz",
+          "description": "Die Datenschutzerklärung beschreibt jetzt ausführlicher, welche Daten Hub nutzt und warum. Neue Mitglieder lesen sie, bevor sie ihr Konto aktivieren. Hub verwendet Vercel Analytics nicht mehr."
+        },
+        {
+          "title": "Verbundene Apps",
+          "description": "Admins können Bookie erlauben, der Chor-Website Konzertänderungen zu melden. Wähle dafür auf der Seite OIDC-Clients bei Bookie „Chor-Website aktualisieren“ aus."
+        }
+      ]
+    }
+  }
+}

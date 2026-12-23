@@ -54,7 +54,7 @@ export function LoginForm() {
     defaultValues: {
       identifier: "",
       password: "",
-      rememberMe: false
+      rememberMe: true
     },
     validators: {
       onSubmit: loginSchema

@@ -1,5 +1,4 @@
 import { createInterface } from "node:readline/promises"
-import { getBaseURL } from "@/core/auth/base-url"
 import { type Auth, createAuth } from "@/core/auth/create-auth"
 import type { Db } from "@/core/db/client"
 import { migrateDatabase } from "@/core/db/migrate"
@@ -35,11 +34,7 @@ export async function migrate(database: Db, { runtimeUrl }: { runtimeUrl?: strin
 
 export async function orgBootstrap(database: Db): Promise<number> {
   const { created } = await bootstrapOrgStructure(database)
-  console.log(
-    created
-      ? "Created the default Choirs, Sections and groups."
-      : "This environment already has groups; nothing was created."
-  )
+  console.log(created ? "Created missing defaults in the org structure." : "No defaults to add, nothing was created.")
   return 0
 }
 
@@ -53,9 +48,8 @@ export async function loadAdminAuth() {
   // The configuration requires POSTGRES_URL, which these commands never dial.
   const { getEnv, isProduction } = await import("@/core/config/env")
   const env = getEnv()
-  const baseURL = getBaseURL(env)
-  const origin = typeof baseURL === "string" ? baseURL : (baseURL as { fallback?: string }).fallback
-  console.log(`Email links will point to ${origin} (BETTER_AUTH_URL); EMAIL_MODE is ${env.EMAIL_MODE}.`)
+  const baseURL = env.BETTER_AUTH_URL
+  console.log(`Email links will point to ${baseURL} (BETTER_AUTH_URL); EMAIL_MODE is ${env.EMAIL_MODE}.`)
   return (database: Db): Auth => createAuth({ database, baseURL, production: isProduction(), mailer: authMailer })
 }
 

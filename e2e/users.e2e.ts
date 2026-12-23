@@ -15,7 +15,7 @@ async function userMenu(page: Page, name: string, action: string) {
   return page.getByRole("alertdialog")
 }
 
-test("an Admin invites a User who activates, then erases them with their Group Conversation history retained", async ({
+test("an Admin invites a User who activates, then erases them with their Conversation history retained", async ({
   page,
   browser
 }) => {
@@ -24,6 +24,7 @@ test("an Admin invites a User who activates, then erases them with their Group C
   const email = `invited_${unique}@example.test`
   const group = `Rehearsal group ${unique}`
   const message = `Meet at the north entrance ${unique}`
+  const directMessage = `Bring the folder ${unique}`
 
   await signIn(page, fixtures.admin)
   await page.goto("/admin/users")
@@ -51,6 +52,7 @@ test("an Admin invites a User who activates, then erases them with their Group C
     await expect(memberPage).toHaveURL(/\/activate$/)
     await memberPage.getByLabel("Password", { exact: true }).fill("activated-password")
     await memberPage.getByLabel("Confirm password").fill("activated-password")
+    await memberPage.getByRole("checkbox", { name: "I have read the privacy policy." }).check()
     await memberPage.getByRole("button", { name: "Activate account" }).click()
     await expect(memberPage.getByRole("heading", { level: 1, name: `Hi ${name.split(" ")[0]}` })).toBeVisible()
 
@@ -69,11 +71,22 @@ test("an Admin invites a User who activates, then erases them with their Group C
       memberPage.locator("section[data-full-screen]").getByRole("region", { name: "Messages" }).getByText(message)
     ).toBeVisible()
 
+    await memberPage.goto(`/members/${fixtures.alto.id}`)
+    await memberPage.getByRole("button", { name: "Message", exact: true }).click()
+    const direct = memberPage.getByRole("dialog")
+    await direct.getByLabel("First message").fill(directMessage)
+    await direct.getByRole("button", { name: "Send message" }).click()
+    await expect(memberPage).toHaveURL(/\/messages\/[0-9a-f-]+$/)
+    const directPath = new URL(memberPage.url()).pathname
+
     const deactivation = await userMenu(page, name, "Deactivate")
     await deactivation.getByRole("button", { name: "Deactivate" }).click()
     await expect(page.getByText("Member deactivated", { exact: true }).filter({ visible: true })).toBeVisible()
 
-    await page.getByRole("combobox", { name: "Status" }).selectOption("inactive")
+    await page.getByRole("combobox", { name: "Status" }).selectOption({ label: "Deactivated members" })
+    await expect(
+      page.getByRole("row").filter({ hasText: name }).getByText("Deactivated", { exact: true })
+    ).toBeVisible()
     const erasure = await userMenu(page, name, "Delete")
     await erasure.getByLabel(`Type delete ${name} to confirm`).fill(`delete ${name}`)
     await erasure.getByRole("button", { name: "Delete", exact: true }).click()
@@ -86,6 +99,13 @@ test("an Admin invites a User who activates, then erases them with their Group C
     const history = witnessPage.locator("section[data-full-screen]").getByRole("region", { name: "Messages" })
     await expect(history.getByText(message)).toBeVisible()
     await expect(history.getByText("Former member", { exact: true })).toBeVisible()
+
+    await witnessPage.goto(directPath)
+    const directHistory = witnessPage.locator("section[data-full-screen]")
+    await expect(directHistory.getByRole("heading", { name: "Former member" })).toBeVisible()
+    await expect(directHistory.getByRole("region", { name: "Messages" }).getByText(directMessage)).toBeVisible()
+    await expect(directHistory.getByText("This conversation is read-only.")).toBeVisible()
+    await expect(directHistory.getByRole("button", { name: "Send message" })).toHaveCount(0)
   } finally {
     await invited.close()
     await witness.close()

@@ -17,7 +17,7 @@ describe("getMessageLayout", () => {
         calendarDay
       )
     ).toEqual([
-      { startsNewGroup: true, showsDayDivider: true, showsTimeSeparator: false },
+      { startsNewGroup: true, showsDayDivider: true, showsTimeSeparator: true },
       { startsNewGroup: false, showsDayDivider: false, showsTimeSeparator: false },
       { startsNewGroup: true, showsDayDivider: false, showsTimeSeparator: false }
     ])
@@ -34,13 +34,13 @@ describe("getMessageLayout", () => {
         calendarDay
       )
     ).toEqual([
-      { startsNewGroup: true, showsDayDivider: true, showsTimeSeparator: false },
+      { startsNewGroup: true, showsDayDivider: true, showsTimeSeparator: true },
       { startsNewGroup: true, showsDayDivider: false, showsTimeSeparator: false },
       { startsNewGroup: true, showsDayDivider: false, showsTimeSeparator: true }
     ])
   })
 
-  test("uses a date divider instead of a time separator across days", () => {
+  test("uses a date divider with the time across days", () => {
     expect(
       getMessageLayout(
         [
@@ -50,8 +50,8 @@ describe("getMessageLayout", () => {
         calendarDay
       )
     ).toEqual([
-      { startsNewGroup: true, showsDayDivider: true, showsTimeSeparator: false },
-      { startsNewGroup: true, showsDayDivider: true, showsTimeSeparator: false }
+      { startsNewGroup: true, showsDayDivider: true, showsTimeSeparator: true },
+      { startsNewGroup: true, showsDayDivider: true, showsTimeSeparator: true }
     ])
   })
 
@@ -94,6 +94,21 @@ test("separates Messages from two other Group Conversation authors", () => {
     (date) => date.toISOString().slice(0, 10)
   )
   expect(layout[1].startsNewGroup).toBe(true)
+})
+
+test("shows the time with every date divider, even when the Conversation spans one date", () => {
+  expect(
+    getMessageLayout(
+      [
+        { isOwnMessage: false, authorUserId: "them", sentAt: at("2026-09-07T10:00:00Z") },
+        { isOwnMessage: false, authorUserId: "them", sentAt: at("2026-09-08T09:30:00Z") }
+      ],
+      calendarDay
+    )
+  ).toEqual([
+    { startsNewGroup: true, showsDayDivider: true, showsTimeSeparator: true },
+    { startsNewGroup: true, showsDayDivider: true, showsTimeSeparator: true }
+  ])
 })
 
 test("starts a new group for each Message with erased authorship", () => {
