@@ -12,7 +12,7 @@
     "auth:generate": "bun --env-file=../../.env run auth generate --config src/core/auth/cli-config.ts --output src/core/db/schema/auth.ts -y",
     "dev": "bun --env-file=../../.env --watch src/api/server.ts | pino-pretty --colorize --singleLine --ignore service,version,environment",
     "contract": "bun --no-env-file scripts/api/export-contract.ts",
-    "build": "bun build src/api/server.ts --target=bun --external=pg-native --outfile=dist/api.js && bun build src/cli/index.ts --target=bun --external=pg-native --outfile=dist/cli.js"
+    "build": "bun build src/api/server.ts --target=bun --external=pg-native --outfile=dist/api.js && bun build src/cli/index.ts --target=bun --external=pg-native --outfile=dist/cli.js && bun build scripts/dev/seeds/shared-dev.ts --target=bun --external=pg-native --outfile=dist/seed-demo.js"
   },
   "dependencies": {
     "@better-auth/drizzle-adapter": "1.7.25",

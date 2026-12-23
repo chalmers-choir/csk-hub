@@ -6,8 +6,17 @@ export type SeedDatabase = Database
 const FIRST_NAMES = ["Alex", "Elin", "Hugo", "Linnea", "Noah", "Saga", "Viktor", "Wilma", "Sam", "Maja"]
 const LAST_NAMES = ["Andersson", "Berg", "Dahl", "Ek", "Lind", "Nilsson", "Sjöberg", "Åström", "Holm", "Lund"]
 
+export type SeedUser = {
+  id: string
+  email: string
+  username: string
+  name: string
+  role: "admin" | "user"
+  joined: string
+}
+
 export const SEED_PASSWORD = "password"
-export const SEED_USERS = Array.from({ length: 100 }, (_, index) => {
+export const SEED_USERS: SeedUser[] = Array.from({ length: 100 }, (_, index) => {
   const number = String(index + 1).padStart(3, "0")
   return {
     id: `csk-seed-singer-${number}`,

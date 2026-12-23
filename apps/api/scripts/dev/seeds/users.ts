@@ -3,14 +3,19 @@ import { hashPassword } from "better-auth/crypto"
 import { inArray } from "drizzle-orm"
 import type { Db } from "@/core/db/client"
 import { account, user } from "@/core/db/schema/auth"
-import { SEED_PASSWORD, SEED_USERS, type SeedDatabase } from "./data"
+import { SEED_PASSWORD, SEED_USERS, type SeedDatabase, type SeedUser } from "./data"
 import { runSeed } from "./run"
 
 /**
  * Reruns are additive; existing accounts and credentials are never reset. Uses Better Auth's password
- * format directly, without sending invites or loading app modules.
+ * format directly, without sending invites or loading app modules. Without a password, the users
+ * can't sign in.
  */
-export async function seedUsers(database: SeedDatabase) {
+export async function seedUsers(
+  database: SeedDatabase,
+  users: readonly SeedUser[] = SEED_USERS,
+  password: string | null = SEED_PASSWORD
+) {
   return database.transaction(async (tx) => {
     const existing = await tx
       .select({ id: user.id })
@@ -18,12 +23,12 @@ export async function seedUsers(database: SeedDatabase) {
       .where(
         inArray(
           user.id,
-          SEED_USERS.map(({ id }) => id)
+          users.map(({ id }) => id)
         )
       )
-    const missing = SEED_USERS.filter(({ id }) => !existing.some((row) => row.id === id))
+    const missing = users.filter(({ id }) => !existing.some((row) => row.id === id))
     if (missing.length === 0) return { created: 0 }
-    const password = await hashPassword(SEED_PASSWORD)
+    const hash = password === null ? null : await hashPassword(password)
     for (const singer of missing) {
       await tx.insert(user).values({
         id: singer.id,
@@ -35,12 +40,13 @@ export async function seedUsers(database: SeedDatabase) {
         emailVerified: true,
         createdAt: new Date(`${singer.joined}T12:00:00Z`)
       })
+      if (!hash) continue
       await tx.insert(account).values({
         id: `${singer.id}-credential`,
         accountId: singer.id,
         providerId: "credential",
         userId: singer.id,
-        password
+        password: hash
       })
     }
     return { created: missing.length }

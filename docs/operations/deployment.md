@@ -31,6 +31,23 @@ where you can also start it by hand from `master`.
 Editing a comment or pushing a commit does not deploy. Deploy only code you trust. The
 [shared dev guide](https://github.com/chalmers-choir/csk-infra/blob/main/docs/dev.md) covers setup.
 
+### Demo data on shared dev
+
+Shared dev has the same [demo data](../getting-started.md#demo-data) as a local database, except that only
+the five named accounts can sign in. Their password is in csk-infra's `secrets/dev/`. csk-infra decides
+[when the data is reset](https://github.com/chalmers-choir/csk-infra/blob/main/docs/dev.md), and then runs
+`bun run db:seed:demo` in the `migrate` container with these settings:
+
+| Variable | Value |
+| --- | --- |
+| `ENVIRONMENT` | `development`. The command refuses anything else |
+| `DEMO_PASSWORD` | The password of the five accounts |
+| `DEMO_SIGN_IN_CLIENTS` | The other applications' sign-in clients, separated by spaces: `<application>,<origin>,<client ID>,<client secret>` |
+
+The clients live in Hub's database, so without them nobody could sign in to the other applications on dev
+after a reset. When an application's callback or access changes, also change `sign-in-clients.ts` beside
+the seeds.
+
 ## Run the local stack
 
 This runs the release images the way a deployment does, with a PostgreSQL and Redis of its own. Use it
@@ -75,8 +92,9 @@ deploy/local-stack.sh compose exec api bun cli.ts admin bootstrap "You <you@exam
 The API and the web app build independently:
 
 - `api` (`--target api`): Bun with the bundled API (`api.js`), the [maintenance console](database.md#in-a-deployment)
-  (`cli.ts`, which loads the bundled `cli.js`) and the migration SQL (`drizzle/`). Reset, seeds and
-  drizzle-kit stay in development tooling.
+  (`cli.ts`, which loads the bundled `cli.js`) and the migration SQL (`drizzle/`). `bun run db:seed:demo`
+  fills [shared dev](#demo-data-on-shared-dev) and refuses to run anywhere else. Reset, the other seeds
+  and drizzle-kit stay in development tooling.
 - `web` (`--target web`): Caddy with the SPA's static build and the `Caddyfile`. It holds no
   secrets.
 

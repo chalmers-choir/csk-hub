@@ -1,0 +1,26 @@
+#!/usr/bin/env bun
+import { createDb } from "@/core/db/client"
+import { seedDemo } from "./demo"
+import { parseSignInClients } from "./sign-in-clients"
+
+/**
+ * The only seed in the release image. Shared dev is public, so its password comes from the
+ * environment and the example singers can't sign in. The image defaults to production, so the
+ * deployment has to say that it is a development one.
+ */
+const { ENVIRONMENT, DATABASE_URL, DEMO_PASSWORD, DEMO_SIGN_IN_CLIENTS } = process.env
+if (ENVIRONMENT !== "development") throw new Error("Demo data is only for deployments with ENVIRONMENT=development.")
+if (!DATABASE_URL || !DEMO_PASSWORD || !DEMO_SIGN_IN_CLIENTS) {
+  throw new Error("Set DATABASE_URL, DEMO_PASSWORD and DEMO_SIGN_IN_CLIENTS.")
+}
+
+const signInClients = parseSignInClients(DEMO_SIGN_IN_CLIENTS)
+const database = createDb(DATABASE_URL)
+try {
+  const { accounts, users, clients } = await seedDemo(database, { password: DEMO_PASSWORD, signInClients })
+  console.log(
+    `Demo data is ready. Added ${accounts.created} accounts, ${users.created} singers and ${clients.created} clients.`
+  )
+} finally {
+  await database.$client.end()
+}

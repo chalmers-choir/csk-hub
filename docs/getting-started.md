@@ -68,8 +68,19 @@ The API logs which optional features are on when it starts.
 
 `seed-demo` creates 100 singers spread over the three Choirs and their Sections, with varied
 histories and Voice capabilities, example Groups, 24 Posts, and Events from the coming Monday on.
-Accounts are `singer-001@example.com` to `singer-100@example.com`, all with the password `password`.
-It assigns no Positions, so appoint someone as an Admin to try what a Position holder may do.
+All accounts have the password `password`:
+
+| Account | Can also use |
+| --- | --- |
+| `admin@example.com` | everything, as an Admin |
+| `webmasteriet@example.com` | the website's administration |
+| `konsertmastare@example.com` | Bookie, as First Concert Master |
+| `sexmasteriet@example.com` | Klokkylen |
+| `medlem@example.com` | nothing more than Hub |
+| `singer-001@example.com` to `singer-100@example.com` | the first three are Admins |
+
+Nobody else holds a Position. [Shared dev](operations/deployment.md#demo-data-on-shared-dev) has the same
+data.
 
 It is safe to run again: it adds what is missing and keeps your edits. To start over, **erasing
 everything in your local database**:
