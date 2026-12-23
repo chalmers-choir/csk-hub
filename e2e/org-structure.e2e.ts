@@ -91,7 +91,8 @@ test("an Admin sees why placement is unavailable without Choirs", async () => {
     await expect(page.getByText(personName, { exact: true })).toBeVisible()
     await expect(page.getByRole("button", { name: `Place ${personName}` })).toHaveCount(0)
   } finally {
-    await page.unroute(roster)
+    // The page may be refetching. Wait for that answer, which unroute would leave without a handler.
+    await page.unrouteAll({ behavior: "wait" })
   }
 })
 
