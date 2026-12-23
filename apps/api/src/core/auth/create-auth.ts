@@ -16,6 +16,8 @@ export type AuthSettings = {
   production: boolean
   /** Lets OIDC clients register plain-HTTP loopback callbacks, for local development only. */
   allowLocalCallbacks?: boolean
+  /** The choir website's origin, the audience of tokens that call it. Unset, Hub issues none. */
+  websiteOrigin?: string
   /** Tests only: a fixed secret. Hosts leave it unset so Better Auth reads BETTER_AUTH_SECRET. */
   secret?: string
   /** Tests only: Better Auth skips origin checks under NODE_ENV=test unless this re-enables them. */
@@ -50,6 +52,7 @@ export function createAuth({
   baseURL,
   production,
   allowLocalCallbacks = false,
+  websiteOrigin,
   secret,
   advanced,
   mailer
@@ -80,7 +83,10 @@ export function createAuth({
         maxAge: 300
       }
     },
-    plugins: [...createAuthPlugins(database, allowLocalCallbacks, mailer), ...(production ? [] : [testUtils()])]
+    plugins: [
+      ...createAuthPlugins(database, allowLocalCallbacks, mailer, websiteOrigin),
+      ...(production ? [] : [testUtils()])
+    ]
   } satisfies BetterAuthOptions)
 }
 

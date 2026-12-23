@@ -1488,12 +1488,18 @@
     "readAboutUser": "Kan läsa detta om användaren",
     "resourcesOnBehalf": "Kan hämta dessa resurser för användarens räkning",
     "apiResources": "Kan komma åt dessa API-resurser",
-    "apiWarning": "Dessa scopes ger klienten data utan någon av användarens begränsningar.",
+    "apiWarning": "Dessa scopes ger klienten åtkomst utan någon av användarens begränsningar.",
     "noResources": "Inga resurser finns tillgängliga ännu.",
     "accessRequired": "Tillåt inloggning eller välj minst en API-resurs.",
     "scopes": {
       "profile": "Grundläggande profiluppgifter",
       "email": "E-postadress"
+    },
+    "apiScopes": {
+      "website-revalidate": {
+        "title": "Uppdatera körens webbplats",
+        "description": "Ber webbplatsen att hämta konserterna på nytt. Används av Bookie."
+      }
     },
     "claimGroups": {
       "website-access": {

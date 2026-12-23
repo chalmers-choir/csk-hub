@@ -11,9 +11,20 @@ write them. Writes merge the Hub settings into existing metadata to preserve Bet
 
 ## API Scopes
 
-Client configuration is Admin-only. The catalogue currently has no `user:` or `api:` scopes.
-Tests inject catalogue entries to exercise the grant rules. Application route verification of
-these access tokens is still pending. When adding Delegated Access routes, use a shared
+Client configuration is Admin-only. An Admin grants `api:` scopes to a client on the OIDC clients
+page.
+
+| Scope | Lets the client | Audience |
+| --- | --- | --- |
+| `api:website.revalidate` | Tell the choir website to refresh its Concerts. Bookie's client needs it. | The origin of `CHOIR_WEBSITE_URL` |
+
+The client requests a token with the `client_credentials` grant, the `scope`, and the audience as
+`resource`. The token is a JWT that the receiving app verifies against Hub's keys. `provider.ts`
+registers each audience with the scopes it allows, so a client without the scope can't get a token
+for it. Without `CHOIR_WEBSITE_URL`, Hub rejects the request with `invalid_target`.
+
+There are no `user:` scopes yet, and no Hub route accepts these access tokens. Tests inject
+catalogue entries to exercise the remaining grant rules. When adding Delegated Access routes, use a shared
 authorization helper that checks the required scope and derives the acting User exclusively from
 the verified token's `sub`. Authorize caller-supplied resource identifiers independently.
 

@@ -1488,12 +1488,18 @@
     "readAboutUser": "Darf dies über den Nutzer lesen",
     "resourcesOnBehalf": "Darf diese Ressourcen im Auftrag des Nutzers abrufen",
     "apiResources": "Darf auf diese API-Ressourcen zugreifen",
-    "apiWarning": "Diese Scopes geben dem Client Daten ohne die Einschränkungen irgendeines Nutzers.",
+    "apiWarning": "Diese Scopes geben dem Client Zugriff ohne die Einschränkungen irgendeines Nutzers.",
     "noResources": "Noch keine Ressourcen verfügbar.",
     "accessRequired": "Erlaube die Anmeldung oder wähle mindestens eine API-Ressource aus.",
     "scopes": {
       "profile": "Grundlegende Profilinformationen",
       "email": "E-Mail-Adresse"
+    },
+    "apiScopes": {
+      "website-revalidate": {
+        "title": "Chor-Website aktualisieren",
+        "description": "Fordert die Website auf, die Konzerte neu abzurufen. Wird von Bookie verwendet."
+      }
     },
     "claimGroups": {
       "website-access": {

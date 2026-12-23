@@ -8,7 +8,14 @@ test("disabled integrations name settings without values", () => {
   expect(report).toContain("✗ Email")
   expect(report).toContain("missing REDIS_URL")
   expect(report).toContain("missing VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY")
+  expect(report).toContain("missing CHOIR_WEBSITE_URL")
   expect(report).not.toContain("secret-value")
+})
+
+test("the website setting is reduced to its origin, and empty means unset", () => {
+  const website = (value: string) => envSchema.parse({ ...base, CHOIR_WEBSITE_URL: value }).CHOIR_WEBSITE_URL
+  expect(website("https://website.example.test/")).toBe("https://website.example.test")
+  expect(website("")).toBeUndefined()
 })
 
 test("invalid settings and incomplete SMTP mode stop startup", () => {
@@ -17,7 +24,8 @@ test("invalid settings and incomplete SMTP mode stop startup", () => {
     { SMTP_PORT: "abc" },
     { REDIS_URL: "redis://" },
     { VAPID_PUBLIC_KEY: "bad" },
-    { BETTER_AUTH_SECRET: "" }
+    { BETTER_AUTH_SECRET: "" },
+    { CHOIR_WEBSITE_URL: "website.example.test" }
   ]) {
     expect(() => featureReport(envSchema.parse({ ...base, ...patch }))).toThrow()
   }
