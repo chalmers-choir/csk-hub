@@ -1,7 +1,7 @@
 import { createECDH } from "node:crypto"
+import { answers, CheckError, type Check as ScheduledCheck } from "@chalmers-choir/maintenance/checks"
 import { Client } from "pg"
 import { describeFeatures, type Env, envSchema, type Feature } from "@/core/config/env"
-import { withFormerNames } from "@/core/config/former-names"
 import { secureConnection } from "@/core/db/tls"
 import { createSmtpTransport } from "@/core/email/client"
 import { createBrokerClient } from "@/core/realtime/broker"
@@ -54,6 +54,36 @@ const checks: Partial<Record<Feature["name"], Check>> = {
   "Live updates": { settings: ["REDIS_URL"], probe: checkRedis }
 }
 
+/** The names the health page in Grafana shows, shared with the other CSK applications. */
+const reportedNames: Partial<Record<Feature["name"], string>> = {
+  Database: "database",
+  Email: "email",
+  "Push notifications": "push",
+  "Live updates": "live-updates"
+}
+
+/** The same checks for the running API to repeat, and whether Hub answers on its public address. */
+export function scheduledChecks(env: Env): ScheduledCheck[] {
+  const features = describeFeatures(env).flatMap((feature): ScheduledCheck[] => {
+    const check = checks[feature.name]
+    const name = reportedNames[feature.name]
+    if (!check || !name) return []
+    if (feature.state === "off") return [{ feature: name }]
+    return [
+      {
+        feature: name,
+        // Signing in to the mail server too often can get the account blocked.
+        reuseMs: feature.name === "Email" ? 30 * 60_000 : undefined,
+        run: async () => {
+          const result = await checkFeature(feature, check, env, [], 5_000)
+          if (result.state === "failed") throw new CheckError(result.reason)
+        }
+      }
+    ]
+  })
+  return [...features, { feature: "public-address", run: answers(new URL("/api/health", env.APP_ORIGIN)) }]
+}
+
 /** Runs every check at the same time, each with its own `timeout` in milliseconds. */
 export async function checkFeatures(
   environment: Record<string, string | undefined> = process.env,
@@ -71,15 +101,15 @@ export async function checkFeatures(
 
 /** Each setting on its own, so one invalid value doesn't hide the state of the others. */
 function readSettings(environment: Record<string, string | undefined>) {
-  const source = withFormerNames(environment)
   const env: Record<string, unknown> = {}
   const invalid: string[] = []
   for (const [name, schema] of Object.entries(envSchema.shape)) {
-    const parsed = schema.safeParse(source[name])
+    const parsed = schema.safeParse(environment[name])
     if (parsed.success) env[name] = parsed.data
     else invalid.push(name)
   }
-  if (!source.BETTER_AUTH_SECRET?.trim() && !invalid.includes("BETTER_AUTH_SECRET")) invalid.push("BETTER_AUTH_SECRET")
+  if (!environment.BETTER_AUTH_SECRET?.trim() && !invalid.includes("BETTER_AUTH_SECRET"))
+    invalid.push("BETTER_AUTH_SECRET")
   return { env: env as Partial<Env>, invalid }
 }
 

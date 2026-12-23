@@ -48,7 +48,7 @@ export function healthRouter(database: ApiHost["database"]) {
     try {
       await withTimeout(database.execute(sql`select 1`))
     } catch (error) {
-      logger.error("api.health_failed", { err: error })
+      logger.error("health.failed", { err: error })
       return c.json({ status: "unavailable" as const, version, environment }, 503)
     }
     return c.json({ status: "ok" as const, version, environment }, 200)

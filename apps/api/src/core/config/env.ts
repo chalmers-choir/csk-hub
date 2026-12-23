@@ -1,5 +1,4 @@
 import { z } from "zod"
-import { withFormerNames } from "./former-names"
 
 /** Compose and a copied `.env.example` set unconfigured optional variables to an empty string. */
 function emptyAsUnset<T extends z.ZodType>(schema: T) {
@@ -79,7 +78,7 @@ export const envSchema = z
   })
 
 function readEnv() {
-  const parsed = envSchema.safeParse(withFormerNames())
+  const parsed = envSchema.safeParse(process.env)
   if (!parsed.success) {
     console.error("❌ Invalid environment variables:", JSON.stringify(z.treeifyError(parsed.error), null, 2))
     process.exit(1)

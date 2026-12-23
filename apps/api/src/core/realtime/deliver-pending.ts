@@ -20,7 +20,7 @@ export async function deliverPendingActivity(
   // Opportunistic retention, at most hourly per instance; delivery must survive cleanup failure.
   if (Date.now() >= maintenanceAt) {
     maintenanceAt = Date.now() + 3_600_000
-    await pruneActivity(deps.database).catch(() => logger.warn("realtime.retention.failed"))
+    await pruneActivity(deps.database).catch((error) => logger.warn("realtime.retention.failed", { err: error }))
   }
   let failures = 0
   while (!signal.aborted) {

@@ -1,5 +1,5 @@
 import type { UserCommandViolation } from "@csk-hub/shared/features/user-management/violations"
-import { getErrorCode, getErrorName, getErrorStatus } from "@csk-hub/shared/shared/errors"
+import { getErrorCode, getErrorStatus } from "@csk-hub/shared/shared/errors"
 import { type AccessRole, ADMIN_ROLE, hasAdminRole, USER_ROLE } from "@csk-hub/shared/shared/roles"
 import { and, eq, exists, isNotNull, isNull, or } from "drizzle-orm"
 import type { Database } from "@/core/db"
@@ -63,15 +63,20 @@ async function isLastAdmin(database: Database, targetUser: { role: string | null
 function unavailable(action: string, error: unknown): UserCommandResult {
   logger.error(`admin.users.${action}-failed`, {
     errorCode: getErrorCode(error),
-    errorName: getErrorName(error),
-    status: getErrorStatus(error)
+    status: getErrorStatus(error),
+    err: error
   })
   return refuse("unavailable")
 }
 
-async function run(action: string, operation: () => Promise<unknown>): Promise<UserCommandResult> {
+async function run(
+  action: string,
+  logSuccess: () => void,
+  operation: () => Promise<unknown>
+): Promise<UserCommandResult> {
   try {
     await operation()
+    logSuccess()
     return { ok: true }
   } catch (error) {
     return unavailable(action, error)
@@ -82,7 +87,11 @@ export async function activateUserCommand(context: UserAdministration, userId: s
   const target = await getUser(context.database, userId)
   if (!target) return refuse("user-not-found")
   if (!target.banned) return refuse("already-active")
-  return run("activate", () => context.authApi.unbanUser({ headers: context.headers, body: { userId: target.id } }))
+  return run(
+    "activate",
+    () => logger.audit("user.activated", { userId, actorId: context.actorId }),
+    () => context.authApi.unbanUser({ headers: context.headers, body: { userId: target.id } })
+  )
 }
 
 export async function deactivateUserCommand(context: UserAdministration, userId: string) {
@@ -91,11 +100,14 @@ export async function deactivateUserCommand(context: UserAdministration, userId:
   if (target.id === context.actorId) return refuse("cannot-change-self")
   if (target.banned) return refuse("already-inactive")
   if (await isLastAdmin(context.database, target, true)) return refuse("last-admin")
-  return run("deactivate", () =>
-    context.authApi.banUser({
-      headers: context.headers,
-      body: { userId: target.id, banReason: "Deactivated by an admin" }
-    })
+  return run(
+    "deactivate",
+    () => logger.audit("user.deactivated", { userId, actorId: context.actorId }),
+    () =>
+      context.authApi.banUser({
+        headers: context.headers,
+        body: { userId: target.id, banReason: "Deactivated by an admin" }
+      })
   )
 }
 
@@ -104,7 +116,7 @@ export async function eraseUserCommand(
   { userId, confirmation }: { userId: string; confirmation: string | undefined }
 ) {
   try {
-    return await context.database.transaction(async (tx): Promise<UserCommandResult> => {
+    const result = await context.database.transaction(async (tx): Promise<UserCommandResult> => {
       const [target] = await tx
         .select({ id: user.id, banned: user.banned, name: user.name, role: user.role })
         .from(user)
@@ -120,6 +132,8 @@ export async function eraseUserCommand(
       await tx.delete(user).where(eq(user.id, target.id))
       return { ok: true }
     })
+    if (result.ok) logger.audit("user.erased", { userId, actorId: context.actorId })
+    return result
   } catch (error) {
     return unavailable("erase", error)
   }
@@ -143,7 +157,9 @@ export async function changeUserRoleCommand(
 
   const roles: AccessRole[] = requested.includes(ADMIN_ROLE) ? [USER_ROLE, ADMIN_ROLE] : [USER_ROLE]
   if (!roles.includes(ADMIN_ROLE) && (await isLastAdmin(context.database, target, true))) return refuse("last-admin")
-  return run("change-role", () =>
-    context.authApi.setRole({ headers: context.headers, body: { userId: target.id, role: roles } })
+  return run(
+    "change-role",
+    () => logger.audit("user.roles_changed", { userId, roles, actorId: context.actorId }),
+    () => context.authApi.setRole({ headers: context.headers, body: { userId: target.id, role: roles } })
   )
 }

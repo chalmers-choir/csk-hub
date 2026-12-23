@@ -92,7 +92,7 @@ export function apiErrorHandler(domainErrors: readonly DomainErrorAnswer[]): Err
           return apiError(c, 413, "PAYLOAD_TOO_LARGE")
       }
     }
-    logger.error("api.unhandled_error", { err: error })
+    logger.error("request.failed", { err: error })
     return internalError(c)
   }
 }

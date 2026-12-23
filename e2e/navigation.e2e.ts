@@ -46,6 +46,21 @@ test("filtering the directory keeps focus and previous results while the search 
   await expect(page.getByRole("button", { name: "Tiles" })).toHaveAttribute("aria-pressed", "true")
 })
 
+test("opening a member right after typing is not undone by the search", async ({ page }) => {
+  await signIn(page, alto)
+  await page.goto(tenorsDirectory)
+  await expect(profileLink(page)).toBeVisible()
+  await slowDown(page, `/api/v1/members/${tenor.id}`)
+  await page.getByLabel("Find a member").fill(tenor.username.slice(0, -1))
+  // The search settles 250 ms after typing. The directory stays mounted for 150 ms after the click, so
+  // this lets the search settle while the profile is opening.
+  await page.waitForTimeout(150)
+  await profileLink(page).click()
+
+  await expect(profile(page)).toBeVisible()
+  await expect(page).toHaveURL(new RegExp(`/members/${tenor.id}$`))
+})
+
 test("revisiting a page while its API response is slow shows the cached page and refreshes it", async ({ page }) => {
   await signIn(page, alto)
   await page.goto(tenorsDirectory)

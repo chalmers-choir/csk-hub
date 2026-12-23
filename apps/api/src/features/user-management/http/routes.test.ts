@@ -193,6 +193,7 @@ describeWithDatabase("User administration over HTTP", database, (t) => {
     const admin = await signedInClient({ role: "admin" })
     const member = await signedInClient({ name: "Leaving Leo" })
     const path = { userId: member.member.id }
+    using logs = captureLogs()
 
     expect((await deactivateUser({ client: admin.client, path })).response?.status).toBe(204)
     expect((await getCurrentCapabilities({ client: member.client })).response?.status).toBe(401)
@@ -202,6 +203,12 @@ describeWithDatabase("User administration over HTTP", database, (t) => {
 
     expect((await activateUser({ client: admin.client, path })).response?.status).toBe(204)
     expect((await activateUser({ client: admin.client, path })).error).toEqual({ code: "ALREADY_ACTIVE" })
+    // Each change is logged once, and refused commands aren't.
+    const ids = { userId: member.member.id, actorId: admin.member.id }
+    expect(logs.audit.mock.calls).toEqual([
+      ["user.deactivated", ids],
+      ["user.activated", ids]
+    ])
     expect((await h.signIn(member.member)).response.status).toBe(200)
   })
 

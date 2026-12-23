@@ -1,4 +1,3 @@
-import { withFormerNames } from "@/core/config/former-names"
 import { isLocalDatabase } from "@/core/db/tls"
 
 export type DatabaseTarget = {
@@ -12,7 +11,7 @@ export type DatabaseTarget = {
 export function configuredDatabase(
   environment: Record<string, string | undefined> = process.env
 ): DatabaseTarget | undefined {
-  const url = withFormerNames(environment).DATABASE_URL
+  const url = environment.DATABASE_URL
   return url ? databaseAt(url) : undefined
 }
 

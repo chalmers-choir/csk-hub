@@ -1,6 +1,5 @@
 import { describe, test } from "bun:test"
 import { Client, DatabaseError } from "pg"
-import { withFormerNames } from "@/core/config/former-names"
 import { createDb, type Db } from "@/core/db/client"
 import { migrateDatabase } from "@/core/db/migrate"
 import { isLocalDatabase } from "@/core/db/tls"
@@ -33,7 +32,7 @@ export function skipWithout(service: "PostgreSQL" | "Redis") {
  */
 export async function connectTestServer() {
   const required = process.env.REQUIRE_TEST_DATABASE === "1"
-  const url = process.env.TEST_DATABASE_URL || withFormerNames().DATABASE_URL
+  const url = process.env.TEST_DATABASE_URL || process.env.DATABASE_URL
   if (!url || !isLocalDatabase(url)) {
     if (required)
       throw new Error("Database tests require TEST_DATABASE_URL or DATABASE_URL to point to local PostgreSQL.")

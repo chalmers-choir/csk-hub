@@ -16,8 +16,8 @@ Every command uses the `DATABASE_URL` of the place it runs in. There is no way t
 - **A deployment is maintained from its own container**, with that container's database and email
   settings. The first line names the database and the environment. Read it before you confirm a change.
 
-A command that changes something needs `--yes`, or a confirmation in the menu, in both places. `reset`, the seeds and Drizzle Studio aren't in the image. See
-[demo data](../getting-started.md#demo-data).
+A command that changes something needs `--yes`, or a confirmation in the menu, in both places. `reset`,
+the seeds and Drizzle Studio aren't in the image. See [demo data](../getting-started.md#demo-data).
 
 ## In a deployment
 
@@ -40,6 +40,11 @@ so `status` and `migrate` are offered only in the `migrate` job.
 `diagnostics` connects to the database, Redis and the email server with the container's own settings,
 and checks that the push keys belong together. It sends nothing, shows no secrets, and exits with 1 if
 something that is turned on doesn't work.
+
+The running API also runs these checks by itself, 30 seconds after it starts and then every 5 minutes,
+and checks that Hub answers on `APP_ORIGIN`. It logs each result as `feature.checked`, with a short
+reason when a check fails. It signs in to the email server at most every 30 minutes while that works.
+A failed check doesn't change `/api/health`, so it can't stop a deployment.
 
 ## Check and apply migrations
 
