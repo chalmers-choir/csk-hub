@@ -1,4 +1,3 @@
-import { logger } from "@csk-hub/shared/core/logging"
 import { getErrorCode, getErrorName, getErrorStatus } from "@csk-hub/shared/shared/errors"
 import { authClient } from "@/core/auth/auth-client"
 import type { AppPath } from "@/core/navigation/navigation-utils"
@@ -33,7 +32,7 @@ export async function requestPasswordReset(email: string): Promise<PasswordReset
     })
 
     if (result.error) {
-      logger.warn("auth.password-reset.request-failed", {
+      console.warn("auth.password-reset.request-failed", {
         errorCode: getErrorCode(result.error),
         status: getErrorStatus(result.error)
       })
@@ -42,7 +41,7 @@ export async function requestPasswordReset(email: string): Promise<PasswordReset
     }
     return { success: true }
   } catch (error) {
-    logger.error("auth.password-reset.request-failed", { kind: "network", errorName: getErrorName(error) })
+    console.error("auth.password-reset.request-failed", { kind: "network", errorName: getErrorName(error) })
     return { success: false, kind: "request-network", error: "request-network" }
   }
 }
@@ -52,7 +51,7 @@ export async function resetPassword(token: string, email: string, newPassword: s
     const result = await authClient.resetPassword({ newPassword, token })
     if (result.error) {
       const kind = getFailureKind(result.error)
-      logger.warn("auth.password-reset.failed", { kind, errorCode: getErrorCode(result.error) })
+      console.warn("auth.password-reset.failed", { kind, errorCode: getErrorCode(result.error) })
       return { success: false, kind, error: kind }
     }
     const signIn = await signInWithEmailPassword({ email, password: newPassword, rememberMe: true })
@@ -63,7 +62,7 @@ export async function resetPassword(token: string, email: string, newPassword: s
 
     return { success: true, signInRequired: true }
   } catch (error) {
-    logger.error("auth.password-reset.failed", { kind: "network", errorName: getErrorName(error) })
+    console.error("auth.password-reset.failed", { kind: "network", errorName: getErrorName(error) })
     return { success: false, kind: "network", error: "network" }
   }
 }

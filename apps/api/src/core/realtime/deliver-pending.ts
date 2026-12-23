@@ -1,6 +1,5 @@
 import { setTimeout as sleep } from "node:timers/promises"
-import { logger } from "@csk-hub/shared/core/logging"
-import { getErrorCode, getErrorName } from "@csk-hub/shared/shared/errors"
+import { logger } from "@/core/logging"
 import type { ActivityDeliveryDeps } from "./delivery-access"
 import { dispatchActivity, nextActivityDelay, pruneActivity } from "./dispatch"
 import type { DispatchWakeup } from "./dispatch-wakeup"
@@ -42,8 +41,7 @@ export async function deliverPendingActivity(
       delay = Math.min(8_000, 1_000 * 2 ** (failures - 1))
       logger.warn("realtime.dispatch.retry", {
         retryMs: delay,
-        errorCode: getErrorCode(error),
-        errorName: getErrorName(error)
+        err: error
       })
     }
     if (wakeup) await wakeup.wait(delay, signal, observed)

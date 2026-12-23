@@ -1,4 +1,3 @@
-import { logger } from "@csk-hub/shared/core/logging"
 import type { UserCommandViolation } from "@csk-hub/shared/features/user-management/violations"
 import { getErrorCode, getErrorName, getErrorStatus } from "@csk-hub/shared/shared/errors"
 import { type AccessRole, ADMIN_ROLE, hasAdminRole, USER_ROLE } from "@csk-hub/shared/shared/roles"
@@ -6,6 +5,7 @@ import { and, eq, exists, isNotNull, isNull, or } from "drizzle-orm"
 import type { Database } from "@/core/db"
 import { account, user } from "@/core/db/schema/auth"
 import type { AuthApi } from "@/core/http"
+import { logger } from "@/core/logging"
 import { sendActivationInvitation } from "./invite-user"
 
 /**

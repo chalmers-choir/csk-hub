@@ -7,6 +7,7 @@ import { getEnv } from "@/core/config/env"
 import type { Database } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import { pushSubscription } from "@/core/db/schema/notifications"
+import { logger } from "@/core/logging"
 import { InvalidNotificationSubscriptionError, parseNotificationSubscription } from "./subscription-validation"
 import type {
   NotificationDeliveryDiagnostics,
@@ -138,7 +139,7 @@ async function sendToSubscriptions(
   )
   const diagnostics = { accepted, failed, failureCategories }
   if (!accepted && !failed) return { success: false, error: "noActiveSubscriptions", ...diagnostics }
-  if (Object.keys(failureCategories).length > 0) console.error("[push:delivery]", diagnostics)
+  if (Object.keys(failureCategories).length > 0) logger.error("push.delivery.failed", diagnostics)
   return accepted > 0 ? { success: true, ...diagnostics } : { success: false, error: "deliveryFailed", ...diagnostics }
 }
 

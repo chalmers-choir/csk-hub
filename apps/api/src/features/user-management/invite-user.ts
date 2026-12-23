@@ -1,4 +1,3 @@
-import { logger } from "@csk-hub/shared/core/logging"
 import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import { getErrorCode, getErrorName, getErrorStatus } from "@csk-hub/shared/shared/errors"
 import { USER_ROLE } from "@csk-hub/shared/shared/roles"
@@ -6,6 +5,7 @@ import { inArray } from "drizzle-orm"
 import type { Database } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import type { AuthApi } from "@/core/http"
+import { logger } from "@/core/logging"
 
 /** How an invitation runs: Better Auth's admin operations, as the calling Admin. */
 export type Inviter = { authApi: AuthApi; headers: Headers }
@@ -49,13 +49,13 @@ export async function inviteUser(inviter: Inviter, input: InviteUserInput): Prom
     return { kind: "creation-failed" }
   }
 
-  const sent = await sendActivationInvitation(inviter, input)
+  const sent = await sendActivationInvitation(inviter, { ...input, id })
   return { kind: sent ? "sent" : "email-failed", id }
 }
 
 export async function sendActivationInvitation(
   { authApi, headers }: Inviter,
-  input: InviteUserInput
+  input: InviteUserInput & { id: string }
 ): Promise<boolean> {
   try {
     await authApi.signInMagicLink({
@@ -70,7 +70,7 @@ export async function sendActivationInvitation(
     return true
   } catch (error) {
     logger.error("admin.users.invite-dispatch-failed", {
-      email: input.email,
+      userId: input.id,
       errorCode: getErrorCode(error),
       errorName: getErrorName(error),
       status: getErrorStatus(error)

@@ -1,4 +1,4 @@
-import { logger } from "@csk-hub/shared/core/logging"
+import { logger } from "@/core/logging"
 import { sendEmail } from "../client"
 import { emailVerificationOtpTemplate } from "../templates/email-verification-otp"
 import { forgetPasswordOtpTemplate } from "../templates/forget-password-otp"
@@ -55,13 +55,13 @@ export async function sendVerificationOtpEmail({
 export async function sendTwoFactorOtpEmail({ email, otp }: { email: string; otp: string }) {
   const template = twoFactorOtpTemplate(otp)
   await dispatch({ to: email, subject: template.subject, body: template.body })
-  logger.info("auth.two_factor_otp.dispatched", { email })
+  logger.info("auth.two_factor_otp.dispatched")
 }
 
 export async function sendMagicLinkEmail({ email, url }: { email: string; url: string }) {
   const template = magicLinkTemplate(url)
   await dispatch({ to: email, subject: template.subject, body: template.body })
-  logger.info("auth.magic-link.dispatched", { email })
+  logger.info("auth.magic-link.dispatched")
 }
 
 /** The emails Better Auth sends. `createAuth` takes them as its `mailer`, so tests can replace them. */

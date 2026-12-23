@@ -82,7 +82,7 @@ when refreshing authority after a 401 or an account-status event.
 - `routes.ts`: `applicationRoutes`, every feature router, mounted at `/api/v1`, and
   `mountRoutes(router, realtime)`, which mounts the realtime router and then `applicationRoutes`.
   That order is the order of paths in `openapi.json`.
-- `app.ts`: `createApi(host)` first applies Hono's `requestId()` and `accessLog` to every
+- `app.ts`: `createApi(host)` first applies the shared `requestLogger` to every
   request, then mounts Better Auth, applies the request middleware from `core/http/middleware`
   (`bindRequest`, `noStore`, `limitBody`, `requireHubOriginForWrites` and
   `requireHubOriginForStream`), calls `mountRoutes`, and answers unknown paths and errors.
@@ -100,27 +100,14 @@ Tests build the API with [`createApiHarness`](../../apps/api/test/api.ts), which
 
 ## Request logs
 
-`accessLog` logs `api.request` through the shared logger once each request is answered, with
-`requestId`, `method`, `route`, `status` and `durationMs`. `route` is the pattern that answered
-(`/api/v1/members/:memberId`); an unknown path logs the prefix it fell through (`/api/v1/*`). It
-never logs the URL, a query string or a body, because they can carry tokens (password reset,
-OAuth). An event stream (`/api/realtime/events`) is not logged, since its duration is the
-stream's whole life. `apiErrorHandler` logs `api.unhandled_error` with the same `requestId`, so a
-500 can be tied to its request. `requestId()` takes a well-formed `X-Request-Id` from the request,
-or makes a UUID, and echoes it in the response's `X-Request-Id` header. Hono applies a header
-set before the handler runs, as `requestId()` sets this one, only to a response built with the
-context (`c.json`, `c.body`); a handler that returns its own `Response` drops it. Headers that
-middleware sets after the handler (`bindRequest`'s `Set-Cookie`, `noStore`'s `Cache-Control`)
-still apply. Two kinds of response are built that way and so don't carry `X-Request-Id`:
-- Better Auth's own responses (`/api/auth/*` and the OAuth discovery document). They are logged
-  with an ID.
-- The event stream (`/api/realtime/events`) when it opens or answers `unavailable`, because
-  `core/realtime/stream.ts` builds its own `Response`. It doesn't use Hono's `streamSSE`, which
-  would block on slow readers and set the wrong headers; see "Why the stream doesn't use Hono's
-  `streamSSE`" in
-  [the realtime guide](../architecture/realtime.md#why-the-stream-doesnt-use-honos-streamsse).
-  It isn't logged either (see above). Its 204, for a caller without a session or a host without
-  Redis, does carry the header.
+`requestLogger`, from the [shared logging package](https://github.com/chalmers-choir/csk-shared/tree/main/packages/logging#logging-requests-with-hono),
+logs `request.completed` once each request is answered, with `method`, `route`, `status` and
+`durationMs`. `route` is the pattern that answered (`/api/v1/members/:memberId`), never the URL,
+because URLs can carry tokens (password reset, OAuth). Successful health checks and event streams
+(`/api/realtime/events`) are not logged.
+
+Everything logged while handling a request carries its `requestId`, which every response returns in
+`X-Request-ID`. `apiErrorHandler` logs `api.unhandled_error`, so a 500 can be tied to its request.
 
 ## Contract generation
 
