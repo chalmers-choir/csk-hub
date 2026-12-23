@@ -13,7 +13,7 @@ import {
 } from "@/core/http"
 import { logger } from "@/core/logging"
 import { domainErrors } from "./domain-errors"
-import { healthCheck } from "./health"
+import { healthRouter } from "./health"
 import { APPLICATION_API_PREFIX, mountRoutes, REALTIME_ACK_PATH, REALTIME_PREFIX } from "./routes"
 
 /** The API, served for `host`. `getApiContract` (`contract.ts`) documents the same routes. */
@@ -24,7 +24,7 @@ export function createApi(host: ApiHost) {
 
   const api = createRouter()
     .use(requestLogger(logger))
-    .get("/api/health", healthCheck(database))
+    .route("/", healthRouter(database))
     // RFC 8414 places this document at the root even though the issuer is mounted at /api/auth.
     .get("/.well-known/oauth-authorization-server/api/auth", (c) => authorizationServerMetadata(c.req.raw))
     .on(["GET", "POST"], "/api/auth/*", (c) => auth.handler(c.req.raw))
