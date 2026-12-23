@@ -1,4 +1,5 @@
 import { createECDH } from "node:crypto"
+import { answers, CheckError, type Check as ScheduledCheck } from "@chalmers-choir/maintenance/checks"
 import { Client } from "pg"
 import { describeFeatures, type Env, envSchema, type Feature } from "@/core/config/env"
 import { withFormerNames } from "@/core/config/former-names"
@@ -52,6 +53,36 @@ const checks: Partial<Record<Feature["name"], Check>> = {
   Email: { settings: ["SMTP_HOST", "SMTP_PORT", "SMTP_USERNAME", "SMTP_PASSWORD", "SMTP_FROM"], probe: checkSmtp },
   "Push notifications": { settings: ["VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY"], probe: checkVapidKeys },
   "Live updates": { settings: ["REDIS_URL"], probe: checkRedis }
+}
+
+/** The names the health page in Grafana shows, shared with the other CSK applications. */
+const reportedNames: Partial<Record<Feature["name"], string>> = {
+  Database: "database",
+  Email: "email",
+  "Push notifications": "push",
+  "Live updates": "live-updates"
+}
+
+/** The same checks for the running API to repeat, and whether Hub answers on its public address. */
+export function scheduledChecks(env: Env): ScheduledCheck[] {
+  const features = describeFeatures(env).flatMap((feature): ScheduledCheck[] => {
+    const check = checks[feature.name]
+    const name = reportedNames[feature.name]
+    if (!check || !name) return []
+    if (feature.state === "off") return [{ feature: name }]
+    return [
+      {
+        feature: name,
+        // Signing in to the mail server too often can get the account blocked.
+        reuseMs: feature.name === "Email" ? 30 * 60_000 : undefined,
+        run: async () => {
+          const result = await checkFeature(feature, check, env, [], 5_000)
+          if (result.state === "failed") throw new CheckError(result.reason)
+        }
+      }
+    ]
+  })
+  return [...features, { feature: "public-address", run: answers(new URL("/api/health", env.APP_ORIGIN)) }]
 }
 
 /** Runs every check at the same time, each with its own `timeout` in milliseconds. */
