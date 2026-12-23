@@ -10,6 +10,7 @@ test.describe.configure({ mode: "serial" })
 // A Choir and a person of this run's own, so a stack that ran the journeys before holds none of the same name.
 const run = Date.now().toString(36)
 const choirName = `OJ${run}`
+const personId = randomUUID()
 const personName = `Placed Pia ${run}`
 const groupName = `Journey group ${run}`
 const gigGroupName = `Journey gig ${run}`
@@ -59,7 +60,7 @@ test.beforeAll(async ({ browser }) => {
     await sql(`insert into section (group_id, voice) values ($1, $2)`, [section.rows[0].id, voice])
   }
   await sql(`insert into "user" (id, name, email, email_verified) values ($1, $2, $3, true)`, [
-    randomUUID(),
+    personId,
     personName,
     `placed-${run}@example.test`
   ])
@@ -193,48 +194,50 @@ test("an Admin creates a group, adds a committee member and takes them out again
   await expect(page.getByRole("heading", { level: 3, name: "No members" })).toBeVisible()
 })
 
-test("an Admin records and corrects a membership in a Group's history, which archiving keeps", async () => {
+test("an Admin records and corrects a past membership in a member's history, which archiving the Group keeps", async () => {
   const page = administering
-  await page.goto("/admin/committees")
-  await page.getByRole("navigation", { name: "Committees" }).getByRole("link", { name: groupName }).click()
-  await page.getByRole("link", { name: "History", exact: true }).click()
-  await expect(page.getByRole("heading", { level: 1, name: `${groupName}: history` })).toBeVisible()
+  const editHistory = async () => {
+    await page.goto(`/members/${personId}/history`)
+    await expect(page.getByRole("heading", { level: 1, name: personName })).toBeVisible()
+    await page.getByRole("button", { name: "Edit history" }).click()
+  }
+  const record = page.getByRole("button", { name: new RegExp(groupName) })
+  const correcting = page.getByRole("dialog", { name: `Correct ${groupName}` })
 
-  await page.getByRole("button", { name: "Add missing member" }).click()
-  const recording = page.getByRole("dialog", { name: "Add missing member" })
-  await recording.getByRole("searchbox", { name: "Person" }).fill(personName)
-  await recording.getByRole("radio", { name: new RegExp(personName) }).check()
+  await editHistory()
+  await expect(record).toHaveCount(0)
+  await page.getByRole("button", { name: "Record a period" }).click()
+  await page.getByRole("button", { name: /^Gig group or other group/ }).click()
+  const recording = page.getByRole("dialog", { name: "Add missing gig group or other group" })
+  await choose(page, "Group", groupName)
   await pickDay(page, "First day", "10", { previousMonth: true })
   await pickDay(page, "Last day", "12", { previousMonth: true })
-  await recording.getByRole("button", { name: "Add" }).click()
+  await recording.getByRole("button", { name: "Add", exact: true }).click()
   await expect(recording).toBeHidden()
-  await page.getByRole("tab", { name: "Past (1)" }).click()
-  const record = page.getByRole("listitem").filter({ hasText: personName })
   await expect(record).toContainText(/\b10\b.*–.*\b12\b/)
 
-  await record.getByRole("button", { name: `Correct ${personName}` }).click()
-  const correcting = page.getByRole("dialog", { name: `Correct ${personName}` })
+  await record.click()
   await pickDay(page, "Last day", "20")
   await correcting.getByRole("button", { name: "Save" }).click()
   await expect(correcting).toBeHidden()
   await expect(record).toContainText(/\b10\b.*–.*\b20\b/)
 
-  await page.getByRole("link", { name: "Go to Committees" }).click()
+  await page.goto("/admin/committees")
+  const committees = page.getByRole("navigation", { name: "Committees" })
+  await committees.getByRole("link", { name: groupName }).click()
   await page.getByRole("button", { name: "Archive", exact: true }).click()
   const archiving = page.getByRole("dialog", { name: `Archive ${groupName}?` })
   await archiving.getByRole("button", { name: "Archive" }).click()
   await expect(archiving).toBeHidden()
-  await expect(page.getByRole("navigation", { name: "Committees" }).getByRole("link", { name: groupName })).toHaveCount(
-    0
-  )
+  await expect(committees.getByRole("link", { name: groupName })).toHaveCount(0)
 
-  // The archived group's history stays, and what has ended can still be corrected.
-  const { rows } = await sql(`select id from "group" where name = $1`, [groupName])
-  await page.goto(`/admin/group-history/${rows[0].id}`)
-  await expect(page.getByText("This group is archived.", { exact: false })).toBeVisible()
-  await page.getByRole("tab", { name: "Past (1)" }).click()
-  await expect(record.getByRole("button", { name: `Correct ${personName}` })).toBeVisible()
-  await expect(page.getByRole("button", { name: "Add missing member" })).toHaveCount(0)
+  // What ended before the Group was archived stays in the history, and can still be corrected.
+  await editHistory()
+  await record.click()
+  await pickDay(page, "Last day", "15")
+  await correcting.getByRole("button", { name: "Save" }).click()
+  await expect(correcting).toBeHidden()
+  await expect(record).toContainText(/\b10\b.*–.*\b15\b/)
 })
 
 test("an Admin creates a gig group and refills its line-up", async () => {
@@ -275,8 +278,8 @@ test("an Admin creates a gig group and refills its line-up", async () => {
   await expect(page.getByRole("link", { name: gigSingerName })).toHaveCount(0)
 })
 
-test("a Group history that does not exist is not found", async () => {
-  await administering.goto(`/admin/group-history/${randomUUID()}`)
+test("the history of a member who does not exist is not found", async () => {
+  await administering.goto(`/members/${randomUUID()}/history`)
   await expect(administering.getByRole("heading", { level: 1, name: "Page not found" })).toBeVisible()
 })
 
@@ -294,8 +297,7 @@ test("a member who is not an Admin is refused the organisation pages", async ({ 
     "/admin/choir-positions",
     "/admin/committees",
     "/admin/gig-groups",
-    `/admin/gig-groups/${randomUUID()}`,
-    `/admin/group-history/${randomUUID()}`
+    `/admin/gig-groups/${randomUUID()}`
   ]) {
     await page.goto(path)
     await expect(page.getByRole("heading", { level: 1, name: "No access" })).toBeVisible()
