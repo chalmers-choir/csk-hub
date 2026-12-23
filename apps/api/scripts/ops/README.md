@@ -11,7 +11,7 @@ file, so it stays here.)
 This erases the whole local database:
 
 ```bash
-bun run ops reset
+bun run ops reset --yes
 bun run ops seed-demo
 ```
 
@@ -25,7 +25,8 @@ review the cutover before you apply it:
    organisers and Targets. Decide what is discarded and what must be mapped to the new Groups.
 3. Empty the Group table according to that plan. Users, Posts and read markers can stay. Don't use a
    blanket `CASCADE`, and don't edit the migration ledger to get past the check.
-4. Run `bun run ops migrate --prod`, then `bun run ops org bootstrap --prod`. Restore the planned
+4. Redeploy the stack, so that its `migrate` job applies the migration. Then run
+   `bun cli.ts org bootstrap --yes` in the `api` container's console. Restore the planned
    participation and references, and check rosters and affected Events before resuming writes.
 
 If Group identities must survive in place, write and test a separate migration instead.

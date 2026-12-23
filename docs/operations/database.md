@@ -1,24 +1,46 @@
 # Database operations
 
-`bun run ops` is the one tool for operating the database. Run it from the repository root. Without
-arguments it shows the migration status and a menu; `--help` lists every command. The same tool ships
-in the API image as `bun cli.js`.
+Hub has one maintenance console. In a checkout, run `bun run ops`. In a deployment, run `bun cli.ts` in
+the container's console in Portainer. Without arguments it opens a menu, and `--help` lists every
+command. `--simple` gives a numbered menu for consoles that can't redraw lines.
 
 For how the application connects, and for changing the schema, see
 [data storage](../architecture/data-storage.md).
 
 ## Which database a command uses
 
-Commands use `DATABASE_URL`. With `--prod` they use `DATABASE_URL_PROD`, and never fall back to the
-other. Keep `DATABASE_URL_PROD` only in a maintainer's own untracked `.env`. It must be a direct
-connection, because migrations can't run through a transaction pooler.
+Every command uses the `DATABASE_URL` of the place it runs in. There is no way to choose another:
 
-The safeguards look at the address actually used:
+- **A checkout only works on a local database.** `bun run ops` refuses any other `DATABASE_URL`, and no
+  flag changes that. Don't tunnel a deployed database to your machine, because it then looks local.
+- **A deployment is maintained from its own container**, with that container's database and email
+  settings. The first line names the database and the environment. Read it before you confirm a change.
 
-- **Any database that isn't on this machine** prints its host and asks you to type `prod`, even for
-  `status`. `--yes` skips the question. Without a terminal and without `--yes`, the command refuses.
-- **`reset` and the seeds are local only.** No flag changes that, and they aren't in the image. See
-  [demo data](../getting-started.md#demo-data).
+In a container, a command that changes something needs `--yes`, or a confirmation in the menu. In a
+checkout only `reset` does. `reset`, the seeds and Drizzle Studio aren't in the image. See
+[demo data](../getting-started.md#demo-data).
+
+## In a deployment
+
+Open the console of the `api` container in Portainer, or use `docker compose exec api`:
+
+```bash
+bun cli.ts diagnostics
+bun cli.ts org bootstrap --yes
+bun cli.ts admin bootstrap "Person <person@example.org>" --yes
+```
+
+The console recognises production, staging and localhost by `APP_ORIGIN`, and blocks changes anywhere
+else, such as on shared dev. If the target is right, add `--allow-unknown-target` before `--yes`.
+
+The API's database role can only read and write rows. It can't migrate or read the migration history,
+so `status` and `migrate` are offered only in the `migrate` job.
+
+### Check that a deployment works
+
+`diagnostics` connects to the database, Redis and the email server with the container's own settings,
+and checks that the push keys belong together. It sends nothing, shows no secrets, and exits with 1 if
+something that is turned on doesn't work.
 
 ## Check and apply migrations
 
@@ -27,15 +49,14 @@ bun run ops status
 bun run ops migrate
 ```
 
-`status` lists pending migrations for both configured databases, and says "up to date" when there
-are none.
+`status` lists the pending migrations, or says "up to date".
 
 A deployment applies pending migrations by itself: its `migrate` job runs before the API starts. If
-it fails, the API stays stopped and the job's log says why. To migrate a remote database by hand
-instead:
+it fails, the API stays stopped and the job's log says why. The job stops when it is done, so in
+Portainer read its log and exit code. On the server you can also ask for the status:
 
 ```bash
-bun run ops migrate --prod
+docker compose run --rm migrate bun cli.ts status
 ```
 
 ## Create the organisation structure
@@ -57,16 +78,16 @@ Sections follow the standard layout.
 Invite an Admin, for example the first one in a new database:
 
 ```bash
-bun run ops admin bootstrap --email person@example.org --name "Person"
+bun run ops admin bootstrap "Person <person@example.org>"
 ```
 
-They get an email with an activation link. If they are already an Admin, the command offers to send
-the activation or a password reset again.
+They get an email with an activation link. If they are already an Admin, they get the activation email
+again, or a password reset if they have activated their account.
 
 Send an existing, active Admin a password reset:
 
 ```bash
-bun run ops admin recover --email person@example.org
+bun run ops admin recover person@example.org
 ```
 
 Make an existing User an Admin:
@@ -77,27 +98,8 @@ bun run ops grant-admin person@example.org
 
 None of these reactivates a Deactivated User.
 
-The `admin` commands send email, so they also need the application's own configuration. **From a
-laptop with `--prod`, set `APP_ORIGIN` to the production origin and `EMAIL_MODE=smtp` with its
-settings.** The command prints both before it asks for confirmation. `DATABASE_URL` must also be
-set, although `--prod` never connects to it.
-
-## In a deployment
-
-Run the tool in the `api` container, from its console in Portainer or with
-`docker compose exec api`. It uses the container's own database and email settings:
-
-```bash
-bun cli.js org bootstrap
-bun cli.js admin bootstrap --email person@example.org --name "Person"
-```
-
-The API's database role can only read and write rows. It can't migrate or read the migration history,
-so check the status through the `migrate` service:
-
-```bash
-docker compose run --rm migrate bun cli.js status --yes
-```
+The `admin` commands send email with the application's own settings, and print where the links point and
+the `EMAIL_MODE`. With `EMAIL_MODE=log` the email is only printed.
 
 ## Browse the data
 

@@ -75,7 +75,7 @@ It is safe to run again: it adds what is missing and keeps your edits. To start 
 everything in your local database**:
 
 ```bash
-bun run ops reset
+bun run ops reset --yes
 bun run ops seed-demo
 ```
 

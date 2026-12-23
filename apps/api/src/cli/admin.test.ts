@@ -33,10 +33,6 @@ describeWithDatabase("admin bootstrap and recovery", database, (t) => {
       .map(([, message]: unknown[]) => message as { to: string; subject: string; body: string })
   }
 
-  const never = async () => {
-    throw new Error("No question was expected.")
-  }
-
   function uniqueEmail() {
     return `${crypto.randomUUID()}@example.test`
   }
@@ -44,7 +40,7 @@ describeWithDatabase("admin bootstrap and recovery", database, (t) => {
   test("creates the named Admin without a password and sends an activation invitation", async () => {
     const email = uniqueEmail()
 
-    expect(await bootstrapAdmin({ auth, database: t.db, email, name: "First Admin", confirm: never })).toEqual({
+    expect(await bootstrapAdmin({ auth, database: t.db, email, name: "First Admin" })).toEqual({
       kind: "invited"
     })
 
@@ -63,48 +59,32 @@ describeWithDatabase("admin bootstrap and recovery", database, (t) => {
   })
 
   test("does not refuse just because another Admin exists", async () => {
-    await bootstrapAdmin({ auth, database: t.db, email: uniqueEmail(), name: "One", confirm: never })
+    await bootstrapAdmin({ auth, database: t.db, email: uniqueEmail(), name: "One" })
     const second = uniqueEmail()
 
-    expect(await bootstrapAdmin({ auth, database: t.db, email: second, name: "Two", confirm: never })).toEqual({
+    expect(await bootstrapAdmin({ auth, database: t.db, email: second, name: "Two" })).toEqual({
       kind: "invited"
     })
   })
 
-  test("offers to resend the activation to an Admin who has not activated yet", async () => {
+  test("resends the activation to an Admin who has not activated yet", async () => {
     const email = uniqueEmail()
-    await bootstrapAdmin({ auth, database: t.db, email, name: "Pending", confirm: never })
+    await bootstrapAdmin({ auth, database: t.db, email, name: "Pending" })
     consoleLog.mockClear()
-    const questions: string[] = []
 
-    const outcome = await bootstrapAdmin({
-      auth,
-      database: t.db,
-      email,
-      name: "Pending",
-      confirm: async (question) => {
-        questions.push(question)
-        return true
-      }
+    expect(await bootstrapAdmin({ auth, database: t.db, email, name: "Pending" })).toEqual({
+      kind: "activation-resent"
     })
-
-    expect(outcome).toEqual({ kind: "activation-resent" })
-    expect(questions).toEqual([expect.stringContaining("Resend the activation email")])
     expect(sentEmails().map(({ to }) => to)).toEqual([email])
     expect(await t.db.select().from(user).where(eq(user.email, email))).toHaveLength(1)
   })
 
-  test("offers a recovery email to an activated Admin, and sends nothing when declined", async () => {
+  test("sends a recovery email to an activated Admin", async () => {
     const email = uniqueEmail()
     await auth.api.createUser({ body: { email, name: "Active", password: "an-admin-password", role: "admin" } })
     await t.db.update(user).set({ emailVerified: true }).where(eq(user.email, email))
 
-    expect(await bootstrapAdmin({ auth, database: t.db, email, name: "Active", confirm: async () => false })).toEqual({
-      kind: "unchanged"
-    })
-    expect(sentEmails()).toEqual([])
-
-    expect(await bootstrapAdmin({ auth, database: t.db, email, name: "Active", confirm: async () => true })).toEqual({
+    expect(await bootstrapAdmin({ auth, database: t.db, email, name: "Active" })).toEqual({
       kind: "recovery-sent"
     })
     const [recovery] = sentEmails()
@@ -116,7 +96,7 @@ describeWithDatabase("admin bootstrap and recovery", database, (t) => {
     const email = uniqueEmail()
     await auth.api.createUser({ body: { email, name: "Member", role: "user" } })
 
-    expect(await bootstrapAdmin({ auth, database: t.db, email, name: "Member", confirm: never })).toEqual({
+    expect(await bootstrapAdmin({ auth, database: t.db, email, name: "Member" })).toEqual({
       kind: "refused",
       reason: "not-admin"
     })

@@ -17,13 +17,13 @@ export const cliEnvironment = {
 }
 
 /**
- * Runs the database CLI as an operator would, without a terminal. Both connection strings start
- * out empty, so a developer's own never reaches a test.
+ * Runs the maintenance console as an operator would, without a terminal, typing `input`. The connection
+ * strings start out empty, so a developer's own never reaches a test.
  */
 export async function runCli(
   args: string[],
   environment: Record<string, string>,
-  { entry = ["scripts/dev/ops.ts"] }: { entry?: string[] } = {}
+  { entry = ["scripts/dev/ops.ts"], input = "" }: { entry?: string[]; input?: string } = {}
 ) {
   const child = Bun.spawn([process.execPath, "--no-env-file", ...entry, ...args], {
     cwd: ROOT,
@@ -36,7 +36,7 @@ export async function runCli(
       POSTGRES_RUNTIME_URL: "",
       ...environment
     },
-    stdin: "ignore",
+    stdin: new Blob([input]),
     stdout: "pipe",
     stderr: "pipe"
   })

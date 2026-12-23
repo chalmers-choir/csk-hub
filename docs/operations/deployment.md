@@ -66,17 +66,17 @@ Email is printed to the API's logs (`EMAIL_MODE=log`). To sign in, create an Adm
 link in the printed invitation:
 
 ```bash
-deploy/local-stack.sh compose exec api bun cli.js org bootstrap
-deploy/local-stack.sh compose exec api bun cli.js admin bootstrap --email you@example.org --name "You"
+deploy/local-stack.sh compose exec api bun cli.ts org bootstrap --yes
+deploy/local-stack.sh compose exec api bun cli.ts admin bootstrap "You <you@example.org>" --yes
 ```
 
 ## The release images
 
 The API and the web app build independently:
 
-- `api` (`--target api`): Bun with the bundled API (`api.js`), the database CLI (`cli.js`) and
-  the migration SQL (`drizzle/`). The bundled CLI lets maintainers run the same operations from
-  a container or a workstation. Reset, seeds and drizzle-kit stay in development tooling.
+- `api` (`--target api`): Bun with the bundled API (`api.js`), the [maintenance console](database.md#in-a-deployment)
+  (`cli.ts`, which loads the bundled `cli.js`) and the migration SQL (`drizzle/`). Reset, seeds and
+  drizzle-kit stay in development tooling.
 - `web` (`--target web`): Caddy with the SPA's static build and the `Caddyfile`. It holds no
   secrets.
 
