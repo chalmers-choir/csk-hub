@@ -63,16 +63,22 @@ describe("a reader that stops reading", () => {
       href: null
     }
     const database = { select: () => ({ from: () => ({ where: async () => [delivery] }) }) }
+    const batchSize = 50
+    const batchLimit = 10
     let sequence = 0
-    const xRead = mock(async () => [
-      {
-        name: "stream",
-        messages: Array.from({ length: 50 }, () => ({
-          id: `${++sequence}-0`,
-          message: { delivery: delivery.id }
-        }))
-      }
-    ])
+    const xRead = mock(async () => {
+      // Reads resolve at once, so an endless feed would starve the test's timeout if the cutoff broke.
+      if (sequence >= batchSize * batchLimit) throw new Error("The reader was never disconnected")
+      return [
+        {
+          name: "stream",
+          messages: Array.from({ length: batchSize }, () => ({
+            id: `${++sequence}-0`,
+            message: { delivery: delivery.id }
+          }))
+        }
+      ]
+    })
     let open = true
     const { promise: destroyed, resolve: destroy } = Promise.withResolvers<void>()
     connect.mockResolvedValueOnce({
@@ -96,6 +102,7 @@ describe("a reader that stops reading", () => {
     expectStreamHeaders(response)
     await destroyed
     const reads = xRead.mock.calls.length
+    expect(reads).toBeLessThan(batchLimit)
     const body = await response.text()
 
     expect(body.startsWith("retry: 3000\nid: 0-0\nevent: ready\n")).toBe(true)

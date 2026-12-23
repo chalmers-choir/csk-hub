@@ -166,6 +166,46 @@ describeWithDatabase("Conversations and Messages over HTTP", database, (t) => {
     expect(page.data?.messages.map((item) => item.text)).toEqual(["Hej!", "Once"])
   })
 
+  test("simultaneous first Messages between two members share one Direct Conversation", async () => {
+    const siv = await signedIn({ name: "Sender Siv" })
+    const rut = await signedIn({ name: "Recipient Rut" })
+    const start = (from: typeof siv, to: typeof siv, text: string) =>
+      startConversation({
+        client: from.client,
+        body: { memberIds: [to.member.id], text, idempotencyKey: crypto.randomUUID() }
+      })
+
+    const started = await Promise.all([start(siv, rut, "From Siv"), start(rut, siv, "From Rut")])
+
+    const conversationId = started[0].data?.conversationId ?? ""
+    expect(started.map((result) => result.data?.conversationId)).toEqual([conversationId, conversationId])
+    for (const member of [siv, rut]) {
+      const inbox = await listConversations({ client: member.client })
+      expect(inbox.data?.items.map((item) => item.id)).toEqual([conversationId])
+    }
+    const sivsPage = await getConversation({ client: siv.client, path: { conversationId } })
+    const rutsPage = await getConversation({ client: rut.client, path: { conversationId } })
+    const history = sivsPage.data?.messages.map(({ sequence, text }) => ({ sequence, text })) ?? []
+    expect(history.map((item) => item.sequence)).toEqual([1, 2])
+    expect(history.map((item) => item.text).sort()).toEqual(["From Rut", "From Siv"])
+    expect(rutsPage.data?.messages).toMatchObject(history)
+  })
+
+  test("simultaneous submissions with the same key store one Message", async () => {
+    const { sender, recipient, conversationId } = await direct()
+    const body = { text: "Once", idempotencyKey: crypto.randomUUID() }
+
+    const results = await Promise.all(
+      Array.from({ length: 5 }, () => sendMessage({ client: sender.client, path: { conversationId }, body }))
+    )
+
+    expect(new Set(results.map((result) => result.data?.id)).size).toBe(1)
+    expect(results.map((result) => result.data?.sequence)).toEqual([2, 2, 2, 2, 2])
+    expect(results.filter((result) => result.data?.created)).toHaveLength(1)
+    const page = await getConversation({ client: recipient.client, path: { conversationId } })
+    expect(page.data?.messages.map((item) => item.text)).toEqual(["Hej!", "Once"])
+  })
+
   test("hides a Conversation from everyone outside it", async () => {
     const { conversationId } = await direct()
     const outsider = await signedIn()
