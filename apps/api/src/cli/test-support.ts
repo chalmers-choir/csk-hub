@@ -31,7 +31,6 @@ export async function runCli(
       ...process.env,
       DATABASE_URL: "",
       DATABASE_URL_PROD: "",
-      POSTGRES_URL: "",
       POSTGRES_URL_PROD: "",
       POSTGRES_RUNTIME_URL: "",
       ...environment

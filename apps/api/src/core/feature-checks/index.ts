@@ -2,7 +2,6 @@ import { createECDH } from "node:crypto"
 import { answers, CheckError, type Check as ScheduledCheck } from "@chalmers-choir/maintenance/checks"
 import { Client } from "pg"
 import { describeFeatures, type Env, envSchema, type Feature } from "@/core/config/env"
-import { withFormerNames } from "@/core/config/former-names"
 import { secureConnection } from "@/core/db/tls"
 import { createSmtpTransport } from "@/core/email/client"
 import { createBrokerClient } from "@/core/realtime/broker"
@@ -102,15 +101,15 @@ export async function checkFeatures(
 
 /** Each setting on its own, so one invalid value doesn't hide the state of the others. */
 function readSettings(environment: Record<string, string | undefined>) {
-  const source = withFormerNames(environment)
   const env: Record<string, unknown> = {}
   const invalid: string[] = []
   for (const [name, schema] of Object.entries(envSchema.shape)) {
-    const parsed = schema.safeParse(source[name])
+    const parsed = schema.safeParse(environment[name])
     if (parsed.success) env[name] = parsed.data
     else invalid.push(name)
   }
-  if (!source.BETTER_AUTH_SECRET?.trim() && !invalid.includes("BETTER_AUTH_SECRET")) invalid.push("BETTER_AUTH_SECRET")
+  if (!environment.BETTER_AUTH_SECRET?.trim() && !invalid.includes("BETTER_AUTH_SECRET"))
+    invalid.push("BETTER_AUTH_SECRET")
   return { env: env as Partial<Env>, invalid }
 }
 

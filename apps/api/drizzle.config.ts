@@ -1,11 +1,10 @@
 import { defineConfig } from "drizzle-kit"
 // Relative imports: drizzle-kit bundles this config without reading tsconfig paths.
-import { withFormerNames } from "./src/core/config/former-names"
 import { secureConnection } from "./src/core/db/tls"
 
 // Which database this is was decided before drizzle-kit started: `.env` for local work, or
 // the maintenance console, which passes its selected target in as DATABASE_URL.
-const { DATABASE_URL } = withFormerNames()
+const { DATABASE_URL } = process.env
 
 if (!DATABASE_URL) {
   throw Error("DATABASE_URL is not set")

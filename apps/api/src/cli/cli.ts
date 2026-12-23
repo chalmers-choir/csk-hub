@@ -1,7 +1,6 @@
 import { parseArgs } from "node:util"
 import { type Command, maintenance, targetLabel } from "@chalmers-choir/maintenance"
 import { DatabaseError } from "pg"
-import { withFormerNames } from "@/core/config/former-names"
 import { createDb, type Db } from "@/core/db/client"
 import { adminBootstrap, adminRecover, loadAdminAuth, migrate, orgBootstrap } from "./commands"
 import { configuredDatabase, type DatabaseTarget, isConnectionString, localOnlyRefusal } from "./database"
@@ -63,7 +62,7 @@ export async function runCli(argv: string[], development?: DevelopmentCommand[])
     }
   }
 
-  const origin = withFormerNames().APP_ORIGIN
+  const origin = process.env.APP_ORIGIN
   const target = development
     ? "LOCAL"
     : targetLabel(origin, ["portal.chalmerssangkor.se"], "staging-portal.chalmerssangkor.se")
@@ -83,7 +82,7 @@ function isMigrationJob() {
 }
 
 function apiCommands(): Command[] {
-  const origin = withFormerNames().APP_ORIGIN || "the default APP_ORIGIN"
+  const origin = process.env.APP_ORIGIN || "the default APP_ORIGIN"
   const email = { name: "EMAIL", message: "Email", validate: validateEmail }
   return [
     {
