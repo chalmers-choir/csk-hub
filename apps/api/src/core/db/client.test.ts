@@ -1,5 +1,6 @@
 import { afterAll, describe, expect, test } from "bun:test"
 import { createTestDatabase } from "@test/database"
+import { captureLogs } from "@test/logs"
 import { createDb } from "./client"
 
 const database = await createTestDatabase()
@@ -41,6 +42,23 @@ describe("database client", () => {
       try {
         const { rows } = await db.$client.query("select current_database() as name")
         expect(rows).toEqual([{ name }])
+      } finally {
+        await db.$client.end()
+      }
+    })
+
+    test("a dropped idle connection is logged, and the next query opens a new one", async () => {
+      using logs = captureLogs()
+      const db = createDb(url)
+      try {
+        const lost = Promise.withResolvers<void>()
+        db.$client.once("error", () => lost.resolve())
+        const { rows } = await db.$client.query("select pg_backend_pid() as pid")
+        await database?.db.$client.query("select pg_terminate_backend($1)", [rows[0].pid])
+        await lost.promise
+
+        expect(logs.warn).toHaveBeenCalledWith("database.connection_lost", { err: expect.any(Error) })
+        await db.$client.query("select 1")
       } finally {
         await db.$client.end()
       }
