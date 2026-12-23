@@ -28,7 +28,7 @@ import {
   lockUser,
   RuleViolation,
   requireDate,
-  requireNoReopening,
+  requireEndedIfFormer,
   requireNotFormer,
   runOrgStructureCommand
 } from "./operation"
@@ -49,11 +49,11 @@ type MembershipInput = {
  * capability, or a matching Section Voice on the start date. That is never checked again afterwards.
  * Section placement creates independent Choir participation when missing. Board/Föräldramötet refuse additions.
  */
-export function addDirectMembership(database: Database, input: MembershipInput) {
+export function addDirectMembership(database: Database, input: MembershipInput, today: IsoDate = cskToday()) {
   return runOrgStructureCommand(database, async (tx) => {
     await lockUser(tx, input.userId)
-    await requireNotFormer(tx, input.userId)
     const values = await membershipValues(tx, input)
+    await requireEndedIfFormer(tx, { userId: input.userId, endDate: values.endDate, today })
     await requireSungVoice(tx, values)
     await ensurePlacementChoir(tx, values)
     const [created] = await tx.insert(directMembership).values(values).returning({ id: directMembership.id })
@@ -137,7 +137,7 @@ export function correctDirectMembership(
     const current = await membershipForEdit(tx, input.membershipId)
     await requireAllowedMembershipTransfer(tx, current.groupId, input.groupId)
     const values = await membershipValues(tx, { ...input, userId: current.userId })
-    await requireNoReopening(tx, { userId: current.userId, endDate: values.endDate, stored: current, today })
+    await requireEndedIfFormer(tx, { userId: current.userId, endDate: values.endDate, stored: current, today })
     if (values.voice !== current.voice || values.voiceFamily !== current.voiceFamily) await requireSungVoice(tx, values)
     await tx.update(directMembership).set(values).where(eq(directMembership.id, current.id))
     await validateUserParticipation(tx, current.userId)

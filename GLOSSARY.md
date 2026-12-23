@@ -49,7 +49,8 @@ _Avoid_: Inactive, on leave
 Someone who has left CSK. Becoming Former ends their current Memberships and Position
 appointments that day, cancels planned ones and keeps earlier periods. They keep their Hub access
 and Admin role until an Admin changes them separately, and get no new place in a Group until they
-are Active or Passive again. Returning leaves earlier places ended.
+are Active or Passive again, though past ones can still be recorded. Returning leaves earlier places
+ended.
 _Avoid_: Deactivated, alumni, removed
 
 **Deactivated User**:

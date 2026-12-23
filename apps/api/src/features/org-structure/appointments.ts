@@ -24,8 +24,7 @@ import {
   lockUser,
   RuleViolation,
   requireDate,
-  requireNoReopening,
-  requireNotFormer,
+  requireEndedIfFormer,
   runOrgStructureCommand
 } from "./operation"
 
@@ -177,7 +176,6 @@ export function appointPosition(
   return runOrgStructureCommand(database, async (tx) => {
     await lockUser(tx, input.userId)
     await lockPositions(tx, [input])
-    await requireNotFormer(tx, input.userId)
     const context = await requireGroup(tx, input.contextGroupId)
     const definition = POSITION_DEFINITIONS[input.positionCode]
     if (!definition || context.type !== definition.context) throw new RuleViolation("position-not-allowed")
@@ -197,6 +195,7 @@ export function appointPosition(
       (bounds && (startDate < bounds.startDate || endDate === null || endDate > bounds.endDate))
     )
       throw new RuleViolation("period-conflict")
+    await requireEndedIfFormer(tx, { userId: input.userId, endDate, today })
     // An archived Group takes only tenures that are already over.
     const historical = endDate !== null && endDate <= today
     if (!context.active && !historical) throw new RuleViolation("group-archived")
@@ -396,7 +395,7 @@ export function correctAnnualAppointment(
     const endDate = requireDate(input.endDate)
     if (startDate < bounds.startDate || endDate > bounds.endDate || endDate <= startDate)
       throw new RuleViolation("period-conflict")
-    await requireNoReopening(tx, { userId: input.userId, endDate, stored: existing, today })
+    await requireEndedIfFormer(tx, { userId: input.userId, endDate, stored: existing, today })
     const historical = endDate <= today
     if (!context.active && !historical) throw new RuleViolation("group-archived")
     if (
@@ -451,7 +450,7 @@ export function correctFluidAppointment(
     const startDate = requireDate(input.startDate)
     const endDate = input.endDate === null ? null : requireDate(input.endDate)
     if (endDate !== null && endDate <= startDate) throw new RuleViolation("period-conflict")
-    await requireNoReopening(tx, { userId: input.userId, endDate, stored: existing, today })
+    await requireEndedIfFormer(tx, { userId: input.userId, endDate, stored: existing, today })
     const historical = endDate !== null && endDate <= today
     if (!context.active && !historical) throw new RuleViolation("group-archived")
     await resolveGrantGroups(tx, definition, context, undefined, historical)

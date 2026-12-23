@@ -254,27 +254,49 @@ describe.skipIf(!database)("departure from CSK", () => {
       expectSuccess(await correctPlacement("2021-01-01"))
     })
 
-    test("gets no new Choir placement from their history, and no correction reopens one", async () => {
+    test("takes past Memberships and appointments, but none that reaches past today", async () => {
+      const userId = await former()
+      const today = "2021-06-01"
+      const other = expectSuccess(
+        await createOrganisationGroup(t.db, { name: uniqueName("Other"), type: GroupType.Other })
+      )
+      const choirId = await t.groupId("MK")
+      const join = (endDate?: string) =>
+        addDirectMembership(t.db, { userId, groupId: other.id, startDate: "2019-01-01", endDate }, today)
+      const conduct = (endDate?: string) =>
+        appointPosition(
+          t.db,
+          {
+            userId,
+            positionCode: PositionCode.Conductor,
+            contextGroupId: choirId,
+            startDate: "2019-01-01",
+            endDate
+          },
+          today
+        )
+
+      for (const command of [join, conduct]) {
+        expect(await command()).toEqual({ success: false, error: "former-member" })
+        expect(await command("2021-06-02")).toEqual({ success: false, error: "former-member" })
+        expectSuccess(await command("2021-06-01"))
+      }
+    })
+
+    test("takes past Choir placements in their history, but none that reaches past today", async () => {
       const userId = await t.singer("B1")
       const choirId = await t.groupId("KK")
       const voices = [{ startDate: "2020-01-01", voice: "B1" as const }]
       const placement = { choirId, startDate: "2020-01-01", voices }
-      const { id: membershipId } = expectSuccess(
-        await recordChoirPlacement(t.db, { userId, ...placement, endDate: "2021-01-01" })
-      )
+      const today = "2021-06-01"
       await t.db.insert(associationMembership).values({ userId, status: "former" })
+      const record = (endDate: string | null) => recordChoirPlacement(t.db, { userId, ...placement, endDate }, today)
+      expect(await record(null)).toEqual({ success: false, error: "former-member" })
+      expect(await record("2021-07-01")).toEqual({ success: false, error: "former-member" })
+      const { id: membershipId } = expectSuccess(await record("2021-01-01"))
       const correct = (endDate: string | null) =>
-        correctChoirPlacement(t.db, { membershipId, ...placement, endDate }, "2021-06-01")
+        correctChoirPlacement(t.db, { membershipId, ...placement, endDate }, today)
 
-      expect(
-        await recordChoirPlacement(t.db, {
-          userId,
-          choirId,
-          startDate: "2073-01-01",
-          endDate: null,
-          voices: [{ startDate: "2073-01-01", voice: "B1" }]
-        })
-      ).toEqual({ success: false, error: "former-member" })
       expect(await correct(null)).toEqual({ success: false, error: "former-member" })
       expect(await correct("2021-07-01")).toEqual({ success: false, error: "former-member" })
       expectSuccess(await correct("2020-12-01"))

@@ -25,8 +25,7 @@ import {
   lockUser,
   RuleViolation,
   requireDate,
-  requireNoReopening,
-  requireNotFormer,
+  requireEndedIfFormer,
   runOrgStructureCommand
 } from "./operation"
 
@@ -144,10 +143,14 @@ export function recordMembership(
   })
 }
 
-export function recordChoirPlacement(database: Database, input: { userId: string } & ChoirPlacement) {
+export function recordChoirPlacement(
+  database: Database,
+  input: { userId: string } & ChoirPlacement,
+  today: IsoDate = cskToday()
+) {
   return runOrgStructureCommand(database, async (tx) => {
     await lockUser(tx, input.userId)
-    await requireNotFormer(tx, input.userId)
+    await requireEndedIfFormer(tx, { userId: input.userId, endDate: input.endDate, today })
     const id = await writePlacement(tx, input.userId, input)
     await validateUserParticipation(tx, input.userId)
     return { id }
@@ -162,7 +165,7 @@ export function correctChoirPlacement(
 ) {
   return runOrgStructureCommand(database, async (tx) => {
     const current = await placementForEdit(tx, input.membershipId)
-    await requireNoReopening(tx, { userId: current.userId, endDate: input.endDate, stored: current, today })
+    await requireEndedIfFormer(tx, { userId: current.userId, endDate: input.endDate, stored: current, today })
     await deletePlacementSections(tx, current)
     await writePlacement(tx, current.userId, input, current.id)
     await validateUserParticipation(tx, current.userId)

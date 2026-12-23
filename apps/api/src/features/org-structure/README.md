@@ -34,9 +34,9 @@ Commands enforce the relationships the database cannot fully express:
   Cancelling or swapping a planned Dirigent removes the Membership created for that appointment.
   Ending or changing prerequisite participation is refused if it would invalidate an appointment,
   unless the caller passes `endAppointments`, which a form does only after naming what will end.
-- A Former member gets no new direct Membership, Position appointment or new period of an existing
-  one (`former-member`), not even a past one recorded in their history. Corrections to existing periods stay possible, but not one that makes a
-  Former member's period reach past today when it did not before. `departFromGroups` ends a
+- A Former member gets no place that reaches past today (`former-member`): no such new Membership or
+  appointment, and no correction that makes a period do so when it did not before. Periods that
+  have already ended can still be recorded and corrected, so that their history can be filled in. `departFromGroups` ends a
   departing member's current periods on the day of departure, removes those that begin on it or
   later, and leaves earlier ones as they are; `planDeparture` lists what it would do. The
   user-management feature records the Former status in the same transaction, under the same User
