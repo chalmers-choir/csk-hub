@@ -10,7 +10,6 @@ import { Input } from "@/shared/ui/base/input"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { MemberAvatar } from "@/shared/ui/member-avatar"
 import { AssociationStatusBadge } from "./association-status"
-import { DirectorySearchButton, DirectorySearchForm } from "./DirectorySearchButton"
 import { type DirectorySearch, directoryQuery } from "./queries"
 
 function DirectoryAvatar({
@@ -159,29 +158,31 @@ export function MemberDirectoryScreen({ search }: { search: DirectorySearch }) {
                     : "group flex min-h-full flex-col items-start gap-3 rounded-xl border border-border p-4 outline-offset-4 hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring sm:aspect-square"
                 }
               >
-                <Card className="h-full min-h-40">
-                  <CardContent className="flex items-start gap-4">
-                    <MemberAvatar name={member.name} image={member.image} />
-                    <div className="min-w-0">
-                      <h2 className="font-heading font-semibold wrap-break-word">{member.name}</h2>
-                      {member.associationStatus === "passive" ? (
-                        <AssociationStatusBadge status="passive" className="mt-1" />
-                      ) : null}
-                      <p className="mt-1 min-h-4 text-xs text-muted-foreground wrap-break-word">
-                        {member.username ? t("username", { username: member.username }) : null}
-                      </p>
-                      <ul className="mt-3 space-y-1 text-sm text-muted-foreground">
-                        {member.choirs.map((choir) => (
-                          <li key={choir.id}>
-                            {choir.section
-                              ? t("choirSection", { choir: choir.name, section: choir.section })
-                              : choir.name}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  </CardContent>
-                </Card>
+                <DirectoryAvatar
+                  name={member.name}
+                  image={member.image}
+                  choirs={member.choirs.map((choir) => choir.name)}
+                  large={variant === "B"}
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                    <h2 className="font-heading text-lg font-semibold wrap-break-word">{member.name}</h2>
+                    <ul className="flex flex-wrap gap-x-2 text-sm text-muted-foreground">
+                      {member.choirs.map((choir) => (
+                        <li key={choir.id}>{choir.section || choir.name}</li>
+                      ))}
+                    </ul>
+                  </div>
+                  {member.username ? (
+                    <p className="text-sm text-muted-foreground">{t("username", { username: member.username })}</p>
+                  ) : null}
+                  {member.associationStatus === "passive" ? (
+                    <AssociationStatusBadge status="passive" className="mt-1" />
+                  ) : null}
+                </div>
+                {variant !== "B" ? (
+                  <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                ) : null}
               </Link>
             </li>
           ))}

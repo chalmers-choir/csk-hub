@@ -1,4 +1,3 @@
-import { logger } from "@csk-hub/shared/core/logging"
 import { keepsHubAccess } from "@csk-hub/shared/features/user-management/association"
 import type { UserCommandViolation } from "@csk-hub/shared/features/user-management/violations"
 import { getErrorCode, getErrorStatus } from "@csk-hub/shared/shared/errors"
@@ -7,6 +6,7 @@ import { and, eq, exists, isNotNull, isNull, like, or } from "drizzle-orm"
 import type { Database } from "@/core/db"
 import { account, session, twoFactor, user, verification } from "@/core/db/schema/auth"
 import type { AuthApi } from "@/core/http"
+import { logger } from "@/core/logging"
 import { getAssociationStatus } from "./association"
 import { sendActivationInvitation } from "./invite-user"
 
@@ -89,7 +89,11 @@ export async function reactivateUserCommand(context: UserAdministration, userId:
   const target = await getUser(context.database, userId)
   if (!target) return refuse("user-not-found")
   if (!target.banned) return refuse("not-deactivated")
-  return run("reactivate", () => context.authApi.unbanUser({ headers: context.headers, body: { userId: target.id } }))
+  return run(
+    "reactivate",
+    () => logger.audit("user.activated", { userId, actorId: context.actorId }),
+    () => context.authApi.unbanUser({ headers: context.headers, body: { userId: target.id } })
+  )
 }
 
 export async function deactivateUserCommand(context: UserAdministration, userId: string) {

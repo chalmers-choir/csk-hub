@@ -1,4 +1,4 @@
-import { logger } from "@csk-hub/shared/core/logging"
+import { logger } from "@/core/logging"
 import { cskToday, type IsoDate } from "@csk-hub/shared/core/org-structure"
 import { type AssociationStatus, keepsHubAccess } from "@csk-hub/shared/features/user-management/association"
 import { hasAdminRole } from "@csk-hub/shared/shared/roles"

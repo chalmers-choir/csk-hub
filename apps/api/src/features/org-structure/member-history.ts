@@ -17,9 +17,17 @@ import {
   membershipValues,
   validateUserParticipation
 } from "./direct-membership"
+import { cskToday } from "./effective-reads"
 import { prepareOrganisationYear } from "./group-management"
 import { requireGroup } from "./lookup"
-import { lockPositions, lockUser, RuleViolation, requireDate, runOrgStructureCommand } from "./operation"
+import {
+  lockPositions,
+  lockUser,
+  RuleViolation,
+  requireDate,
+  requireEndedIfFormer,
+  runOrgStructureCommand
+} from "./operation"
 
 /*
  * Recording, correcting and deleting one person's history. A Choir placement is one Choir
@@ -135,9 +143,14 @@ export function recordMembership(
   })
 }
 
-export function recordChoirPlacement(database: Database, input: { userId: string } & ChoirPlacement) {
+export function recordChoirPlacement(
+  database: Database,
+  input: { userId: string } & ChoirPlacement,
+  today: IsoDate = cskToday()
+) {
   return runOrgStructureCommand(database, async (tx) => {
     await lockUser(tx, input.userId)
+    await requireEndedIfFormer(tx, { userId: input.userId, endDate: input.endDate, today })
     const id = await writePlacement(tx, input.userId, input)
     await validateUserParticipation(tx, input.userId)
     return { id }
@@ -145,9 +158,14 @@ export function recordChoirPlacement(database: Database, input: { userId: string
 }
 
 /** Rewrites a mistaken placement, keeping the Choir Membership's identity. */
-export function correctChoirPlacement(database: Database, input: { membershipId: string } & ChoirPlacement) {
+export function correctChoirPlacement(
+  database: Database,
+  input: { membershipId: string } & ChoirPlacement,
+  today: IsoDate = cskToday()
+) {
   return runOrgStructureCommand(database, async (tx) => {
     const current = await placementForEdit(tx, input.membershipId)
+    await requireEndedIfFormer(tx, { userId: current.userId, endDate: input.endDate, stored: current, today })
     await deletePlacementSections(tx, current)
     await writePlacement(tx, current.userId, input, current.id)
     await validateUserParticipation(tx, current.userId)

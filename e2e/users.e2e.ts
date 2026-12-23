@@ -72,6 +72,14 @@ test("an Admin invites a User who activates, then erases them with their Convers
       memberPage.locator("section[data-full-screen]").getByRole("region", { name: "Messages" }).getByText(message)
     ).toBeVisible()
 
+    await memberPage.goto(`/members/${fixtures.alto.id}`)
+    await memberPage.getByRole("button", { name: "Message", exact: true }).click()
+    const direct = memberPage.getByRole("dialog")
+    await direct.getByLabel("First message").fill(directMessage)
+    await direct.getByRole("button", { name: "Send message" }).click()
+    await expect(memberPage).toHaveURL(/\/messages\/[0-9a-f-]+$/)
+    const directPath = new URL(memberPage.url()).pathname
+
     // An Active member keeps their access until they leave CSK.
     await page
       .getByRole("button", { name: `Actions for ${name}` })
@@ -90,7 +98,10 @@ test("an Admin invites a User who activates, then erases them with their Convers
     await deactivation.getByRole("button", { name: "Deactivate" }).click()
     await expect(page.getByText("Member deactivated", { exact: true }).filter({ visible: true })).toBeVisible()
 
-    await page.getByRole("combobox", { name: "Access" }).selectOption("deactivated")
+    await page.getByRole("combobox", { name: "Access" }).selectOption({ label: "Deactivated members" })
+    await expect(
+      page.getByRole("row").filter({ hasText: name }).getByText("Deactivated", { exact: true })
+    ).toBeVisible()
     const erasure = await userMenu(page, name, "Delete")
     await erasure.getByLabel(`Type delete ${name} to confirm`).fill(`delete ${name}`)
     await erasure.getByRole("button", { name: "Delete", exact: true }).click()

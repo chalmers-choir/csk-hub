@@ -637,6 +637,8 @@
       "deactivateFirst": "Deactivate the user before deleting them.",
       "confirmationMismatch": "Type the deletion confirmation exactly to erase this user.",
       "alreadyActivated": "That user has already completed account activation.",
+      "twoFactorNotEnabled": "That user does not use two-factor sign-in.",
+      "cannotResetOwnTwoFactor": "Turn off your own two-factor sign-in in your settings.",
       "memberKeepsAccess": "Active and passive members keep their access. Mark the member as former first."
     },
     "actionsFor": "Actions for {memberName}",
@@ -894,7 +896,7 @@
     "startConversationFailed": "Unable to start the conversation. Please try again.",
     "sending": "Sending…",
     "sendMessage": "Send message",
-    "otherMemberDeactivated": "The other member has been deactivated.",
+    "otherMemberDeactivated": "The other member’s account is deactivated.",
     "loadOlder": "Load older messages",
     "loadOlderFailed": "Older messages couldn’t be loaded. Please try again.",
     "sentAt": "Sent {date}",
@@ -907,12 +909,12 @@
       "idempotency-key-required": "Unable to complete this request. Please try again.",
       "idempotency-key-reused": "This request was already used with different details. Please try again.",
       "self-recipient": "You cannot start a conversation with yourself.",
-      "recipient-deactivated": "That recipient has been deactivated.",
+      "recipient-deactivated": "That recipient’s account is deactivated.",
       "conversation-send-forbidden": "You cannot send messages in this conversation.",
       "group-management-forbidden": "You cannot manage this group conversation.",
       "conversation-unavailable": "This conversation cannot receive messages.",
       "conversation-read-only": "This conversation is read-only.",
-      "conversation-recipient-deactivated": "This conversation is read-only while the other member is deactivated.",
+      "conversation-recipient-deactivated": "This conversation is read-only while the other member’s account is deactivated.",
       "conversation-view-forbidden": "You cannot view this conversation.",
       "conversation-not-found": "That conversation could not be found.",
       "read-position-invalid": "That read position is invalid.",
@@ -982,7 +984,7 @@
     "backToProfile": "Back to profile",
     "editErrors": {
       "sign-in-required": "Sign in to edit your profile.",
-      "deactivated-user": "Your account has been deactivated.",
+      "deactivated-user": "Your account is deactivated.",
       "invalid-voices": "Choose only the listed Voice divisions.",
       "unexpected": "Your profile could not be saved. Please try again."
     },
@@ -1090,6 +1092,8 @@
       "organisation-year-too-far-ahead": "Annual groups can only be prepared up to the next organisational year.",
       "group-name-derived": "This group’s name is derived from its type, year, choir, or Section Voice and cannot be renamed.",
       "voice-not-sung-by-member": "They neither declare that Voice nor sing it in a Choir.",
+      "group-name-ambiguous": "Several groups have this name. Rename one, or add this by hand.",
+      "history-changed": "The history has changed since the plan was checked. Check it again.",
       "former-member": "This person has left CSK. Make them an Active or Passive member before giving them a new place."
     },
     "positionLabels": {

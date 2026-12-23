@@ -25,7 +25,7 @@ import { CommandError } from "@/shared/forms/command-state"
 import { optionalText } from "@/shared/forms/values"
 import { usersQuery } from "./queries"
 
-export type UserAction = "reactivate" | "deactivate" | "delete" | "invite" | "role"
+export type UserAction = "reactivate" | "deactivate" | "delete" | "invite" | "resetTwoFactor" | "role"
 
 const commandFailures = [...USER_COMMAND_VIOLATIONS, "user-not-found", "unavailable"] as const
 const refusalLabels = {
@@ -35,6 +35,7 @@ const refusalLabels = {
   "deactivate-first": "deactivateFirst",
   "confirmation-mismatch": "confirmationMismatch",
   "already-activated": "alreadyActivated",
+  "two-factor-not-enabled": "twoFactorNotEnabled",
   "member-keeps-access": "memberKeepsAccess",
   unavailable: "unavailable",
   "invalid-input": "unavailable",

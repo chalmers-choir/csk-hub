@@ -118,11 +118,6 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
             </div>
           ) : null}
         </div>
-        {!conversation.canSend ? (
-          <p className="mt-1 text-sm text-muted-foreground md:basis-full max-md:col-span-3 max-md:justify-self-center max-md:rounded-full max-md:bg-background/80 max-md:px-3 max-md:text-xs">
-            {t(conversation.kind === "group" ? "leftGroup" : "otherMemberDeactivated")}
-          </p>
-        ) : null}
       </div>
       <MessageScrollerProvider autoScroll defaultScrollPosition="end">
         <MessageScroller className={paneClass}>
@@ -204,7 +199,7 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
               ) : (
                 <UserRoundXIcon className="size-4 shrink-0" aria-hidden="true" />
               )}
-              {t(conversation.kind === "group" ? "leftGroup" : "otherMemberInactive")}
+              {t(conversation.kind === "group" ? "leftGroup" : "otherMemberDeactivated")}
             </p>
           )}
           <MessageComposer conversationId={conversationId} readOnly={!conversation.canSend} />

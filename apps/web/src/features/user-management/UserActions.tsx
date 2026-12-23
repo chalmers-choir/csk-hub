@@ -217,6 +217,9 @@ export function UserActions({
           {!hasPassword ? (
             <DropdownMenuItem onClick={() => setDialogAction("invite")}>{t("sendInvitation")}</DropdownMenuItem>
           ) : null}
+          {twoFactorEnabled ? (
+            <DropdownMenuItem onClick={() => setDialogAction("resetTwoFactor")}>{t("resetTwoFactor")}</DropdownMenuItem>
+          ) : null}
           {deactivated ? (
             <DropdownMenuItem
               className="text-yellow-700 focus:text-yellow-800 dark:text-yellow-400 dark:focus:text-yellow-300"

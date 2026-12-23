@@ -14,7 +14,8 @@ What Hub models, and the few ideas that everything else builds on.
 
 **CSK is one association with three Choirs**: Manskören (MK), Kammarkören (KK) and Damkören (DK). A
 **User** is a person with an account, which an Admin creates by inviting them. Having an account is
-separate from belonging to anything.
+separate from belonging to anything. So is their **Association membership**: whether they are an Active,
+Passive or Former member of CSK, or none of these.
 
 **Everything people belong to is a Group**: a Choir, one of its Sections, the Board, a committee, a gig
 group. People belong through a dated **Membership**. Sections belong to a Choir; nothing nests deeper.

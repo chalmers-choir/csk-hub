@@ -637,6 +637,8 @@
       "deactivateFirst": "Inaktivera användaren innan du raderar den.",
       "confirmationMismatch": "Skriv raderingsbekräftelsen exakt för att radera användaren.",
       "alreadyActivated": "Användaren har redan aktiverat sitt konto.",
+      "twoFactorNotEnabled": "Användaren har inte tvåfaktorsinloggning.",
+      "cannotResetOwnTwoFactor": "Stäng av din egen tvåfaktorsinloggning i dina inställningar.",
       "memberKeepsAccess": "Aktiva och passiva medlemmar behåller sin åtkomst. Markera medlemmen som före detta först."
     },
     "actionsFor": "Åtgärder för {memberName}",
@@ -894,7 +896,7 @@
     "startConversationFailed": "Det gick inte att starta konversationen. Försök igen.",
     "sending": "Skickar…",
     "sendMessage": "Skicka meddelande",
-    "otherMemberDeactivated": "Den andra medlemmen har inaktiverats.",
+    "otherMemberDeactivated": "Den andra medlemmens konto är inaktiverat.",
     "loadOlder": "Läs in äldre meddelanden",
     "loadOlderFailed": "Det gick inte att läsa in äldre meddelanden. Försök igen.",
     "sentAt": "Skickat {date}",
@@ -907,12 +909,12 @@
       "idempotency-key-required": "Det gick inte att slutföra begäran. Försök igen.",
       "idempotency-key-reused": "Den här begäran har redan använts med andra uppgifter. Försök igen.",
       "self-recipient": "Du kan inte starta en konversation med dig själv.",
-      "recipient-deactivated": "Mottagaren har inaktiverats.",
+      "recipient-deactivated": "Mottagarens konto är inaktiverat.",
       "conversation-send-forbidden": "Du kan inte skicka meddelanden i den här konversationen.",
       "group-management-forbidden": "Du kan inte hantera den här gruppkonversationen.",
       "conversation-unavailable": "Den här konversationen kan inte ta emot meddelanden.",
       "conversation-read-only": "Den här konversationen är skrivskyddad.",
-      "conversation-recipient-deactivated": "Den här konversationen är skrivskyddad eftersom den andra medlemmen är inaktiverad.",
+      "conversation-recipient-deactivated": "Den här konversationen är skrivskyddad eftersom den andra medlemmens konto är inaktiverat.",
       "conversation-view-forbidden": "Du kan inte visa den här konversationen.",
       "conversation-not-found": "Den här konversationen kunde inte hittas.",
       "read-position-invalid": "Den här läspositionen är ogiltig.",
@@ -982,7 +984,7 @@
     "backToProfile": "Tillbaka till profilen",
     "editErrors": {
       "sign-in-required": "Logga in för att redigera din profil.",
-      "deactivated-user": "Ditt konto har inaktiverats.",
+      "deactivated-user": "Ditt konto är inaktiverat.",
       "invalid-voices": "Välj endast de delstämmor som visas.",
       "unexpected": "Det gick inte att spara din profil. Försök igen."
     },
@@ -1090,6 +1092,8 @@
       "organisation-year-too-far-ahead": "Årsgrupper kan bara förberedas till och med nästa verksamhetsår.",
       "group-name-derived": "Gruppens namn härleds från dess typ, verksamhetsår, kör eller sektionens stämma och kan inte ändras.",
       "voice-not-sung-by-member": "Personen har varken angett stämman eller sjunger den i en kör.",
+      "group-name-ambiguous": "Flera grupper har det här namnet. Byt namn på en av dem eller lägg till det för hand.",
+      "history-changed": "Historiken har ändrats sedan planen kontrollerades. Kontrollera den igen.",
       "former-member": "Personen har lämnat CSK. Gör personen till aktiv eller passiv medlem innan den får en ny plats."
     },
     "positionLabels": {

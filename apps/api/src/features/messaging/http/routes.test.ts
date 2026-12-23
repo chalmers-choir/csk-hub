@@ -128,7 +128,7 @@ describeWithDatabase("Conversations and Messages over HTTP", database, (t) => {
     expect(read.data).toEqual({ changed: true })
     expect((await getConversationUnread({ client: recipient.client })).data).toEqual({ count: 0 })
     expect((await send(recipient, conversationId, "Can you confirm?")).error).toEqual({
-      code: "CONVERSATION_RECIPIENT_INACTIVE"
+      code: "CONVERSATION_RECIPIENT_DEACTIVATED"
     })
     expect((await getConversation({ client: admin.client, path: conversationPath })).error).toEqual({
       code: "CONVERSATION_VIEW_FORBIDDEN"

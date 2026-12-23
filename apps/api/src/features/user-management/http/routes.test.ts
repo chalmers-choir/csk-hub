@@ -9,7 +9,8 @@ import {
   inviteUser,
   listUsers,
   reactivateUser,
-  resendInvitation
+  resendInvitation,
+  resetTwoFactor
 } from "@csk-hub/api-client"
 import { createApiHarness } from "@test/api"
 import { createTestDatabase, describeWithDatabase } from "@test/database"
@@ -205,6 +206,12 @@ describeWithDatabase("User administration over HTTP", database, (t) => {
 
     expect((await reactivateUser({ client: admin.client, path })).response?.status).toBe(204)
     expect((await reactivateUser({ client: admin.client, path })).error).toEqual({ code: "NOT_DEACTIVATED" })
+    // Each change is logged once, and refused commands aren't.
+    const ids = { userId: member.member.id, actorId: admin.member.id }
+    expect(logs.audit.mock.calls).toEqual([
+      ["user.deactivated", ids],
+      ["user.activated", ids]
+    ])
     expect((await h.signIn(member.member)).response.status).toBe(200)
   })
 
@@ -253,7 +260,7 @@ describeWithDatabase("User administration over HTTP", database, (t) => {
 
       expect(erased.response?.status).toBe(500)
       expect(logs.error).toHaveBeenCalledWith("admin.users.erase-failed", expect.anything())
-      expect(await listed(admin.client, target.id)).toMatchObject({ inactive: true, hasPassword: true })
+      expect(await listed(admin.client, target.id)).toMatchObject({ deactivated: true, hasPassword: true })
     } finally {
       await h.db.execute(sql`drop table erasure_blocker`)
     }

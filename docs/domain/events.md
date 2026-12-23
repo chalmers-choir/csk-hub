@@ -62,6 +62,8 @@ rather than writing the rule again.
 
 - Only the Audience of a Published Event answers, and only until it starts. After that, what happened is
   Attendance.
+- Passive and Former members may answer, but nobody waits for them: the Event page leaves them out of its
+  count of who hasn't answered, and the Admin's list hides them until asked.
 - An answer after the respond-by deadline counts and is marked late. Changing an answer replaces it.
 - In the strict mode the answer is Yes or No, and a No needs a reason. Otherwise Maybe is allowed and a
   reason is optional.

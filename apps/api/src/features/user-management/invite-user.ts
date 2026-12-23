@@ -1,11 +1,12 @@
 import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import type { AssociationStatus } from "@csk-hub/shared/features/user-management/association"
-import { getErrorCode, getErrorName, getErrorStatus } from "@csk-hub/shared/shared/errors"
+import { getErrorCode, getErrorStatus } from "@csk-hub/shared/shared/errors"
 import { USER_ROLE } from "@csk-hub/shared/shared/roles"
 import { inArray } from "drizzle-orm"
 import type { Database } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import type { AuthApi } from "@/core/http"
+import { logger } from "@/core/logging"
 import { recordInvitedStatus } from "./association"
 
 /** How an invitation runs: Better Auth's admin operations, as the calling Admin. */
@@ -64,7 +65,7 @@ export async function inviteUser(
   }
 
   await recordInvitedStatus(inviter.database, { userId: id, status: input.associationStatus, actorId: inviter.actorId })
-  const sent = await sendActivationInvitation(inviter, input)
+  const sent = await sendActivationInvitation(inviter, { ...input, id })
   return { kind: sent ? "sent" : "email-failed", id }
 }
 

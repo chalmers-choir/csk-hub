@@ -1979,7 +1979,7 @@
                 },
                 "canSend": {
                   "type": "boolean",
-                  "description": "False after departure or when the other member is deactivated."
+                  "description": "False after departure or when the other member’s account is deactivated."
                 }
               },
               "required": [
@@ -5628,6 +5628,7 @@
               "ALREADY_HOLDING_ELECTED_POST",
               "NOT_HOLDING_POSITION",
               "PERIOD_CONFLICT",
+              "HISTORY_CHANGED",
               "FORMER_MEMBER"
             ]
           }
@@ -6688,6 +6689,7 @@
               "not-holding-position",
               "period-conflict",
               "history-changed",
+              "former-member",
               null
             ]
           }
@@ -8105,7 +8107,7 @@
     "/api/v1/account/push-subscriptions/remove": {
       "post": {
         "operationId": "removePushSubscription",
-        "summary": "Removes the caller's own binding for a push endpoint, as on disabling notifications or signing out. A signed-in User who has become deactivated may still remove theirs.",
+        "summary": "Removes the caller's own binding for a push endpoint, as on disabling notifications or signing out. A signed-in User who has been deactivated may still remove theirs.",
         "description": "Sent as POST so the endpoint, a bearer-like secret, stays out of URLs and logs.",
         "tags": [
           "account"

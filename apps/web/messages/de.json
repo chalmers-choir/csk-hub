@@ -637,6 +637,8 @@
       "deactivateFirst": "Deaktiviere den Benutzer, bevor du ihn löschst.",
       "confirmationMismatch": "Gib die Löschbestätigung genau ein, um diesen Benutzer zu löschen.",
       "alreadyActivated": "Der Benutzer hat die Kontoaktivierung bereits abgeschlossen.",
+      "twoFactorNotEnabled": "Dieser Benutzer nutzt keine Zwei-Faktor-Anmeldung.",
+      "cannotResetOwnTwoFactor": "Schalte deine eigene Zwei-Faktor-Anmeldung in deinen Einstellungen aus.",
       "memberKeepsAccess": "Aktive und passive Mitglieder behalten ihren Zugang. Markiere das Mitglied zuerst als ehemalig."
     },
     "actionsFor": "Aktionen für {memberName}",
@@ -894,7 +896,7 @@
     "startConversationFailed": "Die Unterhaltung konnte nicht gestartet werden. Bitte versuche es erneut.",
     "sending": "Wird gesendet…",
     "sendMessage": "Nachricht senden",
-    "otherMemberDeactivated": "Das andere Mitglied wurde deaktiviert.",
+    "otherMemberDeactivated": "Das Konto des anderen Mitglieds ist deaktiviert.",
     "loadOlder": "Ältere Nachrichten laden",
     "loadOlderFailed": "Ältere Nachrichten konnten nicht geladen werden. Bitte versuche es erneut.",
     "sentAt": "Gesendet {date}",
@@ -907,12 +909,12 @@
       "idempotency-key-required": "Diese Anfrage konnte nicht abgeschlossen werden. Bitte versuche es erneut.",
       "idempotency-key-reused": "Diese Anfrage wurde bereits mit anderen Angaben verwendet. Bitte versuche es erneut.",
       "self-recipient": "Du kannst keine Unterhaltung mit dir selbst beginnen.",
-      "recipient-deactivated": "Dieser Empfänger wurde deaktiviert.",
+      "recipient-deactivated": "Das Konto dieses Empfängers ist deaktiviert.",
       "conversation-send-forbidden": "Du kannst in dieser Unterhaltung keine Nachrichten senden.",
       "group-management-forbidden": "Du kannst diese Gruppenunterhaltung nicht verwalten.",
       "conversation-unavailable": "Diese Unterhaltung kann keine Nachrichten empfangen.",
       "conversation-read-only": "Diese Unterhaltung ist schreibgeschützt.",
-      "conversation-recipient-deactivated": "Diese Unterhaltung ist schreibgeschützt, weil das andere Mitglied deaktiviert ist.",
+      "conversation-recipient-deactivated": "Diese Unterhaltung ist schreibgeschützt, weil das Konto des anderen Mitglieds deaktiviert ist.",
       "conversation-view-forbidden": "Du kannst diese Unterhaltung nicht ansehen.",
       "conversation-not-found": "Diese Unterhaltung wurde nicht gefunden.",
       "read-position-invalid": "Diese Leseposition ist ungültig.",
@@ -982,7 +984,7 @@
     "backToProfile": "Zurück zum Profil",
     "editErrors": {
       "sign-in-required": "Melde dich an, um dein Profil zu bearbeiten.",
-      "deactivated-user": "Dein Konto wurde deaktiviert.",
+      "deactivated-user": "Dein Konto ist deaktiviert.",
       "invalid-voices": "Wähle nur die aufgeführten Stimmen.",
       "unexpected": "Dein Profil konnte nicht gespeichert werden. Bitte versuche es erneut."
     },
@@ -1090,6 +1092,8 @@
       "organisation-year-too-far-ahead": "Jahresgruppen können nur bis zum nächsten Organisationsjahr vorbereitet werden.",
       "group-name-derived": "Die Bezeichnung dieser Gruppe wird aus Typ, Organisationsjahr, Chor oder der Stimme der Sektion abgeleitet und kann nicht geändert werden.",
       "voice-not-sung-by-member": "Die Person hat diese Stimme weder angegeben noch singt sie sie in einem Chor.",
+      "group-name-ambiguous": "Mehrere Gruppen haben diesen Namen. Benenne eine um oder füge dies von Hand hinzu.",
+      "history-changed": "Der Verlauf hat sich seit der Prüfung des Plans geändert. Prüfe ihn erneut.",
       "former-member": "Diese Person hat CSK verlassen. Mache sie zu einem aktiven oder passiven Mitglied, bevor sie einen neuen Platz erhält."
     },
     "positionLabels": {
