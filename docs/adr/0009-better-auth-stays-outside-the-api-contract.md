@@ -10,4 +10,4 @@ and reference follow the endpoints and plugin types it ships. Mirroring those en
 create a second contract that could drift, and proxying their behavior could weaken origin and
 cookie checks.
 
-See the [HTTP API guide](../http-api.md#authentication-endpoints).
+See the [HTTP API guide](../development/http-api.md#authentication-endpoints).

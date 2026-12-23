@@ -6,7 +6,7 @@ const stack = process.env.E2E_STACK === "1"
 /**
  * Browser journeys against the web app and the API. Run them with `bun run e2e`, never directly:
  * by default they start the API and the Vite dev server on a disposable database; with `--stack`
- * they run against the local Docker Compose stack (`deploy/local-stack.sh`). See `e2e/README.md`.
+ * they run against the local Docker Compose stack (`deploy/local-stack.sh`). See `docs/development/testing.md`.
  */
 export default defineConfig({
   testDir: "e2e",

@@ -10,4 +10,4 @@ session and loads the signed-in Member's saved locale before the first render, t
 records that locale in the cookie. Swedish is the fallback when there is no saved
 locale or the lookup fails. Changing the language in Account Settings updates the
 saved preference and the current browser. See the
-[web i18n guide](../../apps/web/src/core/i18n/README.md#choosing-the-locale).
+[web i18n guide](../development/internationalization.md#choosing-the-locale).

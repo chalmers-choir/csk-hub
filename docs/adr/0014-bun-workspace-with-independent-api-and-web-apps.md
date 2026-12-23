@@ -9,4 +9,4 @@ replaces Next.js with a standalone HTTP API and a browser SPA. The web app uses 
 HTTP contract and never imports API modules. The API owns feature rules and authorization so
 every client goes through the same implementation.
 
-See the [workspace guide](../codebase-structure.md#workspace-packages) for package responsibilities.
+See the [workspace guide](../architecture/README.md#workspace-packages) for package responsibilities.

@@ -13,5 +13,5 @@ in those decisions.
 The policy module resolves fresh identity and evaluates facts supplied by features.
 Features own resource loading and coordinate writes with changes to those facts.
 This keeps one policy per action while allowing features to enforce their own
-transaction and lifecycle rules. See [application authorization](../authorization.md)
+transaction and lifecycle rules. See [application authorization](../architecture/authorization.md)
 for current grants and transaction boundaries.

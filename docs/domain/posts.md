@@ -1,8 +1,10 @@
-# Who can access Posts?
+# Posts
 
-This guide describes the Member-facing rules. All permissions require an active,
-signed-in Member. Being able to do something yesterday does not grant permission today.
-The implementation lives in `post-policies.ts`; the calling contract is in `README.md`.
+Who may write, read and manage a [Post](glossary.md#people-and-posts). All permissions require an
+active, signed-in Member, and are decided afresh each time: having had access yesterday grants nothing
+today. The rules are implemented in
+[`post-policies.ts`](../../apps/api/src/core/authz/post-policies.ts); for how checks work in general, see
+[authorization](../architecture/authorization.md).
 
 ## Publisher, creator and audience are separate
 
@@ -60,7 +62,8 @@ targets, matching **any one** target is enough. A Group criterion requires curre
 in that exact Group. A Voice-family criterion matches the Voice division in a current Section
 Membership, never self-reported voice capabilities. With a Choir criterion, that Section must
 belong to the Choir; with a Section criterion, it must be that exact Section. Other Groups
-allow Voice matching through any current Section Membership. Membership is checked when reading: newcomers see earlier Posts; former Members lose audience-based access.
+allow Voice matching through any current Section Membership. Membership is checked when
+reading: newcomers see earlier Posts; former Members lose audience-based access.
 Previously reading a Post does not grant continued access after its audience changes.
 
 Feed cards and Post details show audience chips only for targets the current reader matches.
