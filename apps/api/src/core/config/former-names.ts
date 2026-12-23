@@ -3,7 +3,6 @@ type Environment = Record<string, string | undefined>
 /** Names used before the shared application contract, by the name that replaced them. */
 const formerNames = {
   DATABASE_URL: "POSTGRES_URL",
-  DATABASE_URL_PROD: "POSTGRES_URL_PROD",
   APP_ORIGIN: "BETTER_AUTH_URL",
   SMTP_USERNAME: "SMTP_USER"
 }

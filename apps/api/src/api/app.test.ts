@@ -74,7 +74,8 @@ describe("API assembly", () => {
     ])
 
     expect({ stdout: stdout.trim(), stderr, code }).toEqual({ stdout: "3.0.3 getCurrentActor", stderr: "", code: 0 })
-  })
+    // It starts a process of its own, which other test files' processes can slow down on a small runner.
+  }, 30_000)
 
   test("matches the committed contract", async () => {
     const committed = await Bun.file(new URL("../../openapi.json", import.meta.url)).json()

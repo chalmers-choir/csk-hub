@@ -21,7 +21,7 @@ describe.skipIf(!database)("resetLocalDatabase", () => {
     const consoleError = spyOn(console, "error").mockImplementation(() => {})
     try {
       for (const target of [databaseAt(fakeRemoteUrl), { url: fakeRemoteUrl, host: "lies", local: true }]) {
-        expect(await resetLocalDatabase(target, { skipConfirmation: true })).toBe(1)
+        expect(await resetLocalDatabase(target)).toBe(1)
       }
       expect(consoleError.mock.calls.flat().join("\n")).toContain("reset is local-only")
     } finally {
@@ -33,7 +33,7 @@ describe.skipIf(!database)("resetLocalDatabase", () => {
   test("empties the database, runs every migration and creates the default org structure", async () => {
     const consoleLog = spyOn(console, "log").mockImplementation(() => {})
     try {
-      expect(await resetLocalDatabase(databaseAt(t.url), { skipConfirmation: true })).toBe(0)
+      expect(await resetLocalDatabase(databaseAt(t.url))).toBe(0)
       expect(consoleLog.mock.calls.flat().join("\n")).toContain(`Emptied ${databaseAt(t.url).host}.`)
     } finally {
       consoleLog.mockRestore()

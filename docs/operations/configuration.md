@@ -8,7 +8,8 @@ production, see csk-infra's
 [credentials](https://github.com/chalmers-choir/csk-infra/blob/main/docs/credentials.md) guides.
 
 On start-up the API logs which features are on. Check that list after changing a value. A malformed
-value stops the API with a message that names the variable.
+value stops the API with a message that names the variable. To test that the services behind them
+work, [run diagnostics](database.md#check-that-a-deployment-works).
 
 The names follow the
 [application contract](https://github.com/chalmers-choir/.github/blob/main/docs/application-contract.md#configuration).

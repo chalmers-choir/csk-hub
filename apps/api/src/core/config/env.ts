@@ -103,15 +103,43 @@ function isProduction() {
 
 export { type Env, getEnv, isProduction }
 
+export type Feature = {
+  name: "Database" | "Email" | "Push notifications" | "Live updates" | "Website revalidation tokens"
+  /** `incomplete`: some of its settings are present, or it is required, but others are missing. */
+  state: "on" | "off" | "incomplete"
+  missing: string[]
+}
+
+/** Which features the settings turn on. The API reports it at start-up, and diagnostics checks what is on. */
+export function describeFeatures(env: Partial<Env>): Feature[] {
+  const missing = (...names: (keyof Env)[]) => names.filter((name) => !env[name]?.toString().trim())
+
+  const optional = (name: Feature["name"], ...settings: (keyof Env)[]): Feature => {
+    const absent = missing(...settings)
+    const state = absent.length === 0 ? "on" : absent.length === settings.length ? "off" : "incomplete"
+    return { name, state, missing: absent }
+  }
+  const required = (name: Feature["name"], ...settings: (keyof Env)[]): Feature => {
+    const absent = missing(...settings)
+    return { name, state: absent.length === 0 ? "on" : "incomplete", missing: absent }
+  }
+
+  return [
+    required("Database", "DATABASE_URL"),
+    env.EMAIL_MODE === "smtp"
+      ? required("Email", "SMTP_USERNAME", "SMTP_PASSWORD", "SMTP_FROM")
+      : { name: "Email", state: "off", missing: [] },
+    optional("Push notifications", "VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY"),
+    optional("Live updates", "REDIS_URL"),
+    optional("Website revalidation tokens", "CHOIR_WEBSITE_URL")
+  ]
+}
+
 export function featureReport(env: Env) {
   if (!env.BETTER_AUTH_SECRET.trim()) throw new Error("Missing BETTER_AUTH_SECRET")
   if (!env.DATABASE_URL.trim()) throw new Error("Missing DATABASE_URL")
-  const missing = (["VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY"] as const).filter((name) => !env[name])
-  return [
-    "✓ Database",
-    env.EMAIL_MODE === "smtp" ? "✓ Email" : "✗ Email (log mode)",
-    missing.length ? `✗ Push notifications missing ${missing.join(", ")}` : "✓ Push notifications",
-    env.REDIS_URL ? "✓ Live updates" : "✗ Live updates missing REDIS_URL",
-    env.CHOIR_WEBSITE_URL ? "✓ Website revalidation tokens" : "✗ Website revalidation tokens missing CHOIR_WEBSITE_URL"
-  ]
+  return describeFeatures(env).map(({ name, state, missing }) => {
+    if (state === "on") return `✓ ${name}`
+    return missing.length > 0 ? `✗ ${name} missing ${missing.join(", ")}` : `✗ ${name} (log mode)`
+  })
 }

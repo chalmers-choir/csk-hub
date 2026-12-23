@@ -212,7 +212,7 @@ export async function seedPosts(database: SeedDatabase) {
       )
       .orderBy(asc(user.id))
     const authors = candidates.filter(({ role }) => role?.split(",").includes("admin"))
-    if (!authors.length) throw new Error("No example Admin exists; run `bun run ops seed-users` first.")
+    if (!authors.length) throw new Error("No example Admin exists; run `bun run ops seed-users --yes` first.")
     let created = 0
     for (const [index, [title, introduction, items]] of ANNOUNCEMENTS.entries()) {
       const publishedAt = new Date(

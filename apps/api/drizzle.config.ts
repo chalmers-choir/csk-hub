@@ -4,7 +4,7 @@ import { withFormerNames } from "./src/core/config/former-names"
 import { secureConnection } from "./src/core/db/tls"
 
 // Which database this is was decided before drizzle-kit started: `.env` for local work, or
-// the ops CLI, which passes its selected target in as DATABASE_URL.
+// the maintenance console, which passes its selected target in as DATABASE_URL.
 const { DATABASE_URL } = withFormerNames()
 
 if (!DATABASE_URL) {

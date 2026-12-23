@@ -122,7 +122,9 @@ async function sectionSlots(database: Database) {
     new Set(sections.map(({ choirId }) => choirId)).size !== 3 ||
     sections.some(({ choirId }) => sections.filter((section) => section.choirId === choirId).length !== 4)
   ) {
-    throw new Error("The three Choirs and their twelve Sections are required; run `bun run ops org bootstrap` first.")
+    throw new Error(
+      "The three Choirs and their twelve Sections are required; run `bun run ops org bootstrap --yes` first."
+    )
   }
   const sizes = await database
     .select({ groupId: directMembership.groupId, members: count() })

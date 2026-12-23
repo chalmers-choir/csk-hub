@@ -1,4 +1,3 @@
-import { createInterface } from "node:readline/promises"
 import { type Auth, createAuth } from "@/core/auth/create-auth"
 import type { Db } from "@/core/db/client"
 import { migrateDatabase } from "@/core/db/migrate"
@@ -8,7 +7,7 @@ import { bootstrapOrgStructure } from "@/features/org-structure/defaults"
 import { type AdminOutcome, bootstrapAdmin, recoverAdmin } from "./admin"
 import { migrationsFolder } from "./migrations-folder"
 
-/** Command bodies. Each takes a client for the database the caller selected and confirmed. */
+/** Command bodies. Each takes a client for the database the caller selected. */
 
 /**
  * With `runtimeUrl` set, as in the Compose `migrate` job, it then creates or updates that URL's
@@ -40,12 +39,11 @@ export async function orgBootstrap(database: Db): Promise<number> {
 
 /**
  * Better Auth from the application's configuration, on the selected database. Admin emails carry
- * links to `APP_ORIGIN`, so it says where they will point before anything is confirmed.
+ * links to `APP_ORIGIN`, so it says where they will point.
  * Loading the configuration validates it and exits on anything invalid, so only the Admin
  * commands load it.
  */
 export async function loadAdminAuth() {
-  // The configuration requires DATABASE_URL, which these commands never dial.
   const { getEnv, isProduction } = await import("@/core/config/env")
   const env = getEnv()
   const baseURL = env.APP_ORIGIN
@@ -53,14 +51,8 @@ export async function loadAdminAuth() {
   return (database: Db): Auth => createAuth({ database, baseURL, production: isProduction(), mailer: authMailer })
 }
 
-export async function adminBootstrap(
-  auth: Auth,
-  database: Db,
-  { email, name, yes }: { email: string; name: string; yes: boolean }
-) {
-  return report(
-    await bootstrapAdmin({ auth, database, email, name, confirm: (question) => confirmEmail(question, yes) })
-  )
+export async function adminBootstrap(auth: Auth, database: Db, { email, name }: { email: string; name: string }) {
+  return report(await bootstrapAdmin({ auth, database, email, name }))
 }
 
 export async function adminRecover(auth: Auth, database: Db, email: string) {
@@ -78,9 +70,6 @@ function report(outcome: AdminOutcome): number {
     case "recovery-sent":
       console.log("Sent a password-reset email.")
       return 0
-    case "unchanged":
-      console.log("Nothing was changed or sent.")
-      return 0
     case "refused":
       console.error(
         {
@@ -91,20 +80,5 @@ function report(outcome: AdminOutcome): number {
         }[outcome.reason]
       )
       return 1
-  }
-}
-
-/** Ask a yes/no question on the console. Without a terminal, only `--yes` answers it. */
-async function confirmEmail(question: string, yes: boolean): Promise<boolean> {
-  if (yes) return true
-  if (!process.stdin.isTTY) {
-    console.error(`${question}\nNo terminal to answer this; pass --yes to proceed.`)
-    return false
-  }
-  const prompt = createInterface({ input: process.stdin, output: process.stdout })
-  try {
-    return /^y(es)?$/i.test((await prompt.question(`${question} [y/N] `)).trim())
-  } finally {
-    prompt.close()
   }
 }
