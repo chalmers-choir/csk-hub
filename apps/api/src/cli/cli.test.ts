@@ -1,4 +1,4 @@
-import { afterAll, describe, expect, spyOn, test } from "bun:test"
+import { afterAll, describe, expect, setDefaultTimeout, spyOn, test } from "bun:test"
 import { cpSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -25,6 +25,8 @@ const PRODUCTION_CAPABLE = [
 const LOCAL_ONLY = ["reset", "seed-users", "seed-groups", "seed-posts", "seed-events", "seed-demo"]
 
 // Each case below starts its own CLI process and shares nothing, so they run concurrently.
+// Many start at once, so on a small CI runner each can take longer than the default five seconds.
+setDefaultTimeout(60_000)
 
 test.concurrent.each(["--help", "-h"])(
   "prints usage and exits successfully for %s without a database",
