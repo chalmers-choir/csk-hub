@@ -41,6 +41,11 @@ so `status` and `migrate` are offered only in the `migrate` job.
 and checks that the push keys belong together. It sends nothing, shows no secrets, and exits with 1 if
 something that is turned on doesn't work.
 
+The running API also runs these checks by itself, 30 seconds after it starts and then every 5 minutes,
+and checks that Hub answers on `APP_ORIGIN`. It logs each result as `feature.checked`, with a short
+reason when a check fails. It signs in to the email server at most every 30 minutes while that works.
+A failed check doesn't change `/api/health`, so it can't stop a deployment.
+
 ## Check and apply migrations
 
 ```bash
