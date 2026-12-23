@@ -13,9 +13,9 @@ import {
 } from "@csk-hub/api-client"
 import { createApiHarness } from "@test/api"
 import { createTestDatabase, describeWithDatabase } from "@test/database"
+import { captureLogs } from "@test/logs"
 import { eq, ne, sql } from "drizzle-orm"
 import { user, verification } from "@/core/db/schema/auth"
-import { logger } from "@/core/logging"
 
 const database = await createTestDatabase()
 
@@ -238,6 +238,7 @@ describeWithDatabase("User administration over HTTP", database, (t) => {
     const path = { userId: target.id }
     expect((await deactivateUser({ client: admin.client, path })).response?.status).toBe(204)
 
+    using logs = captureLogs()
     await h.db.execute(sql`create table erasure_blocker (user_id text references "user"(id) on delete restrict)`)
     try {
       await h.db.execute(sql`insert into erasure_blocker values (${target.id})`)
@@ -248,6 +249,7 @@ describeWithDatabase("User administration over HTTP", database, (t) => {
       })
 
       expect(erased.response?.status).toBe(500)
+      expect(logs.error).toHaveBeenCalledWith("admin.users.erase-failed", expect.anything())
       expect(await listed(admin.client, target.id)).toMatchObject({ inactive: true, hasPassword: true })
     } finally {
       await h.db.execute(sql`drop table erasure_blocker`)
@@ -367,6 +369,7 @@ describeWithDatabase("User administration over HTTP", database, (t) => {
   })
 
   test("does not report a User as created when Better Auth refuses to create them", async () => {
+    using logs = captureLogs()
     const failing = createApiHarness(t, {
       override: (host) => ({
         ...host,
@@ -390,6 +393,7 @@ describeWithDatabase("User administration over HTTP", database, (t) => {
     expect(invited.error).toEqual({ code: "UNAVAILABLE" })
     expect((await listUsers({ client })).data?.items.some(({ email }) => email === input.email)).toBe(false)
     expect(await activationLinks(input.email)).toBe(0)
+    expect(logs.error).toHaveBeenCalledWith("admin.users.create-failed", expect.anything())
   })
 
   describe("when the invitation email cannot be sent", () => {
@@ -414,6 +418,7 @@ describeWithDatabase("User administration over HTTP", database, (t) => {
     }
 
     test("reports the User as created and logs their ID", async () => {
+      using logs = captureLogs()
       const client = await failingAdmin()
       const input = invitee()
 
@@ -422,22 +427,25 @@ describeWithDatabase("User administration over HTTP", database, (t) => {
       expect(invited.response?.status).toBe(201)
       expect(invited.data).toMatchObject({ delivery: "email-failed" })
       expect(await listed(client, invited.data?.id ?? "")).toMatchObject({ email: input.email })
-      expect(logger.error).toHaveBeenCalledWith(
+      expect(logs.error).toHaveBeenCalledWith(
         "admin.users.invite-dispatch-failed",
         expect.objectContaining({ userId: invited.data?.id })
       )
     })
 
     test("reports an imported row as created but not sent", async () => {
+      using logs = captureLogs()
       const client = await failingAdmin()
       const row = { row: 2, ...invitee() }
 
       const imported = await importUsers({ client, body: { users: [row] } })
 
       expect(imported.data).toEqual({ created: [], emailFailed: [row], failed: [] })
+      expect(logs.error).toHaveBeenCalledWith("admin.users.invite-dispatch-failed", expect.anything())
     })
 
     test("answers a resend with UNAVAILABLE and logs the invitee's ID", async () => {
+      using logs = captureLogs()
       const client = await failingAdmin()
       const input = invitee()
       const userId = (await inviteUser({ client, body: input })).data?.id ?? ""
@@ -446,7 +454,7 @@ describeWithDatabase("User administration over HTTP", database, (t) => {
 
       expect(resent.response?.status).toBe(500)
       expect(resent.error).toEqual({ code: "UNAVAILABLE" })
-      expect(logger.error).toHaveBeenLastCalledWith(
+      expect(logs.error).toHaveBeenLastCalledWith(
         "admin.users.invite-dispatch-failed",
         expect.objectContaining({ userId })
       )

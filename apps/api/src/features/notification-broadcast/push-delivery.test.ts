@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, jest, mock, spyOn, test } from "bun:test"
 import { createECDH } from "node:crypto"
 import https from "node:https"
+import { captureLogs } from "@test/logs"
 import type { Database } from "@/core/db"
 
 let subscriptions: Record<string, unknown>[] = []
@@ -96,6 +97,7 @@ describe("push delivery", () => {
 afterEach(() => jest.useRealTimers())
 
 test("a partial delivery still succeeds and reports the failed share", async () => {
+  using logs = captureLogs()
   subscriptions = [activeSubscription, { ...activeSubscription, id: "subscription-2" }]
   sendNotification.mockRejectedValueOnce(new Error("Provider unavailable"))
 
@@ -106,6 +108,11 @@ test("a partial delivery still succeeds and reports the failed share", async () 
     failureCategories: { transport: 1 }
   })
   expect(sendNotification).toHaveBeenCalledTimes(2)
+  expect(logs.error).toHaveBeenCalledWith("push.delivery.failed", {
+    accepted: 1,
+    failed: 1,
+    failureCategories: { transport: 1 }
+  })
 })
 
 test("delivery processes the queue with at most five simultaneous sends", async () => {
@@ -131,6 +138,7 @@ test("delivery processes the queue with at most five simultaneous sends", async 
 })
 
 test("a provider that never settles times out without losing successful deliveries", async () => {
+  using logs = captureLogs()
   jest.useFakeTimers()
   subscriptions = [activeSubscription, { ...activeSubscription, id: "subscription-2" }]
   const started = Promise.withResolvers<void>()
@@ -148,9 +156,15 @@ test("a provider that never settles times out without losing successful deliveri
   } finally {
     destroy.mockRestore()
   }
+  expect(logs.error).toHaveBeenCalledWith("push.delivery.failed", {
+    accepted: 1,
+    failed: 1,
+    failureCategories: { timeout: 1 }
+  })
 })
 
 test("a stalled bookkeeping write cannot turn provider acceptance into a delivery failure", async () => {
+  using logs = captureLogs()
   jest.useFakeTimers()
   subscriptions = [activeSubscription]
   const started = Promise.withResolvers<void>()
@@ -163,6 +177,11 @@ test("a stalled bookkeeping write cannot turn provider acceptance into a deliver
   jest.advanceTimersByTime(2_000)
   expect(await result).toMatchObject({ success: true, accepted: 1, failed: 0, failureCategories: { bookkeeping: 1 } })
   expect(sendNotification).toHaveBeenCalledTimes(1)
+  expect(logs.error).toHaveBeenCalledWith("push.delivery.failed", {
+    accepted: 1,
+    failed: 0,
+    failureCategories: { bookkeeping: 1 }
+  })
 })
 
 test("stored WNS subscriptions remain deliverable after endpoint validation", async () => {
@@ -172,6 +191,7 @@ test("stored WNS subscriptions remain deliverable after endpoint validation", as
 })
 
 test("unsafe stored endpoints are disabled without contacting a provider", async () => {
+  using logs = captureLogs()
   subscriptions = [{ ...activeSubscription, endpoint: "https://127.0.0.1/private" }]
   expect(await delivery.sendToAll(database, { body: "Hello" })).toMatchObject({
     accepted: 0,
@@ -182,9 +202,15 @@ test("unsafe stored endpoints are disabled without contacting a provider", async
   expect(set).toHaveBeenCalledWith(
     expect.objectContaining({ status: "disabled", disabledReason: "Stored push subscription failed validation" })
   )
+  expect(logs.error).toHaveBeenCalledWith("push.delivery.failed", {
+    accepted: 0,
+    failed: 1,
+    failureCategories: { invalidSubscription: 1 }
+  })
 })
 
 test("invalid stored P-256 points are disabled without contacting a provider", async () => {
+  using logs = captureLogs()
   subscriptions = [
     { ...activeSubscription, p256dh: Buffer.concat([Buffer.from([4]), Buffer.alloc(64)]).toString("base64url") }
   ]
@@ -197,9 +223,15 @@ test("invalid stored P-256 points are disabled without contacting a provider", a
   expect(set).toHaveBeenCalledWith(
     expect.objectContaining({ status: "disabled", disabledReason: "Stored push subscription failed validation" })
   )
+  expect(logs.error).toHaveBeenCalledWith("push.delivery.failed", {
+    accepted: 0,
+    failed: 1,
+    failureCategories: { invalidSubscription: 1 }
+  })
 })
 
 test("a provider rejecting an expired subscription reports failure and disables the subscription", async () => {
+  using logs = captureLogs()
   subscriptions = [activeSubscription]
   sendNotification.mockRejectedValueOnce(Object.assign(new Error("Gone"), { statusCode: 410 }))
 
@@ -216,4 +248,9 @@ test("a provider rejecting an expired subscription reports failure and disables 
       disabledReason: "Push provider returned HTTP 404 or 410"
     })
   )
+  expect(logs.error).toHaveBeenCalledWith("push.delivery.failed", {
+    accepted: 0,
+    failed: 1,
+    failureCategories: { subscriptionGone: 1 }
+  })
 })

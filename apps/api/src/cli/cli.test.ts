@@ -39,7 +39,7 @@ test.concurrent.each(["--help", "-h"])(
 )
 
 describe("production guard", () => {
-  describe.each(PRODUCTION_CAPABLE)("%s %s", (...command) => {
+  describe.each(PRODUCTION_CAPABLE.map((command) => ({ name: command.join(" "), command })))("$name", ({ command }) => {
     test.concurrent.each([
       ["with --prod", ["--prod"], { DATABASE_URL: "", DATABASE_URL_PROD: fakeRemoteUrl }],
       ["as DATABASE_URL, without --prod", [], { DATABASE_URL: fakeRemoteUrl, DATABASE_URL_PROD: "" }]

@@ -1,4 +1,5 @@
 import { describe, expect, spyOn, test } from "bun:test"
+import { captureLogs } from "@test/logs"
 import { createAuth } from "@/core/auth"
 import { AuthorizationDeniedError, type RequestAuthorization } from "@/core/authz/authorization"
 import { evaluatePermission } from "@/core/authz/policy-registry"
@@ -193,6 +194,7 @@ describe("API assembly", () => {
         throw new Error("connection refused")
       }
     } as unknown as ApiHost["database"]
+    using logs = captureLogs()
     const unhealthy = await apiWith({ database: failingDatabase }).request("/api/health")
     expect(unhealthy.status).toBe(503)
     expect(await unhealthy.json()).toEqual({
@@ -203,6 +205,10 @@ describe("API assembly", () => {
 
     const hangingDatabase = { execute: () => new Promise(() => {}) } as unknown as ApiHost["database"]
     expect((await apiWith({ database: hangingDatabase }).request("/api/health")).status).toBe(503)
+    expect(logs.error.mock.calls).toEqual([
+      ["api.health_failed", { err: expect.objectContaining({ message: "connection refused" }) }],
+      ["api.health_failed", { err: expect.objectContaining({ message: "No answer within 3000 ms" }) }]
+    ])
   })
 
   test("answers unknown API paths with a stable error code", async () => {

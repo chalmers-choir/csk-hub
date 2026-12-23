@@ -2,6 +2,7 @@ import { afterAll, expect, test } from "bun:test"
 import { getCurrentActor } from "@csk-hub/api-client"
 import { clearedCookies, cookieHeader, createApiHarness, sessionCookieNames, testOrigin } from "@test/api"
 import { createTestDatabase, describeWithDatabase } from "@test/database"
+import { captureLogs } from "@test/logs"
 import { eq } from "drizzle-orm"
 import { withReleasedClaims } from "@/core/auth/oauth/client-claims"
 import { session, user } from "@/core/db/schema/auth"
@@ -93,6 +94,7 @@ describeWithDatabase("API auth boundary over HTTP", database, (t) => {
 
   test("rejects auth requests from untrusted origins", async () => {
     const member = await hub.createMember()
+    using logs = captureLogs()
 
     const response = await hub.request("/api/auth/sign-in/email", {
       body: { email: member.email, password: "api-test-password" },
@@ -102,6 +104,7 @@ describeWithDatabase("API auth boundary over HTTP", database, (t) => {
 
     expect(response.status).toBe(403)
     expect(response.headers.getSetCookie()).toEqual([])
+    expect(logs.error).toHaveBeenCalledWith("auth.library", { detail: "Invalid origin: https://attacker.example" })
   })
 
   test("applies sign-out on the next protected operation despite the cookie cache", async () => {

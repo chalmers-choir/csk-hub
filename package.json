@@ -11,10 +11,14 @@
   "scripts": {
     "dev": "bun run --filter @csk-hub/api --filter @csk-hub/web dev",
     "build": "bun run --cwd apps/api build && bun run --cwd apps/web build",
-    "test:unit": "bun test --dots",
-    "test:integration": "REQUIRE_TEST_DATABASE=1 REQUIRE_TEST_REDIS=1 bun run --cwd apps/api test --dots",
+    "test:unit": "bun tools/run-scripts.ts test:root test:shared test:api test:web",
+    "test:root": "bun test --parallel --only-failures",
+    "test:shared": "bun run --cwd packages/shared test --only-failures",
+    "test:api": "bun run --cwd apps/api test --only-failures",
+    "test:web": "bun run --cwd apps/web test --only-failures",
+    "test:integration": "REQUIRE_TEST_DATABASE=1 REQUIRE_TEST_REDIS=1 bun run test:api",
     "lint": "biome check --error-on-warnings",
-    "typecheck": "bun run --cwd packages/shared typecheck && bun run --cwd packages/api-client typecheck && bun run --cwd apps/api typecheck && bun run --cwd apps/web typecheck && tsc --noEmit -p deploy && tsc --noEmit -p e2e",
+    "typecheck": "bun run --filter './packages/*' --filter './apps/*' typecheck && tsc --noEmit -p deploy && tsc --noEmit -p e2e",
     "test:e2e": "bun e2e/run.ts",
     "format": "biome check --write --linter-enabled=false",
     "format:check": "biome check --linter-enabled=false",
@@ -24,8 +28,8 @@
     "auth:generate": "bun run --cwd apps/api auth:generate",
     "api:generate": "bun tools/openapi-client/generate.ts",
     "check:generated": "bun tools/openapi-client/generate.ts --check",
-    "pr": "bun run test:unit && bun lint && bun typecheck && bun run db:check && bun run check:generated",
-    "pr:full": "bun run pr && bun --env-file=.env run test:integration && REDIS_URL=redis://localhost:6379 bun --env-file=.env run test:e2e --forbid-only",
+    "pr": "bun tools/run-scripts.ts test:root test:shared test:api test:web lint typecheck db:check check:generated",
+    "pr:full": "bun run pr && REDIS_URL=redis://localhost:6379 bun --env-file=.env tools/run-scripts.ts test:integration \"test:e2e --forbid-only\"",
     "fallow": "bunx fallow"
   },
   "devDependencies": {

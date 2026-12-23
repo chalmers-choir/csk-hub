@@ -6,6 +6,7 @@ import { testUtils } from "better-auth/plugins"
 import type { Database } from "@/core/db"
 import * as schema from "@/core/db/schema/auth"
 import type { AuthMailer } from "@/core/email"
+import { logger } from "@/core/logging"
 import { createAuthPlugins } from "./auth-plugins"
 import { oauthDisabledPaths } from "./oauth/provider"
 
@@ -47,6 +48,12 @@ export function hostOnlyCookies(baseURL: string): BetterAuthOptions["advanced"] 
   }
 }
 
+/** Better Auth's further arguments can hold email addresses, so only its message and an error are logged. */
+function logBetterAuth(level: "debug" | "info" | "warn" | "error", detail: string, ...args: unknown[]) {
+  const err = args.find((arg) => arg instanceof Error)
+  logger[level]("auth.library", { detail, ...(err && { err }) })
+}
+
 export function createAuth({
   database,
   baseURL,
@@ -62,6 +69,7 @@ export function createAuth({
     baseURL,
     ...(secret ? { secret } : {}),
     advanced: { ...hostOnlyCookies(baseURL), ...advanced },
+    logger: { log: logBetterAuth },
     onAPIError: { errorURL: ROUTES.signInError },
     // The Hub owns erasure so the account and all of its dependent records change together.
     disabledPaths: ["/token", "/admin/remove-user", ...oauthDisabledPaths],

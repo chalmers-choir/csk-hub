@@ -14,15 +14,15 @@
  * expect to see only their own Users.
  */
 import { randomUUID } from "node:crypto"
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
-import { basename, join } from "node:path"
+import { basename, join, relative } from "node:path"
 import { parseEnv } from "node:util"
 import { createAuth } from "../apps/api/src/core/auth/create-auth"
 import { withReleasedClaims } from "../apps/api/src/core/auth/oauth/client-claims"
 import { createDb } from "../apps/api/src/core/db/client"
 import { authMailer } from "../apps/api/src/core/email"
-import { createTestDatabase } from "../apps/api/test/database"
+import { openTestDatabase } from "../apps/api/test/database"
 import { E2E_API_PORT, E2E_OIDC_REDIRECT_URI, E2E_PORT, type E2EFixtures, type E2EUser, e2eWorkers } from "./fixtures"
 import { seedUser, sessionHeaders, type UserOptions } from "./seed-users"
 
@@ -77,7 +77,7 @@ function freePorts(preferred: { port: number; fixed: boolean }[]) {
 
 async function devTarget(): Promise<Target> {
   const secret = process.env.BETTER_AUTH_SECRET || "e2e-test-secret-0123456789abcdef"
-  const database = await createTestDatabase(join(import.meta.dir, "../apps/api/drizzle"))
+  const database = await openTestDatabase(join(import.meta.dir, "../apps/api/drizzle"))
   if (!database) {
     console.error(
       "The journeys need a reachable local PostgreSQL (TEST_DATABASE_URL or DATABASE_URL): run them as " +
@@ -177,6 +177,10 @@ try {
   writeFileSync(fixturesFile, JSON.stringify(fixtures))
 
   // On Bun, because Node.js does not load the TypeScript that @chalmers-choir/logging ships.
+  const outputDir = join(results, basename(fixturesDir))
+  // Beside the output directory, which Playwright empties when it starts.
+  const apiLog = `${outputDir}-api.log`
+  mkdirSync(results, { recursive: true })
   const child = Bun.spawn(["bunx", "--bun", "playwright", "test", ...playwrightArgs], {
     stdio: ["inherit", "inherit", "inherit"],
     env: {
@@ -184,7 +188,8 @@ try {
       ...target.environment,
       E2E_STACK: stack ? "1" : "",
       E2E_BASE_URL: target.origin,
-      E2E_OUTPUT_DIR: join(results, basename(fixturesDir)),
+      E2E_OUTPUT_DIR: outputDir,
+      E2E_API_LOG: apiLog,
       PLAYWRIGHT_LAST_RUN_OUTPUT_FILE: process.env.PLAYWRIGHT_LAST_RUN_OUTPUT_FILE ?? join(results, ".last-run.json"),
       E2E_DATABASE_URL: target.url,
       E2E_AUTH_SECRET: target.secret,
@@ -193,6 +198,7 @@ try {
     }
   })
   exitCode = await child.exited
+  if (exitCode !== 0 && !stack) console.error(`\nThe API's log of this run: ${relative(process.cwd(), apiLog)}`)
 } finally {
   if (fixturesDir) rmSync(fixturesDir, { recursive: true, force: true })
   await target.drop()

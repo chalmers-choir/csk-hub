@@ -35,10 +35,7 @@ const body = { type: "doc", content: [{ type: "paragraph", content: [{ type: "te
 
 // Commands use a trusted test session resolver; no browser-supplied identities or relationship facts.
 describe("Group Post access end to end", () => {
-  if (!database) {
-    test.skip("requires a local PostgreSQL database", () => {})
-    return
-  }
+  if (!database) return
   const { db, drop } = database
   afterAll(drop)
   let alice: string, bob: string, singer: string, outsider: string, admin: string

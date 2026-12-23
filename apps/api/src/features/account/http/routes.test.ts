@@ -12,6 +12,7 @@ import {
 } from "@csk-hub/api-client"
 import { cookieHeader, createApiHarness } from "@test/api"
 import { createTestDatabase, describeWithDatabase } from "@test/database"
+import { captureLogs } from "@test/logs"
 import { sql } from "drizzle-orm"
 import webpush from "web-push"
 import { getEnv } from "@/core/config/env"
@@ -226,12 +227,14 @@ describeWithDatabase("Push subscriptions over HTTP", database, (t) => {
     const client = hub.client((await hub.signedIn()).cookie)
     const { endpoint } = browserSubscription()
     await t.db.execute(sql`alter table push_subscription rename to push_subscription_unavailable`)
+    using logs = captureLogs()
 
     try {
       const answer = await getPushSubscriptionStatus({ client, body: { endpoint } })
 
       expect(answer.response?.status).toBe(500)
       expect(answer.data).toBeUndefined()
+      expect(logs.error).toHaveBeenCalledWith("api.unhandled_error", { err: expect.any(Error) })
     } finally {
       await t.db.execute(sql`alter table push_subscription_unavailable rename to push_subscription`)
     }
