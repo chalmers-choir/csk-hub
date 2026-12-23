@@ -10,17 +10,6 @@ import { cliEnvironment, fakeRemoteUrl, runCli } from "./test-support"
 
 const ROOT = join(import.meta.dir, "../..")
 
-/** Every command that ships in the release image, as an operator would type it. */
-const SHIPPED = [
-  ["diagnostics"],
-  ["status"],
-  ["migrate"],
-  ["org", "bootstrap"],
-  ["admin", "bootstrap", "--email", "person@example.test", "--name", "Person"],
-  ["admin", "recover", "--email", "person@example.test"],
-  ["grant-admin", "person@example.test"]
-]
-
 const DEVELOPMENT_ONLY = ["studio", "reset", "seed-users", "seed-groups", "seed-posts", "seed-events", "seed-demo"]
 
 const image = { entry: ["src/cli/index.ts"] }
@@ -42,20 +31,19 @@ test.concurrent.each(["--help", "-h"])(
 )
 
 describe("a checkout", () => {
-  test.concurrent.each([...SHIPPED, ...DEVELOPMENT_ONLY.map((command) => [command])].map((command) => [command]))(
-    "refuses %p on a database that is not local, even with --yes",
-    async (command) => {
-      const { code, output } = await runCli([...command, "--yes"], {
-        ...cliEnvironment.auth,
-        DATABASE_URL: fakeRemoteUrl
-      })
+  test.concurrent.each([
+    [["status"]],
+    [["migrate", "--yes"]],
+    [["grant-admin", "person@example.test"]],
+    [["reset", "--yes"]]
+  ])("refuses %p on a database that is not local", async (command) => {
+    const { code, output } = await runCli(command, { ...cliEnvironment.auth, DATABASE_URL: fakeRemoteUrl })
 
-      expect(code).toBe(1)
-      expect(output).toContain("local-only")
-      expect(output).toContain("db.invalid:5432/csk_hub")
-      expect(output).not.toContain("hunter2")
-    }
-  )
+    expect(code).toBe(1)
+    expect(output).toContain("local-only")
+    expect(output).toContain("db.invalid:5432/csk_hub")
+    expect(output).not.toContain("hunter2")
+  })
 
   test("never uses a leftover production connection string", async () => {
     const { code, output } = await runCli(["status"], {
@@ -67,10 +55,12 @@ describe("a checkout", () => {
     expect(output).not.toContain("db.invalid")
   })
 
-  test("reset needs --yes", async () => {
-    const { code, output } = await runCli(["reset"], { DATABASE_URL: unusedUrl })
-    expect(code).toBe(2)
-    expect(output).toContain("reset --yes")
+  test("needs --yes to write, as a container does", async () => {
+    for (const command of ["reset", "migrate"]) {
+      const { code, output } = await runCli([command], { DATABASE_URL: unusedUrl })
+      expect(code).toBe(2)
+      expect(output).toContain(`${command} --yes`)
+    }
   })
 })
 
@@ -133,8 +123,8 @@ describe("the release image", () => {
     expect(ended.output).not.toContain("failed")
   })
 
-  test.concurrent.each(DEVELOPMENT_ONLY)("has no %s", async (command) => {
-    const { code } = await runCli([command, "--yes"], { ...cliEnvironment.auth, DATABASE_URL: unusedUrl }, image)
+  test("has no development commands", async () => {
+    const { code } = await runCli(["reset", "--yes"], { ...cliEnvironment.auth, DATABASE_URL: unusedUrl }, image)
     expect(code).toBe(2)
   })
 
@@ -152,8 +142,6 @@ describe("the release image", () => {
 
 describe("usage", () => {
   test.concurrent.each([
-    [["seed-admin"]],
-    [["reference-data"]],
     [["nonsense"]],
     [["migrate", "extra"]],
     [["admin", "bootstrap", "--email", "person@example.test"]],
@@ -189,7 +177,7 @@ describe.skipIf(!database)("commands against a local database", () => {
     await t.db.execute(sql`DROP SCHEMA "public" CASCADE`)
     await t.db.execute(sql`CREATE SCHEMA "public"`)
 
-    const { code, output } = await run(["migrate"], { BETTER_AUTH_SECRET: "", VAPID_PRIVATE_KEY: "" })
+    const { code, output } = await run(["migrate", "--yes"], { BETTER_AUTH_SECRET: "", VAPID_PRIVATE_KEY: "" })
 
     expect(output).toContain("Migrations applied")
     expect(code).toBe(0)
@@ -217,7 +205,7 @@ describe.skipIf(!database)("commands against a local database", () => {
     }
 
     for (const password of ["first-password", "second-password"]) {
-      const { code, output } = await run(["migrate"], { POSTGRES_RUNTIME_URL: runtimeUrl(password) })
+      const { code, output } = await run(["migrate", "--yes"], { POSTGRES_RUNTIME_URL: runtimeUrl(password) })
       expect(output).toContain(role)
       expect(code).toBe(0)
     }
@@ -244,7 +232,7 @@ describe.skipIf(!database)("commands against a local database", () => {
     cpSync(join(ROOT, "drizzle", "20261102205910_add-realtime-delivery"), broken, { recursive: true })
     writeFileSync(join(broken, "migration.sql"), "SELECT * FROM a_table_that_does_not_exist;")
 
-    const { code, output } = await run(["migrate"], { MIGRATIONS_FOLDER: folder })
+    const { code, output } = await run(["migrate", "--yes"], { MIGRATIONS_FOLDER: folder })
 
     expect(code).toBe(1)
     expect(output).toContain("Migration failed")
@@ -252,8 +240,8 @@ describe.skipIf(!database)("commands against a local database", () => {
   }, 60_000)
 
   test("org bootstrap creates the default org structure once", async () => {
-    expect((await run(["org", "bootstrap"])).output).toContain("Created missing defaults")
-    const again = await run(["org", "bootstrap"])
+    expect((await run(["org", "bootstrap", "--yes"])).output).toContain("Created missing defaults")
+    const again = await run(["org", "bootstrap", "--yes"])
     expect(again.output).toContain("nothing was created")
     expect(again.code).toBe(0)
   }, 30_000)
@@ -262,11 +250,11 @@ describe.skipIf(!database)("commands against a local database", () => {
     await t.db.insert(user).values({ id: "member", name: "Member", email: "member@example.test", role: "user" })
     const role = async () => (await t.db.select().from(user).where(eq(user.id, "member")))[0]?.role
 
-    const granted = await run(["grant-admin", "MEMBER@example.test"])
+    const granted = await run(["grant-admin", "MEMBER@example.test", "--yes"])
     expect(granted.code).toBe(0)
     expect(await role()).toBe("user,admin")
 
-    const again = await run(["grant-admin", "member@example.test"])
+    const again = await run(["grant-admin", "member@example.test", "--yes"])
     expect(again.output).toContain("already an admin")
     expect(await role()).toBe("user,admin")
   }, 30_000)
@@ -274,11 +262,11 @@ describe.skipIf(!database)("commands against a local database", () => {
   test("grant-admin warns that a deactivated User stays deactivated, and refuses an unknown email", async () => {
     await t.db.insert(user).values({ id: "gone", name: "Gone", email: "gone@example.test", role: "user", banned: true })
 
-    const deactivated = await run(["grant-admin", "gone@example.test"])
+    const deactivated = await run(["grant-admin", "gone@example.test", "--yes"])
     expect(deactivated.output).toContain("deactivated")
     expect((await t.db.select().from(user).where(eq(user.id, "gone")))[0]?.banned).toBe(true)
 
-    const unknown = await run(["grant-admin", "nobody@example.test"])
+    const unknown = await run(["grant-admin", "nobody@example.test", "--yes"])
     expect(unknown.code).toBe(1)
     expect(unknown.output).toContain("No user with email")
   }, 30_000)

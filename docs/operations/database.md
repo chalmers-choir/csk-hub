@@ -16,8 +16,7 @@ Every command uses the `DATABASE_URL` of the place it runs in. There is no way t
 - **A deployment is maintained from its own container**, with that container's database and email
   settings. The first line names the database and the environment. Read it before you confirm a change.
 
-In a container, a command that changes something needs `--yes`, or a confirmation in the menu. In a
-checkout only `reset` does. `reset`, the seeds and Drizzle Studio aren't in the image. See
+A command that changes something needs `--yes`, or a confirmation in the menu, in both places. `reset`, the seeds and Drizzle Studio aren't in the image. See
 [demo data](../getting-started.md#demo-data).
 
 ## In a deployment
@@ -46,7 +45,7 @@ something that is turned on doesn't work.
 
 ```bash
 bun run ops status
-bun run ops migrate
+bun run ops migrate --yes
 ```
 
 `status` lists the pending migrations, or says "up to date".
@@ -62,7 +61,7 @@ docker compose run --rm migrate bun cli.ts status
 ## Create the organisation structure
 
 ```bash
-bun run ops org bootstrap
+bun run ops org bootstrap --yes
 ```
 
 This creates the Choirs MK, DK and KK with their Sections, the continuing Groups, and the annual
@@ -78,7 +77,7 @@ Sections follow the standard layout.
 Invite an Admin, for example the first one in a new database:
 
 ```bash
-bun run ops admin bootstrap "Person <person@example.org>"
+bun run ops admin bootstrap "Person <person@example.org>" --yes
 ```
 
 They get an email with an activation link. If they are already an Admin, they get the activation email
@@ -87,13 +86,13 @@ again, or a password reset if they have activated their account.
 Send an existing, active Admin a password reset:
 
 ```bash
-bun run ops admin recover person@example.org
+bun run ops admin recover person@example.org --yes
 ```
 
 Make an existing User an Admin:
 
 ```bash
-bun run ops grant-admin person@example.org
+bun run ops grant-admin person@example.org --yes
 ```
 
 None of these reactivates a Deactivated User.

@@ -49,7 +49,7 @@ export async function runCli(argv: string[], development?: DevelopmentCommand[])
 
   let args: string[]
   try {
-    args = consoleArguments(argv, commands, { development: Boolean(development) })
+    args = consoleArguments(argv, commands)
   } catch (error) {
     console.error(`✖ ${(error as Error).message}`)
     return 2
@@ -69,10 +69,10 @@ export async function runCli(argv: string[], development?: DevelopmentCommand[])
     : targetLabel(origin, ["portal.chalmerssangkor.se"], "staging-portal.chalmerssangkor.se")
   const code = await maintenance(`CSK Hub · ${database?.host ?? "no database"}`, target, commands, {
     args,
-    onError: (error) => console.error(`  ${explain(error, { development: Boolean(development) })}`)
+    onError: (error) => console.error(`  ${explain(error)}`)
   })
   if (development && (args[0] === "--help" || code === 2)) {
-    console.log("In a checkout, use `bun run ops` for `bun cli.ts`. Only `reset` needs --yes there.")
+    console.log("In a checkout, use `bun run ops` for `bun cli.ts`.")
   }
   return code
 }
@@ -172,7 +172,16 @@ function migrationCommands(): Command[] {
 }
 
 function developmentCommand({ id, label, change, run }: DevelopmentCommand): Command {
-  const command = { group: "Development", id, label, run: () => run(requireDatabase()) }
+  const command = {
+    group: "Development",
+    id,
+    label,
+    run: () =>
+      run(requireDatabase()).catch((error: Error) => {
+        // Seeds explain what to run first, and only ever see example data.
+        throw new OperatorError(error.message)
+      })
+  }
   return change ? { ...command, effect: "write", change } : { ...command, effect: "read" }
 }
 
@@ -197,7 +206,7 @@ async function withDatabase(work: (database: Db, target: DatabaseTarget) => Prom
  * Hub's own arguments as the shared console takes them: one value per command and `--yes` last. It
  * keeps `--email` and `--name`, `--yes` on commands that only read, and unattended `migrate --yes`.
  */
-function consoleArguments(argv: string[], commands: Command[], { development }: { development: boolean }): string[] {
+function consoleArguments(argv: string[], commands: Command[]): string[] {
   const { values, positionals } = parseArgs({
     args: argv,
     options: {
@@ -218,9 +227,7 @@ function consoleArguments(argv: string[], commands: Command[], { development }: 
   if (values.email) args.push(values.name ? `${values.name} <${values.email}>` : values.email)
 
   const command = commands.find(({ id }) => `${positionals.join(" ")} `.startsWith(`${id} `))
-  if (command?.effect !== "write") return args
-  // A checkout only reaches a local database, where erasing it is the one change worth a flag.
-  if (!values.yes && !(development && command.id !== "reset")) return args
+  if (command?.effect !== "write" || !values.yes) return args
   // The migration job has no public origin that could identify its target.
   if (values["allow-unknown-target"] || command.id === "migrate") args.push("--allow-unknown-target")
   return [...args, "--yes"]
@@ -235,11 +242,11 @@ function parseMailbox(value: string | undefined) {
   return name && email && !validateEmail(email) ? { name, email } : undefined
 }
 
-/** Drizzle's own messages quote the statement's values, so a deployment shows only the cause. */
-function explain(error: unknown, { development }: { development: boolean }): string {
+/** Drizzle's own messages quote the statement's values, so only the cause is shown. */
+function explain(error: unknown): string {
   if (!(error instanceof Error)) return "Unknown error"
-  if (error.cause instanceof Error) return explain(error.cause, { development })
-  if (development || error instanceof OperatorError || error instanceof DatabaseError) return error.message
+  if (error.cause instanceof Error) return explain(error.cause)
+  if (error instanceof OperatorError || error instanceof DatabaseError) return error.message
   return (error as { code?: string }).code ?? error.name
 }
 

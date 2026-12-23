@@ -19,7 +19,7 @@ PostgreSQL holds everything Hub knows. The tables are defined as Drizzle schemas
 3. Apply it and run the tests:
 
    ```bash
-   bun run ops migrate
+   bun run ops migrate --yes
    ```
 
 4. Commit the migration's whole folder. Never edit a migration that has been merged.

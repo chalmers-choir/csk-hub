@@ -390,7 +390,7 @@ async function requireGroup(database: Database, name: string | null, type: Group
     .limit(1)
   if (!row) {
     throw new Error(
-      `No active ${name ?? type} group; run \`bun run ops org bootstrap\` and \`bun run ops seed-groups\` first.`
+      `No active ${name ?? type} group; run \`bun run ops org bootstrap --yes\` and \`bun run ops seed-groups --yes\` first.`
     )
   }
   return row.id

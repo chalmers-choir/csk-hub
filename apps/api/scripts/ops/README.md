@@ -12,7 +12,7 @@ This erases the whole local database:
 
 ```bash
 bun run ops reset --yes
-bun run ops seed-demo
+bun run ops seed-demo --yes
 ```
 
 ## If the data must be kept

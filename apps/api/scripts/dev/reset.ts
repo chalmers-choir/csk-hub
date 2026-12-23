@@ -33,6 +33,6 @@ export async function resetLocalDatabase(database: DatabaseTarget): Promise<numb
     await client.$client.end().catch(() => {})
   }
 
-  console.log("Migrated and created the default org structure. Seed it with: bun run ops seed-demo")
+  console.log("Migrated and created the default org structure. Seed it with: bun run ops seed-demo --yes")
   return 0
 }
