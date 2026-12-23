@@ -22,7 +22,7 @@
         "@better-auth/i18n": "1.7.25",
         "@better-auth/oauth-provider": "1.7.25",
         "@better-auth/passkey": "1.7.25",
-        "@chalmers-choir/logging": "0.1.0",
+        "@chalmers-choir/logging": "0.2.0",
         "@clack/prompts": "^1.8.1",
         "@csk-hub/shared": "workspace:*",
         "@hono/zod-openapi": "^1.6.3",
@@ -244,7 +244,7 @@
 
     "@biomejs/cli-win32-x64": ["@biomejs/cli-win32-x64@2.5.13", "", { "os": "win32", "cpu": "x64" }, "sha512-VOofU/nW761XWzUeUNE8zzYNyPrxuMuNFMizL0qz7J75yeV8N7WFheUlk1/K6dOkaFpH9wJ+lDKlwjAbw0346w=="],
 
-    "@chalmers-choir/logging": ["@chalmers-choir/logging@0.1.0", "", { "dependencies": { "pino": "10.4.0" }, "peerDependencies": { "hono": ">=4.13" }, "optionalPeers": ["hono"] }, "sha512-xu3fWSSMS7nMqkKPnA+keMm+qRBHo7smXkfMROR7fVMxfOGzK4KsbtlFSFAHrD+NGJW114MUVXghgoXx2ZBlcg=="],
+    "@chalmers-choir/logging": ["@chalmers-choir/logging@0.2.0", "", { "dependencies": { "pino": "10.4.0" }, "peerDependencies": { "hono": ">=4.13" }, "optionalPeers": ["hono"] }, "sha512-HNFJmQZ2CHEy8NSlcOC0GWz+YW/7SFr3tz5prAiUiw5yg5eM2pFxNd24KodCQpU9QdJuzVOdaFwlT7sV2FRHHw=="],
 
     "@chalmers-choir/release-notes": ["@chalmers-choir/release-notes@0.2.0", "", { "dependencies": { "@types/semver": "^7", "semver": "7.8.6", "zod": "4.6.7" }, "bin": { "release-notes": "src/cli.ts" } }, "sha512-BEIKVyj7nUiGGTCEFD32wo5br0Hx+JHQIiLXylw4toFoE9RYY3tjlw8lD290cM/ykrcmxB1AYM5DBDseZY6fow=="],
 
