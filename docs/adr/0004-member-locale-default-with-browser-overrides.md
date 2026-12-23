@@ -1,3 +1,7 @@
+---
+status: accepted
+---
+
 # A Member locale is a default with per-browser overrides
 
 A Member's saved locale gives new browsers a default. A browser can then use a

@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 ---
 
 # Better Auth stays outside the API contract

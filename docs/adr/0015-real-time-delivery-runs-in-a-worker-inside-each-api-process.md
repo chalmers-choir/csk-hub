@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 ---
 
 # Real-time delivery runs in a worker inside each API process

@@ -5,7 +5,7 @@ status: superseded
 # Defer choir and group modelling
 
 > Superseded: Hub now models Choirs and Groups itself, without the `organization` plugin. See
-> [ADR 0017](0017-proposed-position-appointments-grant-membership.md) and
+> [ADR 0017](0017-position-appointments-grant-membership.md) and
 > [Organisation](../domain/organisation.md).
 
 Chalmers Choirs contains several distinct choirs and groups, but the MVP models

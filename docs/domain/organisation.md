@@ -125,7 +125,7 @@ belong on the pages above. Every member can read it; Admins edit it.
 - Recording a Position or committee in a year that was never set up sets that year up.
 - Deleting is for a record that should never have existed, and is refused while a Position depends on its
   dates. **There is no audit trail**, so it can't be traced or undone; see
-  [ADR 0018](../adr/0018-proposed-admins-may-delete-history.md).
+  [ADR 0018](../adr/0018-admins-may-delete-history.md).
 
 ## Working in the code
 
