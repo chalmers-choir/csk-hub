@@ -46,66 +46,44 @@ const everyone = await sendToAll(database, {
 
 Call these only from server-side feature code, after the feature has authorized the actor and validated its input. The broadcast routes require `notification.broadcast` before selecting recipients or sending notifications.
 
-## Delivery result
+A notification without a `title` gets the application's name. `url` must be a path in Hub, such as
+`/news/<id>`; anything else throws before delivery. Clicking the notification opens it, in an open Hub
+window when there is one. A newer notification replaces an older one with the same `tag`.
 
-All send functions resolve to `NotificationDeliveryResult` ([`types.ts`](../../apps/api/src/core/notifications/types.ts)).
+### Delivery result
 
-`accepted` counts subscriptions whose push provider accepted the notification. `failed` counts subscriptions that did not accept it. A successful result means at least one active subscription accepted the notification; it does not guarantee every selected device received it. `failureCategories` contains only sanitized counts such as `timeout`, `providerRejected`, or `bookkeeping`; it never includes endpoints, keys, or message text. Features show accepted/attempted counts and handle the returned error code. Notifications use the supplied `title` and `body`. When the title is omitted or empty, it defaults to the application name, `CSK Hub`.
-
-A notification may carry a `url`: a same-origin path, such as `/news/<id>`, that clicking it opens, focusing an open app window when there is one. Any other value throws before delivery. A `tag`, conventionally `<feature>:<id>`, makes a newer notification replace an older one with the same tag instead of stacking.
+All send functions resolve to `NotificationDeliveryResult`
+([`types.ts`](../../apps/api/src/core/notifications/types.ts)). `accepted` and `failed` count
+subscriptions, and `success` means that at least one push provider accepted the notification. That
+doesn't guarantee that every device showed it. `failureCategories` counts failures by kind, without
+endpoints, keys or message text, so it is safe to show and log.
 
 ## Subscriptions
 
-User subscription setup belongs in account settings. Features that only send notifications should not register service workers or write `push_subscription` rows directly.
+A browser's own push subscription and Hub's record of who uses it are separate things. Hub's record, the
+binding, is a row in `push_subscription`. Only account settings and signing out change bindings; a feature
+that sends notifications never does.
 
-The browser's PushManager subscription is separate from the current User's server-side binding. Settings must confirm that the endpoint has an active row for the signed-in User before showing notifications as enabled. If a browser subscription exists without that binding, an explicit reconnect action rebinds it to the current User; never return or display the previous owner's identity. Logout attempts to remove that browser endpoint's binding before signing out. Push discovery or revocation errors never prevent sign-out: if server revocation fails after browser discovery, browser unsubscribe is attempted as a fallback. If both fail, the binding may remain active; logout does not guarantee push revocation. A confirmed binding owned by someone else is left untouched.
-
-Logout waits at most two seconds for push cleanup before starting sign-out. After
-that deadline, late cleanup results cannot start further browser cleanup operations;
-requests already in flight may still complete.
-
-Subscriptions are runtime-validated before registration, rebinding, and delivery.
-Public encryption keys must encode a valid uncompressed P-256 point.
-Supported provider hosts are `fcm.googleapis.com`, `push.services.mozilla.com`,
-`push.apple.com`, and `notify.windows.com` (including subdomains for the latter
-three). HTTPS is required; credentials, fragments, nondefault ports, and hosts
-outside this list are rejected. Channel paths and tokens are opaque to the app;
-the provider validates them. This includes WNS root-path URLs.
-
-Edge on Windows uses WNS ([Microsoft's policy documentation](https://learn.microsoft.com/en-us/deployedge/microsoft-edge-policies/forcebuiltinpushmessagingclient)).
-WNS channel URLs may contain a token at the root path ([WNS URL guidance](https://learn.microsoft.com/en-us/windows/apps/develop/notifications/push-notifications/wns-overview)).
-
-Settings distinguishes a confirmed binding, an absent binding, an unsupported
-endpoint, and a failed lookup. Unsupported endpoints offer explicit browser
-removal. Failed lookups remain unknown and offer retry and browser removal;
-network errors never imply that ownership was checked. Focus refreshes recheck
-ownership and reuse the service-worker registration, registering only if missing.
-Already-granted permission does not trigger another permission request.
-
-Expanding the supported provider list does not reactivate subscriptions that were disabled as invalid;
-an explicit reconnect validates and reactivates them.
-
-Deactivated Users are excluded from broadcast, selected-User and direct Web Push
-delivery, in-app notifications, and the recipient picker. Push selection requires
-an active User (`banned` false or null) and an active subscription. When a device
-waits for a push worker, both checks run again before the request starts. The
-in-app worker rechecks account status at delivery. Provider requests already in
-flight can still reach a device. Reactivation restores eligibility for future
-notifications on existing active bindings. Disabled bindings stay disabled.
+- **Settings** show notifications as on only when this browser has an active binding for the signed-in
+  User. If the browser is subscribed without one, the User can reconnect it. Never reveal whose it was.
+- **A failed lookup is unknown, not off.** Settings then offer to try again or to remove the subscription
+  from the browser.
+- **Signing out** removes the binding first, but waits at most two seconds and never fails because of it.
+  If both the server and the browser fail to remove it, the binding can stay active.
+- **Deactivated Users** get no notifications. Reactivating them restores their active bindings.
+- **Only known push providers** are accepted: Google, Mozilla, Apple and Microsoft.
+  [`subscription-validation.ts`](../../apps/api/src/core/notifications/subscription-validation.ts) has the
+  hosts. Allowing another one doesn't revive bindings that were disabled as invalid; the User has to
+  reconnect.
 
 ## Delivery and failures
 
-When a provider returns HTTP 404 or 410, or stored subscription data fails validation, this module marks that subscription disabled so future sends skip it. It also tracks delivery timestamps and atomically increments failure counts in SQL, avoiding lost increments from concurrent sends. Sanitized failure counts are logged without endpoint, key, or message contents. Features must not mutate those lifecycle fields directly.
-
-Provider sends use concurrency capped at five, a 7-second socket inactivity timeout,
-and a 10-second overall deadline per send. Each attempt uses its own HTTPS agent.
-Deadline expiry closes its sockets. Every eligible subscription is attempted.
-Total delivery time grows with the number of subscriptions, roughly 12 seconds per
-group of five at worst, excluding database queries and scheduling overhead.
-
-Lifecycle bookkeeping is best effort, with a 2-second wait limit per update.
-Provider acceptance remains acceptance even if that write fails or times out;
-a sanitized `bookkeeping` diagnostic records the problem without triggering a resend.
+- **Gone or invalid subscriptions are disabled.** This happens when the provider answers 404 or 410, or
+  the stored data fails validation. Other failures are only counted.
+- **Five sends run at a time**, each for at most 10 seconds, so a large broadcast takes up to about 12
+  seconds per five subscriptions.
+- **Accepted stays accepted.** If saving the outcome fails, it is counted as `bookkeeping` and the
+  notification isn't sent again.
 
 ## Finding subscribed Users
 
