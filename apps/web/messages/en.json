@@ -1488,12 +1488,18 @@
     "readAboutUser": "Can read this about the user",
     "resourcesOnBehalf": "Can get these resources on behalf of the user",
     "apiResources": "Can access these API resources",
-    "apiWarning": "These scopes give the client data without any User's restrictions.",
+    "apiWarning": "These scopes give the client access without any User's restrictions.",
     "noResources": "No resources are available yet.",
     "accessRequired": "Allow sign-in or select at least one API resource.",
     "scopes": {
       "profile": "Basic profile",
       "email": "Email address"
+    },
+    "apiScopes": {
+      "website-revalidate": {
+        "title": "Refresh the choir website",
+        "description": "Tells the website to fetch Concerts again. Used by Bookie."
+      }
     },
     "claimGroups": {
       "website-access": {

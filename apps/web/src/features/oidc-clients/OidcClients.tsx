@@ -1,5 +1,6 @@
 import type { OidcClient, OidcClientCommand, OidcClientUpdate } from "@csk-hub/api-client"
 import {
+  apiScopes,
   type ClaimGroupId,
   claimGroups,
   oauthCatalogue,
@@ -201,10 +202,9 @@ function ClientForm({
   const [redirectUrls, setRedirectUrls] = useState(client ? client.redirectUrls.join("\n") : "")
   const [loginScopes, setLoginScopes] = useState<string[]>(client ? client.scopes : [...standardLoginScopes])
   const [enabledClaimGroups, setEnabledClaimGroups] = useState<ClaimGroupId[]>(client ? client.claimGroups : [])
-  const [apiScopes, setApiScopes] = useState<string[]>(client ? client.clientCredentialsScopes : [])
+  const [grantedApiScopes, setGrantedApiScopes] = useState<string[]>(client ? client.clientCredentialsScopes : [])
 
   const userScopes = oauthCatalogue.userScopes.map((entry) => entry.scope)
-  const machineScopes = oauthCatalogue.apiScopes.map((entry) => entry.scope)
 
   return (
     <form
@@ -222,7 +222,7 @@ function ClientForm({
             : [],
           scopes: signIn ? loginScopes : [],
           claimGroups: signIn ? enabledClaimGroups : [],
-          clientCredentialsScopes: apiScopes
+          clientCredentialsScopes: grantedApiScopes
         })
       }}
     >
@@ -290,15 +290,15 @@ function ClientForm({
       <FieldSet className="gap-3">
         <FieldLegend variant="label">{t("apiResources")}</FieldLegend>
         <p className="text-sm text-muted-foreground">{t("apiWarning")}</p>
-        {machineScopes.length === 0 && <p className="text-sm text-muted-foreground">{t("noResources")}</p>}
-        {machineScopes.map((scope) => (
+        {apiScopes.map(({ id, scope }) => (
           <ScopeOption
             key={scope}
-            id={`oidc-api-${scope}`}
-            label={scope}
+            id={`oidc-api-${id}`}
+            label={t(`apiScopes.${id}.title`)}
+            description={t(`apiScopes.${id}.description`)}
             code={scope}
-            checked={apiScopes.includes(scope)}
-            onChange={(on) => setApiScopes(toggle(apiScopes, scope, on))}
+            checked={grantedApiScopes.includes(scope)}
+            onChange={(on) => setGrantedApiScopes(toggle(grantedApiScopes, scope, on))}
           />
         ))}
       </FieldSet>

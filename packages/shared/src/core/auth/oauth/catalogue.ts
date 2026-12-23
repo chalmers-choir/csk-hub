@@ -8,16 +8,18 @@ export const signInScope = "openid"
 
 export const standardLoginScopes = ["profile", "email"] as const
 
-/**
- * The Hub-owned scopes. `user:` entries are delegated access, `api:` entries are machine access;
- * neither kind exists yet, so both catalogues are empty.
- */
+export const websiteRevalidateScope = "api:website.revalidate"
+
+/** Machine access an Admin grants per client. The `id` names the entry's translations. */
+export const apiScopes = [{ id: "website-revalidate", scope: websiteRevalidateScope }] as const
+
+/** The Hub-owned scopes. `user:` entries are delegated access, `api:` entries are machine access. */
 export type OAuthCatalogue = {
   readonly userScopes: readonly { readonly scope: `user:${string}` }[]
   readonly apiScopes: readonly { readonly scope: `api:${string}` }[]
 }
 
-export const oauthCatalogue: OAuthCatalogue = { userScopes: [], apiScopes: [] }
+export const oauthCatalogue: OAuthCatalogue = { userScopes: [], apiScopes }
 
 /**
  * Claim groups are checkboxes an Admin enables per client. Each one releases a single list-valued

@@ -29,6 +29,14 @@ export const envSchema = z
     BETTER_AUTH_URL: z.url().default("http://localhost:3000"),
     BETTER_AUTH_SECRET: z.string(),
 
+    // The website checks a token's audience against its bare origin, so a path or slash is dropped.
+    CHOIR_WEBSITE_URL: emptyAsUnset(
+      z
+        .url({ protocol: /^https?$/ })
+        .transform((value) => new URL(value).origin)
+        .optional()
+    ),
+
     EMAIL_MODE: z.enum(["log", "smtp"]).default("log"),
     SMTP_HOST: emptyAsUnset(z.string().trim().min(1).default("smtp.gmail.com")),
     SMTP_PORT: emptyAsUnset(z.coerce.number().int().min(1).max(65535).default(587)),
@@ -103,6 +111,7 @@ export function featureReport(env: Env) {
     "✓ Database",
     env.EMAIL_MODE === "smtp" ? "✓ Email" : "✗ Email (log mode)",
     missing.length ? `✗ Push notifications missing ${missing.join(", ")}` : "✓ Push notifications",
-    env.REDIS_URL ? "✓ Live updates" : "✗ Live updates missing REDIS_URL"
+    env.REDIS_URL ? "✓ Live updates" : "✗ Live updates missing REDIS_URL",
+    env.CHOIR_WEBSITE_URL ? "✓ Website revalidation tokens" : "✗ Website revalidation tokens missing CHOIR_WEBSITE_URL"
   ].join("\n")
 }

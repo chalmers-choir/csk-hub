@@ -100,6 +100,9 @@ Set it to the TLS-terminating proxy's address as `web` sees it: unset, nobody is
 client can claim another address, but behind a proxy every member then shares the proxy's address
 and its sign-in rate limit.
 
+`CHOIR_WEBSITE_URL` is the choir website's origin. Unset, clients can't get tokens for it; see
+[API Scopes](../apps/api/src/core/auth/oauth/README.md#api-scopes).
+
 The API accepts unsafe requests only from the public origin (`BETTER_AUTH_URL`). It reaches the
 database with `sslmode=disable`: the connection never leaves the private network.
 

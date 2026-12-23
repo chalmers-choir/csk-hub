@@ -3,7 +3,8 @@ import {
   type ClaimGroupId,
   claimGroups,
   type OAuthCatalogue,
-  signInScope
+  signInScope,
+  websiteRevalidateScope
 } from "@csk-hub/shared/core/auth/oauth/catalogue"
 import { logger } from "@csk-hub/shared/core/logging"
 import { ROUTES } from "@csk-hub/shared/core/navigation/site"
@@ -15,6 +16,7 @@ import {
   PositionCode
 } from "@csk-hub/shared/core/org-structure"
 import { betterAuth } from "better-auth"
+import { verifyBearerToken } from "better-auth/oauth2"
 import { admin, jwt } from "better-auth/plugins"
 import { and, eq } from "drizzle-orm"
 import * as schema from "@/core/db/schema/auth"
@@ -272,7 +274,7 @@ describeWithDatabase("Hub OIDC provider", database, (t) => {
     const metadata = await request("/.well-known/openid-configuration")
     expect(await metadata.json()).toMatchObject({
       grant_types_supported: ["authorization_code", "client_credentials"],
-      scopes_supported: [signInScope, "profile", "email"]
+      scopes_supported: [signInScope, "profile", "email", websiteRevalidateScope]
     })
 
     const authorized = await request(authorization(client.client_id), undefined, member.cookie)
@@ -641,7 +643,7 @@ describeWithDatabase("Hub OIDC provider", database, (t) => {
     }
     const provider = betterAuth({
       ...auth.options,
-      plugins: [admin(), jwt({ disableSettingJwtHeader: true }), createOAuthProvider(t.db, true, catalogue)]
+      plugins: [admin(), jwt({ disableSettingJwtHeader: true }), createOAuthProvider(t.db, true, undefined, catalogue)]
     })
     const machineBody: {
       application_type: "web"
@@ -738,8 +740,100 @@ describeWithDatabase("Hub OIDC provider", database, (t) => {
     expect(converted.status).toBe(200)
   })
 
-  test("default catalogue advertises no user or API scopes", async () => {
-    const discovery = await (await request("/.well-known/openid-configuration")).json()
-    expect(discovery.scopes_supported).toEqual([signInScope, "profile", "email"])
+  test("issues website tokens only to a client granted the scope, with the website as audience", async () => {
+    const owner = await account("admin")
+    const websiteOrigin = "https://website.example.test"
+    const otherScope = "api:test:read"
+    const catalogue: OAuthCatalogue = {
+      userScopes: [],
+      apiScopes: [{ scope: websiteRevalidateScope }, { scope: otherScope }]
+    }
+    const withWebsite = betterAuth({
+      ...auth.options,
+      plugins: [
+        admin(),
+        jwt({ disableSettingJwtHeader: true }),
+        createOAuthProvider(t.db, true, websiteOrigin, catalogue)
+      ]
+    })
+    const createMachine = (scope: string) =>
+      withWebsite.api.adminCreateOAuthClient({
+        headers: owner.headers,
+        body: {
+          client_name: "Machine",
+          application_type: "web",
+          token_endpoint_auth_method: "client_secret_basic",
+          grant_types: ["client_credentials"],
+          scope: "",
+          client_credentials_scopes: [scope]
+        }
+      })
+    const requestToken = (
+      host: Pick<typeof auth, "handler">,
+      client: { client_id: string; client_secret?: string },
+      parameters: Record<string, string>
+    ) =>
+      host.handler(
+        new Request(`${origin}/api/auth/oauth2/token`, {
+          method: "POST",
+          headers: {
+            "content-type": "application/x-www-form-urlencoded",
+            authorization: `Basic ${Buffer.from(`${client.client_id}:${client.client_secret}`).toString("base64")}`
+          },
+          body: new URLSearchParams({ grant_type: "client_credentials", ...parameters })
+        })
+      )
+    const wanted = { scope: websiteRevalidateScope, resource: websiteOrigin }
+
+    const bookie = await createMachine(websiteRevalidateScope)
+    const issued = await requestToken(withWebsite, bookie, wanted)
+    expect(issued.status).toBe(200)
+    const { access_token: token } = await issued.json()
+
+    // Verified as the website does it, against the published keys.
+    const keys = await (await withWebsite.handler(new Request(`${origin}/api/auth/jwks`))).json()
+    const payload = await verifyBearerToken(token, {
+      jwksFetch: async () => keys,
+      verifyOptions: { issuer: `${origin}/api/auth`, audience: websiteOrigin }
+    })
+    expect(payload).toMatchObject({ aud: websiteOrigin, scope: websiteRevalidateScope })
+
+    const other = await createMachine(otherScope)
+    for (const [client, parameters, error] of [
+      [other, wanted, "invalid_scope"],
+      [other, { resource: websiteOrigin }, "invalid_scope"],
+      [bookie, { ...wanted, resource: "https://other.example.test" }, "invalid_target"]
+    ] as const) {
+      const refused = await requestToken(withWebsite, client, parameters)
+      expect(refused.status).toBe(400)
+      expect(await refused.json()).toMatchObject({ error })
+    }
+  })
+
+  test("refuses website tokens when no website is configured", async () => {
+    const owner = await account("admin")
+    const client = await auth.api.adminCreateOAuthClient({
+      headers: owner.headers,
+      body: {
+        client_name: "Machine",
+        application_type: "web",
+        token_endpoint_auth_method: "client_secret_basic",
+        grant_types: ["client_credentials"],
+        scope: "",
+        client_credentials_scopes: [websiteRevalidateScope]
+      }
+    })
+    const refused = await request(
+      "/oauth2/token",
+      new URLSearchParams({
+        grant_type: "client_credentials",
+        scope: websiteRevalidateScope,
+        resource: "https://unconfigured.example.test"
+      }),
+      "",
+      `Basic ${Buffer.from(`${client.client_id}:${client.client_secret}`).toString("base64")}`
+    )
+    expect(refused.status).toBe(400)
+    expect(await refused.json()).toMatchObject({ error: "invalid_target" })
   })
 })

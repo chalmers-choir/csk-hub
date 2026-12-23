@@ -12,7 +12,8 @@ import { createOAuthProvider } from "./oauth/provider"
 export function createAuthPlugins(
   database: Database,
   allowLocalCallbacks: boolean,
-  mailer: Pick<AuthMailer, "sendTwoFactorOtp" | "sendVerificationOtp" | "sendMagicLink">
+  mailer: Pick<AuthMailer, "sendTwoFactorOtp" | "sendVerificationOtp" | "sendMagicLink">,
+  websiteOrigin?: string
 ) {
   return [
     jwt({ disableSettingJwtHeader: true }),
@@ -25,7 +26,7 @@ export function createAuthPlugins(
     }),
     passkey(),
     // The provider must see the session cookie after the two-factor hook has run.
-    createOAuthProvider(database, allowLocalCallbacks),
+    createOAuthProvider(database, allowLocalCallbacks, websiteOrigin),
     logRejectedAuthorizations(),
     emailOTP({
       disableSignUp: true,

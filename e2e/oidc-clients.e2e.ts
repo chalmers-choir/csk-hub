@@ -24,9 +24,12 @@ test("an Admin creates and edits a Login Client from the OIDC clients page", asy
   const updatedCallback = "https://workshop.example.test/new-callback"
   await edit.getByLabel("Name", { exact: true }).fill(newName)
   await edit.getByLabel("Redirect URLs", { exact: true }).fill(updatedCallback)
+  await edit.getByRole("checkbox", { name: /Refresh the choir website/ }).check()
   await edit.getByRole("button", { name: "Save", exact: true }).click()
   await expect(edit).toBeHidden()
   await page.reload()
   const edited = page.locator("[data-slot=card]").filter({ has: page.getByText(newName, { exact: true }) })
   await expect(edited.getByText(updatedCallback, { exact: true })).toBeVisible()
+  await edited.getByRole("button", { name: "Edit client" }).click()
+  await expect(edit.getByRole("checkbox", { name: /Refresh the choir website/ })).toBeChecked()
 })
