@@ -176,6 +176,14 @@ const pushSinkHost = "stack-check-sink.push.services.mozilla.com"
 
 const checks: Array<[string, () => Promise<void>]> = [
   [
+    "the API reports itself healthy through the web server",
+    async () => {
+      const response = await request("/api/health")
+      check(response.status === 200, `/api/health answered ${response.status}`)
+      check((await response.json()).status === "ok", "/api/health did not report ok")
+    }
+  ],
+  [
     "unknown API paths get the API's error, not the web app",
     async () => {
       for (const path of ["/api", "/api/does-not-exist", "/api/v1/does-not-exist"]) {

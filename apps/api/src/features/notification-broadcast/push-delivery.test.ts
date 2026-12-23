@@ -31,6 +31,7 @@ beforeEach(() => {
 
 const activeSubscription = {
   id: "subscription-1",
+  userId: "user-1",
   endpoint: "https://fcm.googleapis.com/fcm/send/test-subscription",
   p256dh: createECDH("prime256v1").generateKeys().toString("base64url"),
   auth: "AAAAAAAAAAAAAAAAAAAAAA",
@@ -74,6 +75,13 @@ describe("push delivery", () => {
       JSON.stringify({ title: "CSK Hub", body: "Hello", url: "/news/post-1" }),
       expect.anything()
     )
+  })
+
+  test("delivery uses the supplied notification title", async () => {
+    subscriptions = [activeSubscription]
+    const notification = { title: "Singer", body: "Hello" }
+    await delivery.sendToUser(database, "user-1", notification)
+    expect(sendNotification.mock.calls[0]?.[1]).toBe(JSON.stringify(notification))
   })
 
   test("delivery refuses a link that leaves the app", async () => {

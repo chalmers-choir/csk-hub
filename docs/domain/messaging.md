@@ -1,0 +1,82 @@
+# Messaging
+
+Private Conversations between members. Terms are in the [glossary](glossary.md#messaging).
+
+## Rules
+
+**Direct Conversations.** Two active Users share exactly one, however it was started. Opening someone's
+Conversation from their profile creates nothing; the first Message does. After one of them is erased, the
+other can read it but not write.
+
+**Group Conversations.**
+
+- Any active member can add people, add someone back, and rename it. Creating it gives no special rights.
+- Joining or rejoining gives access to the whole history, and it counts as read.
+- Someone who leaves keeps reading what was there when they left, and the current name, but no later
+  Messages and no member list. [ADR 0006](../adr/0006-group-departure-preserves-visible-history.md)
+  explains why.
+- It can be created without a Message. An empty one is kept, and a former member can't revive it.
+- One request adds at most 100 people. That limits the request, not the Conversation.
+
+**Unread.** The navigation's badge counts Conversations with unread Messages, not Messages. For
+notifications, see [notification behaviour](../architecture/realtime.md#notification-behavior).
+
+**Being an Admin gives no access** to Conversations they aren't in.
+
+## Sending a Message
+
+A person can press Send twice, lose the connection, or send at the same moment as someone else. The
+`sending` module makes sure that one intended Message becomes exactly one Message, in one order.
+
+**Send only through its two commands**, `sendMessage` and `startDirectConversation`. Never call
+`append-message.ts` or `direct-recipient.ts` from outside it. Both commands take the context first and
+work out the sender from it, never from input.
+
+| Mechanism | What it protects |
+| --- | --- |
+| Lock and unique index on the pair of Users | Two people get one Direct Conversation, even if both send first at once. |
+| Lock on the Conversation row, and its `next_message_sequence` | Messages in a Conversation have one gapless order. |
+| Lock and unique index on sender and key | Retrying a send never creates a second Message. |
+| Lock on the other User's row | A Message can't slip through while they are being deactivated. |
+| One transaction | The Message, the sender's read position and the queued notifications are saved together or not at all. |
+
+The locks are narrow: a send waits only for the same pair, Conversation or key.
+
+The order matters. The sender's key is locked first, then the Conversation. For a Group Conversation,
+permission is checked after both locks and before looking for a retry. Leaving takes the same Conversation
+lock, so a departure and a send at the same time have one clear order.
+
+### Idempotency keys
+
+The composer creates a UUID for each Message a person means to send, keeps it while retrying, and replaces
+it after success. A key belongs to its sender across all Conversations
+([ADR 0016](../adr/0016-message-idempotency-is-per-sender.md)):
+
+| The key was used before | Result |
+| --- | --- |
+| For the same Conversation and text | The original Message is returned. Nothing is notified again. |
+| For anything else | Refused with `idempotency-key-reused`. |
+
+Creating a Group Conversation uses a key the same way, compared with the original name and members. Renaming
+it or changing its members later doesn't affect that comparison.
+
+## Working in the code
+
+The API side is [`features/messaging`](../../apps/api/src/features/messaging), the screens are in the web
+app's [`features/messaging`](../../apps/web/src/features/messaging), and the rules both use are in
+[`features/messaging/model`](../../packages/shared/src/features/messaging/model) in the shared package.
+
+| To change | Look in |
+| --- | --- |
+| Sending, ordering or retries | `sending/` |
+| Creating, adding to, renaming or leaving a Group Conversation | `group-conversations/` |
+| What a screen shows | `read-models/`, one read per screen |
+| Who receives live updates, and notification text | `activity/` |
+| Limits on a Message or a name | The shared package |
+
+- Operations take a `MessagingContext`, and check `app.access` again inside their transaction.
+- Expected refusals are `MessagingAccessError`s, which the routes answer with stable codes. Other errors
+  propagate and are logged.
+- Reads of a Group Conversation hold a shared lock on the viewer's membership, so the point where they left
+  can't move during the read. They don't block sending.
+- After a write, the web app invalidates `conversationsQueryKey`. Live updates do the same.

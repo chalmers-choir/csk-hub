@@ -29,7 +29,6 @@ type AdministrationEndpoint =
   | "signInMagicLink"
   | "banUser"
   | "unbanUser"
-  | "removeUser"
   | "setRole"
   | "getOpenIdConfig"
   | "getOAuthClients"
@@ -48,8 +47,8 @@ export type RequestResolver = (headers: Headers, responseHeaders: Headers) => Pr
 export type ApiHost = Readonly<{
   auth: Auth
   database: Database
-  /** The origin state-changing requests must come from; without it, the request's own host. */
-  publicOrigin?: string
+  /** The origin state-changing requests must come from. */
+  publicOrigin: string
   /** Opens a connection to the activity broker for each event stream; `null` when realtime is off. */
   connectBroker: ConnectActivityBroker | null
   /** Starts outbox delivery after a write commits. */

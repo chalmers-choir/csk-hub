@@ -5,7 +5,7 @@ import { client } from "@csk-hub/api-client"
 import { defaultLocale } from "@csk-hub/shared/core/i18n/locales"
 import { timeZone } from "@csk-hub/shared/core/i18n/time-zone"
 import { QueryClientProvider } from "@tanstack/react-query"
-import { lazy, StrictMode, Suspense } from "react"
+import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
 import { configureBrowserApiClient } from "@/core/api-client/browser"
 import { capabilitiesQuery } from "@/core/api-client/capabilities"
@@ -13,17 +13,17 @@ import { sessionQuery } from "@/core/auth/session"
 import { connectSessionSync } from "@/core/auth/session-sync"
 import { applyDocumentLocale, I18nProvider, loadMessages } from "@/core/i18n/I18nProvider"
 import { readBrowserLocaleCookie, writeBrowserLocaleCookie } from "@/core/i18n/locale-cookie"
+import type { Messages } from "@/core/i18n/messages"
 import { createTranslator } from "@/core/i18n/translations"
 import { watchTheme } from "@/core/theme/theme"
 import { Toaster } from "@/shared/ui/base/toast"
 import { AppRouterProvider, createAppRouter } from "./AppRouter"
+import { StartupFailure } from "./ErrorScreens"
 import { createQueryClient } from "./query-client"
 import { registerServiceWorker } from "./service-worker"
+import { trackPreloadErrors } from "./use-deployment-recovery"
 
-// Web Analytics page views, in Vercel builds only.
-const Analytics = import.meta.env.VERCEL_ANALYTICS
-  ? lazy(() => import("@vercel/analytics/react").then((m) => ({ default: m.Analytics })))
-  : () => null
+trackPreloadErrors()
 
 configureBrowserApiClient(client)
 const queryClient = createQueryClient()
@@ -51,25 +51,36 @@ async function resolveInitialLocale() {
   return saved ?? defaultLocale
 }
 
-const locale = await resolveInitialLocale()
-const messages = await loadMessages(locale)
-applyDocumentLocale(locale, messages)
+async function startApp() {
+  const root = createRoot(document.getElementById("root") as HTMLElement)
+  const locale = await resolveInitialLocale()
 
-const router = createAppRouter(queryClient, { t: createTranslator({ locale, messages, timeZone }) })
-const sessionSync = connectSessionSync({ queryClient, router, apiClient: client })
-import.meta.hot?.dispose(sessionSync.disconnect)
-registerServiceWorker()
+  let messages: Messages
+  try {
+    messages = await loadMessages(locale)
+  } catch (error) {
+    console.error("Loading the message catalogue failed.", error)
+    document.documentElement.lang = locale
+    root.render(<StartupFailure locale={locale} />)
+    return
+  }
+  applyDocumentLocale(locale, messages)
 
-createRoot(document.getElementById("root") as HTMLElement).render(
-  <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <I18nProvider initial={{ locale, messages }}>
-        <AppRouterProvider router={router} sessionSync={sessionSync} />
-        <Toaster />
-        <Suspense fallback={null}>
-          <Analytics />
-        </Suspense>
-      </I18nProvider>
-    </QueryClientProvider>
-  </StrictMode>
-)
+  const router = createAppRouter(queryClient, { t: createTranslator({ locale, messages, timeZone }) })
+  const sessionSync = connectSessionSync({ queryClient, router, apiClient: client })
+  import.meta.hot?.dispose(sessionSync.disconnect)
+  registerServiceWorker()
+
+  root.render(
+    <StrictMode>
+      <QueryClientProvider client={queryClient}>
+        <I18nProvider initial={{ locale, messages }}>
+          <AppRouterProvider router={router} sessionSync={sessionSync} />
+          <Toaster />
+        </I18nProvider>
+      </QueryClientProvider>
+    </StrictMode>
+  )
+}
+
+await startApp()

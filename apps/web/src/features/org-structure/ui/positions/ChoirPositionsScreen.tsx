@@ -4,10 +4,9 @@ import { useSuspenseQuery } from "@tanstack/react-query"
 import { useTranslations } from "@/core/i18n/translations"
 import { PageBreadcrumb } from "@/core/navigation/PageBreadcrumb"
 import { boardLink } from "@/features/org-structure/ui/command-state"
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/shared/ui/base/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/base/card"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { choirPositionsRosterQuery } from "../../queries"
-import { HistoryLink } from "../HistoryLink"
 import { PeopleProvider } from "../PeopleContext"
 import { SlotRow } from "./SlotRow"
 
@@ -37,9 +36,6 @@ export function ChoirPositionsScreen() {
             <Card key={choir.id}>
               <CardHeader>
                 <CardTitle>{choir.name}</CardTitle>
-                <CardAction>
-                  <HistoryLink groupId={choir.id} />
-                </CardAction>
               </CardHeader>
               <CardContent className="flex flex-col divide-y">
                 {slots

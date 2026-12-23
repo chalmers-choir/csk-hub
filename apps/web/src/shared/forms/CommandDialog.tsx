@@ -16,7 +16,10 @@ import { FieldError, FieldGroup } from "@/shared/ui/base/field"
 import { toast } from "@/shared/ui/base/toast"
 
 export type CommandDialogProps<Error extends string, Values, Data = unknown> = {
-  trigger: ReactElement
+  /** Opens the dialog; without one, the caller opens it through `open` and `onOpenChange`. */
+  trigger?: ReactElement
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
   title: string
   description?: ReactNode
   /**
@@ -36,6 +39,11 @@ export type CommandDialogProps<Error extends string, Values, Data = unknown> = {
   destructive?: boolean
   /** The fields, rendered into the dialog's form. */
   children?: (form: AppForm<Values>) => ReactNode
+  /**
+   * Another action beside the submit button, such as deleting the record the form corrects. It
+   * runs its own command rather than submitting the form, and is handed a way to close the dialog.
+   */
+  secondaryAction?: (close: () => void) => ReactNode
 }
 
 /**
@@ -44,15 +52,22 @@ export type CommandDialogProps<Error extends string, Values, Data = unknown> = {
  */
 export function CommandDialog<Error extends string, Values, Data>({
   trigger,
+  open: controlled,
+  onOpenChange,
   title,
   description,
   ...form
 }: CommandDialogProps<Error, Values, Data>) {
-  const [open, setOpen] = useState(false)
+  const [uncontrolled, setUncontrolled] = useState(false)
+  const open = controlled ?? uncontrolled
+  const setOpen = (next: boolean) => {
+    setUncontrolled(next)
+    onOpenChange?.(next)
+  }
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={trigger} />
+      {trigger ? <DialogTrigger render={trigger} /> : null}
       <DialogContent className="max-h-[calc(100dvh-2rem)] min-h-0 overflow-y-auto overscroll-contain">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
@@ -75,9 +90,12 @@ function CommandForm<Error extends string, Values, Data>({
   errorMessage,
   destructive,
   children,
+  secondaryAction,
   onSuccess,
   onClose
-}: Omit<CommandDialogProps<Error, Values, Data>, "trigger" | "title" | "description"> & { onClose: () => void }) {
+}: Omit<CommandDialogProps<Error, Values, Data>, "trigger" | "open" | "onOpenChange" | "title" | "description"> & {
+  onClose: () => void
+}) {
   const mutation = useMutation(options)
   const state = commandState(mutation)
   const pending = mutation.isPending
@@ -109,6 +127,7 @@ function CommandForm<Error extends string, Values, Data>({
           {pending ? pendingLabel : submitLabel}
         </Button>
         <DialogClose render={<Button type="button" variant="ghost" />}>{cancelLabel}</DialogClose>
+        {secondaryAction ? <div className="ml-auto">{secondaryAction(onClose)}</div> : null}
       </div>
     </form>
   )

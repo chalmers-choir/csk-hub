@@ -1,7 +1,6 @@
 import { getEnv, isProduction } from "@/core/config/env"
 import type { Database } from "@/core/db"
 import type { AuthMailer } from "@/core/email"
-import { getBaseURL } from "./base-url"
 import { createAuth } from "./create-auth"
 
 /**
@@ -12,9 +11,10 @@ export function createConfiguredAuth(database: Database, mailer: AuthMailer) {
   const env = getEnv()
   return createAuth({
     database,
-    baseURL: getBaseURL(env),
+    baseURL: env.BETTER_AUTH_URL,
     production: isProduction(),
     allowLocalCallbacks: env.ENVIRONMENT === "development" && process.env.NODE_ENV !== "production",
+    websiteOrigin: env.CHOIR_WEBSITE_URL,
     mailer
   })
 }

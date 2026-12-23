@@ -3,10 +3,10 @@
 This module owns the application-wide user-preferences contract. It hides JSON storage, runtime validation,
 backward-compatible reads, defaults, and atomic partial updates behind two server-only functions:
 
-- `getUserPreferences(userId)` always returns a complete `UserPreferences` value. A missing row or missing fields in
+- `getUserPreferences(database, userId)` always returns a complete `UserPreferences` value. A missing row or missing fields in
   an older row receive defaults. Unknown fields written by a newer application version are ignored. Malformed JSON
   falls back to the complete default value instead of breaking a request.
-- `updateUserPreferences(userId, update)` validates a partial update and merges it into the JSONB document in the
+- `updateUserPreferences(database, userId, update)` validates a partial update and merges it into the JSONB document in the
   database. It does not replace fields omitted by the caller, including fields an older application version does not
   know about. If the stored document is not a JSON object, the validated update replaces it so the write repairs the
   malformed value.

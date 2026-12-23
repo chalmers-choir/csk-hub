@@ -241,7 +241,7 @@ describe.skipIf(!database)("commands against a local database", () => {
   }, 60_000)
 
   test("org bootstrap creates the default org structure once", async () => {
-    expect((await run(["org", "bootstrap"])).output).toContain("Created the default")
+    expect((await run(["org", "bootstrap"])).output).toContain("Created missing defaults")
     const again = await run(["org", "bootstrap"])
     expect(again.output).toContain("nothing was created")
     expect(again.code).toBe(0)

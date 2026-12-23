@@ -47,6 +47,23 @@ describeWithDatabase("OIDC client administration over HTTP", database, (t) => {
     ])
   })
 
+  test("grants and withdraws an API scope on a sign-in client without changing its sign-in settings", async () => {
+    const { cookie } = await h.signedIn({ role: "admin" })
+    const creation = await h.request(path, { cookie, body: { action: "create", ...details } })
+    const { clientId } = (await creation.json()).credentials
+    for (const clientCredentialsScopes of [["api:website.revalidate"], []]) {
+      const body = { action: "edit", clientId, ...details, clientCredentialsScopes }
+      expect((await h.request(path, { cookie, body })).status).toBe(200)
+      const { items } = await (await h.request(path, { cookie })).json()
+      expect(items.find(({ id }: { id: string }) => id === clientId)).toEqual({
+        ...details,
+        id: clientId,
+        disabled: false,
+        clientCredentialsScopes
+      })
+    }
+  })
+
   test("requires an Admin for every management operation", async () => {
     const { cookie } = await h.signedIn()
     const clientId = "some-client"

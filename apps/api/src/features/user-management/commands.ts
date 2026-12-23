@@ -19,7 +19,7 @@ export type UserAdministration = {
   actorId: string
 }
 
-/** `unavailable` when Better Auth could not make the change. */
+/** `unavailable` when a change fails unexpectedly. */
 export type UserCommandFailure = UserCommandViolation | "user-not-found" | "unavailable"
 
 export type UserCommandResult = { ok: true } | { ok: false; error: UserCommandFailure }
@@ -60,17 +60,21 @@ async function isLastAdmin(database: Database, targetUser: { role: string | null
   return candidates.filter((candidate) => hasAdminRole(candidate.role)).length <= 1
 }
 
+function unavailable(action: string, error: unknown): UserCommandResult {
+  logger.error(`admin.users.${action}-failed`, {
+    errorCode: getErrorCode(error),
+    errorName: getErrorName(error),
+    status: getErrorStatus(error)
+  })
+  return refuse("unavailable")
+}
+
 async function run(action: string, operation: () => Promise<unknown>): Promise<UserCommandResult> {
   try {
     await operation()
     return { ok: true }
   } catch (error) {
-    logger.error(`admin.users.${action}-failed`, {
-      errorCode: getErrorCode(error),
-      errorName: getErrorName(error),
-      status: getErrorStatus(error)
-    })
-    return refuse("unavailable")
+    return unavailable(action, error)
   }
 }
 
@@ -99,13 +103,26 @@ export async function eraseUserCommand(
   context: UserAdministration,
   { userId, confirmation }: { userId: string; confirmation: string | undefined }
 ) {
-  const target = await getUser(context.database, userId)
-  if (!target) return refuse("user-not-found")
-  if (target.id === context.actorId) return refuse("cannot-change-self")
-  if (!target.banned) return refuse("deactivate-first")
-  if (await isLastAdmin(context.database, target)) return refuse("last-admin")
-  if (confirmation !== `delete ${target.name}`) return refuse("confirmation-mismatch")
-  return run("erase", () => context.authApi.removeUser({ headers: context.headers, body: { userId: target.id } }))
+  try {
+    return await context.database.transaction(async (tx): Promise<UserCommandResult> => {
+      const [target] = await tx
+        .select({ id: user.id, banned: user.banned, name: user.name, role: user.role })
+        .from(user)
+        .where(eq(user.id, userId))
+        .for("update")
+      if (!target) return refuse("user-not-found")
+      if (target.id === context.actorId) return refuse("cannot-change-self")
+      if (!target.banned) return refuse("deactivate-first")
+      if (await isLastAdmin(tx, target)) return refuse("last-admin")
+      if (confirmation !== `delete ${target.name}`) return refuse("confirmation-mismatch")
+
+      // Deleting through the foreign keys keeps credentials and sessions in the same write as the User.
+      await tx.delete(user).where(eq(user.id, target.id))
+      return { ok: true }
+    })
+  } catch (error) {
+    return unavailable("erase", error)
+  }
 }
 
 export async function resendInvitationCommand(context: UserAdministration, userId: string): Promise<UserCommandResult> {

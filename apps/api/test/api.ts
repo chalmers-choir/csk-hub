@@ -46,6 +46,7 @@ export function createApiHarness(
     override({
       auth,
       database: database.db,
+      publicOrigin: origin,
       connectBroker: null,
       scheduleDelivery: () => {
         delivery.scheduled++
@@ -138,7 +139,7 @@ export function clearedCookies(response: Response) {
 }
 
 /** Better Auth's cookies for a session, under the secure-context prefix used over HTTPS. */
-export function sessionCookieNames(prefix: "" | "__Secure-" = "") {
+export function sessionCookieNames(prefix: "" | "__Host-" = "") {
   return ["session_data", "session_token", "dont_remember"].map((name) => `${prefix}better-auth.${name}`).sort()
 }
 

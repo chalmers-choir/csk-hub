@@ -1,7 +1,7 @@
 import { timeZone } from "@csk-hub/shared/core/i18n/time-zone"
 import { useSuspenseInfiniteQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { ChevronLeftIcon } from "lucide-react"
+import { ChevronLeftIcon, UserRoundXIcon, UsersRoundIcon } from "lucide-react"
 import { Fragment, useEffect, useRef } from "react"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
 import { Button } from "@/shared/ui/base/button"
@@ -38,7 +38,7 @@ const screenClass =
   "flex w-full flex-col max-md:fixed max-md:inset-x-0 max-md:top-(--viewport-top) max-md:h-(--viewport-height) max-md:[--viewport-height:100dvh] max-md:[--viewport-top:0px] md:min-h-0 md:min-w-0 md:flex-1 md:overflow-hidden md:rounded-xl md:border md:bg-card"
 /** On phones the back button, the name and the group controls float in a row over the messages. */
 const topBarClass =
-  "max-md:absolute max-md:inset-x-0 max-md:top-0 max-md:z-10 max-md:grid max-md:grid-cols-[2.5rem_minmax(0,1fr)_2.5rem] max-md:items-center max-md:gap-x-2 max-md:px-3 max-md:pt-[max(0.5rem,env(safe-area-inset-top))] md:flex md:flex-wrap md:items-center md:border-b md:px-4 md:py-3"
+  "max-md:absolute max-md:inset-x-0 max-md:top-0 max-md:z-10 max-md:grid max-md:grid-cols-[2.5rem_minmax(0,1fr)_2.5rem] max-md:items-center max-md:gap-x-2 max-md:px-3 max-md:pt-[max(0.5rem,env(safe-area-inset-top))] md:flex md:flex-wrap md:items-center md:border-b md:h-14 md:px-4"
 /** Glass without its top-down sheen, which looked off on these small discs. */
 const floatingClass = "max-md:glass max-md:relative max-md:rounded-full max-md:bg-background/60 max-md:before:hidden"
 /** On phones the whole pill, avatar and name, is the link to the member's profile. */
@@ -88,7 +88,7 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
         >
           <ChevronLeftIcon className="size-5" aria-hidden="true" />
         </Link>
-        <div className="max-md:contents md:flex md:min-w-0 md:flex-1 md:items-center md:justify-between md:gap-3">
+        <div className="max-md:contents md:flex md:w-full md:min-w-0 md:items-center md:justify-between md:gap-3">
           <h2
             id="conversation-title"
             className={cn(
@@ -118,11 +118,6 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
             </div>
           ) : null}
         </div>
-        {!conversation.canSend ? (
-          <p className="mt-1 text-sm text-muted-foreground md:basis-full max-md:col-span-3 max-md:justify-self-center max-md:rounded-full max-md:bg-background/80 max-md:px-3 max-md:text-xs">
-            {t(conversation.kind === "group" ? "leftGroup" : "otherMemberInactive")}
-          </p>
-        ) : null}
       </div>
       <MessageScrollerProvider autoScroll defaultScrollPosition="end">
         <MessageScroller className={paneClass}>
@@ -197,6 +192,16 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
           own={conversation.messages.at(-1)?.isOwnMessage ?? false}
         />
         <div className={composerClass}>
+          {conversation.canSend ? null : (
+            <p className="mb-2 flex items-center justify-center gap-2 rounded-xl border border-dashed bg-muted/50 px-4 py-2.5 text-center text-sm text-muted-foreground">
+              {conversation.kind === "group" ? (
+                <UsersRoundIcon className="size-4 shrink-0" aria-hidden="true" />
+              ) : (
+                <UserRoundXIcon className="size-4 shrink-0" aria-hidden="true" />
+              )}
+              {t(conversation.kind === "group" ? "leftGroup" : "otherMemberInactive")}
+            </p>
+          )}
           <MessageComposer conversationId={conversationId} readOnly={!conversation.canSend} />
         </div>
       </MessageScrollerProvider>
@@ -208,16 +213,28 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
 function TimelineBreak({ item, layout }: { item: { sentAt: Date }; layout: MessageLayout }) {
   const format = useFormatter()
   if (!layout.startsNewGroup) return null
+  // A date divider carries the time on the same line; a time on its own sits above the Message.
+  const standaloneTime = layout.showsTimeSeparator && !layout.showsDayDivider
   return (
-    <div className={cn("flex flex-col", !layout.showsTimeSeparator && "pb-2")}>
+    <div className={cn("flex flex-col", !standaloneTime && "pb-2")}>
       {layout.showsDayDivider ? (
         <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground">
           <div className="h-px flex-1 bg-border" />
-          <time dateTime={item.sentAt.toISOString()}>{formatMessageDay(format, item.sentAt)}</time>
+          <span className="flex items-center gap-1.5 whitespace-nowrap">
+            <time dateTime={item.sentAt.toISOString()}>{formatMessageDay(format, item.sentAt)}</time>
+            {layout.showsTimeSeparator ? (
+              <>
+                <span aria-hidden="true" className="size-1 shrink-0 rounded-full bg-current opacity-60" />
+                <time dateTime={item.sentAt.toISOString()} title={formatMessageSentAt(format, item.sentAt)}>
+                  {formatMessageTime(format, item.sentAt)}
+                </time>
+              </>
+            ) : null}
+          </span>
           <div className="h-px flex-1 bg-border" />
         </div>
       ) : null}
-      {layout.showsTimeSeparator ? (
+      {standaloneTime ? (
         <time
           className="mb-3 mt-6 self-center text-xs text-muted-foreground"
           dateTime={item.sentAt.toISOString()}

@@ -14,7 +14,7 @@ import {
 import { logger } from "@csk-hub/shared/core/logging"
 import { createApiHarness } from "@test/api"
 import { createTestDatabase, describeWithDatabase } from "@test/database"
-import { eq, ne } from "drizzle-orm"
+import { eq, ne, sql } from "drizzle-orm"
 import { user, verification } from "@/core/db/schema/auth"
 
 const database = await createTestDatabase()
@@ -211,6 +211,12 @@ describeWithDatabase("User administration over HTTP", database, (t) => {
     const path = { userId: target.id }
     const confirmed = { confirmation: "delete Gone Gustav" }
 
+    const legacyDelete = await h.request("/api/auth/admin/remove-user", {
+      cookie: admin.cookie,
+      body: { userId: target.id }
+    })
+    expect(legacyDelete.status).toBe(404)
+
     expect((await eraseUser({ client: admin.client, path, body: confirmed })).error).toEqual({
       code: "DEACTIVATE_FIRST"
     })
@@ -224,6 +230,28 @@ describeWithDatabase("User administration over HTTP", database, (t) => {
 
     expect((await eraseUser({ client: admin.client, path, body: confirmed })).response?.status).toBe(204)
     expect(await listed(admin.client, target.id)).toBeUndefined()
+  })
+
+  test("a failed erasure leaves the User and their credentials intact", async () => {
+    const admin = await signedInClient({ role: "admin" })
+    const target = await h.createMember({ name: "Protected Petra" })
+    const path = { userId: target.id }
+    expect((await deactivateUser({ client: admin.client, path })).response?.status).toBe(204)
+
+    await h.db.execute(sql`create table erasure_blocker (user_id text references "user"(id) on delete restrict)`)
+    try {
+      await h.db.execute(sql`insert into erasure_blocker values (${target.id})`)
+      const erased = await eraseUser({
+        client: admin.client,
+        path,
+        body: { confirmation: `delete ${target.name}` }
+      })
+
+      expect(erased.response?.status).toBe(500)
+      expect(await listed(admin.client, target.id)).toMatchObject({ inactive: true, hasPassword: true })
+    } finally {
+      await h.db.execute(sql`drop table erasure_blocker`)
+    }
   })
 
   test("answers a command on a missing User with USER_NOT_FOUND", async () => {

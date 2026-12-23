@@ -178,7 +178,7 @@ export function listPickableAbsenceReasons(database: Database, keptId: string | 
 }
 
 /**
- * The active Users in an Event's Audience, by the rule `inAudience` applies to one User. Inactive
+ * The active Users in an Event's Audience, by the rule `inAudience` applies to one User. Deactivated
  * Users are left out: they can no longer answer.
  */
 export async function listActiveAudience(

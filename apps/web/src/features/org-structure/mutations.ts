@@ -3,11 +3,16 @@ import {
   addOrganisationGroupMembers,
   archiveGroup,
   type ChoirDeparture,
+  type ChoirPlacementRecord,
   changeSingerVoice,
   correctAppointment,
+  correctChoirPlacement,
   correctMembership,
   createGigGroup,
   createOtherGroup,
+  deleteAppointment,
+  deleteChoirPlacement,
+  deleteMembership,
   endAppointment,
   fillPosition,
   type GigGroupRefill,
@@ -15,12 +20,13 @@ import {
   type GroupMembersInput,
   type GroupNameInput,
   leaveChoir,
+  type MemberMembershipRecord,
   type MembershipCorrection,
-  type MembershipRecord,
   type PositionFill,
   placeSinger,
   recordAppointment,
-  recordMembership,
+  recordChoirPlacement,
+  recordMemberMembership,
   refillGigGroup,
   removeGroupMember,
   renameGroup,
@@ -119,11 +125,6 @@ function sendRefillGigGroup({ groupId, ...body }: GigGroupRefill & { groupId: st
 
 export const refillGigGroupMutation = organisationMutation(sendRefillGigGroup)
 
-export const recordMembershipMutation = organisationMutation(
-  ({ groupId, ...record }: { groupId: string } & MembershipRecord) =>
-    recordMembership({ path: { groupId }, body: { ...record, lastDay: lastDayOf(record.lastDay) } })
-)
-
 export const correctMembershipMutation = organisationMutation(
   ({ membershipId, ...correction }: { membershipId: string } & MembershipCorrection) =>
     correctMembership({ path: { membershipId }, body: { ...correction, lastDay: lastDayOf(correction.lastDay) } })
@@ -136,4 +137,41 @@ export const recordTenureMutation = organisationMutation((record: TenureRecord) 
 export const correctTenureMutation = organisationMutation(
   ({ appointmentId, ...correction }: { appointmentId: string } & TenureCorrection) =>
     correctAppointment({ path: { appointmentId }, body: { ...correction, lastDay: lastDayOf(correction.lastDay) } })
+)
+
+/** The first Voice always starts with the placement, whatever the form held for it. */
+function placementBody({ startDate, lastDay, voices, choirId }: ChoirPlacementRecord) {
+  return {
+    choirId,
+    startDate,
+    lastDay: lastDayOf(lastDay),
+    voices: voices.map((voice, index) => (index === 0 ? { ...voice, startDate } : voice))
+  }
+}
+
+export const recordChoirPlacementMutation = organisationMutation(
+  ({ userId, ...placement }: { userId: string } & ChoirPlacementRecord) =>
+    recordChoirPlacement({ path: { userId }, body: placementBody(placement) })
+)
+
+export const correctChoirPlacementMutation = organisationMutation(
+  ({ membershipId, ...placement }: { membershipId: string } & ChoirPlacementRecord) =>
+    correctChoirPlacement({ path: { membershipId }, body: placementBody(placement) })
+)
+
+export const deleteChoirPlacementMutation = organisationMutation(({ membershipId }: { membershipId: string }) =>
+  deleteChoirPlacement({ path: { membershipId } })
+)
+
+export const recordMemberMembershipMutation = organisationMutation(
+  ({ userId, ...record }: { userId: string } & MemberMembershipRecord) =>
+    recordMemberMembership({ path: { userId }, body: { ...record, lastDay: lastDayOf(record.lastDay) } })
+)
+
+export const deleteMembershipMutation = organisationMutation(({ membershipId }: { membershipId: string }) =>
+  deleteMembership({ path: { membershipId } })
+)
+
+export const deleteAppointmentMutation = organisationMutation(({ appointmentId }: { appointmentId: string }) =>
+  deleteAppointment({ path: { appointmentId } })
 )

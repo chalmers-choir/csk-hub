@@ -1,7 +1,7 @@
 import https from "node:https"
 import { app } from "@csk-hub/shared/core/config/app"
 import { parseSafeInternalPath } from "@csk-hub/shared/core/navigation/navigation-utils"
-import { and, eq, getTableColumns, inArray, isNull, or, sql } from "drizzle-orm"
+import { and, eq, getTableColumns, inArray, isNull, or, type SQL, sql } from "drizzle-orm"
 import webpush from "web-push"
 import { getEnv } from "@/core/config/env"
 import type { Database } from "@/core/db"
@@ -90,12 +90,12 @@ async function deliverOne(database: Database, stored: StoredSubscription, payloa
 }
 
 /** A notification may only lead into this app, so its url is sent as a normalized internal path. */
-function toPayload({ body, url, tag }: PushNotification) {
+function toPayload({ title, body, url, tag }: PushNotification) {
   const path = url === undefined ? undefined : parseSafeInternalPath(url)
   if (url !== undefined && path === undefined) {
     throw new Error(`A push notification url must be a same-origin path, not ${url}`)
   }
-  return JSON.stringify({ title: app.name, body, url: path, tag })
+  return JSON.stringify({ title: title || app.name, body, url: path, tag })
 }
 
 async function sendToSubscriptions(
@@ -104,11 +104,12 @@ async function sendToSubscriptions(
   notification: PushNotification
 ): Promise<NotificationDeliveryResult> {
   const payload = toPayload(notification)
-  if (subscriptions.length === 0) {
+  if (!getEnv().VAPID_PRIVATE_KEY || !getEnv().VAPID_PUBLIC_KEY || subscriptions.length === 0) {
     return { success: false, error: "noActiveSubscriptions", accepted: 0, failed: 0, failureCategories: {} }
   }
   let nextIndex = 0
   let accepted = 0
+  let failed = 0
   const failureCategories: NotificationDeliveryDiagnostics["failureCategories"] = {}
   const countFailure = (category: NotificationDeliveryFailureCategory) => {
     failureCategories[category] = (failureCategories[category] ?? 0) + 1
@@ -116,14 +117,27 @@ async function sendToSubscriptions(
   await Promise.all(
     Array.from({ length: Math.min(DEFAULT_CONCURRENCY, subscriptions.length) }, async () => {
       while (nextIndex < subscriptions.length) {
-        const attempt = await deliverOne(database, subscriptions[nextIndex++], payload)
+        const index = nextIndex++
+        let stored = subscriptions[index]
+        // A User can be deactivated or a device rebound while waiting for a provider slot.
+        if (index >= DEFAULT_CONCURRENCY) {
+          const [current] = await listDeliverySubscriptions(
+            database,
+            and(eq(pushSubscription.id, stored.id), eq(pushSubscription.userId, stored.userId))
+          )
+          if (!current) continue
+          stored = current
+        }
+        const attempt = await deliverOne(database, stored, payload)
         if (attempt.accepted) accepted += 1
+        else failed += 1
         if (attempt.category) countFailure(attempt.category)
         if (attempt.bookkeepingFailed) countFailure("bookkeeping")
       }
     })
   )
-  const diagnostics = { accepted, failed: subscriptions.length - accepted, failureCategories }
+  const diagnostics = { accepted, failed, failureCategories }
+  if (!accepted && !failed) return { success: false, error: "noActiveSubscriptions", ...diagnostics }
   if (Object.keys(failureCategories).length > 0) console.error("[push:delivery]", diagnostics)
   return accepted > 0 ? { success: true, ...diagnostics } : { success: false, error: "deliveryFailed", ...diagnostics }
 }
@@ -178,23 +192,21 @@ export async function sendToUsers(
   if (userIds.length === 0) {
     return { success: false, error: "noRecipients", accepted: 0, failed: 0, failureCategories: {} }
   }
-  return sendToSubscriptions(database, await listDeliverySubscriptions(database, userIds), notification)
+  return sendToSubscriptions(
+    database,
+    await listDeliverySubscriptions(database, inArray(user.id, userIds)),
+    notification
+  )
 }
 
 export async function sendToAll(database: Database, notification: PushNotification) {
   return sendToSubscriptions(database, await listDeliverySubscriptions(database), notification)
 }
 
-function listDeliverySubscriptions(database: Database, userIds?: string[]) {
+function listDeliverySubscriptions(database: Database, filter?: SQL) {
   return database
     .select(getTableColumns(pushSubscription))
     .from(pushSubscription)
     .innerJoin(user, eq(user.id, pushSubscription.userId))
-    .where(
-      and(
-        eq(pushSubscription.status, "active"),
-        or(eq(user.banned, false), isNull(user.banned)),
-        userIds ? inArray(user.id, userIds) : undefined
-      )
-    )
+    .where(and(eq(pushSubscription.status, "active"), or(eq(user.banned, false), isNull(user.banned)), filter))
 }

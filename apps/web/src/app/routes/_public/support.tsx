@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router"
-import { SupportPage } from "@/app/screens/PublicScreens"
+import { SupportPage } from "@/app/screens/SupportPage"
 import { pageTitle } from "@/core/navigation/page-title"
 
 export const Route = createFileRoute("/_public/support")({

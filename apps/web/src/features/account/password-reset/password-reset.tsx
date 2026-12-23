@@ -39,6 +39,7 @@ const resetPasswordRoute = getRouteApi("/_public/_sign-in/reset-password")
 
 export function PasswordReset() {
   const t = useTranslations("Public.passwordReset")
+  const tInfo = useTranslations("Public.info")
   const sessionChanged = useSessionChanged()
   const navigate = useNavigate()
   const { token, email = "", error } = resetPasswordRoute.useSearch()
@@ -111,6 +112,15 @@ export function PasswordReset() {
           {t("resetDescription")}
         </p>
       </header>
+      <p className="text-sm">
+        {t.rich("firstPasswordPrivacy", {
+          policy: () => (
+            <Link to="/privacy" target="_blank" rel="noreferrer" className="underline underline-offset-4">
+              {tInfo("privacyTitle")}
+            </Link>
+          )
+        })}
+      </p>
       <PasswordResetForm token={token} initialEmail={email} onSuccess={handleResetSuccess} />
     </>
   )

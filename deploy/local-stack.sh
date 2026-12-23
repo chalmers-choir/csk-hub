@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Run the whole Hub stack locally from this checkout, as deploy/compose.yml deploys it:
-# PostgreSQL, Redis, migrate, the standalone API and the web server, on one HTTPS origin.
+# Run the whole Hub stack locally from this checkout, from deploy/compose.yml: PostgreSQL, Redis,
+# migrate, the standalone API and the web server, on one HTTPS origin.
 # The Compose project and the database are named after this worktree, so parallel worktrees
 # keep separate containers, volumes, images and data.
 #
@@ -92,8 +92,7 @@ case "${1:-}" in
   up)
     write_env
     docker build --file "$here/Dockerfile" --target api --tag "$CSK_HUB_API_IMAGE" "$root"
-    docker build --file "$here/Dockerfile" --target web --tag "$CSK_HUB_WEB_IMAGE" \
-      --build-arg VITE_VAPID_PUBLIC_KEY="$(env_value VAPID_PUBLIC_KEY)" "$root"
+    docker build --file "$here/Dockerfile" --target web --tag "$CSK_HUB_WEB_IMAGE" "$root"
     compose up --detach --wait
     echo "The Hub is running at $(env_value BETTER_AUTH_URL) (Compose project $project)."
     ;;

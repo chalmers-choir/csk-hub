@@ -1,0 +1,45 @@
+{
+  "version": "0.6.0",
+  "date": "2026-12-20",
+  "locales": {
+    "de": {
+      "summary": "Hier siehst du, was sich in jeder neuen Version von Hub ändert – ab jetzt.",
+      "changes": [
+        {
+          "title": "Neuigkeiten",
+          "description": "Nach einem Update zeigt die Startseite eine kurze Zusammenfassung der Änderungen. Öffne sie für alle Details oder blende sie aus. Über den Link unten auf der Startseite kannst du sie jederzeit wieder lesen."
+        },
+        {
+          "title": "Sprachauswahl",
+          "description": "Die Flaggen in der Sprachauswahl stehen jetzt auf einer Linie mit den Sprachnamen."
+        }
+      ]
+    },
+    "en": {
+      "summary": "See what changes in each new version of Hub, starting here.",
+      "changes": [
+        {
+          "title": "What's new",
+          "description": "After an update, the home page shows a short summary of what has changed. Open it for the full notes, or hide it. You can read them again from the link at the bottom of the home page."
+        },
+        {
+          "title": "Language picker",
+          "description": "The flags in the language picker now line up with the language names."
+        }
+      ]
+    },
+    "sv": {
+      "summary": "Här ser du vad som är nytt i varje version av Hub, med början nu.",
+      "changes": [
+        {
+          "title": "Nyheter",
+          "description": "Efter en uppdatering visar startsidan en kort sammanfattning av vad som har ändrats. Öppna den för att läsa mer eller dölj den. Du hittar nyheterna igen via länken längst ned på startsidan."
+        },
+        {
+          "title": "Språkväljaren",
+          "description": "Flaggorna i språkväljaren ligger nu i linje med språkens namn."
+        }
+      ]
+    }
+  }
+}

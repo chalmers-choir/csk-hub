@@ -6,10 +6,12 @@ static renderer and the prose stylesheet. A consumer owns two things only — wh
 features its documents may contain, and the column the document goes in.
 
 ```
-document/   what a document may contain, and how an untrusted one is normalised   (no React)
-editor/     the writing surface: editor, toolbar, editing affordances
-view/       the reading surface: the static renderer
-prose/      the shared prose wrapper and stylesheet both surfaces draw inside
+packages/shared/src/features/rich-text/
+  document/   what a document may contain, and how an untrusted one is normalised   (no React)
+apps/web/src/features/rich-text/
+  editor/     the writing surface: editor, toolbar, editing affordances
+  view/       the reading surface: the static renderer
+  prose/      the shared prose wrapper and stylesheet both surfaces draw inside
 ```
 
 ## Consuming it
@@ -49,7 +51,7 @@ editor from `@/features/rich-text` only on pages that write.
 A feature is a node or a mark. Adding one touches three lists and one stylesheet, and
 nothing in any consumer until the consumer opts in:
 
-1. **`document/features.ts`** — add a group to `richText`, configured the way every
+1. **`document/features.ts`** (in `packages/shared`) — add a group to `richText`, configured the way every
    consumer gets it. Keep the Tiptap version pinned exactly with the rest.
 2. **`view/rich-text-content.tsx`** — add an entry to `nodeMapping` or `markMapping`. The
    mapping is an allowlist: a node without one keeps its words and loses its markup, so a
@@ -89,7 +91,7 @@ stored vocabulary past what a consumer opted in to, so `HardBreak` is deliberate
 
 **Attributes are pruned to what the node declares.** A pasted `style` or `onclick`
 never reaches the column. If a new node needs an attribute checked rather than merely
-declared, add a rule to `attributeRules` in `document/document-schema.ts` — heading
+declared, add a rule to `attributeRules` in `document/document-schema.ts` (in `packages/shared`) — heading
 levels and link hrefs are the two existing ones.
 
 **Decoration is not document.** Anything Tiptap draws through ProseMirror decorations

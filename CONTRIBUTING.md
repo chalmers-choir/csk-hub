@@ -1,39 +1,38 @@
 # Contributing to CSK Hub
 
-See the [README](README.md) for local setup and checks.
-We track work in [GitHub Issues](https://github.com/herr-ek/csk-hub/issues).
+New here? [Get the application running](docs/getting-started.md) first. We track work in
+[GitHub Issues](https://github.com/chalmers-choir/csk-hub/issues).
 
-## Which guide to read
+## Making a change
 
-Read the guides and sections relevant to the task. Follow their conventions when
-changing the code they cover; loading every guide before every edit is unnecessary.
+1. **Find the relevant guide.** [What are you changing?](docs/development/README.md) maps each kind
+   of change to the guide for it. Read the ones that apply; you don't need them all.
+2. **Use the domain's words.** Code, tests, issues and copy use the terms in the
+   [glossary](docs/domain/glossary.md).
+3. **Test it.** Run the affected tests while you work and `bun run pr` before you ask for review.
+   See [which checks to run](docs/development/testing.md#which-checks-to-run).
+4. **Update the documentation** that your change makes untrue, in the same PR. See
+   [writing documentation](#writing-documentation).
+5. **Open a PR** against `master`. Say in it whether reviewers need `bun install` or
+   `bun run ops migrate`. To try it on a real deployment, use
+   [shared dev](docs/operations/deployment.md#preview-a-pr-on-shared-dev).
 
-| Task | Guide |
-| --- | --- |
-| Writing or reviewing code, naming files or migrations, writing comments | [Code style](docs/code-style.md) |
-| Adding or reorganizing modules, changing dependencies, composing screens, choosing tests | [Codebase structure](docs/codebase-structure.md) |
-| Adding or changing an HTTP route or reviewing the generated contract | [HTTP API](docs/http-api.md) |
-| Adding a web page, route, screen query or write; changing the session or navigation | [Web shell](apps/web/src/app/README.md) |
-| Adding or running browser journeys (Playwright) | [Browser journeys](e2e/README.md) |
-| Adding user-facing copy, changing translations or locale behavior | [Internationalization](apps/web/src/core/i18n/README.md) |
-| Changing database connections or TLS policy | [Database infrastructure](apps/api/src/core/db/README.md) |
-| Running or changing migrations, Studio, or seeding | [Database operations](apps/api/src/cli/README.md) |
-| Packaging, the Compose stack, releasing or Vercel settings | [Deployment](deploy/README.md) |
-| Changing domain concepts or making architectural decisions | [Glossary](GLOSSARY.md), applicable [ADRs](docs/adr/), and the ADR guidance below |
-| Adding or migrating application authorization | [Application authorization](docs/authorization.md), and [authz interface](apps/api/src/core/authz/README.md) |
-| Working on a feature with its own guide | That feature's `README.md`, such as [rich text](apps/web/src/features/rich-text/README.md) |
+Ordinary PRs need no release edits; [releasing](docs/operations/deployment.md#releasing) is its own
+step.
 
-## Architectural decision records
+## Architectural decisions
 
-We use [ADRs](docs/adr/) to remember important architectural decisions and why
-we made them. Feel free to draft an ADR before the team has discussed it.
-Before merging, the team should have discussed and agreed on the decision.
-A merged ADR means that discussion has happened, wherever it took place.
-A conversation with your agent doesn't replace the team discussion.
+A decision that is hard to reverse, surprising without context and a real tradeoff gets an
+architecture decision record (ADR). Draft one whenever you like, but the team agrees on the decision
+before it merges. See [when and how to write an ADR](docs/adr/README.md#writing-an-adr).
 
-Keep ADRs short: explain what we decided, why, and any tradeoffs worth knowing
-about. Use issues for planning future work.
+## Writing documentation
 
-Until the ADR is merged to `master`, keep references to it within the branch
-and its PR. Elsewhere, including issues and other PRs, link to the discussion
-or introducing PR instead. Once merged, link directly to the ADR on `master`.
+Follow the organisation's
+[documentation conventions](https://github.com/chalmers-choir/.github/blob/main/docs/documentation.md).
+In Hub:
+
+- How it works goes in `docs/architecture`, what CSK means by it in `docs/domain`, how to change it in
+  `docs/development`, how to run it in `docs/operations`, and why we chose it in `docs/adr`.
+- Facts with an [executable source](docs/README.md#look-it-up-in-the-code) aren't repeated in the docs.
+- List a README that lives beside the code in the [documentation home](docs/README.md#beside-the-code).

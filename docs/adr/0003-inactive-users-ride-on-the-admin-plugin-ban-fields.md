@@ -1,3 +1,7 @@
+---
+status: accepted
+---
+
 # Inactive Users ride on the admin plugin's ban fields
 
 Better Auth's `admin` plugin contributes `banned`, `banReason` and `banExpires` to the

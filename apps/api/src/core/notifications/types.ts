@@ -27,8 +27,9 @@ export type NotificationDeliveryResult =
       error: "noActiveSubscriptions" | "noRecipients" | "deliveryFailed"
     } & NotificationDeliveryDiagnostics)
 
-/** The title is always the application name. */
 export type PushNotification = {
+  /** Defaults to the application name when omitted or empty. */
+  title?: string
   body: string
   /** A same-origin path opened when the notification is clicked, such as a Post's permalink. */
   url?: string
