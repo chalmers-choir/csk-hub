@@ -1,15 +1,13 @@
 #!/usr/bin/env bun
 import { currentOrganisationYear, GroupType } from "@csk-hub/shared/core/org-structure"
-import { and, asc, eq, isNotNull, isNull, or, type SQL, sql } from "drizzle-orm"
+import { and, asc, eq, isNull, or, type SQL, sql } from "drizzle-orm"
 import type { PgInsertValue } from "drizzle-orm/pg-core"
 import type { Database } from "@/core/db"
 import type { Db } from "@/core/db/client"
 import { user } from "@/core/db/schema/auth"
 import {
-  absenceReason,
   event,
   eventDetail,
-  eventResponse,
   eventSeries,
   eventTarget,
   gig,
@@ -17,22 +15,21 @@ import {
   rehearsal,
   socialEvent
 } from "@/core/db/schema/events"
-import { directMembership, group, section } from "@/core/db/schema/org-structure"
+import { group, section } from "@/core/db/schema/org-structure"
+import { addRegistrationQuestions, seedParticipation } from "./event-participation"
 import { runSeed } from "./run"
 
 /**
- * Writes the tables directly, so scripts never depend on a feature, and keeps the Events rules by
- * hand: every Rehearsal, Gig and Social has its extension row, the Participation mode is the type's
- * default, the database turns Stockholm wall-clock times into instants, and every Response comes
- * from the Event's Audience. Needs the example groups.
+ * Writes the tables directly and keeps the Events rules by hand: every Rehearsal, Gig and Social has
+ * its extension row, the Participation mode is the type's default, and the database turns Stockholm wall-clock times into instants. Needs the example groups.
  */
 
 // Column values may be SQL, so the database can read Stockholm wall-clock times.
 type EventValues = PgInsertValue<typeof event> & { title: string }
 
 const TIME_ZONE = "Europe/Stockholm"
-const ABSENCE_REASONS = ["Sick", "Exam", "Work", "Travelling"] as const
-const SERIES_WEEKS = 4
+const PAST_WEEKS = 4
+const COMING_WEEKS = 4
 
 const CHOIRS = [
   {
@@ -41,7 +38,8 @@ const CHOIRS = [
     rehearsal: { day: 3, start: "18:30", end: "21:00" },
     sectional: 7,
     extraRehearsal: 12,
-    concert: 54
+    concert: 54,
+    concertStatus: "Published"
   },
   {
     name: "MK",
@@ -49,7 +47,8 @@ const CHOIRS = [
     rehearsal: { day: 1, start: "18:15", end: "20:45" },
     sectional: 9,
     extraRehearsal: 13,
-    concert: 53
+    concert: 53,
+    concertStatus: "Draft"
   },
   {
     name: "DK",
@@ -57,7 +56,8 @@ const CHOIRS = [
     rehearsal: { day: 2, start: "18:15", end: "20:45" },
     sectional: 11,
     extraRehearsal: 19,
-    concert: 55
+    concert: 55,
+    concertStatus: "Draft"
   }
 ] as const
 
@@ -85,19 +85,19 @@ function addDays(date: string, days: number) {
  * transaction, so a refused run leaves nothing behind.
  */
 export function seedEvents(database: Database, from = today()) {
-  return database.transaction(async (tx) => seed(tx, nextMonday(from)))
+  return database.transaction(async (tx) => seed(tx, nextMonday(from), new Date(`${from}T12:00:00Z`)))
 }
 
-async function seed(database: Database, monday: string) {
+async function seed(database: Database, monday: string, now: Date) {
   // One at a time: a transaction is one connection.
   const gigmasteri = await requireGroup(database, null, GroupType.GigCommittee, monday)
   const sexmasteri = await requireGroup(database, null, GroupType.SocialCommittee, monday)
   const board = await requireGroup(database, null, GroupType.Board, monday)
-  const gigGroup = await findOrCreateGroup(database, "Alumnikväll", GroupType.GigGroup)
+  const gigGroup = await requireGroup(database, "Alumnikväll", GroupType.GigGroup)
   const scania = await findOrCreateLocation(database, "Scania", "Chalmersplatsen 1, Göteborg")
   const karhuset = await findOrCreateLocation(database, "Kårhuset", "Chalmersplatsen 1, Göteborg")
   const [leader, responsible] = await activeUsers(database)
-  const created: string[] = []
+  const created: { id: string; title: string }[] = []
 
   const add = async (
     values: EventValues,
@@ -124,7 +124,7 @@ async function seed(database: Database, monday: string) {
         .insert(eventDetail)
         .values(parts.details.map(([label, value], sortOrder) => ({ eventId: row.id, label, value, sortOrder })))
     }
-    created.push(values.title)
+    created.push({ id: row.id, title: values.title })
     return row.id
   }
   const missing = async (title: string) => !(await eventTitled(database, title))
@@ -133,17 +133,17 @@ async function seed(database: Database, monday: string) {
     const choirId = await requireGroup(database, choir.name, GroupType.Choir)
     const sectionId = await requireSection(database, choirId, choir.section.slice(choir.name.length))
 
-    const seriesName = `${choir.name} rehearsals, ${term(monday)}`
+    const seriesName = `${choir.name}:s repetitioner, ${term(monday)}`
     const [series] = await database.select().from(eventSeries).where(eq(eventSeries.name, seriesName))
     if (!series) {
       const [newSeries] = await database.insert(eventSeries).values({ name: seriesName }).returning()
       if (!newSeries) throw new Error("No series created.")
-      for (let week = 0; week < SERIES_WEEKS; week++) {
+      for (let week = -PAST_WEEKS; week < COMING_WEEKS; week++) {
         await add(
           {
             type: "Rehearsal",
             status: "Published",
-            title: `${choir.name} rehearsal`,
+            title: `${choir.name}-repetition`,
             startsAt: at(monday, choir.rehearsal.day + 7 * week, choir.rehearsal.start),
             endsAt: at(monday, choir.rehearsal.day + 7 * week, choir.rehearsal.end),
             participationMode: "ResponseRequiredStrict",
@@ -170,7 +170,7 @@ async function seed(database: Database, monday: string) {
           endsAt: at(monday, choir.sectional, "20:00"),
           participationMode: "ResponseRequiredStrict",
           locationId: scania,
-          locationText: "Room 3",
+          locationText: "Rum 3",
           organiserGroupId: sectionId
         },
         {
@@ -180,12 +180,12 @@ async function seed(database: Database, monday: string) {
       )
     }
 
-    const concert = `${choir.name} julkonsert`
+    const concert = `${choir.name}:s ${season(addDays(monday, choir.concert))}konsert`
     if (await missing(concert)) {
       await add(
         {
           type: "Concert",
-          status: "Draft",
+          status: choir.concertStatus,
           title: concert,
           startsAt: at(monday, choir.concert, "19:00"),
           endsAt: at(monday, choir.concert, "21:00"),
@@ -197,7 +197,7 @@ async function seed(database: Database, monday: string) {
       )
     }
 
-    const extraRehearsal = `${choir.name} extra rehearsal`
+    const extraRehearsal = `${choir.name}:s extrarepetition`
     if (await missing(extraRehearsal)) {
       await add(
         {
@@ -235,8 +235,8 @@ async function seed(database: Database, monday: string) {
       {
         targets: [{ groupId: gigGroup }],
         details: [
-          ["Dress code", "Kavaj"],
-          ["Bring", "Music folder and water"]
+          ["Klädkod", "Kavaj"],
+          ["Ta med", "Notpärm och vatten"]
         ],
         extension: (eventId) =>
           database.insert(gig).values({
@@ -249,12 +249,48 @@ async function seed(database: Database, monday: string) {
     )
   }
 
-  if (await missing("Höstsittning")) {
+  const jointConcert = `CSK:s ${season(addDays(monday, 61))}konsert`
+  if (await missing(jointConcert)) {
+    await add(
+      {
+        type: "Concert",
+        status: "Published",
+        title: jointConcert,
+        startsAt: at(monday, 61, "18:00"),
+        endsAt: at(monday, 61, "20:00"),
+        callTime: at(monday, 61, "15:00"),
+        respondBy: at(monday, 40, "23:59"),
+        participationMode: "ResponseRequiredStrict",
+        locationText: "Domkyrkan",
+        organiserGroupId: board
+      },
+      { details: [["Klädkod", "Konsertklädsel"]] }
+    )
+  }
+
+  const pastConcert = "Lunchkonsert i Kårhuset"
+  if (await missing(pastConcert)) {
+    await add({
+      type: "Concert",
+      status: "Published",
+      title: pastConcert,
+      startsAt: at(monday, -16, "12:00"),
+      endsAt: at(monday, -16, "13:00"),
+      callTime: at(monday, -16, "10:30"),
+      respondBy: at(monday, -23, "23:59"),
+      participationMode: "ResponseRequiredStrict",
+      locationId: karhuset,
+      organiserGroupId: board
+    })
+  }
+
+  const sittning = capitalised(`${season(addDays(monday, 32))}sittning`)
+  if (await missing(sittning)) {
     await add(
       {
         type: "Social",
         status: "Published",
-        title: "Höstsittning",
+        title: sittning,
         startsAt: at(monday, 32, "18:00"),
         endsAt: at(monday, 33, "01:00"),
         respondBy: at(monday, 21, "23:59"),
@@ -263,19 +299,22 @@ async function seed(database: Database, monday: string) {
         organiserGroupId: sexmasteri
       },
       {
-        details: [["Dress code", "Mörk kostym"]],
-        extension: (eventId) =>
-          database.insert(socialEvent).values({ eventId, costInfo: "200 kr incl. food, 150 kr for new members" })
+        details: [["Klädkod", "Mörk kostym"]],
+        extension: async (eventId) => {
+          await database.insert(socialEvent).values({ eventId, costInfo: "200 kr med mat, 150 kr för nya medlemmar" })
+          await addRegistrationQuestions(database, eventId)
+        }
       }
     )
   }
 
-  if (await missing("Januarimöte")) {
+  const meeting = capitalised(`${month(addDays(monday, 15))}möte`)
+  if (await missing(meeting)) {
     // No Targets: for everyone in CSK.
     await add({
       type: "Körmöte",
       status: "Published",
-      title: "Januarimöte",
+      title: meeting,
       startsAt: at(monday, 15, "18:30"),
       endsAt: at(monday, 15, "20:00"),
       participationMode: "ResponseRequired",
@@ -283,11 +322,11 @@ async function seed(database: Database, monday: string) {
     })
   }
 
-  if (await missing("Board room booking")) {
+  if (await missing("Scania bokat för Styret")) {
     await add({
       type: "Booking",
       status: "Published",
-      title: "Board room booking",
+      title: "Scania bokat för Styret",
       startsAt: at(monday, 3, "10:00"),
       endsAt: at(monday, 3, "12:00"),
       participationMode: "None",
@@ -296,82 +335,33 @@ async function seed(database: Database, monday: string) {
     })
   }
 
-  await seedResponses(database, gigGroup, monday)
-  return { created }
-}
-
-async function seedResponses(database: Database, gigGroup: string, monday: string) {
-  const reasons = new Map<string, string>()
-  for (const label of ABSENCE_REASONS) reasons.set(label, await findOrCreateAbsenceReason(database, label))
-  const kk = await requireGroup(database, "KK", GroupType.Choir)
-  const [lucas, olof, maja] = await currentSingers(database, kk)
-  const rehearsal = await eventTitled(database, "KK rehearsal")
-  const answers = [
-    lucas && { userId: lucas.id, answer: "No" as const, absenceReasonId: reasons.get("Exam") },
-    olof && { userId: olof.id, answer: "Yes" as const },
-    maja && { userId: maja.id, answer: "No" as const, reasonText: "Moving apartment" }
-  ].flatMap((answer) => (answer ? [answer] : []))
-  if (rehearsal && answers.length > 0) {
-    await database
-      .insert(eventResponse)
-      .values(answers.map((answer) => ({ eventId: rehearsal, ...answer })))
-      .onConflictDoNothing()
-  }
-
-  const gig = await eventTitled(database, "Alumnikväll")
-  if (!lucas || !gig) return
-  // The gig is for its gig group, so the singer joins it, in their own Voice, before answering.
-  const [member] = await database
-    .select({ id: directMembership.id })
-    .from(directMembership)
-    .where(
-      and(
-        eq(directMembership.userId, lucas.id),
-        eq(directMembership.groupId, gigGroup),
-        isNull(directMembership.endDate)
-      )
-    )
-  if (!member) {
-    await database
-      .insert(directMembership)
-      .values({ userId: lucas.id, groupId: gigGroup, startDate: monday, voice: lucas.voice })
-  }
-  await database.insert(eventResponse).values({ eventId: gig, userId: lucas.id, answer: "Maybe" }).onConflictDoNothing()
-}
-
-async function currentSingers(database: Database, choirId: string) {
-  return database
-    .select({ id: user.id, voice: directMembership.voice })
-    .from(directMembership)
-    .innerJoin(group, eq(group.id, directMembership.groupId))
-    .innerJoin(user, eq(user.id, directMembership.userId))
-    .where(
-      and(
-        eq(group.choirId, choirId),
-        eq(group.type, GroupType.Section),
-        isNull(directMembership.endDate),
-        isNotNull(directMembership.voice),
-        or(isNull(user.banned), eq(user.banned, false))
-      )
-    )
-    .orderBy(user.createdAt, user.id)
-    .limit(3)
-}
-
-async function findOrCreateAbsenceReason(database: Database, label: string) {
-  const [found] = await database
-    .select({ id: absenceReason.id })
-    .from(absenceReason)
-    .where(and(eq(absenceReason.label, label), eq(absenceReason.active, true)))
-  if (found) return found.id
-  const [created] = await database.insert(absenceReason).values({ label }).returning({ id: absenceReason.id })
-  if (!created) throw new Error(`No Absence reason created for ${label}.`)
-  return created.id
+  await seedParticipation(
+    database,
+    created.map(({ id }) => id),
+    now
+  )
+  return { created: created.map(({ title }) => title) }
 }
 
 function term(date: string) {
   const [year, month] = date.split("-").map(Number) as [number, number]
-  return month >= 8 ? `autumn ${year}` : `spring ${year}`
+  return month >= 8 ? `hösten ${year}` : `våren ${year}`
+}
+
+function season(date: string) {
+  const month = Number(date.slice(5, 7))
+  if (month >= 11) return "jul"
+  if (month >= 9) return "höst"
+  if (month >= 6) return "sommar"
+  return month >= 3 ? "vår" : "vinter"
+}
+
+function month(date: string) {
+  return new Intl.DateTimeFormat("sv-SE", { month: "long", timeZone: "UTC" }).format(new Date(date))
+}
+
+function capitalised(title: string) {
+  return title.slice(0, 1).toUpperCase() + title.slice(1)
 }
 
 async function requireGroup(database: Database, name: string | null, type: GroupType, date?: string) {
@@ -404,17 +394,6 @@ async function requireSection(database: Database, choirId: string, voice: string
     .where(and(eq(group.choirId, choirId), eq(section.voice, voice as typeof section.$inferSelect.voice)))
   if (!row) throw new Error("Reference Section is missing.")
   return row.id
-}
-
-async function findOrCreateGroup(database: Database, name: string, type: GroupType) {
-  const [found] = await database
-    .select({ id: group.id })
-    .from(group)
-    .where(and(eq(group.name, name), eq(group.active, true), isNull(group.choirId)))
-  if (found) return found.id
-  const [created] = await database.insert(group).values({ name, type }).returning({ id: group.id })
-  if (!created) throw new Error(`No group created for ${name}.`)
-  return created.id
 }
 
 async function findOrCreateLocation(database: Database, name: string, address: string) {

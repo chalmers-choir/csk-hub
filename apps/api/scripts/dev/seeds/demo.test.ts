@@ -1,15 +1,29 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
-import { GroupType } from "@csk-hub/shared/core/org-structure"
+import { COMMITTEE_TYPES, cskToday, GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
 import { postDocument } from "@csk-hub/shared/features/posts/post-document"
 import { verifyPassword } from "better-auth/crypto"
 import { eq } from "drizzle-orm"
 import { fakeRemoteUrl, runCli } from "@/cli/test-support"
+import { postPolicies } from "@/core/authz/post-policies"
 import { account, user } from "@/core/db/schema/auth"
+import {
+  event,
+  eventAttendance,
+  eventRegistration,
+  eventRegistrationQuestion,
+  eventResponse
+} from "@/core/db/schema/events"
 import { directMembership, group, positionAppointment } from "@/core/db/schema/org-structure"
-import { post } from "@/core/db/schema/posts"
+import { post, postTarget } from "@/core/db/schema/posts"
 import { voiceCapability } from "@/core/db/schema/voice"
+import { listActiveAudience } from "@/features/events/responses"
+import { countUnreadConversations } from "@/features/messaging/unread/service"
+import { getPostAuthorizationFacts } from "@/features/org-structure"
+import { publishedPostVisibility } from "@/features/posts/access"
+import { countUnreadPosts } from "@/features/posts/unread/service"
 import { createTestDatabase } from "../../../test/database"
-import { SEED_PASSWORD, SEED_USERS } from "./data"
+import { accountId, DEMO_ACCOUNTS } from "./accounts"
+import { FORMER_MEMBERS, POSITION_HOLDERS, SEED_PASSWORD, SEED_USERS } from "./data"
 import { seedDemo } from "./demo"
 
 const database = await createTestDatabase()
@@ -24,18 +38,18 @@ describe.skipIf(!database)("complete local demo seed", () => {
     expect(result.users.created).toBe(100)
     expect(result.accounts.created).toBe(5)
     expect(result.groups.placed).toBe(105)
-    expect(result.posts.created).toBe(24)
+    expect(result.posts.created).toBe(37)
     expect(result.events.created.length).toBeGreaterThan(0)
   }, 30_000)
 
-  test("creates 100 singers and five demo accounts, all verified and with the seed password", async () => {
+  test("creates 100 singers, two former members and five demo accounts, all verified and with the seed password", async () => {
     const users = await db.select().from(user)
     const accounts = await db.select().from(account)
-    expect(users).toHaveLength(105)
-    expect(new Set(users.map(({ name }) => name)).size).toBe(105)
+    expect(users).toHaveLength(107)
+    expect(new Set(users.map(({ name }) => name)).size).toBe(107)
     expect(users.every(({ emailVerified, username }) => emailVerified && username)).toBe(true)
     expect(users.filter(({ role }) => role === "admin")).toHaveLength(4)
-    expect(accounts).toHaveLength(105)
+    expect(accounts).toHaveLength(107)
     const credential = accounts.find(({ userId }) => userId === SEED_USERS[0]?.id)
     expect(credential).toMatchObject({ providerId: "credential", accountId: SEED_USERS[0]?.id })
     expect(await verifyPassword({ hash: credential?.password as string, password: SEED_PASSWORD })).toBe(true)
@@ -70,15 +84,123 @@ describe.skipIf(!database)("complete local demo seed", () => {
     expect(new Set(capabilities.map(({ userId }) => userId)).size).toBeLessThan(100)
   })
 
+  test("fills every Position for this year, with the same people every time, and shows who had them before", async () => {
+    const today = cskToday()
+    const appointments = await db.select().from(positionAppointment)
+    const current = appointments.filter(({ startDate, endDate }) => startDate <= today && (!endDate || endDate > today))
+    const held = Map.groupBy(current, ({ positionCode }) => positionCode)
+    for (const code of Object.values(PositionCode)) expect(held.get(code)?.length ?? 0, code).toBeGreaterThan(0)
+    expect(held.get(PositionCode.SectionParent)).toHaveLength(12)
+    expect(held.get(PositionCode.Conductor)).toHaveLength(3)
+    for (const [code, userId] of Object.entries(POSITION_HOLDERS)) {
+      expect(held.get(code as PositionCode)?.map((appointment) => appointment.userId)).toContain(userId)
+    }
+    const chairs = appointments.filter(({ positionCode }) => positionCode === PositionCode.Chair)
+    expect(new Set(chairs.map(({ organisationYear }) => organisationYear)).size).toBe(3)
+
+    const members = new Set((await db.select().from(directMembership)).map(({ groupId }) => groupId))
+    for (const type of COMMITTEE_TYPES) {
+      const committees = (await db.select().from(group)).filter((row) => row.type === type)
+      expect(
+        committees.some(({ id }) => members.has(id)),
+        type
+      ).toBe(true)
+    }
+  })
+
+  test("has a Deactivated User and someone who left their Choir", async () => {
+    const [deactivated, left] = FORMER_MEMBERS
+    const banned = await db.select({ id: user.id }).from(user).where(eq(user.banned, true))
+    expect(banned).toEqual([{ id: deactivated.id }])
+    const memberships = await db.select().from(directMembership).where(eq(directMembership.userId, left.id))
+    expect(memberships).toHaveLength(2)
+    expect(memberships.every(({ endDate }) => endDate && endDate <= cskToday())).toBe(true)
+  })
+
+  test("shows each account Posts, Messages and Events that others don't have", async () => {
+    const readable = new Map<string, Set<string>>()
+    for (const { id, role } of DEMO_ACCOUNTS) {
+      const visible = await db.transaction(async (tx) => {
+        const relationships = await getPostAuthorizationFacts(tx, id)
+        const actor = { userId: id, isAdmin: role === "admin" }
+        return tx
+          .select({ title: post.title })
+          .from(post)
+          .where(publishedPostVisibility(tx, actor, relationships))
+      })
+      readable.set(id, new Set(visible.map(({ title }) => title)))
+      expect(await countUnreadPosts(db, id)).toBeGreaterThan(0)
+      expect(await countUnreadConversations(db, id)).toBeGreaterThan(0)
+    }
+    for (const [name, title] of [
+      ["webmasteriet", "Webmästeriet: nya bilder till webbplatsen"],
+      ["konsertmastare", "Konsertmästeriet: genrep och publikinsläpp"],
+      ["sexmasteriet", "Sexmästeriet: vem gör vad på sittningen?"]
+    ] as const) {
+      const readers = DEMO_ACCOUNTS.filter(({ id }) => readable.get(id)?.has(title)).map(({ id }) => id)
+      expect(readers).toEqual([accountId("admin"), accountId(name)])
+    }
+    const states = await db.select().from(post)
+    expect(states.filter(({ firstPublishedAt }) => firstPublishedAt === null)).toHaveLength(3)
+    expect(states.filter(({ publishedAt, firstPublishedAt }) => !publishedAt && firstPublishedAt)).toHaveLength(1)
+    expect(states.filter(({ editedAt }) => editedAt)).toHaveLength(1)
+  })
+
+  test("only has Posts that their authors may publish that way", async () => {
+    const targets = await db.select().from(postTarget)
+    for (const row of await db.select().from(post)) {
+      const [author] = await db
+        .select()
+        .from(user)
+        .where(eq(user.id, row.authorId as string))
+      const relationships = await db.transaction((tx) => getPostAuthorizationFacts(tx, author?.id as string))
+      const proposed = {
+        publisherGroupId: row.publisherGroupId,
+        audienceAll: row.audienceAll,
+        targets: targets.filter(({ postId }) => postId === row.id)
+      }
+      const actor = { userId: author?.id as string, isAdmin: author?.role === "admin" }
+      const allowed = postPolicies["post.address"](actor, { post: null, proposed, relationships, publishing: true })
+      expect(allowed, row.title).toBe(true)
+    }
+  })
+
+  test("takes every answer from the Audience, and leaves the coming Events to the demo accounts", async () => {
+    const events = await db.select().from(event)
+    const responses = await db.select().from(eventResponse)
+    const attendance = await db.select().from(eventAttendance)
+    const accounts = new Set<string>(DEMO_ACCOUNTS.map(({ id }) => id))
+    const now = new Date()
+    for (const row of events) {
+      const audience = new Set((await listActiveAudience(db, row)).map(({ id }) => id))
+      const people = [...responses, ...attendance].filter(({ eventId }) => eventId === row.id)
+      expect(people.every(({ userId }) => userId && audience.has(userId))).toBe(true)
+      if (row.startsAt > now) expect(people.some(({ userId }) => userId && accounts.has(userId))).toBe(false)
+    }
+    const concert = events.find(({ title }) => title.startsWith("CSK:s"))
+    const [concertMaster] = await db
+      .select()
+      .from(positionAppointment)
+      .where(eq(positionAppointment.userId, accountId("konsertmastare")))
+      .orderBy(positionAppointment.startDate)
+    expect(concert?.organiserGroupId).toBe(concertMaster?.contextGroupId as string)
+    const answers = responses.filter(({ eventId }) => eventId === concert?.id)
+    expect(new Set(answers.map(({ answer }) => answer))).toEqual(new Set(["Yes", "No"]))
+    expect(new Set(attendance.map(({ status }) => status))).toEqual(new Set(["Present", "Excused", "Absent"]))
+    const questions = await db.select().from(eventRegistrationQuestion)
+    const registrations = await db.select().from(eventRegistration)
+    expect(new Set(questions.map(({ kind }) => kind)).size).toBe(4)
+    expect(new Set(registrations.map(({ status }) => status))).toEqual(new Set(["Registered", "Withdrawn"]))
+  })
+
   test("publishes varied valid documents, then reruns without duplicates or overwriting edited fixtures", async () => {
     const posts = await db.select().from(post)
     const users = await db.select().from(user)
-    expect(posts).toHaveLength(24)
-    expect(new Set(posts.map(({ publishedAt }) => publishedAt?.toISOString())).size).toBe(24)
+    expect(posts).toHaveLength(37)
     for (const row of posts) {
       expect(postDocument.parse(JSON.stringify(row.body))).toEqual(row.body)
-      expect(users.find(({ id }) => id === row.authorId)?.role).toBe("admin")
-      expect(row.publishedAt?.getTime()).toBeLessThanOrEqual(Date.UTC(2026, 9, 12))
+      expect(users.some(({ id }) => id === row.authorId)).toBe(true)
+      expect(row.publishedAt?.getTime() ?? 0).toBeLessThan(Date.now())
     }
     const first = posts[0] as typeof post.$inferSelect
     await db.update(post).set({ title: "Locally edited announcement" }).where(eq(post.id, first.id))
@@ -91,9 +213,12 @@ describe.skipIf(!database)("complete local demo seed", () => {
       org: { created: false },
       users: { created: 0 },
       accounts: { created: 0 },
+      formerMembers: { created: 0 },
       groups: { created: [], placed: 0 },
+      organisation: { added: 0 },
       posts: { created: 0 },
       events: { created: [] },
+      conversations: { created: 0 },
       clients: { created: 0 }
     })
     expect(await db.select().from(directMembership)).toEqual(before.memberships)
@@ -102,16 +227,16 @@ describe.skipIf(!database)("complete local demo seed", () => {
     expect(await db.select().from(post).where(eq(post.id, first.id))).toMatchObject([
       { title: "Locally edited announcement" }
     ])
-    expect(await db.select().from(post)).toHaveLength(24)
+    expect(await db.select().from(post)).toHaveLength(37)
   })
 
-  test("ops runs the complete demo, with today's annual groups for this year and the next", async () => {
+  test("ops runs the complete demo, with annual groups from two years back to the next year", async () => {
     const repeated = await runCli(["seed-demo", "--yes"], { DATABASE_URL: url })
     expect(repeated.output).toContain("Created 0 users")
     expect(repeated.code).toBe(0)
     const years = (await db.select().from(group)).flatMap(({ organisationYear }) => organisationYear ?? [])
-    expect(years).toHaveLength(18)
-    expect(new Set(years).size).toBe(2)
+    expect(years).toHaveLength(36)
+    expect(new Set(years).size).toBe(4)
   }, 30_000)
 })
 

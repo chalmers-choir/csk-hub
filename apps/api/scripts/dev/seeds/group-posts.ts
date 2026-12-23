@@ -1,0 +1,207 @@
+import { cskToday, currentOrganisationYear, GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
+import type { VoiceFamily } from "@csk-hub/shared/features/voice/model"
+import type { JSONContent } from "@tiptap/core"
+import { and, eq, gt, isNull, lt, lte, or } from "drizzle-orm"
+import { group, positionAppointment, section } from "@/core/db/schema/org-structure"
+import { post, postRead, postTarget } from "@/core/db/schema/posts"
+import { accountId, DEMO_ACCOUNTS } from "./accounts"
+import { type SeedDatabase, seedId } from "./data"
+import { publishedDaysAgo } from "./posts"
+
+const READ_AFTER_DAYS = 7
+
+type Groups = Awaited<ReturnType<typeof listGroups>>
+
+type Fixture = {
+  title: string
+  paragraphs: string[]
+  daysAgo: number
+  state?: "draft" | "recalled" | "edited"
+  /** Whoever holds the Position; an Admin when it is vacant. */
+  author: { account: Parameters<typeof accountId>[0] } | { position: PositionCode; in: string | undefined }
+  publisher?: string
+  /** Everyone in CSK when left out. */
+  targets?: { groupId?: string; voiceFamily?: VoiceFamily }[]
+}
+
+/** Posts that not everyone sees, and one in each state. Every author may publish and address them that way. */
+function fixtures({ annual, choir, sectionOf }: Groups): Fixture[] {
+  const board = annual(GroupType.Board)
+  const social = annual(GroupType.SocialCommittee)
+  const concerts = annual(GroupType.ConcertCommittee)
+  const web = annual(GroupType.WebTeam)
+  return [
+    ...(["MK", "DK", "KK"] as const).map((name, index) => ({
+      title: `${name}: programmet för nästa konsert`,
+      paragraphs: [
+        `Nu är programmet för ${name}:s nästa konsert klart. Vi börjar med de nya styckena på nästa repetition.`,
+        "Säg till Notfiskalen om du saknar noter."
+      ],
+      daysAgo: 3 + index,
+      author: { position: PositionCode.Conductor, in: choir(name) },
+      targets: [{ groupId: choir(name) }]
+    })),
+    {
+      title: "MKT1: stämfika före stämrepet",
+      paragraphs: ["Vi ses en halvtimme tidigare och fikar tillsammans. Jag tar med bullar."],
+      daysAgo: 1,
+      author: { position: PositionCode.SectionParent, in: sectionOf("MK", "T1") },
+      targets: [{ groupId: sectionOf("MK", "T1") }]
+    },
+    {
+      title: "Alla basar: vi behöver fler till giget",
+      paragraphs: ["Vi är för få basar till nästa gig. Hör av dig om du kan, vilken kör du än sjunger i."],
+      daysAgo: 4,
+      author: { position: PositionCode.OrganisationGigCoordinator, in: board },
+      targets: [{ voiceFamily: "B" }]
+    },
+    {
+      title: "Styret har haft möte",
+      paragraphs: [
+        "Styret har gått igenom budgeten och planerat nästa körmöte.",
+        "Rättelse: körmötet börjar 18.30, inte 18.00."
+      ],
+      daysAgo: 6,
+      state: "edited",
+      author: { position: PositionCode.Secretary, in: board },
+      publisher: board
+    },
+    {
+      title: "Sexmästeriet: vem gör vad på sittningen?",
+      paragraphs: ["Vi behöver två till i köket och en som håller i sångerna. Skriv vad du helst vill göra."],
+      daysAgo: 2,
+      author: { position: PositionCode.DeputySocialCoordinator, in: social },
+      publisher: social,
+      targets: [{ groupId: social }]
+    },
+    {
+      title: "Konsertmästeriet: genrep och publikinsläpp",
+      paragraphs: ["Vi delar upp insläpp, garderob och scen mellan oss. Kom en timme före genrepet."],
+      daysAgo: 5,
+      author: { account: "konsertmastare" },
+      targets: [{ groupId: concerts }]
+    },
+    {
+      title: "Webmästeriet: nya bilder till webbplatsen",
+      paragraphs: ["Vi behöver byta bilderna på startsidan. Lägg gärna in förslag före nästa möte."],
+      daysAgo: 3,
+      author: { account: "admin" },
+      publisher: web,
+      targets: [{ groupId: web }]
+    },
+    {
+      title: "Konserten flyttas till en större lokal",
+      paragraphs: ["Vi väntar på besked om lokalen och publicerar det här igen när den är bokad."],
+      daysAgo: 8,
+      state: "recalled",
+      author: { account: "konsertmastare" },
+      publisher: board
+    },
+    ...(["admin", "konsertmastare", "medlem"] as const).map((account) => ({
+      title: "Tips inför repetitionshelgen",
+      paragraphs: ["Ta med en extra tröja, det är kallt i lokalen.", "Mer att fylla på med här."],
+      daysAgo: 1,
+      state: "draft" as const,
+      author: { account }
+    }))
+  ]
+}
+
+/** Reruns preserve edits. */
+export async function seedGroupPosts(database: SeedDatabase) {
+  let created = 0
+  for (const fixture of fixtures(await listGroups(database))) {
+    const { title, state, publisher, targets = [] } = fixture
+    const authorId =
+      "account" in fixture.author
+        ? accountId(fixture.author.account)
+        : await holderOf(database, fixture.author.position, fixture.author.in)
+    const writtenAt = publishedDaysAgo(fixture.daysAgo)
+    const publishedAt = state === "draft" || state === "recalled" ? null : writtenAt
+    // Drafts share a title, one for each author.
+    const id = seedId(`group-post:${title}${state === "draft" ? `:${authorId}` : ""}`)
+    const editedAt = state === "edited" ? new Date(writtenAt.getTime() + 60 * 60 * 1000) : null
+    const [row] = await database
+      .insert(post)
+      .values({
+        id,
+        title,
+        body: documentOf(fixture.paragraphs),
+        authorId,
+        publisherGroupId: publisher ?? null,
+        audienceAll: targets.length === 0,
+        firstPublishedAt: state === "draft" ? null : writtenAt,
+        publishedAt,
+        editedAt,
+        lastEditorId: editedAt && authorId,
+        lastEditorRecorded: editedAt !== null,
+        revision: state === "edited" || state === "recalled" ? 1 : 0,
+        createdAt: writtenAt,
+        updatedAt: editedAt ?? writtenAt
+      })
+      .onConflictDoNothing({ target: post.id })
+      .returning({ id: post.id })
+    if (!row) continue
+    created++
+    if (targets.length > 0)
+      await database.insert(postTarget).values(targets.map((target) => ({ postId: id, ...target })))
+  }
+  return { created }
+}
+
+/** The demo accounts have read what is more than a week old and everyone may see, so only recent Posts are new. */
+export async function readOlderPosts(database: SeedDatabase) {
+  const older = await database
+    .select({ postId: post.id, publishedAt: post.publishedAt })
+    .from(post)
+    .where(and(eq(post.audienceAll, true), lt(post.publishedAt, publishedDaysAgo(READ_AFTER_DAYS))))
+  const reads = DEMO_ACCOUNTS.flatMap(({ id: userId }) =>
+    older.map(({ postId, publishedAt }) => ({ userId, postId, readAt: publishedAt ?? undefined }))
+  )
+  if (reads.length > 0) await database.insert(postRead).values(reads).onConflictDoNothing()
+}
+
+function documentOf(paragraphs: string[]): JSONContent {
+  return { type: "doc", content: paragraphs.map((text) => ({ type: "paragraph", content: [{ type: "text", text }] })) }
+}
+
+async function holderOf(database: SeedDatabase, code: PositionCode, contextGroupId: string | undefined) {
+  const today = cskToday()
+  const [holder] = contextGroupId
+    ? await database
+        .select({ userId: positionAppointment.userId })
+        .from(positionAppointment)
+        .where(
+          and(
+            eq(positionAppointment.positionCode, code),
+            eq(positionAppointment.contextGroupId, contextGroupId),
+            lte(positionAppointment.startDate, today),
+            or(isNull(positionAppointment.endDate), gt(positionAppointment.endDate, today))
+          )
+        )
+    : []
+  return holder?.userId ?? accountId("admin")
+}
+
+async function listGroups(database: SeedDatabase) {
+  const year = currentOrganisationYear(cskToday())
+  const rows = await database
+    .select({
+      id: group.id,
+      type: group.type,
+      name: group.name,
+      choirId: group.choirId,
+      year: group.organisationYear,
+      voice: section.voice
+    })
+    .from(group)
+    .leftJoin(section, eq(section.groupId, group.id))
+    .where(eq(group.active, true))
+  const choir = (name: string) => rows.find((row) => row.type === GroupType.Choir && row.name === name)?.id
+  return {
+    annual: (type: GroupType) => rows.find((row) => row.type === type && row.year === year)?.id,
+    choir,
+    sectionOf: (choirName: string, voice: string) =>
+      rows.find((row) => row.choirId === choir(choirName) && row.voice === voice)?.id
+  }
+}

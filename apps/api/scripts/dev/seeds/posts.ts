@@ -157,7 +157,7 @@ const ANNOUNCEMENTS = [
     ]
   ],
   [
-    "Planeringen för turnén 2027 börjar",
+    "Planeringen för nästa turné börjar",
     "Turnékommittén undersöker idéer för nästa gemensamma resa. Den ekonomiskt ansvariga samlar underlag innan föreningen fattar beslut om upplägget.",
     ["Samla förslag på repertoar.", "Undersök praktiska behov för transport.", "Lämna uppskattningar till kommittén."]
   ],
@@ -195,6 +195,12 @@ const ANNOUNCEMENTS = [
   ]
 ] as const
 
+/** At 16:00 or 16:30 UTC, whole days before today. */
+export function publishedDaysAgo(days: number, minutes = 0) {
+  const now = new Date()
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - days, 16, minutes))
+}
+
 /** Reruns preserve edits. */
 export async function seedPosts(database: SeedDatabase) {
   return database.transaction(async (tx) => {
@@ -215,9 +221,7 @@ export async function seedPosts(database: SeedDatabase) {
     if (!authors.length) throw new Error("No example Admin exists; run `bun run ops seed-users --yes` first.")
     let created = 0
     for (const [index, [title, introduction, items]] of ANNOUNCEMENTS.entries()) {
-      const publishedAt = new Date(
-        Date.UTC(2026, 9, 5 - (ANNOUNCEMENTS.length - 1 - index) * 18, 16, index % 2 ? 30 : 0)
-      )
+      const publishedAt = publishedDaysAgo(2 + (ANNOUNCEMENTS.length - 1 - index) * 18, index % 2 ? 30 : 0)
       const body: JSONContent = {
         type: "doc",
         content: [
@@ -273,6 +277,7 @@ export async function seedPosts(database: SeedDatabase) {
           body,
           authorId: authors[index % authors.length]?.id,
           publishedAt,
+          firstPublishedAt: publishedAt,
           createdAt: publishedAt,
           updatedAt: publishedAt
         })

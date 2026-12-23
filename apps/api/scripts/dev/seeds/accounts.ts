@@ -22,9 +22,11 @@ export const DEMO_ACCOUNTS = [
   account("medlem", "Mio Medlem")
 ] as const
 
-function account(name: string, displayName: string, role: SeedUser["role"] = "user"): SeedUser {
+type AccountName = "admin" | "webmasteriet" | "konsertmastare" | "sexmasteriet" | "medlem"
+
+function account(name: AccountName, displayName: string, role: SeedUser["role"] = "user"): SeedUser {
   return {
-    id: `csk-seed-account-${name}`,
+    id: accountId(name),
     email: `${name}@example.com`,
     username: name,
     name: displayName,
@@ -50,11 +52,13 @@ export async function giveAccountsAccess(database: SeedDatabase) {
       ["webmasteriet", GroupType.WebTeam],
       ["sexmasteriet", GroupType.SocialCommittee]
     ] as const) {
-      must(await addDirectMembership(database, { userId: idOf(name), groupId: await annual(type, year), startDate }))
+      must(
+        await addDirectMembership(database, { userId: accountId(name), groupId: await annual(type, year), startDate })
+      )
     }
     must(
       await appointPosition(database, {
-        userId: idOf("konsertmastare"),
+        userId: accountId("konsertmastare"),
         positionCode: PositionCode.FirstConcertMaster,
         contextGroupId: await annual(GroupType.Board, year),
         startDate
@@ -72,7 +76,7 @@ export async function giveAccountsAccess(database: SeedDatabase) {
   }
 }
 
-function idOf(name: string) {
+export function accountId(name: AccountName) {
   return `csk-seed-account-${name}`
 }
 

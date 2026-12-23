@@ -1,0 +1,182 @@
+import { inArray } from "drizzle-orm"
+import {
+  conversation,
+  conversationReadState,
+  directConversation,
+  groupConversation,
+  groupMembership,
+  message
+} from "@/core/db/schema/messaging"
+import { accountId } from "./accounts"
+import { FORMER_MEMBERS, type SeedDatabase, seedId } from "./data"
+
+/**
+ * Writes the tables directly: the Messages are spread over the past days, and nobody should be notified
+ * of them.
+ */
+
+const HOUR = 60
+
+const admin = accountId("admin")
+const web = accountId("webmasteriet")
+const concerts = accountId("konsertmastare")
+const social = accountId("sexmasteriet")
+const member = accountId("medlem")
+const chair = "csk-seed-singer-011"
+const singer = "csk-seed-singer-020"
+const [, formerMember] = FORMER_MEMBERS
+
+type Fixture = {
+  /** A Group Conversation has a name, and its first member created it. */
+  name?: string
+  members: string[]
+  /** Author, minutes ago, text; oldest first. */
+  messages: [string, number, string][]
+  /** How many of the latest Messages these members haven't seen. */
+  unread?: Record<string, number>
+  /** Left after this many Messages. */
+  left?: { userId: string; after: number }
+}
+
+const CONVERSATIONS: Fixture[] = [
+  {
+    members: [admin, web],
+    messages: [
+      [web, 50 * HOUR, "Hej! Kan du lägga till Elin i Webmästeriet?"],
+      [admin, 49 * HOUR, "Absolut, jag gör det i kväll."],
+      [web, 3 * HOUR, "Tack! Såg att det är klart nu."]
+    ],
+    unread: { [admin]: 1 }
+  },
+  {
+    members: [concerts, member],
+    messages: [
+      [concerts, 28 * HOUR, "Hej Mio! Vill du hjälpa till med insläppet på nästa konsert?"],
+      [member, 27 * HOUR, "Gärna! När behöver jag vara på plats?"],
+      [concerts, 2 * HOUR, "En timme innan dörrarna öppnar räcker fint."],
+      [concerts, 2 * HOUR - 1, "Ta med en svart tröja, så ser publiken vem de kan fråga."]
+    ],
+    unread: { [member]: 2 }
+  },
+  {
+    members: [social, member],
+    messages: [
+      [member, 75 * HOUR, "Går det att få vegansk mat på sittningen?"],
+      [social, 74 * HOUR, "Ja, skriv det i din anmälan så ordnar vi det."],
+      [member, 5 * HOUR, "Perfekt. Får man ta med en vän?"]
+    ],
+    unread: { [social]: 1 }
+  },
+  {
+    members: [chair, concerts],
+    messages: [
+      [chair, 30 * HOUR, "Kan du berätta om konserten på nästa styrelsemöte?"],
+      [concerts, 29 * HOUR, "Ja, jag tar med budgeten också."],
+      [chair, 4 * HOUR, "Toppen, då sätter jag upp det på dagordningen."]
+    ],
+    unread: { [concerts]: 1 }
+  },
+  {
+    name: "Samåkning till repetitionshelgen",
+    members: [member, web, concerts, social, singer, formerMember.id],
+    messages: [
+      [member, 100 * HOUR, "Hej alla! Vilka har bil till repetitionshelgen?"],
+      [formerMember.id, 99 * HOUR, "Jag slutar i kören, så jag lämnar gruppen. Ha så kul!"],
+      [singer, 98 * HOUR, "Jag kör och har tre platser kvar."],
+      [web, 97 * HOUR, "Jag tar gärna en av dem!"],
+      [concerts, 26 * HOUR, "Jag åker redan på fredagen om någon vill med tidigt."],
+      [singer, 6 * HOUR, "Vi ses vid Kårhuset klockan nio på lördag."]
+    ],
+    unread: { [web]: 1, [social]: 2 },
+    left: { userId: formerMember.id, after: 2 }
+  },
+  {
+    name: "Sittningsplanering",
+    members: [social, admin, chair, singer],
+    messages: [
+      [social, 52 * HOUR, "Här samlar vi allt om nästa sittning."],
+      [singer, 51 * HOUR, "Jag kan göra sånghäftet."],
+      [chair, 25 * HOUR, "Lokalen är bokad från klockan 15."],
+      [social, HOUR, "Härligt! Då skickar jag ut menyn i morgon."]
+    ],
+    unread: { [admin]: 2 }
+  }
+]
+
+/** Reruns leave an existing Conversation alone, also one that a pair started themselves. */
+export async function seedMessages(database: SeedDatabase, now = new Date()) {
+  const ids = CONVERSATIONS.map((fixture) => seedId(`conversation:${fixture.name ?? pairOf(fixture).join()}`))
+  const existing = await database
+    .select({ id: conversation.id })
+    .from(conversation)
+    .where(inArray(conversation.id, ids))
+  const pairs = await database.select().from(directConversation)
+  let created = 0
+  for (const [index, fixture] of CONVERSATIONS.entries()) {
+    const id = ids[index] as string
+    const [firstMemberId, secondMemberId] = pairOf(fixture)
+    const started =
+      !fixture.name &&
+      pairs.some((pair) => pair.firstMemberId === firstMemberId && pair.secondMemberId === secondMemberId)
+    if (started || existing.some((row) => row.id === id)) continue
+    await insertConversation(database, id, fixture, now)
+    created++
+  }
+  return { created }
+}
+
+async function insertConversation(database: SeedDatabase, id: string, fixture: Fixture, now: Date) {
+  const { name, members, messages, unread = {}, left } = fixture
+  const sentAt = messages.map(([, minutesAgo]) => new Date(now.getTime() - minutesAgo * 60_000))
+  const startedAt = sentAt[0] as Date
+  await database.insert(conversation).values({
+    id,
+    kind: name ? "group" : "direct",
+    updatedAt: sentAt.at(-1),
+    nextMessageSequence: messages.length + 1
+  })
+  if (name) {
+    await database.insert(groupConversation).values({
+      conversationId: id,
+      name,
+      createdByUserId: members[0],
+      createdAt: startedAt,
+      updatedAt: startedAt
+    })
+    await database.insert(groupMembership).values(
+      members.map((userId) => ({
+        conversationId: id,
+        userId,
+        joinedAt: startedAt,
+        ...(left?.userId === userId
+          ? { leftAt: sentAt[left.after - 1], historyVisibleThroughSequence: left.after }
+          : {})
+      }))
+    )
+  } else {
+    const [firstMemberId, secondMemberId] = pairOf(fixture)
+    await database.insert(directConversation).values({ conversationId: id, firstMemberId, secondMemberId })
+  }
+  await database.insert(message).values(
+    messages.map(([authorUserId, , text], index) => ({
+      conversationId: id,
+      sequence: index + 1,
+      authorUserId,
+      text,
+      idempotencyKey: `demo:${id}:${index + 1}`,
+      sentAt: sentAt[index]
+    }))
+  )
+  await database.insert(conversationReadState).values(
+    members.map((userId) => ({
+      conversationId: id,
+      userId,
+      lastReadSequence: left?.userId === userId ? left.after : messages.length - (unread[userId] ?? 0)
+    }))
+  )
+}
+
+/** The database requires the order. */
+function pairOf({ members }: Fixture) {
+  return members.toSorted() as [string, string]
+}

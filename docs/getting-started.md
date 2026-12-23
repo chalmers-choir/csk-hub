@@ -66,8 +66,20 @@ The API logs which optional features are on when it starts.
 
 ## Demo data
 
-`seed-demo` creates 100 singers spread over the three Choirs and their Sections, with varied
-histories and Voice capabilities, example Groups, 24 Posts, and Events from the coming Monday on.
+`seed-demo` fills every main feature:
+
+- **People:** 100 singers spread over the three Choirs and their Sections, a Deactivated User and someone
+  who has left their Choir.
+- **Organisation:** every Position and committee this year, with the Boards and committees of the two
+  years before.
+- **Posts:** some to everyone and some to a Choir, Section, Voice or committee, with Drafts, an edited
+  Post and a Recalled Group Post.
+- **Events:** four weeks back, with answers and Attendance, and about nine weeks ahead. The demo accounts
+  haven't answered the coming ones.
+- **Messages:** Direct and Group Conversations between the demo accounts, some unread.
+
+The app has no pages yet for Registrations and Attendance, so those are only in the database.
+
 All accounts have the password `password`:
 
 | Account | Can also use |
@@ -77,9 +89,9 @@ All accounts have the password `password`:
 | `konsertmastare@example.com` | Bookie, as First Concert Master |
 | `sexmasteriet@example.com` | Klokkylen |
 | `medlem@example.com` | nothing more than Hub |
-| `singer-001@example.com` to `singer-100@example.com` | the first three are Admins |
+| `singer-001@example.com` to `singer-100@example.com` | the first three are Admins. The Ordförande, Vice ordförande, Sekreterare and CSK's Gigmästare are 011 to 014, and 015 is a Dirigent |
 
-Nobody else holds a Position. [Shared dev](operations/deployment.md#demo-data-on-shared-dev) has the same
+[Shared dev](operations/deployment.md#demo-data-on-shared-dev) has the same
 data.
 
 It is safe to run again: it adds what is missing and keeps your edits. To start over, **erasing
