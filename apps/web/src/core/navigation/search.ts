@@ -11,5 +11,5 @@ export function searchParam<T extends z.ZodType>(schema: T) {
 
 /** As `searchParam`, but a repeated key keeps its first value. */
 export function firstSearchParam<T extends z.ZodType>(schema: T) {
-  return searchParam(z.preprocess((value) => (Array.isArray(value) ? value[0] : value), schema))
+  return searchParam(z.preprocess((value: z.input<T>) => (Array.isArray(value) ? value[0] : value), schema))
 }
