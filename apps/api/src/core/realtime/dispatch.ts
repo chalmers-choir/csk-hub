@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull, lt, lte, or, type SQL, sql } from "drizzle-orm"
+import { and, eq, isNull, lt, lte, or, type SQL, sql } from "drizzle-orm"
 import type { Database } from "@/core/db"
 import { activityDelivery } from "@/core/db/schema/activity"
 import { logger } from "@/core/logging"
@@ -43,15 +43,18 @@ async function claimDeliveries(database: Database, limit: number) {
     )
     .limit(limit)
     .for("update", { skipLocked: true })
-  return database
-    .update(activityDelivery)
-    .set({
-      leaseToken: crypto.randomUUID(),
-      leaseUntil: sql`now() + interval '90 seconds'`,
-      attempts: sql`${activityDelivery.attempts} + 1`
-    })
-    .where(inArray(activityDelivery.id, candidates))
-    .returning()
+  return (
+    database
+      .update(activityDelivery)
+      .set({
+        leaseToken: crypto.randomUUID(),
+        leaseUntil: sql`now() + interval '90 seconds'`,
+        attempts: sql`${activityDelivery.attempts} + 1`
+      })
+      // An array is computed once. With `in`, PostgreSQL may rerun the subquery and claim more than the limit.
+      .where(sql`${activityDelivery.id} = any(array(${candidates}))`)
+      .returning()
+  )
 }
 
 async function dispatchOne(
