@@ -97,4 +97,4 @@ Emails and notifications are composed by the API in the recipient's locale.
 ## Verification
 
 Run `bun typecheck`, `bun lint` and `bun run --cwd apps/web test` after i18n changes, and the
-locale journeys (`bun run e2e locale`) after changing locale behavior.
+locale journeys (`bun run test:e2e locale`) after changing locale behavior.

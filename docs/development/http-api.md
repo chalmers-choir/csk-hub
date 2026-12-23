@@ -119,7 +119,7 @@ app configures the default `client` once at start-up, so its calls don't pass a 
 tests create their own client and pass it to each call.
 
 After changing a route, run `bun run api:generate` and commit both generated outputs. Run
-`bun run api:check` to check whether regeneration changes either. The generator in
+`bun run check:generated` to check whether regeneration changes either. The generator in
 [`tools/openapi-client`](../../tools/openapi-client) has its own package and lockfile outside the
 workspace because Hey API uses the TypeScript 6 compiler API. Generation installs those pinned
 dependencies on demand.

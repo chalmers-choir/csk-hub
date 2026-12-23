@@ -178,7 +178,8 @@ describe("API assembly", () => {
   })
 
   test("reports health with the image's version, and 503 when the database doesn't answer", async () => {
-    const healthy = await apiWith().request("/api/health")
+    const answeringDatabase = { execute: async () => [] } as unknown as ApiHost["database"]
+    const healthy = await apiWith({ database: answeringDatabase }).request("/api/health")
     expect(healthy.status).toBe(200)
     expect(healthy.headers.get("cache-control")).toBe("no-store")
     expect(await healthy.json()).toEqual({

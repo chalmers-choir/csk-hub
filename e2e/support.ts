@@ -5,7 +5,7 @@ import { E2E_ORIGIN, E2E_PASSWORD, type E2EFixtures } from "./fixtures"
 
 export function required(name: string) {
   const value = process.env[name]
-  if (!value) throw new Error(`${name} is unset. Run the journeys with \`bun run e2e\`.`)
+  if (!value) throw new Error(`${name} is unset. Run the journeys with \`bun run test:e2e\`.`)
   return value
 }
 
@@ -15,7 +15,7 @@ export const fixtures: E2EFixtures = (() => {
   const set = sets[Number(process.env.TEST_PARALLEL_INDEX ?? 0)]
   if (!set)
     throw new Error(
-      `The runner seeded ${sets.length} fixture sets for more workers. Pass --workers to \`bun run e2e\`.`
+      `The runner seeded ${sets.length} fixture sets for more workers. Pass --workers to \`bun run test:e2e\`.`
     )
   return set
 })()

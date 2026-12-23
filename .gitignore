@@ -12,7 +12,7 @@ node_modules
 
 # testing
 /coverage
-/e2e/.results
+/e2e/test-results
 /playwright-report
 
 # next.js
