@@ -5986,3 +5986,36 @@ export type SearchBroadcastRecipientsResponses = {
 };
 
 export type SearchBroadcastRecipientsResponse = SearchBroadcastRecipientsResponses[keyof SearchBroadcastRecipientsResponses];
+
+export type GetHealthData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/health';
+};
+
+export type GetHealthErrors = {
+    /**
+     * The database does not answer.
+     */
+    503: {
+        status: 'unavailable';
+        version: string;
+        environment: 'development' | 'test' | 'staging' | 'production';
+    };
+};
+
+export type GetHealthError = GetHealthErrors[keyof GetHealthErrors];
+
+export type GetHealthResponses = {
+    /**
+     * The API and its database answer.
+     */
+    200: {
+        status: 'ok';
+        version: string;
+        environment: 'development' | 'test' | 'staging' | 'production';
+    };
+};
+
+export type GetHealthResponse = GetHealthResponses[keyof GetHealthResponses];

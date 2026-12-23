@@ -14741,6 +14741,87 @@
           }
         }
       }
+    },
+    "/api/health": {
+      "get": {
+        "operationId": "getHealth",
+        "tags": [
+          "health"
+        ],
+        "summary": "Whether the API can use its database, and its version and environment",
+        "responses": {
+          "200": {
+            "description": "The API and its database answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "ok"
+                      ]
+                    },
+                    "version": {
+                      "type": "string"
+                    },
+                    "environment": {
+                      "type": "string",
+                      "enum": [
+                        "development",
+                        "test",
+                        "staging",
+                        "production"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "version",
+                    "environment"
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The database does not answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "unavailable"
+                      ]
+                    },
+                    "version": {
+                      "type": "string"
+                    },
+                    "environment": {
+                      "type": "string",
+                      "enum": [
+                        "development",
+                        "test",
+                        "staging",
+                        "production"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "version",
+                    "environment"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
     }
   }
 }

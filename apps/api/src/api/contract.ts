@@ -1,4 +1,5 @@
 import { createRouter } from "@/core/http"
+import { healthRoute } from "./health"
 import { APPLICATION_API_PREFIX, mountRoutes, REALTIME_ACK_PATH } from "./routes"
 
 const openApiInfo = {
@@ -11,11 +12,12 @@ const apiErrorContent = { "application/json": { schema: { $ref: "#/components/sc
 
 /**
  * The API's OpenAPI contract, built from its routes alone: no configuration, database or host.
- * Mounts them with `mountRoutes`, as `createApi` does, then documents the answers its middleware
- * adds to writes.
+ * Mounts them with `mountRoutes`, as `createApi` does, adds the health check, whose handler needs a
+ * database, then documents the answers its middleware adds to writes.
  */
 export function getApiContract() {
   const routes = mountRoutes(createRouter(), { connectBroker: null })
+  routes.openAPIRegistry.registerPath(healthRoute)
   const document = routes.getOpenAPIDocument({ openapi: "3.0.3", info: openApiInfo })
 
   for (const [path, operations] of Object.entries(document.paths)) {
