@@ -20,17 +20,20 @@ specific to agents.
 ## Decisions
 
 You may draft an ADR, but a conversation with you does not replace the team's discussion. Keep
-references to a draft within its branch and PR; see `docs/agents/issue-tracker.md#adr-references`.
+references to a draft within its branch and PR; see the
+[issue tracker guide](https://github.com/chalmers-choir/.github/blob/main/docs/issue-tracker.md#linking-to-decisions).
 
 ## Agent skills
 
 ### Issue tracker
 
-Issues live in GitHub Issues for chalmers-choir/csk-hub (via the `gh` CLI). See `docs/agents/issue-tracker.md`.
+Issues live in GitHub Issues for chalmers-choir/csk-hub (via the `gh` CLI). See the shared
+[issue tracker guide](https://github.com/chalmers-choir/.github/blob/main/docs/issue-tracker.md).
 
 ### Triage labels
 
-Default vocabulary: the five canonical roles, each label string equal to its name. See `docs/agents/triage-labels.md`.
+Default vocabulary: the five canonical roles, each label string equal to its name. See
+[triage labels](https://github.com/chalmers-choir/.github/blob/main/docs/issue-tracker.md#triage-labels).
 
 ### Domain docs
 
