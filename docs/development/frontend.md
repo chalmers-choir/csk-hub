@@ -54,8 +54,9 @@ starting with `_` adds a layout without a URL segment:
 | `_app/$.tsx` | "Page not found" for a path no page claims, inside the shell. |
 | `_app/admin/route.tsx` | Administration: "No access" for a non-Admin, inside the shell. |
 | `_app/admin/events/route.tsx` | Events administration, for Admins who may administer Events. |
-| `_public.tsx` | The public layout, for sign-in, recovery and information pages. |
+| `_public.tsx` | The public layout, for sign-in and recovery pages. |
 | `_public/_sign-in.tsx` | Sign-in pages. Signed-in callers go to their landing page. |
+| `privacy.tsx`, `support.tsx` | The information pages, open to everyone. Outside `_public.tsx`, so they load with the full-page spinner. |
 
 A folder's `index.tsx` is the page at the folder's path. Use a folder with `index.tsx` instead of
 a file when a page has pages below it (`news/$postId/index.tsx` beside `news/$postId/edit.tsx`):
