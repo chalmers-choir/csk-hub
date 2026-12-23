@@ -13,8 +13,6 @@ work, [run diagnostics](database.md#check-that-a-deployment-works).
 
 The names follow the
 [application contract](https://github.com/chalmers-choir/.github/blob/main/docs/application-contract.md#configuration).
-Until every deployed stack is updated, the former names still work: `POSTGRES_URL`, `BETTER_AUTH_URL`
-and `SMTP_USER`.
 
 ## Public address
 
