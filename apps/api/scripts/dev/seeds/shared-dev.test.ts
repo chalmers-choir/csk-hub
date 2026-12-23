@@ -2,9 +2,9 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import { claimGroups } from "@csk-hub/shared/core/auth/oauth/catalogue"
 import { cookieHeader, createApiHarness, testOrigin } from "@test/api"
 import { createTestDatabase, describeWithDatabase } from "@test/database"
-import { eq } from "drizzle-orm"
+import { eq, like } from "drizzle-orm"
 import { runCli } from "@/cli/test-support"
-import { account, oauthClient } from "@/core/db/schema/auth"
+import { account, oauthClient, user } from "@/core/db/schema/auth"
 import { DEMO_ACCOUNTS } from "./accounts"
 import { seedDemo } from "./demo"
 import { parseSignInClients } from "./sign-in-clients"
@@ -87,6 +87,16 @@ describeWithDatabase("demo data for shared dev", database, (t) => {
     const [seeded] = await t.db.select().from(oauthClient).where(eq(oauthClient.clientId, "klokkylen-id"))
     const own = { id: "", clientId: "", clientSecret: "", createdAt: null, updatedAt: null }
     expect({ ...seeded, ...own }).toEqual({ ...expected, ...own })
+  })
+
+  test("refuses a database that someone else uses", async () => {
+    await hub.signedIn()
+    await t.db.delete(user).where(like(user.id, "csk-seed-%"))
+    const before = await t.db.select().from(user)
+    await expect(seedDemo(t.db, { password, signInClients: parseSignInClients(clientsSetting) })).rejects.toThrow(
+      "aren't demo people"
+    )
+    expect(await t.db.select().from(user)).toEqual(before)
   })
 
   async function signInTo(application: keyof typeof applications, cookie: string) {

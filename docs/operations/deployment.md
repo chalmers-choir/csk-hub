@@ -44,6 +44,8 @@ the five named accounts can sign in. Their password is in csk-infra's `secrets/d
 | `DEMO_PASSWORD` | The password of the five accounts |
 | `DEMO_SIGN_IN_CLIENTS` | The other applications' sign-in clients, separated by spaces: `<application>,<origin>,<client ID>,<client secret>` |
 
+The command also refuses a database with anyone in it who isn't a demo person, and then adds nothing.
+
 The clients live in Hub's database, so without them nobody could sign in to the other applications on dev
 after a reset. When an application's callback or access changes, also change `sign-in-clients.ts` beside
 the seeds.
