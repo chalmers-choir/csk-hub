@@ -17,7 +17,7 @@ export const E2E_OIDC_REDIRECT_URI = "https://oidc-client.example.test/callback"
 export type E2EUser = { id: string; email: string; name: string; username: string }
 
 /**
- * How many Playwright workers run the journeys: `bun run e2e --workers=N` (or `-j N`) overrides
+ * How many Playwright workers run the journeys: `bun run test:e2e --workers=N` (or `-j N`) overrides
  * it. The stack keeps one, because its sign-in rate limits count every worker's sign-ins together.
  */
 export function e2eWorkers(args: string[], stack: boolean) {

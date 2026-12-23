@@ -7,7 +7,7 @@ Use this guide when writing or reviewing code, naming files or migrations, or wr
 Biome is the linter and formatter for the API, web app and tooling. Run `bun lint` for checks and
 `bun run format` to apply formatting. Biome enforces translated JSX with `noJsxLiterals`.
 The generated OpenAPI contract, SDK and Drizzle migration directory are excluded from Biome.
-Use `bun run api:check` for the contract and SDK.
+Use `bun run check:generated` for the contract and SDK.
 
 ## Comments
 

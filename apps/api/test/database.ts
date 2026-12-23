@@ -26,7 +26,8 @@ export function describeWithDatabase<T extends TestDatabase>(
 }
 
 /**
- * A throwaway database, migrated from scratch, beside the local one in POSTGRES_URL. Tests that
+ * A throwaway database, migrated from scratch, on the local server in TEST_DATABASE_URL, or beside
+ * the development database in POSTGRES_URL. Tests that
  * need real constraints use it so they never touch development data.
  *
  * Returns undefined when no local database is reachable; callers skip rather than fail, so the
@@ -34,9 +35,10 @@ export function describeWithDatabase<T extends TestDatabase>(
  */
 export async function createTestDatabase(migrationsFolder = "drizzle"): Promise<TestDatabase | undefined> {
   const required = process.env.REQUIRE_TEST_DATABASE === "1"
-  const baseUrl = process.env.POSTGRES_URL
+  const baseUrl = process.env.TEST_DATABASE_URL || process.env.POSTGRES_URL
   if (!baseUrl || !isLocalDatabase(baseUrl)) {
-    if (required) throw new Error("Database tests require POSTGRES_URL to point to local PostgreSQL.")
+    if (required)
+      throw new Error("Database tests require TEST_DATABASE_URL or POSTGRES_URL to point to local PostgreSQL.")
     return undefined
   }
 

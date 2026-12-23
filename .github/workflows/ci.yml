@@ -1,0 +1,14 @@
+name: CI
+on:
+  pull_request:
+  # Release calls this workflow for master pushes. PR checks run independently.
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  ci:
+    uses: chalmers-choir/.github/.github/workflows/app-ci.yml@a3dc57b71459e69162c9ccc30be185825b4fd667 # unreleased
+    with:
+      integration: true
+      e2e: true
+      redis: true

@@ -8,6 +8,7 @@
     "typecheck": "tsc --noEmit",
     "ops": "bun --env-file=../../.env scripts/dev/ops.ts",
     "db:generate": "bun --env-file=../../.env drizzle-kit generate",
+    "db:check": "drizzle-kit check --dialect postgresql --out ./drizzle",
     "auth:generate": "bun --env-file=../../.env run auth generate --config src/core/auth/cli-config.ts --output src/core/db/schema/auth.ts -y",
     "dev": "bun --env-file=../../.env --watch src/api/server.ts",
     "contract": "bun --no-env-file scripts/api/export-contract.ts",

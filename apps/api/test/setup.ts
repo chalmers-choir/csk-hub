@@ -9,7 +9,8 @@ process.env.VAPID_PRIVATE_KEY = keys.privateKey
 process.env.EMAIL_MODE = "log"
 
 // Unit tests can assemble the API without a local .env. Database tests skip non-local URLs.
-process.env.POSTGRES_URL ||= "postgresql://test@no-database.invalid/test"
+process.env.POSTGRES_URL =
+  process.env.TEST_DATABASE_URL || process.env.POSTGRES_URL || "postgresql://test@no-database.invalid/test"
 process.env.BETTER_AUTH_SECRET ||= "api-test-secret-0123456789abcdef"
 
 // Keep ordinary unit/DB tests independent of a developer's live-delivery configuration.

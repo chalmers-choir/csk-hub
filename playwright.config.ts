@@ -4,7 +4,7 @@ import { E2E_API_PORT, E2E_ORIGIN, E2E_PORT } from "./e2e/fixtures"
 const stack = process.env.E2E_STACK === "1"
 
 /**
- * Browser journeys against the web app and the API. Run them with `bun run e2e`, never directly:
+ * Browser journeys against the web app and the API. Run them with `bun run test:e2e`, never directly:
  * by default they start the API and the Vite dev server on a disposable database; with `--stack`
  * they run against the local Docker Compose stack (`deploy/local-stack.sh`). See `docs/development/testing.md`.
  */
@@ -19,7 +19,7 @@ export default defineConfig({
   timeout: 60_000,
   expect: { timeout: 15_000 },
   reporter: "list",
-  outputDir: process.env.E2E_OUTPUT_DIR ?? "e2e/.results",
+  outputDir: process.env.E2E_OUTPUT_DIR ?? "e2e/test-results",
   use: {
     baseURL: E2E_ORIGIN,
     ...devices["Desktop Chrome"],

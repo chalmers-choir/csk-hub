@@ -22,8 +22,8 @@ by path or with `-t <name>`:
 bun run test src/features/posts
 ```
 
-Before you ask for review, run this from the root. It runs every test suite, lint, the typecheck and the
-API contract check:
+Before you ask for review, run this from the root. It runs every test suite, lint, the typecheck, and
+the migration and API contract checks:
 
 ```bash
 bun run pr
@@ -31,14 +31,15 @@ bun run pr
 
 | Command | Runs |
 | --- | --- |
-| `bun test`, or `bun run tst` for less output | Every test suite |
+| `bun test`, or `bun run test:unit` for less output | Every test suite |
+| `bun run test:integration` | The API tests, failing when PostgreSQL or Redis is missing |
 | `bun lint` and `bun run format` | Biome's checks, and its formatting |
 | `bun typecheck` | TypeScript |
-| `bun run api:check` | Whether the committed contract and client match the routes. If not, run `bun run api:generate`. |
+| `bun run check:generated` | Whether the committed contract and client match the routes. If not, run `bun run api:generate`. |
 | `bun run pr:full` | `bun run pr` with nothing skipped, then every browser journey |
 
-GitHub runs `bun run pr` with nothing skipped and builds both apps on every pull request, and again
-before a release ([checks.yml](../../.github/workflows/checks.yml)). It doesn't run the browser journeys.
+The [shared CI](https://github.com/chalmers-choir/.github/blob/main/docs/continuous-integration.md) runs all
+of this with nothing skipped, and builds both apps, on every pull request and again before a release.
 
 **Tests that need PostgreSQL or Redis skip when it isn't running.** Start both first, or a passing run
 may not have tested your change:
@@ -50,30 +51,31 @@ docker compose -f deploy/compose.dev.yml up -d
 `pr:full` fails instead of skipping. It needs both services and the browser, which you install once with
 `bunx playwright install chromium`.
 
-The database tests create a database of their own beside the one in `POSTGRES_URL` and drop it
+The database tests create a database of their own on the server in `TEST_DATABASE_URL`, or beside the one in
+`POSTGRES_URL`, and drop it
 afterwards, so they don't touch your data. The API's tests never send email.
 
 ## Browser journeys
 
 Playwright journeys in [`e2e/`](../../e2e) run against the real API and web app. Always start them through
-`bun run e2e`, which seeds the shared Users and passes the database configuration to Playwright.
+`bun run test:e2e`, which seeds the shared Users and passes the database configuration to Playwright.
 
 ```bash
-bun --env-file=.env run e2e                      # API + Vite dev server on a disposable database
-bun --env-file=.env run e2e shell                # only the files matching "shell"
-bun --env-file=.env run e2e --last-failed        # only the journeys that failed last run
-bun --env-file=.env run e2e --headed             # any other Playwright argument passes through
-bun --env-file=.env run e2e --workers=1          # one worker (the default is 6, fewer on small machines)
+bun --env-file=.env run test:e2e                      # API + Vite dev server on a disposable database
+bun --env-file=.env run test:e2e shell                # only the files matching "shell"
+bun --env-file=.env run test:e2e --last-failed        # only the journeys that failed last run
+bun --env-file=.env run test:e2e --headed             # any other Playwright argument passes through
+bun --env-file=.env run test:e2e --workers=1          # one worker (the default is 6, fewer on small machines)
 
 deploy/local-stack.sh up                         # the Compose stack (needs Docker)
-bun run e2e --stack                              # the same journeys through the stack's origin
+bun run test:e2e --stack                              # the same journeys through the stack's origin
 ```
 
 **Dev mode** creates and migrates a throwaway database beside `POSTGRES_URL`, seeds one set of
 fixture Users per worker, starts the API and Vite on ports of their own (`E2E_PORT`, default 3200,
 and the port after it, or free ports when those are taken), so the journeys run beside
 `bun run dev`, and drops the database at the end. It needs
-`POSTGRES_URL` and `BETTER_AUTH_SECRET` from the env file; with `REDIS_URL` set, the API gets a
+`TEST_DATABASE_URL` or `POSTGRES_URL`; with `REDIS_URL` set, the API gets a
 Redis key prefix of its own. The API serves a fixture VAPID public key because the push journey
 stubs browser push.
 
@@ -109,7 +111,7 @@ invalid, expired or denied path, and localized navigation or direct links where 
   publishing refreshes Home. The independent delivery journey queues an outbox row with `sql`,
   so the API's worker must find it without a request.
 
-Each run gets its own directory under `e2e/.results`. Open a failed journey's trace with
+Each run gets its own directory under `e2e/test-results`. Open a failed journey's trace with
 `bunx playwright show-trace <trace.zip>`.
 
 ### Workers
@@ -117,7 +119,7 @@ Each run gets its own directory under `e2e/.results`. Open a failed journey's tr
 Journeys run in parallel, six workers by default (half the cores on smaller machines). The runner seeds one fixture set (`alto`,
 `tenor`, `admin`, …) per worker and `support.ts` hands each worker its own by
 `TEST_PARALLEL_INDEX`, so journeys in different workers never sign in as the same User and never
-see each other's unread counts. Pass `--workers` to `bun run e2e`, not to Playwright alone: the
+see each other's unread counts. Pass `--workers` to `bun run test:e2e`, not to Playwright alone: the
 runner seeds as many sets as there are workers. Journeys in one file spread across workers unless
 the file declares `test.describe.configure({ mode: "serial" })`, which the files that share
 signed-in pages between journeys do.
