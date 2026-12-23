@@ -1,25 +1,41 @@
-# Web shell
+# Web app guide
 
-The web app is a Vite React SPA (React Compiler, Tailwind) with TanStack Router and TanStack
-Query. This folder is its composition root: the router, the query client, the layouts, the error
-screens, the real-time read table and the list of pages. Features own their screens and queries; this folder only mounts
-them.
+How to add pages, links, writes and forms in `apps/web`. For how the session, cache and navigation
+work underneath, see the [frontend architecture](../architecture/frontend.md).
 
-| File | Holds |
-| --- | --- |
-| `main.tsx` | Start-up: query client, router, session sync, locale, theme, service worker. |
-| `AppRouter.tsx` | The router: preloading, pending and error defaults, and query strings. |
-| `routes/` | One file per page and layout, in TanStack Router's file-based routing. |
-| `routeTree.gen.ts` | The route tree, generated from `routes/`. Do not edit it. |
-| `pages.ts` | Shared loader helpers `load`, `requireCapability` and `parseUuid`. |
-| `ErrorScreens.tsx` | The error, not-found, forbidden and pending screens, and `forbidden()`. |
-| `realtime-reads.ts` | `affectedReads`: the cached reads each real-time event kind changes. |
-| `SavedLocale.tsx` | Adopts the member's saved locale, in both layouts. |
-| `query-client.ts` | Cache defaults, and refused reads dropping their cached data. |
-| `screens/` | Public screens the shell owns itself. |
+`bun run dev` serves the app on port 3000 and the API on 3101. Everything the shell composes is in
+`apps/web/src/app`; `routes/` has one file per page.
 
-Run it with `bun run dev` (web on 3000, API on 3101). Vite proxies `/api` and `/.well-known`.
-`bun run --cwd apps/web build` builds `dist/` without the API.
+## Adding a page
+
+1. **Queries.** Put the page's query options in the feature's `queries.ts`, for example
+   `features/members/queries.ts`, reading through `read(...)` from `core/api-client/result` and
+   the generated SDK functions, without passing a `client`. Route files import them from there, so
+   that the screens stay in the chunk the router loads on demand; the architecture test allows
+   importing a feature's `queries` module from outside it.
+2. **Screen.** Export the screen (and optionally a skeleton for its first load) from the feature's
+   `index.ts`. Read the data with `useSuspenseQuery(sameQuery)`. Take required path parameters as
+   props. Start the main column with `PageBreadcrumb` for pages below a section; see
+   [Titles and breadcrumbs](#titles-and-breadcrumbs).
+3. **Route.** Add a file under `routes/` whose path is the page's URL, such as
+   `routes/_app/news/$postId/index.tsx`, and run `bun run --cwd apps/web routes` (or `bun typecheck`) to add it to `routeTree.gen.ts`.
+   Export `Route = createFileRoute(...)` with the `loader`, the screen as `component` and its
+   skeleton as `pendingComponent`, and title the page with `head`. The Vite plugin splits the
+   screen and skeleton into a chunk of their own, loaded on demand. For a path parameter, read `Route.useParams()` in a small component
+   in the route file and pass it to the screen; see [a Post's page](../../apps/web/src/app/routes/_app/news/$postId/index.tsx).
+   For search parameters, see [Links, navigation and search](#links-navigation-and-search).
+   `load` puts the queries in the cache, redirects on a 401 and renders the in-shell "Page not
+   found" state on a 403 or 404. For a paged collection, pass
+   `infiniteQueryOptions` so `load` loads its first page. Gate a page on a capability with
+   `requireCapability` before loading it (in a layout's `beforeLoad` for a group of pages), and
+   validate UUID IDs with `params: { parse }` and `parseUuid`. Guards run before the parsed
+   parameters are checked, so outsiders get the same answer for any ID. User IDs are Better
+   Auth's own, not UUIDs.
+4. **Unread badge**, if the page has one: return the count from `useUnreadSources` in
+   `routes/_app.tsx` under the destination's ID.
+5. **Journey.** Add a happy path and an invalid, expired or denied path to `e2e/` (see
+   [adding a journey](testing.md#adding-a-journey)), and extend the instant-navigation journeys when
+   the page is a navigation destination.
 
 ## Routes
 
@@ -45,110 +61,6 @@ A folder's `index.tsx` is the page at the folder's path. Use a folder with `inde
 a file when a page has pages below it (`news/$postId/index.tsx` beside `news/$postId/edit.tsx`):
 a file named like a folder becomes that folder's layout. A folder's `route.tsx` is also its layout,
 for options its pages share, such as a breadcrumb (`news/route.tsx`).
-
-## Session and access
-
-The Better Auth session loads at start (`sessionQuery` in `core/auth/session.ts`) and is reused
-by every navigation. It is reloaded every hour while the app is open, which is how Better Auth
-extends a session in use: API reads never extend it.
-
-`core/auth/session-sync.ts` owns what happens when the signed-in identity may have changed.
-`main.tsx` creates the query client and the router, then calls `connectSessionSync` once, and
-`AppRouterProvider` puts what it returns in the router context as `sessionSync`. From then on:
-
-- a read on screen answering 401 (the query cache sees it) or a command answering 401 (any request
-  but a GET, the API client sees it) reloads the session and rechecks the current route. A 401
-  from a read nobody watches, such as a preload, is left to the page's loader;
-- when a reload finds a different identity or role, the cached reads of the previous one are
-  dropped and the current route is rechecked;
-- signing in or out in another open tab reloads the session in this one.
-
-After signing in or out, call the function `useSessionChanged()` returns with the page to go to:
-it tells the other open tabs, reloads the session in this tab, then opens the page. Call the one
-`useReauthenticate()` returns after a 401 you handle yourself; an account-status event does the
-same. A background refresh that confirms 403 or 404 discards cached data for that read
-(`query-client.ts`).
-
-Layout routes guard their pages in `beforeLoad`, before any page loads. The root route puts the
-session in the router context, so every `beforeLoad` and `loader` reads it as `context.session`:
-
-- a signed-out caller of a signed-in page, or of a path no page claims, goes to
-  `/login?returnTo=<the page>` (`_app.tsx`; `_public/activate.tsx` does the same);
-- a signed-in caller of a sign-in page goes to their landing page (`_public/_sign-in.tsx`),
-  unless the page carries a signed OAuth request (`sig`) or a password-reset `token`;
-- an administration path (`/admin/...`) for a non-Admin renders "No access" inside the shell
-  (`_app/admin/route.tsx`);
-- a path no page claims renders "Page not found" inside the shell (`_app/$.tsx`).
-
-`route-guards.test.ts` opens the real route tree with a signed-out, member or Admin session.
-
-These guards only shape navigation. The API checks authority again on every operation, and a 403
-or 404 from a page's loader renders "Page not found", so a refused resource looks missing. A
-`notFound()` renders in place of the nearest route with a `notFoundComponent` (only
-`_app/admin/route.tsx` has one), else in place of the route that threw it; either way inside
-its layout.
-
-## Theme
-
-The theme is this browser's choice of light, dark or system, kept in `localStorage` under
-`theme`. A small script in `index.html`'s `<head>` sets the `dark` class and `color-scheme` on
-`<html>` before the first paint, so a dark choice never shows a light start-up screen.
-`core/theme/theme.ts` does the same once the app runs: `main.tsx` calls `watchTheme()`, which
-follows the system setting while the choice is system and applies a choice made in another tab.
-Components read and change the choice with `useTheme()`. When you change what the choice means,
-change the script in `index.html` too; `e2e/theme.e2e.ts` checks the first paint.
-
-## Data and instant navigation
-
-Queries default to `staleTime: 0`, a 30-minute `gcTime` and no refetch on focus. A revisited page
-renders its cached data at once and refreshes it in the background; the loading state shows only
-when nothing is cached. Links (TanStack Router's `Link`) load the destination's code and data on
-hover, focus or touch. Real-time events invalidate the queries they affect: add a
-feature's query keys to `affectedReads` in `realtime-reads.ts` for the event kinds that change them
-(see `apps/api/src/core/realtime/README.md`).
-
-A paged collection is an `infiniteQueryOptions` read in the feature's `queries.ts`. The screen
-reads it with `useSuspenseInfiniteQuery` and loads more in place with `fetchNextPage`, not through
-a search parameter, so the member keeps their place (the News feed, a Conversation). A refetch
-fetches every loaded page again, starting at the first page and following `getNextPageParam`, so
-fetch the page that changes (the newest) first and make each later page follow from the one
-before it. A Conversation, for example, opens on its newest Messages and loads older ones as next
-pages, and its `select` puts them back in reading order. Keep `select` a module function, so it
-does not run again on every render.
-
-The instant-navigation journeys in `e2e/navigation.e2e.ts` cover this, including Home reusing
-the upcoming Events read and the unfiltered News feed when available.
-
-## Adding a page
-
-1. **Queries.** Put the page's query options in the feature's `queries.ts`, for example
-   `features/members/queries.ts`, reading through `read(...)` from `core/api-client/result` and
-   the generated SDK functions, without passing a `client`. Route files import them from there, so
-   that the screens stay in the chunk the router loads on demand; the architecture test allows
-   importing a feature's `queries` module from outside it.
-2. **Screen.** Export the screen (and optionally a skeleton for its first load) from the feature's
-   `index.ts`. Read the data with `useSuspenseQuery(sameQuery)`. Take required path parameters as
-   props. Start the main column with `PageBreadcrumb` for pages below a section; see
-   [Titles and breadcrumbs](#titles-and-breadcrumbs).
-3. **Route.** Add a file under `routes/` whose path is the page's URL, such as
-   `routes/_app/news/$postId/index.tsx`, and run `bun run --cwd apps/web routes` (or `bun typecheck`) to add it to `routeTree.gen.ts`.
-   Export `Route = createFileRoute(...)` with the `loader`, the screen as `component` and its
-   skeleton as `pendingComponent`, and title the page with `head`. The Vite plugin splits the
-   screen and skeleton into a chunk of their own, loaded on demand. For a path parameter, read `Route.useParams()` in a small component
-   in the route file and pass it to the screen; see [a Post's page](routes/_app/news/$postId/index.tsx).
-   For search parameters, see [Links, navigation and search](#links-navigation-and-search).
-   `load` puts the queries in the cache, redirects on a 401 and renders the in-shell "Page not
-   found" state on a 403 or 404. For a paged collection, pass
-   `infiniteQueryOptions` so `load` loads its first page. Gate a page on a capability with
-   `requireCapability` before loading it (in a layout's `beforeLoad` for a group of pages), and
-   validate UUID IDs with `params: { parse }` and `parseUuid`. Guards run before the parsed
-   parameters are checked, so outsiders get the same answer for any ID. User IDs are Better
-   Auth's own, not UUIDs.
-4. **Unread badge**, if the page has one: return the count from `useUnreadSources` in
-   `routes/_app.tsx` under the destination's ID.
-5. **Journey.** Add a happy path and an invalid, expired or denied path to `e2e/` (see
-   [`e2e/README.md`](../../../../e2e/README.md)), and extend the instant-navigation journeys when
-   the page is a navigation destination.
 
 ## Titles and breadcrumbs
 

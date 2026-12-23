@@ -110,7 +110,7 @@ services:
         condition: service_healthy
 
 volumes:
-  # Persistent, but not a backup: see "Backups" in README.md.
+  # Persistent, but not a backup: see "Backups" in docs/operations/database.md.
   postgres_data:
   redis_data:
   # Caddy's local certificate authority, kept so a browser that trusts it keeps trusting it.

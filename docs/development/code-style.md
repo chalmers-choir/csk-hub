@@ -1,6 +1,6 @@
 # Code Style
 
-Use this guide when writing or reviewing code, naming files or migrations, or writing comments. For module placement and dependency boundaries, see [codebase-structure.md](codebase-structure.md).
+Use this guide when writing or reviewing code, naming files or migrations, or writing comments. For module placement and dependency boundaries, see the [architecture overview](../architecture/README.md).
 
 ## Lint and formatting
 
@@ -44,33 +44,12 @@ holds.
 
 These casing rules govern file and directory names; keep ordinary JavaScript/TypeScript variables and functions in camelCase and types in PascalCase.
 
-### Links And Navigation In The Web App
+### Links, Writes And Forms In The Web App
 
-Link and navigate with TanStack Router's typed API, never with paths built from strings:
-`<Link to="/news/$postId" params={{ postId }}>`, `navigate({ to: "/members", search: { query } })`.
-Declare a route's search parameters with a zod `validateSearch` and read them with
-`Route.useSearch()`. A path that must be text is checked with `satisfies RoutePath`. The shared
-`ROUTES` holds only the URLs the server sends to people (email, push, CLI). The [web shell guide](../apps/web/src/app/README.md#links-navigation-and-search)
-has the details.
-
-### Writes In The Web App
-
-Write through TanStack Query mutations. Each feature exports a `mutationOptions(...)` per
-command from its `mutations.ts`, beside `queries.ts`. The `mutationFn` throws a `CommandError` on
-failure, through `command()`. Its `onSuccess` invalidates only the query keys the feature owns,
-without awaiting them. Put screen effects, such as a toast, closing a dialog or navigating, in the
-callbacks passed to `mutate`. Don't watch a mutation's state in a `useEffect`, and don't call
-`refreshReads` after a write. The [web shell guide](../apps/web/src/app/README.md#writes) has the
-details.
-
-### Forms In The Web App
-
-New forms use TanStack Form through `useAppForm` (`shared/forms/form.tsx`), with typed
-`defaultValues` and the shared field components bound to it (`field.InputField`,
-`field.SelectField`, ...). `onSubmit` passes the typed `value` to the feature's mutation, whose
-input is typed from the generated SDK. Keep values no field shows, such as a record's id, in
-`defaultValues` rather than hidden inputs, and don't build request bodies from `FormData`. The
-[web shell guide](../apps/web/src/app/README.md#forms) has the details.
+Follow the web app guide: [links, navigation and search](frontend.md#links-navigation-and-search),
+[writes](frontend.md#writes) and [forms](frontend.md#forms). In short: typed links instead of paths built
+from strings, TanStack Query mutations for writes, and TanStack Form with typed values instead of
+`FormData`.
 
 ### Memoization In The Web App
 
@@ -115,7 +94,7 @@ operation needs one of these guarantees.
 
 Open the transaction at the boundary that owns the guarantee and pass it to the helpers.
 Use a nested transaction (savepoint) when a caller needs to roll back one step and continue
-or retry within the outer transaction. See [authorization boundaries](authorization.md#transaction-boundaries)
+or retry within the outer transaction. See [authorization boundaries](../architecture/authorization.md#transaction-boundaries)
 for the locking and snapshot rules used by individual features.
 
 ### Function Declarations And Arrow Functions

@@ -1,3 +1,7 @@
+---
+status: accepted
+---
+
 # Post content is stored as the editor's document
 
 Store the Tiptap document as ProseMirror JSON in a `jsonb` column. Markdown would

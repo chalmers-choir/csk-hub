@@ -1,0 +1,76 @@
+# Data storage
+
+PostgreSQL holds everything Hub knows. The tables are defined as Drizzle schemas in
+[`core/db/schema`](../../apps/api/src/core/db/schema), one file per owner, and the migrations are in
+[`apps/api/drizzle`](../../apps/api/drizzle). To run migrations or seeds, see
+[database operations](../operations/database.md). For transactions and locks, see
+[database access](../development/code-style.md#database-access).
+
+## Changing the schema
+
+1. Edit the Drizzle schema. For an enum that both apps use, put its values in
+   `packages/shared/src/shared/enum-values.ts` and use that list.
+2. Generate a [named](../development/code-style.md#database-migrations) migration, and read the SQL:
+
+   ```bash
+   bun run db:generate --name=add-group-memberships
+   ```
+
+3. Apply it and run the tests:
+
+   ```bash
+   bun run ops migrate
+   ```
+
+4. Commit the migration's whole folder. Never edit a migration that has been merged.
+
+The schema for sign-in, `schema/auth.ts`, is generated from the Better Auth configuration. After
+changing that configuration, run `bun run auth:generate` before step 2.
+
+### Rules that only the SQL knows
+
+Some rules are hand-written in the migrations because Drizzle can't express them: triggers, policy
+functions, range exclusions, the Voice domains and one `NULLS NOT DISTINCT` index. **Drizzle's
+snapshots don't include them, so a generated migration can silently drop or miss one.** A comment in
+the schema names the migration that holds each rule. When you change the organisation catalogue or an
+Event rule, check whether SQL repeats it:
+
+- Organisation: Group shapes, appointment contexts and Voice fields
+  ([migration](../../apps/api/drizzle/20261116194645_redesign-organisation-appointments/migration.sql)).
+- Events: participation changes, Responses and Erasure
+  ([migration](../../apps/api/drizzle/20261008134757_events/migration.sql)).
+
+PostgreSQL has no `=` for a domain over an enum. A query that filters on `voice_capability.voice`
+must cast it (`${voiceCapability.voice}::voice = 'B1'`), or it fails with "operator does not exist".
+
+## Connections
+
+The application knows one variable, `POSTGRES_URL`, and never chooses between local and production.
+`core/db/index.ts` is the client for it. Anything that picks its own database, such as the CLI, the
+development scripts and the tests, calls `createDb(url)` from `client.ts`.
+
+One runner, `migrateDatabase` in `migrate.ts`, applies migrations everywhere: in the CLI, in the
+release image and in test databases. Drizzle Kit only generates and checks migrations and serves
+Studio.
+
+In a deployment the API connects with a role that can only read and write rows. Migrations run as the
+schema's owner, in a separate job.
+
+### TLS
+
+`tls.ts` decides how every connection is made:
+
+| Address | Connection |
+| --- | --- |
+| `localhost`, `127.0.0.1` or `[::1]` | Plain text |
+| Has `sslmode=disable` | Plain text. The Compose stacks use this on their private network. |
+| Anything else | TLS, verified against Supabase's root certificate |
+
+Any other `sslmode` in the address is ignored, because `pg` would let it override the certificate
+check. `sslmode=disable` doesn't make a database local: the CLI still asks before using it.
+
+The certificate is committed as `certs/supabase-root-2021.ts`. It is public, and a TypeScript module
+so that it is bundled with the code. **It expires on 26 April 2031.** A database that uses another
+certificate authority needs a change here.
+
+Migrations need a direct connection, not a transaction pooler (Supabase's port 5432, not 6543).

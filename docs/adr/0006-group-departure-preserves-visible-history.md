@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 ---
 
 # Leaving a Group Conversation preserves earlier history

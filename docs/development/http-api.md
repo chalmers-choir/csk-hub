@@ -6,7 +6,7 @@ Use this guide when adding or changing a route or reviewing a change to the Open
 
 A feature defines its routes with `createRoute`, exports its router from
 `features/<name>/http/index.ts` and adds it to `applicationRoutes` in `apps/api/src/api/routes.ts`. Use the shared helpers
-in [`apps/api/src/core/http`](../apps/api/src/core/http) for router creation, request and response
+in [`apps/api/src/core/http`](../../apps/api/src/core/http) for router creation, request and response
 schemas, errors, command responses, timestamps and cursor pagination. Document each route's
 failures with those helpers.
 
@@ -47,7 +47,7 @@ A router whose paths share a prefix, such as `/organisation/*`, may add it with
 Build a feature's access object in the handler from those variables, with the feature's pure
 adapter: `postAccess(database, actor)`, `eventsAccess(database, actor)` or
 `messagingContext(database, actor, authorization)`. Then call services as `(deps, input)`, as
-[codebase structure](codebase-structure.md#service-dependencies) describes.
+the [architecture overview](../architecture/README.md#services-in-the-api) describes.
 
 Only routes that must answer without an active User call `c.var.resolveRequest()` themselves.
 The comment on `applicationRoutes` in `api/routes.ts` lists them. No handler forwards Set-Cookie
@@ -96,7 +96,7 @@ when refreshing authority after a 401 or an account-status event.
 - `server.ts`: the standalone Bun process. It calls `createHost` and `createApi`, starts the
   delivery worker and stops everything on shutdown.
 
-Tests build the API with [`createApiHarness`](../apps/api/test/api.ts), which passes its own host.
+Tests build the API with [`createApiHarness`](../../apps/api/test/api.ts), which passes its own host.
 
 ## Request logs
 
@@ -118,14 +118,14 @@ still apply. Two kinds of response are built that way and so don't carry `X-Requ
   `core/realtime/stream.ts` builds its own `Response`. It doesn't use Hono's `streamSSE`, which
   would block on slow readers and set the wrong headers; see "Why the stream doesn't use Hono's
   `streamSSE`" in
-  [the realtime guide](../apps/api/src/core/realtime/README.md#why-the-stream-doesnt-use-honos-streamsse).
+  [the realtime guide](../architecture/realtime.md#why-the-stream-doesnt-use-honos-streamsse).
   It isn't logged either (see above). Its 204, for a caller without a session or a host without
   Redis, does carry the header.
 
 ## Contract generation
 
 The Hono Zod OpenAPI route schemas generate the committed OpenAPI 3.0.3 contract at
-[`apps/api/openapi.json`](../apps/api/openapi.json). Hey API generates the committed SDK in
+[`apps/api/openapi.json`](../../apps/api/openapi.json). Hey API generates the committed SDK in
 `packages/api-client/src/generated`. Import operations, types and the generated default `client`
 from `@csk-hub/api-client`, and the fetch client factory from `@csk-hub/api-client/client`. The web
 app configures the default `client` once at start-up, so its calls don't pass a `client`; API HTTP
@@ -133,7 +133,7 @@ tests create their own client and pass it to each call.
 
 After changing a route, run `bun run api:generate` and commit both generated outputs. Run
 `bun run api:check` to check whether regeneration changes either. The generator in
-[`tools/openapi-client`](../tools/openapi-client) has its own package and lockfile outside the
+[`tools/openapi-client`](../../tools/openapi-client) has its own package and lockfile outside the
 workspace because Hey API uses the TypeScript 6 compiler API. Generation installs those pinned
 dependencies on demand.
 
@@ -143,14 +143,14 @@ Better Auth owns sign-in, session cookies, origin and CSRF checks, passkeys, two
 links, its admin endpoints and OIDC. The API mounts its handler at `/api/auth/*` and serves the
 OIDC discovery documents. Hosts use the same `createAuth(settings)` without framework-specific
 cookie plugins. Use the Better Auth client and its `/api/auth/reference` for these endpoints.
-See the [auth boundary decision](adr/0009-better-auth-stays-outside-the-api-contract.md) and the
-[OIDC integration guide](../apps/api/src/core/auth/oauth/README.md).
+See the [auth boundary decision](../adr/0009-better-auth-stays-outside-the-api-contract.md) and the
+[OIDC integration guide](../../apps/api/src/core/auth/oauth/README.md).
 
 ## Wire conventions
 
 - **Paths.** Versioned application operations live under `/api/v1`.
 - **Operation IDs.** Give every route a lower camelCase `operationId` with a verb and noun, unique
-  across the API (`getCurrentActor`, `listEvents`, `publishPost`). It names the generated SDK
+  across the API (`getCurrentActor`, `listUpcomingEvents`, `publishPost`). It names the generated SDK
   function.
 - **Errors.** Failures return JSON `{ "code": "<CODE>" }` with a stable upper-snake-case code.
   Use a shared code (`UNAUTHENTICATED`, `FORBIDDEN`, `NOT_FOUND`, `VALIDATION_FAILED`,

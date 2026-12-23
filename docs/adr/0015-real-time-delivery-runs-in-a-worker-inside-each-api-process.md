@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 ---
 
 # Real-time delivery runs in a worker inside each API process
@@ -10,4 +10,4 @@ callbacks delayed pending work and retries until another activity request arrive
 delivery inside the API avoids deploying a separate service and couples delivery capacity to
 API scaling. Workers share the outbox through database leases, and Redis streams carry outbox IDs.
 
-See the [real-time delivery guide](../../apps/api/src/core/realtime/README.md#the-delivery-worker).
+See the [real-time delivery guide](../architecture/realtime.md#the-delivery-worker).
