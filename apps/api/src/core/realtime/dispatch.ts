@@ -79,9 +79,9 @@ async function dispatchOne(
       try {
         await publish(delivery.userId, delivery.id)
         updates.publishedAt = sql`now()`
-      } catch {
+      } catch (error) {
         updates.publishAfter = retryAt
-        logger.warn("realtime.publish.retry", { deliveryId: delivery.id })
+        logger.warn("realtime.publish.retry", { deliveryId: delivery.id, err: error })
       }
     }
     if (delivery.pushAfter && !delivery.pushCompletedAt) {
@@ -116,13 +116,13 @@ async function dispatchOne(
         updates.pushCompletedAt = sql`now()`
       }
     }
-  } catch {
+  } catch (error) {
     updates.publishAfter = retryAt
     if (delivery.pushAfter && delivery.attempts >= MAX_DELIVERY_ATTEMPTS) {
       updates.pushCompletedAt = sql`now()`
       logger.error("realtime.push.abandoned", { deliveryId: delivery.id, attempts: delivery.attempts })
     } else if (delivery.pushAfter) updates.pushAfter = retryAt
-    logger.error("realtime.delivery.retry", { deliveryId: delivery.id })
+    logger.error("realtime.delivery.retry", { deliveryId: delivery.id, err: error })
   } finally {
     await database.update(activityDelivery).set(updates).where(owned)
   }

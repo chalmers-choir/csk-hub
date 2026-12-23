@@ -207,8 +207,8 @@ describe("API assembly", () => {
     const hangingDatabase = { execute: () => new Promise(() => {}) } as unknown as ApiHost["database"]
     expect((await apiWith({ database: hangingDatabase }).request("/api/health")).status).toBe(503)
     expect(logs.error.mock.calls).toEqual([
-      ["api.health_failed", { err: expect.objectContaining({ message: "connection refused" }) }],
-      ["api.health_failed", { err: expect.objectContaining({ message: "No answer within 3000 ms" }) }]
+      ["health.failed", { err: expect.objectContaining({ message: "connection refused" }) }],
+      ["health.failed", { err: expect.objectContaining({ message: "No answer within 3000 ms" }) }]
     ])
   })
 
@@ -234,7 +234,7 @@ describe("API assembly", () => {
 
       expect(response.status).toBe(500)
       expect(await response.json()).toEqual({ code: "INTERNAL" })
-      expect(log).toHaveBeenCalledWith("api.unhandled_error", { err: expect.any(Error) })
+      expect(log).toHaveBeenCalledWith("request.failed", { err: expect.any(Error) })
       expect(response.headers.get("x-request-id")).toBeTruthy()
     } finally {
       log.mockRestore()

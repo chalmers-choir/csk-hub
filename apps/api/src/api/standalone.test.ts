@@ -33,7 +33,7 @@ describe("standalone API", () => {
         reader.releaseLock()
       }
       const started = JSON.parse(line.split("\n", 1)[0] ?? "")
-      expect(started).toMatchObject({ service: "csk-hub", msg: "api.started" })
+      expect(started).toMatchObject({ service: "csk-hub", msg: "app.started" })
       expect(started.features).toContain("✗ Push notifications missing VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY")
       const base = `http://127.0.0.1:${started.port}`
 

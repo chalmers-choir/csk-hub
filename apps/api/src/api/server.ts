@@ -15,7 +15,7 @@ import { createHost } from "./host"
 
 // Bun would print the whole error, with every object attached to it. The logger keeps the safe parts.
 function crash(error: unknown) {
-  logger.fatal("api.crashed", { err: error })
+  logger.fatal("app.crashed", { err: error })
   process.exit(1)
 }
 process.on("uncaughtException", crash)
@@ -41,12 +41,12 @@ const server = Bun.serve({
   maxRequestBodySize: 2 * MAX_REQUEST_BODY_BYTES,
   fetch: createApi(host).fetch
 })
-logger.info("api.started", { port: server.port, features })
+logger.info("app.started", { port: server.port, features })
 // The health page in Grafana reads these.
 const stopChecks = reportChecks(scheduledChecks(env), (result) => logger.info("feature.checked", result))
 
 async function stop(signal: string) {
-  logger.info("api.stopping", { signal })
+  logger.info("app.stopping", { signal })
   // Event streams end so browsers reconnect to another runner; the worker finishes its wave and
   // releases its leases; in-flight requests finish; then the database pool closes.
   stopChecks()

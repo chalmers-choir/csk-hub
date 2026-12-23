@@ -1,5 +1,5 @@
 import { locales } from "@csk-hub/shared/core/i18n/locales"
-import { getErrorCode, getErrorName, getErrorStatus } from "@csk-hub/shared/shared/errors"
+import { getErrorCode, getErrorStatus } from "@csk-hub/shared/shared/errors"
 import { validationMessageIds } from "@csk-hub/shared/shared/schemas"
 import { createRoute, z } from "@hono/zod-openapi"
 import type { Context } from "hono"
@@ -266,7 +266,7 @@ export const accountRouter = createRouter()
       if (status === 401 || code === "INVALID_TOKEN" || code === "SESSION_EXPIRED") {
         return apiError(c, 401, "INVALID_LINK")
       }
-      logger.error("auth.activation.failed", { errorCode: code, errorName: getErrorName(error), status })
+      logger.error("auth.activation.failed", { errorCode: code, status, err: error })
       throw error
     }
     return c.body(null, 204)

@@ -24,7 +24,7 @@ export function createBrokerClient(url: string) {
  */
 export async function connectActivityBroker(url: string) {
   const client = createBrokerClient(url)
-  client.on("error", () => logger.warn("realtime.redis.connection-error"))
+  client.on("error", (error) => logger.warn("realtime.redis.connection-error", { err: error }))
   try {
     await client.connect()
     return client

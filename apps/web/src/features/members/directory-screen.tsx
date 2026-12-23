@@ -1,6 +1,6 @@
 import { useDebouncedValue } from "@tanstack/react-pacer/debouncer"
 import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query"
-import { Link, useNavigate } from "@tanstack/react-router"
+import { Link, useNavigate, useRouter } from "@tanstack/react-router"
 import { ChevronRight, LayoutGrid, List } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
@@ -65,11 +65,14 @@ export function MemberDirectoryScreen({ search }: { search: DirectorySearch }) {
   const t = useTranslations("MemberProfiles")
   const [variant, setVariant] = useState<"A" | "B">("A")
   const navigate = useNavigate()
+  const router = useRouter()
   useEffect(() => {
+    // The directory stays mounted while a member's page opens. Changing the URL then would cancel that.
+    if (router.latestLocation.pathname !== "/members") return
     if (searchQuery !== search.query) {
       void navigate({ to: "/members", search: { query: searchQuery || undefined }, replace: true, resetScroll: false })
     }
-  }, [searchQuery, search.query, navigate])
+  }, [searchQuery, search.query, navigate, router])
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-8 sm:px-6">
       <div>
