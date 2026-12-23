@@ -1,23 +1,36 @@
 #!/usr/bin/env bun
 import type { Db } from "@/core/db/client"
 import { bootstrapOrgStructure } from "@/features/org-structure/defaults"
-import { SEED_PASSWORD, type SeedDatabase } from "./data"
+import { DEMO_ACCOUNTS, giveAccountsAccess, seedAccounts } from "./accounts"
+import { SEED_PASSWORD, SEED_USERS, type SeedDatabase } from "./data"
 import { seedEvents } from "./events"
 import { seedGroups } from "./groups"
 import { seedPosts } from "./posts"
 import { runSeed } from "./run"
+import { type parseSignInClients, seedSignInClients } from "./sign-in-clients"
 import { seedUsers } from "./users"
 
-/** One transaction: any fixture conflict rolls back the whole demo. */
-export async function seedDemo(database: SeedDatabase) {
+type SharedDemo = { password: string; signInClients: ReturnType<typeof parseSignInClients> }
+
+/**
+ * One transaction: any fixture conflict rolls back the whole demo. In a shared deployment, only the
+ * demo accounts can sign in, with its own password.
+ */
+export async function seedDemo(database: SeedDatabase, shared?: SharedDemo) {
   return database.transaction(async (tx) => {
     const org = await bootstrapOrgStructure(tx)
+    const users = await seedUsers(tx, SEED_USERS, shared ? null : SEED_PASSWORD)
+    const accounts = await seedAccounts(tx, shared?.password ?? SEED_PASSWORD)
+    const groups = await seedGroups(tx)
+    if (accounts.created > 0) await giveAccountsAccess(tx)
     return {
       org,
-      users: await seedUsers(tx),
-      groups: await seedGroups(tx),
+      users,
+      accounts,
+      groups,
       posts: await seedPosts(tx),
-      events: await seedEvents(tx)
+      events: await seedEvents(tx),
+      clients: await seedSignInClients(tx, shared?.signInClients ?? [])
     }
   })
 }
@@ -26,10 +39,10 @@ export async function seedDemo(database: SeedDatabase) {
 export async function runSeedDemo(database: Db) {
   const result = await seedDemo(database)
   console.log(
-    `${result.org.created ? "Added missing org defaults. " : ""}Created ${result.users.created} users, ${result.groups.created.length} groups, ${result.posts.created} Posts and ${result.events.created.length} Events; placed ${result.groups.placed} singers.`
+    `${result.org.created ? "Added missing org defaults. " : ""}Created ${result.users.created + result.accounts.created} users, ${result.groups.created.length} groups, ${result.posts.created} Posts and ${result.events.created.length} Events; placed ${result.groups.placed} singers.`
   )
   console.log(
-    `Login: singer-001@example.com … singer-100@example.com. Password: ${SEED_PASSWORD}. First three: Admins.`
+    `Login: ${DEMO_ACCOUNTS.map(({ email }) => email).join(", ")}, or singer-001@example.com … singer-100@example.com. Password: ${SEED_PASSWORD}.`
   )
 }
 

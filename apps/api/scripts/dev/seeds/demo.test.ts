@@ -22,31 +22,31 @@ describe.skipIf(!database)("complete local demo seed", () => {
     const result = await seedDemo(db)
     expect(result.org.created).toBe(true)
     expect(result.users.created).toBe(100)
-    expect(result.groups.placed).toBe(100)
+    expect(result.accounts.created).toBe(5)
+    expect(result.groups.placed).toBe(105)
     expect(result.posts.created).toBe(24)
     expect(result.events.created.length).toBeGreaterThan(0)
   }, 30_000)
 
-  test("creates 100 usable, verified identities with a shared seed password hash and three Admins", async () => {
+  test("creates 100 singers and five demo accounts, all verified and with the seed password", async () => {
     const users = await db.select().from(user)
     const accounts = await db.select().from(account)
-    expect(users).toHaveLength(100)
-    expect(new Set(users.map(({ name }) => name)).size).toBe(100)
+    expect(users).toHaveLength(105)
+    expect(new Set(users.map(({ name }) => name)).size).toBe(105)
     expect(users.every(({ emailVerified, username }) => emailVerified && username)).toBe(true)
-    expect(users.filter(({ role }) => role === "admin")).toHaveLength(3)
-    expect(accounts).toHaveLength(100)
-    expect(new Set(accounts.map(({ password }) => password)).size).toBe(1)
+    expect(users.filter(({ role }) => role === "admin")).toHaveLength(4)
+    expect(accounts).toHaveLength(105)
     const credential = accounts.find(({ userId }) => userId === SEED_USERS[0]?.id)
     expect(credential).toMatchObject({ providerId: "credential", accountId: SEED_USERS[0]?.id })
     expect(await verifyPassword({ hash: credential?.password as string, password: SEED_PASSWORD })).toBe(true)
   })
 
-  test("balances 100 singers across three Choirs and twelve Sections with correct division assignments", async () => {
+  test("balances 105 members across three Choirs and twelve Sections with correct division assignments", async () => {
     const groups = await db.select().from(group)
     const memberships = await db.select().from(directMembership)
     const current = memberships.filter(({ endDate }) => !endDate)
     const choirs = groups.filter(({ type }) => type === GroupType.Choir)
-    expect(choirs.map(({ id }) => current.filter(({ groupId }) => groupId === id).length).sort()).toEqual([33, 33, 34])
+    expect(choirs.map(({ id }) => current.filter(({ groupId }) => groupId === id).length).sort()).toEqual([35, 35, 35])
     for (const choir of choirs) {
       const sections = groups.filter(({ choirId, type }) => choirId === choir.id && type === GroupType.Section)
       expect(sections).toHaveLength(4)
@@ -90,9 +90,11 @@ describe.skipIf(!database)("complete local demo seed", () => {
     expect(await seedDemo(db)).toEqual({
       org: { created: false },
       users: { created: 0 },
+      accounts: { created: 0 },
       groups: { created: [], placed: 0 },
       posts: { created: 0 },
-      events: { created: [] }
+      events: { created: [] },
+      clients: { created: 0 }
     })
     expect(await db.select().from(directMembership)).toEqual(before.memberships)
     expect(await db.select().from(positionAppointment)).toEqual(before.holdings)

@@ -16,8 +16,9 @@ Every command uses the `DATABASE_URL` of the place it runs in. There is no way t
 - **A deployment is maintained from its own container**, with that container's database and email
   settings. The first line names the database and the environment. Read it before you confirm a change.
 
-A command that changes something needs `--yes`, or a confirmation in the menu, in both places. `reset`, the seeds and Drizzle Studio aren't in the image. See
-[demo data](../getting-started.md#demo-data).
+A command that changes something needs `--yes`, or a confirmation in the menu, in both places. `reset`, the seed
+commands and Drizzle Studio aren't in the image. See [demo data](../getting-started.md#demo-data), also for
+[shared dev](deployment.md#demo-data-on-shared-dev).
 
 ## In a deployment
 
