@@ -5,7 +5,7 @@
  *   bun --env-file=.env run test:e2e [playwright args]   API + Vite dev server on a disposable database
  *   bun run test:e2e --stack [playwright args]           the local Compose stack (deploy/local-stack.sh up)
  *
- * The default mode creates and migrates a throwaway database beside the local POSTGRES_URL, seeds
+ * The default mode creates and migrates a throwaway database beside the local DATABASE_URL, seeds
  * the fixture Users, starts Playwright (which starts the API and the web app on that database, on
  * E2E_PORT and E2E_API_PORT, or free ports when those are taken) and drops the database afterwards. Real-time journeys need the local Redis (REDIS_URL); they get a key prefix of their own.
  *
@@ -80,7 +80,7 @@ async function devTarget(): Promise<Target> {
   const database = await createTestDatabase(join(import.meta.dir, "../apps/api/drizzle"))
   if (!database) {
     console.error(
-      "The journeys need a reachable local PostgreSQL (TEST_DATABASE_URL or POSTGRES_URL): run them as " +
+      "The journeys need a reachable local PostgreSQL (TEST_DATABASE_URL or DATABASE_URL): run them as " +
         "`bun --env-file=.env run test:e2e` with `docker compose -f deploy/compose.dev.yml up -d` running."
     )
     process.exit(1)
@@ -96,7 +96,7 @@ async function devTarget(): Promise<Target> {
     environment: {
       E2E_PORT: String(webPort),
       E2E_API_PORT: String(apiPort),
-      POSTGRES_URL: database.url,
+      DATABASE_URL: database.url,
       BETTER_AUTH_SECRET: secret,
       ...(process.env.REDIS_URL ? { REDIS_KEY_PREFIX: `csk-e2e-${randomUUID().slice(0, 8)}` } : {})
     },
@@ -107,13 +107,13 @@ async function devTarget(): Promise<Target> {
 function stackTarget(): Target {
   const file = process.env.STACK_ENV ?? join(import.meta.dir, "../deploy/local.env")
   const stackEnv = parseEnv(readFileSync(file, "utf8"))
-  const { DB_PORT = "5434", POSTGRES_DB = "csk_hub", POSTGRES_PASSWORD, BETTER_AUTH_URL, BETTER_AUTH_SECRET } = stackEnv
-  if (!BETTER_AUTH_URL || !POSTGRES_PASSWORD || !BETTER_AUTH_SECRET) {
-    throw new Error(`${file} lacks BETTER_AUTH_URL, POSTGRES_PASSWORD or BETTER_AUTH_SECRET.`)
+  const { DB_PORT = "5434", POSTGRES_DB = "csk_hub", POSTGRES_PASSWORD, APP_ORIGIN, BETTER_AUTH_SECRET } = stackEnv
+  if (!APP_ORIGIN || !POSTGRES_PASSWORD || !BETTER_AUTH_SECRET) {
+    throw new Error(`${file} lacks APP_ORIGIN, POSTGRES_PASSWORD or BETTER_AUTH_SECRET.`)
   }
   return {
     url: `postgresql://csk_hub:${encodeURIComponent(POSTGRES_PASSWORD)}@127.0.0.1:${DB_PORT}/${encodeURIComponent(POSTGRES_DB)}?sslmode=disable`,
-    origin: BETTER_AUTH_URL,
+    origin: APP_ORIGIN,
     secret: BETTER_AUTH_SECRET,
     environment: {},
     drop: async () => {}

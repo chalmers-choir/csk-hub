@@ -22,7 +22,7 @@ const stackEnv = Object.fromEntries(
     .filter((line) => /^[A-Z_]+=/.test(line))
     .map((line) => [line.slice(0, line.indexOf("=")), line.slice(line.indexOf("=") + 1)])
 )
-const origin = new URL(stackEnv.BETTER_AUTH_URL ?? "https://localhost:8443").origin
+const origin = new URL(stackEnv.APP_ORIGIN ?? "https://localhost:8443").origin
 
 class CheckFailed extends Error {}
 

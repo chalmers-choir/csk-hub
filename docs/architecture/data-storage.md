@@ -45,7 +45,7 @@ must cast it (`${voiceCapability.voice}::voice = 'B1'`), or it fails with "opera
 
 ## Connections
 
-The application knows one variable, `POSTGRES_URL`, and never chooses between local and production.
+The application knows one variable, `DATABASE_URL`, and never chooses between local and production.
 `core/db/index.ts` is the client for it. Anything that picks its own database, such as the CLI, the
 development scripts and the tests, calls `createDb(url)` from `client.ts`.
 

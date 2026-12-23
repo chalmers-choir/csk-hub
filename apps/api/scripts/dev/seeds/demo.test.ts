@@ -104,7 +104,7 @@ describe.skipIf(!database)("complete local demo seed", () => {
   })
 
   test("ops runs the complete demo, with today's annual groups for this year and the next", async () => {
-    const repeated = await runCli(["seed-demo"], { POSTGRES_URL: url })
+    const repeated = await runCli(["seed-demo"], { DATABASE_URL: url })
     expect(repeated.output).toContain("Created 0 users")
     expect(repeated.code).toBe(0)
     const years = (await db.select().from(group)).flatMap(({ organisationYear }) => organisationYear ?? [])
@@ -117,7 +117,7 @@ describe("seed scripts run by hand", () => {
   test.each(["demo", "users", "groups", "posts", "events"])(
     "seeds/%s.ts refuses a non-local database",
     async (seed) => {
-      const refused = await runCli([], { POSTGRES_URL: fakeRemoteUrl }, { entry: [`scripts/dev/seeds/${seed}.ts`] })
+      const refused = await runCli([], { DATABASE_URL: fakeRemoteUrl }, { entry: [`scripts/dev/seeds/${seed}.ts`] })
       expect(refused.code).toBe(1)
       expect(refused.output).toContain("local-only")
       expect(refused.output).not.toContain("hunter2")

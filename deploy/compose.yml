@@ -18,16 +18,16 @@ x-owner-url: &owner-url postgresql://csk_hub:${POSTGRES_PASSWORD:?Set POSTGRES_P
 x-runtime-url: &runtime-url postgresql://csk_hub_app:${POSTGRES_APP_PASSWORD:?Set POSTGRES_APP_PASSWORD}@postgres:5432/${POSTGRES_DB:-csk_hub}?sslmode=disable
 
 x-api-environment: &api-environment
-  POSTGRES_URL: *runtime-url
+  DATABASE_URL: *runtime-url
   REDIS_URL: redis://redis:6379
   REDIS_KEY_PREFIX: ${REDIS_KEY_PREFIX:-csk-hub}
-  BETTER_AUTH_URL: ${BETTER_AUTH_URL:?Set BETTER_AUTH_URL to the public origin}
+  APP_ORIGIN: ${APP_ORIGIN:?Set APP_ORIGIN to the public origin}
   BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Set BETTER_AUTH_SECRET}
   CHOIR_WEBSITE_URL: ${CHOIR_WEBSITE_URL:-}
   EMAIL_MODE: ${EMAIL_MODE:-smtp}
   SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}
   SMTP_PORT: ${SMTP_PORT:-587}
-  SMTP_USER: ${SMTP_USER:-}
+  SMTP_USERNAME: ${SMTP_USERNAME:-}
   SMTP_PASSWORD: ${SMTP_PASSWORD:-}
   SMTP_FROM: ${SMTP_FROM:-}
   VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
@@ -72,7 +72,7 @@ services:
     healthcheck:
       disable: true
     environment:
-      POSTGRES_URL: *owner-url
+      DATABASE_URL: *owner-url
       POSTGRES_RUNTIME_URL: *runtime-url
     depends_on:
       postgres:

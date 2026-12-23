@@ -52,13 +52,13 @@ describe("Compose stack", () => {
   })
 
   test("migrate owns the schema while the API connects as the data-only runtime role", () => {
-    const owner = migrate?.environment?.POSTGRES_URL as string
+    const owner = migrate?.environment?.DATABASE_URL as string
     const runtime = migrate?.environment?.POSTGRES_RUNTIME_URL as string
     // Unexpanded `${...}` passwords make these invalid URLs, so read the user name directly.
     const user = (url: string) => url.match(/^postgresql:\/\/([^:]+):/)?.[1]
     expect(user(runtime)).toBeDefined()
     expect(user(runtime)).not.toBe(user(owner))
-    expect(api?.environment?.POSTGRES_URL).toBe(runtime)
+    expect(api?.environment?.DATABASE_URL).toBe(runtime)
     expect(api?.environment?.POSTGRES_RUNTIME_URL).toBeUndefined()
   })
 
@@ -68,7 +68,7 @@ describe("Compose stack", () => {
 
   test("services reach each other by service name", () => {
     expect(api?.environment?.REDIS_URL).toBe("redis://redis:6379")
-    expect(api?.environment?.POSTGRES_URL).toContain("@postgres:5432/")
+    expect(api?.environment?.DATABASE_URL).toContain("@postgres:5432/")
     expect(caddyfile).toMatch(/reverse_proxy api:3000/)
   })
 

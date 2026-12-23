@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { withFormerNames } from "./former-names"
 
 /** Compose and a copied `.env.example` set unconfigured optional variables to an empty string. */
 function emptyAsUnset<T extends z.ZodType>(schema: T) {
@@ -9,7 +10,7 @@ export const envSchema = z
   .object({
     ENVIRONMENT: z.enum(["development", "test", "staging", "production"]).default("development"),
 
-    POSTGRES_URL: z.string(),
+    DATABASE_URL: z.string(),
 
     // The release the image was built from (deploy/Dockerfile), reported on /api/health.
     APP_VERSION: emptyAsUnset(z.string().min(1).default("dev")),
@@ -26,7 +27,7 @@ export const envSchema = z
       .regex(/^[a-zA-Z0-9:_-]{1,80}$/)
       .default("csk-hub"),
 
-    BETTER_AUTH_URL: z.url().default("http://localhost:3000"),
+    APP_ORIGIN: z.url().default("http://localhost:3000"),
     BETTER_AUTH_SECRET: z.string(),
 
     // The website checks a token's audience against its bare origin, so a path or slash is dropped.
@@ -40,7 +41,7 @@ export const envSchema = z
     EMAIL_MODE: z.enum(["log", "smtp"]).default("log"),
     SMTP_HOST: emptyAsUnset(z.string().trim().min(1).default("smtp.gmail.com")),
     SMTP_PORT: emptyAsUnset(z.coerce.number().int().min(1).max(65535).default(587)),
-    SMTP_USER: emptyAsUnset(z.email().optional()),
+    SMTP_USERNAME: emptyAsUnset(z.email().optional()),
     SMTP_PASSWORD: emptyAsUnset(z.string().min(1).optional()),
     SMTP_FROM: emptyAsUnset(z.email().optional()),
 
@@ -58,10 +59,10 @@ export const envSchema = z
   })
   .superRefine((data, context) => {
     if (data.EMAIL_MODE === "smtp") {
-      if (!data.SMTP_USER) {
+      if (!data.SMTP_USERNAME) {
         context.addIssue({
           code: "custom",
-          path: ["SMTP_USER"],
+          path: ["SMTP_USERNAME"],
           message: "Required when EMAIL_MODE is smtp"
         })
       }
@@ -78,7 +79,7 @@ export const envSchema = z
   })
 
 function readEnv() {
-  const parsed = envSchema.safeParse(process.env)
+  const parsed = envSchema.safeParse(withFormerNames())
   if (!parsed.success) {
     console.error("❌ Invalid environment variables:", JSON.stringify(z.treeifyError(parsed.error), null, 2))
     process.exit(1)
@@ -104,7 +105,7 @@ export { type Env, getEnv, isProduction }
 
 export function featureReport(env: Env) {
   if (!env.BETTER_AUTH_SECRET.trim()) throw new Error("Missing BETTER_AUTH_SECRET")
-  if (!env.POSTGRES_URL.trim()) throw new Error("Missing POSTGRES_URL")
+  if (!env.DATABASE_URL.trim()) throw new Error("Missing DATABASE_URL")
   const missing = (["VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY"] as const).filter((name) => !env[name])
   return [
     "✓ Database",

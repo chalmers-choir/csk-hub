@@ -40,16 +40,16 @@ export async function orgBootstrap(database: Db): Promise<number> {
 
 /**
  * Better Auth from the application's configuration, on the selected database. Admin emails carry
- * links to `BETTER_AUTH_URL`, so it says where they will point before anything is confirmed.
+ * links to `APP_ORIGIN`, so it says where they will point before anything is confirmed.
  * Loading the configuration validates it and exits on anything invalid, so only the Admin
  * commands load it.
  */
 export async function loadAdminAuth() {
-  // The configuration requires POSTGRES_URL, which these commands never dial.
+  // The configuration requires DATABASE_URL, which these commands never dial.
   const { getEnv, isProduction } = await import("@/core/config/env")
   const env = getEnv()
-  const baseURL = env.BETTER_AUTH_URL
-  console.log(`Email links will point to ${baseURL} (BETTER_AUTH_URL); EMAIL_MODE is ${env.EMAIL_MODE}.`)
+  const baseURL = env.APP_ORIGIN
+  console.log(`Email links will point to ${baseURL} (APP_ORIGIN); EMAIL_MODE is ${env.EMAIL_MODE}.`)
   return (database: Db): Auth => createAuth({ database, baseURL, production: isProduction(), mailer: authMailer })
 }
 

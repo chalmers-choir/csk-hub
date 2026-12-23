@@ -10,9 +10,14 @@ production, see csk-infra's
 On start-up the API logs which features are on. Check that list after changing a value. A malformed
 value stops the API with a message that names the variable.
 
+The names follow the
+[application contract](https://github.com/chalmers-choir/.github/blob/main/docs/application-contract.md#configuration).
+Until every deployed stack is updated, the former names still work: `POSTGRES_URL`, `BETTER_AUTH_URL`
+and `SMTP_USER`.
+
 ## Public address
 
-`BETTER_AUTH_URL` is the origin people open in their browser. Email links point there, and the API
+`APP_ORIGIN` is the origin people open in their browser. Email links point there, and the API
 refuses writes from any other origin.
 
 `CHOIR_WEBSITE_URL` is the choir website's origin. Without it, clients can't get
@@ -23,7 +28,7 @@ refuses writes from any other origin.
 | `EMAIL_MODE` | Effect |
 | --- | --- |
 | `log` (default) | Emails are written to the API's log. Use it for development and test deployments. |
-| `smtp` | Emails are sent. `SMTP_USER`, `SMTP_PASSWORD` and `SMTP_FROM` are then required. `SMTP_HOST` and `SMTP_PORT` default to Gmail. |
+| `smtp` | Emails are sent. `SMTP_USERNAME`, `SMTP_PASSWORD` and `SMTP_FROM` are then required. `SMTP_HOST` and `SMTP_PORT` default to Gmail. |
 
 ## Live updates
 

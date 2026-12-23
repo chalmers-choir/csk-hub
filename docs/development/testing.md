@@ -52,7 +52,7 @@ docker compose -f deploy/compose.dev.yml up -d
 `bunx playwright install chromium`.
 
 The database tests create a database of their own on the server in `TEST_DATABASE_URL`, or beside the one in
-`POSTGRES_URL`, and drop it
+`DATABASE_URL`, and drop it
 afterwards, so they don't touch your data. The API's tests never send email.
 
 ## Browser journeys
@@ -71,11 +71,11 @@ deploy/local-stack.sh up                         # the Compose stack (needs Dock
 bun run test:e2e --stack                              # the same journeys through the stack's origin
 ```
 
-**Dev mode** creates and migrates a throwaway database beside `POSTGRES_URL`, seeds one set of
+**Dev mode** creates and migrates a throwaway database beside `DATABASE_URL`, seeds one set of
 fixture Users per worker, starts the API and Vite on ports of their own (`E2E_PORT`, default 3200,
 and the port after it, or free ports when those are taken), so the journeys run beside
 `bun run dev`, and drops the database at the end. It needs
-`TEST_DATABASE_URL` or `POSTGRES_URL`; with `REDIS_URL` set, the API gets a
+`TEST_DATABASE_URL` or `DATABASE_URL`; with `REDIS_URL` set, the API gets a
 Redis key prefix of its own. The API gets a throwaway VAPID key pair because the push journey
 stubs browser push.
 
