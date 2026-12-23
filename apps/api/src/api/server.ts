@@ -1,4 +1,6 @@
+import { reportChecks } from "@chalmers-choir/maintenance/checks"
 import { featureReport, getEnv } from "@/core/config/env"
+import { scheduledChecks } from "@/core/feature-checks"
 import { MAX_REQUEST_BODY_BYTES } from "@/core/http"
 import { logger } from "@/core/logging"
 import { startActivityWorker } from "@/core/realtime/worker"
@@ -40,11 +42,14 @@ const server = Bun.serve({
   fetch: createApi(host).fetch
 })
 logger.info("api.started", { port: server.port, features })
+// The health page in Grafana reads these.
+const stopChecks = reportChecks(scheduledChecks(env), (result) => logger.info("feature.checked", result))
 
 async function stop(signal: string) {
   logger.info("api.stopping", { signal })
   // Event streams end so browsers reconnect to another runner; the worker finishes its wave and
   // releases its leases; in-flight requests finish; then the database pool closes.
+  stopChecks()
   shutdown.abort()
   await delivery?.stop()
   await server.stop()
