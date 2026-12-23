@@ -1,4 +1,5 @@
 import { GroupType } from "@csk-hub/shared/core/org-structure"
+import { postTargetKey } from "@csk-hub/shared/features/posts/compose"
 import type { AuthorizationActor, PostAudienceTarget, PostRelationships } from "./model"
 
 /** Memberships effective on this operation's Stockholm calendar date. */
@@ -9,15 +10,16 @@ export function currentPostMemberships(actor: AuthorizationActor, relationships:
   )
 }
 
-/** Current Section assignments, scoped like Event targets; self-reported capabilities play no part. */
+/** Current Memberships, Section assignments and Voice capabilities. */
 export function matchesPostTarget(
   actor: AuthorizationActor,
   target: PostAudienceTarget,
   relationships: PostRelationships
 ): boolean {
   const current = currentPostMemberships(actor, relationships)
-  if (target.groupId === null && target.voiceFamily === null) return false
+  if (target.groupId === null && target.voiceFamily === null && !target.voiceCapability) return false
   if (target.groupId !== null && !current.some((m) => m.groupId === target.groupId)) return false
+  if (target.voiceCapability) return relationships.voiceCapabilities?.includes(target.voiceCapability) ?? false
   if (target.voiceFamily === null) return true
   const scope = relationships.groups.find((g) => g.id === target.groupId)
   return current.some((membership) => {
@@ -36,12 +38,11 @@ export function matchesPostTarget(
 
 /** Order-independent. */
 export function samePostTargets(left: readonly PostAudienceTarget[], right: readonly PostAudienceTarget[]): boolean {
-  const key = (target: PostAudienceTarget) => JSON.stringify([target.groupId, target.voiceFamily])
-  const keys = new Set(left.map(key))
+  const keys = new Set(left.map(postTargetKey))
   return (
     left.length === right.length &&
     keys.size === left.length &&
-    new Set(right.map(key)).size === right.length &&
-    right.every((target) => keys.has(key(target)))
+    new Set(right.map(postTargetKey)).size === right.length &&
+    right.every((target) => keys.has(postTargetKey(target)))
   )
 }

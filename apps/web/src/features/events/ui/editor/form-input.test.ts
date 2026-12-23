@@ -23,8 +23,8 @@ const REHEARSAL: EventFormValues = {
   contactName: "Eva Berg",
   costInfo: "100 kr",
   targets: [
-    { groupId: "kk", voiceFamily: "" },
-    { groupId: "", voiceFamily: "B" }
+    { groupId: "kk", voiceFamily: "", voiceCapability: "B2" },
+    { groupId: "", voiceFamily: "B", voiceCapability: "" }
   ],
   details: [{ label: "Dress code", value: "Kavaj" }]
 }
@@ -44,9 +44,10 @@ test("the Event body holds only what the form shows, and leaves blank fields out
     rehearsal: { leaderUserId: "leader-1" },
     gig: { responsibleUserId: undefined, contactName: undefined, contactDetails: undefined },
     social: { costInfo: undefined },
+    voiceCapabilityTargetsSupported: true,
     targets: [
-      { groupId: "kk", voiceFamily: undefined },
-      { groupId: undefined, voiceFamily: "B" }
+      { groupId: "kk", voiceFamily: undefined, voiceCapability: "B2" },
+      { groupId: undefined, voiceFamily: "B", voiceCapability: undefined }
     ],
     details: [{ label: "Dress code", value: "Kavaj" }]
   })

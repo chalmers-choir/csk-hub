@@ -1,12 +1,16 @@
 import type { GroupType } from "../../../core/org-structure"
-import type { VoiceFamily } from "../../voice/model"
+import type { VoiceDivision, VoiceFamily } from "../../voice/model"
 
 /** How a Rehearsal is labelled, derived from its Targets and Series, never stored. */
 export const REHEARSAL_KINDS = ["ChoirRehearsal", "ExtraRehearsal", "SectionalRehearsal", "Rehearsal"] as const
 
 export type RehearsalKind = (typeof REHEARSAL_KINDS)[number]
 
-type KindTarget = { groupType: GroupType | null; voiceFamily: VoiceFamily | null }
+type KindTarget = {
+  groupType: GroupType | null
+  voiceFamily: VoiceFamily | null
+  voiceCapability?: VoiceDivision | null
+}
 
 /**
  * A Rehearsal for one whole Choir is a Choir rehearsal in a Series and an Extra rehearsal outside
@@ -15,7 +19,12 @@ type KindTarget = { groupType: GroupType | null; voiceFamily: VoiceFamily | null
  */
 export function rehearsalKind(rehearsal: { seriesId: string | null; targets: readonly KindTarget[] }): RehearsalKind {
   const [only, ...others] = rehearsal.targets
-  const choirOnly = only !== undefined && others.length === 0 && only.groupType === "choir" && only.voiceFamily === null
+  const choirOnly =
+    only !== undefined &&
+    others.length === 0 &&
+    only.groupType === "choir" &&
+    only.voiceFamily === null &&
+    !only.voiceCapability
   if (choirOnly) return rehearsal.seriesId === null ? "ExtraRehearsal" : "ChoirRehearsal"
 
   const sectional =

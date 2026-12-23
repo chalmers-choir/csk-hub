@@ -1,4 +1,4 @@
-import { VOICE_FAMILIES } from "@csk-hub/shared/features/voice/model"
+import { VOICE_DIVISIONS, VOICE_FAMILIES } from "@csk-hub/shared/features/voice/model"
 import { z } from "@hono/zod-openapi"
 
 export const RichTextDocumentSchema = z.record(z.string(), z.unknown()).openapi("RichTextDocument", {
@@ -6,6 +6,7 @@ export const RichTextDocumentSchema = z.record(z.string(), z.unknown()).openapi(
 })
 
 export const VoiceFamilySchema = z.enum(VOICE_FAMILIES)
+export const VoiceCapabilitySchema = z.enum(VOICE_DIVISIONS)
 
 export const PostPermissionsSchema = z
   .object({

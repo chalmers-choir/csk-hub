@@ -90,7 +90,7 @@ const FormValuesSchema = z
     contactName: z.string(),
     contactDetails: z.string(),
     costInfo: z.string(),
-    targets: z.array(z.object({ groupId: z.string(), voiceFamily: z.string() })),
+    targets: z.array(z.object({ groupId: z.string(), voiceFamily: z.string(), voiceCapability: z.string() })),
     details: z.array(z.object({ label: z.string(), value: z.string() }))
   })
   .openapi("EventFormValues", {
@@ -117,8 +117,8 @@ const EventEditorSchema = z
 /** The Event form as the module's input, or the 400 explaining why there is none. */
 function readForm(c: Context, body: z.infer<typeof EventFormBodySchema>) {
   const parsed = eventFormSchema.safeParse(body)
-  if (parsed.success) return { input: parsed.data }
-  return { failure: validationFailure(c, zodIssues(parsed.error)) }
+  if (!parsed.success) return { failure: validationFailure(c, zodIssues(parsed.error)) }
+  return { input: parsed.data }
 }
 
 const listManagedEventsRoute = createRoute({
@@ -294,9 +294,11 @@ export const eventManagementRouter = createRouter()
   .openapi(updateEventRoute, async (c) => {
     const access = eventsAccess(c.var.services.database, c.var.actor)
     const { eventId } = c.req.valid("param")
-    const { input, failure } = readForm(c, c.req.valid("json"))
+    const body = c.req.valid("json")
+    const { input, failure } = readForm(c, body)
     if (failure) return failure
     const proposed = {
+      voiceCapabilityTargetsSupported: body.voiceCapabilityTargetsSupported === true,
       organiserGroupId: input.organiserGroupId ?? null,
       type: input.type,
       targets: input.targets ?? []

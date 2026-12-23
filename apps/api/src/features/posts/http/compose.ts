@@ -34,12 +34,22 @@ import {
 import type { PostContent } from "../lifecycle"
 import { getEditablePost, getPostComposeOptions, listOwnDrafts } from "../service"
 import { postAccess } from "./context"
-import { PostPermissionsSchema, postIdParams, RichTextDocumentSchema, VoiceFamilySchema } from "./schemas"
+import {
+  PostPermissionsSchema,
+  postIdParams,
+  RichTextDocumentSchema,
+  VoiceCapabilitySchema,
+  VoiceFamilySchema
+} from "./schemas"
 
 const AudienceTargetSchema = z
-  .object({ groupId: z.string().nullable(), voiceFamily: VoiceFamilySchema.nullable() })
+  .object({
+    groupId: z.string().nullable(),
+    voiceFamily: VoiceFamilySchema.nullable(),
+    voiceCapability: VoiceCapabilitySchema.nullable()
+  })
   .openapi("PostAudienceTarget", {
-    description: "Group and Voice family must both match; null matches any. Targets combine with OR."
+    description: "The Group and any Voice criterion must both match. Targets combine with OR."
   })
 
 const OwnDraftsSchema = z
@@ -90,12 +100,16 @@ const EditablePostSchema = z
 const PostAddressFields = {
   publisherGroupId: z.uuid().nullable(),
   audienceAll: z.boolean(),
-  targets: postTargetValuesSchema.openapi({ description: "Each target names a Group, a Voice family or both." })
+  targets: postTargetValuesSchema.openapi({
+    description:
+      "A Target can name a Group, an assigned Voice family or a declared Voice division. Either Voice criterion may be scoped to a Group."
+  })
 }
 
 const PostContentSchema = z.object({
   title: z.string().trim().min(1).max(POST_TITLE_MAX_LENGTH),
   body: RichTextDocumentSchema,
+  voiceCapabilityTargetsSupported: z.literal(true).optional(),
   ...PostAddressFields
 })
 
@@ -136,7 +150,8 @@ function readContent(c: Context, input: z.infer<typeof PostContentSchema>, audie
     body,
     publisherGroupId: input.publisherGroupId,
     audienceAll: input.audienceAll,
-    targets: targets.data
+    targets: targets.data,
+    voiceCapabilityTargetsSupported: input.voiceCapabilityTargetsSupported === true
   }
   return { content }
 }

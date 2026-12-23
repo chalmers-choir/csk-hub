@@ -57,7 +57,8 @@ export function parseStoredEvent(value: unknown): EventFormValues | null {
     description: eventDocument.normalize(stored.description),
     targets: list("targets").map((row) => ({
       groupId: typeof row.groupId === "string" ? row.groupId : "",
-      voiceFamily: typeof row.voiceFamily === "string" ? row.voiceFamily : ""
+      voiceFamily: typeof row.voiceFamily === "string" ? row.voiceFamily : "",
+      voiceCapability: typeof row.voiceCapability === "string" ? row.voiceCapability : ""
     })),
     details: list("details").map((row) => ({
       label: typeof row.label === "string" ? row.label : "",

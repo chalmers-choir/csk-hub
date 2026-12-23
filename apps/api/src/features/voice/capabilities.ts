@@ -1,6 +1,6 @@
 import { isVoiceDivision, type VoiceDivision } from "@csk-hub/shared/features/voice/model"
-import { eq, sql } from "drizzle-orm"
-import type { Database } from "@/core/db"
+import { eq, inArray, sql } from "drizzle-orm"
+import type { Database, Transaction } from "@/core/db"
 import { voiceCapability } from "@/core/db/schema/voice"
 
 export type SetVoiceCapabilitiesResult = { success: true } | { success: false; error: "capability-not-a-division" }
@@ -33,4 +33,21 @@ export async function listVoiceCapabilities(database: Database, userId: string):
     .where(eq(voiceCapability.userId, userId))
     .orderBy(voiceCapability.voice)
   return rows.map(({ voice }) => voice)
+}
+
+export async function listVoiceCapabilitiesByUser(database: Database, userIds: string[]) {
+  if (userIds.length === 0) return new Map<string, VoiceDivision[]>()
+  const rows = await database.select().from(voiceCapability).where(inArray(voiceCapability.userId, userIds))
+  const grouped = Map.groupBy(rows, ({ userId }) => userId)
+  return new Map([...grouped].map(([id, capabilities]) => [id, capabilities.map(({ voice }) => voice)]))
+}
+
+// If a profile change and publication overlap, the one that commits second must see the first
+// when choosing refresh recipients. Publications can take the shared lock concurrently.
+export async function lockVoiceCapabilityAudience(tx: Transaction, mode: "shared" | "exclusive") {
+  await tx.execute(
+    mode === "shared"
+      ? sql`select pg_advisory_xact_lock_shared(hashtext('voice:audience'))`
+      : sql`select pg_advisory_xact_lock(hashtext('voice:audience'))`
+  )
 }

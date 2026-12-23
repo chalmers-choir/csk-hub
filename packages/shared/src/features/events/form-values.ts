@@ -22,6 +22,6 @@ export type EventFormValues = {
   contactName: string
   contactDetails: string
   costInfo: string
-  targets: { groupId: string; voiceFamily: string }[]
+  targets: { groupId: string; voiceFamily: string; voiceCapability: string }[]
   details: { label: string; value: string }[]
 }

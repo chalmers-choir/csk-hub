@@ -32,7 +32,9 @@ function soleChoirTargets(database: Database) {
     .from(eventTarget)
     .leftJoin(group, eq(group.id, eventTarget.groupId))
     .groupBy(eventTarget.eventId)
-    .having(sql`count(*) = 1 and bool_and(${group.type} = ${GroupType.Choir} and ${eventTarget.voiceFamily} is null)`)
+    .having(
+      sql`count(*) = 1 and bool_and(${group.type} = ${GroupType.Choir} and ${eventTarget.voiceFamily} is null and ${eventTarget.voiceCapability} is null)`
+    )
     .as("sole_choir_target")
 }
 
@@ -134,6 +136,7 @@ export async function takenRehearsalDates(database: Database, choirGroupId: stri
         ne(event.status, "Cancelled"),
         eq(eventTarget.groupId, choirGroupId),
         isNull(eventTarget.voiceFamily),
+        isNull(eventTarget.voiceCapability),
         gt(event.endsAt, from),
         lt(event.startsAt, until)
       )

@@ -1,6 +1,8 @@
 import { updateProfile } from "@csk-hub/api-client"
 import type { VoiceDivision } from "@csk-hub/shared/features/voice/model"
 import { mutationOptions } from "@tanstack/react-query"
+import { eventsQueryKey } from "@/features/events/queries"
+import { postsQueryKey } from "@/features/posts/queries"
 import { CommandError } from "@/shared/forms/command-state"
 import { membersQueryKey } from "./queries"
 
@@ -30,5 +32,7 @@ export const saveVoicesMutation = mutationOptions<
   },
   onSuccess: (_data, _input, _context, { client }) => {
     void client.invalidateQueries({ queryKey: membersQueryKey })
+    void client.invalidateQueries({ queryKey: postsQueryKey })
+    void client.invalidateQueries({ queryKey: eventsQueryKey })
   }
 })

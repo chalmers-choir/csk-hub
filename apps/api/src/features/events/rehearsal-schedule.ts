@@ -65,7 +65,12 @@ export function publishRehearsalDrafts(access: EventsAccess, eventIds: readonly 
       const draftIds = drafts.map(({ id }) => id)
       const selection = inArray(event.id, draftIds)
       const targets = await tx
-        .select({ eventId: eventTarget.eventId, groupId: eventTarget.groupId, voiceFamily: eventTarget.voiceFamily })
+        .select({
+          eventId: eventTarget.eventId,
+          groupId: eventTarget.groupId,
+          voiceFamily: eventTarget.voiceFamily,
+          voiceCapability: eventTarget.voiceCapability
+        })
         .from(eventTarget)
         .where(inArray(eventTarget.eventId, draftIds))
       for (const draft of drafts) {

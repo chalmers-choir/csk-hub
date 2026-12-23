@@ -2400,13 +2400,29 @@
               "B",
               null
             ]
+          },
+          "voiceCapability": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "S1",
+              "S2",
+              "A1",
+              "A2",
+              "T1",
+              "T2",
+              "B1",
+              "B2",
+              null
+            ]
           }
         },
         "required": [
           "groupId",
-          "voiceFamily"
+          "voiceFamily",
+          "voiceCapability"
         ],
-        "description": "Group and Voice family must both match; null matches any. Targets combine with OR."
+        "description": "The Group and any Voice criterion must both match. Targets combine with OR."
       },
       "PostPermissions": {
         "type": "object",
@@ -2621,11 +2637,27 @@
               "B",
               null
             ]
+          },
+          "voiceCapability": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "S1",
+              "S2",
+              "A1",
+              "A2",
+              "T1",
+              "T2",
+              "B1",
+              "B2",
+              null
+            ]
           }
         },
         "required": [
           "group",
-          "voiceFamily"
+          "voiceFamily",
+          "voiceCapability"
         ],
         "description": "An audience target that matches the reader; null group is all CSK."
       },
@@ -3149,11 +3181,27 @@
                     "B",
                     null
                   ]
+                },
+                "voiceCapability": {
+                  "type": "string",
+                  "nullable": true,
+                  "enum": [
+                    "S1",
+                    "S2",
+                    "A1",
+                    "A2",
+                    "T1",
+                    "T2",
+                    "B1",
+                    "B2",
+                    null
+                  ]
                 }
               },
               "required": [
                 "group",
-                "voiceFamily"
+                "voiceFamily",
+                "voiceCapability"
               ]
             }
           }
@@ -3318,6 +3366,7 @@
               "TARGET_GROUP_NOT_FOUND",
               "TARGET_GROUP_ARCHIVED",
               "TARGET_EMPTY",
+              "TARGET_VOICE_CONFLICT",
               "TARGET_DUPLICATE",
               "DETAIL_INCOMPLETE",
               "USER_NOT_FOUND",
@@ -3476,6 +3525,12 @@
               }
             }
           },
+          "voiceCapabilityTargetsSupported": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
           "targets": {
             "type": "array",
             "items": {
@@ -3491,6 +3546,19 @@
                     "A",
                     "T",
                     "B"
+                  ]
+                },
+                "voiceCapability": {
+                  "type": "string",
+                  "enum": [
+                    "S1",
+                    "S2",
+                    "A1",
+                    "A2",
+                    "T1",
+                    "T2",
+                    "B1",
+                    "B2"
                   ]
                 }
               }
@@ -3784,11 +3852,15 @@
                 },
                 "voiceFamily": {
                   "type": "string"
+                },
+                "voiceCapability": {
+                  "type": "string"
                 }
               },
               "required": [
                 "groupId",
-                "voiceFamily"
+                "voiceFamily",
+                "voiceCapability"
               ]
             }
           },
@@ -4682,11 +4754,27 @@
                     "B",
                     null
                   ]
+                },
+                "voiceCapability": {
+                  "type": "string",
+                  "nullable": true,
+                  "enum": [
+                    "S1",
+                    "S2",
+                    "A1",
+                    "A2",
+                    "T1",
+                    "T2",
+                    "B1",
+                    "B2",
+                    null
+                  ]
                 }
               },
               "required": [
                 "group",
-                "voiceFamily"
+                "voiceFamily",
+                "voiceCapability"
               ]
             },
             "description": "Unsorted; empty means everyone in CSK."
@@ -9116,6 +9204,12 @@
                   "body": {
                     "$ref": "#/components/schemas/RichTextDocument"
                   },
+                  "voiceCapabilityTargetsSupported": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ]
+                  },
                   "publisherGroupId": {
                     "type": "string",
                     "nullable": true,
@@ -9144,6 +9238,21 @@
                             "B",
                             null
                           ]
+                        },
+                        "voiceCapability": {
+                          "type": "string",
+                          "nullable": true,
+                          "enum": [
+                            "S1",
+                            "S2",
+                            "A1",
+                            "A2",
+                            "T1",
+                            "T2",
+                            "B1",
+                            "B2",
+                            null
+                          ]
                         }
                       },
                       "required": [
@@ -9152,7 +9261,7 @@
                       ]
                     },
                     "maxItems": 100,
-                    "description": "Each target names a Group, a Voice family or both."
+                    "description": "A Target can name a Group, an assigned Voice family or a declared Voice division. Either Voice criterion may be scoped to a Group."
                   },
                   "publish": {
                     "type": "boolean"
@@ -9359,6 +9468,12 @@
                   "body": {
                     "$ref": "#/components/schemas/RichTextDocument"
                   },
+                  "voiceCapabilityTargetsSupported": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ]
+                  },
                   "publisherGroupId": {
                     "type": "string",
                     "nullable": true,
@@ -9387,6 +9502,21 @@
                             "B",
                             null
                           ]
+                        },
+                        "voiceCapability": {
+                          "type": "string",
+                          "nullable": true,
+                          "enum": [
+                            "S1",
+                            "S2",
+                            "A1",
+                            "A2",
+                            "T1",
+                            "T2",
+                            "B1",
+                            "B2",
+                            null
+                          ]
                         }
                       },
                       "required": [
@@ -9395,7 +9525,7 @@
                       ]
                     },
                     "maxItems": 100,
-                    "description": "Each target names a Group, a Voice family or both."
+                    "description": "A Target can name a Group, an assigned Voice family or a declared Voice division. Either Voice criterion may be scoped to a Group."
                   },
                   "publish": {
                     "type": "boolean"
@@ -9535,6 +9665,12 @@
                   "body": {
                     "$ref": "#/components/schemas/RichTextDocument"
                   },
+                  "voiceCapabilityTargetsSupported": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ]
+                  },
                   "publisherGroupId": {
                     "type": "string",
                     "nullable": true,
@@ -9563,6 +9699,21 @@
                             "B",
                             null
                           ]
+                        },
+                        "voiceCapability": {
+                          "type": "string",
+                          "nullable": true,
+                          "enum": [
+                            "S1",
+                            "S2",
+                            "A1",
+                            "A2",
+                            "T1",
+                            "T2",
+                            "B1",
+                            "B2",
+                            null
+                          ]
                         }
                       },
                       "required": [
@@ -9571,7 +9722,7 @@
                       ]
                     },
                     "maxItems": 100,
-                    "description": "Each target names a Group, a Voice family or both."
+                    "description": "A Target can name a Group, an assigned Voice family or a declared Voice division. Either Voice criterion may be scoped to a Group."
                   },
                   "revision": {
                     "type": "integer",

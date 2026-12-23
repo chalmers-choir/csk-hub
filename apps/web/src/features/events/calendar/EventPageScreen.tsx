@@ -3,6 +3,7 @@ import { useSuspenseQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import type { ReactNode } from "react"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
+import { useVoiceCapabilityLabel } from "@/core/i18n/voice-capability"
 import { PageBreadcrumb } from "@/core/navigation/PageBreadcrumb"
 import { useGroupLabel } from "@/features/org-structure/group-label"
 import { RichTextContent } from "@/features/rich-text/view"
@@ -219,11 +220,21 @@ function useAudienceDescription(targets: EventPage["targets"]) {
   const t = useTranslations("Events.calendar")
   const format = useFormatter()
   const groupLabel = useGroupLabel()
+  const capabilityLabel = useVoiceCapabilityLabel()
   if (targets.length === 0) return t("everyoneInCsk")
   const words = targets
-    .map(({ group, voiceFamily }) => ({ group: group ? groupLabel(group) : null, voiceFamily }))
-    .sort((a, b) => byPresentValue(a.group, b.group) || byPresentValue(a.voiceFamily, b.voiceFamily))
-    .map(({ group, voiceFamily }) => {
+    .map(({ group, voiceFamily, voiceCapability }) => ({
+      group: group ? groupLabel(group) : null,
+      voiceFamily,
+      voiceCapability
+    }))
+    .sort(
+      (a, b) =>
+        byPresentValue(a.group, b.group) ||
+        byPresentValue(a.voiceFamily ?? a.voiceCapability, b.voiceFamily ?? b.voiceCapability)
+    )
+    .map(({ group, voiceFamily, voiceCapability }) => {
+      if (voiceCapability) return capabilityLabel(voiceCapability, group)
       if (!voiceFamily) return group ?? ""
       const voices = t(`voiceFamilies.${voiceFamily}`)
       return group ? t("voiceInGroup", { voices, group }) : t("voiceInCsk", { voices })

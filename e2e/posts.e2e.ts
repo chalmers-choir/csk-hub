@@ -1,5 +1,6 @@
-import { type Browser, expect, type Page, test } from "@playwright/test"
+import { type Browser, expect, type Page } from "@playwright/test"
 import { fixtures, mark, marker, primaryNavigation, signIn, sql } from "./support"
+import { test } from "./user-fixtures"
 
 const { author, listener, admin, tenor } = fixtures
 
@@ -64,7 +65,7 @@ async function address(page: Page, { publisher, audience }: { publisher?: string
     await dialog.getByRole("combobox", { name: "Publish as" }).click()
     await page.getByRole("option", { name: publisher }).click()
   }
-  await dialog.getByText("Selected groups / voice families").click()
+  await dialog.getByText("Selected audience").click()
   await dialog.getByRole("button", { name: "Add target" }).click()
   await dialog.getByRole("combobox", { name: "Group for target 1" }).click()
   await page.getByRole("option", { name: audience }).click()
@@ -90,7 +91,7 @@ test("a member publishes to a Choir; its singers see the Post unread, live, and 
   // A Post without an audience cannot be published, and the Member keeps what they wrote.
   await writing.getByRole("button", { name: "Publish", exact: true }).click()
   await expect(
-    writing.getByText("Choose who can read this post: All CSK, or at least one group or voice family.")
+    writing.getByText("Choose who can read this post: All CSK or at least one audience target.")
   ).toBeVisible()
   await expect(writing.getByLabel("Title")).toHaveValue(title)
 
@@ -125,6 +126,37 @@ test("a member publishes to a Choir; its singers see the Post unread, live, and 
   await expect(outside.getByRole("heading", { level: 1, name: "News" })).toBeVisible()
   await expect(outside.getByText(title)).toHaveCount(0)
   await outside.goto(personalPost)
+  await expect(outside.getByRole("heading", { name: "Page not found" })).toBeVisible()
+})
+
+test("a member publishes a Post to people who can sing B2", async ({ users, page }) => {
+  const capable = await users.create("Second bass")
+  await sql(`insert into voice_capability (user_id, voice) values ($1, 'B2')`, [capable.id])
+  await signIn(page, capable)
+  const title = `Looking for B2 singers ${run}`
+  await writing.goto("/news")
+  await writing.getByRole("link", { name: "Write a post" }).click()
+  await write(writing, title, "We need a second bass.")
+  await writing.getByRole("button", { name: /Publish as/ }).click()
+  const addressDialog = writing.getByRole("dialog", { name: "Publisher and audience" })
+  await addressDialog.getByText("Selected audience").click()
+  await addressDialog.getByRole("button", { name: "Add target" }).click()
+  await addressDialog.getByRole("combobox", { name: "Voice criterion" }).click()
+  await writing.getByRole("option", { name: "Can sing B2" }).click()
+  await addressDialog.getByRole("button", { name: "Done" }).click()
+  await writing.getByRole("button", { name: "Publish", exact: true }).click()
+  await expect(writing.getByRole("heading", { level: 1, name: title })).toBeVisible()
+  const postPath = new URL(writing.url()).pathname
+
+  await writing.goto(`${postPath}/edit`)
+  await writing.getByRole("button", { name: /Publish as/ }).click()
+  await expect(addressDialog.getByRole("combobox", { name: "Voice criterion" })).toContainText("Can sing B2")
+  await addressDialog.getByRole("button", { name: "Done" }).click()
+
+  await page.goto(postPath)
+  await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible()
+  await expect(page.getByRole("group", { name: "Audience" })).toContainText("Can sing B2")
+  await outside.goto(postPath)
   await expect(outside.getByRole("heading", { name: "Page not found" })).toBeVisible()
 })
 

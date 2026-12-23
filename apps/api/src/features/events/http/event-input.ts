@@ -13,10 +13,20 @@ import {
   type ParticipationMode,
   stockholmInstant
 } from "@csk-hub/shared/features/events/model"
-import { VOICE_FAMILIES } from "@csk-hub/shared/features/voice/model"
 import { z } from "@hono/zod-openapi"
 import type { EventInput } from "../events"
-import { EventTypeSchema, NullableEventDocumentSchema, ParticipationModeSchema, VoiceFamilySchema } from "./schemas"
+import {
+  EventTypeSchema,
+  NullableEventDocumentSchema,
+  ParticipationModeSchema,
+  VoiceCapabilitySchema,
+  VoiceFamilySchema
+} from "./schemas"
+
+const targetVoiceCriteria = {
+  voiceFamily: VoiceFamilySchema.optional(),
+  voiceCapability: VoiceCapabilitySchema.optional()
+}
 
 export const EventFormBodySchema = z
   .object({
@@ -40,7 +50,8 @@ export const EventFormBodySchema = z
       contactDetails: optionalText(LONG_TEXT_MAX_LENGTH)
     }),
     social: z.object({ costInfo: optionalText(LONG_TEXT_MAX_LENGTH) }),
-    targets: z.array(z.object({ groupId: z.string().optional(), voiceFamily: VoiceFamilySchema.optional() })).max(50),
+    voiceCapabilityTargetsSupported: z.literal(true).optional(),
+    targets: z.array(z.object({ groupId: z.string().optional(), ...targetVoiceCriteria })).max(50),
     details: z
       .array(z.object({ label: z.string().max(DETAIL_LABEL_MAX_LENGTH), value: z.string().max(LONG_TEXT_MAX_LENGTH) }))
       .max(50)
@@ -93,7 +104,11 @@ export const eventFormSchema = z
     }),
     social: z.object({ costInfo: optionalText(LONG_TEXT_MAX_LENGTH) }),
     targets: z
-      .array(z.object({ groupId: z.uuid().optional(), voiceFamily: z.enum(VOICE_FAMILIES).optional() }))
+      .array(
+        z
+          .object({ groupId: z.uuid().optional(), ...targetVoiceCriteria })
+          .refine(({ voiceFamily, voiceCapability }) => !(voiceFamily && voiceCapability))
+      )
       .max(50),
     details: z
       .array(z.object({ label: z.string().max(DETAIL_LABEL_MAX_LENGTH), value: z.string().max(LONG_TEXT_MAX_LENGTH) }))
@@ -102,9 +117,10 @@ export const eventFormSchema = z
   .transform(
     (form): EventInput => ({
       ...form,
-      targets: form.targets.map(({ groupId, voiceFamily }) => ({
+      targets: form.targets.map(({ groupId, voiceFamily, voiceCapability }) => ({
         groupId: groupId ?? null,
-        voiceFamily: voiceFamily ?? null
+        voiceFamily: voiceFamily ?? null,
+        voiceCapability: voiceCapability ?? null
       }))
     })
   )

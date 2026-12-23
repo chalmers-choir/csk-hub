@@ -184,6 +184,18 @@ describe("Group Post access end to end", () => {
     env.REDIS_URL = "redis://localhost:6379"
     try {
       await db.delete(activityDelivery)
+      // The singer declares the Voice; the new reader belongs to the Group without it.
+      await membership(newReader, kk)
+      await db.insert(voiceCapability).values({ userId: singer, voice: "B2" })
+      const capabilityId = await publish(alice, {
+        ...address,
+        targets: [{ groupId: kk, voiceFamily: null, voiceCapability: "B2" }]
+      })
+      await expectRefreshes([alice, admin, singer], [singer], capabilityId)
+      await db.delete(voiceCapability).where(eq(voiceCapability.userId, singer))
+      await db
+        .delete(directMembership)
+        .where(and(eq(directMembership.userId, newReader), eq(directMembership.groupId, kk)))
       const id = await publish(alice, address)
       // Alice is in the Audience too, but published it; the Admin reads it without being addressed.
       await expectRefreshes([alice, admin, singer], [singer], id)
@@ -546,15 +558,15 @@ describe("Group Post access end to end", () => {
     for (const userId of [kkBass, mkBass, soprano]) {
       const expected =
         userId === soprano
-          ? [{ group: named("KK"), voiceFamily: "S" as const }]
-          : [{ group: null, voiceFamily: "B" as const }]
+          ? [{ group: named("KK"), voiceFamily: "S" as const, voiceCapability: null }]
+          : [{ group: null, voiceFamily: "B" as const, voiceCapability: null }]
       expect((await reads.getPublishedPost(dependencies(userId), mixed))?.targets).toEqual(expected)
       expect((await wholeFeed(dependencies(userId).withAccess)).find((p) => p.id === mixed)?.targets).toEqual(expected)
     }
     expect((await reads.getPublishedPost(dependencies(alice), mixed))?.targets).toEqual([])
     expect((await reads.getEditablePost(dependencies(alice), mixed))?.targets).toHaveLength(2)
     expect((await reads.getEditablePost(dependencies(alice), csk))?.targets).toEqual([
-      { groupId: null, voiceFamily: "B" }
+      { groupId: null, voiceFamily: "B", voiceCapability: null }
     ])
     await commands.editPublishedPostCommand(dependencies(alice), {
       postId: csk,
@@ -718,7 +730,7 @@ describe("Group Post access end to end", () => {
           authorName: visible ? creator : null,
           lastEditorName: visible ? creator : null,
           audienceAll: false,
-          targets: userId === reader ? [{ group: named("KK"), voiceFamily: null }] : []
+          targets: userId === reader ? [{ group: named("KK"), voiceFamily: null, voiceCapability: null }] : []
         })
         expect(result).not.toHaveProperty("authorId")
       }
@@ -745,8 +757,8 @@ describe("Group Post access end to end", () => {
       expect(result?.targets).toHaveLength(2)
       expect(result?.targets).toEqual(
         expect.arrayContaining([
-          { group: named("KK"), voiceFamily: null },
-          { group: named("CSK group"), voiceFamily: null }
+          { group: named("KK"), voiceFamily: null, voiceCapability: null },
+          { group: named("CSK group"), voiceFamily: null, voiceCapability: null }
         ])
       )
     }
@@ -756,7 +768,8 @@ describe("Group Post access end to end", () => {
       .update(directMembership)
       .set({ endDate: today })
       .where(and(eq(directMembership.userId, reader), eq(directMembership.groupId, gigGroup)))
-    for (const result of await summaries()) expect(result?.targets).toEqual([{ group: named("KK"), voiceFamily: null }])
+    for (const result of await summaries())
+      expect(result?.targets).toEqual([{ group: named("KK"), voiceFamily: null, voiceCapability: null }])
     const all = await publish(admin, { publisherGroupId: null, audienceAll: true, targets: [] })
     expect(await reads.getPublishedPost(dependencies(reader), all)).toMatchObject({
       audienceAll: true,

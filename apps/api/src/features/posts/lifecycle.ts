@@ -8,7 +8,9 @@ import { queuePostPublication, queuePostRefresh } from "./refresh"
 import { isPostId } from "./service"
 
 /** Validated content with its publisher and audience, which never default to all of CSK. */
-export type PostContent = { title: string; body: RichTextDocument } & PostAddress
+export type PostContent = { title: string; body: RichTextDocument } & PostAddress & {
+    voiceCapabilityTargetsSupported?: boolean
+  }
 type SavedPost = { id: string }
 
 const publicationColumns = {
@@ -31,7 +33,11 @@ function findPublicationForUpdate(tx: Database, id: string) {
 
 function readTargets(tx: Database, id: string) {
   return tx
-    .select({ groupId: postTarget.groupId, voiceFamily: postTarget.voiceFamily })
+    .select({
+      groupId: postTarget.groupId,
+      voiceFamily: postTarget.voiceFamily,
+      voiceCapability: postTarget.voiceCapability
+    })
     .from(postTarget)
     .where(eq(postTarget.postId, id))
 }

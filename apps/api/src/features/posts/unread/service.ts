@@ -4,8 +4,9 @@ import type { Database, Transaction } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import { post, postRead } from "@/core/db/schema/posts"
 import { queueActivity } from "@/core/realtime/outbox"
-import { getPostAuthorizationFacts, lockCurrentGroupAuthorizationFacts } from "@/features/org-structure"
-import { publishedPostVisibility } from "../access"
+import { lockCurrentGroupAuthorizationFacts } from "@/features/org-structure"
+import { listVoiceCapabilities } from "@/features/voice"
+import { getPostReadRelationships, publishedPostVisibility } from "../access"
 import { isPostId } from "../service"
 
 const UNREAD_HORIZON_DAYS = 30
@@ -25,7 +26,7 @@ async function withReader<T>(
     await tx.execute(sql`SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY`)
     const [reader] = await findReader(tx, userId)
     if (!reader || reader.banned) return empty
-    const relationships = await getPostAuthorizationFacts(tx, userId)
+    const relationships = await getPostReadRelationships(tx, userId)
     return work(tx, publishedPostVisibility(tx, { userId, isAdmin: hasAdminRole(reader.role) }, relationships))
   })
 }
@@ -74,7 +75,14 @@ export async function markPostRead(
     const [reader] = await findReader(tx, userId).for("share")
     if (!reader || reader.banned) return false
     const relationships = await lockCurrentGroupAuthorizationFacts(tx, { userId: userId, selectedGroupIds: [] })
-    const visible = publishedPostVisibility(tx, { userId, isAdmin: hasAdminRole(reader.role) }, relationships)
+    const visible = publishedPostVisibility(
+      tx,
+      { userId, isAdmin: hasAdminRole(reader.role) },
+      {
+        ...relationships,
+        voiceCapabilities: await listVoiceCapabilities(tx, userId)
+      }
+    )
     const matches = and(eq(post.id, postId), visible)
     const [locked] = await tx.select({ id: post.id }).from(post).where(matches).for("share")
     if (!locked) return false

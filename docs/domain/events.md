@@ -47,13 +47,19 @@ archived later, so editing an old Event never forces a change.
 ## The Audience
 
 An Event without Targets is for every active User, with or without a Choir. Otherwise matching **any**
-Target is enough, and a Target with both a Group and a Voice family needs both.
+Target is enough. A Target names a Group, a Voice, or both, and then needs both. Its Voice is one of two kinds:
+
+- **An assigned Voice family**, such as B: the Voice someone sings in their Section.
+- **A Voice capability**, such as "Can sing B2": what someone has declared that they can sing.
 
 Membership counts on the Stockholm date the Event starts, including Membership that comes with a
 Position:
 
 - Before the start, a Membership that has already ended no longer gives access.
 - From the start on, the Membership on that day keeps giving access, also after someone leaves.
+
+**A Voice capability always counts as declared now**, for past Events too. Changing a declaration can
+therefore add or remove access. Responses already given stay.
 
 The Audience is computed by `inAudience`, which the calendar, the Event page and Responses share. Use it
 rather than writing the rule again.

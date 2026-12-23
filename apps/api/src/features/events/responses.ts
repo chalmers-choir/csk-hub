@@ -4,12 +4,12 @@ import {
   type RsvpAnswer,
   stockholmDate
 } from "@csk-hub/shared/features/events/model"
-import type { VoiceFamily } from "@csk-hub/shared/features/voice/model"
 import { and, asc, eq, isNull, or } from "drizzle-orm"
 import type { Database, Transaction } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import { absenceReason, event, eventResponse, eventTarget } from "@/core/db/schema/events"
 import { listGroupNames, listMembershipsOfUser, listMembershipsOnDate } from "@/features/org-structure"
+import { listVoiceCapabilities, listVoiceCapabilitiesByUser } from "@/features/voice"
 import { type AudienceMembership, type AudienceTarget, inAudience } from "./audience"
 import { optionalText, RuleViolation, runEventCommand } from "./operation"
 
@@ -34,6 +34,9 @@ export function respondToEvent(
   }: { userId: string; eventId: string; response: ResponseInput; now?: Date }
 ) {
   return runEventCommand(database, async (tx) => {
+    // Hold the User row through the Response write so a profile edit cannot change eligibility after the check.
+    const [reader] = await tx.select({ banned: user.banned }).from(user).where(eq(user.id, userId)).for("share")
+    if (!reader || reader.banned) throw new RuleViolation("not-in-audience")
     const [row] = await tx
       .select({
         status: event.status,
@@ -47,7 +50,11 @@ export function respondToEvent(
     if (!row) throw new RuleViolation("event-not-found")
     const targets = await audienceTargets(tx, eventId)
     const memberships = await listMembershipsOfUser(tx, { userId: userId, from: stockholmDate(row.startsAt) })
-    if (!inAudience(memberships, { startsAt: row.startsAt, targets }, now)) throw new RuleViolation("not-in-audience")
+    const capabilities = targets.some(({ voiceCapability }) => voiceCapability)
+      ? await listVoiceCapabilities(tx, userId)
+      : []
+    if (!inAudience(memberships, { startsAt: row.startsAt, targets }, now, capabilities))
+      throw new RuleViolation("not-in-audience")
     if (row.status !== "Published" || !collectsResponses(row.participationMode)) {
       throw new RuleViolation("responses-closed")
     }
@@ -204,21 +211,30 @@ export async function listActiveAudience(
     byUser.set(userId, [...(byUser.get(userId) ?? []), membership])
   }
   const audienceEvent = { startsAt: eventRow.startsAt, targets }
-  return users.filter(({ id }) => byUser.has(id) && inAudience(byUser.get(id) ?? [], audienceEvent, now))
+  const capabilities = targets.some(({ voiceCapability }) => voiceCapability)
+    ? await listVoiceCapabilitiesByUser(
+        database,
+        users.map(({ id }) => id)
+      )
+    : undefined
+  return users.filter(({ id }) => inAudience(byUser.get(id) ?? [], audienceEvent, now, capabilities?.get(id)))
 }
 
 async function audienceTargets(database: Database, eventId: string): Promise<AudienceTarget[]> {
   const rows = await database
-    .select({ groupId: eventTarget.groupId, voiceFamily: eventTarget.voiceFamily })
+    .select({
+      groupId: eventTarget.groupId,
+      voiceFamily: eventTarget.voiceFamily,
+      voiceCapability: eventTarget.voiceCapability
+    })
     .from(eventTarget)
     .where(eq(eventTarget.eventId, eventId))
   const groups = await listGroupNames(
     database,
     rows.flatMap(({ groupId }) => (groupId ? [groupId] : []))
   )
-  return rows.map(({ groupId, voiceFamily }) => ({
-    groupId,
-    groupType: groups.find(({ id }) => id === groupId)?.type ?? null,
-    voiceFamily: voiceFamily as VoiceFamily | null
+  return rows.map((row) => ({
+    ...row,
+    groupType: groups.find(({ id }) => id === row.groupId)?.type ?? null
   }))
 }

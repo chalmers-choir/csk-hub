@@ -278,6 +278,12 @@ describe.skipIf(!database)("Events commands", () => {
       ).toEqual({ success: false, error: "target-empty" })
       expect(
         await createEvent(t.db, {
+          ...eventInput({ targets: [{ groupId: kk, voiceFamily: "B", voiceCapability: "B2" }] }),
+          createdBy: null
+        })
+      ).toEqual({ success: false, error: "target-voice-conflict" })
+      expect(
+        await createEvent(t.db, {
           ...eventInput({
             targets: [
               { groupId: kk, voiceFamily: "B" },

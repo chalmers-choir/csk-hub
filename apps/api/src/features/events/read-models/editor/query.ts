@@ -87,7 +87,11 @@ export async function getEventEditor(access: EventsAccess, eventId: string) {
     if (!row) return null
 
     const targets = await db
-      .select({ groupId: eventTarget.groupId, voiceFamily: eventTarget.voiceFamily })
+      .select({
+        groupId: eventTarget.groupId,
+        voiceFamily: eventTarget.voiceFamily,
+        voiceCapability: eventTarget.voiceCapability
+      })
       .from(eventTarget)
       .where(eq(eventTarget.eventId, eventId))
     const details = await db
@@ -129,9 +133,10 @@ export async function getEventEditor(access: EventsAccess, eventId: string) {
       contactName: row.contactName ?? "",
       contactDetails: row.contactDetails ?? "",
       costInfo: row.costInfo ?? "",
-      targets: targets.map(({ groupId, voiceFamily }) => ({
+      targets: targets.map(({ groupId, voiceFamily, voiceCapability }) => ({
         groupId: groupId ?? "",
-        voiceFamily: voiceFamily ?? ""
+        voiceFamily: voiceFamily ?? "",
+        voiceCapability: voiceCapability ?? ""
       })),
       details
     }
