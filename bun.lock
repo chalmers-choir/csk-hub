@@ -58,7 +58,7 @@
         "@base-ui/react": "^1.8.0",
         "@better-auth/oauth-provider": "1.7.25",
         "@better-auth/passkey": "1.7.25",
-        "@chalmers-choir/release-notes": "0.1.0",
+        "@chalmers-choir/release-notes": "0.2.0",
         "@csk-hub/api-client": "workspace:*",
         "@csk-hub/shared": "workspace:*",
         "@fontsource-variable/geist-mono": "^5.3.0",
@@ -242,7 +242,7 @@
 
     "@biomejs/cli-win32-x64": ["@biomejs/cli-win32-x64@2.5.13", "", { "os": "win32", "cpu": "x64" }, "sha512-VOofU/nW761XWzUeUNE8zzYNyPrxuMuNFMizL0qz7J75yeV8N7WFheUlk1/K6dOkaFpH9wJ+lDKlwjAbw0346w=="],
 
-    "@chalmers-choir/release-notes": ["@chalmers-choir/release-notes@0.1.0", "", { "dependencies": { "@types/semver": "^7", "semver": "7.8.5", "zod": "4.6.4" }, "bin": { "release-notes": "cli.ts" } }, "sha512-12zg8tsn2YRe94EV6L3+bGLIEOKjHjh3nj2tV0EpijTFrNOQn1LtREMnJA1nhB6InI6yaQcnWOCaYYhjrh+K0w=="],
+    "@chalmers-choir/release-notes": ["@chalmers-choir/release-notes@0.2.0", "", { "dependencies": { "@types/semver": "^7", "semver": "7.8.6", "zod": "4.6.7" }, "bin": { "release-notes": "src/cli.ts" } }, "sha512-BEIKVyj7nUiGGTCEFD32wo5br0Hx+JHQIiLXylw4toFoE9RYY3tjlw8lD290cM/ykrcmxB1AYM5DBDseZY6fow=="],
 
     "@chevrotain/cst-dts-gen": ["@chevrotain/cst-dts-gen@12.0.0", "", { "dependencies": { "@chevrotain/gast": "12.0.0", "@chevrotain/types": "12.0.0" } }, "sha512-fSL4KXjTl7cDgf0B5Rip9Q05BOrYvkJV/RrBTE/bKDN096E4hN/ySpcBK5B24T76dlQ2i32Zc3PAE27jFnFrKg=="],
 
@@ -1605,6 +1605,10 @@
     "@babel/helper-skip-transparent-expression-wrappers/@babel/traverse": ["@babel/traverse@7.29.8", "", { "dependencies": { "@babel/code-frame": "^7.29.7", "@babel/generator": "^7.29.8", "@babel/helper-globals": "^7.29.7", "@babel/parser": "^7.29.8", "@babel/template": "^7.29.7", "@babel/types": "^7.29.8", "debug": "^4.3.1" } }, "sha512-I5z7H3bf/41ktsNVLtpN0wAa336HkqIHQ5BuPLEhTkt1jVSyZpeNKIzTgEWmlxjdg81R0IgUCcaE+Ok3NvrfZg=="],
 
     "@babel/helper-skip-transparent-expression-wrappers/@babel/types": ["@babel/types@7.29.8", "", { "dependencies": { "@babel/helper-string-parser": "^7.29.7", "@babel/helper-validator-identifier": "^7.29.7" } }, "sha512-Vj1jF3cPfxg7OAfoI7QnVKLoILlm2JF9pnVHrX8qx7AHMiYWT+NDAA7jChlNgRS4WTLc/fD1lXLmPixluj+3Gg=="],
+
+    "@chalmers-choir/release-notes/semver": ["semver@7.8.6", "", { "bin": { "semver": "bin/semver.js" } }, "sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw=="],
+
+    "@chalmers-choir/release-notes/zod": ["zod@4.6.7", "", {}, "sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg=="],
 
     "@dotenvx/dotenvx/commander": ["commander@11.1.0", "", {}, "sha512-yPVavfyCcRhmorC7rWlkHn15b4wDVgVmBA7kV4QVBsF7kv/9TKJAbAXVTxvTnwP8HHKjRCJDClKbciiYS7p0DQ=="],
 
