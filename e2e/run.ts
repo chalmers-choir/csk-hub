@@ -176,7 +176,8 @@ try {
   const fixturesFile = join(fixturesDir, "fixtures.json")
   writeFileSync(fixturesFile, JSON.stringify(fixtures))
 
-  const child = Bun.spawn(["bunx", "playwright", "test", ...playwrightArgs], {
+  // On Bun, because Node.js does not load the TypeScript that @chalmers-choir/logging ships.
+  const child = Bun.spawn(["bunx", "--bun", "playwright", "test", ...playwrightArgs], {
     stdio: ["inherit", "inherit", "inherit"],
     env: {
       ...process.env,

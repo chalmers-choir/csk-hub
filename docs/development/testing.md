@@ -76,7 +76,7 @@ fixture Users per worker, starts the API and Vite on ports of their own (`E2E_PO
 and the port after it, or free ports when those are taken), so the journeys run beside
 `bun run dev`, and drops the database at the end. It needs
 `TEST_DATABASE_URL` or `POSTGRES_URL`; with `REDIS_URL` set, the API gets a
-Redis key prefix of its own. The API serves a fixture VAPID public key because the push journey
+Redis key prefix of its own. The API gets a throwaway VAPID key pair because the push journey
 stubs browser push.
 
 **Stack mode** (`--stack`) reads `deploy/local.env` (or `STACK_ENV`), runs one worker unless

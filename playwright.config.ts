@@ -1,7 +1,10 @@
+import { createECDH } from "node:crypto"
 import { defineConfig, devices } from "@playwright/test"
 import { E2E_API_PORT, E2E_ORIGIN, E2E_PORT } from "./e2e/fixtures"
 
 const stack = process.env.E2E_STACK === "1"
+const vapid = createECDH("prime256v1")
+vapid.generateKeys()
 
 /**
  * Browser journeys against the web app and the API. Run them with `bun run test:e2e`, never directly:
@@ -45,8 +48,9 @@ export default defineConfig({
             BETTER_AUTH_URL: E2E_ORIGIN,
             ENVIRONMENT: "test",
             EMAIL_MODE: "log",
-            // The push journey stubs the browser's push service, but the API still validates the public key length.
-            VAPID_PUBLIC_KEY: "BAyJ7L6c-05VyAKxMGZB97ncY8_stdCR8n03VsIN5TmmCR1uLKLFGyaY4wjiiwXfDnS9cWmgxTVjSIpCk8so8n4"
+            // The push journey stubs the browser's push service, but the API offers push only with a key pair.
+            VAPID_PUBLIC_KEY: vapid.getPublicKey("base64url"),
+            VAPID_PRIVATE_KEY: vapid.getPrivateKey("base64url")
           }
         },
         {
