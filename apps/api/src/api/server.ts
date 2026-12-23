@@ -13,6 +13,14 @@ import { createHost } from "./host"
  * own servers call the API by service name and send that origin.
  */
 
+// Bun would print the whole error, with every object attached to it. The logger keeps the safe parts.
+function crash(error: unknown) {
+  logger.fatal("api.crashed", { err: error })
+  process.exit(1)
+}
+process.on("uncaughtException", crash)
+process.on("unhandledRejection", crash)
+
 const env = getEnv()
 const features = featureReport(env)
 const shutdown = new AbortController()
