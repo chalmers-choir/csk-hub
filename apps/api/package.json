@@ -10,7 +10,7 @@
     "db:generate": "bun --env-file=../../.env drizzle-kit generate",
     "db:check": "drizzle-kit check --dialect postgresql --out ./drizzle",
     "auth:generate": "bun --env-file=../../.env run auth generate --config src/core/auth/cli-config.ts --output src/core/db/schema/auth.ts -y",
-    "dev": "bun --env-file=../../.env --watch src/api/server.ts",
+    "dev": "bun --env-file=../../.env --watch src/api/server.ts | pino-pretty --colorize --singleLine --ignore service,version,environment",
     "contract": "bun --no-env-file scripts/api/export-contract.ts",
     "build": "bun build src/api/server.ts --target=bun --external=pg-native --outfile=dist/api.js && bun build src/cli/index.ts --target=bun --external=pg-native --outfile=dist/cli.js"
   },
@@ -45,6 +45,7 @@
     "archunit": "^2.5.4",
     "auth": "1.7.25",
     "drizzle-kit": "1.0.0-rc.5",
+    "pino-pretty": "13.2.0",
     "typescript": "^7.0.2",
     "use-intl": "^4.14.4"
   }
