@@ -1,0 +1,196 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "c195ba5b-748d-468c-8690-fb70c5843150",
+  "prevIds": [
+    "30862dc4-b713-4e58-a462-fdad3f6670fd",
+    "c5e7dd0b-e3ae-43a7-8b52-c920a70a5355"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "direct_conversation"
+      ],
+      "writes": [
+        "s|fk|public.direct_conversation.direct_conversation_first_member_id_user_id_fk",
+        "n|fk|public.direct_conversation.direct_conversation_first_member_id_user_id_fk",
+        "e|fk|public.direct_conversation.direct_conversation_first_member_id_user_id_fk",
+        "n|con|public.direct_conversation.direct_conversation_first_member_id_user_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.direct_conversation",
+        "n|sch|public",
+        "e|col|public.direct_conversation.first_member_id"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "direct_conversation"
+      ],
+      "writes": [
+        "s|fk|public.direct_conversation.direct_conversation_second_member_id_user_id_fk",
+        "n|fk|public.direct_conversation.direct_conversation_second_member_id_user_id_fk",
+        "e|fk|public.direct_conversation.direct_conversation_second_member_id_user_id_fk",
+        "n|con|public.direct_conversation.direct_conversation_second_member_id_user_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.direct_conversation",
+        "n|sch|public",
+        "e|col|public.direct_conversation.second_member_id"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "direct_conversation",
+        "first_member_id"
+      ],
+      "writes": [
+        "s|colprop|public.direct_conversation.first_member_id.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.direct_conversation",
+        "n|sch|public",
+        "n|col|public.direct_conversation.first_member_id"
+      ],
+      "sqlHash": "ed5a16a3572a2577"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "direct_conversation",
+        "second_member_id"
+      ],
+      "writes": [
+        "s|colprop|public.direct_conversation.second_member_id.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.direct_conversation",
+        "n|sch|public",
+        "n|col|public.direct_conversation.second_member_id"
+      ],
+      "sqlHash": "5a2cf994c242121a"
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "direct_conversation"
+      ],
+      "writes": [
+        "s|fk|public.direct_conversation.direct_conversation_first_member_id_user_id_fkey",
+        "n|fk|public.direct_conversation.direct_conversation_first_member_id_user_id_fkey",
+        "e|fk|public.direct_conversation.direct_conversation_first_member_id_user_id_fkey",
+        "n|con|public.direct_conversation.direct_conversation_first_member_id_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.direct_conversation",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.direct_conversation.first_member_id",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "direct_conversation"
+      ],
+      "writes": [
+        "s|fk|public.direct_conversation.direct_conversation_second_member_id_user_id_fkey",
+        "n|fk|public.direct_conversation.direct_conversation_second_member_id_user_id_fkey",
+        "e|fk|public.direct_conversation.direct_conversation_second_member_id_user_id_fkey",
+        "n|con|public.direct_conversation.direct_conversation_second_member_id_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.direct_conversation",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.direct_conversation.second_member_id",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "direct_conversation",
+        "name": "direct_conversation_first_member_id_user_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "first_member_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "direct_conversation",
+        "name": "direct_conversation_second_member_id_user_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "second_member_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"direct_conversation\",\"direct_conversation_first_member_id_user_id_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"direct_conversation\",\"direct_conversation_second_member_id_user_id_fk\"]"
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"direct_conversation\",\"first_member_id\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"direct_conversation\",\"second_member_id\"]",
+      "set": {
+        "notNull": false
+      }
+    }
+  ]
+}

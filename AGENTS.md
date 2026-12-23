@@ -21,6 +21,16 @@ Single-context layout: `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/a
 
 Use the task-based reading index in `CONTRIBUTING.md#which-guide-to-read` to select relevant guides and sections. Read `docs/code-style.md` when writing or reviewing code, and `docs/codebase-structure.md` when adding or reorganizing modules, changing dependencies, composing screens, or choosing tests. Read `apps/web/src/core/i18n/README.md` when adding user-facing copy or changing locale behavior. Follow applicable conventions; do not load every linked guide for every task.
 
+## Releases
+
+Change only `VERSION` to declare a release. Review the PR preview before merging.
+Ordinary PRs need no release edits. See [releasing](https://github.com/chalmers-choir/.github/blob/main/docs/releasing.md)
+and [deployment policy](https://github.com/chalmers-choir/csk-infra/blob/main/docs/deployment-policy.md).
+
+For Hub include `releases/vVERSION.json` with sv, en and de, or apply
+`skip-whats-new` for a reviewed exemption. [Announcement format](https://github.com/chalmers-choir/csk-shared/tree/main/packages/release-notes).
+Members can revisit history at /changelog.
+
 ### Checks
 
 Run the checks that cover the change, not the whole pipeline after every edit:

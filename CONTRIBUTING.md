@@ -18,7 +18,7 @@ changing the code they cover; loading every guide before every edit is unnecessa
 | Adding user-facing copy, changing translations or locale behavior | [Internationalization](apps/web/src/core/i18n/README.md) |
 | Changing database connections or TLS policy | [Database infrastructure](apps/api/src/core/db/README.md) |
 | Running or changing migrations, Studio, or seeding | [Database operations](apps/api/src/cli/README.md) |
-| Packaging, the Compose stack, releasing or Vercel settings | [Deployment](deploy/README.md) |
+| Packaging, the Compose stack or releasing | [Deployment](deploy/README.md) |
 | Changing domain concepts or making architectural decisions | [Glossary](GLOSSARY.md), applicable [ADRs](docs/adr/), and the ADR guidance below |
 | Adding or migrating application authorization | [Application authorization](docs/authorization.md), and [authz interface](apps/api/src/core/authz/README.md) |
 | Working on a feature with its own guide | That feature's `README.md`, such as [rich text](apps/web/src/features/rich-text/README.md) |
@@ -26,7 +26,18 @@ changing the code they cover; loading every guide before every edit is unnecessa
 ## Architectural decision records
 
 We use [ADRs](docs/adr/) to remember important architectural decisions and why
-we made them. Feel free to draft an ADR before the team has discussed it.
+we made them. Write an ADR only when all three conditions hold.
+
+- **Hard to reverse.** Changing course would require a migration, a contract
+  change, or rework across features.
+- **Surprising without context.** A reader might undo the decision without
+  knowing why we made it.
+- **A real tradeoff.** The team considered a reasonable alternative.
+
+For product behaviour a revert can undo, such as notification triggers, copy,
+or defaults, agree in the issue or PR and explain the reasoning next to the code.
+
+Feel free to draft an ADR before the team has discussed it.
 Before merging, the team should have discussed and agreed on the decision.
 A merged ADR means that discussion has happened, wherever it took place.
 A conversation with your agent doesn't replace the team discussion.

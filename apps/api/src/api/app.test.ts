@@ -41,7 +41,7 @@ const auth = createAuth({
   mailer: createTestMailer().mailer
 })
 
-function apiWith(overrides: Partial<ApiHost> = {}, publicOrigin?: string) {
+function apiWith(overrides: Partial<ApiHost> = {}, publicOrigin = "http://hub.test") {
   return createApi({
     auth,
     database: db,
@@ -177,6 +177,26 @@ describe("API assembly", () => {
     expect(await response.json()).toEqual({ userId: "user-1", isAdmin: true, impersonatedBy: "admin-2" })
   })
 
+  test("reports health with the image's version, and 503 when the database doesn't answer", async () => {
+    const healthy = await apiWith().request("/api/health")
+    expect(healthy.status).toBe(200)
+    expect(healthy.headers.get("cache-control")).toBe("no-store")
+    expect(await healthy.json()).toEqual({
+      status: "ok",
+      version: getEnv().APP_VERSION,
+      environment: getEnv().ENVIRONMENT
+    })
+
+    const failingDatabase = {
+      execute: async () => {
+        throw new Error("connection refused")
+      }
+    } as unknown as ApiHost["database"]
+    const unhealthy = await apiWith({ database: failingDatabase }).request("/api/health")
+    expect(unhealthy.status).toBe(503)
+    expect(await unhealthy.json()).toEqual({ status: "unavailable", version: getEnv().APP_VERSION })
+  })
+
   test("answers unknown API paths with a stable error code", async () => {
     for (const path of ["/api/v1/does-not-exist", "/api/unknown"]) {
       const response = await apiWith().request(path)
@@ -228,7 +248,7 @@ describe("API assembly", () => {
     }
   })
 
-  test("accepts writes only from the request's own host", async () => {
+  test("accepts writes only from the configured public origin", async () => {
     const api = apiWith()
     function write(origin?: string) {
       return api.request("http://hub.test/api/v1/does-not-exist", {

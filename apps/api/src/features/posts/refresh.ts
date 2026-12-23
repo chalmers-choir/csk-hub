@@ -1,5 +1,7 @@
+import { postPath } from "@csk-hub/shared/core/navigation/site"
 import { hasAdminRole } from "@csk-hub/shared/shared/roles"
 import type { PostAttributes, PostAudienceTarget } from "@/core/authz/model"
+import { matchesPostTarget } from "@/core/authz/post-audience"
 import { postPolicies } from "@/core/authz/post-policies"
 import { getEnv } from "@/core/config/env"
 import type { Transaction } from "@/core/db"
@@ -8,30 +10,70 @@ import { getPostRefreshFacts } from "@/features/org-structure"
 
 type Publication = { post: PostAttributes; targets: readonly PostAudienceTarget[] }
 
-/** Queue one content-free refresh for each active reader of either version of a publication. */
-export async function queuePostRefresh(tx: Transaction, ...publications: Publication[]) {
-  if (!getEnv().REDIS_URL) return
-  const change = { kind: "posts.changed" } as const
-  if (publications.some(({ post }) => post.audienceAll)) {
-    await queuePublicActivity(tx, change)
-    return
-  }
+const change = { kind: "posts.changed" } as const
+
+/** Every active User with the relationships the Post policies judge them by. */
+async function listActiveReaders(tx: Transaction) {
   const { users, groups, memberships, positionAppointments, today } = await getPostRefreshFacts(tx)
   const membershipsByUser = Map.groupBy(memberships, ({ userId }) => userId)
   const appointmentsByUser = Map.groupBy(positionAppointments, ({ userId }) => userId)
-  const recipients = users.filter(({ id, role }) => {
-    const actor = { userId: id, isAdmin: hasAdminRole(role) }
-    const relationships = {
+  return users.map(({ id, role }) => ({
+    actor: { userId: id, isAdmin: hasAdminRole(role) },
+    relationships: {
       today,
       groups,
       memberships: membershipsByUser.get(id) ?? [],
       positionAppointments: appointmentsByUser.get(id) ?? []
     }
-    return publications.some((publication) => postPolicies["post.read"](actor, { ...publication, relationships }))
-  })
+  }))
+}
+
+/** Queue one content-free refresh for each active reader of either version of a publication. */
+export async function queuePostRefresh(tx: Transaction, ...publications: Publication[]) {
+  if (!getEnv().REDIS_URL) return
+  if (publications.some(({ post }) => post.audienceAll)) {
+    await queuePublicActivity(tx, change)
+    return
+  }
+  const readers = await listActiveReaders(tx)
   await queueActivity(
     tx,
-    recipients.map(({ id }) => id),
+    readers
+      .filter(({ actor, relationships }) =>
+        publications.some((publication) => postPolicies["post.read"](actor, { ...publication, relationships }))
+      )
+      .map(({ actor }) => actor.userId),
     change
   )
+}
+
+/**
+ * Notify the audience except the publisher. Other readers get a plain refresh.
+ * Edits and republication stay silent so we never announce the same Post twice.
+ * Use only the title. Group Posts hide authorship, and the server fixes push text
+ * before the browser can translate Group labels, so we name neither author nor publisher.
+ */
+export async function queuePostPublication(
+  tx: Transaction,
+  publication: Publication,
+  { title, publisherId }: { title: string; publisherId: string }
+) {
+  if (!getEnv().REDIS_URL) return
+  const notified: string[] = []
+  const refreshed: string[] = []
+  for (const { actor, relationships } of await listActiveReaders(tx)) {
+    const inAudience =
+      publication.post.audienceAll ||
+      publication.targets.some((target) => matchesPostTarget(actor, target, relationships))
+    if (inAudience && actor.userId !== publisherId) notified.push(actor.userId)
+    else if (inAudience || postPolicies["post.read"](actor, { ...publication, relationships }))
+      refreshed.push(actor.userId)
+  }
+  await queueActivity(
+    tx,
+    notified,
+    { ...change, toast: { title: { key: "newPost" }, description: title } },
+    { body: title, href: postPath(publication.post.id) }
+  )
+  await queueActivity(tx, refreshed, change)
 }

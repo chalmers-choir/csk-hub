@@ -1,3 +1,4 @@
+import type { Locale } from "@csk-hub/shared/core/i18n/locales"
 import { useQueryErrorResetBoundary } from "@tanstack/react-query"
 import { type ErrorComponentProps, Link, type NotFoundRouteProps, notFound, useRouter } from "@tanstack/react-router"
 import { isUnavailable } from "@/core/api-client/result"
@@ -5,6 +6,7 @@ import { useTranslations } from "@/core/i18n/translations"
 import { buttonVariants } from "@/shared/ui/base/button"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@/shared/ui/base/empty"
 import { Spinner } from "@/shared/ui/base/spinner"
+import { useDeploymentRecovery } from "./use-deployment-recovery"
 
 function ErrorScreen({ title, description, retry }: { title: string; description: string; retry?: () => void }) {
   const t = useTranslations("Errors")
@@ -50,6 +52,33 @@ export function FailedScreen({ retry }: { retry: () => void }) {
   return <ErrorScreen title={t("failedTitle")} description={t("failedDescription")} retry={retry} />
 }
 
+// These labels must be available even when the locale bundle cannot load.
+const startupLabels = {
+  de: { title: "CSK Hub konnte nicht geladen werden", reload: "Seite neu laden" },
+  en: { title: "CSK Hub could not load", reload: "Reload page" },
+  sv: { title: "CSK Hub kunde inte laddas", reload: "Ladda om sidan" }
+} satisfies Record<Locale, { title: string; reload: string }>
+
+export function StartupFailure({ locale }: { locale: Locale }) {
+  const { title, reload } = startupLabels[locale]
+  return (
+    <main className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center px-4 py-8">
+      <Empty>
+        <EmptyHeader>
+          <EmptyTitle>
+            <h1 className="font-heading text-2xl font-semibold">{title}</h1>
+          </EmptyTitle>
+        </EmptyHeader>
+        <EmptyContent>
+          <button type="button" className={buttonVariants()} onClick={() => window.location.reload()}>
+            {reload}
+          </button>
+        </EmptyContent>
+      </Empty>
+    </main>
+  )
+}
+
 /** A page still loading its code or data, for pages without a loading state of their own. */
 export function PendingScreen() {
   return (
@@ -78,7 +107,9 @@ export function MissingOrForbidden({ data }: NotFoundRouteProps) {
 export function RouteError({ error, reset }: ErrorComponentProps) {
   const router = useRouter()
   const queries = useQueryErrorResetBoundary()
+  const recovering = useDeploymentRecovery(error)
   if (isUnavailable(error)) return <NotFoundScreen />
+  if (recovering) return <PendingScreen />
   return (
     <FailedScreen
       retry={() => {

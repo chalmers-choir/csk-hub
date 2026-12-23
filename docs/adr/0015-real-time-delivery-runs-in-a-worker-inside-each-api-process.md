@@ -10,7 +10,4 @@ callbacks delayed pending work and retries until another activity request arrive
 delivery inside the API avoids deploying a separate service and couples delivery capacity to
 API scaling. Workers share the outbox through database leases, and Redis streams carry outbox IDs.
 
-Vercel has no long-running process for the worker. It uses a bounded delivery run after each
-write, so pending work waits for another write while the deployment is idle.
-
 See the [real-time delivery guide](../../apps/api/src/core/realtime/README.md#the-delivery-worker).

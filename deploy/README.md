@@ -1,21 +1,33 @@
 # Deployment
 
-How CSK Hub is packaged and hosted: two release images (API and web), a Compose stack that runs
-them, the scripts that publish and deploy them, and the Vercel setup. Packaging files live here
-following Bookie's layout. Vercel requires `vercel.json` and `api/index.mjs` at the repository root,
-which also holds `.dockerignore` because it is the Docker build context.
+How CSK Hub is packaged: two release images (API and web) and a Compose stack that runs them
+locally. Production and staging run the images from
+[chalmers-choir/csk-infra](https://github.com/chalmers-choir/csk-infra) (`base/csk-hub/compose.yml`,
+pinned per environment), on the shared PostgreSQL behind GUD's Traefik; see "Releasing" below.
+Packaging files live here following the other CSK apps' layout. The repository root holds
+`.dockerignore` because it is the Docker build context.
+
+## Shared dev
+
+After [one-time setup](https://github.com/chalmers-choir/csk-infra/blob/main/docs/dev.md),
+post `/deploy` as a new standalone conversation comment on an open, trusted PR from this
+repository. You need Hub write access. Editing a comment or pushing a commit does not trigger
+a deployment. Check **Actions → Deploy PR to shared dev** for progress and the health check.
+The workflow deploys the current PR head and replaces the shared preview at
+https://dev-portal.chalmerssangkor.se. You can also run the workflow manually on master.
+The PR must include the web build marker in `deploy/Dockerfile`.
+
+## Deployment files
 
 | File | Purpose |
 | --- | --- |
 | `Dockerfile` | The release images (targets `api` and `web`). The build context is the repository root. |
-| `compose.yml` | The stack: `postgres`, `redis`, `migrate`, `api` and `web`. |
+| `compose.yml` | The local stack: `postgres`, `redis`, `migrate`, `api` and `web`. |
 | `compose.local.yml` | Local stack only: keeps the ports on loopback and publishes the database. |
 | `compose.dev.yml` | PostgreSQL and Redis only, for `bun run dev`. |
 | `Caddyfile` | The web server's routes and headers. |
 | `local-stack.sh` | Start, validate, stop and reset the stack from this checkout. |
 | `validate-stack.ts` | The checks `local-stack.sh validate` runs through the stack's origin. |
-| `stack.env.example` | The stack's configuration; copy to `stack.env` or enter it in Portainer. |
-| `publish-image.sh`, `deploy-image.sh` | Build, check, publish and deploy a pair of images. |
 | `compose.test.ts` | Checks the stack's start order, networking and routes (`bun run tst`). |
 
 ## Local development
@@ -40,10 +52,12 @@ The API and the web app build independently:
 - `web` (`--target web`): Caddy with the SPA's static build and the `Caddyfile`. It holds no
   secrets.
 
-Vite inlines `VITE_VAPID_PUBLIC_KEY` into the browser bundle, so the web build requires it as a
-build argument: use the stack's `VAPID_PUBLIC_KEY`. A new key pair means a new web image.
+## The local stack
 
-## The stack
+`compose.yml` runs both images the way a deployment does, with its own PostgreSQL, for trying the
+images and for the stack journeys (`bun run e2e --stack`). csk-infra's stack runs the same images
+with two differences: the database is the shared server, whose provision job creates the roles, and
+Traefik terminates TLS in front of `web`.
 
 Everything runs on the stack's private network. Only `web` publishes a port (`APP_PORT`);
 services reach each other by name (`postgres`, `redis`, `api:3000`).
@@ -51,7 +65,7 @@ services reach each other by name (`postgres`, `redis`, `api:3000`).
 | Service | Runs | Connects as |
 | --- | --- | --- |
 | `postgres`, `redis` | PostgreSQL 17, Redis 7 | |
-| `migrate` | `bun cli.js migrate --yes`, then exits | `csk_hub`, the schema owner |
+| `migrate` | `bun run db:migrate` (`bun cli.js migrate --yes`), then exits | `csk_hub`, the schema owner |
 | `api` | `bun api.js`: `/api/v1`, Better Auth (`/api/auth`) and OIDC discovery | `csk_hub_app`, data only |
 | `web` | Caddy: the SPA with the API behind it, on one origin | |
 
@@ -66,6 +80,10 @@ On every start:
 3. `api` starts only if `migrate` exited successfully. After a failed migration it stays stopped,
    and `docker compose logs migrate` says why.
 4. `web` starts once `api` is healthy.
+
+**Leaving `REDIS_URL` unset disables both realtime and push notifications**, which share the
+outbox that Redis serves. The API process delivers the outbox with a worker of its own; see the
+[real-time delivery guide](../apps/api/src/core/realtime/README.md#the-delivery-worker).
 
 `web` routes by path: `/api`, `/api/*` and `/.well-known/*` go to `api`, which answers unknown
 API paths with `404 {"code":"NOT_FOUND"}`. Any other path ending in a file extension is a static
@@ -82,10 +100,13 @@ Set it to the TLS-terminating proxy's address as `web` sees it: unset, nobody is
 client can claim another address, but behind a proxy every member then shares the proxy's address
 and its sign-in rate limit.
 
+`CHOIR_WEBSITE_URL` is the choir website's origin. Unset, clients can't get tokens for it; see
+[API Scopes](../apps/api/src/core/auth/oauth/README.md#api-scopes).
+
 The API accepts unsafe requests only from the public origin (`BETTER_AUTH_URL`). It reaches the
 database with `sslmode=disable`: the connection never leaves the private network.
 
-### Run it locally
+### Run it
 
 Needs Docker and Bun (`bun install` first).
 
@@ -128,7 +149,7 @@ database and email configuration. That database is not on the container, so each
 to type `prod`; without a terminal, pass `--yes`.
 
 ```bash
-bun cli.js org bootstrap                                              # once, in a new environment
+bun cli.js org bootstrap                                              # add missing defaults
 bun cli.js admin bootstrap --email person@example.org --name "Person"
 bun cli.js admin recover --email person@example.org
 bun cli.js grant-admin person@example.org
@@ -140,65 +161,16 @@ status --yes` reads their status. `reset`, seeds and Studio are not in the image
 
 ## Releasing
 
-```bash
-deploy/publish-image.sh --ref origin/master            # build, check and push; prints digests
-deploy/publish-image.sh --ref origin/master --deploy   # ...and deploy that exact pair
-deploy/publish-image.sh --ref HEAD --no-push           # build and check only, into local Docker
-```
+Change only `VERSION` to declare a release. Review the PR preview before merging.
+Ordinary PRs need no release edits. See [releasing](https://github.com/chalmers-choir/.github/blob/main/docs/releasing.md)
+and [deployment policy](https://github.com/chalmers-choir/csk-infra/blob/main/docs/deployment-policy.md).
 
-Publishing checks out exactly that commit in a temporary worktree, runs lint, typecheck and the
-tests, builds both targets for `PLATFORM` (default `linux/amd64`) and pushes
-`IMAGE-api:sha-<commit>` and `IMAGE-web:sha-<commit>` (default `IMAGE` is
-`ghcr.io/herr-ek/csk-hub`). The checks require a local PostgreSQL URL in `.env` (or `ENV_FILE`)
-and credentials that can create disposable databases. Publishing needs `VITE_VAPID_PUBLIC_KEY`
-and an existing registry login.
-`--deploy` calls `deploy-image.sh`, which posts the stack's Portainer webhook
-(`PORTAINER_WEBHOOK_URL`, a credential kept out of the repository) with both image references.
-Neither script has been run against a registry or Portainer.
-
-## Vercel
-
-One Vercel project, with the repository root as its Root Directory, builds the SPA and one
-Function for `/api/*` and `/.well-known/*`. These parts are Vercel-only; the Docker stack uses
-none of them:
-
-- `vercel.json` (JSON allows no comments): install and build commands, rewrites, the history
-  fallback and the same headers as the `Caddyfile`. `buildCommand` runs `vercel-build`, which
-  bundles the API, before it builds the web app.
-- `api/index.mjs`: the Function, importing that bundle.
-- `apps/api/src/api/vercel.ts`: assembles the API for the Function. A preview accepts writes from
-  the host it was reached on, and Better Auth allows its deployment and branch hostnames.
-
-`vercel.json` also sets the framework preset, the output directory and the Function's 300-second
-limit, which the four-minute event stream and the delivery run after a write need. `engines` in the
-root `package.json` pins Node.js 24.x. Both take precedence over the dashboard, where only
-**Automatically expose System Environment Variables** needs enabling.
-
-| Variable | Value |
-| --- | --- |
-| `BETTER_AUTH_URL` | Production's canonical HTTPS origin. Previews use `VERCEL_URL` and `VERCEL_BRANCH_URL` instead. |
-| `BETTER_AUTH_SECRET` | The environment's Better Auth secret. |
-| `POSTGRES_URL` | The environment's pooled database connection. TLS is verified against Supabase's CA. |
-| `REDIS_URL`, `REDIS_KEY_PREFIX` | A Redis 7+ connection (`rediss://` when remote), with different prefixes for Production and Preview. |
-| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | A matching key pair for push. |
-| `VITE_VAPID_PUBLIC_KEY` | The same value as `VAPID_PUBLIC_KEY`; embedded at build time. |
-| `EMAIL_MODE`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | `smtp` and the provider's STARTTLS settings to send real email. |
-| `CONTACT_EMAIL` | Optional. |
-
-Leave `ENVIRONMENT` unset so the API uses `VERCEL_ENV`. Don't set `POSTGRES_URL_PROD`.
-
-**Leaving `REDIS_URL` unset disables both realtime and push notifications**, which share the
-outbox that Redis serves. In the stack the API process delivers the outbox with a worker of its
-own; on Vercel each write keeps a delivery run of up to 30 seconds alive with `waitUntil()`, so
-work left over waits for the next write. See the [real-time delivery guide](../apps/api/src/core/realtime/README.md#on-vercel).
-
-Nothing checks migrations during a build. Before releasing a commit that needs a new schema, run
-`bun run ops migrate --prod` from a maintainer's machine, with `POSTGRES_URL_PROD` set to the
-direct connection.
+For Hub include `releases/vVERSION.json` with sv, en and de, or apply
+`skip-whats-new` for a reviewed exemption. [Announcement format](https://github.com/chalmers-choir/csk-shared/tree/main/packages/release-notes).
+Members can revisit history at /changelog.
 
 ## Backups
 
-The `postgres_data` volume persists data across restarts and redeploys. **It is not a backup**:
-it lives on the same host, and deleting the stack's volumes, host failure or a bad migration
-loses it. Backup and restore are not implemented here. Who backs up what, and how recovery
-works, must be agreed with GUD before real data is stored.
+The local stack's `postgres_data` volume persists data across restarts. It is not a backup.
+Production's database is the shared server in csk-infra; see its
+[docs/postgres.md](https://github.com/chalmers-choir/csk-infra/blob/main/docs/postgres.md#backups-next-step).

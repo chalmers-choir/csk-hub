@@ -5,8 +5,8 @@ endpoint; browsers never connect to Redis or receive broker credentials. Postgre
 stores Messages, read cursors and a transactional per-User delivery outbox. Recipient
 Redis streams carry only outbox IDs, with approximately 1,000 entries and 24-hour expiry.
 Redis is not the source of truth: pending deliveries and scheduled deadlines live in
-Postgres. In Docker, a supervised worker in each API process delivers the outbox
-independently of incoming requests; on Vercel, each write keeps a bounded delivery run alive.
+Postgres. A supervised worker in each API process delivers the outbox independently of
+incoming requests.
 
 ## Ownership
 
@@ -48,7 +48,7 @@ Posts and notification broadcasts. Transport and scheduling tests live beside th
 2. Run `bun run ops migrate` to apply the delivery migration and earlier migrations.
 3. Configure `REDIS_URL=redis://localhost:6379` and
    `REDIS_KEY_PREFIX=csk-hub-development` in `.env`. Leave `REDIS_URL` unset to disable
-   realtime. Use a different database and prefix in production, preview and development.
+   realtime. Use a different database and prefix in production, staging and development.
 4. Run `bun run dev`. The API process (`src/api/server.ts`) starts its delivery worker, in
    development as in the Compose stack.
 
@@ -90,16 +90,6 @@ Delivery failures log `realtime.publish.retry`, `realtime.push.retry` and
 `realtime.delivery.retry`; batches `realtime.dispatch.batch`; database failures
 `realtime.dispatch.retry`; and lifecycle `realtime.worker.started|stopped`. Logs do not include
 message text or credentials.
-
-## On Vercel
-
-Vercel-only: there is no long-running process, so `src/api/vercel.ts` has `createHost` start
-`createRequestDelivery(deps, waitUntil)` (`request-delivery.ts`) as `scheduleDelivery`. Each
-write starts, or wakes, one delivery run per instance, bounded to 30 seconds, and hands it to
-`waitUntil()` so the instance keeps running after the response. Concurrent writes share the run;
-a write after the window expired waits for the current wave, then starts a fresh window. The
-claims, leases, retries and attempt bound are the worker's. This is best effort: nothing
-delivers while the deployment is idle, so pending work and retries wait for the next write.
 
 ## Deployment
 
@@ -230,7 +220,7 @@ recovery on startup, abandoned leases, polling for work committed elsewhere, two
 runners delivering each record once, the eight-second push grace, acknowledgement during that
 grace, push retry with backoff, stopping without leaving leases, and pending-work metrics.
 `deliver-pending.test.ts` runs without local services and covers the worker's wake and stop,
-wake/query races, retry backoff, waiting for deadlines, the per-request (Vercel) run; `src/api/host.test.ts`
+wake/query races, retry backoff and waiting for deadlines; `src/api/host.test.ts`
 covers disabled realtime and the broker the host passes on. `deploy/local-stack.sh validate` checks unbuffered streaming, restart and abandoned
 leases, two runners, acknowledgement suppression, push retry and replay after a Redis outage
 through the proxy. The e2e journeys cover a delivered notification on an open page and a

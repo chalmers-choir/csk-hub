@@ -7,7 +7,6 @@ import { Card, CardContent } from "@/shared/ui/base/card"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { gigGroupQuery } from "../../queries"
 import { GroupNameActions } from "../committees/GroupNameDialogs"
-import { HistoryLink } from "../HistoryLink"
 import { PeopleProvider } from "../PeopleContext"
 import { SlotRow } from "../positions/SlotRow"
 import { LineUp } from "./LineUp"
@@ -26,10 +25,11 @@ export function GigGroupScreen({ groupId }: { groupId: string }) {
             {gigGroup.name}
             {gigGroup.active ? null : <Badge variant="secondary">{t("archived")}</Badge>}
           </h1>
-          <div className="flex flex-wrap gap-2">
-            {gigGroup.active ? <GroupNameActions groupId={gigGroup.id} name={gigGroup.name} /> : null}
-            <HistoryLink groupId={gigGroup.id} />
-          </div>
+          {gigGroup.active ? (
+            <div className="flex flex-wrap gap-2">
+              <GroupNameActions groupId={gigGroup.id} name={gigGroup.name} />
+            </div>
+          ) : null}
         </div>
         {gigGroup.active ? (
           <Card size="sm" className="max-w-md">

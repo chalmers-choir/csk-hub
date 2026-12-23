@@ -5,6 +5,7 @@ import { Link, type LinkOptions } from "@tanstack/react-router"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
 import { Badge } from "@/shared/ui/base/badge"
 import { Button } from "@/shared/ui/base/button"
+import { CorrectRecord } from "../member-history/CorrectRecord"
 import { usePeople } from "../PeopleContext"
 import { FillPositionDialog, usePositionName, VacatePositionDialog } from "./PositionDialogs"
 
@@ -65,6 +66,7 @@ export function SlotRow({
         </Link>
       ) : (
         <div className="flex shrink-0 items-center">
+          {shown ? <CorrectHolder holder={shown} /> : null}
           <FillPositionDialog
             slot={slot}
             helpers={helpers}
@@ -103,12 +105,23 @@ function HolderLink({ holder }: { holder: SlotHolder }) {
   )
 }
 
+function CorrectHolder({ holder }: { holder: SlotHolder }) {
+  return (
+    <CorrectRecord
+      userId={holder.userId}
+      name={holder.name}
+      record={{ kind: "appointment", id: holder.appointmentId }}
+    />
+  )
+}
+
 function LaterHolder({ slot, holder }: { slot: PositionSlot; holder: SlotHolder }) {
   const t = useTranslations("OrgAdmin.positions")
   const date = useShortDate()
   return (
     <p className="flex items-center gap-1 text-xs text-muted-foreground">
       {t("fromDate", { name: holder.name, date: date(holder.startDate) })}
+      <CorrectHolder holder={holder} />
       <VacatePositionDialog slot={slot} holder={holder} />
     </p>
   )
@@ -121,14 +134,15 @@ function PastHolders({ holders }: { holders: SlotHolder[] }) {
   return (
     <ul>
       {holders.map((holder) => (
-        <li key={holder.appointmentId}>
-          <span className="font-medium">{holder.name}</span>{" "}
+        <li key={holder.appointmentId} className="flex flex-wrap items-center gap-x-2">
+          <HolderLink holder={holder} />
           <span className="text-xs text-muted-foreground">
             {t("period", {
               start: date(holder.startDate),
               end: holder.endDate ? date(shiftDate(holder.endDate, -1)) : ""
             })}
           </span>
+          <CorrectHolder holder={holder} />
         </li>
       ))}
     </ul>

@@ -46,7 +46,7 @@ export type EventAttributes = Readonly<Pick<typeof event.$inferSelect, "id" | "o
 type EventContext = GroupWorkContext &
   GroupCatalogueContext &
   Readonly<{ event: EventAttributes | null; targets: readonly AudienceTarget[] }>
-/** What an update would make the Event: the Board may only keep it a Choir's Series Rehearsal. */
+/** What an update would make the Event, for checking that a scheduling grant still applies. */
 export type ProposedEventAttributes = Readonly<{
   type: (typeof event.$inferSelect)["type"]
   targets: readonly AudienceTarget[]
@@ -94,7 +94,7 @@ export type PermissionContext = {
   "event.changeStatus": EventContext
   "event.delete": EventContext
   "event.administer": undefined
-  "event.scheduleRehearsals": RehearsalScheduleContext
+  "event.scheduleRehearsals": RehearsalScheduleContext & Readonly<{ choirGroupId?: string }>
   "org.manage": undefined
   "user.administer": undefined
   "notification.broadcast": undefined

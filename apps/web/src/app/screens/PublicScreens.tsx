@@ -1,5 +1,3 @@
-import { app } from "@csk-hub/shared/core/config/app"
-import { Link } from "@tanstack/react-router"
 import { useTranslations } from "@/core/i18n/translations"
 import { ActivationFailed, ActivationForm } from "@/features/account/activation"
 import { LoginForm } from "@/features/account/login"
@@ -46,63 +44,4 @@ export function ForgotPasswordPage() {
 
 export function ResetPasswordPage() {
   return <PasswordReset />
-}
-
-const articleClass =
-  "relative left-1/2 w-[min(56rem,calc(100vw-2rem))] -translate-x-1/2 space-y-6 text-sm leading-relaxed"
-
-export function PrivacyPage() {
-  const t = useTranslations("Public.info")
-  return (
-    <article className={articleClass}>
-      <header className="space-y-2">
-        <h1 className="text-2xl font-semibold">{t("privacyTitle")}</h1>
-        <p>{t("privacyIntro")}</p>
-      </header>
-      <section className="space-y-2">
-        <h2 className="font-semibold">{t("dataTitle")}</h2>
-        <p>{t("dataBody")}</p>
-      </section>
-      <section className="space-y-2">
-        <h2 className="font-semibold">{t("technicalTitle")}</h2>
-        <p>{t("technicalBody")}</p>
-      </section>
-      <section className="space-y-2">
-        <h2 className="font-semibold">{t("contactTitle")}</h2>
-        <p>{t("privacyContact")}</p>
-        <a href={`mailto:${app.contactEmail}`} className="break-all underline underline-offset-4">
-          {app.contactEmail}
-        </a>
-      </section>
-    </article>
-  )
-}
-
-export function SupportPage() {
-  const t = useTranslations("Public.info")
-  return (
-    <article className={articleClass}>
-      <header className="space-y-2">
-        <h1 className="text-2xl font-semibold">{t("supportTitle")}</h1>
-        <p>{t("supportIntro")}</p>
-      </header>
-      <section className="space-y-2">
-        <h2 className="font-semibold">{t("contactTitle")}</h2>
-        <a href={`mailto:${app.contactEmail}`} className="break-all underline underline-offset-4">
-          {app.contactEmail}
-        </a>
-        <p>{t("supportDetails")}</p>
-      </section>
-      <section className="space-y-2">
-        <h2 className="font-semibold">{t("loginHelpTitle")}</h2>
-        <p>{t("loginHelpBody")}</p>
-        <Link to="/forgot-password" className="block underline underline-offset-4">
-          {t("resetPassword")}
-        </Link>
-        <Link to="/login" className="block underline underline-offset-4">
-          {t("signIn")}
-        </Link>
-      </section>
-    </article>
-  )
 }

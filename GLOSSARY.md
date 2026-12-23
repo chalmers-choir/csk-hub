@@ -53,8 +53,9 @@ are Active or Passive again. Returning leaves earlier places ended.
 _Avoid_: Deactivated, alumni, removed
 
 **Deactivated User**:
-A User whose Hub access an Admin has withdrawn. They cannot sign in and are hidden from the
-default User list, but the record survives so that historical participation remains intact.
+A User whose Hub access an Admin has withdrawn. They cannot sign in or receive Hub
+notifications and are hidden from the default User list, but the record survives so that historical
+participation remains intact.
 Only a Former member or a User without an Association membership can be deactivated; leaving
 CSK does not deactivate anyone by itself.
 _Avoid_: Inactive, deleted, banned, archived, disabled

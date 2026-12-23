@@ -1,8 +1,9 @@
-# The CSK Hub stack: PostgreSQL, Redis, a one-shot migration job, the standalone API and the static
-# web server, which serves the SPA and proxies the API under one origin. migrate and api run the API
-# image; web runs the web image (deploy/Dockerfile targets `api` and `web`).
-# Configuration comes from stack.env (see stack.env.example and README.md); for a local stack,
-# deploy/local-stack.sh writes it and adds compose.local.yml.
+# The local CSK Hub stack: PostgreSQL, Redis, a one-shot migration job, the standalone API and the
+# static web server, which serves the SPA and proxies the API under one origin. migrate and api run
+# the API image; web runs the web image (deploy/Dockerfile targets `api` and `web`).
+# deploy/local-stack.sh writes its configuration (deploy/local.env) and adds compose.local.yml.
+# Production and staging don't use this file: they run csk-infra's base/csk-hub/compose.yml, on the
+# shared PostgreSQL behind Traefik.
 #
 # Start order: postgres and redis become healthy; migrate applies pending migrations as the schema
 # owner, grants the runtime role data access and exits; api starts only after migrate succeeded;
@@ -22,14 +23,15 @@ x-api-environment: &api-environment
   REDIS_KEY_PREFIX: ${REDIS_KEY_PREFIX:-csk-hub}
   BETTER_AUTH_URL: ${BETTER_AUTH_URL:?Set BETTER_AUTH_URL to the public origin}
   BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Set BETTER_AUTH_SECRET}
+  CHOIR_WEBSITE_URL: ${CHOIR_WEBSITE_URL:-}
   EMAIL_MODE: ${EMAIL_MODE:-smtp}
   SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}
   SMTP_PORT: ${SMTP_PORT:-587}
   SMTP_USER: ${SMTP_USER:-}
   SMTP_PASSWORD: ${SMTP_PASSWORD:-}
   SMTP_FROM: ${SMTP_FROM:-}
-  VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:?Set VAPID_PUBLIC_KEY}
-  VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:?Set VAPID_PRIVATE_KEY}
+  VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+  VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
   CONTACT_EMAIL: ${CONTACT_EMAIL:-webmaster@choir.chs.chalmers.se}
 
 services:
@@ -64,7 +66,7 @@ services:
   migrate:
     image: *api-image
     # --yes: the database is not on this container, so the CLI would otherwise ask to confirm.
-    command: ["bun", "cli.js", "migrate", "--yes"]
+    command: ["bun", "run", "db:migrate"]
     restart: "no"
     # The image's health check asks the API server, which this job never starts.
     healthcheck:
@@ -92,8 +94,7 @@ services:
 
   # The static web server (Caddy): the SPA with history fallback for web paths, and the API behind
   # it. SITE_ADDRESS is the address it serves: https://localhost:8443 locally (Caddy's own
-  # certificate), or plain http behind a TLS-terminating proxy. The VAPID public key is built into
-  # the image; it must match the API's VAPID_PUBLIC_KEY.
+  # certificate), or plain http behind a TLS-terminating proxy.
   web:
     image: ${CSK_HUB_WEB_IMAGE:?Set CSK_HUB_WEB_IMAGE to the published web image, ideally pinned by digest}
     restart: unless-stopped

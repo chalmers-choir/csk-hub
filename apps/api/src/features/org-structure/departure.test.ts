@@ -11,6 +11,7 @@ import {
 } from "./appointments"
 import { departFromGroups, planDeparture } from "./departure"
 import { addDirectMembership, changeDirectMembership, correctDirectMembership } from "./direct-membership"
+import { correctChoirPlacement, recordChoirPlacement } from "./member-history"
 import { placeSinger, startMembership } from "./membership"
 import {
   createOrgStructureTestDatabase,
@@ -251,6 +252,32 @@ describe.skipIf(!database)("departure from CSK", () => {
       expectSuccess(await correctParent("2020-12-01"))
       expectSuccess(await correctChair("2021-01-01"))
       expectSuccess(await correctPlacement("2021-01-01"))
+    })
+
+    test("gets no new Choir placement from their history, and no correction reopens one", async () => {
+      const userId = await t.singer("B1")
+      const choirId = await t.groupId("KK")
+      const voices = [{ startDate: "2020-01-01", voice: "B1" as const }]
+      const placement = { choirId, startDate: "2020-01-01", voices }
+      const { id: membershipId } = expectSuccess(
+        await recordChoirPlacement(t.db, { userId, ...placement, endDate: "2021-01-01" })
+      )
+      await t.db.insert(associationMembership).values({ userId, status: "former" })
+      const correct = (endDate: string | null) =>
+        correctChoirPlacement(t.db, { membershipId, ...placement, endDate }, "2021-06-01")
+
+      expect(
+        await recordChoirPlacement(t.db, {
+          userId,
+          choirId,
+          startDate: "2073-01-01",
+          endDate: null,
+          voices: [{ startDate: "2073-01-01", voice: "B1" }]
+        })
+      ).toEqual({ success: false, error: "former-member" })
+      expect(await correct(null)).toEqual({ success: false, error: "former-member" })
+      expect(await correct("2021-07-01")).toEqual({ success: false, error: "former-member" })
+      expectSuccess(await correct("2020-12-01"))
     })
 
     test("cannot be moved into a new period, though the existing record stays as it is", async () => {

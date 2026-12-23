@@ -7,6 +7,7 @@ import { Input } from "@/shared/ui/base/input"
 import { Spinner } from "@/shared/ui/base/spinner"
 import {
   getPushSubscriptionBinding,
+  getPushSubscriptionKey,
   sendPushNotificationTest,
   subscribeUserToPush,
   unsubscribeUserFromPush
@@ -77,11 +78,6 @@ export function PushNotificationSettings() {
 
   async function subscribeToPush() {
     if (isPending) return
-    const vapidPublicKey = import.meta.env.VITE_VAPID_PUBLIC_KEY
-    if (!subscription && !vapidPublicKey) {
-      setError(t("notConfigured"))
-      return
-    }
     if (Notification.permission === "denied") {
       setError(t("blocked"))
       return
@@ -94,6 +90,12 @@ export function PushNotificationSettings() {
     refreshVersion.current += 1
     setIsLoading(false)
     try {
+      // Only a new browser subscription needs the key; ask for it before asking for permission.
+      const vapidPublicKey = subscription ? null : await getPushSubscriptionKey()
+      if (!subscription && !vapidPublicKey) {
+        setError(t("notConfigured"))
+        return
+      }
       const permission = Notification.permission === "granted" ? "granted" : await Notification.requestPermission()
       if (permission !== "granted") {
         setError(t("notAllowed"))

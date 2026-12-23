@@ -25,10 +25,13 @@ import { MemberSelection, type SelectedMember } from "../member-selection"
 
 export function StartConversationDialog({
   initialMember,
-  children
+  children,
+  size
 }: {
   initialMember?: SelectedMember
   children?: ReactNode
+  /** The size of the button that opens it, when `children` give it its content. */
+  size?: "default" | "icon"
 }) {
   const t = useTranslations("Messages")
   const ui = useTranslations("Ui")
@@ -38,7 +41,7 @@ export function StartConversationDialog({
       <DialogTrigger
         render={
           children ? (
-            <Button type="button" />
+            <Button type="button" size={size} />
           ) : (
             <Button type="button" variant="outline" size="icon" aria-label={t("startTitle")} title={t("startTitle")} />
           )

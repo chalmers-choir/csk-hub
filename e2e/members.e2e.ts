@@ -9,14 +9,15 @@ test("a member searches the directory and opens another member's profile", async
   await primaryNavigation(page).getByRole("link", { name: "Members", exact: true }).click()
 
   await page.getByLabel("Find a member").fill("nobody-by-this-name")
-  await page.getByRole("button", { name: "Search" }).click()
   await expect(page.getByText("No members match your search.")).toBeVisible()
-  await page.getByRole("link", { name: "Clear search" }).click()
+  await page.getByLabel("Find a member").clear()
   await expect(page).toHaveURL(/\/members$/)
 
   await page.getByLabel("Find a member").fill(tenor.name)
-  await page.getByRole("button", { name: "Search" }).click()
   await expect(page).toHaveURL(/\/members\?query=Tenor\+Tor$/)
+  await page.getByRole("button", { name: "Tiles" }).click()
+  await expect(page.getByRole("button", { name: "Tiles" })).toHaveAttribute("aria-pressed", "true")
+  await page.getByRole("button", { name: "Roster" }).click()
   // By address: a stack that ran the journeys before holds earlier runs' members of the same name.
   const result = page.locator(`a[href="/members/${tenor.id}"]`)
   await expect(result).toContainText(tenor.name)
@@ -26,6 +27,14 @@ test("a member searches the directory and opens another member's profile", async
   await expect(page.getByRole("heading", { level: 1, name: tenor.name })).toBeVisible()
   await expect(page.getByText(`@${tenor.username}`)).toBeVisible()
   await expect(page.getByText(tenor.email)).toHaveCount(0)
+
+  // Every member reads another's history, but only Admins correct it.
+  await page.getByRole("link", { name: /View history/ }).click()
+  await expect(page).toHaveURL(new RegExp(`/members/${tenor.id}/history$`))
+  await expect(page.getByRole("heading", { level: 1, name: tenor.name })).toBeVisible()
+  await expect(page.getByRole("button", { name: "Edit history" })).toHaveCount(0)
+  await page.getByRole("link", { name: "Back to profile" }).click()
+  await expect(page).toHaveURL(new RegExp(`/members/${tenor.id}$`))
 })
 
 test("a member edits their own voices and sees them on their profile", async ({ page }) => {
@@ -49,8 +58,8 @@ test("a member edits their own voices and sees them on their profile", async ({ 
 
   await page.getByRole("link", { name: "Back to profile" }).first().click()
   await expect(page).toHaveURL(/\/me$/)
-  const voices = page.getByRole("region", { name: "Can sing" })
-  await expect(voices.getByText("A2", { exact: true })).toHaveCount(wanted ? 1 : 0)
+  const range = page.getByRole("region", { name: "Range" })
+  await expect(range.getByText(wanted ? "A2: can sing" : "A2: not reported", { exact: true })).toBeVisible()
 })
 
 test("another member's profile has no edit control, the API refuses the edit, and unknown members are not found", async ({
@@ -62,6 +71,12 @@ test("another member's profile has no edit control, the API refuses the edit, an
   await expect(page.getByRole("heading", { level: 1, name: alto.name })).toBeVisible()
   await expect(page.getByRole("link", { name: "Edit profile" })).toHaveCount(0)
   await expect(page.getByText(alto.email)).toHaveCount(0)
+
+  await page.goto(`/members/${alto.id}/history`)
+  await page.getByRole("button", { name: "Edit history" }).click()
+  await expect(page.getByRole("button", { name: "Record a period" })).toBeVisible()
+  await page.getByRole("button", { name: "Done editing" }).click()
+  await expect(page.getByRole("button", { name: "Edit history" })).toBeVisible()
 
   const status = await page.evaluate(
     async (memberId) =>
@@ -81,4 +96,24 @@ test("another member's profile has no edit control, the API refuses the edit, an
 
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible()
   await expect(primaryNavigation(page)).toBeVisible()
+})
+
+test("the directory loads another batch when scrolling", async ({ page }) => {
+  await signIn(page, alto)
+  await page.route("**/api/v1/members?*", async (route) => {
+    const url = new URL(route.request().url())
+    const batch = Number(url.searchParams.get("page") || 1)
+    const items = Array.from({ length: batch === 1 ? 24 : 1 }, (_, index) => ({
+      id: `00000000-0000-4000-8000-${String((batch - 1) * 24 + index + 1).padStart(12, "0")}`,
+      name: `Directory singer ${String((batch - 1) * 24 + index + 1).padStart(2, "0")}`,
+      username: null,
+      image: null,
+      choirs: []
+    }))
+    await route.fulfill({ json: { query: "", page: batch, totalPages: 2, total: 25, items } })
+  })
+  await page.goto("/members")
+  await expect(page.getByText("Directory singer 01")).toBeVisible()
+  await page.getByText("Directory singer 24").scrollIntoViewIfNeeded()
+  await expect(page.getByText("Directory singer 25")).toBeVisible()
 })

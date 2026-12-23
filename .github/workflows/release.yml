@@ -1,0 +1,26 @@
+name: Release
+on:
+  pull_request:
+    branches: [master]
+    types: [opened, reopened, synchronize, labeled, unlabeled, ready_for_review]
+  push:
+    branches: [master]
+permissions:
+  contents: read
+jobs:
+  release:
+    uses: chalmers-choir/.github/.github/workflows/app-release.yml@0eaab45fa19cbdc1e010938abcaf99fe39b5c8d4
+    permissions:
+      contents: write
+      pull-requests: write
+      packages: write
+    secrets:
+      CSK_INFRA_TOKEN: ${{ secrets.CSK_INFRA_TOKEN }}
+    with:
+      shared-ref: 0eaab45fa19cbdc1e010938abcaf99fe39b5c8d4
+      migrations: apps/api/drizzle
+      images: |
+        [
+          { "name": "csk-hub-api", "label": "API", "file": "deploy/Dockerfile", "target": "api" },
+          { "name": "csk-hub-web", "label": "Web", "file": "deploy/Dockerfile", "target": "web" }
+        ]

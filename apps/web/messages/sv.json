@@ -20,20 +20,24 @@
       "empty": "Inget har publicerats än."
     }
   },
+  "WhatsNew": {
+    "label": "Nyheter",
+    "title": "Nytt i {appName}",
+    "open": "Nytt i Hub · v{version}",
+    "unread": "Oläst",
+    "dismiss": "Dölj nyheter",
+    "release": "v{version} · {date}",
+    "history": "Versionshistorik"
+  },
   "Metadata": {
     "description": "Chalmers Sångkörs digitala nav"
   },
   "Public": {
     "info": {
+      "contents": "På den här sidan",
       "privacyTitle": "Integritetspolicy",
       "supportTitle": "Support",
-      "privacyIntro": "Den här policyn beskriver hur CSK Hub, Chalmers Sångkörs digitala tjänst, hanterar dina uppgifter.",
-      "dataTitle": "Medlemsuppgifter",
-      "dataBody": "Hub använder ditt namn, din e-postadress, ditt användarnamn, din profilbild, din kontostatus och dina körtillhörigheter för att hantera ditt konto och medlemskap i kören. Även innehåll som du delar, till exempel inlägg och meddelanden, samt dina inställningar lagras. Tillgången till medlemsuppgifter beror på roll och behörighet.",
-      "technicalTitle": "Inloggning och tjänsteleverantörer",
-      "technicalBody": "Hub använder kakor för inloggning och inställningar. Sessionsuppgifter kan innehålla din IP-adress och information om webbläsare eller enhet för kontosäkerhet. Leverantörer av webbhotell, databas och e-post behandlar uppgifter för att driva tjänsten. Webbplatsen använder Vercel Web Analytics för att förstå hur webbplatsen används.",
       "contactTitle": "Kontakt",
-      "privacyContact": "Mejla oss om du har frågor om dina uppgifter eller vill begära tillgång, rättelse eller radering. Konto- och köruppgifter sparas så länge de behövs för att driva tjänsten och hantera körmedlemskap. Kontakta oss om just dina uppgifter.",
       "supportIntro": "Behöver du hjälp med CSK Hub? Kontakta oss via e-post.",
       "supportDetails": "Berätta vad du försökte göra, vad som gick fel och vilken enhet och webbläsare du använder. Skicka aldrig ditt lösenord eller dina tvåfaktorskoder.",
       "loginHelpTitle": "Problem med inloggningen?",
@@ -41,10 +45,161 @@
       "resetPassword": "Återställ lösenord",
       "signIn": "Logga in på Hub"
     },
+    "privacy": {
+      "viewLabel": "Visningsläge för integritetspolicyn",
+      "view": {
+        "standard": "Integritetspolicy i klartext",
+        "technical": "Teknisk referens för kontoradering"
+      },
+      "technical": {
+        "title": "Teknisk referens för kontoradering",
+        "intro": "Så hanterar CSK Hub varje typ av uppgift när ett konto raderas på begäran.",
+        "workflow": {
+          "title": "Så hanteras en begäran om radering",
+          "request": "Skicka din begäran om kontoradering till <email></email>. En behörig administratör avaktiverar först kontot. Det avslutar Hub-sessionerna och spärrar inloggning. Kontot och dess uppgifter finns kvar efter avaktiveringen.",
+          "transaction": "Administratörens API-anrop <endpoint></endpoint> kräver en inskriven bekräftelse. En administratör kan inte radera sitt eget konto eller den sista administratörens konto. Hub raderar kontot i en enda PostgreSQL-transaktion. Främmande nycklar styr vilka beroende rader som tas bort och vilka kontoreferenser som sätts till NULL. Databastriggers rensar de angivna fritextfälten i evenemang. Om transaktionen misslyckas återställs alla dessa ändringar."
+        },
+        "deleted": {
+          "title": "Poster som raderas"
+        },
+        "retained": {
+          "title": "Poster som behålls utan kontokoppling"
+        },
+        "separate": {
+          "title": "Uppgifter som hanteras separat"
+        },
+        "records": {
+          "profile": {
+            "label": "Konto och profil",
+            "body": "Internt konto-id, namn, e-postadress, användarnamn och visningsnamn, referens till profilbild, kontots tidsstämplar, behörighetsroller, status för e-postverifiering och tvåfaktorsinloggning samt avaktiveringens status, skäl och sluttid."
+          },
+          "credentials": {
+            "label": "Inloggningsuppgifter och sessioner",
+            "body": "Inloggningsuppgifter och länkade inloggningsposter, inklusive lösenordshash och eventuella sparade token från inloggningsleverantörer. Sessionstoken, tidsstämplar, giltighetstid, IP-adress och webbläsaruppgifter försvinner med sessionerna. Tvåfaktorshemligheter, återställningskoder och verifieringsstatus samt passkeys med publika nycklar, uppgifts-id och enhetsmetadata raderas."
+          },
+          "oauth": {
+            "label": "Åtkomst för anslutna tjänster",
+            "body": "Kontots OAuth-medgivanden och sparade åtkomst- och uppdateringstoken raderas. Om kontot äger en OAuth-klient raderas även klienten och dess tillhörande medgivanden, token och resurskopplingar."
+          },
+          "membership": {
+            "label": "Medlemskap och inställningar",
+            "body": "Aktuella och tidigare medlemskap i körer, stämmor och andra grupper samt uppdrag raderas, inklusive datum, stämtillhörighet och verksamhetsår. Sparade inställningar, uppgifter om vilka stämmor medlemmen kan sjunga samt aktuella och tidigare medlemskap i gruppkonversationer raderas också."
+          },
+          "delivery": {
+            "label": "Lässtatus och aviseringar",
+            "body": "Tidpunkter då inlägg lästes och läspositioner i konversationer raderas. Pushprenumerationer raderas tillsammans med adresser, krypteringsnycklar, enhetsuppgifter och prenumerationsstatus. Leveransposter till kontot raderas, inklusive rubriker, förhandsvisningar, länkar och leveransstatus."
+          },
+          "posts": {
+            "label": "Inlägg och utkast",
+            "body": "Referenser till skribent och senaste redigerare rensas där de pekar på det raderade kontot. Personliga inlägg och gruppinlägg behåller rubrik, formaterad text, sökindex, målgrupper, tidsstämplar för publicering och redigering, inläggets status samt revisionsnummer. Inlägg som publicerats för en grupp behåller gruppen som avsändare. Om skribenten eller redigeraren visas står det ”Tidigare medlem” när referensen har rensats. Återkallade inlägg och opublicerade eller kasserade utkast finns också kvar i databasen. Privata utkast förlorar sin ägare och kasserade utkast förblir dolda."
+          },
+          "messages": {
+            "label": "Direkt- och gruppkonversationer",
+            "body": "Avsändarreferensen rensas från direkt- och gruppmeddelanden. Text, tidsstämplar, meddelandenas ordning och nycklar för upprepade anrop finns kvar. Gruppkonversationen behåller sitt namn, återstående medlemmar och uppgifter om hur den skapades, inklusive eventuell nyckel för upprepade anrop och en hash av det ursprungliga namnet och medlems-id:n. Referensen till den raderade skaparen rensas. Den andra deltagaren kan läsa den tidigare direktkonversationen under ”Tidigare medlem”. Hub spärrar nya meddelanden i konversationen. Om båda kontona raderas rensas båda deltagarreferenserna och historiken finns kvar i databasen utan att någon deltagare kan öppna den."
+          },
+          "assignments": {
+            "label": "Evenemang och uppdrag",
+            "body": "Evenemang behåller rubriker, beskrivningar, tider, platser, målgrupper och arrangörsgrupper. Referenser till den raderade medlemmen rensas om medlemmen skapade ett evenemang, ledde en repetition eller var kontaktperson för ett gig."
+          },
+          "rsvp": {
+            "label": "Evenemangssvar",
+            "body": "Deltagarreferensen, svarskommentaren och fritexten för frånvaroorsaken rensas. Svaret, svarstiden och en eventuell vald fördefinierad frånvaroorsak finns kvar."
+          },
+          "registration": {
+            "label": "Evenemangsanmälningar",
+            "body": "Deltagarreferensen, anmälningskommentaren och fritextsvaren rensas. Status, tider för anmälan och återtagande, kryssrutesvar, valda alternativ och kopplingar till frågorna finns kvar."
+          },
+          "attendance": {
+            "label": "Närvaro",
+            "body": "Referenser till den raderade deltagaren eller den som registrerade närvaron rensas där de förekommer. Närvarostatus och tidpunkt för registreringen finns kvar."
+          },
+          "verification": {
+            "label": "Verifieringsposter",
+            "body": "Tillfälliga poster för inbjudan, lösenordsåterställning och verifiering har egna giltighetstider och rensningsregler. De saknar främmande nyckel till kontot och kan finnas kvar efter raderingen."
+          },
+          "outbox": {
+            "label": "Leveranser till andra mottagare",
+            "body": "Väntande eller tidigare leveranser till andra medlemmar kan fortfarande innehålla rubriker, förhandsvisningar eller länkar som rör den raderade medlemmen. Leveranstjänsten kan rensa poster som är äldre än sju dagar."
+          },
+          "redis": {
+            "label": "Realtidsleverans",
+            "body": "Om Redis används kan kontots ström fortfarande innehålla leverans-id:n under en nyckel som härletts från kontots id. Strömmen löper ut 24 timmar efter den senaste skrivningen."
+          },
+          "copies": {
+            "label": "Innehåll, loggar, säkerhetskopior och externa kopior",
+            "body": "Text och sammanhang kan fortfarande identifiera en person i sparade inlägg, meddelanden, evenemangsbeskrivningar och gruppnamn. Loggar, säkerhetskopior, e-post, levererade pushaviseringar, anslutna tjänster samt data i webbläsare och på enheter hanteras separat. Det gäller även token och uppgifter som redan lämnats ut till en annan tjänst. Kontakta oss om du vill att en viss uppgift ska tas bort."
+          }
+        }
+      },
+      "intro": "Läs den här policyn innan du väljer ditt första lösenord. Här beskriver Chalmers Sångkör vilka uppgifter vi samlar in via CSK Hub, varför vi använder dem och vad som händer med dem när du lämnar Hub.",
+      "controller": {
+        "title": "Personuppgiftsansvarig",
+        "body": "Chalmers Sångkör är personuppgiftsansvarig för behandlingen i CSK Hub. Hub är körens tjänst för medlemsadministration, kommunikation och planering av körens verksamhet.",
+        "details": "Kontakta <email></email> om du har frågor om personuppgifter eller vill utöva dina rättigheter. Chalmers Sångkör, Teknologgården 2, 412 58 Göteborg."
+      },
+      "accounts": {
+        "title": "Inbjudan och konto",
+        "body": "En administratör i kören anger ditt namn och din e-postadress när du bjuds in individuellt eller via en importerad medlemslista. Vi skapar ett konto med ett internt ID, datum för när kontot skapades och uppdaterades samt information om kontoaktivering och verifiering av e-postadressen. Hub sparar också användarnamn, eventuellt visningsnamn och eventuell profilbild, behörighetsroller samt eventuell avaktiveringsstatus och anledning.",
+        "details": "Vi använder uppgifterna för att bjuda in och identifiera medlemmar, ge kontoåtkomst och hantera behörigheter. Vårt berättigade intresse enligt artikel 6.1 f i GDPR är att driva en intern tjänst för kören och styra vem som får åtkomst. För att aktivera ett inbjudet konto behövs namn, e-postadress och ett första lösenord. Utan dem går kontot inte att aktivera. Frivilliga profil- och säkerhetsinställningar görs separat."
+      },
+      "choir": {
+        "title": "Körmedlemskap och uppdrag",
+        "body": "Vi registrerar nuvarande och tidigare medlemskap i körer, stämmor och andra grupper, inklusive start- och slutdatum och i förekommande fall stämtillhörighet. Vi sparar uppdrag, deras datum och verksamhetsår, vilka stämmor du kan sjunga och det språk du valt att spara. Vissa uppgifter kan du ändra själv. Andra uppgifter registreras eller uppdateras av körens administratörer och personer med behörighet att hantera grupper.",
+        "details": "Vårt berättigade intresse enligt artikel 6.1 f är att hålla ordning på medlemskap och uppdrag, tilldela åtkomst och planera körens verksamhet. Inloggade medlemmar kan se de profil- och köruppgifter som visas i medlemsregistret. Din e-postadress döljs när andra medlemmar tittar på din profil och är tillgänglig för behöriga kontoadministratörer."
+      },
+      "content": {
+        "title": "Inlägg och konversationer",
+        "body": "Hub sparar rubriker och innehåll, utkast, författare och redaktörer, publicerande grupper och målgrupper, tidpunkter och vilka inlägg du har läst. I direkt- och gruppkonversationer sparar vi deltagare, gruppnamn och medlemshistorik, meddelandetext, vem som skickade varje meddelande och när, samt hur långt varje deltagare har läst.",
+        "details": "Vi använder uppgifterna för att dela környheter, möjliggöra konversationer och visa olästa meddelanden och inlägg. Vårt berättigade intresse enligt artikel 6.1 f är att medlemmarna ska kunna samordna körens verksamhet. Inlägg visas för avsedda målgrupper och behöriga redaktörer. Konversationer är tillgängliga för deltagarna enligt respektive konversations åtkomstregler. Uppgifter du skriver i delad text kan fortfarande identifiera dig efter att kontot har raderats."
+      },
+      "events": {
+        "title": "Evenemang och närvaro",
+        "body": "För repetitioner och andra evenemang sparar vi svar och svarstidpunkter, kommentarer, förvalda eller egna frånvaroorsaker, anmälningar och tidpunkter för återtagna anmälningar, samt svar på anmälningsfrågor. Vi sparar också registrerad närvaro, vem som registrerade den och när, samt uppgifter om vem som skapade evenemanget, är ledare eller är ansvarig.",
+        "details": "Vårt berättigade intresse enligt artikel 6.1 f är att planera och genomföra evenemang och dokumentera deltagande. Du lämnar dina egna svar och anmälningsuppgifter. Behöriga arrangörer registrerar närvaro och ansvariga. Svarskommentarer och frånvaroorsaker är tillgängliga för dig och behöriga arrangörer. Vissa evenemang kräver ett svar för att du ska kunna anmäla dig eller en frånvaroorsak om du tackar nej. Välj om möjligt en allmän orsak och undvik att lämna känsliga uppgifter, till exempel en diagnos, i fritext."
+      },
+      "security": {
+        "title": "Inloggning, säkerhet och notiser",
+        "body": "Hub sparar en hash av ditt lösenord, sessionstoken och deras giltighetstid, IP-adress och webbläsaruppgifter för sessioner samt tillfälliga verifieringsuppgifter för inbjudningar, kontoåterställning och inloggningskoder. Om du använder tvåfaktorsautentisering eller nycklar för lösenordsfri inloggning sparar Hub också nödvändiga tvåfaktorsuppgifter och återställningskoder eller publika nycklar, nyckelidentifierare och enhetsuppgifter.",
+        "details": "Vårt berättigade intresse enligt artikel 6.1 f är att säkra konton och hålla tjänsten tillgänglig. För att leverera notiser som du begärt i webbläsaren sparar vi enhetens namn, prenumerationsadress och krypteringsnycklar, webbläsaruppgifter och leveransstatus. Hub sparar även aktivitets- och leveransuppgifter som kan innehålla rubriker, förhandsvisningar och länkar. Du kan stänga av pushnotiser i Hub eller återkalla behörigheten i webbläsaren."
+      },
+      "sharing": {
+        "title": "Mottagare och anslutna tjänster",
+        "body": "Åtkomsten i Hub beror på roller och målgrupp för respektive funktion. Leverantörer kan behandla uppgifter för att drifta webbplatsen och databasen, skicka e-post, förmedla uppdateringar i realtid och leverera pushnotiser i webbläsaren. E-post kan innehålla inbjudningar eller länkar för inloggning och kontoåterställning. Pushleverantörer får prenumerationsadressen och det krypterade meddelandet. Förhandsvisningar kan visas på din enhet.",
+        "details": "När du använder Hub för att logga in i en ansluten körtjänst kan tjänsten, beroende på behörighet, få ett användar-ID, profil- eller e-postuppgifter och roller som gäller den tjänsten. Hub sparar tillstånd och token för dessa anslutningar. Uppgifter som en ansluten tjänst har tagit emot hanteras av den tjänsten. Kontakta oss för information om aktuella leverantörer, eventuella överföringar utanför EU eller EES och vilka skyddsåtgärder som då gäller. Vårt berättigade intresse enligt artikel 6.1 f är att ge medlemmar tillgång till anslutna körtjänster och leverera notiser de begär."
+      },
+      "cookies": {
+        "title": "Kakor och webbläsarlagring",
+        "body": "Inloggningskakor håller din session öppen. När du väljer att bli ihågkommen gäller inloggningskakan i upp till sju dagar åt gången. Annars används en sessionskaka som är knuten till webbläsarsessionen. Cachen för en ihågkommen session gäller i fem minuter. Tvåfaktorsverifiering använder en kaka i upp till tio minuter och en enhet som du väljer att lita på kan kommas ihåg i upp till 30 dagar. Utmaningar för lösenordsfri inloggning och bekräftelse vid utloggning från anslutna tjänster kan använda kakor som gäller i upp till fem minuter. Språkkakan (LOCALE) gäller i upp till ett år och sidomenyns inställning (sidebar_state) i upp till sju dagar.",
+        "details": "Webbläsaren sparar också ditt tema tills du ändrar det eller rensar webbplatsdata, tillfälliga markeringar som förhindrar upprepade notiser och rensas efter sju dagar, och kan spara osparade formulärutkast i fliken. Du kan rensa dessa uppgifter i webbläsarens inställningar. Om du blockerar inloggningskakor går det inte att logga in."
+      },
+      "analytics": {
+        "title": "Webbstatistik",
+        "body": "När Vercel Web Analytics är aktiverat använder vi tjänsten för att förstå vilka delar av Hub som används. Vårt berättigade intresse enligt artikel 6.1 f är att förstå och förbättra tjänsten. Vercel mäter besök utan statistikkakor.",
+        "details": "Vercel får uppgifter som besökta webbadresser, hänvisande sidor, ungefärlig plats samt information om webbläsare och enhet. Vercel använder en besöksidentifierare som bygger på anropet i upp till 24 timmar. Läs <vercel>Vercels beskrivning av vilka uppgifter som samlas in</vercel>."
+      },
+      "retention": {
+        "title": "Hur länge uppgifter sparas",
+        "body": "Vi sparar kontouppgifter så länge de behövs för åtkomst och medlemsadministration. Avaktivering avslutar kontots sessioner och spärrar inloggning. Kontot, medlemshistoriken och innehållet finns kvar i Hub och kontot kan återaktiveras. Hub har ingen automatisk tidsgräns för radering efter avaktivering. Vi sparar gemensamma köruppgifter så länge de behövs för att organisera verksamheten och bevara dess historik.",
+        "details": "Inbjudningslänkar upphör att gälla efter sju dagar och verifieringskoder för e-post efter fem minuter. En utgången länk eller kod går inte att använda. Leveransposter som är äldre än sju dagar rensas automatiskt när leveranstjänsten körs. Driftloggar kan innehålla sökvägar, statuskoder och e-postadresser som hör till vissa kontomeddelanden. Hanteringen av loggar, driftens säkerhetskopior och uppgifter som redan lämnats till andra tjänster beror på vilka system som används. Kontakta oss om du vill veta vilka lagringstider som gäller för dina uppgifter."
+      },
+      "erasure": {
+        "title": "Vad som tas bort vid radering",
+        "body": "När en administratör har raderat ett avaktiverat konto tar Hub bort kontot och dess inloggningsuppgifter, tvåfaktorsuppgifter och nycklar för lösenordsfri inloggning, sessioner, kontots tillstånd och token för anslutna tjänster, inställningar, uppgifter om vilka stämmor du kan sjunga, medlemskap och uppdrag, läsmarkeringar, pushprenumerationer och kontots leveransposter.",
+        "details": "Hub tar bort kopplingen till ditt konto från gemensamma poster som inlägg, meddelanden i direkt- och gruppkonversationer och evenemangsuppdrag. Delad text och evenemangsposter kan finnas kvar. Evenemangssvar behåller själva svaret, tidpunkten och eventuell förvald frånvaroorsak. Anmälningar behåller status, tidpunkter, kryssrutesvar och valda alternativ. Närvaroposter behåller status och tidpunkter. Hub tar bort svars- och anmälningskommentarer, fritext om frånvaroorsaker och fritextsvar på anmälningsfrågor. Innehåll kan fortfarande identifiera dig genom texten eller sammanhanget.",
+        "limitations": "I en direktkonversation kan den andra medlemmen läsa tidigare meddelanden och ser dig som ”Tidigare medlem”. Det går inte längre att skicka nya meddelanden i konversationen. Om båda kontona raderas kan meddelandena finnas kvar utan koppling till något av kontona. Kopior i e-post, loggar, säkerhetskopior, på enheter och i anslutna tjänster hanteras separat. Kontakta oss om du vill begära att en viss uppgift tas bort."
+      },
+      "rights": {
+        "title": "Dina rättigheter",
+        "body": "Du kan begära tillgång till och en kopia av dina uppgifter och begära att vi rättar eller raderar dem, begränsar behandlingen eller prövar din invändning. Du kan begära dataportabilitet när behandlingen är automatiserad och grundas på samtycke eller avtal. När behandlingen grundas på samtycke kan du återkalla det när som helst. Återkallelsen gäller den fortsatta behandlingen. Hub använder kontostatus och roller för att styra åtkomst. Hub fattar inga beslut som enbart grundas på automatiserad behandling och som får rättsliga eller liknande betydande följder för dig.",
+        "details": "Skicka din begäran till <email></email>. Vi kan behöva uppgifter för att bekräfta din identitet och svarar normalt inom en månad. Du kan också lämna klagomål till <imy>Integritetsskyddsmyndigheten (IMY)</imy> eller en annan behörig tillsynsmyndighet."
+      }
+    },
     "activation": {
       "pageTitle": "Aktivera ditt konto",
       "title": "Aktivera ditt CSK-konto",
       "description": "Välj ett lösenord för att slutföra skapandet av ditt konto.",
+      "privacyNotice": "Läs <policy>integritetspolicyn</policy> innan du aktiverar ditt konto. Den öppnas i en ny flik.",
+      "privacyRead": "Jag har läst integritetspolicyn.",
       "password": "Lösenord",
       "confirmPassword": "Bekräfta lösenord",
       "submitting": "Aktiverar…",
@@ -69,6 +224,18 @@
       "description": "Den här aktiveringslänken är ogiltig, har gått ut eller har redan använts.",
       "requestFreshLink": "Begär en ny lösenordslänk"
     },
+    "signInError": {
+      "title": "Inloggningen misslyckades",
+      "contact": "Om du försökte logga in i en app, kontakta den som ansvarar för appen eller en administratör för CSK Hub.",
+      "home": "Till startsidan i CSK Hub",
+      "errors": {
+        "invalid_redirect": "Appens omdirigeringsadress är inte registrerad i CSK Hub. Appens inställningar behöver rättas.",
+        "invalid_client": "CSK Hub känner inte igen den här appen. Appens inloggningsinställningar behöver kontrolleras.",
+        "client_disabled": "Inloggning via den här appen har inaktiverats i CSK Hub.",
+        "unauthorized_client": "Den här appen är inte konfigurerad för att logga in medlemmar via CSK Hub.",
+        "generic": "CSK Hub kunde inte slutföra den här inloggningsbegäran."
+      }
+    },
     "login": {
       "pageTitle": "Logga in",
       "title": "Logga in",
@@ -91,6 +258,7 @@
       }
     },
     "passwordReset": {
+      "firstPasswordPrivacy": "Väljer du ditt första lösenord? Läs <policy>integritetspolicyn</policy> innan du fortsätter. Den öppnas i en ny flik.",
       "requestPageTitle": "Återställ lösenord",
       "resetPageTitle": "Välj ett nytt lösenord",
       "requestTitle": "Återställ lösenordet",
@@ -437,7 +605,7 @@
     "memberReactivated": "Medlem återaktiverad",
     "memberCanSignIn": "{memberName} kan logga in igen.",
     "deactivate": "Inaktivera",
-    "deactivateDescription": "Detta hindrar medlemmen från att logga in. Kontot och historiken behålls och en administratör kan återställa åtkomsten senare.",
+    "deactivateDescription": "Medlemmen slutar få aviseringar och förlorar åtkomsten till sitt konto. Kontot och historiken behålls och en administratör kan återställa åtkomsten senare.",
     "memberDeactivated": "Medlem inaktiverad",
     "memberNoLongerHasAccess": "{memberName} har inte längre åtkomst.",
     "delete": "Ta bort",
@@ -699,6 +867,12 @@
     "directConversations": "Direkta konversationer",
     "formerMember": "Tidigare medlem",
     "readOnly": "Den här konversationen är skrivskyddad.",
+    "ageNow": "nu",
+    "ageMinutes": "{count}min",
+    "ageHours": "{count}t",
+    "ageDays": "{count}d",
+    "ageWeeks": "{count}v",
+    "ageYears": "{count}å",
     "unread": "{count} olästa",
     "empty": "Inga konversationer ännu.",
     "startTitle": "Starta en konversation",
@@ -719,7 +893,7 @@
     "startConversationFailed": "Det gick inte att starta konversationen. Försök igen.",
     "sending": "Skickar…",
     "sendMessage": "Skicka meddelande",
-    "otherMemberDeactivated": "Den andra medlemmen har inaktiverats.",
+    "otherMemberDeactivated": "Den andra medlemmens konto är inaktiverat.",
     "loadOlder": "Läs in äldre meddelanden",
     "loadOlderFailed": "Det gick inte att läsa in äldre meddelanden. Försök igen.",
     "sentAt": "Skickat {date}",
@@ -732,12 +906,12 @@
       "idempotency-key-required": "Det gick inte att slutföra begäran. Försök igen.",
       "idempotency-key-reused": "Den här begäran har redan använts med andra uppgifter. Försök igen.",
       "self-recipient": "Du kan inte starta en konversation med dig själv.",
-      "recipient-deactivated": "Mottagaren har inaktiverats.",
+      "recipient-deactivated": "Mottagarens konto är inaktiverat.",
       "conversation-send-forbidden": "Du kan inte skicka meddelanden i den här konversationen.",
       "group-management-forbidden": "Du kan inte hantera den här gruppkonversationen.",
       "conversation-unavailable": "Den här konversationen kan inte ta emot meddelanden.",
       "conversation-read-only": "Den här konversationen är skrivskyddad.",
-      "conversation-recipient-deactivated": "Den här konversationen är skrivskyddad eftersom den andra medlemmen är inaktiverad.",
+      "conversation-recipient-deactivated": "Den här konversationen är skrivskyddad eftersom den andra medlemmens konto är inaktiverat.",
       "conversation-view-forbidden": "Du kan inte visa den här konversationen.",
       "conversation-not-found": "Den här konversationen kunde inte hittas.",
       "read-position-invalid": "Den här läspositionen är ogiltig.",
@@ -770,6 +944,11 @@
     "groupUpdateFailed": "Det gick inte att uppdatera konversationen. Försök igen."
   },
   "MemberProfiles": {
+    "rosterView": "Lista",
+    "viewMode": "Visningsläge",
+    "tileView": "Rutor",
+    "loadingMoreMembers": "Laddar fler medlemmar…",
+    "retryLoadingMembers": "Försök ladda medlemmar igen",
     "directoryTitle": "Medlemmar",
     "directoryDescription": "Möt människorna som utgör CSK.",
     "searchLabel": "Hitta en medlem",
@@ -788,18 +967,9 @@
     "settings": "Kontoinställningar",
     "message": "Skicka meddelande",
     "positions": "Poster",
-    "choirs": "Körer",
-    "section": "Stämgrupp",
-    "assignedVoice": "Sjunger {voice}",
-    "memberSince": "Medlem sedan {date}",
-    "groups": "CSK-gemensamma grupper",
-    "canSing": "Kan sjunga",
-    "notRecorded": "Inte registrerat",
-    "noChoirs": "Inga aktuella körmedlemskap.",
-    "groupContext": "{group} ({choir})",
-    "association": "CSK",
+    "groups": "Grupper",
+    "notRecorded": "Inte registrerat än",
     "username": "@{username}",
-    "sectionVoice": "Stämgruppens stämma: {voice}",
     "searching": "Söker…",
     "editProfile": "Redigera profil",
     "editProfileDescription": "Berätta vilka stämmor du kan sjunga.",
@@ -811,9 +981,47 @@
     "backToProfile": "Tillbaka till profilen",
     "editErrors": {
       "sign-in-required": "Logga in för att redigera din profil.",
-      "deactivated-user": "Ditt konto har inaktiverats.",
+      "deactivated-user": "Ditt konto är inaktiverat.",
       "invalid-voices": "Välj endast de delstämmor som visas.",
       "unexpected": "Det gick inte att spara din profil. Försök igen."
+    },
+    "editHistory": "Redigera historik",
+    "doneEditingHistory": "Klar",
+    "history": "Historik",
+    "historyTitle": "{name}s historik",
+    "inCskSince": "I CSK sedan",
+    "tenure": "{date} · {duration}",
+    "viewHistory": "Visa historik",
+    "range": "Omfång",
+    "rangeHigh": "Sopran · högt",
+    "rangeLow": "lågt · Bas",
+    "canSingVoice": ": kan sjunga",
+    "cannotSingVoice": ": inte angivet",
+    "singsIn": "Sjunger nu i",
+    "moreGigGroups": "+{count}",
+    "reach": {
+      "csk": "CSK",
+      "choir": "Kör",
+      "section": "Stämma",
+      "gig": "Giggrupp"
+    },
+    "association": "CSK",
+    "canSing": "Kan sjunga",
+    "committee": "Kommitté",
+    "committees": "Kommittéer"
+  },
+  "MemberCv": {
+    "nothingRecorded": "Inget registrerat än.",
+    "current": "Nuvarande",
+    "joined": "Gick med i {section}",
+    "transferred": "Bytte till {section}",
+    "left": "Lämnade {choir}",
+    "positionIn": "{position} {group}",
+    "lasted": "i {duration}",
+    "duration": {
+      "months": "{months} mån",
+      "years": "{years} år",
+      "yearsMonths": "{years} år {months} mån"
     }
   },
   "Groups": {
@@ -1286,6 +1494,7 @@
   "Realtime": {
     "groupMessage": "{sender} · {conversation}",
     "newMessage": "Nytt meddelande",
+    "newPost": "Nytt inlägg",
     "notification": "Avisering",
     "open": "Öppna"
   },
@@ -1308,12 +1517,18 @@
     "readAboutUser": "Kan läsa detta om användaren",
     "resourcesOnBehalf": "Kan hämta dessa resurser för användarens räkning",
     "apiResources": "Kan komma åt dessa API-resurser",
-    "apiWarning": "Dessa scopes ger klienten data utan någon av användarens begränsningar.",
+    "apiWarning": "Dessa scopes ger klienten åtkomst utan någon av användarens begränsningar.",
     "noResources": "Inga resurser finns tillgängliga ännu.",
     "accessRequired": "Tillåt inloggning eller välj minst en API-resurs.",
     "scopes": {
       "profile": "Grundläggande profiluppgifter",
       "email": "E-postadress"
+    },
+    "apiScopes": {
+      "website-revalidate": {
+        "title": "Uppdatera körens webbplats",
+        "description": "Ber webbplatsen att hämta konserterna på nytt. Används av Bookie."
+      }
     },
     "claimGroups": {
       "website-access": {
@@ -1327,6 +1542,10 @@
       "klokkylen-access": {
         "title": "Behörighet för Klokkylen",
         "description": "Klokkyladministratör för aktiva Hub-administratörer och nuvarande medlemmar i Sexmästeriet."
+      },
+      "utantill-access": {
+        "title": "Behörighet för Utantill",
+        "description": "Utantilladministratör för aktiva Hub-administratörer."
       }
     },
     "save": "Spara",
@@ -1365,55 +1584,7 @@
       "startsOn": "{year} börjar {date}.",
       "plannedNotice": "De som läggs till här börjar det datumet.",
       "notSetUp": "Inget är planerat än. När den första personen läggs till skapas årets styrelse och kommittéer.",
-      "finishedNotice": "{year} är avslutat. Fel rättas under Historik."
-    },
-    "history": {
-      "link": "Historik",
-      "linkFor": "Historik för {name}",
-      "titleFor": "{name}: historik",
-      "description": "Allt som är registrerat om gruppen. Rätta fel här, och gör vanliga ändringar där gruppen hanteras.",
-      "view": "Vy",
-      "positions": "Poster",
-      "members": "Medlemmar",
-      "period": "Period",
-      "manage": "Gå till {page}",
-      "loading": "Laddar historik",
-      "archivedDescription": "Gruppen är arkiverad. Det som har avslutats kan fortfarande rättas, men inget nytt kan läggas till.",
-      "search": "Sök på namn",
-      "noHolders": "Ingen registrerad.",
-      "noMembers": "Ingen här.",
-      "granted": "Genom andra poster",
-      "grantedDescription": "Innehas i en annan grupp och rättas där.",
-      "since": "Sedan {start}",
-      "range": "{start} – {end}",
-      "correct": "Rätta",
-      "correctFor": "Rätta {name}",
-      "correctDescription": "Ändrar själva uppgiften, som om den alltid varit så.",
-      "recordMember": "Lägg till saknad medlem",
-      "recordHolder": "Lägg till saknad innehavare",
-      "recordDescription": "För något som har hänt men aldrig registrerats.",
-      "record": "Lägg till",
-      "save": "Spara",
-      "person": "Person",
-      "otherPerson": "Någon annan än {name}",
-      "position": "Post",
-      "year": "Verksamhetsår",
-      "heldIn": "Innehas i",
-      "section": "Stämgrupp",
-      "voice": "Stämma",
-      "firstDay": "Första dag",
-      "lastDay": "Sista dag",
-      "lastDayHelp": "Lämna tomt om det fortsätter.",
-      "somethingElse": "Något annat är fel",
-      "status": {
-        "ended": "Tidigare ({count})",
-        "current": "Nuvarande ({count})",
-        "planned": "Planerade ({count})"
-      },
-      "badge": {
-        "current": "Nu",
-        "planned": "Planerad"
-      }
+      "finishedNotice": "{year} är avslutat. Fel rättas från personens profil, eller med Rätta på raden."
     },
     "positions": {
       "inContext": "{position}, {context}",
@@ -1499,6 +1670,7 @@
       "withoutSectionSince": "Utan stämgrupp, sedan {date}",
       "also": "även {voice} i {choir}",
       "place": "Placera",
+      "noPlacementOptions": "Skapa först en kör med stämgrupper för att kunna placera sångare.",
       "placeTitle": "Placera {name}",
       "giveSection": "Ge stämgrupp",
       "joinChoir": "Gå med i en till kör",
@@ -1544,6 +1716,75 @@
       "keep": "Behåll {name}",
       "leaves": "lämnar {date}",
       "endsLeading": "{name} slutar också som gigledare."
+    },
+    "memberHistory": {
+      "loading": "Laddar historik",
+      "addPlacement": "Körplacering",
+      "addTenure": "Post",
+      "addCommittee": "Kommittéår",
+      "addGroup": "Giggrupp eller annan grupp",
+      "choirs": "Körer",
+      "noPlacements": "Inga körplaceringar registrerade.",
+      "others": "Poster, kommittéer och grupper",
+      "nothingElse": "Inget mer registrerat.",
+      "since": "Sedan {start}",
+      "range": "{start} – {end}",
+      "noVoice": "Ingen stämma",
+      "planned": "Planerad",
+      "recordPlacement": "Lägg till saknad körplacering",
+      "correctPlacement": "Rätta placering i {choir}",
+      "recordTenure": "Lägg till saknad post",
+      "correctTenure": "Rätta {position}",
+      "recordCommittee": "Lägg till saknat kommittéår",
+      "recordGroup": "Lägg till saknad giggrupp eller annan grupp",
+      "correctMembership": "Rätta {group}",
+      "recordDescription": "För något som har hänt men aldrig registrerats, oavsett år.",
+      "correctDescription": "Ändrar själva uppgiften, som om den alltid varit så. Ändringar från i dag, som en ny stämma, görs på sidorna för körer, styrelse och kommittéer.",
+      "add": "Lägg till",
+      "save": "Spara",
+      "choir": "Kör",
+      "firstDay": "Första dag",
+      "lastDay": "Sista dag",
+      "stillSings": "Lämna tomt om personen fortfarande sjunger där.",
+      "continues": "Lämna tomt om det fortsätter.",
+      "voices": "Stämmor",
+      "voicesHelp": "Stämgruppen följer av stämman.",
+      "voice": "Stämma",
+      "from": "Från",
+      "fromFirstDay": "Från första dagen",
+      "addVoiceChange": "Lägg till stämbyte",
+      "removeVoice": "Ta bort stämman",
+      "position": "Post",
+      "section": "Stämgrupp",
+      "gigGroup": "Giggrupp",
+      "noSections": "Personen har inte sjungit i någon stämgrupp. Lägg till körplaceringen först.",
+      "noGigGroups": "Personen har inte sjungit i någon giggrupp. Lägg till det först.",
+      "year": "Verksamhetsår",
+      "requiresMembership": "Personen måste sjunga där under hela perioden. Saknas det, lägg till det först.",
+      "alsoMemberOf": "Gör personen till medlem även i {groups}.",
+      "committee": "Kommitté",
+      "recruitsFor": "Rekryterar till",
+      "group": "Grupp",
+      "archived": "{name} (arkiverad)",
+      "delete": "Radera uppgift…",
+      "deleteConfirm": "Radera: det hände aldrig",
+      "deleted": "Raderad",
+      "recordPeriod": "Lägg till en period",
+      "recordInYear": "Lägg till en period {year}",
+      "addInYear": "Lägg till {year}",
+      "addChoirPlacement": "Lägg till körplacering",
+      "placementHint": "En kör, med stämbyten",
+      "tenureHint": "Styrelse, kör, stämgrupp, kommitté eller giggrupp",
+      "committeeHint": "Ett år i en kommitté",
+      "groupHint": "Även arkiverade",
+      "kindPosition": "Post",
+      "kindCommittee": "Kommitté",
+      "kindGroup": "Grupp",
+      "current": "Aktuell",
+      "fromDate": "från {date}",
+      "recruits": "rekryterar {voice}",
+      "correct": "Rätta",
+      "correctFor": "Rätta uppgiften om {name}"
     }
   },
   "Errors": {

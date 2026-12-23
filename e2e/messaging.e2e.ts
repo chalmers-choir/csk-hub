@@ -98,6 +98,9 @@ test("two members exchange Messages live", async () => {
   const answer = `The north one ${Date.now()}`
   await send(reading, answer)
   await expect(timelineMessage(writing, answer)).toBeVisible({ timeout: 20_000 })
+  // A reply that arrives while the writer is at the bottom stays there: no room is left to scroll past it.
+  await expect(writing.locator("[data-message-scroller-spacer]")).toBeHidden()
+  await expect(timelineMessage(writing, answer)).toBeInViewport()
 
   expect(await marker(reading)).toBe("same document")
   expect(await marker(writing)).toBe("same document")
@@ -248,8 +251,11 @@ test("a member who leaves a Group Conversation keeps the history up to leaving, 
   await expect(timelineMessage(reading, "After leaving")).toHaveCount(0)
   await reading.goto("/messages")
   const row = reading.getByRole("listitem").filter({ hasText: name })
-  await expect(row.getByText("This conversation is read-only.")).toBeVisible()
   await expect(row).toContainText("Before leaving")
+  await row.click()
+  await expect(
+    reading.getByText("You left this conversation. You can read messages sent before you left.")
+  ).toBeVisible()
 })
 
 test("a member outside a Conversation gets Page not found, in their own language", async ({ page }) => {
@@ -259,9 +265,8 @@ test("a member outside a Conversation gets Page not found, in their own language
   await page.goto("/messages")
   await expect(page.getByRole("heading", { level: 1, name: "Nachrichten" })).toBeVisible()
   await expect(page.getByText(/Can you sing T2/)).toHaveCount(0)
-  await chooseLocale(page, "en")
   await page.goto(direct)
-  await expect(page.getByRole("heading", { level: 1, name: "Page not found" })).toBeVisible()
+  await expect(page.getByRole("heading", { level: 1, name: "Seite nicht gefunden" })).toBeVisible()
   await page.goto("/messages/not-a-conversation")
-  await expect(page.getByRole("heading", { level: 1, name: "Page not found" })).toBeVisible()
+  await expect(page.getByRole("heading", { level: 1, name: "Seite nicht gefunden" })).toBeVisible()
 })

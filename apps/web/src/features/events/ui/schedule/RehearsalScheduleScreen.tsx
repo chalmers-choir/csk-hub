@@ -29,15 +29,22 @@ export function RehearsalScheduleScreen({ filters }: { filters: Filters }) {
       <div className="flex flex-col gap-2">
         <PageBreadcrumb />
         <h1 className="font-heading text-2xl font-semibold">{t("title")}</h1>
-        <p className="text-sm text-muted-foreground">{t("description")}</p>
+        {schedule.canManageSeries ? <p className="text-sm text-muted-foreground">{t("description")}</p> : null}
       </div>
-      <RehearsalGenerator choirs={choirs} locations={schedule.locations} today={schedule.today} />
+      {schedule.canManageSeries ? (
+        <RehearsalGenerator choirs={choirs} locations={schedule.locations} today={schedule.today} />
+      ) : null}
       <section className="flex flex-col gap-4" aria-labelledby="scheduled-rehearsals">
         <h2 id="scheduled-rehearsals" className="font-heading text-lg font-semibold">
           {t("list.heading")}
         </h2>
         <ScheduleFilters filters={filters} choirs={choirs} />
-        <ScheduledRehearsals rehearsals={rehearsals} locations={schedule.locations} when={filters.when} />
+        <ScheduledRehearsals
+          rehearsals={rehearsals}
+          locations={schedule.locations}
+          when={filters.when}
+          canPublishDrafts={schedule.canManageSeries}
+        />
       </section>
     </main>
   )

@@ -5,13 +5,15 @@ import { app } from "@csk-hub/shared/core/config/app"
 import { admin, emailOTP, jwt, magicLink, openAPI, twoFactor, username } from "better-auth/plugins"
 import type { Database } from "@/core/db"
 import type { AuthMailer } from "@/core/email"
+import { logRejectedAuthorizations } from "./oauth/authorize-rejections"
 import { createOAuthProvider } from "./oauth/provider"
 
 /** Hook order matters; production and database-backed tests share it. */
 export function createAuthPlugins(
   database: Database,
   allowLocalCallbacks: boolean,
-  mailer: Pick<AuthMailer, "sendTwoFactorOtp" | "sendVerificationOtp" | "sendMagicLink">
+  mailer: Pick<AuthMailer, "sendTwoFactorOtp" | "sendVerificationOtp" | "sendMagicLink">,
+  websiteOrigin?: string
 ) {
   return [
     jwt({ disableSettingJwtHeader: true }),
@@ -24,7 +26,8 @@ export function createAuthPlugins(
     }),
     passkey(),
     // The provider must see the session cookie after the two-factor hook has run.
-    createOAuthProvider(database, allowLocalCallbacks),
+    createOAuthProvider(database, allowLocalCallbacks, websiteOrigin),
+    logRejectedAuthorizations(),
     emailOTP({
       disableSignUp: true,
       expiresIn: 60 * 5,

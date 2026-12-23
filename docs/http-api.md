@@ -93,9 +93,8 @@ when refreshing authority after a 401 or an account-status event.
   the answers the middleware adds to writes (403 and 413).
 - `host.ts`: `createHost(env, …)` builds the `ApiHost` once: the database, Better Auth, session
   resolution and outbox delivery.
-- `server.ts` (standalone Bun) and `vercel.ts` (the Vercel Function) call `createHost` and
-  `createApi`, and keep only what differs between them: how delivery runs, the public origin and,
-  on the server, shutdown.
+- `server.ts`: the standalone Bun process. It calls `createHost` and `createApi`, starts the
+  delivery worker and stops everything on shutdown.
 
 Tests build the API with [`createApiHarness`](../apps/api/test/api.ts), which passes its own host.
 
@@ -181,7 +180,7 @@ See the [auth boundary decision](adr/0009-better-auth-stays-outside-the-api-cont
   `{ items, page, totalPages, total }` because its screen shows numbered pages and a count. The
   screens that show entire collections currently leave them unpaged. These include past managed
   Events (`listManagedEvents?when=past`), the inbox (`listConversations`), the user list
-  (`listUsers`) and a Group's history (`getGroupHistory`).
+  (`listUsers`) and a member's history (`getMemberHistory`).
   Paging one later adds a cursor beside its current shape.
 - **Nullability.** Response fields are always present. Declare fields that can have an absent
   value as `nullable` and return `null` in that case. For an optional request field, omission

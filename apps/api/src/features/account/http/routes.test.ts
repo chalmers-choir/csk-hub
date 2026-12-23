@@ -3,6 +3,7 @@ import { createECDH } from "node:crypto"
 import {
   activateAccount,
   getCurrentCapabilities,
+  getPushPublicKey,
   getPushSubscriptionStatus,
   registerPushSubscription,
   removePushSubscription,
@@ -13,6 +14,7 @@ import { cookieHeader, createApiHarness } from "@test/api"
 import { createTestDatabase, describeWithDatabase } from "@test/database"
 import { sql } from "drizzle-orm"
 import webpush from "web-push"
+import { getEnv } from "@/core/config/env"
 import { pushSubscription } from "@/core/db/schema/notifications"
 
 const database = await createTestDatabase()
@@ -125,6 +127,17 @@ function fakePushProvider() {
 
 describeWithDatabase("Push subscriptions over HTTP", database, (t) => {
   const hub = createApiHarness(t)
+
+  test("gives a member the key browsers subscribe with, and a signed-out caller nothing", async () => {
+    const member = hub.client((await hub.signedIn()).cookie)
+
+    const { data, response } = await getPushPublicKey({ client: member })
+    const signedOut = await getPushPublicKey({ client: hub.client() })
+
+    expect(response?.status).toBe(200)
+    expect(data).toEqual({ publicKey: getEnv().VAPID_PUBLIC_KEY || null })
+    expect(signedOut.response?.status).toBe(401)
+  })
 
   test("binds a subscription to its owner only, as the status then reports", async () => {
     const owner = hub.client((await hub.signedIn()).cookie)

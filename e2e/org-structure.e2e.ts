@@ -77,6 +77,23 @@ test.afterAll(async () => {
   await administering.context().close()
 })
 
+test("an Admin sees why placement is unavailable without Choirs", async () => {
+  const page = administering
+  const roster = "**/api/v1/organisation/choirs"
+  await page.route(roster, async (route) => {
+    const response = await route.fetch()
+    await route.fulfill({ response, json: { ...(await response.json()), choirs: [] } })
+  })
+  try {
+    await page.goto("/admin/choirs")
+    await expect(page.getByText("To place singers, first set up a Choir with Sections.")).toBeVisible()
+    await expect(page.getByText(personName, { exact: true })).toBeVisible()
+    await expect(page.getByRole("button", { name: `Place ${personName}` })).toHaveCount(0)
+  } finally {
+    await page.unroute(roster)
+  }
+})
+
 test("an Admin places a singer in a Choir and changes their Voice", async () => {
   const page = administering
   await page.goto("/admin")

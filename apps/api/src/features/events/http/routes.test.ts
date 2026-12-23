@@ -1,4 +1,5 @@
 import { afterAll, expect, test } from "bun:test"
+import { PositionCode } from "@csk-hub/shared/core/org-structure"
 import { addDays, stockholmDate } from "@csk-hub/shared/features/events/model"
 import { createApiHarness } from "@test/api"
 import { describeWithDatabase } from "@test/database"
@@ -6,7 +7,7 @@ import { eq, inArray } from "drizzle-orm"
 import { getEnv } from "@/core/config/env"
 import { activityDelivery } from "@/core/db/schema/activity"
 import { event } from "@/core/db/schema/events"
-import { directMembership } from "@/core/db/schema/org-structure"
+import { directMembership, positionAppointment } from "@/core/db/schema/org-structure"
 import { changeEventStatus, createEvent, type EventInput } from ".."
 import { createEventsTestDatabase, expectSuccess, uniqueName } from "../test-support"
 
@@ -454,6 +455,7 @@ describeWithDatabase("Events over HTTP", database, (t) => {
     const schedule = await json(
       await h.request(`/api/v1/events/rehearsal-schedule?choir=${choir}`, { cookie: board.cookie })
     )
+    expect(schedule.canManageSeries).toBe(true)
     const rows = schedule.rehearsals as { id: string; status: string; choir: { type: string } }[]
     // The Extra rehearsal outside a Series is not the schedule's to list.
     expect(rows.map(({ status, choir: label }) => [status, label.type])).toEqual([
@@ -518,12 +520,20 @@ describeWithDatabase("Events over HTTP", database, (t) => {
     expect(left.map(({ id, status }) => [id, status])).toEqual([[one.id, "Cancelled"]])
   })
 
-  test("only Admins and current Board Position holders reach the Rehearsal schedule, and only Choirs' Series", async () => {
+  test("unrelated Position holders cannot schedule and the Board cannot edit Sectional rehearsals", async () => {
     const choir = await t.choir()
     const section = await t.group("section", choir)
-    for (const type of ["gig-group", "choir"] as const) {
-      const holder = await h.signedIn()
-      await t.representative(holder.member.id, type === "choir" ? choir : await t.group(type))
+    const librarian = await h.signedIn()
+    await joining(librarian.member.id, choir)
+    await t.db.insert(positionAppointment).values({
+      userId: librarian.member.id,
+      contextGroupId: choir,
+      positionCode: PositionCode.MusicLibrarian,
+      startDate: "2020-01-01"
+    })
+    const gigLeader = await h.signedIn()
+    await t.representative(gigLeader.member.id, await t.group("gig-group"))
+    for (const holder of [gigLeader, librarian]) {
       expect((await h.request("/api/v1/events/rehearsal-schedule", { cookie: holder.cookie })).status).toBe(403)
       const preview = await h.request("/api/v1/events/rehearsal-schedule/preview", {
         cookie: holder.cookie,
@@ -575,6 +585,131 @@ describeWithDatabase("Events over HTTP", database, (t) => {
     })
     expect(publish.status).toBe(403)
     expect((await t.db.select().from(event).where(eq(event.id, sectional)))[0]?.status).toBe("Draft")
+  })
+
+  test("a current Dirigent manages individual Rehearsals in their Choir's Series", async () => {
+    const choir = await t.choir()
+    const otherChoir = await t.choir()
+    const conductor = await h.signedIn()
+    const appointmentId = await t.representative(conductor.member.id, choir)
+    const admin = await h.signedIn({ role: "admin" })
+    const schedulePath = "/api/v1/events/rehearsal-schedule"
+    const { cookie } = conductor
+    const schedule = () => h.request(schedulePath, { cookie })
+    const editor = (id: string) => h.request(`/api/v1/events/${id}/editor`, { cookie })
+    const preview = (choirGroupId: string) =>
+      h.request(`${schedulePath}/preview`, { cookie, body: { choirGroupId, weekday: 2, firstDay, lastDay } })
+    const generate = (choirGroupId: string, as = cookie) =>
+      h.request("/api/v1/events/rehearsal-series", {
+        cookie: as,
+        body: {
+          choirGroupId,
+          name: uniqueName("Series"),
+          title: uniqueName("Rehearsal"),
+          dates: [firstDay, lastDay],
+          startTime: "18:00",
+          endTime: "20:00",
+          locationId: null
+        }
+      })
+    const publish = (eventIds: string[]) => h.request(`${schedulePath}/publish`, { cookie, body: { eventIds } })
+
+    expect((await json(await h.request("/api/v1/events", { cookie }))).permissions).toEqual({
+      create: false,
+      administer: false,
+      scheduleRehearsals: true
+    })
+    expect((await preview(choir)).status).toBe(403)
+    expect((await preview(otherChoir)).status).toBe(403)
+    expect((await generate(choir)).status).toBe(403)
+    expect((await generate(otherChoir)).status).toBe(403)
+    const created = await generate(choir, admin.cookie)
+    expect(created.status).toBe(201)
+    const { seriesId } = (await created.json()) as { seriesId: string }
+    const otherSeries = await generate(otherChoir, admin.cookie)
+    expect(otherSeries.status).toBe(201)
+    const foreign = await json(await h.request(`${schedulePath}?choir=${otherChoir}`, { cookie: admin.cookie }))
+    const [other] = foreign.rehearsals as [{ id: string }]
+    const extra = await stored(
+      { type: "Rehearsal", organiserGroupId: choir, targets: [{ groupId: choir, voiceFamily: null }] },
+      false
+    )
+    const section = await t.group("section", choir)
+    const sectional = await stored(
+      {
+        type: "Rehearsal",
+        organiserGroupId: choir,
+        seriesId,
+        targets: [{ groupId: section, voiceFamily: null }]
+      },
+      false
+    )
+    const mismatched = await stored(
+      {
+        type: "Rehearsal",
+        organiserGroupId: otherChoir,
+        seriesId,
+        targets: [{ groupId: choir, voiceFamily: null }]
+      },
+      false
+    )
+
+    const listed = await schedule()
+    expect(listed.status).toBe(200)
+    const body = await json(listed)
+    expect(body.canManageSeries).toBe(false)
+    expect(body.choirs).toEqual([{ id: choir, label: expect.any(Object) }])
+    const rows = body.rehearsals as { id: string; choirGroupId: string }[]
+    expect(rows.map(({ choirGroupId }) => choirGroupId)).toEqual([choir, choir])
+    const [one, two] = rows as [(typeof rows)[number], (typeof rows)[number]]
+    expect((await h.request(`${schedulePath}?choir=${otherChoir}`, { cookie })).status).toBe(403)
+    for (const id of [other.id, extra, sectional, mismatched]) expect((await editor(id)).status).toBe(404)
+
+    const gigGroup = await t.group("gig-group")
+    await t.representative(conductor.member.id, gigGroup)
+    const gig = await stored({ type: "Gig", organiserGroupId: gigGroup }, false)
+    expect((await editor(gig)).status).toBe(200)
+    expect((await publish([one.id])).status).toBe(403)
+    expect((await publish([one.id, two.id])).status).toBe(403)
+    expect((await t.db.select({ status: event.status }).from(event).where(eq(event.id, one.id)))[0]?.status).toBe(
+      "Draft"
+    )
+
+    expect((await editor(one.id)).status).toBe(200)
+    const save = (organiserGroupId: string, targetGroupId: string) =>
+      h.request(`/api/v1/events/${one.id}`, {
+        method: "PUT",
+        cookie,
+        body: form({
+          type: "Rehearsal",
+          organiserGroupId,
+          targets: [{ groupId: targetGroupId }],
+          participationMode: "ResponseRequiredStrict"
+        })
+      })
+    expect((await save(choir, choir)).status).toBe(204)
+    expect((await save(choir, otherChoir)).status).toBe(403)
+    expect((await save(gigGroup, choir)).status).toBe(403)
+    expect(
+      (await h.request(`/api/v1/events/${one.id}/location`, { method: "PUT", cookie, body: { locationId: null } }))
+        .status
+    ).toBe(204)
+    expect((await h.request(`/api/v1/events/${one.id}/status`, { cookie, body: { status: "Published" } })).status).toBe(
+      204
+    )
+    expect((await h.request(`/api/v1/events/${one.id}/status`, { cookie, body: { status: "Cancelled" } })).status).toBe(
+      204
+    )
+    expect((await h.request(`/api/v1/events/${two.id}`, { method: "DELETE", cookie })).status).toBe(204)
+
+    await t.db.update(positionAppointment).set({ endDate: today }).where(eq(positionAppointment.id, appointmentId))
+    expect((await schedule()).status).toBe(403)
+    expect((await editor(one.id)).status).toBe(404)
+
+    await t.db.update(positionAppointment).set({ endDate: null }).where(eq(positionAppointment.id, appointmentId))
+    await t.archiveGroup(choir)
+    expect((await schedule()).status).toBe(403)
+    expect((await editor(one.id)).status).toBe(404)
   })
 
   test("fixed Event paths reach their collection handlers", async () => {

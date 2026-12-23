@@ -12,7 +12,7 @@ while queued in-app feedback does not imply a successful push.
 ## Prerequisites
 
 Web push requires a VAPID key pair and a contact email address. Generate the pair once,
-then store it in the environment used to build and run the application:
+then store it in the API's environment:
 
 ```sh
 bunx web-push generate-vapid-keys
@@ -26,16 +26,16 @@ VAPID_PRIVATE_KEY=<matching generated private key>
 CONTACT_EMAIL=webmaster@example.org
 ```
 
-`VAPID_PUBLIC_KEY` signs the API's push requests; the web app is built with the same value as
-`VITE_VAPID_PUBLIC_KEY` for its subscription UI. `VAPID_PRIVATE_KEY` must be kept secret and
+`VAPID_PUBLIC_KEY` signs the API's push requests, and the API gives it to the web app at
+`GET /api/v1/account/push-subscriptions/public-key` for its subscription UI. `VAPID_PRIVATE_KEY` must be kept secret and
 must never be exposed to the web app, source control, or client-side deployment
 configuration. `CONTACT_EMAIL` is sent to push providers as `mailto:<CONTACT_EMAIL>`;
 use an address that is monitored by the organisation.
 
 Use the same key pair for every deployment that serves the same site, and retain it for
 as long as existing device subscriptions should work. Replacing either key requires
-Users to subscribe again. The web app inlines its copy at build time, so rebuild and redeploy it after
-changing the key. Browsers also require a secure context (HTTPS, with `localhost` allowed for local
+Users to subscribe again. The web app reads the key from the API, so changing it needs no new
+build. Browsers also require a secure context (HTTPS, with `localhost` allowed for local
 development), service-worker support, and the User's permission to display
 notifications.
 
@@ -72,11 +72,13 @@ invalid stored subscriptions are disabled on the next delivery attempt. Expandin
 the supported provider list does not automatically reactivate previously disabled
 rows; an explicit reconnect revalidates and reactivates a supported subscription.
 
-Only active Users (`banned` false or null) are eligible for delivery and the
-recipient picker. Eligibility is checked when recipients are selected; already
-selected or provider-accepted notifications cannot be recalled. Deactivation
-leaves device health unchanged, so reactivation restores delivery to existing
-active bindings without reviving disabled ones.
+Deactivated Users are excluded from broadcast, selected-User and direct Web Push
+delivery, in-app notifications, and the recipient picker. Push selection requires
+an active User (`banned` false or null) and an active subscription. When a device
+waits for a push worker, both checks run again before the request starts. The
+in-app worker rechecks account status at delivery. Provider requests already in
+flight can still reach a device. Reactivation restores eligibility for future
+notifications on existing active bindings. Disabled bindings stay disabled.
 
 ## Sending a notification
 
@@ -124,7 +126,7 @@ type Diagnostics = {
 // { success: false, error: "noActiveSubscriptions" | "noRecipients" | "deliveryFailed" }
 ```
 
-`accepted` counts subscriptions whose push provider accepted the notification. `failed` counts subscriptions that did not accept it. A successful result means at least one active subscription accepted the notification; it does not guarantee every selected device received it. `failureCategories` contains only sanitized counts such as `timeout`, `providerRejected`, or `bookkeeping`; it never includes endpoints, keys, or message text. Features show accepted/attempted counts and handle the returned error code. Notifications use the application name, `CSK Hub`, as a fixed title and preserve the supplied `body`.
+`accepted` counts subscriptions whose push provider accepted the notification. `failed` counts subscriptions that did not accept it. A successful result means at least one active subscription accepted the notification; it does not guarantee every selected device received it. `failureCategories` contains only sanitized counts such as `timeout`, `providerRejected`, or `bookkeeping`; it never includes endpoints, keys, or message text. Features show accepted/attempted counts and handle the returned error code. Notifications use the supplied `title` and `body`. When the title is omitted or empty, it defaults to the application name, `CSK Hub`.
 
 A notification may carry a `url`: a same-origin path, such as `/news/<id>`, that clicking it opens, focusing an open app window when there is one. Any other value throws before delivery. A `tag`, conventionally `<feature>:<id>`, makes a newer notification replace an older one with the same tag instead of stacking.
 
@@ -137,18 +139,16 @@ A feature that notifies Users on its own events, such as a published Post or a n
 - Send only when the write created something. An idempotent retry, such as `appendMessage` returning `created: false`, must not notify twice.
 - Write the text in each recipient's Language (ADR-0004): group recipients by their locale and send each group its own body.
 - Set `url` to the item's permalink and `tag` to `<feature>:<id>`.
-- Whether deactivated Users are excluded is still open in #99; follow its decision once made.
 
-Notifying on events the product has said are silent, such as publishing a Post, is a product decision first: record it in an ADR before wiring it in.
+Before notifying on an event the product treats as silent, such as editing or republishing a Post, get the team’s agreement in the issue or PR.
 
 When a provider returns HTTP 404 or 410, or stored subscription data fails validation, this module marks that subscription disabled so future sends skip it. It also tracks delivery timestamps and atomically increments failure counts in SQL, avoiding lost increments from concurrent sends. Sanitized failure counts are logged without endpoint, key, or message contents. Features must not mutate those lifecycle fields directly.
 
 Provider sends use concurrency capped at five, a 7-second socket inactivity timeout,
-and a 10-second overall deadline per send. Each attempt uses its own HTTPS agent;
-deadline expiry closes its sockets. Every selected subscription is attempted—there
-is no batch cutoff that skips recipients. Total delivery time grows with the number
-of subscriptions, roughly 12 seconds per group of five at worst, excluding the
-initial database query and scheduling overhead.
+and a 10-second overall deadline per send. Each attempt uses its own HTTPS agent.
+Deadline expiry closes its sockets. Every eligible subscription is attempted.
+Total delivery time grows with the number of subscriptions, roughly 12 seconds per
+group of five at worst, excluding database queries and scheduling overhead.
 
 Lifecycle bookkeeping is best effort, with a 2-second wait limit per update.
 Provider acceptance remains acceptance even if that write fails or times out;
@@ -156,4 +156,4 @@ a sanitized `bookkeeping` diagnostic records the problem without triggering a re
 
 ## Finding subscribed Users
 
-`listUsersWithActiveSubscriptions(search)` returns up to 25 Better Auth records with active subscriptions, filtered by name or email. It is intended for an authorized recipient picker. Keep its result inside server-authorized feature flows; it exposes User names and email addresses.
+`listUsersWithActiveSubscriptions(database, search)` returns up to 25 active Users with active subscriptions, filtered by name or email. It is intended for an authorized recipient picker. Keep its result inside server-authorized feature flows because it exposes User names and email addresses.

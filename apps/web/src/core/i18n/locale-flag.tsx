@@ -81,7 +81,7 @@ export function LocaleFlag({ locale, className }: { locale: Locale; className?: 
   return (
     <span
       className={cn(
-        "inline-flex h-3.5 w-5 shrink-0 overflow-hidden rounded-[3px] ring-1 ring-foreground/10",
+        "inline-flex h-3.5 w-5 shrink-0 self-center overflow-hidden rounded-[3px] ring-1 ring-foreground/10",
         className
       )}
     >

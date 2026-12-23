@@ -1,4 +1,10 @@
 import { mock } from "bun:test"
+import webpush from "web-push"
+
+// Exercise push delivery without relying on a developer's credentials.
+const keys = webpush.generateVAPIDKeys()
+process.env.VAPID_PUBLIC_KEY = keys.publicKey
+process.env.VAPID_PRIVATE_KEY = keys.privateKey
 
 process.env.EMAIL_MODE = "log"
 

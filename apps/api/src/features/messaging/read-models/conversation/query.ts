@@ -30,7 +30,7 @@ async function getDirectConversationPage(
   if (!pair) throw new MessagingAccessError("conversation-not-found")
 
   const otherMemberId = getDirectCounterpartId(pair, userId)
-  if (!otherMemberId) throw new MessagingAccessError("conversation-view-forbidden")
+  if (otherMemberId === undefined) throw new MessagingAccessError("conversation-view-forbidden")
 
   const [otherMember] = otherMemberId
     ? await database

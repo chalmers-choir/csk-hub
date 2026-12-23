@@ -27,7 +27,7 @@ export function previewRehearsalSeries(
     ...input
   }: { choirGroupId: string; weekday: Weekday; firstDay: string; lastDay: string; now?: Date }
 ): Promise<EventResult<PreviewDate[]>> {
-  return withRehearsalSchedulePermission(access, async (database) => {
+  return withRehearsalSchedulePermission(access, "all", async (database) => {
     const dates = weeklyDates(input.weekday, input.firstDay, input.lastDay, stockholmDate(now))
     if (!dates.success) return dates
     const taken = await takenRehearsalDates(database, input.choirGroupId, dates.data)
@@ -37,7 +37,7 @@ export function previewRehearsalSeries(
 
 /** One Series of Draft Rehearsals for a whole Choir, created by the scope's actor. */
 export function createScheduledSeries(access: EventsAccess, input: Omit<RehearsalSeriesInput, "createdBy">) {
-  return withRehearsalSchedulePermission(access, (database, scope) =>
+  return withRehearsalSchedulePermission(access, "all", (database, scope) =>
     createRehearsalSeries(database, { ...input, createdBy: scope.actorId })
   )
 }
@@ -48,7 +48,7 @@ export function createScheduledSeries(access: EventsAccess, input: Omit<Rehearsa
  * published here; any that is no longer a Draft is left as it is. Returns how many were published.
  */
 export function publishRehearsalDrafts(access: EventsAccess, eventIds: readonly string[]) {
-  return withRehearsalSchedulePermission(access, (database, schedule) =>
+  return withRehearsalSchedulePermission(access, "all", (database, schedule) =>
     runEventCommand(database, async (tx) => {
       const drafts = await tx
         .select({

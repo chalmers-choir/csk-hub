@@ -9,6 +9,8 @@ import { session, user } from "@/core/db/schema/auth"
 const database = await createTestDatabase()
 afterAll(() => database?.drop())
 
+const day = 24 * 60 * 60 * 1000
+
 describeWithDatabase("API auth boundary over HTTP", database, (t) => {
   const hub = createApiHarness(t)
 
@@ -23,11 +25,38 @@ describeWithDatabase("API auth boundary over HTTP", database, (t) => {
     expect(sessionCookie).toContain("HttpOnly")
     expect(sessionCookie).toContain("SameSite=Lax")
     expect(sessionCookie).toContain("Path=/")
+    expect(sessionCookie).toContain(`Max-Age=${(30 * day) / 1000}`)
     const me = await getCurrentActor({ client: hub.client(cookie) })
     expect(me.response?.status).toBe(200)
     expect(me.data).toEqual({ userId: member.id, isAdmin: false, impersonatedBy: null })
     const betterAuthSession = await hub.request("/api/auth/get-session", { cookie })
     expect(await betterAuthSession.json()).toMatchObject({ user: { id: member.id } })
+  })
+
+  test("expires an unremembered session after a day without renewing it", async () => {
+    const member = await hub.createMember()
+    const signInStartedAt = Date.now()
+    const response = await hub.request("/api/auth/sign-in/email", {
+      body: { email: member.email, password: "api-test-password", rememberMe: false }
+    })
+
+    expect(response.status).toBe(200)
+    const sessionCookie = response.headers
+      .getSetCookie()
+      .find((value) => value.startsWith("better-auth.session_token="))
+    expect(sessionCookie).toBeDefined()
+    expect(sessionCookie).not.toMatch(/;\s*(Max-Age|Expires)=/i)
+    const [stored] = await t.db.select().from(session).where(eq(session.userId, member.id))
+    expect(stored?.expiresAt.getTime()).toBeGreaterThanOrEqual(signInStartedAt + day)
+    expect(stored?.expiresAt.getTime()).toBeLessThanOrEqual(Date.now() + day)
+
+    const reload = await hub.request("/api/auth/get-session?disableCookieCache=true", {
+      cookie: cookieHeader(response)
+    })
+
+    expect(reload.status).toBe(200)
+    const [reloaded] = await t.db.select().from(session).where(eq(session.userId, member.id))
+    expect(reloaded?.expiresAt).toEqual(stored?.expiresAt)
   })
 
   test("keeps sign-up Invite-only", async () => {
@@ -39,6 +68,27 @@ describeWithDatabase("API auth boundary over HTTP", database, (t) => {
 
     expect(response.ok).toBe(false)
     expect(await t.db.select().from(user).where(eq(user.email, email))).toEqual([])
+  })
+
+  test("answers email verification with JSON on success and on a used code", async () => {
+    const { member, cookie } = await hub.signedIn()
+    const sent = await hub.request("/api/auth/email-otp/send-verification-otp", {
+      body: { email: member.email, type: "email-verification" },
+      cookie
+    })
+    expect(sent.status).toBe(200)
+    const otp = hub.mail.findLast(({ kind, to }) => kind === "sendVerificationOtp" && to === member.email)?.otp
+    expect(otp).toBeString()
+
+    const verify = () => hub.request("/api/auth/email-otp/verify-email", { body: { email: member.email, otp }, cookie })
+    const verified = await verify()
+    expect(verified.status).toBe(200)
+    expect(await verified.json()).toMatchObject({ status: true, user: { emailVerified: true } })
+
+    const used = await verify()
+    expect(used.status).toBe(400)
+    expect(used.headers.get("location")).toBeNull()
+    expect(await used.json()).toMatchObject({ code: expect.any(String) })
   })
 
   test("rejects auth requests from untrusted origins", async () => {
@@ -89,17 +139,22 @@ describeWithDatabase("API auth boundary over HTTP", database, (t) => {
     expect(me.headers.get("cache-control")).toBe("private, no-store")
   })
 
-  test("clears a stale session's secure cookies over HTTPS", async () => {
+  test("clears a stale session's host-only cookies over HTTPS", async () => {
     const secureHub = createApiHarness(t, { origin: "https://hub.example" })
     const { member, cookie } = await secureHub.signedIn()
-    expect(cookie).toStartWith("__Secure-better-auth.")
+    expect(cookie).toStartWith("__Host-better-auth.")
 
     await t.db.delete(session).where(eq(session.userId, member.id))
 
     const me = await secureHub.request("/api/v1/me", { cookie })
     expect(me.status).toBe(401)
-    expect(clearedCookies(me)).toEqual(sessionCookieNames("__Secure-"))
-    for (const value of me.headers.getSetCookie()) expect(value).toContain("Secure")
+    expect(clearedCookies(me)).toEqual(sessionCookieNames("__Host-"))
+    // Browsers reject a __Host- cookie unless it is Secure, Path=/ and has no Domain.
+    for (const value of me.headers.getSetCookie()) {
+      expect(value).toContain("Secure")
+      expect(value).toContain("Path=/")
+      expect(value.toLowerCase()).not.toContain("domain=")
+    }
   })
 
   test("neither extends a session nor sets cookies while reading authority", async () => {
@@ -118,18 +173,20 @@ describeWithDatabase("API auth boundary over HTTP", database, (t) => {
 
   test("extends a session older than a day when the web app reloads it, and sends the renewed cookie", async () => {
     const { member, cookie } = await hub.signedIn()
-    const day = 24 * 60 * 60 * 1000
-    // Last renewed just over a day ago: seven-day sessions, renewed once a day.
-    const expiresAt = new Date(Date.now() + 6 * day - 60_000)
+    // Last renewed just over a day ago.
+    const expiresAt = new Date(Date.now() + 29 * day - 60_000)
     await t.db.update(session).set({ expiresAt }).where(eq(session.userId, member.id))
 
+    const reloadStartedAt = Date.now()
     const reload = await hub.request("/api/auth/get-session?disableCookieCache=true", { cookie })
 
     expect(reload.status).toBe(200)
     expect(await reload.json()).toMatchObject({ user: { id: member.id } })
-    expect(reload.headers.getSetCookie().some((value) => value.startsWith("better-auth.session_token="))).toBe(true)
+    const sessionCookie = reload.headers.getSetCookie().find((value) => value.startsWith("better-auth.session_token="))
+    expect(sessionCookie).toContain(`Max-Age=${(30 * day) / 1000}`)
     const [stored] = await t.db.select().from(session).where(eq(session.userId, member.id))
-    expect(stored?.expiresAt.getTime()).toBeGreaterThan(Date.now() + 7 * day - 60 * 60 * 1000)
+    expect(stored?.expiresAt.getTime()).toBeGreaterThanOrEqual(reloadStartedAt + 30 * day)
+    expect(stored?.expiresAt.getTime()).toBeLessThanOrEqual(Date.now() + 30 * day)
   })
 
   test("refuses an Deactivated User's existing session and new sign-ins", async () => {

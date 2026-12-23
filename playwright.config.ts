@@ -44,7 +44,9 @@ export default defineConfig({
             PORT: String(E2E_API_PORT),
             BETTER_AUTH_URL: E2E_ORIGIN,
             ENVIRONMENT: "test",
-            EMAIL_MODE: "log"
+            EMAIL_MODE: "log",
+            // The push journey stubs the browser's push service, but the API still validates the public key length.
+            VAPID_PUBLIC_KEY: "BAyJ7L6c-05VyAKxMGZB97ncY8_stdCR8n03VsIN5TmmCR1uLKLFGyaY4wjiiwXfDnS9cWmgxTVjSIpCk8so8n4"
           }
         },
         {
@@ -56,9 +58,7 @@ export default defineConfig({
           stdout: "ignore",
           stderr: "pipe",
           env: {
-            API_DEV_ORIGIN: `http://localhost:${E2E_API_PORT}`,
-            // The push journey stubs the browser's push service, so any decodable key will do.
-            VITE_VAPID_PUBLIC_KEY: "AQAB"
+            API_DEV_ORIGIN: `http://localhost:${E2E_API_PORT}`
           }
         }
       ]

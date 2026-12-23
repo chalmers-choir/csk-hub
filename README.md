@@ -41,7 +41,7 @@ app in `apps/web`, code both use in `packages/shared` and the generated SDK in `
 [codebase structure](docs/codebase-structure.md#workspace-packages)). The API serves `/api/*` and
 `/.well-known/*`; the web app is static files served beside it under one origin. `bun run dev`
 serves the app at `http://localhost:3000`. The web server proxies API paths to port 3101.
-[`deploy/`](deploy/README.md) holds the Compose stack, the release images and the Vercel notes.
+[`deploy/`](deploy/README.md) holds the Compose stack and the release images.
 
 ## Local development
 
@@ -126,8 +126,8 @@ individual seed commands are also available; see
 [local demo data](apps/api/src/cli/README.md#local-demo-data).
 
 `bun run ops org bootstrap` creates only the Choirs MK, DK and KK with their Sections and the
-fixed Groups, in a new environment. `bun run ops reset` starts the local database over: it
-erases it, migrates it from scratch and creates that structure.
+fixed Groups. Rerun it to add missing defaults without changing existing records.
+`bun run ops reset` erases the local database, migrates it from scratch and creates that structure.
 
 ## Routes
 
@@ -140,7 +140,7 @@ erases it, migrates it from scratch and creates that structure.
 | `/events/manage/...` | Events and Rehearsal schedules a User may manage | Event managers |
 | `/messages`, `/messages/$conversationId` | Conversations | Active User |
 | `/members` | Searchable directory of other members | Active User |
-| `/members/$memberId` | Shared profile of an active User | Active User |
+| `/members/$memberId` | Shared profile of an active User; Admins edit their history there | Active User |
 | `/me` | Own profile | Active User |
 | `/me/edit` | Edit own Voice capabilities | Active User |
 | `/me/settings` | Account settings | User |
@@ -150,7 +150,6 @@ erases it, migrates it from scratch and creates that structure.
 | `/admin/choir-positions` | Each Choir's Positions and Föräldramötet | Admin |
 | `/admin/committees` | Committees and other CSK-wide Groups, with their Helpers and members | Admin |
 | `/admin/gig-groups`, `/admin/gig-groups/$groupId` | Gig groups, their line-ups and Gigledare | Admin |
-| `/admin/group-history/$groupId` | One Group's past participation and corrections | Admin |
 | `/admin/events/...` | All Events, Locations and absence reasons | Admin |
 | `/admin/users` | Users: invitations, imports, roles, deactivation and Erasure | Admin |
 | `/admin/notifications` | Broadcast push notifications | Admin |
@@ -196,13 +195,6 @@ Email delivery is controlled by `EMAIL_MODE`:
 - `smtp` sends through Gmail SMTP. Configure `SMTP_HOST` (`smtp.gmail.com`),
   `SMTP_PORT` (`587`), `SMTP_USER`, `SMTP_PASSWORD`, and `SMTP_FROM`.
 
-## Web Analytics
-
-Vercel Web Analytics tracks page views with `@vercel/analytics/react`, loaded only in Vercel
-builds (Vercel sets `VERCEL=1` while building; see `apps/web/vite.config.ts`). Enable Web
-Analytics in the Vercel project's Analytics tab, then deploy the app to start collecting data. No
-environment variables are required. Local and Docker builds load no analytics.
-
 ## Checks and useful commands
 
 ```bash
@@ -220,3 +212,15 @@ bun run ops         # database status and guarded database operations
 See [`GLOSSARY.md`](GLOSSARY.md) for project context and the
 [contribution guide](CONTRIBUTING.md#which-guide-to-read) for the task-based index
 of code conventions and module guides.
+
+## Releases
+
+Change only `VERSION` to declare a release. Review the PR preview before merging.
+Ordinary PRs need no release edits. See [releasing](https://github.com/chalmers-choir/.github/blob/main/docs/releasing.md)
+and [deployment policy](https://github.com/chalmers-choir/csk-infra/blob/main/docs/deployment-policy.md).
+
+For Hub include `releases/vVERSION.json` with sv, en and de, or apply
+`skip-whats-new` for a reviewed exemption. [Announcement format](https://github.com/chalmers-choir/csk-shared/tree/main/packages/release-notes).
+Members can revisit history at /changelog.
+
+[Archived technical history](docs/release-history.md)
