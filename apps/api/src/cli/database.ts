@@ -1,13 +1,14 @@
 import { isCancel, text } from "@clack/prompts"
+import { withFormerNames } from "@/core/config/former-names"
 import { isLocalDatabase } from "@/core/db/tls"
 
 /**
  * Which database a command uses, and whether it may. Both guards look only at the connection
  * string actually dialled, never at a flag, so a deployed database is guarded the same whether it
- * was chosen with `--prod` or is a container's own `POSTGRES_URL`.
+ * was chosen with `--prod` or is a container's own `DATABASE_URL`.
  */
 
-export type DatabaseVariable = "POSTGRES_URL" | "POSTGRES_URL_PROD"
+export type DatabaseVariable = "DATABASE_URL" | "DATABASE_URL_PROD"
 
 export type DatabaseTarget = {
   url: string
@@ -24,7 +25,7 @@ export function selectDatabase(
   variable: DatabaseVariable,
   environment: Record<string, string | undefined> = process.env
 ): DatabaseTarget | undefined {
-  const url = environment[variable]
+  const url = withFormerNames(environment)[variable]
   return url ? databaseAt(url) : undefined
 }
 
@@ -40,9 +41,9 @@ export function databaseAt(url: string): DatabaseTarget {
 
 export function missingDatabaseMessage(variable: DatabaseVariable) {
   const hint =
-    variable === "POSTGRES_URL_PROD"
+    variable === "DATABASE_URL_PROD"
       ? "  Set it to the direct (non-pooling) Supabase connection string — port 5432, not the\n  transaction pooler on 6543, which cannot run migrations."
-      : '  Copy it from .env.example — with `docker compose -f deploy/compose.dev.yml up -d` the value is:\n  POSTGRES_URL="postgresql://csk_hub:csk_hub@localhost:5433/csk_hub"'
+      : '  Copy it from .env.example — with `docker compose -f deploy/compose.dev.yml up -d` the value is:\n  DATABASE_URL="postgresql://csk_hub:csk_hub@localhost:5433/csk_hub"'
   return `✖ ${variable} is not set.\n${hint}`
 }
 
@@ -97,11 +98,11 @@ async function askAtTerminal(message: string) {
 export function localOnlyRefusal(action: string, database: DatabaseTarget | undefined): string | undefined {
   if (database?.local) return undefined
   const found = database ? ` It names ${database.host}.` : " It is not set."
-  return `✖ ${action} is local-only and needs POSTGRES_URL to point at a local database.${found}`
+  return `✖ ${action} is local-only and needs DATABASE_URL to point at a local database.${found}`
 }
 
 /** Seed scripts call this when run by hand, so they are held to the CLI's rule. */
-export function requireLocalDatabase(action: string, url = process.env.POSTGRES_URL): DatabaseTarget {
+export function requireLocalDatabase(action: string, url = withFormerNames().DATABASE_URL): DatabaseTarget {
   const database = url ? databaseAt(url) : undefined
   const refusal = localOnlyRefusal(action, database)
   if (refusal) {

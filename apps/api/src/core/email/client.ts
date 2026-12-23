@@ -6,13 +6,13 @@ const DEFAULT_CONCURRENCY = 5
 
 export function createSmtpConfig(): SmtpConfig | null {
   const env = getEnv()
-  if (!env.SMTP_USER || !env.SMTP_PASSWORD || !env.SMTP_FROM) return null
+  if (!env.SMTP_USERNAME || !env.SMTP_PASSWORD || !env.SMTP_FROM) return null
 
   return {
     host: env.SMTP_HOST,
     port: env.SMTP_PORT,
     secure: false,
-    user: env.SMTP_USER,
+    user: env.SMTP_USERNAME,
     pass: env.SMTP_PASSWORD,
     from: env.SMTP_FROM
   }

@@ -41,8 +41,8 @@ test.concurrent.each(["--help", "-h"])(
 describe("production guard", () => {
   describe.each(PRODUCTION_CAPABLE)("%s %s", (...command) => {
     test.concurrent.each([
-      ["with --prod", ["--prod"], { POSTGRES_URL: "", POSTGRES_URL_PROD: fakeRemoteUrl }],
-      ["as POSTGRES_URL, without --prod", [], { POSTGRES_URL: fakeRemoteUrl, POSTGRES_URL_PROD: "" }]
+      ["with --prod", ["--prod"], { DATABASE_URL: "", DATABASE_URL_PROD: fakeRemoteUrl }],
+      ["as DATABASE_URL, without --prod", [], { DATABASE_URL: fakeRemoteUrl, DATABASE_URL_PROD: "" }]
     ])("refuses a non-local database %s when nobody can confirm", async (_, flags, environment) => {
       const { code, output } = await runCli([...command, ...flags], { ...cliEnvironment.auth, ...environment })
 
@@ -54,7 +54,7 @@ describe("production guard", () => {
     })
   })
 
-  const remote = selectDatabase("POSTGRES_URL", { POSTGRES_URL: fakeRemoteUrl }) as NonNullable<
+  const remote = selectDatabase("DATABASE_URL", { DATABASE_URL: fakeRemoteUrl }) as NonNullable<
     ReturnType<typeof selectDatabase>
   >
 
@@ -89,25 +89,25 @@ describe("production guard", () => {
   })
 
   test("a local database needs no confirmation, whatever variable names it", async () => {
-    const local = selectDatabase("POSTGRES_URL_PROD", {
-      POSTGRES_URL_PROD: "postgresql://u:p@127.0.0.1:5432/csk"
+    const local = selectDatabase("DATABASE_URL_PROD", {
+      DATABASE_URL_PROD: "postgresql://u:p@127.0.0.1:5432/csk"
     })
     expect(local?.local).toBe(true)
   })
 
-  test("--prod without POSTGRES_URL_PROD never falls back to POSTGRES_URL", async () => {
+  test("--prod without DATABASE_URL_PROD never falls back to DATABASE_URL", async () => {
     const { code, output } = await runCli(["migrate", "--prod", "--yes"], {
-      POSTGRES_URL: "postgresql://nobody@localhost:1/unused",
-      POSTGRES_URL_PROD: ""
+      DATABASE_URL: "postgresql://nobody@localhost:1/unused",
+      DATABASE_URL_PROD: ""
     })
     expect(code).toBe(1)
-    expect(output).toContain("POSTGRES_URL_PROD is not set")
+    expect(output).toContain("DATABASE_URL_PROD is not set")
   })
 })
 
 describe("local-only commands", () => {
-  test.concurrent.each(LOCAL_ONLY)("%s refuses a non-local POSTGRES_URL, even with --yes", async (command) => {
-    const { code, output } = await runCli([command, "--yes"], { POSTGRES_URL: fakeRemoteUrl, POSTGRES_URL_PROD: "" })
+  test.concurrent.each(LOCAL_ONLY)("%s refuses a non-local DATABASE_URL, even with --yes", async (command) => {
+    const { code, output } = await runCli([command, "--yes"], { DATABASE_URL: fakeRemoteUrl, DATABASE_URL_PROD: "" })
 
     expect(code).toBe(1)
     expect(output).toContain("local-only")
@@ -117,8 +117,8 @@ describe("local-only commands", () => {
 
   test.concurrent.each(LOCAL_ONLY)("%s refuses --prod", async (command) => {
     const { code, output } = await runCli([command, "--prod", "--yes"], {
-      POSTGRES_URL: "postgresql://nobody@localhost:1/unused",
-      POSTGRES_URL_PROD: fakeRemoteUrl
+      DATABASE_URL: "postgresql://nobody@localhost:1/unused",
+      DATABASE_URL_PROD: fakeRemoteUrl
     })
 
     expect(code).toBe(1)
@@ -128,7 +128,7 @@ describe("local-only commands", () => {
   test("the release image's entrypoint has no reset or seeds", async () => {
     const { code, output } = await runCli(
       ["seed-demo"],
-      { POSTGRES_URL: "postgresql://nobody@localhost:1/unused" },
+      { DATABASE_URL: "postgresql://nobody@localhost:1/unused" },
       { entry: ["src/cli/index.ts"] }
     )
     expect(code).toBe(1)
@@ -148,7 +148,7 @@ describe("usage", () => {
 
   test("admin bootstrap needs an email and a name", async () => {
     const { code, output } = await runCli(["admin", "bootstrap", "--email", "person@example.test"], {
-      POSTGRES_URL: "postgresql://nobody@localhost:1/unused"
+      DATABASE_URL: "postgresql://nobody@localhost:1/unused"
     })
     expect(code).toBe(1)
     expect(output).toContain("--name is required")
@@ -165,16 +165,16 @@ describe.skipIf(!database)("commands against a local database", () => {
     for (const folder of folders) rmSync(folder, { recursive: true, force: true })
     await t.drop()
     // Roles belong to the whole server, not the dropped database.
-    const admin = new Client({ connectionString: process.env.POSTGRES_URL })
+    const admin = new Client({ connectionString: process.env.DATABASE_URL })
     await admin.connect()
     for (const role of roles) await admin.query(`DROP ROLE IF EXISTS "${role}"`)
     await admin.end()
   })
 
   const run = (args: string[], environment: Record<string, string> = {}, entry?: string[]) =>
-    runCli(args, { POSTGRES_URL: t.url, POSTGRES_URL_PROD: "", ...environment }, { entry })
+    runCli(args, { DATABASE_URL: t.url, DATABASE_URL_PROD: "", ...environment }, { entry })
 
-  test("migrate applies pending migrations, needing only POSTGRES_URL", async () => {
+  test("migrate applies pending migrations, needing only DATABASE_URL", async () => {
     await t.db.execute(sql`DROP SCHEMA "drizzle" CASCADE`)
     await t.db.execute(sql`DROP SCHEMA "public" CASCADE`)
     await t.db.execute(sql`CREATE SCHEMA "public"`)

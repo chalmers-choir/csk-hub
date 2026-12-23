@@ -11,8 +11,8 @@ describe("standalone API", () => {
         PATH: process.env.PATH ?? "",
         PORT: "0",
         // Nothing here connects: the requests below need neither the database nor a session.
-        POSTGRES_URL: "postgresql://standalone@localhost:1/unused",
-        BETTER_AUTH_URL: "http://hub.test",
+        DATABASE_URL: "postgresql://standalone@localhost:1/unused",
+        APP_ORIGIN: "http://hub.test",
         BETTER_AUTH_SECRET: "standalone-test-secret-0123456789abcdef",
         VAPID_PUBLIC_KEY: "",
         VAPID_PRIVATE_KEY: ""

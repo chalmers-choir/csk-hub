@@ -35,12 +35,12 @@ export const developmentCommands: DevelopmentCommands = {
     "seed-demo": seedCommand(runSeedDemo)
   },
   // The one subprocess: drizzle-kit is a program of its own, and its configuration takes the
-  // database it should open from POSTGRES_URL.
+  // database it should open from DATABASE_URL.
   studio: async (target) => {
     const studio = spawnSync("bunx", ["drizzle-kit", "studio"], {
       cwd: API_ROOT,
       stdio: "inherit",
-      env: { ...process.env, POSTGRES_URL: target.url }
+      env: { ...process.env, DATABASE_URL: target.url }
     })
     return studio.status ?? 1
   }

@@ -71,7 +71,7 @@ APP_PORT=$app_port
 DB_PORT=$db_port
 SITE_ADDRESS=https://localhost:8443
 TRUSTED_PROXIES=127.0.0.1/32 ::1/128
-BETTER_AUTH_URL=https://localhost:$app_port
+APP_ORIGIN=https://localhost:$app_port
 POSTGRES_DB=$database
 POSTGRES_PASSWORD=$(openssl rand -hex 16)
 POSTGRES_APP_PASSWORD=$(openssl rand -hex 16)
@@ -94,7 +94,7 @@ case "${1:-}" in
     docker build --file "$here/Dockerfile" --target api --tag "$CSK_HUB_API_IMAGE" "$root"
     docker build --file "$here/Dockerfile" --target web --tag "$CSK_HUB_WEB_IMAGE" "$root"
     compose up --detach --wait
-    echo "The Hub is running at $(env_value BETTER_AUTH_URL) (Compose project $project)."
+    echo "The Hub is running at $(env_value APP_ORIGIN) (Compose project $project)."
     ;;
   validate)
     require_env

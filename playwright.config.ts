@@ -45,7 +45,7 @@ export default defineConfig({
           stderr: "pipe",
           env: {
             PORT: String(E2E_API_PORT),
-            BETTER_AUTH_URL: E2E_ORIGIN,
+            APP_ORIGIN: E2E_ORIGIN,
             ENVIRONMENT: "test",
             EMAIL_MODE: "log",
             // The push journey stubs the browser's push service, but the API offers push only with a key pair.

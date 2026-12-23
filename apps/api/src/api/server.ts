@@ -7,7 +7,7 @@ import { createHost } from "./host"
 
 /**
  * The standalone API process: Hono on Bun. Configuration is the application's plus `PORT`.
- * `BETTER_AUTH_URL` is the public origin browsers use; Hub's
+ * `APP_ORIGIN` is the public origin browsers use; Hub's
  * own servers call the API by service name and send that origin.
  */
 

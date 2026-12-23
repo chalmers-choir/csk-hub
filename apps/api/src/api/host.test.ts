@@ -62,7 +62,7 @@ describeWithDatabase("createHost with a database", database, (t) => {
   const { mailer, sent } = createTestMailer()
   const { startDelivery } = recordingDelivery()
   const { host, database: pool } = createHost(
-    { ...env, POSTGRES_URL: t.url },
+    { ...env, DATABASE_URL: t.url },
     { startDelivery, connectBroker: null, mailer }
   )
   afterAll(async () => {

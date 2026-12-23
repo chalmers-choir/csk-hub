@@ -37,7 +37,7 @@ export function createHost<D extends Delivery>(
   env: Env,
   { startDelivery, shutdown, connectBroker = brokerFromEnv(env.REDIS_URL), mailer = authMailer }: HostOptions<D>
 ) {
-  const database = createDb(env.POSTGRES_URL)
+  const database = createDb(env.DATABASE_URL)
   const auth = createConfiguredAuth(database, mailer)
   const delivery = connectBroker
     ? startDelivery({ database, policy: conversationActivityPolicy, connectBroker })
@@ -46,7 +46,7 @@ export function createHost<D extends Delivery>(
     auth,
     database,
     // Writes must come from the public origin browsers use; Hub's own servers send it too.
-    publicOrigin: new URL(env.BETTER_AUTH_URL).origin,
+    publicOrigin: new URL(env.APP_ORIGIN).origin,
     connectBroker,
     scheduleDelivery: delivery?.wake ?? (() => {}),
     shutdown,

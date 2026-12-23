@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test"
 import { envSchema, featureReport } from "./env"
 
-const base = { POSTGRES_URL: "postgres://localhost/hub", BETTER_AUTH_SECRET: "secret-value" }
+const base = { DATABASE_URL: "postgres://localhost/hub", BETTER_AUTH_SECRET: "secret-value" }
 
 test("disabled integrations name settings without values", () => {
   const report = featureReport(envSchema.parse(base)).join("\n")

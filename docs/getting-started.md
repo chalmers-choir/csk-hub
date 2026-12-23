@@ -87,10 +87,10 @@ Reset and seeds refuse any database that isn't on your machine. To seed one part
 | Symptom | What to do |
 | --- | --- |
 | The API exits with "Invalid environment variables" or "Missing BETTER_AUTH_SECRET" | Compare `.env` with `.env.example`; the message names the variable. |
-| Commands can't connect to the database | Check that `docker compose -f deploy/compose.dev.yml ps` shows `postgres` running, and that `POSTGRES_URL` uses port 5433. |
+| Commands can't connect to the database | Check that `docker compose -f deploy/compose.dev.yml ps` shows `postgres` running, and that `DATABASE_URL` uses port 5433. |
 | Pages fail after you pull new changes | Run `bun install` and `bun run ops migrate`. |
 | You need the link in an activation or reset email | With `EMAIL_MODE=log`, it is in the API's output. |
-| You work in several worktrees | They share the containers. Give each its own database name in `POSTGRES_URL` and its own `REDIS_KEY_PREFIX`. |
+| You work in several worktrees | They share the containers. Give each its own database name in `DATABASE_URL` and its own `REDIS_KEY_PREFIX`. |
 
 ## Next
 

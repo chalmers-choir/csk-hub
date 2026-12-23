@@ -9,8 +9,8 @@ For how the application connects, and for changing the schema, see
 
 ## Which database a command uses
 
-Commands use `POSTGRES_URL`. With `--prod` they use `POSTGRES_URL_PROD`, and never fall back to the
-other. Keep `POSTGRES_URL_PROD` only in a maintainer's own untracked `.env`. It must be a direct
+Commands use `DATABASE_URL`. With `--prod` they use `DATABASE_URL_PROD`, and never fall back to the
+other. Keep `DATABASE_URL_PROD` only in a maintainer's own untracked `.env`. It must be a direct
 connection, because migrations can't run through a transaction pooler.
 
 The safeguards look at the address actually used:
@@ -78,8 +78,8 @@ bun run ops grant-admin person@example.org
 None of these reactivates a Deactivated User.
 
 The `admin` commands send email, so they also need the application's own configuration. **From a
-laptop with `--prod`, set `BETTER_AUTH_URL` to the production origin and `EMAIL_MODE=smtp` with its
-settings.** The command prints both before it asks for confirmation. `POSTGRES_URL` must also be
+laptop with `--prod`, set `APP_ORIGIN` to the production origin and `EMAIL_MODE=smtp` with its
+settings.** The command prints both before it asks for confirmation. `DATABASE_URL` must also be
 set, although `--prod` never connects to it.
 
 ## In a deployment

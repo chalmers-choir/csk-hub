@@ -30,7 +30,7 @@ function resolvingTo(actor: RequestAuthorization["actor"], impersonatedBy: strin
   })
 }
 
-const db = createDb(getEnv().POSTGRES_URL)
+const db = createDb(getEnv().DATABASE_URL)
 
 const secret = "api-assembly-test-secret-0123456789abcdef"
 const auth = createAuth({
@@ -195,7 +195,14 @@ describe("API assembly", () => {
     } as unknown as ApiHost["database"]
     const unhealthy = await apiWith({ database: failingDatabase }).request("/api/health")
     expect(unhealthy.status).toBe(503)
-    expect(await unhealthy.json()).toEqual({ status: "unavailable", version: getEnv().APP_VERSION })
+    expect(await unhealthy.json()).toEqual({
+      status: "unavailable",
+      version: getEnv().APP_VERSION,
+      environment: getEnv().ENVIRONMENT
+    })
+
+    const hangingDatabase = { execute: () => new Promise(() => {}) } as unknown as ApiHost["database"]
+    expect((await apiWith({ database: hangingDatabase }).request("/api/health")).status).toBe(503)
   })
 
   test("answers unknown API paths with a stable error code", async () => {

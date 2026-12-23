@@ -4,4 +4,4 @@ import { createDb } from "@/core/db"
 import { authMailer } from "@/core/email"
 import { createConfiguredAuth } from "./auth"
 
-export const auth = createConfiguredAuth(createDb(getEnv().POSTGRES_URL), authMailer)
+export const auth = createConfiguredAuth(createDb(getEnv().DATABASE_URL), authMailer)

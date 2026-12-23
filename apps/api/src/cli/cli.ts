@@ -55,7 +55,7 @@ export type DevelopmentCommands = {
 
 const USAGE = `Usage: bun run ops [command] [--prod] [--yes] [--help]   (in the release image: bun cli.js)
 
-  status                                     migration status of POSTGRES_URL and POSTGRES_URL_PROD
+  status                                     migration status of DATABASE_URL and DATABASE_URL_PROD
   migrate                                    apply pending migrations
   studio                                     Drizzle Studio (checkout only)
   org bootstrap                              create missing default Choirs, Sections and groups
@@ -66,7 +66,7 @@ const USAGE = `Usage: bun run ops [command] [--prod] [--yes] [--help]   (in the 
 Local databases only (checkout only):
   ${Object.keys(LOCAL_COMMANDS).join(", ")}
 
---prod uses POSTGRES_URL_PROD instead of POSTGRES_URL. Any database that is not on this
+--prod uses DATABASE_URL_PROD instead of DATABASE_URL. Any database that is not on this
 machine asks you to type "prod"; --yes skips the question.`
 
 type Options = { prod: boolean; yes: boolean; email?: string; name?: string }
@@ -216,7 +216,7 @@ async function runLocalCommand(command: LocalCommand, options: Options, developm
     console.error(`✖ ${command} is local-only and never runs against production. Run without --prod.`)
     return 1
   }
-  const target = selectDatabase("POSTGRES_URL")
+  const target = selectDatabase("DATABASE_URL")
   const refusal = localOnlyRefusal(command, target)
   if (refusal) {
     console.error(refusal)
@@ -230,7 +230,7 @@ async function runLocalCommand(command: LocalCommand, options: Options, developm
 }
 
 function variableFor({ prod }: { prod: boolean }): DatabaseVariable {
-  return prod ? "POSTGRES_URL_PROD" : "POSTGRES_URL"
+  return prod ? "DATABASE_URL_PROD" : "DATABASE_URL"
 }
 
 function required(value: string | undefined, flag: string): string {
@@ -242,8 +242,8 @@ function required(value: string | undefined, flag: string): string {
 async function showStatus(options: { yes: boolean }): Promise<number> {
   const rows: { label: string; target: DatabaseTarget | undefined; allowed: boolean }[] = []
   for (const [label, variable] of [
-    ["local", "POSTGRES_URL"],
-    ["prod", "POSTGRES_URL_PROD"]
+    ["local", "DATABASE_URL"],
+    ["prod", "DATABASE_URL_PROD"]
   ] as const) {
     const target = selectDatabase(variable)
     const allowed = target
@@ -257,7 +257,7 @@ async function showStatus(options: { yes: boolean }): Promise<number> {
   const lines = await Promise.all(
     rows.map(async ({ label, target, allowed }) => {
       if (!target) {
-        const variable = label === "prod" ? "POSTGRES_URL_PROD" : "POSTGRES_URL"
+        const variable = label === "prod" ? "DATABASE_URL_PROD" : "DATABASE_URL"
         return `${label.padEnd(6)} ${DIM}not configured (set ${variable} to enable)${RESET}`
       }
       if (!allowed) return `${label.padEnd(6)} ${DIM}not read ${target.host}: not confirmed${RESET}`

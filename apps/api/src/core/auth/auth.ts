@@ -11,7 +11,7 @@ export function createConfiguredAuth(database: Database, mailer: AuthMailer) {
   const env = getEnv()
   return createAuth({
     database,
-    baseURL: env.BETTER_AUTH_URL,
+    baseURL: env.APP_ORIGIN,
     production: isProduction(),
     allowLocalCallbacks: env.ENVIRONMENT === "development" && process.env.NODE_ENV !== "production",
     websiteOrigin: env.CHOIR_WEBSITE_URL,

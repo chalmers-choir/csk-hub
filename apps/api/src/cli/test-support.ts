@@ -8,7 +8,7 @@ export const fakeRemoteUrl = "postgresql://operator:hunter2@db.invalid:5432/csk_
 export const cliEnvironment = {
   auth: {
     ENVIRONMENT: "development",
-    BETTER_AUTH_URL: "http://hub.test",
+    APP_ORIGIN: "http://hub.test",
     BETTER_AUTH_SECRET: "cli-disposable-test-secret-0123456789abcdef",
     EMAIL_MODE: "log",
     VAPID_PUBLIC_KEY: "",
@@ -29,6 +29,8 @@ export async function runCli(
     cwd: ROOT,
     env: {
       ...process.env,
+      DATABASE_URL: "",
+      DATABASE_URL_PROD: "",
       POSTGRES_URL: "",
       POSTGRES_URL_PROD: "",
       POSTGRES_RUNTIME_URL: "",

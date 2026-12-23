@@ -1,16 +1,17 @@
 import { defineConfig } from "drizzle-kit"
-// Relative import: drizzle-kit bundles this config without reading tsconfig paths.
+// Relative imports: drizzle-kit bundles this config without reading tsconfig paths.
+import { withFormerNames } from "./src/core/config/former-names"
 import { secureConnection } from "./src/core/db/tls"
 
 // Which database this is was decided before drizzle-kit started: `.env` for local work, or
-// the ops CLI, which passes its selected target in as POSTGRES_URL.
-const POSTGRES_URL = process.env.POSTGRES_URL
+// the ops CLI, which passes its selected target in as DATABASE_URL.
+const { DATABASE_URL } = withFormerNames()
 
-if (!POSTGRES_URL) {
-  throw Error("POSTGRES_URL is not set")
+if (!DATABASE_URL) {
+  throw Error("DATABASE_URL is not set")
 }
 
-const { connectionString, ssl } = secureConnection(POSTGRES_URL)
+const { connectionString, ssl } = secureConnection(DATABASE_URL)
 const connection = new URL(connectionString)
 
 export default defineConfig({

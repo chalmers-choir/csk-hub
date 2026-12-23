@@ -52,7 +52,7 @@ The Compose project, the database and the local image tags are named after the w
 directory name and a checksum of its path), so parallel worktrees don't share containers, volumes
 or data. The first `up` writes `deploy/local.env` (ignored by git) with fresh secrets, VAPID keys
 and the first free ports from 8443 (HTTPS) and 5434 (database); it prints the origin. If another
-program later takes a port, edit `APP_PORT` and `BETTER_AUTH_URL` together, or `DB_PORT`. To
+program later takes a port, edit `APP_PORT` and `APP_ORIGIN` together, or `DB_PORT`. To
 start over with new secrets, `reset`, then delete `deploy/local.env`.
 
 Caddy serves localhost with a certificate from its own authority, which browsers warn about until
@@ -123,5 +123,5 @@ Set it to the TLS-terminating proxy's address as `web` sees it: unset, nobody is
 client can claim another address, but behind a proxy every member then shares the proxy's address
 and its sign-in rate limit.
 
-The API accepts unsafe requests only from the public origin (`BETTER_AUTH_URL`). It reaches the
+The API accepts unsafe requests only from the public origin (`APP_ORIGIN`). It reaches the
 database with `sslmode=disable`: the connection never leaves the private network.
