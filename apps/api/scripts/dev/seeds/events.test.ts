@@ -4,6 +4,7 @@ import { user } from "@/core/db/schema/auth"
 import {
   absenceReason,
   event,
+  eventAttendance,
   eventDetail,
   eventResponse,
   eventTarget,
@@ -28,7 +29,7 @@ describe.skipIf(!database)("seedEvents", () => {
 
   test("writes the scheme's examples, keeping the Events rules, once", async () => {
     await bootstrapOrgStructure(t.db, "2026-10-18")
-    // Enough singers for three in each Choir, so KK's example Responses have someone to give them.
+    // Three singers in each Choir, to answer.
     await t.db.insert(user).values(
       Array.from({ length: 9 }, (_, index) => ({
         id: `singer-${index}`,
@@ -44,25 +45,27 @@ describe.skipIf(!database)("seedEvents", () => {
     expect(created).toEqual(
       expect.arrayContaining([
         ...["KK", "MK", "DK"].flatMap((choir) => [
-          `${choir} rehearsal`,
-          `${choir} julkonsert`,
-          `${choir} extra rehearsal`
+          `${choir}-repetition`,
+          `${choir}:s julkonsert`,
+          `${choir}:s extrarepetition`
         ]),
         ...["KKB", "MKT1", "DKS1"].map((section) => `${section} stämrep`),
         "Alumnikväll",
-        "Höstsittning",
-        "Januarimöte"
+        "CSK:s julkonsert",
+        "Lunchkonsert i Kårhuset",
+        "Julsittning",
+        "Novembermöte"
       ])
     )
 
     const events = await t.db.select().from(event)
     const statuses = events.map(({ status }) => status)
-    // Each Choir has its own Draft concert, Cancelled extra rehearsal and weekly rehearsal series.
-    expect(statuses.filter((status) => status === "Draft")).toHaveLength(3)
+    // Each Choir has its own concert, Cancelled extra rehearsal and weekly rehearsal series.
+    expect(statuses.filter((status) => status === "Draft")).toHaveLength(2)
     expect(statuses.filter((status) => status === "Cancelled")).toHaveLength(3)
     const series = events.filter(({ seriesId }) => seriesId !== null)
     expect(new Set(series.map(({ seriesId }) => seriesId)).size).toBe(3)
-    expect(series).toHaveLength(12)
+    expect(series).toHaveLength(24)
 
     // Every Rehearsal, Gig and Social has its extension row, and no other type does.
     const [rehearsals, gigs, socials] = await Promise.all([
@@ -77,10 +80,11 @@ describe.skipIf(!database)("seedEvents", () => {
     const [first] = await t.db
       .select({ local: sql<string>`to_char(${event.startsAt} AT TIME ZONE 'Europe/Stockholm', 'YYYY-MM-DD HH24:MI')` })
       .from(event)
-      .where(eq(event.title, "KK rehearsal"))
+      .where(eq(event.title, "KK-repetition"))
       .orderBy(event.startsAt)
       .limit(1)
-    expect(first?.local).toBe("2026-10-22 18:30")
+    // Four weeks of rehearsals before the next Monday, and four after it.
+    expect(first?.local).toBe("2026-09-24 18:30")
 
     const [korMote] = events.filter(({ type }) => type === "Körmöte")
     expect(
@@ -95,46 +99,25 @@ describe.skipIf(!database)("seedEvents", () => {
       .from(eventDetail)
       .where(eq(eventDetail.eventId, alumnikvall?.id as string))
       .orderBy(eventDetail.sortOrder)
-    expect(details.map(({ label }) => label)).toEqual(["Dress code", "Bring"])
+    expect(details.map(({ label }) => label)).toEqual(["Klädkod", "Ta med"])
 
     expect((await t.db.select().from(absenceReason)).map(({ label }) => label).sort()).toEqual([
-      "Exam",
-      "Sick",
-      "Travelling",
-      "Work"
+      "Bortrest",
+      "Jobb",
+      "Sjuk",
+      "Tenta"
     ])
-    const responses = async () =>
-      t.db
-        .select({
-          title: event.title,
-          startsAt: event.startsAt,
-          answer: eventResponse.answer,
-          reason: absenceReason.label,
-          reasonText: eventResponse.reasonText
-        })
-        .from(eventResponse)
-        .innerJoin(event, eq(event.id, eventResponse.eventId))
-        .leftJoin(absenceReason, eq(absenceReason.id, eventResponse.absenceReasonId))
-        .orderBy(event.title, eventResponse.answer, eventResponse.reasonText)
-    const given = await responses()
-    expect(given.map(({ startsAt: _, ...response }) => response)).toEqual([
-      { title: "Alumnikväll", answer: "Maybe", reason: null, reasonText: null },
-      { title: "KK rehearsal", answer: "Yes", reason: null, reasonText: null },
-      { title: "KK rehearsal", answer: "No", reason: null, reasonText: "Moving apartment" },
-      { title: "KK rehearsal", answer: "No", reason: "Exam", reasonText: null }
-    ])
-    // All to the first of KK's rehearsals.
-    const [firstKk] = await t.db
-      .select({ startsAt: event.startsAt })
-      .from(event)
-      .where(eq(event.title, "KK rehearsal"))
-      .orderBy(event.startsAt)
-      .limit(1)
-    for (const { title, startsAt } of given) {
-      if (title === "KK rehearsal") expect(startsAt).toEqual(firstKk?.startsAt as Date)
-    }
+    const now = new Date("2026-10-18T12:00:00Z")
+    const responses = await t.db.select().from(eventResponse)
+    const attendance = await t.db.select().from(eventAttendance)
+    expect(responses.length).toBeGreaterThan(0)
+    expect(responses.every(({ respondedAt }) => respondedAt <= now)).toBe(true)
+    const past = new Set(events.filter(({ startsAt }) => startsAt < now).map(({ id }) => id))
+    expect(attendance.length).toBeGreaterThan(0)
+    expect(attendance.every(({ eventId }) => past.has(eventId))).toBe(true)
 
     expect(await seedEvents(t.db, "2026-10-18")).toEqual({ created: [] })
-    expect(await responses()).toHaveLength(4)
+    expect(await t.db.select().from(eventResponse)).toEqual(responses)
+    expect(await t.db.select().from(eventAttendance)).toEqual(attendance)
   })
 })

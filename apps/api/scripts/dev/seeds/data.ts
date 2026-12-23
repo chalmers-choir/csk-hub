@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto"
+import { PositionCode } from "@csk-hub/shared/core/org-structure"
 import type { Database } from "@/core/db"
 
 export type SeedDatabase = Database
@@ -27,6 +28,37 @@ export const SEED_USERS: SeedUser[] = Array.from({ length: 100 }, (_, index) => 
     joined: `${2021 + (index % 5)}-08-25`
   }
 })
+
+/** People who sang until the previous Organisational year ended. The first is deactivated. */
+export const FORMER_MEMBERS: readonly [SeedUser, SeedUser] = [
+  former("disa", "Disa Dahlgren"),
+  former("love", "Love Lundin")
+]
+
+function former(username: string, name: string): SeedUser {
+  return {
+    id: `csk-seed-former-${username}`,
+    email: `${username}@example.com`,
+    username,
+    name,
+    role: "user",
+    joined: "2022-08-25"
+  }
+}
+
+/** Always the same people, so that anyone can sign in as someone with the Position. The Dirigent leads their own Choir. */
+export const POSITION_HOLDERS: Partial<Record<PositionCode, string>> = {
+  [PositionCode.Chair]: "csk-seed-singer-011",
+  [PositionCode.ViceChair]: "csk-seed-singer-012",
+  [PositionCode.Secretary]: "csk-seed-singer-013",
+  [PositionCode.OrganisationGigCoordinator]: "csk-seed-singer-014",
+  [PositionCode.Conductor]: "csk-seed-singer-015"
+}
+
+/** A number from 0 up to 1 that is always the same for a key, so the data varies without being random. */
+export function share(key: string) {
+  return Number.parseInt(createHash("sha256").update(key).digest("hex").slice(0, 8), 16) / 2 ** 32
+}
 
 /** Stable IDs let repeated local seeds add missing fixtures without duplicating archived groups or Posts. */
 export function seedId(key: string): string {

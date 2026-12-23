@@ -2,9 +2,12 @@
 import type { Db } from "@/core/db/client"
 import { bootstrapOrgStructure } from "@/features/org-structure/defaults"
 import { DEMO_ACCOUNTS, giveAccountsAccess, seedAccounts } from "./accounts"
-import { SEED_PASSWORD, SEED_USERS, type SeedDatabase } from "./data"
+import { FORMER_MEMBERS, SEED_PASSWORD, SEED_USERS, type SeedDatabase } from "./data"
 import { seedEvents } from "./events"
+import { readOlderPosts, seedGroupPosts } from "./group-posts"
 import { seedGroups } from "./groups"
+import { seedMessages } from "./messages"
+import { giveFormerMembersTheirHistory, seedOrganisation } from "./organisation"
 import { seedPosts } from "./posts"
 import { runSeed } from "./run"
 import { type parseSignInClients, seedSignInClients } from "./sign-in-clients"
@@ -21,15 +24,24 @@ export async function seedDemo(database: SeedDatabase, shared?: SharedDemo) {
     const org = await bootstrapOrgStructure(tx)
     const users = await seedUsers(tx, SEED_USERS, shared ? null : SEED_PASSWORD)
     const accounts = await seedAccounts(tx, shared?.password ?? SEED_PASSWORD)
+    const formerMembers = await seedUsers(tx, FORMER_MEMBERS, shared ? null : SEED_PASSWORD)
+    if (formerMembers.created > 0) await giveFormerMembersTheirHistory(tx)
     const groups = await seedGroups(tx)
     if (accounts.created > 0) await giveAccountsAccess(tx)
+    const organisation = await seedOrganisation(tx)
+    const posts = await seedPosts(tx)
+    const groupPosts = await seedGroupPosts(tx)
+    if (accounts.created > 0) await readOlderPosts(tx)
     return {
       org,
       users,
       accounts,
+      formerMembers,
       groups,
-      posts: await seedPosts(tx),
+      organisation,
+      posts: { created: posts.created + groupPosts.created },
       events: await seedEvents(tx),
+      conversations: await seedMessages(tx),
       clients: await seedSignInClients(tx, shared?.signInClients ?? [])
     }
   })
@@ -39,7 +51,7 @@ export async function seedDemo(database: SeedDatabase, shared?: SharedDemo) {
 export async function runSeedDemo(database: Db) {
   const result = await seedDemo(database)
   console.log(
-    `${result.org.created ? "Added missing org defaults. " : ""}Created ${result.users.created + result.accounts.created} users, ${result.groups.created.length} groups, ${result.posts.created} Posts and ${result.events.created.length} Events; placed ${result.groups.placed} singers.`
+    `${result.org.created ? "Added missing org defaults. " : ""}Created ${result.users.created + result.accounts.created + result.formerMembers.created} users, ${result.groups.created.length} groups, ${result.posts.created} Posts, ${result.events.created.length} Events and ${result.conversations.created} Conversations; placed ${result.groups.placed} singers and gave out ${result.organisation.added} Positions and committee places.`
   )
   console.log(
     `Login: ${DEMO_ACCOUNTS.map(({ email }) => email).join(", ")}, or singer-001@example.com … singer-100@example.com. Password: ${SEED_PASSWORD}.`
