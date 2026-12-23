@@ -1,7 +1,7 @@
-import { logger } from "@csk-hub/shared/core/logging"
 import { and, eq, inArray, isNull, lt, lte, or, type SQL, sql } from "drizzle-orm"
 import type { Database } from "@/core/db"
 import { activityDelivery } from "@/core/db/schema/activity"
+import { logger } from "@/core/logging"
 import { sendToUser } from "@/core/notifications"
 import { type ActivityBroker, publishActivity } from "./broker"
 import {

@@ -107,11 +107,10 @@ export function featureReport(env: Env) {
   if (!env.POSTGRES_URL.trim()) throw new Error("Missing POSTGRES_URL")
   const missing = (["VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY"] as const).filter((name) => !env[name])
   return [
-    `CSK Hub ${env.APP_VERSION} — features`,
     "✓ Database",
     env.EMAIL_MODE === "smtp" ? "✓ Email" : "✗ Email (log mode)",
     missing.length ? `✗ Push notifications missing ${missing.join(", ")}` : "✓ Push notifications",
     env.REDIS_URL ? "✓ Live updates" : "✗ Live updates missing REDIS_URL",
     env.CHOIR_WEBSITE_URL ? "✓ Website revalidation tokens" : "✗ Website revalidation tokens missing CHOIR_WEBSITE_URL"
-  ].join("\n")
+  ]
 }

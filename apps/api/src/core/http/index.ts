@@ -16,7 +16,6 @@ export {
   validationFailure,
   zodIssues
 } from "./errors"
-export { accessLog } from "./middleware/access-log"
 export { bindRequest } from "./middleware/bind-request"
 export { limitBody, MAX_REQUEST_BODY_BYTES } from "./middleware/body-limit"
 export { noStore } from "./middleware/no-store"

@@ -1,11 +1,11 @@
 import { describe, expect, spyOn, test } from "bun:test"
-import { logger } from "@csk-hub/shared/core/logging"
 import { createAuth } from "@/core/auth"
 import { AuthorizationDeniedError, type RequestAuthorization } from "@/core/authz/authorization"
 import { evaluatePermission } from "@/core/authz/policy-registry"
 import { getEnv } from "@/core/config/env"
 import { createDb } from "@/core/db"
 import { type ApiHost, createRequestResolver } from "@/core/http"
+import { logger } from "@/core/logging"
 import { createTestMailer } from "../../test/mailer"
 import { createApi } from "./app"
 import { getApiContract } from "./contract"
@@ -219,10 +219,7 @@ describe("API assembly", () => {
 
       expect(response.status).toBe(500)
       expect(await response.json()).toEqual({ code: "INTERNAL" })
-      expect(log).toHaveBeenCalledWith(
-        "api.unhandled_error",
-        expect.objectContaining({ requestId: response.headers.get("x-request-id"), path: "/api/v1/me" })
-      )
+      expect(log).toHaveBeenCalledWith("api.unhandled_error", { err: expect.any(Error) })
       expect(response.headers.get("x-request-id")).toBeTruthy()
     } finally {
       log.mockRestore()

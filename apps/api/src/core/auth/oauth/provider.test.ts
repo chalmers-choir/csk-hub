@@ -6,7 +6,6 @@ import {
   signInScope,
   websiteRevalidateScope
 } from "@csk-hub/shared/core/auth/oauth/catalogue"
-import { logger } from "@csk-hub/shared/core/logging"
 import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import {
   cskToday,
@@ -21,6 +20,7 @@ import { admin, jwt } from "better-auth/plugins"
 import { and, eq } from "drizzle-orm"
 import * as schema from "@/core/db/schema/auth"
 import { choir, directMembership, group, positionAppointment } from "@/core/db/schema/org-structure"
+import { logger } from "@/core/logging"
 import { createTestDatabase, describeWithDatabase } from "../../../../test/database"
 import { createTestMailer } from "../../../../test/mailer"
 import { createAuth } from "../create-auth"

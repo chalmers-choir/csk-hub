@@ -11,11 +11,11 @@ import {
   listUsers,
   resendInvitation
 } from "@csk-hub/api-client"
-import { logger } from "@csk-hub/shared/core/logging"
 import { createApiHarness } from "@test/api"
 import { createTestDatabase, describeWithDatabase } from "@test/database"
 import { eq, ne, sql } from "drizzle-orm"
 import { user, verification } from "@/core/db/schema/auth"
+import { logger } from "@/core/logging"
 
 const database = await createTestDatabase()
 
@@ -413,7 +413,7 @@ describeWithDatabase("User administration over HTTP", database, (t) => {
       return failing.client(caller.cookie)
     }
 
-    test("reports the User as created and logs the invitee's email", async () => {
+    test("reports the User as created and logs their ID", async () => {
       const client = await failingAdmin()
       const input = invitee()
 
@@ -424,7 +424,7 @@ describeWithDatabase("User administration over HTTP", database, (t) => {
       expect(await listed(client, invited.data?.id ?? "")).toMatchObject({ email: input.email })
       expect(logger.error).toHaveBeenCalledWith(
         "admin.users.invite-dispatch-failed",
-        expect.objectContaining({ email: input.email })
+        expect.objectContaining({ userId: invited.data?.id })
       )
     })
 
@@ -437,7 +437,7 @@ describeWithDatabase("User administration over HTTP", database, (t) => {
       expect(imported.data).toEqual({ created: [], emailFailed: [row], failed: [] })
     })
 
-    test("answers a resend with UNAVAILABLE and logs the invitee’s email", async () => {
+    test("answers a resend with UNAVAILABLE and logs the invitee's ID", async () => {
       const client = await failingAdmin()
       const input = invitee()
       const userId = (await inviteUser({ client, body: input })).data?.id ?? ""
@@ -448,7 +448,7 @@ describeWithDatabase("User administration over HTTP", database, (t) => {
       expect(resent.error).toEqual({ code: "UNAVAILABLE" })
       expect(logger.error).toHaveBeenLastCalledWith(
         "admin.users.invite-dispatch-failed",
-        expect.objectContaining({ email: input.email })
+        expect.objectContaining({ userId })
       )
     })
   })

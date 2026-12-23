@@ -1,7 +1,7 @@
-import { logger } from "@csk-hub/shared/core/logging"
 import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import type { BetterAuthPlugin } from "better-auth"
 import { createAuthMiddleware } from "better-auth/api"
+import { logger } from "@/core/logging"
 
 /**
  * Logs authorize requests the provider rejects on the Hub, with the submitted Login Client and

@@ -1,6 +1,6 @@
-import { logger } from "@csk-hub/shared/core/logging"
 import { featureReport, getEnv } from "@/core/config/env"
 import { MAX_REQUEST_BODY_BYTES } from "@/core/http"
+import { logger } from "@/core/logging"
 import { startActivityWorker } from "@/core/realtime/worker"
 import { createApi } from "./app"
 import { createHost } from "./host"
