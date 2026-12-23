@@ -37,6 +37,9 @@ bun run pr
 | `bun run api:check` | Whether the committed contract and client match the routes. If not, run `bun run api:generate`. |
 | `bun run pr:full` | `bun run pr` with nothing skipped, then every browser journey |
 
+GitHub runs `bun run pr` with nothing skipped and builds both apps on every pull request, and again
+before a release ([checks.yml](../../.github/workflows/checks.yml)). It doesn't run the browser journeys.
+
 **Tests that need PostgreSQL or Redis skip when it isn't running.** Start both first, or a passing run
 may not have tested your change:
 
