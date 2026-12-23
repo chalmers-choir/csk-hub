@@ -96,6 +96,8 @@ or credentials.
 | `realtime.push.abandoned` | Web Push gave up on a record. |
 | `realtime.dispatch.batch`, `realtime.dispatch.retry` | A batch was processed; the database failed and the batch will be retried. |
 | `realtime.delivery.expired` | Unfinished records were removed. Retention removes records older than seven days, at most hourly. |
+| `realtime.stream.unavailable`, `realtime.stream.interrupted` | A browser could not open its live updates, or lost them because of an error. |
+| `realtime.redis.connection-error` | The connection to Redis failed. |
 | `realtime.worker.started`, `realtime.worker.stopped` | The worker's lifecycle. |
 
 ## The event stream

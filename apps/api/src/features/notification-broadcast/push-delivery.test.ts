@@ -109,6 +109,7 @@ test("a partial delivery still succeeds and reports the failed share", async () 
   })
   expect(sendNotification).toHaveBeenCalledTimes(2)
   expect(logs.error).toHaveBeenCalledWith("push.delivery.failed", {
+    statusCodes: {},
     accepted: 1,
     failed: 1,
     failureCategories: { transport: 1 }
@@ -157,6 +158,7 @@ test("a provider that never settles times out without losing successful deliveri
     destroy.mockRestore()
   }
   expect(logs.error).toHaveBeenCalledWith("push.delivery.failed", {
+    statusCodes: {},
     accepted: 1,
     failed: 1,
     failureCategories: { timeout: 1 }
@@ -178,6 +180,7 @@ test("a stalled bookkeeping write cannot turn provider acceptance into a deliver
   expect(await result).toMatchObject({ success: true, accepted: 1, failed: 0, failureCategories: { bookkeeping: 1 } })
   expect(sendNotification).toHaveBeenCalledTimes(1)
   expect(logs.error).toHaveBeenCalledWith("push.delivery.failed", {
+    statusCodes: {},
     accepted: 1,
     failed: 0,
     failureCategories: { bookkeeping: 1 }
@@ -203,6 +206,7 @@ test("unsafe stored endpoints are disabled without contacting a provider", async
     expect.objectContaining({ status: "disabled", disabledReason: "Stored push subscription failed validation" })
   )
   expect(logs.error).toHaveBeenCalledWith("push.delivery.failed", {
+    statusCodes: {},
     accepted: 0,
     failed: 1,
     failureCategories: { invalidSubscription: 1 }
@@ -224,6 +228,7 @@ test("invalid stored P-256 points are disabled without contacting a provider", a
     expect.objectContaining({ status: "disabled", disabledReason: "Stored push subscription failed validation" })
   )
   expect(logs.error).toHaveBeenCalledWith("push.delivery.failed", {
+    statusCodes: {},
     accepted: 0,
     failed: 1,
     failureCategories: { invalidSubscription: 1 }
@@ -249,6 +254,7 @@ test("a provider rejecting an expired subscription reports failure and disables 
     })
   )
   expect(logs.error).toHaveBeenCalledWith("push.delivery.failed", {
+    statusCodes: { 410: 1 },
     accepted: 0,
     failed: 1,
     failureCategories: { subscriptionGone: 1 }

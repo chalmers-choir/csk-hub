@@ -34,6 +34,25 @@ describeWithDatabase("API auth boundary over HTTP", database, (t) => {
     expect(await betterAuthSession.json()).toMatchObject({ user: { id: member.id } })
   })
 
+  test("logs who signed in and refused sign-ins, without the email address", async () => {
+    const member = await hub.createMember()
+    using logs = captureLogs()
+
+    await hub.signIn(member)
+    const refused = await hub.request("/api/auth/sign-in/email", {
+      body: { email: member.email, password: "wrong-password" }
+    })
+    const usedLink = await hub.request("/api/auth/magic-link/verify?token=used&callbackURL=/&errorCallbackURL=/failed")
+
+    expect(refused.status).toBe(401)
+    expect(usedLink.status).toBe(302)
+    expect(logs.audit.mock.calls).toEqual([
+      ["auth.signed_in", { method: "/sign-in/email", actorId: member.id }],
+      ["auth.sign_in_denied", { method: "/sign-in/email", reason: "INVALID_EMAIL_OR_PASSWORD" }],
+      ["auth.sign_in_denied", { method: "/magic-link/verify", reason: "INVALID_TOKEN" }]
+    ])
+  })
+
   test("expires an unremembered session after a day without renewing it", async () => {
     const member = await hub.createMember()
     const signInStartedAt = Date.now()

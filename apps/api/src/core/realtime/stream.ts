@@ -6,6 +6,7 @@ import {
 import { and, eq } from "drizzle-orm"
 import type { Database } from "@/core/db"
 import { activityDelivery } from "@/core/db/schema/activity"
+import { logger } from "@/core/logging"
 import { type ActivitySession, isActivitySessionActive } from "./access"
 import { type ActivityBroker, activityStreamKey, type ConnectActivityBroker } from "./broker"
 import { type ActivityDeliveryPolicy, isDeliveryAllowed } from "./delivery-access"
@@ -58,7 +59,8 @@ export async function streamActivity(
   let broker: ActivityBroker
   try {
     broker = await connectBroker()
-  } catch {
+  } catch (error) {
+    logger.warn("realtime.stream.unavailable", { err: error })
     return unavailableStream()
   }
   const key = activityStreamKey(identity.userId)
@@ -73,7 +75,8 @@ export async function streamActivity(
     const resolved = resolveActivityCursor(lastEventId ?? null, head?.[0]?.id ?? "0-0", tail?.[0]?.id ?? "0-0")
     cursor = resolved.cursor
     reset = resolved.reset
-  } catch {
+  } catch (error) {
+    logger.warn("realtime.stream.unavailable", { err: error })
     broker.destroy()
     return unavailableStream()
   }
@@ -137,8 +140,9 @@ export async function streamActivity(
             }
             write(`id: ${cursor}\n: heartbeat\n\n`)
           }
-        } catch {
-          /* Disconnects and Redis failures reconnect through EventSource. */
+        } catch (error) {
+          // The browser reconnects through EventSource. After `stop`, closing the connection causes the error.
+          if (!stopped) logger.warn("realtime.stream.interrupted", { err: error })
         } finally {
           signal.removeEventListener("abort", stop)
           stop()

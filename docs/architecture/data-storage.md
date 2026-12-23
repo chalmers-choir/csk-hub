@@ -67,7 +67,7 @@ schema's owner, in a separate job.
 | Anything else | TLS, verified against Supabase's root certificate |
 
 Any other `sslmode` in the address is ignored, because `pg` would let it override the certificate
-check. `sslmode=disable` doesn't make a database local: the CLI still asks before using it.
+check. `sslmode=disable` doesn't make a database local, so `bun run ops` still refuses it.
 
 The certificate is committed as `certs/supabase-root-2021.ts`. It is public, and a TypeScript module
 so that it is bundled with the code. **It expires on 26 April 2031.** A database that uses another

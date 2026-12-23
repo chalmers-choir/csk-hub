@@ -7,6 +7,7 @@ import type { Database } from "@/core/db"
 import type { AuthMailer } from "@/core/email"
 import { logRejectedAuthorizations } from "./oauth/authorize-rejections"
 import { createOAuthProvider } from "./oauth/provider"
+import { logSignIns } from "./sign-in-log"
 
 /** Hook order matters; production and database-backed tests share it. */
 export function createAuthPlugins(
@@ -25,6 +26,9 @@ export function createAuthPlugins(
       otpOptions: { sendOTP: ({ user, otp }) => mailer.sendTwoFactorOtp({ email: user.email, otp }) }
     }),
     passkey(),
+    // After the two-factor hook, which removes the session of a sign-in still waiting for its second
+    // factor, and before the provider, which adds the new session to the request.
+    logSignIns(),
     // The provider must see the session cookie after the two-factor hook has run.
     createOAuthProvider(database, allowLocalCallbacks, websiteOrigin),
     logRejectedAuthorizations(),

@@ -10,6 +10,8 @@ export type SmtpConfig = {
 }
 
 export type EmailMessage = {
+  /** Which email this is, for the log, such as `reset-password`. */
+  type: string
   to: string
   subject: string
   body: string
@@ -24,6 +26,7 @@ export type EmailBatchResult = EmailSendResult & { to: string }
 export type EmailClientOptions = {
   mode?: EmailMode
   smtp?: SmtpConfig
-  logger?: Pick<Console, "log" | "error">
+  /** Receives whole emails when they are printed instead of sent. */
+  print?: (label: string, email: EmailMessage & { messageId: string }) => void
   sendMail?: (message: { from: string; to: string; subject: string; text: string }) => Promise<{ messageId: string }>
 }

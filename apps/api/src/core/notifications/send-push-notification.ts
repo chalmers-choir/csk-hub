@@ -56,6 +56,7 @@ function failureCategory(error: unknown): NotificationDeliveryFailureCategory {
 async function deliverOne(database: Database, stored: StoredSubscription, payload: string) {
   const agent = new https.Agent({ keepAlive: false })
   let category: NotificationDeliveryFailureCategory | undefined
+  let statusCode: number | undefined
   try {
     const subscription = parseNotificationSubscription({
       endpoint: stored.endpoint,
@@ -75,6 +76,7 @@ async function deliverOne(database: Database, stored: StoredSubscription, payloa
     )
   } catch (error) {
     category = failureCategory(error)
+    statusCode = error instanceof webpush.WebPushError ? error.statusCode : undefined
   } finally {
     // Closing this attempt's sockets cancels transport when the overall deadline expires.
     agent.destroy()
@@ -87,7 +89,7 @@ async function deliverOne(database: Database, stored: StoredSubscription, payloa
   } catch {
     bookkeepingFailed = true
   }
-  return { accepted: category === undefined, category, bookkeepingFailed }
+  return { accepted: category === undefined, category, statusCode, bookkeepingFailed }
 }
 
 /** A notification may only lead into this app, so its url is sent as a normalized internal path. */
@@ -112,6 +114,8 @@ async function sendToSubscriptions(
   let accepted = 0
   let failed = 0
   const failureCategories: NotificationDeliveryDiagnostics["failureCategories"] = {}
+  /** How many times a push provider answered with each error status. */
+  const statusCodes: Record<number, number> = {}
   const countFailure = (category: NotificationDeliveryFailureCategory) => {
     failureCategories[category] = (failureCategories[category] ?? 0) + 1
   }
@@ -133,13 +137,14 @@ async function sendToSubscriptions(
         if (attempt.accepted) accepted += 1
         else failed += 1
         if (attempt.category) countFailure(attempt.category)
+        if (attempt.statusCode) statusCodes[attempt.statusCode] = (statusCodes[attempt.statusCode] ?? 0) + 1
         if (attempt.bookkeepingFailed) countFailure("bookkeeping")
       }
     })
   )
   const diagnostics = { accepted, failed, failureCategories }
   if (!accepted && !failed) return { success: false, error: "noActiveSubscriptions", ...diagnostics }
-  if (Object.keys(failureCategories).length > 0) logger.error("push.delivery.failed", diagnostics)
+  if (Object.keys(failureCategories).length > 0) logger.error("push.delivery.failed", { ...diagnostics, statusCodes })
   return accepted > 0 ? { success: true, ...diagnostics } : { success: false, error: "deliveryFailed", ...diagnostics }
 }
 

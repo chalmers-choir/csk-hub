@@ -366,6 +366,7 @@ describeWithDatabase("Hub OIDC provider", database, (t) => {
     const start = await request(authorization(client.client_id, { prompt: "login", max_age: "0" }))
     const login = new URL(start.headers.get("location") as string, origin)
     const oauth_query = login.search.slice(1)
+    using logs = captureLogs()
     const password = await request(
       "/sign-in/email",
       { email: member.email, password: member.password, oauth_query },
@@ -379,6 +380,10 @@ describeWithDatabase("Hub OIDC provider", database, (t) => {
     expect((await request("/two-factor/send-otp", { oauth_query }, cookie)).status).toBe(200)
     const verified = await request("/two-factor/verify-otp", { code: otp(), oauth_query }, cookie)
     expect(await verified.json()).toMatchObject({ redirect: true, url: expect.stringContaining("code=") })
+    // The password alone does not count as a sign-in.
+    expect(logs.audit.mock.calls).toEqual([
+      ["auth.signed_in", { method: "/two-factor/verify-otp", actorId: member.id }]
+    ])
 
     // If the browser loses the verification response, it retries authorization with the new session cookie.
     const resumed = await request(authorization(client.client_id), undefined, cookies(verified))

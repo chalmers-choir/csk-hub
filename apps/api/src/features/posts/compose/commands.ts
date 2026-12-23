@@ -1,4 +1,4 @@
-import { getErrorCode, getErrorName, getErrorStatus } from "@csk-hub/shared/shared/errors"
+import { getErrorCode, getErrorStatus } from "@csk-hub/shared/shared/errors"
 import { eq } from "drizzle-orm"
 import { AUTHORIZATION_DENIED, type PermissionRequest } from "@/core/authz"
 import type { Database } from "@/core/db"
@@ -18,6 +18,14 @@ export type PostWriteResult<Success extends object = object> =
   | { status: "unavailable" }
   | { status: "conflict" }
 
+const loggedEvents = {
+  "post.create": "post.created",
+  "post.update": "post.updated",
+  "post.publish": "post.published",
+  "post.unpublish": "post.unpublished",
+  "post.discard": "post.discarded"
+} as const
+
 type PostAction = "post.create" | "post.update" | "post.publish" | "post.unpublish" | "post.discard"
 
 async function writePost<Saved extends { id: string }>(
@@ -29,9 +37,11 @@ async function writePost<Saved extends { id: string }>(
   write: (actorId: string, tx: Database) => Promise<Saved | null>,
   { database, withAccess }: PostAccess
 ): Promise<PostWriteResult<Omit<Saved, "id">>> {
+  let actorId: string | undefined
   try {
-    return await withAccess(async (access, tx) => {
+    const result = await withAccess(async (access, tx) => {
       const { actor, relationships } = await getPostScope(tx, access, content)
+      actorId = actor.userId
       if (postId !== null && !isPostId(postId)) return { status: "unavailable" as const }
       const [resource] = postId ? await tx.select().from(post).where(eq(post.id, postId)).for("update") : []
       const targets = postId
@@ -68,14 +78,19 @@ async function writePost<Saved extends { id: string }>(
       const { id, ...rest } = saved
       return { status: "success" as const, postId: id, revision: resource ? resource.revision + 1 : 0, ...rest }
     }, database)
+    if (result.status === "success")
+      logger.info(loggedEvents[publishing ? "post.publish" : action], { postId: result.postId, actorId })
+    return result
   } catch (error) {
     if (getErrorCode(error) === AUTHORIZATION_DENIED) return { status: "unauthorized" }
     // Keep the event names that alerts already match on: save, unpublish and discard.
     const event = action === "post.unpublish" ? "unpublish" : action === "post.discard" ? "discard" : "save"
     logger.error(`news.post.${event}-failed`, {
+      postId,
+      actorId,
       errorCode: getErrorCode(error),
-      errorName: getErrorName(error),
-      status: getErrorStatus(error)
+      status: getErrorStatus(error),
+      err: error
     })
     return { status: "failed" }
   }

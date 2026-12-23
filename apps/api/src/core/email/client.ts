@@ -1,5 +1,6 @@
 import nodemailer from "nodemailer"
 import { getEnv } from "@/core/config/env"
+import { logger } from "@/core/logging"
 import type { EmailBatchResult, EmailClientOptions, EmailMessage, EmailSendResult, SmtpConfig } from "./types"
 
 const DEFAULT_CONCURRENCY = 5
@@ -39,7 +40,7 @@ export function createSmtpTransport(smtp: SmtpConfig, { timeout }: { timeout?: n
 
 export function createEmailClient(options: EmailClientOptions = {}) {
   const mode = options.mode ?? getEnv().EMAIL_MODE
-  const log = options.logger ?? console
+  const print = options.print ?? ((...line) => console.log(...line))
   const smtp = options.smtp ?? createSmtpConfig()
 
   async function send(message: EmailMessage): Promise<EmailSendResult> {
@@ -48,19 +49,19 @@ export function createEmailClient(options: EmailClientOptions = {}) {
 
     if (mode === "log" || !smtp) {
       const messageId = `log-${crypto.randomUUID()}`
-      log.log("[email:log]", { messageId, ...message })
+      print("[email:log]", { messageId, ...message })
       return { ok: true, delivery: "logged", messageId }
     }
 
     try {
       const sendMail = options.sendMail ?? ((outgoing) => createSmtpTransport(smtp).sendMail(outgoing))
       const result = await sendMail({ from: smtp.from, to: message.to, subject: message.subject, text: message.body })
+      logger.info("email.sent", { type: message.type })
       return { ok: true, delivery: "smtp", messageId: result.messageId }
     } catch (error) {
-      log.error("[email:transport-error]", {
-        errorName: error instanceof Error ? error.name : "UnknownError",
-        to: message.to
-      })
+      // Not the error itself: the mail server's reply often repeats the recipient's address.
+      const { code, responseCode, command } = error as { code?: unknown; responseCode?: unknown; command?: unknown }
+      logger.error("email.failed", { type: message.type, code, responseCode, command })
       return { ok: false, reason: "transport-error", error: "Email could not be delivered." }
     }
   }
