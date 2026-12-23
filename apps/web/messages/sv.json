@@ -249,6 +249,13 @@
       "passkeyPending": "Väntar på passkey…",
       "passkey": "Logga in med en passkey",
       "forgotPassword": "Glömt lösenordet?",
+      "demo": {
+        "title": "Lokal utveckling",
+        "description": "Logga in som någon från demodatan.",
+        "admin": "Admin",
+        "member": "Medlem",
+        "missing": "Kontot saknas. Kör `bun run ops seed-demo --yes` och försök igen."
+      },
       "errors": {
         "invalidCredentials": "Det gick inte att logga in. Kontrollera din e-postadress eller ditt användarnamn och lösenord och försök igen.",
         "oauthRequestExpired": "Inloggningsbegäran har gått ut. Gå tillbaka till appen och försök igen.",

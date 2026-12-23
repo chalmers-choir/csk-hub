@@ -52,6 +52,13 @@ test("the privacy policy switches to a shareable technical erasure reference on 
   await expect(page.getByRole("heading", { level: 1, name: "Privacy policy" })).toBeVisible()
 })
 
+test("the built app offers no demo sign-in", async ({ page }) => {
+  await chooseLocale(page, "en")
+  await page.goto("/login")
+  await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Local development" })).toHaveCount(0)
+})
+
 test("a member with an authenticator app completes sign-in with its code", async ({ page, users }) => {
   const secure = await users.withTotp("Secure Sam")
   await chooseLocale(page, "en")

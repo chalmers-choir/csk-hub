@@ -44,10 +44,12 @@ free.
    bun run dev
    ```
 
-6. Open <http://localhost:3000> and sign in as `singer-001@example.com` with the password
-   `password`. You land on Administration, because the first three singers are Admins. Sign in as
-   `singer-004@example.com` to see what an ordinary member sees. The interface starts in Swedish;
-   change the language in the corner of the sign-in page.
+6. Open <http://localhost:3000> and pick someone under **Lokal utveckling** on the sign-in page. **Admin**
+   lands on Administration, and **Medlem** sees what an ordinary member sees. The other buttons sign in as
+   someone in that Position. The interface starts in Swedish; change the language in the corner of the
+   sign-in page.
+
+   Only `bun run dev` shows these buttons. The built web app, which every deployment runs, leaves them out.
 
 There is no sign-up page: an [Admin invites every User](domain/glossary.md).
 

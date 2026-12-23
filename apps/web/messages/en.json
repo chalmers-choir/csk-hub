@@ -249,6 +249,13 @@
       "passkeyPending": "Waiting for passkey…",
       "passkey": "Sign in with a passkey",
       "forgotPassword": "Forgot your password?",
+      "demo": {
+        "title": "Local development",
+        "description": "Sign in as someone from the demo data.",
+        "admin": "Admin",
+        "member": "Member",
+        "missing": "This account is missing. Run `bun run ops seed-demo --yes` and try again."
+      },
       "errors": {
         "invalidCredentials": "Unable to sign in. Check your email or username and password and try again.",
         "oauthRequestExpired": "This sign-in request expired. Return to the application and try again.",

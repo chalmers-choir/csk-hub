@@ -12,10 +12,13 @@ import { Button } from "@/shared/ui/base/button"
 import { Checkbox } from "@/shared/ui/base/checkbox"
 import { Field, FieldGroup, FieldLabel } from "@/shared/ui/base/field"
 import { Spinner } from "@/shared/ui/base/spinner"
+import { DemoSignIn } from "./DemoSignIn"
 import { loginSchema } from "./schemas"
 import { type LoginResult, signInWithIdentifier, signInWithPasskey } from "./service"
 
 const loginRoute = getRouteApi("/_public/_sign-in/login")
+
+type SignInMethod = "password" | "passkey" | "demo"
 
 export function LoginForm() {
   const t = useTranslations("Public.login")
@@ -24,10 +27,10 @@ export function LoginForm() {
   const { returnTo } = loginRoute.useSearch()
   const oauthQuery = useLocation({ select: (location) => location.searchStr })
   const [formError, setFormError] = useState<string | null>(null)
-  const [signInMethod, setSignInMethod] = useState<"password" | "passkey">()
+  const [signInMethod, setSignInMethod] = useState<SignInMethod>()
   const signInInProgress = useRef(false)
 
-  async function submitSignIn(method: "password" | "passkey", signIn: () => Promise<LoginResult>) {
+  async function submitSignIn(method: SignInMethod, signIn: () => Promise<LoginResult>) {
     if (signInInProgress.current) return
     signInInProgress.current = true
     setSignInMethod(method)
@@ -40,7 +43,8 @@ export function LoginForm() {
       // The signed OAuth request travels as it is, so this navigation takes a whole address.
       void navigate({ href: withOAuthQuery(twoFactorPath(result.methods, returnTo), oauthQuery), replace: true })
     } else {
-      setFormError(t(`errors.${result.error}`))
+      const accountMissing = method === "demo" && result.error === "invalidCredentials"
+      setFormError(accountMissing ? t("demo.missing") : t(`errors.${result.error}`))
       signInInProgress.current = false
       setSignInMethod(undefined)
     }
@@ -64,7 +68,7 @@ export function LoginForm() {
   const isFormSubmitting = useSelector(form.store, (state) => state.isSubmitting)
   const isPasswordSubmitting = isFormSubmitting || signInMethod === "password"
   const isPasskeySubmitting = signInMethod === "passkey"
-  const isSubmitting = isPasswordSubmitting || isPasskeySubmitting
+  const isSubmitting = isFormSubmitting || signInMethod !== undefined
 
   return (
     <form
@@ -162,6 +166,14 @@ export function LoginForm() {
       <Link to="/forgot-password" className="text-center text-sm underline underline-offset-4">
         {t("forgotPassword")}
       </Link>
+      {import.meta.env.DEV && (
+        <DemoSignIn
+          disabled={isSubmitting}
+          onSignIn={(credentials) =>
+            void submitSignIn("demo", () => signInWithIdentifier({ ...credentials, rememberMe: true }))
+          }
+        />
+      )}
     </form>
   )
 }

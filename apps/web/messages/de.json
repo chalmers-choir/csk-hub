@@ -249,6 +249,13 @@
       "passkeyPending": "Warte auf Passkey…",
       "passkey": "Mit einem Passkey anmelden",
       "forgotPassword": "Passwort vergessen?",
+      "demo": {
+        "title": "Lokale Entwicklung",
+        "description": "Melde dich als jemand aus den Demodaten an.",
+        "admin": "Admin",
+        "member": "Mitglied",
+        "missing": "Dieses Konto fehlt. Führe `bun run ops seed-demo --yes` aus und versuche es erneut."
+      },
       "errors": {
         "invalidCredentials": "Anmeldung nicht möglich. Prüfe deine E-Mail-Adresse oder deinen Benutzernamen und dein Passwort und versuche es erneut.",
         "oauthRequestExpired": "Diese Anmeldeanfrage ist abgelaufen. Kehre zur Anwendung zurück und versuche es erneut.",
