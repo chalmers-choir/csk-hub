@@ -8,17 +8,22 @@ export function activityStreamKey(userId: string) {
   return `${getEnv().REDIS_KEY_PREFIX}:activity:${identity}`
 }
 
-/**
- * Opens a new connection to Redis at `url`. Only the host calls it, to build the
- * `ConnectActivityBroker` everything else receives.
- */
-export async function connectActivityBroker(url: string) {
-  const client = createClient({
+/** A client with the application's connection policy, not yet connected. */
+export function createBrokerClient(url: string) {
+  return createClient({
     url,
     socket: { connectTimeout: 2_000, reconnectStrategy: false },
     disableOfflineQueue: true,
     commandsQueueMaxLength: 100
   })
+}
+
+/**
+ * Opens a new connection to Redis at `url`. Only the host calls it, to build the
+ * `ConnectActivityBroker` everything else receives.
+ */
+export async function connectActivityBroker(url: string) {
+  const client = createBrokerClient(url)
   client.on("error", () => logger.warn("realtime.redis.connection-error"))
   try {
     await client.connect()

@@ -23,8 +23,3 @@ test("the current name wins, unless Compose passes it empty", () => {
     "https://old.example"
   )
 })
-
-test("the production database never fills in for the local one, or the other way round", () => {
-  expect(withFormerNames({ POSTGRES_URL_PROD: "postgresql://prod/hub" }).DATABASE_URL).toBeUndefined()
-  expect(withFormerNames({ POSTGRES_URL: "postgresql://localhost/hub" }).DATABASE_URL_PROD).toBeUndefined()
-})

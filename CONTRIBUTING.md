@@ -14,7 +14,7 @@ New here? [Get the application running](docs/getting-started.md) first. We track
 4. **Update the documentation** that your change makes untrue, in the same PR. See
    [writing documentation](#writing-documentation).
 5. **Open a PR** against `master`. Say in it whether reviewers need `bun install` or
-   `bun run ops migrate`. To try it on a real deployment, use
+   `bun run ops migrate --yes`. To try it on a real deployment, use
    [shared dev](docs/operations/deployment.md#preview-a-pr-on-shared-dev).
 
 Ordinary PRs need no release edits; [releasing](docs/operations/deployment.md#releasing) is its own

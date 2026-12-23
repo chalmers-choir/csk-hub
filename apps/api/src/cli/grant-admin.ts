@@ -4,7 +4,7 @@ import type { Db } from "@/core/db/client"
 import { user } from "@/core/db/schema/auth"
 
 /**
- * Allowed against production since it requires an existing user (real password and/or
+ * Shipped in the release image since it requires an existing user (real password and/or
  * 2FA/passkey). Returns the exit code rather than exiting, so the interactive menu can stay open.
  */
 export async function grantAdmin(database: Db, email: string, host: string): Promise<number> {

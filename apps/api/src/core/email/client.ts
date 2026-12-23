@@ -18,6 +18,25 @@ export function createSmtpConfig(): SmtpConfig | null {
   }
 }
 
+/** `timeout` bounds each step of a connection, in milliseconds. */
+export function createSmtpTransport(smtp: SmtpConfig, { timeout }: { timeout?: number } = {}) {
+  return nodemailer.createTransport({
+    host: smtp.host,
+    port: smtp.port,
+    secure: smtp.secure,
+    auth: { user: smtp.user, pass: smtp.pass },
+    requireTLS: true,
+    ...(timeout && {
+      // Otherwise a server that offers no sign-in would pass `verify` without checking the password.
+      forceAuth: true,
+      dnsTimeout: timeout,
+      connectionTimeout: timeout,
+      greetingTimeout: timeout,
+      socketTimeout: timeout
+    })
+  })
+}
+
 export function createEmailClient(options: EmailClientOptions = {}) {
   const mode = options.mode ?? getEnv().EMAIL_MODE
   const log = options.logger ?? console
@@ -34,18 +53,7 @@ export function createEmailClient(options: EmailClientOptions = {}) {
     }
 
     try {
-      const sendMail =
-        options.sendMail ??
-        ((outgoing) =>
-          nodemailer
-            .createTransport({
-              host: smtp.host,
-              port: smtp.port,
-              secure: smtp.secure,
-              auth: { user: smtp.user, pass: smtp.pass },
-              requireTLS: true
-            })
-            .sendMail(outgoing))
+      const sendMail = options.sendMail ?? ((outgoing) => createSmtpTransport(smtp).sendMail(outgoing))
       const result = await sendMail({ from: smtp.from, to: message.to, subject: message.subject, text: message.body })
       return { ok: true, delivery: "smtp", messageId: result.messageId }
     } catch (error) {

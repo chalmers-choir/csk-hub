@@ -20,7 +20,7 @@
     "@better-auth/oauth-provider": "1.7.25",
     "@better-auth/passkey": "1.7.25",
     "@chalmers-choir/logging": "0.2.0",
-    "@clack/prompts": "^1.8.1",
+    "@chalmers-choir/maintenance": "0.2.0",
     "@csk-hub/shared": "workspace:*",
     "@hono/zod-openapi": "^1.6.3",
     "@tiptap/core": "3.31.3",

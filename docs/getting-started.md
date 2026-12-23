@@ -34,8 +34,8 @@ free.
 4. Create the tables and fill them with [demo data](#demo-data):
 
    ```bash
-   bun run ops migrate
-   bun run ops seed-demo
+   bun run ops migrate --yes
+   bun run ops seed-demo --yes
    ```
 
 5. Start the API and the web app:
@@ -75,12 +75,13 @@ It is safe to run again: it adds what is missing and keeps your edits. To start 
 everything in your local database**:
 
 ```bash
-bun run ops reset
-bun run ops seed-demo
+bun run ops reset --yes
+bun run ops seed-demo --yes
 ```
 
 Reset and seeds refuse any database that isn't on your machine. To seed one part at a time, run
-`org bootstrap`, `seed-users`, `seed-groups`, `seed-posts` and `seed-events`, in that order.
+`org bootstrap`, `seed-users`, `seed-groups`, `seed-posts` and `seed-events`, in that order. Each needs `--yes`, or a
+confirmation in the menu.
 
 ## Troubleshooting
 
@@ -88,7 +89,7 @@ Reset and seeds refuse any database that isn't on your machine. To seed one part
 | --- | --- |
 | The API exits with "Invalid environment variables" or "Missing BETTER_AUTH_SECRET" | Compare `.env` with `.env.example`; the message names the variable. |
 | Commands can't connect to the database | Check that `docker compose -f deploy/compose.dev.yml ps` shows `postgres` running, and that `DATABASE_URL` uses port 5433. |
-| Pages fail after you pull new changes | Run `bun install` and `bun run ops migrate`. |
+| Pages fail after you pull new changes | Run `bun install` and `bun run ops migrate --yes`. |
 | You need the link in an activation or reset email | With `EMAIL_MODE=log`, it is in the API's output. |
 | You work in several worktrees | They share the containers. Give each its own database name in `DATABASE_URL` and its own `REDIS_KEY_PREFIX`. |
 

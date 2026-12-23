@@ -5,7 +5,7 @@
 #       migrate  bun run db:migrate        (bun cli.js migrate --yes: applies pending migrations,
 #                                           grants the runtime role, exits)
 #       api      bun api.js                (the standalone Hono API; the default command)
-#       and the database CLI (`bun cli.js --help`) for the container's console.
+#       and the maintenance console (`bun cli.ts`) for the container's console in Portainer.
 #   docker build -f deploy/Dockerfile --target web .
 #       web      Caddy serving the SPA's static files, with the API behind it on the same origin.
 
@@ -42,6 +42,10 @@ ENV NODE_ENV=production \
 COPY <<'JSON' package.json
 { "private": true, "scripts": { "db:migrate": "bun cli.js migrate --yes" } }
 JSON
+# The same console command as every CSK app image.
+COPY <<'TS' cli.ts
+import "./cli.js"
+TS
 COPY --from=api-build /app/apps/api/dist/api.js /app/apps/api/dist/cli.js ./
 COPY --from=api-build /app/apps/api/drizzle ./drizzle
 # Bind runtime reporting to this image even if Compose overrides APP_VERSION.

@@ -1,21 +1,17 @@
 import { parseArgs } from "node:util"
-import { intro, isCancel, log, outro, select, spinner, text } from "@clack/prompts"
+import { type Command, maintenance, targetLabel } from "@chalmers-choir/maintenance"
+import { DatabaseError } from "pg"
+import { withFormerNames } from "@/core/config/former-names"
 import { createDb, type Db } from "@/core/db/client"
 import { adminBootstrap, adminRecover, loadAdminAuth, migrate, orgBootstrap } from "./commands"
-import {
-  confirmDatabaseUse,
-  type DatabaseTarget,
-  type DatabaseVariable,
-  localOnlyRefusal,
-  missingDatabaseMessage,
-  selectDatabase
-} from "./database"
+import { configuredDatabase, type DatabaseTarget, isConnectionString, localOnlyRefusal } from "./database"
+import { diagnostics } from "./diagnostics"
 import { grantAdmin } from "./grant-admin"
 import { type MigrationStatus, statusOf } from "./migration-status"
 
 /**
- * The one database CLI. `bun run ops` runs it from a checkout with the development commands; the
- * release image bundles it without them.
+ * The one maintenance console. A checkout runs it with the development commands and only on a local
+ * database. The release image runs it on the database of the container it is started in.
  */
 
 const DIM = "\x1b[2m"
@@ -24,125 +20,180 @@ const GREEN = "\x1b[32m"
 const YELLOW = "\x1b[33m"
 const RESET = "\x1b[0m"
 
-const PRODUCTION_COMMANDS = {
-  status: "Migration status",
-  migrate: "Run migrations",
-  studio: "Open Drizzle Studio",
-  "org bootstrap": "Create missing default Choirs, Sections and groups",
-  "admin bootstrap": "Invite an Admin, or resend their activation or recovery email",
-  "admin recover": "Send an existing Admin a password-reset email",
-  "grant-admin": "Make an existing user an Admin"
-} as const
-
-/** Never run against any database that is not on this machine. */
-const LOCAL_COMMANDS = {
-  reset: "Reset: erase, migrate and create the default org structure",
-  "seed-users": "Seed 100 example users, three of them Admins",
-  "seed-groups": "Seed example groups, placements and history",
-  "seed-posts": "Seed 24 example Posts",
-  "seed-events": "Seed example Events",
-  "seed-demo": "Seed the complete demo (org structure, users, groups, Posts, Events)"
-} as const
-
-export type LocalCommand = keyof typeof LOCAL_COMMANDS
-type Command = keyof typeof PRODUCTION_COMMANDS | LocalCommand
-
 /** What only a checkout can do: it needs the development scripts or drizzle-kit. */
-export type DevelopmentCommands = {
-  local: Record<LocalCommand, (database: DatabaseTarget, options: { yes: boolean }) => Promise<number>>
-  studio: (database: DatabaseTarget) => Promise<number>
+export type DevelopmentCommand = {
+  id: string
+  label: string
+  /** What it changes, for a command that writes. */
+  change?: string
+  run: (database: DatabaseTarget) => Promise<number>
 }
 
-const USAGE = `Usage: bun run ops [command] [--prod] [--yes] [--help]   (in the release image: bun cli.js)
+/** A failure whose message is written for the operator and holds no secrets. */
+class OperatorError extends Error {}
 
-  status                                     migration status of DATABASE_URL and DATABASE_URL_PROD
-  migrate                                    apply pending migrations
-  studio                                     Drizzle Studio (checkout only)
-  org bootstrap                              create missing default Choirs, Sections and groups
-  admin bootstrap --email <email> --name <name>
-  admin recover --email <email>              send a password-reset email to an existing Admin
-  grant-admin <email>                        make an existing user an Admin
+export async function runCli(argv: string[], development?: DevelopmentCommand[]): Promise<number> {
+  if (argv.some((argument) => /^--prod(=|$)/.test(argument))) {
+    console.error(
+      "✖ --prod no longer exists, and nothing was run. To maintain a deployment, open its container's console in Portainer and run `bun cli.ts`."
+    )
+    return 1
+  }
 
-Local databases only (checkout only):
-  ${Object.keys(LOCAL_COMMANDS).join(", ")}
+  const database = configuredDatabase()
+  const commands = development
+    ? [...apiCommands(), ...migrationCommands(), ...development.map(developmentCommand)]
+    : isMigrationJob()
+      ? migrationCommands()
+      : apiCommands()
 
---prod uses DATABASE_URL_PROD instead of DATABASE_URL. Any database that is not on this
-machine asks you to type "prod"; --yes skips the question.`
-
-type Options = { prod: boolean; yes: boolean; email?: string; name?: string }
-
-class UsageError extends Error {}
-
-export async function runCli(argv: string[], development?: DevelopmentCommands): Promise<number> {
+  let args: string[]
   try {
-    const { values, positionals } = parseArgs({
-      args: argv,
-      options: {
-        help: { type: "boolean", short: "h" },
-        prod: { type: "boolean", default: false },
-        yes: { type: "boolean", short: "y", default: false },
-        email: { type: "string" },
-        name: { type: "string" }
-      },
-      allowPositionals: true,
-      strict: true
-    })
-    if (values.help) {
-      console.log(USAGE)
-      return 0
-    }
-    if (positionals.length === 0) return await menu(values, development)
-    const [command, rest] = parseCommand(positionals)
-    return await run(command, rest, values, development)
+    args = consoleArguments(argv, commands)
   } catch (error) {
-    if (error instanceof UsageError || (error as { code?: string }).code?.startsWith("ERR_PARSE_ARGS")) {
-      console.error(`✖ ${(error as Error).message}\n\n${USAGE}`)
+    console.error(`✖ ${(error as Error).message}`)
+    return 2
+  }
+
+  if (development && args[0] !== "--help") {
+    const refusal = database && localOnlyRefusal("`bun run ops`", database)
+    if (refusal) {
+      console.error(`${refusal}\n  To maintain a deployment, open its container's console in Portainer.`)
       return 1
     }
-    console.error(`✖ ${error instanceof Error ? error.message : String(error)}`)
-    return 1
   }
+
+  const origin = withFormerNames().APP_ORIGIN
+  const target = development
+    ? "LOCAL"
+    : targetLabel(origin, ["portal.chalmerssangkor.se"], "staging-portal.chalmerssangkor.se")
+  const code = await maintenance(`CSK Hub · ${database?.host ?? "no database"}`, target, commands, {
+    args,
+    onError: (error) => console.error(`  ${explain(error)}`)
+  })
+  if (development && (args[0] === "--help" || code === 2)) {
+    console.log("In a checkout, use `bun run ops` for `bun cli.ts`.")
+  }
+  return code
 }
 
-function isCommand(value: string): value is Command {
-  return Object.hasOwn(PRODUCTION_COMMANDS, value) || Object.hasOwn(LOCAL_COMMANDS, value)
+/** The one-shot migration job has the schema owner's DATABASE_URL and none of the API's settings. */
+function isMigrationJob() {
+  return !process.env.BETTER_AUTH_SECRET
 }
 
-function parseCommand(positionals: string[]): [Command, string[]] {
-  for (const words of [2, 1]) {
-    const name = positionals.slice(0, words).join(" ")
-    if (positionals.length >= words && isCommand(name)) return [name, positionals.slice(words)]
-  }
-  throw new UsageError(`Unknown command "${positionals.join(" ")}".`)
+function apiCommands(): Command[] {
+  const origin = withFormerNames().APP_ORIGIN || "the default APP_ORIGIN"
+  const email = { name: "EMAIL", message: "Email", validate: validateEmail }
+  return [
+    {
+      group: "Diagnostics",
+      id: "diagnostics",
+      label: "Check the database, Redis, email and push settings",
+      effect: "read",
+      run: () => diagnostics()
+    },
+    {
+      group: "Organisation",
+      id: "org bootstrap",
+      label: "Create missing default Choirs, Sections and Groups",
+      effect: "write",
+      change: "Create the missing default Choirs, Sections and Groups",
+      run: () => withDatabase(orgBootstrap)
+    },
+    {
+      group: "Admins",
+      id: "admin bootstrap",
+      label: "Invite an Admin, or resend their activation or recovery email",
+      effect: "write",
+      change: `Email an Admin invitation linking to ${origin} (an existing Admin gets a new activation or reset link)`,
+      argument: {
+        name: '"NAME <EMAIL>"',
+        message: "Name and email, as Name <email>",
+        validate: (value) => (parseMailbox(value) ? undefined : "Write it as Name <email>.")
+      },
+      run: async (value) => {
+        const admin = parseMailbox(value) as NonNullable<ReturnType<typeof parseMailbox>>
+        const auth = await loadAdminAuth()
+        return withDatabase((database) => adminBootstrap(auth(database), database, admin))
+      }
+    },
+    {
+      group: "Admins",
+      id: "admin recover",
+      label: "Send an existing Admin a password-reset email",
+      effect: "write",
+      change: `Send a password-reset email linking to ${origin}`,
+      argument: email,
+      run: async (value) => {
+        const auth = await loadAdminAuth()
+        return withDatabase((database) => adminRecover(auth(database), database, value as string))
+      }
+    },
+    {
+      group: "Admins",
+      id: "grant-admin",
+      label: "Make an existing User an Admin",
+      effect: "write",
+      change: "Grant full administration",
+      argument: email,
+      run: (value) => withDatabase((database, { host }) => grantAdmin(database, value as string, host))
+    }
+  ]
 }
 
-async function run(
-  command: Command,
-  rest: string[],
-  options: Options,
-  development: DevelopmentCommands | undefined
-): Promise<number> {
-  const expected = command === "grant-admin" ? 1 : 0
-  if (rest.length > expected) throw new UsageError(`Unexpected argument "${rest[expected]}".`)
+function migrationCommands(): Command[] {
+  return [
+    {
+      group: "Migrations",
+      id: "status",
+      label: "Show the migration status",
+      effect: "read",
+      run: async () => {
+        const status = await statusOf(requireDatabase())
+        console.log(describe(status))
+        return status.kind === "ok" ? 0 : 1
+      }
+    },
+    {
+      group: "Migrations",
+      id: "migrate",
+      label: "Apply pending migrations",
+      effect: "write",
+      change: "Apply every pending migration",
+      run: () =>
+        withDatabase(async (database, target) => {
+          const code = await migrate(database, { runtimeUrl: process.env.POSTGRES_RUNTIME_URL || undefined })
+          if (code === 0) console.log(describe(await statusOf(target)))
+          return code
+        })
+    }
+  ]
+}
 
-  if (isLocalCommand(command)) return runLocalCommand(command, options, development)
-  if (command === "status") return showStatus(options)
-
-  if (command === "studio" && !development) {
-    console.error("✖ Studio needs drizzle-kit, which is not in this image. Run `bun run ops studio` from a checkout.")
-    return 1
+function developmentCommand({ id, label, change, run }: DevelopmentCommand): Command {
+  const command = {
+    group: "Development",
+    id,
+    label,
+    run: () =>
+      run(requireDatabase()).catch((error: Error) => {
+        // Seeds explain what to run first, and only ever see example data.
+        throw new OperatorError(error.message)
+      })
   }
+  return change ? { ...command, effect: "write", change } : { ...command, effect: "read" }
+}
 
-  // Everything the command needs is read before anyone is asked to confirm.
-  const { action, work } = await prepare(command as ProductionCommand, rest, options, development)
-  const variable = variableFor(options)
-  const target = selectDatabase(variable)
-  if (!target) {
-    console.error(missingDatabaseMessage(variable))
-    return 1
-  }
-  if (!(await confirmDatabaseUse(action, target, { yes: options.yes }))) return 1
+function requireDatabase(): DatabaseTarget {
+  const database = configuredDatabase()
+  if (!database) throw new OperatorError("DATABASE_URL is not set. For local development, copy it from .env.example.")
+  if (!isConnectionString(database.url)) throw new OperatorError("DATABASE_URL is not a valid connection string.")
+  return database
+}
 
+async function withDatabase(work: (database: Db, target: DatabaseTarget) => Promise<number>): Promise<number> {
+  const target = requireDatabase()
   const database = createDb(target.url)
   try {
     return await work(database, target)
@@ -151,197 +202,63 @@ async function run(
   }
 }
 
-type ProductionCommand = Exclude<keyof typeof PRODUCTION_COMMANDS, "status">
-
-type Prepared = {
-  /** What the operator is asked to confirm. */
-  action: string
-  work: (database: Db, target: DatabaseTarget) => Promise<number>
-}
-
-async function prepare(
-  command: ProductionCommand,
-  rest: string[],
-  options: Options,
-  development: DevelopmentCommands | undefined
-): Promise<Prepared> {
-  const action = PRODUCTION_COMMANDS[command]
-  switch (command) {
-    case "migrate": {
-      // The runtime role belongs to the environment's own migrate job, never to --prod from a laptop.
-      const runtimeUrl = options.prod ? undefined : process.env.POSTGRES_RUNTIME_URL || undefined
-      return {
-        action,
-        work: async (database, target) => {
-          const code = await migrate(database, { runtimeUrl })
-          if (code === 0) log.message(describe(options.prod ? "prod" : "local", await statusOf(target)))
-          return code
-        }
-      }
-    }
-    case "studio":
-      return { action, work: (_, target) => (development as DevelopmentCommands).studio(target) }
-    case "org bootstrap":
-      return { action, work: orgBootstrap }
-    case "grant-admin": {
-      const email = required(rest[0] ?? options.email, "grant-admin <email>")
-      return { action: `Grant admin to ${email}`, work: (database, target) => grantAdmin(database, email, target.host) }
-    }
-    case "admin bootstrap": {
-      const email = required(options.email, "--email")
-      const name = required(options.name, "--name")
-      const auth = await loadAdminAuth()
-      return {
-        action: `Invite the Admin ${email}`,
-        work: (database) => adminBootstrap(auth(database), database, { email, name, yes: options.yes })
-      }
-    }
-    case "admin recover": {
-      const email = required(options.email, "--email")
-      const auth = await loadAdminAuth()
-      return {
-        action: `Send ${email} a password reset`,
-        work: (database) => adminRecover(auth(database), database, email)
-      }
-    }
-  }
-}
-
-function isLocalCommand(command: Command): command is LocalCommand {
-  return Object.hasOwn(LOCAL_COMMANDS, command)
-}
-
-async function runLocalCommand(command: LocalCommand, options: Options, development: DevelopmentCommands | undefined) {
-  if (options.prod) {
-    console.error(`✖ ${command} is local-only and never runs against production. Run without --prod.`)
-    return 1
-  }
-  const target = selectDatabase("DATABASE_URL")
-  const refusal = localOnlyRefusal(command, target)
-  if (refusal) {
-    console.error(refusal)
-    return 1
-  }
-  if (!development) {
-    console.error(`✖ ${command} is a development command, which is not in this image. Run it from a checkout.`)
-    return 1
-  }
-  return development.local[command](target as DatabaseTarget, { yes: options.yes })
-}
-
-function variableFor({ prod }: { prod: boolean }): DatabaseVariable {
-  return prod ? "DATABASE_URL_PROD" : "DATABASE_URL"
-}
-
-function required(value: string | undefined, flag: string): string {
-  if (!value?.trim()) throw new UsageError(`${flag} is required.`)
-  return value.trim()
-}
-
-/** Both databases side by side. A deployed one is read only once confirmed, like any other use. */
-async function showStatus(options: { yes: boolean }): Promise<number> {
-  const rows: { label: string; target: DatabaseTarget | undefined; allowed: boolean }[] = []
-  for (const [label, variable] of [
-    ["local", "DATABASE_URL"],
-    ["prod", "DATABASE_URL_PROD"]
-  ] as const) {
-    const target = selectDatabase(variable)
-    const allowed = target
-      ? await confirmDatabaseUse(`Read the migration status of ${variable}`, target, { yes: options.yes })
-      : true
-    rows.push({ label: target && !target.local && label === "local" ? "remote" : label, target, allowed })
-  }
-
-  const progress = process.stdout.isTTY ? spinner() : undefined
-  progress?.start("Reading migration ledgers")
-  const lines = await Promise.all(
-    rows.map(async ({ label, target, allowed }) => {
-      if (!target) {
-        const variable = label === "prod" ? "DATABASE_URL_PROD" : "DATABASE_URL"
-        return `${label.padEnd(6)} ${DIM}not configured (set ${variable} to enable)${RESET}`
-      }
-      if (!allowed) return `${label.padEnd(6)} ${DIM}not read ${target.host}: not confirmed${RESET}`
-      return describe(label, await statusOf(target))
-    })
-  )
-  progress?.stop("Migration status")
-  log.message(lines.join("\n"))
-  return rows.every(({ allowed }) => allowed) ? 0 : 1
-}
-
-function describe(label: string, status: MigrationStatus): string {
-  const name = label.padEnd(6)
-
-  if (status.kind === "unreachable") {
-    return `${name} ${RED}unreachable${RESET} ${DIM}${status.host}${RESET}\n       ${DIM}${status.reason}${RESET}`
-  }
-
-  const total = status.applied.length + status.pending.length
-
-  if (status.pending.length === 0) {
-    return `${name} ${GREEN}up to date${RESET} ${DIM}${status.host} — ${total} migration(s)${RESET}`
-  }
-
-  const behind = `${YELLOW}${status.pending.length} behind${RESET}`
-  const pending = status.pending.map((tag) => `\n       ${DIM}pending: ${tag}${RESET}`).join("")
-
-  return `${name} ${behind} ${DIM}${status.host} — ${status.applied.length}/${total} applied${RESET}${pending}`
-}
-
-/** With no command: the status and, at a terminal, a menu. */
-async function menu(options: Options, development: DevelopmentCommands | undefined): Promise<number> {
-  const variable = variableFor(options)
-  intro(`csk-hub ops  ${DIM}(target: ${variable})${RESET}`)
-  const code = await showStatus(options)
-
-  // Without a terminal there is nobody to answer a prompt, so stop after the status.
-  if (!process.stdin.isTTY) {
-    outro("")
-    return code
-  }
-
-  while (true) {
-    const choice = await select<Command | "exit">({
-      message: "What would you like to do?",
-      options: [
-        ...Object.entries(PRODUCTION_COMMANDS).map(([value, label]) => ({
-          value: value as Command,
-          label,
-          hint: value === "status" ? undefined : `against ${variable}`
-        })),
-        // Shown only where they can run.
-        ...(development && !options.prod
-          ? Object.entries(LOCAL_COMMANDS).map(([value, label]) => ({
-              value: value as Command,
-              label,
-              hint: "local only"
-            }))
-          : []),
-        { value: "exit" as const, label: "Exit" }
-      ]
-    })
-
-    if (isCancel(choice) || choice === "exit") break
-
-    const answers = await askArguments(choice)
-    if (!answers) continue
-    await run(choice, [], { ...options, ...answers }, development).catch((error: unknown) => {
-      console.error(`✖ ${error instanceof Error ? error.message : String(error)}`)
-    })
-  }
-  outro("Done.")
-  return 0
-}
-
-async function askArguments(command: Command): Promise<{ email?: string; name?: string } | undefined> {
-  const needsEmail = command === "grant-admin" || command.startsWith("admin ")
-  if (!needsEmail) return {}
-  const email = await text({
-    message: "Email:",
-    validate: (value) => (value?.includes("@") ? undefined : "Enter an email address.")
+/**
+ * Hub's own arguments as the shared console takes them: one value per command and `--yes` last. It
+ * keeps `--email` and `--name`, `--yes` on commands that only read, and unattended `migrate --yes`.
+ */
+function consoleArguments(argv: string[], commands: Command[]): string[] {
+  const { values, positionals } = parseArgs({
+    args: argv,
+    options: {
+      help: { type: "boolean", short: "h" },
+      simple: { type: "boolean" },
+      yes: { type: "boolean", short: "y" },
+      "allow-unknown-target": { type: "boolean" },
+      email: { type: "string" },
+      name: { type: "string" }
+    },
+    allowPositionals: true,
+    strict: true
   })
-  if (isCancel(email)) return undefined
-  if (command !== "admin bootstrap") return { email }
-  const name = await text({ message: "Name:", validate: (value) => (value?.trim() ? undefined : "Enter a name.") })
-  return isCancel(name) ? undefined : { email, name }
+  if (values.help) return ["--help"]
+  if (positionals.length === 0) return values.simple ? ["--simple"] : []
+
+  const args = [...positionals]
+  if (values.email) args.push(values.name ? `${values.name} <${values.email}>` : values.email)
+
+  const command = commands.find(({ id }) => `${positionals.join(" ")} `.startsWith(`${id} `))
+  if (command?.effect !== "write" || !values.yes) return args
+  // The migration job has no public origin that could identify its target.
+  if (values["allow-unknown-target"] || command.id === "migrate") args.push("--allow-unknown-target")
+  return [...args, "--yes"]
+}
+
+function validateEmail(value: string | undefined) {
+  return value && /^[^\s<>@]+@[^\s<>@]+$/.test(value) ? undefined : "Enter an email address."
+}
+
+function parseMailbox(value: string | undefined) {
+  const [, name, email] = value?.match(/^\s*([^<>]*[^<>\s])\s*<([^<>]+)>\s*$/) ?? []
+  return name && email && !validateEmail(email) ? { name, email } : undefined
+}
+
+/** Drizzle's own messages quote the statement's values, so only the cause is shown. */
+function explain(error: unknown): string {
+  if (!(error instanceof Error)) return "Unknown error"
+  if (error.cause instanceof Error) return explain(error.cause)
+  if (error instanceof OperatorError || error instanceof DatabaseError) return error.message
+  return (error as { code?: string }).code ?? error.name
+}
+
+function describe(status: MigrationStatus): string {
+  if (status.kind === "unreachable") {
+    return `${RED}unreachable${RESET} ${DIM}${status.host}${RESET}\n  ${DIM}${status.reason}${RESET}`
+  }
+  const total = status.applied.length + status.pending.length
+  if (status.pending.length === 0) {
+    return `${GREEN}up to date${RESET} ${DIM}${status.host} — ${total} migration(s)${RESET}`
+  }
+  const behind = `${YELLOW}${status.pending.length} behind${RESET}`
+  const pending = status.pending.map((tag) => `\n  ${DIM}pending: ${tag}${RESET}`).join("")
+  return `${behind} ${DIM}${status.host} — ${status.applied.length}/${total} applied${RESET}${pending}`
 }

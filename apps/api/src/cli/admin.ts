@@ -23,24 +23,22 @@ export type AdminOutcome =
   | { kind: "invited" }
   | { kind: "activation-resent" }
   | { kind: "recovery-sent" }
-  | { kind: "unchanged" }
   | { kind: "refused"; reason: AdminRefusal }
 
 /**
  * Creates the named Admin through Better Auth and sends an activation invitation, as an Admin's
  * invitation would, with no default password. Another Admin existing is no reason to refuse.
  *
- * When the account is already an Admin, it asks (`confirm`) whether to resend the activation, if
- * they never activated, or to send a recovery email. It never promotes, reactivates or resets
- * two-factor for an existing account.
+ * When the account is already an Admin, it resends the activation, if they never activated, or
+ * sends a recovery email. It never promotes, reactivates or resets two-factor for an existing
+ * account.
  */
 export async function bootstrapAdmin({
   auth,
   database,
   email,
-  name,
-  confirm
-}: AdminCommand & { name: string; confirm: (question: string) => Promise<boolean> }): Promise<AdminOutcome> {
+  name
+}: AdminCommand & { name: string }): Promise<AdminOutcome> {
   const existing = await findAccount(database, email)
 
   if (!existing) {
@@ -53,16 +51,10 @@ export async function bootstrapAdmin({
   if (refusal) return { kind: "refused", reason: refusal }
 
   if (!existing.emailVerified) {
-    if (!(await confirm(`${existing.email} is an Admin who has not activated yet. Resend the activation email?`))) {
-      return { kind: "unchanged" }
-    }
     await sendActivation(auth, existing.email, existing.name)
     return { kind: "activation-resent" }
   }
 
-  if (!(await confirm(`${existing.email} is already an active Admin. Send them a password-reset email?`))) {
-    return { kind: "unchanged" }
-  }
   await sendRecovery(auth, existing.email)
   return { kind: "recovery-sent" }
 }
