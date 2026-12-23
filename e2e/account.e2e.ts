@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test"
-import { chooseLocale, submitLogin } from "./support"
+import { chooseLocale, fixtures, signIn, submitLogin } from "./support"
 import { totp } from "./totp"
 import { test } from "./user-fixtures"
 
@@ -51,6 +51,43 @@ test("the privacy policy switches to a shareable technical erasure reference on 
   await expect(page).toHaveURL(/\/privacy$/)
   await expect(page.getByRole("heading", { level: 1, name: "Privacy policy" })).toBeVisible()
 })
+
+for (const { link, address } of [
+  { link: "Support", address: "/support" },
+  { link: "Privacy policy", address: "/privacy" }
+]) {
+  test(`Home opens ${address} in a new tab, with only a centred spinner while it loads`, async ({ context, page }) => {
+    await signIn(page, fixtures.alto)
+    let release: () => void = () => {}
+    const held = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    await context.route(
+      (url) => /^\/assets\/InformationPage-.*\.js$/.test(url.pathname),
+      async (route) => {
+        await held
+        await route.continue()
+      }
+    )
+    const opened = page.waitForEvent("popup")
+    await page.getByRole("link", { name: link, exact: true }).click()
+    const tab = await opened
+    try {
+      const spinner = tab.getByRole("status", { name: "Loading" })
+      await expect(spinner).toBeVisible()
+      await expect(tab.getByRole("button")).toHaveCount(0)
+      const viewport = await tab.evaluate(() => ({ width: innerWidth, height: innerHeight }))
+      const box = await spinner.boundingBox()
+      expect(box && box.x + box.width / 2).toBeCloseTo(viewport.width / 2, 0)
+      expect(box && box.y + box.height / 2).toBeCloseTo(viewport.height / 2, 0)
+    } finally {
+      release()
+    }
+    await expect(tab.getByRole("heading", { level: 1, name: link })).toBeVisible()
+    await expect(tab).toHaveURL(new RegExp(`${address}$`))
+    await expect(page).toHaveURL(/\/$/)
+  })
+}
 
 test("the built app offers no demo sign-in", async ({ page }) => {
   await chooseLocale(page, "en")

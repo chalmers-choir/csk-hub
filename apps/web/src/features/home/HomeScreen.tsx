@@ -24,10 +24,10 @@ export function HomeScreen() {
         <LatestPostsCard />
       </div>
       <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
-        <Link to="/privacy" className="underline underline-offset-4">
+        <Link to="/privacy" target="_blank" rel="noreferrer" className="underline underline-offset-4">
           {info("privacyTitle")}
         </Link>
-        <Link to="/support" className="underline underline-offset-4">
+        <Link to="/support" target="_blank" rel="noreferrer" className="underline underline-offset-4">
           {info("supportTitle")}
         </Link>
         {whatsNew.link}

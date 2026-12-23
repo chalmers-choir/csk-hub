@@ -11,6 +11,8 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as PublicRouteImport } from './routes/_public'
+import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as SupportRouteImport } from './routes/support'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppSplatRouteImport } from './routes/_app/$'
 import { Route as AppAdminRouteRouteImport } from './routes/_app/admin/route'
@@ -21,9 +23,7 @@ import { Route as AppMessagesRouteRouteImport } from './routes/_app/messages/rou
 import { Route as AppNewsRouteRouteImport } from './routes/_app/news/route'
 import { Route as PublicSignInRouteImport } from './routes/_public/_sign-in'
 import { Route as PublicActivateRouteImport } from './routes/_public/activate'
-import { Route as PublicPrivacyRouteImport } from './routes/_public/privacy'
 import { Route as PublicSignInErrorRouteImport } from './routes/_public/sign-in-error'
-import { Route as PublicSupportRouteImport } from './routes/_public/support'
 import { Route as AppAdminIndexRouteImport } from './routes/_app/admin/index'
 import { Route as AppAdminSplatRouteImport } from './routes/_app/admin/$'
 import { Route as AppAdminBoardRouteImport } from './routes/_app/admin/board'
@@ -76,6 +76,16 @@ const PublicRoute = PublicRouteImport.update({
   id: '/_public',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SupportRoute = SupportRouteImport.update({
+  id: '/support',
+  path: '/support',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppIndexRoute = AppIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -125,19 +135,9 @@ const PublicActivateRoute = PublicActivateRouteImport.update({
   path: '/activate',
   getParentRoute: () => PublicRoute,
 } as any)
-const PublicPrivacyRoute = PublicPrivacyRouteImport.update({
-  id: '/privacy',
-  path: '/privacy',
-  getParentRoute: () => PublicRoute,
-} as any)
 const PublicSignInErrorRoute = PublicSignInErrorRouteImport.update({
   id: '/sign-in-error',
   path: '/sign-in-error',
-  getParentRoute: () => PublicRoute,
-} as any)
-const PublicSupportRoute = PublicSupportRouteImport.update({
-  id: '/support',
-  path: '/support',
   getParentRoute: () => PublicRoute,
 } as any)
 const AppAdminIndexRoute = AppAdminIndexRouteImport.update({
@@ -366,6 +366,8 @@ const AppNewsPostIdEditRoute = AppNewsPostIdEditRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
+  '/privacy': typeof PrivacyRoute
+  '/support': typeof SupportRoute
   '/admin': typeof AppAdminRouteRouteWithChildren
   '/events': typeof AppEventsRouteRouteWithChildren
   '/me': typeof AppMeRouteRouteWithChildren
@@ -374,9 +376,7 @@ export interface FileRoutesByFullPath {
   '/$': typeof AppSplatRoute
   '/changelog': typeof AppChangelogRoute
   '/activate': typeof PublicActivateRoute
-  '/privacy': typeof PublicPrivacyRoute
   '/sign-in-error': typeof PublicSignInErrorRoute
-  '/support': typeof PublicSupportRoute
   '/admin/events': typeof AppAdminEventsRouteRouteWithChildren
   '/admin/gig-groups': typeof AppAdminGigGroupsRouteRouteWithChildren
   '/events/manage': typeof AppEventsManageRouteRouteWithChildren
@@ -423,12 +423,12 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof AppIndexRoute
+  '/privacy': typeof PrivacyRoute
+  '/support': typeof SupportRoute
   '/$': typeof AppSplatRoute
   '/changelog': typeof AppChangelogRoute
   '/activate': typeof PublicActivateRoute
-  '/privacy': typeof PublicPrivacyRoute
   '/sign-in-error': typeof PublicSignInErrorRoute
-  '/support': typeof PublicSupportRoute
   '/admin/$': typeof AppAdminSplatRoute
   '/admin/board': typeof AppAdminBoardRoute
   '/admin/choir-positions': typeof AppAdminChoirPositionsRoute
@@ -474,6 +474,8 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
   '/_public': typeof PublicRouteWithChildren
+  '/privacy': typeof PrivacyRoute
+  '/support': typeof SupportRoute
   '/_app/admin': typeof AppAdminRouteRouteWithChildren
   '/_app/events': typeof AppEventsRouteRouteWithChildren
   '/_app/me': typeof AppMeRouteRouteWithChildren
@@ -483,9 +485,7 @@ export interface FileRoutesById {
   '/_app/changelog': typeof AppChangelogRoute
   '/_public/_sign-in': typeof PublicSignInRouteWithChildren
   '/_public/activate': typeof PublicActivateRoute
-  '/_public/privacy': typeof PublicPrivacyRoute
   '/_public/sign-in-error': typeof PublicSignInErrorRoute
-  '/_public/support': typeof PublicSupportRoute
   '/_app/': typeof AppIndexRoute
   '/_app/admin/events': typeof AppAdminEventsRouteRouteWithChildren
   '/_app/admin/gig-groups': typeof AppAdminGigGroupsRouteRouteWithChildren
@@ -535,6 +535,8 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/privacy'
+    | '/support'
     | '/admin'
     | '/events'
     | '/me'
@@ -543,9 +545,7 @@ export interface FileRouteTypes {
     | '/$'
     | '/changelog'
     | '/activate'
-    | '/privacy'
     | '/sign-in-error'
-    | '/support'
     | '/admin/events'
     | '/admin/gig-groups'
     | '/events/manage'
@@ -592,12 +592,12 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/privacy'
+    | '/support'
     | '/$'
     | '/changelog'
     | '/activate'
-    | '/privacy'
     | '/sign-in-error'
-    | '/support'
     | '/admin/$'
     | '/admin/board'
     | '/admin/choir-positions'
@@ -642,6 +642,8 @@ export interface FileRouteTypes {
     | '__root__'
     | '/_app'
     | '/_public'
+    | '/privacy'
+    | '/support'
     | '/_app/admin'
     | '/_app/events'
     | '/_app/me'
@@ -651,9 +653,7 @@ export interface FileRouteTypes {
     | '/_app/changelog'
     | '/_public/_sign-in'
     | '/_public/activate'
-    | '/_public/privacy'
     | '/_public/sign-in-error'
-    | '/_public/support'
     | '/_app/'
     | '/_app/admin/events'
     | '/_app/admin/gig-groups'
@@ -703,6 +703,8 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   PublicRoute: typeof PublicRouteWithChildren
+  PrivacyRoute: typeof PrivacyRoute
+  SupportRoute: typeof SupportRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -719,6 +721,20 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof PublicRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/support': {
+      id: '/support'
+      path: '/support'
+      fullPath: '/support'
+      preLoaderRoute: typeof SupportRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/': {
@@ -791,25 +807,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PublicActivateRouteImport
       parentRoute: typeof PublicRoute
     }
-    '/_public/privacy': {
-      id: '/_public/privacy'
-      path: '/privacy'
-      fullPath: '/privacy'
-      preLoaderRoute: typeof PublicPrivacyRouteImport
-      parentRoute: typeof PublicRoute
-    }
     '/_public/sign-in-error': {
       id: '/_public/sign-in-error'
       path: '/sign-in-error'
       fullPath: '/sign-in-error'
       preLoaderRoute: typeof PublicSignInErrorRouteImport
-      parentRoute: typeof PublicRoute
-    }
-    '/_public/support': {
-      id: '/_public/support'
-      path: '/support'
-      fullPath: '/support'
-      preLoaderRoute: typeof PublicSupportRouteImport
       parentRoute: typeof PublicRoute
     }
     '/_app/admin/': {
@@ -1318,17 +1320,13 @@ const PublicSignInRouteWithChildren = PublicSignInRoute._addFileChildren(
 interface PublicRouteChildren {
   PublicSignInRoute: typeof PublicSignInRouteWithChildren
   PublicActivateRoute: typeof PublicActivateRoute
-  PublicPrivacyRoute: typeof PublicPrivacyRoute
   PublicSignInErrorRoute: typeof PublicSignInErrorRoute
-  PublicSupportRoute: typeof PublicSupportRoute
 }
 
 const PublicRouteChildren: PublicRouteChildren = {
   PublicSignInRoute: PublicSignInRouteWithChildren,
   PublicActivateRoute: PublicActivateRoute,
-  PublicPrivacyRoute: PublicPrivacyRoute,
   PublicSignInErrorRoute: PublicSignInErrorRoute,
-  PublicSupportRoute: PublicSupportRoute,
 }
 
 const PublicRouteWithChildren =
@@ -1337,6 +1335,8 @@ const PublicRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   PublicRoute: PublicRouteWithChildren,
+  PrivacyRoute: PrivacyRoute,
+  SupportRoute: SupportRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
