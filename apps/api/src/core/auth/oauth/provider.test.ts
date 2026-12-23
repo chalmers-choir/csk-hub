@@ -1,4 +1,4 @@
-import { afterAll, expect, spyOn, test } from "bun:test"
+import { afterAll, expect, test } from "bun:test"
 import {
   type ClaimGroupId,
   claimGroups,
@@ -20,8 +20,8 @@ import { admin, jwt } from "better-auth/plugins"
 import { and, eq } from "drizzle-orm"
 import * as schema from "@/core/db/schema/auth"
 import { choir, directMembership, group, positionAppointment } from "@/core/db/schema/org-structure"
-import { logger } from "@/core/logging"
 import { createTestDatabase, describeWithDatabase } from "../../../../test/database"
+import { captureLogs } from "../../../../test/logs"
 import { createTestMailer } from "../../../../test/mailer"
 import { createAuth } from "../create-auth"
 import { readClaimSettings, readClientMetadata, withReleasedClaims } from "./client-claims"
@@ -176,51 +176,48 @@ describeWithDatabase("Hub OIDC provider", database, (t) => {
     const owner = await account("admin")
     const client = await register(owner.headers)
     const redirectUri = "https://login-client.example.test/unregistered"
-    const warn = spyOn(logger, "warn").mockImplementation(() => {})
-    try {
-      const invalid = await request(authorization(client.client_id, { redirect_uri: redirectUri }))
-      expectHubError(invalid, "invalid_redirect")
-      const context = {
-        clientId: client.client_id,
-        redirectUri,
-        error: "invalid_redirect"
-      }
-      expect(warn).toHaveBeenNthCalledWith(1, "auth.oauth.authorize.rejected", context)
-
-      const form = new URLSearchParams({
-        client_id: client.client_id,
-        redirect_uri: redirectUri,
-        response_type: "code"
-      })
-      const json = await request("/oauth2/authorize", form)
-      expect(await json.json()).toMatchObject({
-        redirect: true,
-        url: expect.stringContaining("/sign-in-error?error=invalid_redirect")
-      })
-      expect(warn).toHaveBeenNthCalledWith(2, "auth.oauth.authorize.rejected", context)
-    } finally {
-      warn.mockRestore()
+    using logs = captureLogs()
+    const invalid = await request(authorization(client.client_id, { redirect_uri: redirectUri }))
+    expectHubError(invalid, "invalid_redirect")
+    const context = {
+      clientId: client.client_id,
+      redirectUri,
+      error: "invalid_redirect"
     }
+    expect(logs.warn).toHaveBeenNthCalledWith(1, "auth.oauth.authorize.rejected", context)
+
+    const form = new URLSearchParams({
+      client_id: client.client_id,
+      redirect_uri: redirectUri,
+      response_type: "code"
+    })
+    const json = await request("/oauth2/authorize", form)
+    expect(await json.json()).toMatchObject({
+      redirect: true,
+      url: expect.stringContaining("/sign-in-error?error=invalid_redirect")
+    })
+    expect(logs.warn).toHaveBeenNthCalledWith(2, "auth.oauth.authorize.rejected", context)
   })
 
   test("does not log a Login Client error whose callback shares the Hub error path", async () => {
     const owner = await account("admin")
     const redirectUri = `http://localhost:8787${ROUTES.signInError}`
     const client = await register(owner.headers, { redirectUris: [redirectUri] })
-    const warn = spyOn(logger, "warn").mockImplementation(() => {})
-    try {
-      const response = await request(authorization(client.client_id, { redirect_uri: redirectUri, prompt: "none" }))
-      const destination = new URL(response.headers.get("location") ?? "")
-      expect(`${destination.origin}${destination.pathname}`).toBe(redirectUri)
-      expect(destination.searchParams.get("error")).toBe("login_required")
-      expect(warn).not.toHaveBeenCalledWith("auth.oauth.authorize.rejected", expect.anything())
-    } finally {
-      warn.mockRestore()
-    }
+    using logs = captureLogs()
+    const response = await request(authorization(client.client_id, { redirect_uri: redirectUri, prompt: "none" }))
+    const destination = new URL(response.headers.get("location") ?? "")
+    expect(`${destination.origin}${destination.pathname}`).toBe(redirectUri)
+    expect(destination.searchParams.get("error")).toBe("login_required")
+    expect(logs.warn).not.toHaveBeenCalledWith("auth.oauth.authorize.rejected", expect.anything())
   })
 
   test("rejects an unknown Login Client on the Hub", async () => {
+    using logs = captureLogs()
     expectHubError(await request(authorization("unknown-client")), "invalid_client")
+    expect(logs.warn).toHaveBeenCalledWith(
+      "auth.oauth.authorize.rejected",
+      expect.objectContaining({ clientId: "unknown-client", error: "invalid_client" })
+    )
   })
 
   test("shared Admin management, fresh permissions, rotation, disabling and discovery", async () => {
@@ -304,8 +301,13 @@ describeWithDatabase("Hub OIDC provider", database, (t) => {
     })
     const disabledToken = await exchange(client.client_id, rotated.client_secret as string, pendingCode)
     expect(disabledToken.status).not.toBe(200)
+    using logs = captureLogs()
     const disabled = await request(authorization(client.client_id), undefined, member.cookie)
     expectHubError(disabled, "client_disabled")
+    expect(logs.warn).toHaveBeenCalledWith(
+      "auth.oauth.authorize.rejected",
+      expect.objectContaining({ clientId: client.client_id, error: "client_disabled" })
+    )
     await auth.api.adminUpdateOAuthClient({
       headers: second.headers,
       body: { client_id: client.client_id, update: { disabled: false } }

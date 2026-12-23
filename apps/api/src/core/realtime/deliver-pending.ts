@@ -47,5 +47,5 @@ export async function deliverPendingActivity(
     if (wakeup) await wakeup.wait(delay, signal, observed)
     else await sleep(delay, undefined, { signal }).catch(() => {})
   }
-  logger.warn("realtime.dispatch.interrupted")
+  logger.info("realtime.dispatch.interrupted")
 }

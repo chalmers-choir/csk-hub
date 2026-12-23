@@ -13,16 +13,40 @@ export type TestDatabase = {
   drop: () => Promise<void>
 }
 
-/** A skipped describe still calls its registration callback, which may need the database. */
+/** Registers nothing without a database; `createTestDatabase` has then already reported the skip. */
 export function describeWithDatabase<T extends TestDatabase>(
   name: string,
   database: T | undefined,
   register: (db: T) => void
 ) {
-  if (database) {
-    describe(name, () => register(database))
-  } else {
-    describe(name, () => test.skip("requires local PostgreSQL", () => {}))
+  if (database) describe(name, () => register(database))
+}
+
+/** Shows the reason for a skip in the list of tests. `services.test.ts` reports it in quiet runs. */
+export function skipWithout(service: "PostgreSQL" | "Redis") {
+  test.skip(`needs local ${service}`, () => {})
+}
+
+/**
+ * A connection to the local server the database tests use, or undefined when there is none. Throws
+ * instead when REQUIRE_TEST_DATABASE is set, or when the server refuses the connection.
+ */
+export async function connectTestServer() {
+  const required = process.env.REQUIRE_TEST_DATABASE === "1"
+  const url = process.env.TEST_DATABASE_URL || withFormerNames().DATABASE_URL
+  if (!url || !isLocalDatabase(url)) {
+    if (required)
+      throw new Error("Database tests require TEST_DATABASE_URL or DATABASE_URL to point to local PostgreSQL.")
+    return undefined
+  }
+  const client = new Client({ connectionString: url, connectionTimeoutMillis: 2_000 })
+  try {
+    await client.connect()
+    return { client, url }
+  } catch (error) {
+    await client.end().catch(() => undefined)
+    if (required || error instanceof DatabaseError) throw error
+    return undefined
   }
 }
 
@@ -31,28 +55,21 @@ export function describeWithDatabase<T extends TestDatabase>(
  * the development database in DATABASE_URL. Tests that
  * need real constraints use it so they never touch development data.
  *
- * Returns undefined when no local database is reachable; callers skip rather than fail, so the
- * suite still runs on a machine without Postgres. It never creates a database anywhere but locally.
+ * Returns undefined when no local database is reachable, and reports the skip; callers skip rather
+ * than fail, so the suite still runs on a machine without Postgres.
  */
-export async function createTestDatabase(migrationsFolder = "drizzle"): Promise<TestDatabase | undefined> {
-  const required = process.env.REQUIRE_TEST_DATABASE === "1"
-  const baseUrl = process.env.TEST_DATABASE_URL || withFormerNames().DATABASE_URL
-  if (!baseUrl || !isLocalDatabase(baseUrl)) {
-    if (required)
-      throw new Error("Database tests require TEST_DATABASE_URL or DATABASE_URL to point to local PostgreSQL.")
-    return undefined
-  }
+export async function createTestDatabase(migrationsFolder?: string): Promise<TestDatabase | undefined> {
+  const database = await openTestDatabase(migrationsFolder)
+  if (!database) skipWithout("PostgreSQL")
+  return database
+}
 
+/** The same database for code outside `bun test`. It is never created anywhere but locally. */
+export async function openTestDatabase(migrationsFolder = "drizzle"): Promise<TestDatabase | undefined> {
+  const server = await connectTestServer()
+  if (!server) return undefined
+  const { client: admin, url: baseUrl } = server
   const name = `csk_hub_test_${crypto.randomUUID().replaceAll("-", "").slice(0, 12)}`
-  const admin = new Client({ connectionString: baseUrl, connectionTimeoutMillis: 2_000 })
-  try {
-    await admin.connect()
-  } catch (error) {
-    await admin.end().catch(() => undefined)
-    if (required || error instanceof DatabaseError) throw error
-    console.warn("Skipping database tests: no local PostgreSQL is reachable.")
-    return undefined
-  }
   try {
     await admin.query(`CREATE DATABASE "${name}"`)
   } finally {

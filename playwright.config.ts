@@ -21,7 +21,8 @@ export default defineConfig({
   retries: 0,
   timeout: 60_000,
   expect: { timeout: 15_000 },
-  reporter: "list",
+  // In GitHub Actions, failures are also annotated on the pull request.
+  reporter: process.env.GITHUB_ACTIONS ? [["list"], ["github"]] : "list",
   outputDir: process.env.E2E_OUTPUT_DIR ?? "e2e/test-results",
   use: {
     baseURL: E2E_ORIGIN,
@@ -36,7 +37,8 @@ export default defineConfig({
     ? undefined
     : [
         {
-          command: "bun src/api/server.ts",
+          // Journeys provoke warnings on purpose, so the log goes to a file that run.ts names after a failure.
+          command: 'exec bun src/api/server.ts > "$E2E_API_LOG"',
           cwd: "apps/api",
           url: `http://localhost:${E2E_API_PORT}/api/auth/ok`,
           timeout: 60_000,

@@ -23,7 +23,8 @@ bun run test src/features/posts
 ```
 
 Before you ask for review, run this from the root. It runs every test suite, lint, the typecheck, and
-the migration and API contract checks:
+the migration and API contract checks. All of them run even when one fails, and a summary at the end
+says which did:
 
 ```bash
 bun run pr
@@ -31,7 +32,7 @@ bun run pr
 
 | Command | Runs |
 | --- | --- |
-| `bun test`, or `bun run test:unit` for less output | Every test suite |
+| `bun run test:unit` | Every test suite, one after another. `test:root`, `test:shared`, `test:api` and `test:web` run one. |
 | `bun run test:integration` | The API tests, failing when PostgreSQL or Redis is missing |
 | `bun lint` and `bun run format` | Biome's checks, and its formatting |
 | `bun typecheck` | TypeScript |
@@ -48,12 +49,32 @@ may not have tested your change:
 docker compose -f deploy/compose.dev.yml up -d
 ```
 
-`pr:full` fails instead of skipping. It needs both services and the browser, which you install once with
-`bunx playwright install chromium`.
+The output then has a line that starts with "Skipped:". `pr:full` fails instead of skipping. It needs
+both services and the browser, which you install once with `bunx playwright install chromium`.
 
 The database tests create a database of their own on the server in `TEST_DATABASE_URL`, or beside the one in
 `DATABASE_URL`, and drop it
 afterwards, so they don't touch your data. The API's tests never send email.
+
+## Test output
+
+From the root, a passing run prints only totals and what was skipped, so anything else needs a look. In
+a workspace, `bun run test` also lists each test, with the reason for a skip.
+
+- **Expected warnings and errors.** The API's `logger.warn` and `logger.error` print during tests. A test
+  that causes one captures and asserts it, so that unexpected ones still show:
+
+  ```ts
+  using logs = captureLogs() // from "@test/logs"
+  await sendReminder()
+  expect(logs.error).toHaveBeenCalledWith("reminder.failed", { userId })
+  ```
+
+  For code that prints with `console`, use `spyOn` in the test that expects it. Never silence a logger or
+  the console for a whole suite.
+- **The API's code** logs through `@/core/logging`. Only its command-line tools print to the console.
+- **Mocks.** Each file runs in a fresh environment, so `mock.module` can't affect another file. Don't start a
+  test file as a child process to isolate it, because that hides its test names and results.
 
 ## Browser journeys
 
@@ -111,7 +132,8 @@ invalid, expired or denied path, and localized navigation or direct links where 
   publishing refreshes Home. The independent delivery journey queues an outbox row with `sql`,
   so the API's worker must find it without a request.
 
-Each run gets its own directory under `e2e/test-results`. Open a failed journey's trace with
+Each run gets its own directory under `e2e/test-results`. In dev mode the API's log is beside it, in
+`<run>-api.log`, and a failed run prints its path. Open a failed journey's trace with
 `bunx playwright show-trace <trace.zip>`.
 
 ### Workers

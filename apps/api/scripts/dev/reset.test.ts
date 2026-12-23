@@ -31,7 +31,13 @@ describe.skipIf(!database)("resetLocalDatabase", () => {
   })
 
   test("empties the database, runs every migration and creates the default org structure", async () => {
-    expect(await resetLocalDatabase(databaseAt(t.url), { skipConfirmation: true })).toBe(0)
+    const consoleLog = spyOn(console, "log").mockImplementation(() => {})
+    try {
+      expect(await resetLocalDatabase(databaseAt(t.url), { skipConfirmation: true })).toBe(0)
+      expect(consoleLog.mock.calls.flat().join("\n")).toContain(`Emptied ${databaseAt(t.url).host}.`)
+    } finally {
+      consoleLog.mockRestore()
+    }
 
     expect(await t.db.select().from(user)).toEqual([])
     const { rows } = await t.db.execute<{ applied: number }>(

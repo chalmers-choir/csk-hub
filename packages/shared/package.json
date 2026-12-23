@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Code the API and the web app both run, with no server or app dependencies.",
   "scripts": {
-    "test": "bun test",
+    "test": "bun test --parallel",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

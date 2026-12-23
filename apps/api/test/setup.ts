@@ -14,11 +14,8 @@ process.env.DATABASE_URL =
   process.env.TEST_DATABASE_URL || withFormerNames().DATABASE_URL || "postgresql://test@no-database.invalid/test"
 process.env.BETTER_AUTH_SECRET ||= "api-test-secret-0123456789abcdef"
 
-// Keep ordinary unit/DB tests independent of a developer's live-delivery configuration.
-// The process-isolated activity integration suite opts in and supplies its own broker prefix.
-if (!process.env.CSK_ACTIVITY_TEST) {
-  delete process.env.REDIS_URL
-}
+// Keep tests independent of a developer's live-delivery configuration. The activity tests set their own.
+delete process.env.REDIS_URL
 
 Object.defineProperty(globalThis, "window", {
   value: {
@@ -29,12 +26,13 @@ Object.defineProperty(globalThis, "window", {
   configurable: true
 })
 
+// Warnings and errors are printed, so an unexpected one shows. A test that expects one captures it.
 mock.module("@/core/logging", () => ({
   logger: {
     debug: mock(),
     info: mock(),
-    warn: mock(),
-    error: mock(),
+    warn: (event: string, fields?: object) => console.warn(...(fields ? [event, fields] : [event])),
+    error: (event: string, fields?: object) => console.error(...(fields ? [event, fields] : [event])),
     audit: mock()
   }
 }))

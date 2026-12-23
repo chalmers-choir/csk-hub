@@ -12,9 +12,9 @@ const output = check ? await mkdtemp(join(tmpdir(), "csk-openapi-")) : root
 try {
   const contractPath = join(output, contract)
   await mkdir(dirname(contractPath), { recursive: true })
-  await $`bun run --cwd apps/api contract ${contractPath}`.cwd(root)
-  await $`bun install --frozen-lockfile`.cwd(import.meta.dir)
-  await $`bun run generate --input ${contractPath} --output ${join(output, client)}`.cwd(import.meta.dir)
+  await run($`bun run --cwd apps/api contract ${contractPath}`.cwd(root))
+  await run($`bun install --frozen-lockfile`.cwd(import.meta.dir))
+  await run($`bun run generate --input ${contractPath} --output ${join(output, client)}`.cwd(import.meta.dir))
 
   if (check) {
     const existing = await outputFiles(root)
@@ -38,6 +38,16 @@ try {
   }
 } finally {
   if (check) await rm(output, { recursive: true, force: true })
+}
+
+/** A check prints a step's output only when the step fails. */
+async function run(command: $.ShellPromise) {
+  if (!check) return command
+  const { exitCode, stdout, stderr } = await command.quiet().nothrow()
+  if (exitCode === 0) return
+  process.stderr.write(stdout)
+  process.stderr.write(stderr)
+  throw new Error("Regenerating the API contract and client failed.")
 }
 
 async function outputFiles(directory: string): Promise<Set<string>> {
