@@ -1,14 +1,14 @@
 import { availableParallelism } from "node:os"
 
 /**
- * Where the journeys run in dev mode: Vite on E2E_PORT, the API beside it on E2E_API_PORT. They
+ * Where the journeys run in dev mode: the web app on E2E_PORT, the API beside it on E2E_API_PORT. They
  * default to ports of their own, so the journeys run beside `bun run dev` (3000 and 3101).
  */
 export const E2E_PORT = Number(process.env.E2E_PORT ?? 3200)
 export const E2E_API_PORT = Number(process.env.E2E_API_PORT ?? E2E_PORT + 1)
 export const E2E_PASSWORD = "journey-test-password"
 
-/** The origin the journeys open: the local Compose stack with `--stack`, otherwise the Vite dev server. */
+/** The origin the journeys open: the local Compose stack with `--stack`, otherwise the web app that `run.ts` built. */
 export const E2E_ORIGIN = process.env.E2E_BASE_URL ?? `http://localhost:${E2E_PORT}`
 
 /** Where the journeys' OIDC client receives its answer. The browser never reaches it: journeys intercept it. */
@@ -30,8 +30,8 @@ export function e2eWorkers(args: string[], stack: boolean) {
       return workers
     }
   }
-  // Six is where the long serial journeys start to set the pace; smaller machines get half their cores.
-  return stack ? 1 : Math.min(6, Math.max(1, Math.floor(availableParallelism() / 2)))
+  // Six is where the long serial journeys start to set the pace.
+  return stack ? 1 : Math.min(6, availableParallelism())
 }
 
 /**

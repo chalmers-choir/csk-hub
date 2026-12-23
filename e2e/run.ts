@@ -2,12 +2,14 @@
  * Runs the Playwright journeys. Always start them through here (`bun run test:e2e`), never with
  * `playwright test` directly: this seeds the Users the journeys sign in as.
  *
- *   bun --env-file=.env run test:e2e [playwright args]   API + Vite dev server on a disposable database
+ *   bun --env-file=.env run test:e2e [playwright args]   API + built web app on a disposable database
  *   bun run test:e2e --stack [playwright args]           the local Compose stack (deploy/local-stack.sh up)
  *
- * The default mode creates and migrates a throwaway database beside the local DATABASE_URL, seeds
- * the fixture Users, starts Playwright (which starts the API and the web app on that database, on
- * E2E_PORT and E2E_API_PORT, or free ports when those are taken) and drops the database afterwards. Real-time journeys need the local Redis (REDIS_URL); they get a key prefix of their own.
+ * The default mode builds the web app into a temporary directory, creates and migrates a throwaway
+ * database beside the local DATABASE_URL, seeds the fixture Users, starts Playwright (which starts
+ * the API on that database and serves the web app, on E2E_PORT and E2E_API_PORT, or free ports when
+ * those are taken) and drops the database afterwards. Real-time journeys need the local Redis
+ * (REDIS_URL); they get a key prefix of their own.
  *
  * `--stack` seeds the fixture Users into the stack's own database (published on 127.0.0.1 by
  * compose.local.yml) and opens the stack's origin. Run it on a freshly reset stack: journeys may
@@ -120,10 +122,21 @@ function stackTarget(): Target {
   }
 }
 
+/** Builds the web app apart from `apps/web/dist`, so a run leaves the developer's own build alone. */
+function buildWeb(outDir: string) {
+  return Bun.spawn(["bunx", "vite", "build", "--outDir", outDir, "--logLevel", "warn"], {
+    cwd: join(import.meta.dir, "../apps/web"),
+    stdio: ["ignore", "inherit", "inherit"]
+  })
+}
+
 const target = stack ? stackTarget() : await devTarget()
 let exitCode = 1
-let fixturesDir: string | undefined
+const runDir = mkdtempSync(join(tmpdir(), "csk-e2e-"))
+const webDist = join(runDir, "web")
 try {
+  // Builds while the Users are seeded.
+  const webBuild = stack ? undefined : buildWeb(webDist)
   const database = createDb(target.url)
   const auth = createAuth({
     database,
@@ -172,12 +185,12 @@ try {
     )
   )
   await database.$client.end()
-  fixturesDir = mkdtempSync(join(tmpdir(), "csk-e2e-"))
-  const fixturesFile = join(fixturesDir, "fixtures.json")
+  if (webBuild && (await webBuild.exited) !== 0) throw new Error("The web app did not build.")
+  const fixturesFile = join(runDir, "fixtures.json")
   writeFileSync(fixturesFile, JSON.stringify(fixtures))
 
   // On Bun, because Node.js does not load the TypeScript that @chalmers-choir/logging ships.
-  const outputDir = join(results, basename(fixturesDir))
+  const outputDir = join(results, basename(runDir))
   // Beside the output directory, which Playwright empties when it starts.
   const apiLog = `${outputDir}-api.log`
   mkdirSync(results, { recursive: true })
@@ -188,6 +201,7 @@ try {
       ...target.environment,
       E2E_STACK: stack ? "1" : "",
       E2E_BASE_URL: target.origin,
+      E2E_WEB_DIST: webDist,
       E2E_OUTPUT_DIR: outputDir,
       E2E_API_LOG: apiLog,
       PLAYWRIGHT_LAST_RUN_OUTPUT_FILE: process.env.PLAYWRIGHT_LAST_RUN_OUTPUT_FILE ?? join(results, ".last-run.json"),
@@ -200,7 +214,7 @@ try {
   exitCode = await child.exited
   if (exitCode !== 0 && !stack) console.error(`\nThe API's log of this run: ${relative(process.cwd(), apiLog)}`)
 } finally {
-  if (fixturesDir) rmSync(fixturesDir, { recursive: true, force: true })
+  rmSync(runDir, { recursive: true, force: true })
   await target.drop()
 }
 process.exit(exitCode)

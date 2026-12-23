@@ -129,27 +129,29 @@ test("switching accounts in another tab refreshes the session and cached profile
   await mark(page)
 
   const otherTab = await context.newPage()
-  await context.clearCookies()
-  let releaseProfile: () => void = () => {}
-  const profileResponse = new Promise<void>((resolve) => {
-    releaseProfile = resolve
-  })
-  const profilePath = `/api/v1/members/${alto.id}`
+  const signedIn = Promise.withResolvers<void>()
+  const profileRead = Promise.withResolvers<void>()
+  // This tab's reads wait for the new session: the event stream refreshes them all when it connects,
+  // and one sent while nobody is signed in would send the tab to the sign-in page.
   await page.route(
-    (url) => url.pathname === profilePath,
+    (url) => url.pathname.startsWith("/api/v1/"),
     async (route) => {
-      await profileResponse
+      await signedIn.promise
+      if (new URL(route.request().url()).pathname === `/api/v1/members/${alto.id}`) await profileRead.promise
       await route.continue()
     }
   )
+  await context.clearCookies()
   try {
     await signIn(otherTab, tenor)
+    signedIn.resolve()
     await expect(heading).toHaveCount(0)
     await expect(editProfile).toHaveCount(0)
     await page.getByRole("button", { name: "My account" }).click()
     await expect(page.getByText(tenor.name, { exact: true })).toBeVisible()
   } finally {
-    releaseProfile()
+    signedIn.resolve()
+    profileRead.resolve()
   }
 
   await expect(heading).toBeVisible()

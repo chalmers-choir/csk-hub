@@ -82,18 +82,18 @@ Playwright journeys in [`e2e/`](../../e2e) run against the real API and web app.
 `bun run test:e2e`, which seeds the shared Users and passes the database configuration to Playwright.
 
 ```bash
-bun --env-file=.env run test:e2e                      # API + Vite dev server on a disposable database
+bun --env-file=.env run test:e2e                      # API + built web app on a disposable database
 bun --env-file=.env run test:e2e shell                # only the files matching "shell"
 bun --env-file=.env run test:e2e --last-failed        # only the journeys that failed last run
 bun --env-file=.env run test:e2e --headed             # any other Playwright argument passes through
-bun --env-file=.env run test:e2e --workers=1          # one worker (the default is 6, fewer on small machines)
+bun --env-file=.env run test:e2e --workers=1          # one worker (the default is 6, or one per core if there are fewer)
 
 deploy/local-stack.sh up                         # the Compose stack (needs Docker)
 bun run test:e2e --stack                              # the same journeys through the stack's origin
 ```
 
-**Dev mode** creates and migrates a throwaway database beside `DATABASE_URL`, seeds one set of
-fixture Users per worker, starts the API and Vite on ports of their own (`E2E_PORT`, default 3200,
+**Dev mode** builds the web app, creates and migrates a throwaway database beside `DATABASE_URL`, seeds one set of
+fixture Users per worker, starts the API and the web app on ports of their own (`E2E_PORT`, default 3200,
 and the port after it, or free ports when those are taken), so the journeys run beside
 `bun run dev`, and drops the database at the end. It needs
 `TEST_DATABASE_URL` or `DATABASE_URL`; with `REDIS_URL` set, the API gets a
@@ -138,7 +138,7 @@ Each run gets its own directory under `e2e/test-results`. In dev mode the API's 
 
 ### Workers
 
-Journeys run in parallel, six workers by default (half the cores on smaller machines). The runner seeds one fixture set (`alto`,
+Journeys run in parallel, six workers by default (one per core on smaller machines). The runner seeds one fixture set (`alto`,
 `tenor`, `admin`, …) per worker and `support.ts` hands each worker its own by
 `TEST_PARALLEL_INDEX`, so journeys in different workers never sign in as the same User and never
 see each other's unread counts. Pass `--workers` to `bun run test:e2e`, not to Playwright alone: the
