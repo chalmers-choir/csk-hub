@@ -23,7 +23,9 @@ const SAVED: EventFormValues = {
   contactDetails: "",
   costInfo: "",
   targets: [],
-  details: []
+  details: [],
+  registrationCapacity: "",
+  questions: []
 }
 
 const paragraph = (text: string) => ({
@@ -33,7 +35,13 @@ const paragraph = (text: string) => ({
 
 describe("the Event form's unsaved copy", () => {
   test("survives storage: a copy reads back as the same form values", () => {
-    const values = { ...SAVED, description: paragraph("Kavaj"), targets: [{ groupId: "kk", voiceFamily: "" }] }
+    const values: EventFormValues = {
+      ...SAVED,
+      description: paragraph("Kavaj"),
+      targets: [{ groupId: "kk", voiceFamily: "" }],
+      registrationCapacity: "40",
+      questions: [{ id: "", label: "Meal", kind: "SingleChoice", required: true, options: [{ id: "", label: "Fish" }] }]
+    }
     expect(parseStoredEvent(JSON.parse(JSON.stringify(values)))).toEqual(values)
   })
 
@@ -41,6 +49,7 @@ describe("the Event form's unsaved copy", () => {
     expect(parseStoredEvent(null)).toBeNull()
     expect(parseStoredEvent({ ...SAVED, type: "Picnic" })).toBeNull()
     expect(parseStoredEvent({ ...SAVED, participationMode: undefined })).toBeNull()
+    expect(parseStoredEvent({ ...SAVED, questions: [{ label: "Meal", kind: "Essay" }] })?.questions).toEqual([])
   })
 
   test("tells versions of the saved Event apart by their content", () => {

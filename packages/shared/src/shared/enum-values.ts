@@ -20,3 +20,7 @@ export const EVENT_STATUS_VALUES = ["Draft", "Published", "Cancelled"] as const
 export const PARTICIPATION_MODE_VALUES = ["None", "ResponseRequired", "ResponseRequiredStrict", "Registration"] as const
 
 export const RSVP_ANSWER_VALUES = ["Yes", "No", "Maybe"] as const
+
+export const REGISTRATION_STATUS_VALUES = ["Registered", "Waitlisted", "Withdrawn"] as const
+
+export const REGISTRATION_QUESTION_KIND_VALUES = ["Text", "SingleChoice", "MultipleChoice", "Checkbox"] as const

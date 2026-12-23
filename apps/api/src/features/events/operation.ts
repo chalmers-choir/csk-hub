@@ -45,7 +45,15 @@ const CONSTRAINT_VIOLATIONS: Record<string, EventViolation> = {
   event_response_reason_only_with_no_check: "reason-only-with-no",
   event_response_event_id_event_id_fk: "event-not-found",
   event_response_user_id_user_id_fk: "user-not-found",
-  event_response_absence_reason_id_absence_reason_id_fk: "absence-reason-not-found"
+  event_response_absence_reason_id_absence_reason_id_fk: "absence-reason-not-found",
+  event_registration_capacity_check: "capacity-invalid",
+  event_registration_mode_check: "registrations-closed",
+  event_registration_question_mode_check: "participation-mode-locked",
+  event_registration_question_label_not_blank_check: "question-incomplete",
+  event_registration_question_option_label_not_blank_check: "question-incomplete",
+  event_registration_answer_question_fk: "question-answered",
+  event_registration_answer_choice_option_fk: "option-chosen",
+  event_registration_answer_question_check: "answer-invalid"
 }
 
 function violationOf(error: unknown): EventViolation | undefined {

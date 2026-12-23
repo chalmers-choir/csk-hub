@@ -184,7 +184,8 @@
                   "newMessage",
                   "newPost",
                   "notification",
-                  "groupMessage"
+                  "groupMessage",
+                  "registrationConfirmed"
                 ]
               },
               "values": {
@@ -3337,7 +3338,19 @@
               "NO_DATES",
               "TOO_MANY_DATES",
               "SERIES_NAME_REQUIRED",
-              "NOT_A_CHOIR"
+              "NOT_A_CHOIR",
+              "REGISTRATIONS_CLOSED",
+              "REGISTRATION_DEADLINE_PASSED",
+              "NOT_REGISTERED",
+              "ANSWER_REQUIRED",
+              "ANSWER_INVALID",
+              "CAPACITY_INVALID",
+              "CAPACITY_BELOW_CONFIRMED",
+              "QUESTION_INCOMPLETE",
+              "QUESTION_ANSWERED",
+              "OPTION_CHOSEN",
+              "NO_PLACE_AVAILABLE",
+              "NOT_NEXT_IN_QUEUE"
             ]
           }
         },
@@ -3517,6 +3530,77 @@
               ]
             },
             "maxItems": 50
+          },
+          "registration": {
+            "type": "object",
+            "properties": {
+              "capacity": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10000,
+                "description": "The most confirmed places; none for no limit."
+              },
+              "questions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "A saved question's id; none for a new one."
+                    },
+                    "label": {
+                      "type": "string",
+                      "maxLength": 200
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "Text",
+                        "SingleChoice",
+                        "MultipleChoice",
+                        "Checkbox"
+                      ]
+                    },
+                    "required": {
+                      "type": "boolean"
+                    },
+                    "options": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "label": {
+                            "type": "string",
+                            "maxLength": 200
+                          }
+                        },
+                        "required": [
+                          "label"
+                        ]
+                      },
+                      "maxItems": 20
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "kind",
+                    "required",
+                    "options"
+                  ]
+                },
+                "maxItems": 30
+              }
+            },
+            "required": [
+              "questions"
+            ],
+            "description": "In Registration mode, the form's questions in order and the capacity. Answered questions keep their kind and are not removed."
           }
         },
         "required": [
@@ -3809,6 +3893,62 @@
                 "value"
               ]
             }
+          },
+          "registrationCapacity": {
+            "type": "string",
+            "description": "Blank for no limit."
+          },
+          "questions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "Text",
+                    "SingleChoice",
+                    "MultipleChoice",
+                    "Checkbox"
+                  ]
+                },
+                "required": {
+                  "type": "boolean"
+                },
+                "options": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "label": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "label"
+                    ]
+                  },
+                  "description": "Only for the choice kinds."
+                }
+              },
+              "required": [
+                "id",
+                "label",
+                "kind",
+                "required",
+                "options"
+              ]
+            }
           }
         },
         "required": [
@@ -3832,7 +3972,9 @@
           "contactDetails",
           "costInfo",
           "targets",
-          "details"
+          "details",
+          "registrationCapacity",
+          "questions"
         ],
         "description": "The stored Event in the form's terms: Stockholm wall-clock times, calendar dates, blanks as empty strings."
       },
@@ -4299,6 +4441,402 @@
         },
         "required": [
           "answer"
+        ]
+      },
+      "EventRegistrationSaved": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "Registered",
+              "Waitlisted",
+              "Withdrawn"
+            ],
+            "description": "Registered holds a confirmed place; Waitlisted waits for one in sign-up order."
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "EventRegistrationInput": {
+        "type": "object",
+        "properties": {
+          "answers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "questionId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "text": {
+                  "type": "string",
+                  "maxLength": 1000,
+                  "description": "For a Text question."
+                },
+                "checked": {
+                  "type": "boolean",
+                  "description": "For a Checkbox question."
+                },
+                "optionIds": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "maxItems": 20,
+                  "description": "For a choice question: one for SingleChoice."
+                }
+              },
+              "required": [
+                "questionId"
+              ]
+            },
+            "maxItems": 30
+          }
+        },
+        "required": [
+          "answers"
+        ]
+      },
+      "EventRegistrations": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "capacity": {
+            "type": "integer",
+            "nullable": true
+          },
+          "respondBy": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "signUpsOpen": {
+            "type": "boolean"
+          },
+          "canPromote": {
+            "type": "boolean",
+            "description": "There is room and someone waits; UI hint only."
+          },
+          "questions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "Text",
+                    "SingleChoice",
+                    "MultipleChoice",
+                    "Checkbox"
+                  ]
+                },
+                "required": {
+                  "type": "boolean"
+                },
+                "options": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "label": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "label"
+                    ]
+                  },
+                  "description": "Only for the choice kinds."
+                }
+              },
+              "required": [
+                "id",
+                "label",
+                "kind",
+                "required",
+                "options"
+              ]
+            }
+          },
+          "confirmed": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "userId": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "Null after Erasure."
+                },
+                "name": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "Registered",
+                    "Waitlisted",
+                    "Withdrawn"
+                  ],
+                  "description": "Registered holds a confirmed place; Waitlisted waits for one in sign-up order."
+                },
+                "registeredAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "The place in the queue: when they signed up or rejoined."
+                },
+                "withdrawnAt": {
+                  "type": "string",
+                  "nullable": true,
+                  "format": "date-time"
+                },
+                "withdrawnAfterDeadline": {
+                  "type": "boolean"
+                },
+                "answers": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "questionId": {
+                        "type": "string"
+                      },
+                      "text": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "checked": {
+                        "type": "boolean",
+                        "nullable": true
+                      },
+                      "optionIds": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "required": [
+                      "questionId",
+                      "text",
+                      "checked",
+                      "optionIds"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "userId",
+                "name",
+                "status",
+                "registeredAt",
+                "withdrawnAt",
+                "withdrawnAfterDeadline",
+                "answers"
+              ]
+            }
+          },
+          "waitlisted": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "userId": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "Null after Erasure."
+                },
+                "name": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "Registered",
+                    "Waitlisted",
+                    "Withdrawn"
+                  ],
+                  "description": "Registered holds a confirmed place; Waitlisted waits for one in sign-up order."
+                },
+                "registeredAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "The place in the queue: when they signed up or rejoined."
+                },
+                "withdrawnAt": {
+                  "type": "string",
+                  "nullable": true,
+                  "format": "date-time"
+                },
+                "withdrawnAfterDeadline": {
+                  "type": "boolean"
+                },
+                "answers": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "questionId": {
+                        "type": "string"
+                      },
+                      "text": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "checked": {
+                        "type": "boolean",
+                        "nullable": true
+                      },
+                      "optionIds": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "required": [
+                      "questionId",
+                      "text",
+                      "checked",
+                      "optionIds"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "userId",
+                "name",
+                "status",
+                "registeredAt",
+                "withdrawnAt",
+                "withdrawnAfterDeadline",
+                "answers"
+              ]
+            },
+            "description": "First in line first."
+          },
+          "withdrawn": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "userId": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "Null after Erasure."
+                },
+                "name": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "Registered",
+                    "Waitlisted",
+                    "Withdrawn"
+                  ],
+                  "description": "Registered holds a confirmed place; Waitlisted waits for one in sign-up order."
+                },
+                "registeredAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "The place in the queue: when they signed up or rejoined."
+                },
+                "withdrawnAt": {
+                  "type": "string",
+                  "nullable": true,
+                  "format": "date-time"
+                },
+                "withdrawnAfterDeadline": {
+                  "type": "boolean"
+                },
+                "answers": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "questionId": {
+                        "type": "string"
+                      },
+                      "text": {
+                        "type": "string",
+                        "nullable": true
+                      },
+                      "checked": {
+                        "type": "boolean",
+                        "nullable": true
+                      },
+                      "optionIds": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "required": [
+                      "questionId",
+                      "text",
+                      "checked",
+                      "optionIds"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "userId",
+                "name",
+                "status",
+                "registeredAt",
+                "withdrawnAt",
+                "withdrawnAfterDeadline",
+                "answers"
+              ]
+            }
+          }
+        },
+        "required": [
+          "title",
+          "capacity",
+          "respondBy",
+          "signUpsOpen",
+          "canPromote",
+          "questions",
+          "confirmed",
+          "waitlisted",
+          "withdrawn"
         ]
       },
       "UpcomingEvents": {
@@ -4838,6 +5376,167 @@
               "summary"
             ],
             "description": "Null when the Event collects no Responses. Never carries others' comments or reasons."
+          },
+          "registration": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "respondBy": {
+                "type": "string",
+                "nullable": true,
+                "format": "date-time",
+                "description": "Sign-ups and answer edits close then, or at the start."
+              },
+              "capacity": {
+                "type": "integer",
+                "nullable": true,
+                "description": "Null for no limit."
+              },
+              "placesLeft": {
+                "type": "integer",
+                "nullable": true
+              },
+              "waitlisted": {
+                "type": "integer"
+              },
+              "canRegister": {
+                "type": "boolean",
+                "description": "May sign up or edit their answers: in the Audience while Registration is open."
+              },
+              "canWithdraw": {
+                "type": "boolean"
+              },
+              "questions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "Text",
+                        "SingleChoice",
+                        "MultipleChoice",
+                        "Checkbox"
+                      ]
+                    },
+                    "required": {
+                      "type": "boolean"
+                    },
+                    "options": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "label"
+                        ]
+                      },
+                      "description": "Only for the choice kinds."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "label",
+                    "kind",
+                    "required",
+                    "options"
+                  ]
+                }
+              },
+              "own": {
+                "type": "object",
+                "nullable": true,
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "Registered",
+                      "Waitlisted",
+                      "Withdrawn"
+                    ],
+                    "description": "Registered holds a confirmed place; Waitlisted waits for one in sign-up order."
+                  },
+                  "registeredAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "withdrawnAt": {
+                    "type": "string",
+                    "nullable": true,
+                    "format": "date-time"
+                  },
+                  "queuePosition": {
+                    "type": "integer",
+                    "nullable": true,
+                    "description": "From 1, while Waitlisted."
+                  },
+                  "answers": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "questionId": {
+                          "type": "string"
+                        },
+                        "text": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "checked": {
+                          "type": "boolean",
+                          "nullable": true
+                        },
+                        "optionIds": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": [
+                        "questionId",
+                        "text",
+                        "checked",
+                        "optionIds"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "status",
+                  "registeredAt",
+                  "withdrawnAt",
+                  "queuePosition",
+                  "answers"
+                ]
+              }
+            },
+            "required": [
+              "respondBy",
+              "capacity",
+              "placesLeft",
+              "waitlisted",
+              "canRegister",
+              "canWithdraw",
+              "questions",
+              "own"
+            ],
+            "description": "Null unless the Event is in Registration mode. Never carries anyone else's answers."
           }
         },
         "required": [
@@ -4860,7 +5559,8 @@
           "costInfo",
           "targets",
           "permissions",
-          "responses"
+          "responses",
+          "registration"
         ],
         "description": "An Event as its Audience reads it. A Gig's external contact is never part of it."
       },
@@ -11697,6 +12397,388 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An Events rule refused the operation; nothing was saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventViolation"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/events/{eventId}/registration": {
+      "put": {
+        "operationId": "saveRegistration",
+        "summary": "Signs the caller up, or saves their answers. A full Event puts a new sign-up on the waitlist.",
+        "description": "Only the Event's Audience, while Registration is open: until the deadline, or the start without one. Rejoining after withdrawing joins the back of the queue.",
+        "tags": [
+          "events"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "eventId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventRegistrationInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventRegistrationSaved"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An Events rule refused the operation; nothing was saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventViolation"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "withdrawRegistration",
+        "summary": "Gives up the caller's place or leaves the waitlist, until the Event starts.",
+        "tags": [
+          "events"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "eventId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Withdrawn."
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An Events rule refused the operation; nothing was saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventViolation"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/events/{eventId}/registrations": {
+      "get": {
+        "operationId": "getEventRegistrations",
+        "summary": "The roster with every answer, for the Event's managers.",
+        "description": "404 for an Event the caller may not manage, as for a missing one.",
+        "tags": [
+          "events"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "eventId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The roster.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventRegistrations"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource does not exist or is not visible to the current User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/events/{eventId}/registrations/export": {
+      "get": {
+        "operationId": "exportEventRegistrations",
+        "summary": "The confirmed Registrations as CSV: the name and one column per question.",
+        "description": "404 for an Event the caller may not manage, as for a missing one.",
+        "tags": [
+          "events"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "eventId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "sv",
+                "de"
+              ],
+              "default": "sv",
+              "description": "For the fixed headings."
+            },
+            "required": false,
+            "description": "For the fixed headings.",
+            "name": "locale",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The CSV file.",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource does not exist or is not visible to the current User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/events/{eventId}/registrations/{registrationId}/promote": {
+      "post": {
+        "operationId": "promoteRegistration",
+        "summary": "Confirms the first in line when there is room. Promoting someone already confirmed changes nothing.",
+        "tags": [
+          "events"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "eventId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "registrationId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Promoted."
           },
           "400": {
             "description": "The request failed validation.",

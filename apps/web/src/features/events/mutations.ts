@@ -14,15 +14,18 @@ import {
   type LocationInput,
   type PublishRehearsalDraftsInput,
   previewRehearsalSeries,
+  promoteRegistration,
   publishRehearsalDrafts,
   type RehearsalSeriesInput,
   type RehearsalSeriesPreview,
   type RehearsalSeriesPreviewInput,
   renameAbsenceReason,
   respondToEvent,
+  saveRegistration,
   setEventLocation,
   updateEvent,
-  updateLocation
+  updateLocation,
+  withdrawRegistration
 } from "@csk-hub/api-client"
 import type { EventFormValues } from "@csk-hub/shared/features/events/form-values"
 import { EVENT_VIOLATIONS } from "@csk-hub/shared/features/events/model"
@@ -101,6 +104,39 @@ export const respondMutation = eventMutation(({ eventId, answer, comment, reason
     }
   })
 })
+
+/**
+ * The signed-in User's Registration form: one value per question, text for Text, `checked` for
+ * Checkbox and the chosen option ids for the choice kinds.
+ */
+export type RegistrationFormInput = {
+  eventId: string
+  answers: { questionId: string; text: string; checked: boolean; optionIds: string[] }[]
+}
+
+/** Signs up, or saves the answers of a Registration the User already has; answers with the status. */
+export const saveRegistrationMutation = eventMutation(({ eventId, answers }: RegistrationFormInput) =>
+  saveRegistration({
+    path: { eventId },
+    body: {
+      answers: answers.map(({ questionId, text, checked, optionIds }) => ({
+        questionId,
+        text: optionalText(text),
+        checked: checked || undefined,
+        optionIds: optionIds.length > 0 ? optionIds : undefined
+      }))
+    }
+  })
+)
+
+export const withdrawRegistrationMutation = eventMutation(({ eventId }: { eventId: string }) =>
+  withdrawRegistration({ path: { eventId } })
+)
+
+export const promoteRegistrationMutation = eventMutation(
+  ({ eventId, registrationId }: { eventId: string; registrationId: string }) =>
+    promoteRegistration({ path: { eventId, registrationId } })
+)
 
 /** Only the name is required. */
 function locationBody({ name, address, mapUrl }: LocationInput): LocationInput {

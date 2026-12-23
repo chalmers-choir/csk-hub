@@ -38,7 +38,8 @@ Event rule, check whether SQL repeats it:
 - Organisation: Group shapes, appointment contexts and Voice fields
   ([migration](../../apps/api/drizzle/20261116194645_redesign-organisation-appointments/migration.sql)).
 - Events: participation changes, Responses and Erasure
-  ([migration](../../apps/api/drizzle/20261008134757_events/migration.sql)).
+  ([migration](../../apps/api/drizzle/20261008134757_events/migration.sql)), and which Registrations an Event
+  accepts ([migration](../../apps/api/drizzle/20261211114020_event-registration-capacity/migration.sql)).
 
 PostgreSQL has no `=` for a domain over an enum. A query that filters on `voice_capability.voice`
 must cast it (`${voiceCapability.voice}::voice = 'B1'`), or it fails with "operator does not exist".

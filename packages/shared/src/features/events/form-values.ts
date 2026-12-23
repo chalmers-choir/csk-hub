@@ -1,5 +1,14 @@
 import type { RichTextDocument } from "../rich-text/document"
-import type { EventType, IsoDate, LocalDateTime, ParticipationMode } from "./model"
+import type { EventType, IsoDate, LocalDateTime, ParticipationMode, RegistrationQuestionKind } from "./model"
+
+/** A question of the Registration form. `id` is empty until it is saved; a saved one keeps its answers. */
+export type RegistrationQuestionValues = {
+  id: string
+  label: string
+  kind: RegistrationQuestionKind
+  required: boolean
+  options: { id: string; label: string }[]
+}
 
 /** The Event form in its own terms: Stockholm wall-clock times and calendar dates. */
 export type EventFormValues = {
@@ -24,4 +33,7 @@ export type EventFormValues = {
   costInfo: string
   targets: { groupId: string; voiceFamily: string }[]
   details: { label: string; value: string }[]
+  /** Blank for no limit. */
+  registrationCapacity: string
+  questions: RegistrationQuestionValues[]
 }

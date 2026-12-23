@@ -238,6 +238,34 @@ describe.skipIf(!database)("events schema constraints", () => {
       })
     })
 
+    test("wait for a place only while the Event is Published", async () => {
+      const eventId = await newEvent(socialEvent)
+      const [waiting] = await db
+        .insert(eventRegistration)
+        .values({ eventId, userId: await newUser(), status: "Waitlisted" })
+        .returning({ id: eventRegistration.id })
+      await db.update(event).set({ status: "Cancelled" }).where(eq(event.id, eventId))
+      await expect(
+        db
+          .insert(eventRegistration)
+          .values({ eventId, userId: await newUser(), status: "Waitlisted" })
+          .execute()
+      ).rejects.toMatchObject({ cause: { constraint: "event_registration_mode_check" } })
+      await expect(
+        db.update(eventRegistration).set({ status: "Registered" }).where(eq(eventRegistration.id, waiting.id)).execute()
+      ).rejects.toMatchObject({ cause: { constraint: "event_registration_mode_check" } })
+    })
+
+    test("are limited by a positive capacity only in Registration mode", async () => {
+      await newEvent({ ...socialEvent, registrationCapacity: 40 })
+      await expect(newEvent({ ...socialEvent, registrationCapacity: 0 })).rejects.toMatchObject({
+        cause: { constraint: "event_registration_capacity_check" }
+      })
+      await expect(newEvent({ registrationCapacity: 40 })).rejects.toMatchObject({
+        cause: { constraint: "event_registration_capacity_check" }
+      })
+    })
+
     test("can be withdrawn after cancellation, but not renewed", async () => {
       const eventId = await newEvent(socialEvent)
       const registrationId = await newRegistration(eventId, await newUser())

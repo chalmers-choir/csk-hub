@@ -43,7 +43,19 @@ export const EVENT_VIOLATIONS = [
   "no-dates",
   "too-many-dates",
   "series-name-required",
-  "not-a-choir"
+  "not-a-choir",
+  "registrations-closed",
+  "registration-deadline-passed",
+  "not-registered",
+  "answer-required",
+  "answer-invalid",
+  "capacity-invalid",
+  "capacity-below-confirmed",
+  "question-incomplete",
+  "question-answered",
+  "option-chosen",
+  "no-place-available",
+  "not-next-in-queue"
 ] as const
 
 export type EventViolation = (typeof EVENT_VIOLATIONS)[number]

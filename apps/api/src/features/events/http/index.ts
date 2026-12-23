@@ -3,6 +3,7 @@ import { absenceReasonsRouter } from "./absence-reasons"
 import { calendarRouter } from "./calendar"
 import { eventManagementRouter } from "./events"
 import { locationsRouter } from "./locations"
+import { eventRegistrationRouter } from "./registrations"
 import { rehearsalsRouter } from "./rehearsals"
 import { eventResponseRouter } from "./responses"
 
@@ -13,5 +14,6 @@ export const eventsRouter = createRouter()
   .route("/", absenceReasonsRouter)
   .route("/", rehearsalsRouter)
   .route("/", eventResponseRouter)
+  .route("/", eventRegistrationRouter)
   // Last: its `/events/{eventId}` would answer the fixed `/events/…` paths above.
   .route("/", calendarRouter)

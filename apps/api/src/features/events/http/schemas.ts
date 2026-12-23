@@ -8,6 +8,7 @@ import {
   type ParticipationMode
 } from "@csk-hub/shared/features/events/model"
 import { VOICE_FAMILIES } from "@csk-hub/shared/features/voice/model"
+import { REGISTRATION_QUESTION_KIND_VALUES, REGISTRATION_STATUS_VALUES } from "@csk-hub/shared/shared/enum-values"
 import { z } from "@hono/zod-openapi"
 import { domainErrorResponse, errorResponses } from "@/core/http"
 import { NullableGroupLabelSchema } from "@/features/org-structure"
@@ -57,3 +58,26 @@ export const ManagementCapabilitiesSchema = z
   .openapi("EventManagementCapabilities", { description: "UI hints; every operation checks again." })
 
 export const TargetSchema = z.object({ group: NullableGroupLabelSchema, voiceFamily: VoiceFamilySchema.nullable() })
+
+export const RegistrationQuestionKindSchema = z.enum(REGISTRATION_QUESTION_KIND_VALUES)
+
+export const RegistrationStatusSchema = z.enum(REGISTRATION_STATUS_VALUES).openapi({
+  description: "Registered holds a confirmed place; Waitlisted waits for one in sign-up order."
+})
+
+export const RegistrationQuestionSchema = z.object({
+  id: z.string(),
+  label: z.string(),
+  kind: RegistrationQuestionKindSchema,
+  required: z.boolean(),
+  options: z
+    .array(z.object({ id: z.string(), label: z.string() }))
+    .openapi({ description: "Only for the choice kinds." })
+})
+
+export const RegistrationAnswerSchema = z.object({
+  questionId: z.string(),
+  text: z.string().nullable(),
+  checked: z.boolean().nullable(),
+  optionIds: z.array(z.string())
+})

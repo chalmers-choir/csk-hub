@@ -47,7 +47,7 @@ export type ActivityStreamFrame = {
  * Literal text, or a translation key with values that are toast text themselves.
  */
 export type ActivityToastText = string | {
-    key: 'newMessage' | 'newPost' | 'notification' | 'groupMessage';
+    key: 'newMessage' | 'newPost' | 'notification' | 'groupMessage' | 'registrationConfirmed';
     values?: {
         [key: string]: ActivityToastText;
     };
@@ -888,7 +888,7 @@ export type CreatedEvent = {
 };
 
 export type EventViolation = {
-    code: 'EVENT_NOT_FOUND' | 'TITLE_REQUIRED' | 'DESCRIPTION_INVALID' | 'INVALID_DATE' | 'ENDS_BEFORE_START' | 'CALL_TIME_AFTER_START' | 'RESPOND_BY_AFTER_START' | 'RESPOND_BY_WITHOUT_PARTICIPATION' | 'PARTICIPATION_MODE_LOCKED' | 'STATUS_CHANGE_NOT_ALLOWED' | 'LOCATION_NOT_FOUND' | 'LOCATION_ARCHIVED' | 'LOCATION_NAME_REQUIRED' | 'LOCATION_NAME_TAKEN' | 'INVALID_MAP_URL' | 'ORGANISER_GROUP_NOT_FOUND' | 'ORGANISER_GROUP_ARCHIVED' | 'TARGET_GROUP_NOT_FOUND' | 'TARGET_GROUP_ARCHIVED' | 'TARGET_EMPTY' | 'TARGET_DUPLICATE' | 'DETAIL_INCOMPLETE' | 'USER_NOT_FOUND' | 'NOT_IN_AUDIENCE' | 'RESPONSES_CLOSED' | 'EVENT_STARTED' | 'MAYBE_NOT_ALLOWED' | 'ABSENCE_REASON_REQUIRED' | 'ABSENCE_REASON_CONFLICT' | 'REASON_ONLY_WITH_NO' | 'ABSENCE_REASON_NOT_FOUND' | 'ABSENCE_REASON_ARCHIVED' | 'ABSENCE_REASON_LABEL_REQUIRED' | 'ABSENCE_REASON_LABEL_TAKEN' | 'LAST_DAY_BEFORE_FIRST' | 'DATE_IN_PAST' | 'NO_DATES' | 'TOO_MANY_DATES' | 'SERIES_NAME_REQUIRED' | 'NOT_A_CHOIR';
+    code: 'EVENT_NOT_FOUND' | 'TITLE_REQUIRED' | 'DESCRIPTION_INVALID' | 'INVALID_DATE' | 'ENDS_BEFORE_START' | 'CALL_TIME_AFTER_START' | 'RESPOND_BY_AFTER_START' | 'RESPOND_BY_WITHOUT_PARTICIPATION' | 'PARTICIPATION_MODE_LOCKED' | 'STATUS_CHANGE_NOT_ALLOWED' | 'LOCATION_NOT_FOUND' | 'LOCATION_ARCHIVED' | 'LOCATION_NAME_REQUIRED' | 'LOCATION_NAME_TAKEN' | 'INVALID_MAP_URL' | 'ORGANISER_GROUP_NOT_FOUND' | 'ORGANISER_GROUP_ARCHIVED' | 'TARGET_GROUP_NOT_FOUND' | 'TARGET_GROUP_ARCHIVED' | 'TARGET_EMPTY' | 'TARGET_DUPLICATE' | 'DETAIL_INCOMPLETE' | 'USER_NOT_FOUND' | 'NOT_IN_AUDIENCE' | 'RESPONSES_CLOSED' | 'EVENT_STARTED' | 'MAYBE_NOT_ALLOWED' | 'ABSENCE_REASON_REQUIRED' | 'ABSENCE_REASON_CONFLICT' | 'REASON_ONLY_WITH_NO' | 'ABSENCE_REASON_NOT_FOUND' | 'ABSENCE_REASON_ARCHIVED' | 'ABSENCE_REASON_LABEL_REQUIRED' | 'ABSENCE_REASON_LABEL_TAKEN' | 'LAST_DAY_BEFORE_FIRST' | 'DATE_IN_PAST' | 'NO_DATES' | 'TOO_MANY_DATES' | 'SERIES_NAME_REQUIRED' | 'NOT_A_CHOIR' | 'REGISTRATIONS_CLOSED' | 'REGISTRATION_DEADLINE_PASSED' | 'NOT_REGISTERED' | 'ANSWER_REQUIRED' | 'ANSWER_INVALID' | 'CAPACITY_INVALID' | 'CAPACITY_BELOW_CONFIRMED' | 'QUESTION_INCOMPLETE' | 'QUESTION_ANSWERED' | 'OPTION_CHOSEN' | 'NO_PLACE_AVAILABLE' | 'NOT_NEXT_IN_QUEUE';
 };
 
 /**
@@ -937,6 +937,28 @@ export type EventForm = {
         label: string;
         value: string;
     }>;
+    /**
+     * In Registration mode, the form's questions in order and the capacity. Answered questions keep their kind and are not removed.
+     */
+    registration?: {
+        /**
+         * The most confirmed places; none for no limit.
+         */
+        capacity?: number;
+        questions: Array<{
+            /**
+             * A saved question's id; none for a new one.
+             */
+            id?: string;
+            label: string;
+            kind: 'Text' | 'SingleChoice' | 'MultipleChoice' | 'Checkbox';
+            required: boolean;
+            options: Array<{
+                id?: string;
+                label: string;
+            }>;
+        }>;
+    };
 };
 
 export type EventEditor = {
@@ -1018,6 +1040,23 @@ export type EventFormValues = {
     details: Array<{
         label: string;
         value: string;
+    }>;
+    /**
+     * Blank for no limit.
+     */
+    registrationCapacity: string;
+    questions: Array<{
+        id: string;
+        label: string;
+        kind: 'Text' | 'SingleChoice' | 'MultipleChoice' | 'Checkbox';
+        required: boolean;
+        /**
+         * Only for the choice kinds.
+         */
+        options: Array<{
+            id: string;
+            label: string;
+        }>;
     }>;
 };
 
@@ -1168,6 +1207,130 @@ export type EventResponseInput = {
     reasonText?: string;
 };
 
+export type EventRegistrationSaved = {
+    /**
+     * Registered holds a confirmed place; Waitlisted waits for one in sign-up order.
+     */
+    status: 'Registered' | 'Waitlisted' | 'Withdrawn';
+};
+
+export type EventRegistrationInput = {
+    answers: Array<{
+        questionId: string;
+        /**
+         * For a Text question.
+         */
+        text?: string;
+        /**
+         * For a Checkbox question.
+         */
+        checked?: boolean;
+        /**
+         * For a choice question: one for SingleChoice.
+         */
+        optionIds?: Array<string>;
+    }>;
+};
+
+export type EventRegistrations = {
+    title: string;
+    capacity: number | null;
+    respondBy: string | null;
+    signUpsOpen: boolean;
+    /**
+     * There is room and someone waits; UI hint only.
+     */
+    canPromote: boolean;
+    questions: Array<{
+        id: string;
+        label: string;
+        kind: 'Text' | 'SingleChoice' | 'MultipleChoice' | 'Checkbox';
+        required: boolean;
+        /**
+         * Only for the choice kinds.
+         */
+        options: Array<{
+            id: string;
+            label: string;
+        }>;
+    }>;
+    confirmed: Array<{
+        id: string;
+        /**
+         * Null after Erasure.
+         */
+        userId: string | null;
+        name: string | null;
+        /**
+         * Registered holds a confirmed place; Waitlisted waits for one in sign-up order.
+         */
+        status: 'Registered' | 'Waitlisted' | 'Withdrawn';
+        /**
+         * The place in the queue: when they signed up or rejoined.
+         */
+        registeredAt: string;
+        withdrawnAt: string | null;
+        withdrawnAfterDeadline: boolean;
+        answers: Array<{
+            questionId: string;
+            text: string | null;
+            checked: boolean | null;
+            optionIds: Array<string>;
+        }>;
+    }>;
+    /**
+     * First in line first.
+     */
+    waitlisted: Array<{
+        id: string;
+        /**
+         * Null after Erasure.
+         */
+        userId: string | null;
+        name: string | null;
+        /**
+         * Registered holds a confirmed place; Waitlisted waits for one in sign-up order.
+         */
+        status: 'Registered' | 'Waitlisted' | 'Withdrawn';
+        /**
+         * The place in the queue: when they signed up or rejoined.
+         */
+        registeredAt: string;
+        withdrawnAt: string | null;
+        withdrawnAfterDeadline: boolean;
+        answers: Array<{
+            questionId: string;
+            text: string | null;
+            checked: boolean | null;
+            optionIds: Array<string>;
+        }>;
+    }>;
+    withdrawn: Array<{
+        id: string;
+        /**
+         * Null after Erasure.
+         */
+        userId: string | null;
+        name: string | null;
+        /**
+         * Registered holds a confirmed place; Waitlisted waits for one in sign-up order.
+         */
+        status: 'Registered' | 'Waitlisted' | 'Withdrawn';
+        /**
+         * The place in the queue: when they signed up or rejoined.
+         */
+        registeredAt: string;
+        withdrawnAt: string | null;
+        withdrawnAfterDeadline: boolean;
+        answers: Array<{
+            questionId: string;
+            text: string | null;
+            checked: boolean | null;
+            optionIds: Array<string>;
+        }>;
+    }>;
+};
+
 /**
  * Soonest first; an Event stays upcoming until it has ended.
  */
@@ -1297,6 +1460,57 @@ export type EventPage = {
                 Maybe: Array<string>;
             };
             notAnswered: number;
+        } | null;
+    } | null;
+    /**
+     * Null unless the Event is in Registration mode. Never carries anyone else's answers.
+     */
+    registration: {
+        /**
+         * Sign-ups and answer edits close then, or at the start.
+         */
+        respondBy: string | null;
+        /**
+         * Null for no limit.
+         */
+        capacity: number | null;
+        placesLeft: number | null;
+        waitlisted: number;
+        /**
+         * May sign up or edit their answers: in the Audience while Registration is open.
+         */
+        canRegister: boolean;
+        canWithdraw: boolean;
+        questions: Array<{
+            id: string;
+            label: string;
+            kind: 'Text' | 'SingleChoice' | 'MultipleChoice' | 'Checkbox';
+            required: boolean;
+            /**
+             * Only for the choice kinds.
+             */
+            options: Array<{
+                id: string;
+                label: string;
+            }>;
+        }>;
+        own: {
+            /**
+             * Registered holds a confirmed place; Waitlisted waits for one in sign-up order.
+             */
+            status: 'Registered' | 'Waitlisted' | 'Withdrawn';
+            registeredAt: string;
+            withdrawnAt: string | null;
+            /**
+             * From 1, while Waitlisted.
+             */
+            queuePosition: number | null;
+            answers: Array<{
+                questionId: string;
+                text: string | null;
+                checked: boolean | null;
+                optionIds: Array<string>;
+            }>;
         } | null;
     } | null;
 };
@@ -4382,6 +4596,207 @@ export type RespondToEventResponses = {
 };
 
 export type RespondToEventResponse = RespondToEventResponses[keyof RespondToEventResponses];
+
+export type WithdrawRegistrationData = {
+    body?: never;
+    path: {
+        eventId: string;
+    };
+    query?: never;
+    url: '/api/v1/events/{eventId}/registration';
+};
+
+export type WithdrawRegistrationErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * An Events rule refused the operation; nothing was saved.
+     */
+    409: EventViolation;
+    /**
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
+     */
+    413: ApiError;
+};
+
+export type WithdrawRegistrationError = WithdrawRegistrationErrors[keyof WithdrawRegistrationErrors];
+
+export type WithdrawRegistrationResponses = {
+    /**
+     * Withdrawn.
+     */
+    204: void;
+};
+
+export type WithdrawRegistrationResponse = WithdrawRegistrationResponses[keyof WithdrawRegistrationResponses];
+
+export type SaveRegistrationData = {
+    body: EventRegistrationInput;
+    path: {
+        eventId: string;
+    };
+    query?: never;
+    url: '/api/v1/events/{eventId}/registration';
+};
+
+export type SaveRegistrationErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * An Events rule refused the operation; nothing was saved.
+     */
+    409: EventViolation;
+    /**
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
+     */
+    413: ApiError;
+};
+
+export type SaveRegistrationError = SaveRegistrationErrors[keyof SaveRegistrationErrors];
+
+export type SaveRegistrationResponses = {
+    /**
+     * Saved.
+     */
+    200: EventRegistrationSaved;
+};
+
+export type SaveRegistrationResponse = SaveRegistrationResponses[keyof SaveRegistrationResponses];
+
+export type GetEventRegistrationsData = {
+    body?: never;
+    path: {
+        eventId: string;
+    };
+    query?: never;
+    url: '/api/v1/events/{eventId}/registrations';
+};
+
+export type GetEventRegistrationsErrors = {
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The resource does not exist or is not visible to the current User.
+     */
+    404: ApiError;
+};
+
+export type GetEventRegistrationsError = GetEventRegistrationsErrors[keyof GetEventRegistrationsErrors];
+
+export type GetEventRegistrationsResponses = {
+    /**
+     * The roster.
+     */
+    200: EventRegistrations;
+};
+
+export type GetEventRegistrationsResponse = GetEventRegistrationsResponses[keyof GetEventRegistrationsResponses];
+
+export type ExportEventRegistrationsData = {
+    body?: never;
+    path: {
+        eventId: string;
+    };
+    query?: {
+        /**
+         * For the fixed headings.
+         */
+        locale?: 'en' | 'sv' | 'de';
+    };
+    url: '/api/v1/events/{eventId}/registrations/export';
+};
+
+export type ExportEventRegistrationsErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The resource does not exist or is not visible to the current User.
+     */
+    404: ApiError;
+};
+
+export type ExportEventRegistrationsError = ExportEventRegistrationsErrors[keyof ExportEventRegistrationsErrors];
+
+export type ExportEventRegistrationsResponses = {
+    /**
+     * The CSV file.
+     */
+    200: string;
+};
+
+export type ExportEventRegistrationsResponse = ExportEventRegistrationsResponses[keyof ExportEventRegistrationsResponses];
+
+export type PromoteRegistrationData = {
+    body?: never;
+    path: {
+        eventId: string;
+        registrationId: string;
+    };
+    query?: never;
+    url: '/api/v1/events/{eventId}/registrations/{registrationId}/promote';
+};
+
+export type PromoteRegistrationErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * An Events rule refused the operation; nothing was saved.
+     */
+    409: EventViolation;
+    /**
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
+     */
+    413: ApiError;
+};
+
+export type PromoteRegistrationError = PromoteRegistrationErrors[keyof PromoteRegistrationErrors];
+
+export type PromoteRegistrationResponses = {
+    /**
+     * Promoted.
+     */
+    204: void;
+};
+
+export type PromoteRegistrationResponse = PromoteRegistrationResponses[keyof PromoteRegistrationResponses];
 
 export type GetAdminOverviewData = {
     body?: never;

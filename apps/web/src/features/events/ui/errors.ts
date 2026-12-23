@@ -15,6 +15,7 @@ export type EventFormField =
   | "extension"
   | "targets"
   | "details"
+  | "registration"
 
 /** A new violation fails the typecheck here until it has a place. */
 export const ERROR_FIELD: Record<EventCommandError, EventFormField> = {
@@ -61,6 +62,19 @@ export const ERROR_FIELD: Record<EventCommandError, EventFormField> = {
   "too-many-dates": "form",
   "series-name-required": "form",
   "not-a-choir": "form",
+  "capacity-invalid": "registration",
+  "capacity-below-confirmed": "registration",
+  "question-incomplete": "registration",
+  "question-answered": "registration",
+  "option-chosen": "registration",
+  // The Registration card and the roster show every failure below themselves.
+  "registrations-closed": "form",
+  "registration-deadline-passed": "form",
+  "not-registered": "form",
+  "answer-required": "form",
+  "answer-invalid": "form",
+  "no-place-available": "form",
+  "not-next-in-queue": "form",
   "invalid-input": "form",
   "access-denied": "form",
   unexpected: "form"
