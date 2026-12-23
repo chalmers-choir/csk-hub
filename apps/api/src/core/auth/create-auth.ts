@@ -51,7 +51,8 @@ export function hostOnlyCookies(baseURL: string): BetterAuthOptions["advanced"] 
 /** Better Auth's further arguments can hold email addresses, so only its message and an error are logged. */
 function logBetterAuth(level: "debug" | "info" | "warn" | "error", detail: string, ...args: unknown[]) {
   const err = args.find((arg) => arg instanceof Error)
-  logger[level]("auth.library", { detail, ...(err && { err }) })
+  // Better Auth passes only the message of some database errors, and it lists the query's values last.
+  logger[level]("auth.library", { detail: detail.split("\nparams:")[0], ...(err && { err }) })
 }
 
 export function createAuth({

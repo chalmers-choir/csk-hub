@@ -234,7 +234,7 @@ describeWithDatabase("Push subscriptions over HTTP", database, (t) => {
 
       expect(answer.response?.status).toBe(500)
       expect(answer.data).toBeUndefined()
-      expect(logs.error).toHaveBeenCalledWith("api.unhandled_error", { err: expect.any(Error) })
+      expect(logs.error).toHaveBeenCalledWith("request.failed", { err: expect.any(Error) })
     } finally {
       await t.db.execute(sql`alter table push_subscription_unavailable rename to push_subscription`)
     }

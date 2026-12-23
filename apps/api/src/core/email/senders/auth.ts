@@ -1,4 +1,3 @@
-import { logger } from "@/core/logging"
 import { sendEmail } from "../client"
 import { emailVerificationOtpTemplate } from "../templates/email-verification-otp"
 import { forgetPasswordOtpTemplate } from "../templates/forget-password-otp"
@@ -20,7 +19,7 @@ async function dispatch(message: EmailMessage) {
 
 export async function sendResetPasswordEmail({ user, url }: { user: { email: string; name: string }; url: string }) {
   const template = resetPasswordTemplate({ name: user.name, url })
-  await dispatch({ to: user.email, subject: template.subject, body: template.body })
+  await dispatch({ type: "reset-password", to: user.email, subject: template.subject, body: template.body })
 }
 
 export async function sendVerificationOtpEmail({
@@ -48,20 +47,17 @@ export async function sendVerificationOtpEmail({
       throw Error("OTP type not implemented")
   }
 
-  await dispatch({ to: email, subject: template.subject, body: template.body })
-  logger.info("auth.otp.dispatched", { type })
+  await dispatch({ type: `${type}-otp`, to: email, subject: template.subject, body: template.body })
 }
 
 export async function sendTwoFactorOtpEmail({ email, otp }: { email: string; otp: string }) {
   const template = twoFactorOtpTemplate(otp)
-  await dispatch({ to: email, subject: template.subject, body: template.body })
-  logger.info("auth.two_factor_otp.dispatched")
+  await dispatch({ type: "two-factor-otp", to: email, subject: template.subject, body: template.body })
 }
 
 export async function sendMagicLinkEmail({ email, url }: { email: string; url: string }) {
   const template = magicLinkTemplate(url)
-  await dispatch({ to: email, subject: template.subject, body: template.body })
-  logger.info("auth.magic-link.dispatched")
+  await dispatch({ type: "magic-link", to: email, subject: template.subject, body: template.body })
 }
 
 /** The emails Better Auth sends. `createAuth` takes them as its `mailer`, so tests can replace them. */

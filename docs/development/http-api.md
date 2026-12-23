@@ -107,7 +107,7 @@ because URLs can carry tokens (password reset, OAuth). Successful health checks 
 (`/api/realtime/events`) are not logged.
 
 Everything logged while handling a request carries its `requestId`, which every response returns in
-`X-Request-ID`. `apiErrorHandler` logs `api.unhandled_error`, so a 500 can be tied to its request.
+`X-Request-ID`. `apiErrorHandler` logs `request.failed`, so a 500 can be tied to its request.
 
 ## Contract generation
 
