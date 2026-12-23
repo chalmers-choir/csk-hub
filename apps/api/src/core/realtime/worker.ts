@@ -1,5 +1,4 @@
-import { logger } from "@csk-hub/shared/core/logging"
-import { getErrorCode, getErrorName } from "@csk-hub/shared/shared/errors"
+import { logger } from "@/core/logging"
 import { deliverPendingActivity } from "./deliver-pending"
 import type { ActivityDeliveryDeps } from "./delivery-access"
 import { pendingActivityStats } from "./dispatch"
@@ -38,7 +37,7 @@ export function startActivityWorker(
       if (oldestAgeMs >= BACKLOG_AGE_MS) logger.warn("realtime.worker.backlog", { pending, oldestAgeMs })
       else logger.info("realtime.worker.pending", { pending, oldestAgeMs })
     } catch (error) {
-      logger.warn("realtime.worker.report-failed", { errorCode: getErrorCode(error), errorName: getErrorName(error) })
+      logger.warn("realtime.worker.report-failed", { err: error })
     }
   }
 
@@ -49,7 +48,7 @@ export function startActivityWorker(
       try {
         await deliverPendingActivity(deps, stopping.signal, wakeup)
       } catch (error) {
-        logger.error("realtime.worker.failed", { errorCode: getErrorCode(error), errorName: getErrorName(error) })
+        logger.error("realtime.worker.failed", { err: error })
       }
       await report()
       await wakeup.wait(idlePollMs, stopping.signal, observed)

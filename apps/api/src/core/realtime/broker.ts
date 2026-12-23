@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto"
-import { logger } from "@csk-hub/shared/core/logging"
 import { createClient } from "redis"
 import { getEnv } from "@/core/config/env"
+import { logger } from "@/core/logging"
 
 export function activityStreamKey(userId: string) {
   const identity = createHash("sha256").update(userId).digest("hex")

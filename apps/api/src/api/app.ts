@@ -1,8 +1,7 @@
 import { oauthProviderAuthServerMetadata } from "@better-auth/oauth-provider"
-import { requestId } from "hono/request-id"
+import { requestLogger } from "@chalmers-choir/logging/hono"
 import {
   type ApiHost,
-  accessLog,
   apiError,
   apiErrorHandler,
   bindRequest,
@@ -12,6 +11,7 @@ import {
   requireHubOriginForStream,
   requireHubOriginForWrites
 } from "@/core/http"
+import { logger } from "@/core/logging"
 import { domainErrors } from "./domain-errors"
 import { healthCheck } from "./health"
 import { APPLICATION_API_PREFIX, mountRoutes, REALTIME_ACK_PATH, REALTIME_PREFIX } from "./routes"
@@ -23,9 +23,8 @@ export function createApi(host: ApiHost) {
   const authorizationServerMetadata = oauthProviderAuthServerMetadata(auth)
 
   const api = createRouter()
-    // Before the access log: Docker polls it every 15 seconds.
+    .use(requestLogger(logger))
     .get("/api/health", healthCheck(database))
-    .use(requestId(), accessLog)
     // RFC 8414 places this document at the root even though the issuer is mounted at /api/auth.
     .get("/.well-known/oauth-authorization-server/api/auth", (c) => authorizationServerMetadata(c.req.raw))
     .on(["GET", "POST"], "/api/auth/*", (c) => auth.handler(c.req.raw))

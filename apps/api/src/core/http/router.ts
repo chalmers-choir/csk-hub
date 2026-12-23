@@ -1,8 +1,8 @@
-import { logger } from "@csk-hub/shared/core/logging"
 import { type Hook, OpenAPIHono } from "@hono/zod-openapi"
 import type { Context, ErrorHandler, Env as HonoEnv } from "hono"
 import { HTTPException } from "hono/http-exception"
 import { AuthorizationDeniedError } from "@/core/authz/authorization"
+import { logger } from "@/core/logging"
 import { apiError, forbidden, internalError, notFound, unauthenticated, validationFailure, zodIssues } from "./errors"
 import type { ApiEnv } from "./request-context"
 
@@ -92,7 +92,7 @@ export function apiErrorHandler(domainErrors: readonly DomainErrorAnswer[]): Err
           return apiError(c, 413, "PAYLOAD_TOO_LARGE")
       }
     }
-    logger.error("api.unhandled_error", { requestId: c.var.requestId, path: c.req.path, error: error.message })
+    logger.error("api.unhandled_error", { err: error })
     return internalError(c)
   }
 }

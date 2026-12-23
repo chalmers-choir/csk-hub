@@ -28,11 +28,12 @@ Object.defineProperty(globalThis, "window", {
   configurable: true
 })
 
-mock.module("@csk-hub/shared/core/logging", () => ({
+mock.module("@/core/logging", () => ({
   logger: {
     debug: mock(),
     info: mock(),
     warn: mock(),
-    error: mock()
+    error: mock(),
+    audit: mock()
   }
 }))

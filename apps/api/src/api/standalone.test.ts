@@ -33,9 +33,9 @@ describe("standalone API", () => {
         reader.releaseLock()
       }
       const started = JSON.parse(line.split("\n", 1)[0] ?? "")
-      expect(started).toMatchObject({ event: "api.started" })
-      expect(started.context.features).toContain("✗ Push notifications missing VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY")
-      const base = `http://127.0.0.1:${started.context.port}`
+      expect(started).toMatchObject({ service: "csk-hub", msg: "api.started" })
+      expect(started.features).toContain("✗ Push notifications missing VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY")
+      const base = `http://127.0.0.1:${started.port}`
 
       const unknown = await fetch(`${base}/api/v1/does-not-exist`)
       expect(unknown.status).toBe(404)

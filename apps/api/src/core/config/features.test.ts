@@ -4,7 +4,7 @@ import { envSchema, featureReport } from "./env"
 const base = { POSTGRES_URL: "postgres://localhost/hub", BETTER_AUTH_SECRET: "secret-value" }
 
 test("disabled integrations name settings without values", () => {
-  const report = featureReport(envSchema.parse(base))
+  const report = featureReport(envSchema.parse(base)).join("\n")
   expect(report).toContain("✗ Email")
   expect(report).toContain("missing REDIS_URL")
   expect(report).toContain("missing VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY")
