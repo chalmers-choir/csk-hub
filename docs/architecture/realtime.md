@@ -1,5 +1,20 @@
 # Real-time delivery
 
+How a change made by one person reaches everyone's open pages, and becomes a push notification when
+nobody is looking. To turn it on, see [configuration](../operations/configuration.md#live-updates).
+
+## Using it from a feature
+
+1. In the write's transaction, queue the change with `queueActivity` for named Users, or
+   `queuePublicActivity` for a change everyone may see
+   ([`outbox.ts`](../../apps/api/src/core/realtime/outbox.ts)). A notification body makes it eligible
+   for push.
+2. After the commit, call `c.var.services.scheduleDelivery()`.
+3. In the web app, add the reads it changes to `affectedReads`
+   ([`realtime-reads.ts`](../../apps/web/src/app/realtime-reads.ts)).
+
+## Design
+
 CSK Hub uses standard SSE and Redis Streams. Better Auth authenticates the API-owned
 endpoint; browsers never connect to Redis or receive broker credentials. Postgres
 stores Messages, read cursors and a transactional per-User delivery outbox. Recipient
@@ -28,8 +43,7 @@ Hub's Origin, and a stream request that sends an Origin must send Hub's.
 `GET /api/realtime/events` is the event stream (frames documented as `ActivityStreamFrame` in
 the OpenAPI contract, typed by `activityStreamFrameSchema`) and `POST /api/realtime/ack` the
 acknowledgement. Both read the session afresh through the API's request resolution, then recheck
-the stored session; impersonated sessions get neither. Their failures carry no body, as before
-the migration: the stream answers 204 (no real-time delivery or no own session), the
+the stored session; impersonated sessions get neither. Their failures carry no body: the stream answers 204 (no real-time delivery or no own session), the
 acknowledgement 401, 403 or 404.
 
 Messaging owns Conversation membership, read-cursor rules and its delivery policy. Features
@@ -39,23 +53,10 @@ the write commits. Notification broadcast owns recipient search, delivery-mode s
 queued-versus-sent results. The policy is passed explicitly, with no global registration or
 permissive default for protected deliveries.
 
-The integration suite in `apps/api/test/activity.test.ts` verifies delivery across Messaging,
-Posts and notification broadcasts. Transport and scheduling tests live beside their core modules.
-
-## Setup
-
-1. Run `docker compose -f deploy/compose.dev.yml up -d` to start PostgreSQL and Redis 7.
-2. Run `bun run ops migrate` to apply the delivery migration and earlier migrations.
-3. Configure `REDIS_URL=redis://localhost:6379` and
-   `REDIS_KEY_PREFIX=csk-hub-development` in `.env`. Leave `REDIS_URL` unset to disable
-   realtime. Use a different database and prefix in production, staging and development.
-4. Run `bun run dev`. The API process (`src/api/server.ts`) starts its delivery worker, in
-   development as in the Compose stack.
-
 ## The delivery worker
 
 Why the worker runs inside each API process:
-[ADR 0015](../../../../../docs/adr/0015-real-time-delivery-runs-in-a-worker-inside-each-api-process.md).
+[ADR 0015](../adr/0015-real-time-delivery-runs-in-a-worker-inside-each-api-process.md).
 
 A feature saves its data and delivery records in one Postgres transaction. After commit, it calls
 `scheduleDelivery()`, which wakes the process's worker (`startActivityWorker` in `worker.ts`).
@@ -82,30 +83,31 @@ On `SIGTERM` the API ends open event streams (browsers reconnect, to another run
 one), stops claiming, finishes the current wave, releases its leases, finishes in-flight requests
 and exits. Work that remains stays in Postgres for the next runner.
 
-Retention runs at most hourly per runner: records older than seven days expire, including
-unfinished deliveries. `realtime.delivery.expired` reports unfinished records removed. Every
-minute the worker logs `realtime.worker.pending` with the pending count and the age of the oldest
-pending record, or `realtime.worker.backlog` at warning level once that age passes two minutes.
-Delivery failures log `realtime.publish.retry`, `realtime.push.retry` and
-`realtime.delivery.retry`; batches `realtime.dispatch.batch`; database failures
-`realtime.dispatch.retry`; and lifecycle `realtime.worker.started|stopped`. Logs do not include
-message text or credentials.
+### Monitoring
 
-## Deployment
+Watch these log events when live updates or notifications go missing. Logs never include message text
+or credentials.
 
-Use a reachable Redis 7+ server supporting standard `EVAL`, `XADD`, `XREAD`,
-`XREVRANGE` and `EXPIRE`. Use authenticated TLS (`rediss://`) for remote Redis, and
-place it near the application and database. Each open browser stream owns a blocking
-Redis connection. Size connection capacity for concurrent tabs and devices, plus short-lived
-publisher connections. Browser delivery uses independent cursors, not a consumer group
-that would divide events between a User's tabs.
+| Log event | Meaning |
+| --- | --- |
+| `realtime.worker.pending` | Every minute: the pending count and the age of the oldest record. |
+| `realtime.worker.backlog` | The same as a warning, once the oldest has waited over two minutes. |
+| `realtime.publish.retry`, `realtime.push.retry`, `realtime.delivery.retry` | One delivery failed and will be retried. |
+| `realtime.push.abandoned` | Web Push gave up on a record. |
+| `realtime.dispatch.batch`, `realtime.dispatch.retry` | A batch was processed; the database failed and the batch will be retried. |
+| `realtime.delivery.expired` | Unfinished records were removed. Retention removes records older than seven days, at most hourly. |
+| `realtime.worker.started`, `realtime.worker.stopped` | The worker's lifecycle. |
 
-Configure the application's validated environment (`POSTGRES_URL`, `REDIS_URL`,
-`REDIS_KEY_PREFIX` and VAPID keys). The standalone API (`deploy/compose.yml`, service `api`)
-serves the endpoints and runs the worker; no other process is needed, and more API runners
-share the outbox through leases. The proxy must stream `/api/realtime/*` without buffering or
-compression, with an idle timeout above the 15-second heartbeat (`deploy/Caddyfile`); Bun's own
-idle timeout is set to 60 seconds for the same reason.
+## The event stream
+
+Redis needs `EVAL`, `XADD`, `XREAD`, `XREVRANGE` and `EXPIRE`; see
+[configuration](../operations/configuration.md#live-updates) for setting it up. Each open browser
+stream owns a blocking Redis connection. Browser delivery uses independent cursors, not a consumer
+group that would divide events between a User's tabs.
+
+The proxy must stream `/api/realtime/*` without buffering or compression, with an idle timeout above
+the 15-second heartbeat (`deploy/Caddyfile`). Bun's own idle timeout is set to 60 seconds for the
+same reason. More API processes can share the work, through the outbox's leases.
 
 The stream rotates its connection after four minutes. Heartbeats occur at most every 15 seconds
 and native EventSource reconnects with `Last-Event-ID`. The `ready` event carries a `reset` flag:
@@ -119,7 +121,8 @@ disconnected when the stream buffer exceeds its bounded capacity.
 ### Why the stream doesn't use Hono's `streamSSE`
 
 `stream.ts` builds its own `ReadableStream` and `Response` rather than using `streamSSE` from
-`hono/streaming`, on purpose (#215). `streamSSE` would change three things:
+`hono/streaming`, on purpose
+([issue 215](https://github.com/chalmers-choir/csk-hub/issues/215)). `streamSSE` would change three things:
 
 - **Slow readers.** Each `streamSSE` write waits until the client reads it, and its buffer can't be
   sized in bytes. A client that stops reading would stall the loop, including its session checks,
@@ -195,9 +198,6 @@ session. `unauthorized` reloads the session and rechecks the current page (`reau
   recording success, can cause a duplicate. The stable notification tag helps browsers
   replace duplicates. Provider acceptance cannot establish that the operating system displayed
   a notification.
-- Outbox claims expire after 90 seconds, failed work backs off up to 60 seconds, and
-  delivery records expire after seven days. Monitor `realtime.*` logs and pending work
-  during outages; database backups remain separate operational work.
 
 Unread state propagates across tabs/devices, including sending a Message. Post publication,
 editing and unpublication refresh the feed and badges without exposing Draft content.
@@ -206,22 +206,10 @@ A one-shot timer handles the 30-day unread horizon and future publication timest
 Refreshing an older Message-history page preserves that window, composer and scroll;
 new activity offers a link to the current Conversation.
 
-## Verification
+## Tests
 
-`bun run tst` includes the process-isolated activity integration suite against a newly
-created local throwaway Postgres database and a unique Redis key prefix, with Web Push replaced by
-a controlled mock. Start both local services to run those tests; they skip when either is
-unavailable. Streams and acknowledgements go through the API with Better Auth sessions. Tests
-cover atomic enqueue, send retries, live SSE/replay, documented frames, acknowledgement privacy,
-impersonation and foreign origins, unread semantics, broker failure, Group departure and
-previews, revoked sessions, Post changes, chat priority, concurrent delivery bounds, the push
-attempt bound, direct bulk broadcast push and reset-versus-replay handshakes. Worker tests cover
-recovery on startup, abandoned leases, polling for work committed elsewhere, two concurrent
-runners delivering each record once, the eight-second push grace, acknowledgement during that
-grace, push retry with backoff, stopping without leaving leases, and pending-work metrics.
-`deliver-pending.test.ts` runs without local services and covers the worker's wake and stop,
-wake/query races, retry backoff and waiting for deadlines; `src/api/host.test.ts`
-covers disabled realtime and the broker the host passes on. `deploy/local-stack.sh validate` checks unbuffered streaming, restart and abandoned
-leases, two runners, acknowledgement suppression, push retry and replay after a Redis outage
-through the proxy. The e2e journeys cover a delivered notification on an open page and a
-deactivation signing the member out.
+[`activity.test.ts`](../../apps/api/test/activity.test.ts) covers delivery end to end over the API
+with real PostgreSQL and Redis, and skips when either is missing. Transport and worker tests sit
+beside their modules in [`core/realtime`](../../apps/api/src/core/realtime).
+`deploy/local-stack.sh validate` checks streaming, restarts, two runners and a Redis outage through
+the proxy.

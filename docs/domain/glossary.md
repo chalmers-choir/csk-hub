@@ -1,9 +1,13 @@
-# CSK Hub
+# Glossary
 
-The internal web application for Chalmers Choirs. It shares information with the
-organisation's singers and tracks rehearsals, events and gigs.
+The words Hub uses, in code, tests, issues and the interface. *Avoid* lists words that mean something
+else here, or that we don't use for this. For how the ideas connect, read the
+[domain overview](README.md) first.
 
-## Language
+[People and Posts](#people-and-posts) · [Groups](#groups) · [Messaging](#messaging) ·
+[Events](#events) · [Sign-in and API access](#sign-in-and-api-access)
+
+## People and Posts
 
 **User**:
 A person with an account in CSK Hub. User status is distinct from Membership in a Group.
@@ -304,43 +308,6 @@ A reusable venue an Event is held at, such as Repsalen, with an address and a ma
 Event may name a Location, describe its place in free text, or both. Locations are archived,
 never deleted.
 _Avoid_: Venue, room, address
-
-## Messaging
-
-**Conversation**:
-A private exchange between Users, either a Direct Conversation or a Group Conversation.
-_Avoid_: Chat, thread
-
-**Direct Conversation**:
-A Conversation formed by exactly two distinct active Users. There is at most one
-Direct Conversation for a pair of Users; after Erasure, its retained history is
-read-only for the remaining User.
-_Avoid_: DM, private message
-
-**Group Conversation**:
-A named Conversation between multiple Users. A User joining or rejoining can view its
-retained history from the beginning; after leaving, they retain read-only access to the
-history visible when they left.
-_Avoid_: Group chat
-
-**Conversation Membership**:
-A User's active or former participation in a Conversation. It is the source of
-authority to view and send Messages in that Conversation.
-_Avoid_: Participant, recipient
-
-**Message**:
-Text sent by an active Conversation User within a Conversation.
-_Avoid_: Chat, DM
-
-**Unread State**:
-A User's position before the latest Message they have seen in a Conversation. It records that
-the User opened the Conversation, not that they viewed each individual Message.
-_Avoid_: Read receipt, seen state
-
-**Erased Authorship**:
-The identity-free authorship state of a retained Message after its author exercises
-Erasure.
-_Avoid_: Deleted message, anonymous User
 
 ## Sign-in and API access
 

@@ -1,0 +1,142 @@
+# Events
+
+The CSK calendar: what happens, who it is for, who answers and who manages it. Terms are in the
+[glossary](glossary.md#events).
+
+Hub collects Responses today. Registrations and Attendance have tables but
+[no workflow yet](#registrations-and-attendance).
+
+## How it fits together
+
+```mermaid
+erDiagram
+    EVENT_SERIES |o..o{ EVENT : groups
+    LOCATION |o..o{ EVENT : hosts
+    GROUP |o..o{ EVENT : organises
+    EVENT ||..o{ EVENT_TARGET : selects_audience
+    GROUP |o..o{ EVENT_TARGET : matches
+    EVENT ||..o{ EVENT_DETAIL : displays
+    EVENT ||--o| REHEARSAL : extends
+    EVENT ||--o| GIG : extends
+    EVENT ||--o| SOCIAL_EVENT : extends
+    EVENT ||..o{ EVENT_RESPONSE : collects
+    USER |o..o{ EVENT_RESPONSE : submits
+    ABSENCE_REASON |o..o{ EVENT_RESPONSE : explains
+```
+
+- Each Event is one calendar entry with its own lifecycle, Targets and answers. A **Series** only groups
+  rehearsals that were created together; it is not a template.
+- Rehearsal, Gig and Social have extra fields in a row of their own. Changing the type replaces it and
+  drops the old type's fields.
+- The **Organiser group** says who may manage the Event and the **Targets** who it is for. Gigmästeriet
+  can organise a gig whose Target is the gig group.
+
+## Lifecycle
+
+A new Event is a **Draft**. Publishing makes it visible to its Audience. A Published Event never goes back
+to Draft: it is **Cancelled**, stays in the calendar struck through, and can be reinstated. Deleting an
+Event also deletes its answers; the form warns first.
+
+An Event without a chosen Participation mode takes its type's default. The mode can't change in a way
+that would strand answers already given.
+
+An all-day Event runs from midnight on its first day to midnight after its last, in Stockholm time. A
+Location, Organiser group or Target must be active when it is chosen, but an Event keeps one that is
+archived later, so editing an old Event never forces a change.
+
+## The Audience
+
+An Event without Targets is for every active User, with or without a Choir. Otherwise matching **any**
+Target is enough, and a Target with both a Group and a Voice family needs both.
+
+Membership counts on the Stockholm date the Event starts, including Membership that comes with a
+Position:
+
+- Before the start, a Membership that has already ended no longer gives access.
+- From the start on, the Membership on that day keeps giving access, also after someone leaves.
+
+The Audience is computed by `inAudience`, which the calendar, the Event page and Responses share. Use it
+rather than writing the rule again.
+
+## Responses
+
+- Only the Audience of a Published Event answers, and only until it starts. After that, what happened is
+  Attendance.
+- An answer after the respond-by deadline counts and is marked late. Changing an answer replaces it.
+- In the strict mode the answer is Yes or No, and a No needs a reason. Otherwise Maybe is allowed and a
+  reason is optional.
+- Only an active Absence reason can be picked, except the archived one an answer already has.
+
+## Who may do what
+
+Exact rules are in
+[`event-policies.ts`](../../apps/api/src/core/authz/event-policies.ts).
+
+| Who | May |
+| --- | --- |
+| Audience | See the Event once published, and answer. |
+| Current Position holders in the Organiser group | Manage its Events, Drafts included, if the Group is active and not a Choir. |
+| Position holders on an active Board, and a Choir's current Dirigent | [Work with Choir rehearsals](#scheduling-choir-rehearsals). |
+| Admins | Manage every Event, including those with a Choir, an archived Group or no organiser. Only they manage Locations and Absence reasons. |
+
+Having created an Event, or being in its Audience, gives no right to manage it. An update is checked
+against both the current and the proposed organiser.
+
+### Scheduling Choir rehearsals
+
+A Choir can't manage its own Events, so rehearsals have a grant of their own, at
+`/events/manage/rehearsals`:
+
+- **The Board** creates Series of Draft rehearsals, publishes them in bulk, and manages any rehearsal in a
+  Series whose only Target is one whole Choir. An update must keep the organiser, type, Series and that
+  shape of Target.
+- **A current Dirigent** manages individual rehearsals in their own active Choir's Series, where that Choir
+  is both the organiser and the only Target. They don't create Series or publish in bulk, and an update
+  must keep that scope.
+
+### What others can see
+
+- An Event page someone may not see looks exactly like a missing one. A Draft has no Event page, not even
+  for Admins, who use the editor.
+- The Event page shows who answered what, by name, to the Audience. On a **Rehearsal** only those who
+  manage it see the names.
+- A comment or reason is shown only to the person who wrote it, and to Admins in the editor.
+- A Gig's external contact is personal data for its organisers. The calendar never reads it.
+- Delegated managers pick from names; only Admins also see email addresses.
+
+## Registrations and Attendance
+
+The tables, constraints and their tests exist, but nothing in the app writes them. These rules were agreed
+for when they are built ([the discussion](https://github.com/chalmers-choir/csk-hub/issues/120)):
+
+- Private Response comments and reasons, and everything in a Registration, also a withdrawn one, are for
+  the person who wrote it, Admins and current managers. After Erasure, managers still see the record
+  without an identity.
+- A withdrawn Registration keeps its row and answers. Required questions are answered when registering. A
+  late Registration is accepted and marked.
+- Attendance records what happened, whatever was answered before. The person, Admins and managers see it.
+  A current Stämförälder may also record it for Rehearsals and Concerts, for people who were in their
+  exact Section when the Event started.
+- Recording Attendance needs a Published Event and a person in its Audience. Records stay readable after a
+  cancellation.
+- A question that has answers, and an option someone chose, can't be deleted. The check that an answer and
+  its question belong to the same Event runs only when the answer is written, so a workflow that moves
+  either between Events must keep that true itself.
+
+## Working in the code
+
+The feature is [`features/events`](../../apps/api/src/features/events) in the API, with the types and
+Stockholm time helpers in [`features/events/model`](../../packages/shared/src/features/events/model) in the
+shared package.
+
+- **Write the event tables only through this module.** No test enforces it. `seed-events` is the deliberate
+  exception and keeps the rules by hand.
+- **Commands check no permissions.** The route does, inside the command's transaction, with the exact
+  `event.*` policy and locked facts (`withEventPermission`, `withRehearsalSchedulePermission`).
+- **The database checks some rules again**, with triggers for Responses and mode changes. The module checks
+  first, so a refusal names the rule; the database's answer only catches races.
+- **Adding a violation** means adding it to `EVENT_VIOLATIONS`, its message to every catalogue and its field
+  to `ERROR_FIELD`. The typecheck fails until you do.
+- **Descriptions are rich text** with a [schema of their own](../../apps/web/src/features/rich-text/README.md),
+  narrower than a Post's. Words it can't hold are refused, not dropped.
+- **Erasing a User** keeps their answers without identity. A trigger clears the free text.

@@ -1,3 +1,7 @@
+---
+status: accepted
+---
+
 # Message idempotency is per sender
 
 A Message idempotency key is unique for its author across all Conversations and identifies

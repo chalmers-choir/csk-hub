@@ -1,0 +1,91 @@
+# Frontend architecture
+
+The web app is a React single-page app (React Compiler, Tailwind) with TanStack Router and TanStack
+Query. `apps/web/src/app` is its composition root: the router, the query client, the layouts and one
+route file per page. Features own their screens, queries and mutations.
+
+To add a page, link, write or form, see the [web app guide](../development/frontend.md).
+
+## Reaching the API
+
+The web app gets its data only through Hub's HTTP API, with the client generated into
+`packages/api-client`. Better Auth's endpoints are outside that contract: use `authClient`
+(`core/auth/auth-client.ts`) for them.
+
+`main.tsx` configures the generated client once at start-up (`core/api-client/browser.ts`), so no call
+passes a client. Requests are same-origin and carry the session cookie. The capabilities the web app
+reads about the signed-in User are hints for the interface; the API decides again on every request.
+Tests replace the network with `client.setConfig({ baseUrl, fetch })` and restore it afterwards.
+
+## Session and access
+
+The Better Auth session loads at start (`sessionQuery` in `core/auth/session.ts`) and is reused
+by every navigation. It is reloaded every hour while the app is open, which is how Better Auth
+extends a session in use: API reads never extend it.
+
+`core/auth/session-sync.ts` owns what happens when the signed-in identity may have changed.
+`main.tsx` creates the query client and the router, then calls `connectSessionSync` once, and
+`AppRouterProvider` puts what it returns in the router context as `sessionSync`. From then on:
+
+- a read on screen answering 401 (the query cache sees it) or a command answering 401 (any request
+  but a GET, the API client sees it) reloads the session and rechecks the current route. A 401
+  from a read nobody watches, such as a preload, is left to the page's loader;
+- when a reload finds a different identity or role, the cached reads of the previous one are
+  dropped and the current route is rechecked;
+- signing in or out in another open tab reloads the session in this one.
+
+After signing in or out, call the function `useSessionChanged()` returns with the page to go to:
+it tells the other open tabs, reloads the session in this tab, then opens the page. Call the one
+`useReauthenticate()` returns after a 401 you handle yourself; an account-status event does the
+same. A background refresh that confirms 403 or 404 discards cached data for that read
+(`query-client.ts`).
+
+Layout routes guard their pages in `beforeLoad`, before any page loads. The root route puts the
+session in the router context, so every `beforeLoad` and `loader` reads it as `context.session`:
+
+- a signed-out caller of a signed-in page, or of a path no page claims, goes to
+  `/login?returnTo=<the page>` (`_app.tsx`; `_public/activate.tsx` does the same);
+- a signed-in caller of a sign-in page goes to their landing page (`_public/_sign-in.tsx`),
+  unless the page carries a signed OAuth request (`sig`) or a password-reset `token`;
+- an administration path (`/admin/...`) for a non-Admin renders "No access" inside the shell
+  (`_app/admin/route.tsx`);
+- a path no page claims renders "Page not found" inside the shell (`_app/$.tsx`).
+
+`route-guards.test.ts` opens the real route tree with a signed-out, member or Admin session.
+
+These guards only shape navigation. The API checks authority again on every operation, and a 403
+or 404 from a page's loader renders "Page not found", so a refused resource looks missing. A
+`notFound()` renders in place of the nearest route with a `notFoundComponent` (only
+`_app/admin/route.tsx` has one), else in place of the route that threw it; either way inside
+its layout.
+
+## Theme
+
+The theme is this browser's choice of light, dark or system, kept in `localStorage` under
+`theme`. A small script in `index.html`'s `<head>` sets the `dark` class and `color-scheme` on
+`<html>` before the first paint, so a dark choice never shows a light start-up screen.
+`core/theme/theme.ts` does the same once the app runs: `main.tsx` calls `watchTheme()`, which
+follows the system setting while the choice is system and applies a choice made in another tab.
+Components read and change the choice with `useTheme()`. When you change what the choice means,
+change the script in `index.html` too; `e2e/theme.e2e.ts` checks the first paint.
+
+## Data and instant navigation
+
+Queries default to `staleTime: 0`, a 30-minute `gcTime` and no refetch on focus. A revisited page
+renders its cached data at once and refreshes it in the background; the loading state shows only
+when nothing is cached. Links (TanStack Router's `Link`) load the destination's code and data on
+hover, focus or touch. Real-time events invalidate the queries they affect: add a
+feature's query keys to `affectedReads` in `realtime-reads.ts` for the event kinds that change them
+(see [real-time delivery](realtime.md)).
+
+A paged collection is an `infiniteQueryOptions` read in the feature's `queries.ts`. The screen
+reads it with `useSuspenseInfiniteQuery` and loads more in place with `fetchNextPage`, not through
+a search parameter, so the member keeps their place (the News feed, a Conversation). A refetch
+fetches every loaded page again, starting at the first page and following `getNextPageParam`, so
+fetch the page that changes (the newest) first and make each later page follow from the one
+before it. A Conversation, for example, opens on its newest Messages and loads older ones as next
+pages, and its `select` puts them back in reading order. Keep `select` a module function, so it
+does not run again on every render.
+
+The instant-navigation journeys in `e2e/navigation.e2e.ts` cover this, including Home reusing
+the upcoming Events read and the unfiltered News feed when available.

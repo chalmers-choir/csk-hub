@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 ---
 
 # Login claims and API scopes are separate concepts

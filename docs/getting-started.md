@@ -1,0 +1,98 @@
+# Getting started
+
+This takes you from a clone to a running Hub with demo data that you can sign in to.
+
+## Prerequisites
+
+[Bun](https://bun.sh/), Docker with Compose, and OpenSSL. Ports 3000, 3101, 5433 and 6379 must be
+free.
+
+## Run the application
+
+1. Install the dependencies:
+
+   ```bash
+   bun install
+   ```
+
+2. Create your environment file and generate a secret:
+
+   ```bash
+   cp .env.example .env
+   openssl rand -base64 32
+   ```
+
+   Put the generated value in `BETTER_AUTH_SECRET` in `.env`. The other defaults work as they are:
+   the database URL points at the container you start next, and emails are written to the API's log.
+
+3. Start PostgreSQL and Redis:
+
+   ```bash
+   docker compose -f deploy/compose.dev.yml up -d
+   ```
+
+4. Create the tables and fill them with [demo data](#demo-data):
+
+   ```bash
+   bun run ops migrate
+   bun run ops seed-demo
+   ```
+
+5. Start the API and the web app:
+
+   ```bash
+   bun run dev
+   ```
+
+6. Open <http://localhost:3000> and sign in as `singer-001@example.com` with the password
+   `password`. You land on Administration, because the first three singers are Admins. Sign in as
+   `singer-004@example.com` to see what an ordinary member sees. The interface starts in Swedish;
+   change the language in the corner of the sign-in page.
+
+There is no sign-up page: an [Admin invites every User](domain/glossary.md).
+
+## Optional: live updates
+
+Live Conversations, unread badges and Message notifications need Redis. Uncomment these lines in
+`.env` and restart `bun run dev`:
+
+```dotenv
+REDIS_URL="redis://localhost:6379"
+REDIS_KEY_PREFIX=csk-hub-development
+```
+
+The API logs which optional features are on when it starts.
+[Configuration](operations/configuration.md) covers email, push notifications and the rest.
+
+## Demo data
+
+`seed-demo` creates 100 singers spread over the three Choirs and their Sections, with varied
+histories and Voice capabilities, example Groups, 24 Posts, and Events from the coming Monday on.
+Accounts are `singer-001@example.com` to `singer-100@example.com`, all with the password `password`.
+It assigns no Positions, so appoint someone as an Admin to try what a Position holder may do.
+
+It is safe to run again: it adds what is missing and keeps your edits. To start over, **erasing
+everything in your local database**:
+
+```bash
+bun run ops reset
+bun run ops seed-demo
+```
+
+Reset and seeds refuse any database that isn't on your machine. To seed one part at a time, run
+`org bootstrap`, `seed-users`, `seed-groups`, `seed-posts` and `seed-events`, in that order.
+
+## Troubleshooting
+
+| Symptom | What to do |
+| --- | --- |
+| The API exits with "Invalid environment variables" or "Missing BETTER_AUTH_SECRET" | Compare `.env` with `.env.example`; the message names the variable. |
+| Commands can't connect to the database | Check that `docker compose -f deploy/compose.dev.yml ps` shows `postgres` running, and that `POSTGRES_URL` uses port 5433. |
+| Pages fail after you pull new changes | Run `bun install` and `bun run ops migrate`. |
+| You need the link in an activation or reset email | With `EMAIL_MODE=log`, it is in the API's output. |
+| You work in several worktrees | They share the containers. Give each its own database name in `POSTGRES_URL` and its own `REDIS_KEY_PREFIX`. |
+
+## Next
+
+Read the [domain overview](domain/README.md) to understand what you see, then
+[find the guide for your change](development/README.md).

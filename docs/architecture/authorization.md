@@ -1,0 +1,73 @@
+# Authorization
+
+How Hub decides who may do what. This is the starting point for the topic:
+
+| I want to | Read |
+| --- | --- |
+| Understand how a request is checked | This page |
+| Check a permission in code, or add one | [Authorization how-to](../development/authorization.md) |
+| Know who may write, read and manage Posts | [Post access](../domain/posts.md) |
+| Know who may see and manage Events | [Event access](../domain/events.md#who-may-do-what) |
+| Know who may read a Conversation | [Messaging](../domain/messaging.md) |
+| Know what other applications may learn or do | [OIDC integrations](../../apps/api/src/core/auth/oauth/README.md) |
+| Look up the exact rule | The `*-policies.ts` files in [`core/authz`](../../apps/api/src/core/authz), and `policies.test.ts` for examples |
+| Know why it works this way | [ADR 0007](../adr/0007-application-authorization-uses-domain-policies.md) |
+
+## The model
+
+- **Better Auth** owns signing in, sessions, and permissions on its own endpoints.
+- **Hub** decides everything else in `core/authz`. Each action, such as `post.publish`, has one
+  policy: a plain function of the person acting and facts about the resource.
+- **Features** load those facts from the database and call the policy. The module never imports a
+  feature and never loads a resource.
+- **The API decides.** The web app uses the same answers only to shape navigation and hide buttons.
+
+Being an Admin grants nothing by itself: each policy says what an Admin may do. An Admin can't read
+someone's private Draft, for example, or publish as a Choir.
+
+### Acting for a Group
+
+Representing a Group takes a current **Position appointment in that exact Group**. Being a member
+isn't enough, and nor is a Membership that a Position in another Group brings with it: the
+Första konsertmästare on the Board is a member of Konsertmästeriet, but does not represent it. No
+Position represents a Choir, apart from the Dirigent's grant to
+[schedule rehearsals](../domain/events.md#scheduling-choir-rehearsals). An archived Group can't be
+represented either; Admins can still manage the Posts and Events it already has.
+
+Appointments count from their start date until the day before their end date, in Stockholm time. See
+[Organisation](../domain/organisation.md) for Positions and the Memberships they bring.
+
+## How a request is checked
+
+Protected routes declare the `requireMember` middleware. It validates the session against the
+database, bypassing Better Auth's cookie cache, and reloads the User's status and role. The handler
+gets `c.var.authorization` and `c.var.actor`. A revoked session, a deactivation or a changed role
+therefore applies from the next request.
+
+Take the acting User only from there, never from submitted data. How a refusal is answered (401, 403
+or 404) is in the [HTTP API guide](../development/http-api.md#wire-conventions).
+
+## Transaction boundaries
+
+One operation uses one snapshot of the actor for all its checks. A check is not a lock: if someone's
+Membership or role could change between the check and the write, the feature must lock the facts it
+checked, and the operation that changes them must take the same lock. A check before a Better Auth
+command or an external delivery can't make that later effect atomic with a revocation.
+
+- **Posts.** Validate the session before leasing a transaction connection and reload the
+  actor inside the transaction. Reads use a read-only, repeatable-read snapshot so the
+  reader, relationships, and Posts come from the same committed state. Writes lock
+  relationship facts before the Post to coordinate with Membership changes and Group
+  archival. A read marker rechecks current visibility before recording it. See the
+  [Post authorization tests](../../apps/api/test/authz-adoption.test.ts).
+- **Events.** Take the User advisory lock before the Group archive and Event locks to
+  coordinate with departure, handover, and archival. Recheck the organiser after acquiring
+  the Event lock and refuse the operation if it changed. Instance reads hold an Event shared
+  lock while loading the protected data. See [Event access](../../apps/api/src/features/events/access.ts)
+  and the [delegation tests](../../apps/api/src/features/events/read-models/event-delegation.test.ts).
+- **Organisation and profile.** Organisation middleware checks `org.manage` before parsing
+  input. Profile writes take a User `FOR NO KEY UPDATE` lock before the transactional
+  guard to avoid concurrent shared-lock upgrades.
+- **Messaging.** `app.access` establishes fresh active identity. Conversation Membership
+  and departure cutoffs govern access to Messages. Send authorization precedes retry
+  lookup and append. See [sending a Message](../domain/messaging.md#sending-a-message).

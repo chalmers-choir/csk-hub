@@ -1,0 +1,147 @@
+# Organisation
+
+How Hub models CSK's Groups, who belongs to them, and who holds which Position. Terms are in the
+[glossary](glossary.md#groups). The fixed list of Groups and Positions is code:
+[`catalogue.ts`](../../packages/shared/src/core/org-structure/catalogue.ts).
+
+## How it fits together
+
+```mermaid
+erDiagram
+    GROUP ||--o| CHOIR : extends
+    GROUP ||--o| SECTION : extends
+    CHOIR |o..o{ GROUP : scopes
+    GROUP ||..o{ DIRECT_MEMBERSHIP : has
+    USER ||..o{ DIRECT_MEMBERSHIP : participates
+    GROUP ||..o{ POSITION_APPOINTMENT : gives_context
+    USER ||..o{ POSITION_APPOINTMENT : holds
+    DIRECT_MEMBERSHIP |o..o{ POSITION_APPOINTMENT : created_for
+    USER ||--o{ VOICE_CAPABILITY : declares
+```
+
+- A **Group** is CSK-wide or belongs directly to one Choir. An annual Group is a separate Group for each
+  Organisational year; other Groups continue until they are archived.
+- A **direct Membership** records participation in its own right: a singer's placement, or a Helper.
+- A **Position appointment** records one person's tenure in one Position, in the Group that gives it
+  its context. The catalogue says which Memberships it brings. Those are **worked out, never stored**,
+  so a handover is one change even when it affects several rosters.
+- Someone's **effective Membership** is the two combined. Rosters, audiences and profiles use it. Adding
+  up the two kinds yourself misses Groups or counts people twice.
+
+The catalogue's current rules also apply to past appointments, so **editing the catalogue can change
+history**. The database repeats some of its rules; see
+[rules that only the SQL knows](../architecture/data-storage.md#rules-that-only-the-sql-knows).
+
+## Examples
+
+**One Board appointment, two Memberships.** Anna holds Första konsertmästare in Board 26/27 from
+1 July 2026 to 1 July 2027. Her one appointment makes her a member of that Board and of that year's
+Konsertmästeri for the same dates. Ending it ends both.
+
+**Three Choir appointments, one committee.** Sara, Nils and Eva are Konsertmästare in KK, MK and DK.
+Each appointment brings Membership in the same year's Konsertmästeri, whose roster shows all three
+beside Anna. Ending Sara's appointment leaves her in KK and her Section.
+
+**Different tenures in a continuing Group.** Olof is Stämförälder in KKB and Erik is Sekreterare on the
+Board, and both are therefore in Föräldramötet. Olof's appointment can continue across July, while
+Erik's ends with the Board's year. Someone holding both is listed once, with both appointments.
+
+**Helper, handover and renewal.** Cecilia is a Helper in Sexmästeriet. When she becomes the Board's
+Sexmästare, her Helper period ends the day the appointment begins. If David takes over in January, her
+tenure stays in history. For David to continue next year takes a new appointment in the next Board.
+
+## Rules
+
+### Memberships
+
+- Someone's periods in one Group never overlap.
+- A singer has at most one Section in each Choir at a time, and a Choir Membership that covers it.
+- Section and gig-group Memberships have a Voice division, and Helpers in Rekryteringskommittén a Voice
+  family. No other Membership has a Voice. A Section's Voice contains its singers' Voices.
+- Joining a gig group or Rekryteringskommittén, or changing Voice there, takes a matching Voice
+  capability or a current Section Voice. That is checked only then.
+- An archived Group keeps its history, and past periods can still be recorded or corrected in it.
+  Archiving a Choir archives its Sections. Annual Groups end with their year and aren't archived by hand.
+
+### Positions
+
+- A Position has at most one holder in its context at a time, and a person holds at most one Position on
+  the same Board. Positions in different contexts can be combined.
+- Choir, Section and gig-group Positions take a Membership there for the whole tenure, and leave it in
+  place afterwards. A change that would break this is refused, unless the form has named the
+  appointments that will end.
+- **A Dirigent from outside the Choir is the exception.** Appointing one adds a Choir Membership without
+  a Section for the tenure. Cancelling a planned Dirigent removes it again.
+- Taking a Position ends a Helper period in the Groups it brings. A Helper period that began within a
+  backdated tenure refuses the appointment, so history isn't rewritten silently.
+- Replacing a holder means naming the current one, so one Admin can't undo another's choice unseen.
+
+### Dates and years
+
+- Forms take the last day; the database stores the day after as an exclusive end.
+- A change made on the day something begins corrects it, instead of leaving a record of one day.
+- Only this Organisational year and the next can be set up in advance. The window moves on 1 July.
+  Setting up a year creates its Groups and copies no people. The first person planned in a year sets up
+  all of its Groups.
+
+### Names
+
+- Only Choirs, gig groups and Other Groups store a name. An annual Group is named by its type and year.
+- A Section is named by its Choir and Voice, such as KKB, which holds both B1 and B2 singers. Renaming
+  a Choir renames its Sections and changes nothing else.
+
+### Voices
+
+A Voice is a family (S, A, T, B) or one of its divisions (S1 to B2). What someone can sing is
+self-reported, stored in divisions, edited only by themselves, and separate from their placement.
+
+### Reminders, not rules
+
+Missing Voices, Choirs and holders are pointed out and never refuse a change. A Deactivated User is left
+out of current rosters, counts and pickers, but stays in finished years. One who still holds a Position
+is shown with a way to replace them.
+
+## Managing it
+
+All of these pages are for Admins today. Each has one future audience, so access can later be given page
+by page.
+
+| Page | What it manages |
+| --- | --- |
+| Choirs and voices | Singers only: Sections and Voices, by Choir or as one choir. No Positions. |
+| Board | Its Positions, a year at a time. |
+| Choir Positions | Each Choir's Positions, the annual ones for this year and next, and Stämföräldrar. |
+| Committees | Rosters, with Positions set elsewhere shown read-only, and other CSK-wide Groups. |
+| Gig groups | Line-ups by Voice, saved as one refill, and Gigledare. |
+| A member's history | One person's past, on their profile: everything above, from their side. |
+
+### Correcting history
+
+A member's history is for the past: years before they had an account, or a mistake. Changes from today
+belong on the pages above. Every member can read it; Admins edit it.
+
+- A Choir placement is one Choir Membership with the Voices sung in turn. The Section follows from the
+  Voice, so nobody picks one.
+- Recording a Position or committee in a year that was never set up sets that year up.
+- Deleting is for a record that should never have existed, and is refused while a Position depends on its
+  dates. **There is no audit trail**, so it can't be traced or undone; see
+  [ADR 0018](../adr/0018-admins-may-delete-history.md).
+
+## Working in the code
+
+The feature is [`features/org-structure`](../../apps/api/src/features/org-structure) in the API. The
+catalogue and date rules that both apps use are in
+[`core/org-structure`](../../packages/shared/src/core/org-structure) in the shared package, and the Voice
+types in [`features/voice/model`](../../packages/shared/src/features/voice/model).
+
+- **Write only through the feature's commands.** They lock per User and then per Position, and return a
+  typed violation when a rule refuses. Seeds are the deliberate exception and must keep the same rules.
+- **Read with the `listEffective…` functions** when you need who belongs, and
+  `getGroupAuthorizationFacts` for permissions.
+- **Permission is the route's job.** Commands and read models check none; a middleware on
+  `/api/v1/organisation` requires `org.manage`.
+- **Adding a Group type or Position** starts in `identifiers.ts` and `catalogue.ts`, which the typecheck
+  makes you complete. Then update the matching SQL rules in a migration, and the labels in every
+  catalogue. Stored codes are kebab-case and don't change with translations.
+- Tests use a disposable database and skip without PostgreSQL. A skipped run proves nothing about
+  migrations or constraints.
