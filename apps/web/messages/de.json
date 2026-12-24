@@ -1065,7 +1065,9 @@
       "annual-group-needs-year": "Diese Jahresgruppe hat noch kein festgelegtes Jahr. Bereite eine Gruppe für das gewünschte Jahr vor oder wähle sie aus, oder kläre zuerst das Jahr dieser Gruppe, bevor du die Teilnahme hinzufügst oder korrigierst.",
       "organisation-year-too-far-ahead": "Jahresgruppen können nur bis zum nächsten Organisationsjahr vorbereitet werden.",
       "group-name-derived": "Die Bezeichnung dieser Gruppe wird aus Typ, Organisationsjahr, Chor oder der Stimme der Sektion abgeleitet und kann nicht geändert werden.",
-      "voice-not-sung-by-member": "Die Person hat diese Stimme weder angegeben noch singt sie sie in einem Chor."
+      "voice-not-sung-by-member": "Die Person hat diese Stimme weder angegeben noch singt sie sie in einem Chor.",
+      "group-name-ambiguous": "Mehrere Gruppen haben diesen Namen. Benenne eine um oder füge dies von Hand hinzu.",
+      "history-changed": "Der Verlauf hat sich seit der Prüfung des Plans geändert. Prüfe ihn erneut."
     },
     "positionLabels": {
       "Chair": "Vorsitzende:r",
@@ -1758,7 +1760,29 @@
       "fromDate": "ab {date}",
       "recruits": "wirbt {voice} an",
       "correct": "Korrigieren",
-      "correctFor": "Eintrag von {name} korrigieren"
+      "correctFor": "Eintrag von {name} korrigieren",
+      "fromPlan": {
+        "open": "Aus Plan hinzufügen",
+        "title": "Aus Plan hinzufügen",
+        "paste": "Füge den Plan für {name} ein. Der Hub zeigt, was hinzukäme, bevor etwas gespeichert wird.",
+        "plan": "Plan",
+        "check": "Plan prüfen",
+        "checking": "Wird geprüft…",
+        "invalid": "Das ist kein gültiger Plan. Gib diese Meldungen an die Person oder den Assistenten weiter, von dem er stammt.",
+        "empty": "Der Plan hat keine Einträge.",
+        "reviewTitle": "Plan für {name} prüfen",
+        "review": "Nichts wird gespeichert, bevor du zustimmst.",
+        "otherPerson": "Der Plan ist für {person}, aber dies ist der Verlauf von {name}.",
+        "new": "Neu",
+        "refused": "Kann nicht hinzugefügt werden",
+        "present": "Bereits im Hub",
+        "questions": "Fragen",
+        "approximate": "Ungefähre Daten",
+        "back": "Zurück",
+        "approve": "{count, plural, =0 {Zustimmen} other {Zustimmen und # hinzufügen}}",
+        "nothingSaved": "Nichts wurde gespeichert. {reason}",
+        "added": "{count, plural, one {# Eintrag hinzugefügt} other {# Einträge hinzugefügt}}"
+      }
     }
   },
   "Errors": {

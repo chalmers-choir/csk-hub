@@ -1065,7 +1065,9 @@
       "annual-group-needs-year": "This annual Group has no concrete year. Prepare or select a Group for the intended year, or reconcile this Group’s year before adding or correcting participation.",
       "organisation-year-too-far-ahead": "Annual groups can only be prepared up to the next organisational year.",
       "group-name-derived": "This group’s name is derived from its type, year, choir, or Section Voice and cannot be renamed.",
-      "voice-not-sung-by-member": "They neither declare that Voice nor sing it in a Choir."
+      "voice-not-sung-by-member": "They neither declare that Voice nor sing it in a Choir.",
+      "group-name-ambiguous": "Several groups have this name. Rename one, or add this by hand.",
+      "history-changed": "The history has changed since the plan was checked. Check it again."
     },
     "positionLabels": {
       "Chair": "Chair",
@@ -1758,7 +1760,29 @@
       "fromDate": "from {date}",
       "recruits": "recruits {voice}",
       "correct": "Correct",
-      "correctFor": "Correct the record of {name}"
+      "correctFor": "Correct the record of {name}",
+      "fromPlan": {
+        "open": "Add from plan",
+        "title": "Add from plan",
+        "paste": "Paste the plan for {name}. Hub shows what it would add before anything is saved.",
+        "plan": "Plan",
+        "check": "Check plan",
+        "checking": "Checking…",
+        "invalid": "This is not a valid plan. Give these messages to whoever wrote it.",
+        "empty": "The plan has no entries.",
+        "reviewTitle": "Review plan for {name}",
+        "review": "Nothing is saved until you approve.",
+        "otherPerson": "The plan is for {person}, but this is the history of {name}.",
+        "new": "New",
+        "refused": "Can't be added",
+        "present": "Already in Hub",
+        "questions": "Questions",
+        "approximate": "Approximate dates",
+        "back": "Back",
+        "approve": "{count, plural, =0 {Approve} other {Approve and add #}}",
+        "nothingSaved": "Nothing was saved. {reason}",
+        "added": "{count, plural, one {# record added} other {# records added}}"
+      }
     }
   },
   "Errors": {

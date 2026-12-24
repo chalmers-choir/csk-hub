@@ -1512,7 +1512,7 @@ export type ChoirPositionsRoster = {
 };
 
 export type OrgStructureViolation = {
-    code: 'INVALID_DATE' | 'ANNUAL_GROUP_NEEDS_YEAR' | 'ANNUAL_GROUP_LIFECYCLE_DERIVED' | 'ORGANISATION_YEAR_TOO_FAR_AHEAD' | 'INVALID_GROUP_NAME' | 'GROUP_NAME_DERIVED' | 'GROUP_HAS_PARTICIPATION' | 'DIRECT_MEMBERSHIP_FORBIDDEN' | 'MEMBERSHIP_DEPENDENCY' | 'GROUP_NOT_FOUND' | 'GROUP_ARCHIVED' | 'GROUP_NAME_TAKEN' | 'CHOIR_CREATED_WITH_SECTIONS' | 'SECTION_COUNT' | 'VOICE_IN_SEVERAL_SECTIONS' | 'SECTION_ARCHIVED_WITH_CHOIR' | 'ALREADY_MEMBER' | 'NOT_A_MEMBER' | 'NOT_A_CHOIR_MEMBER' | 'SECTION_REQUIRES_PLACEMENT' | 'INVALID_MEMBERSHIP_VOICE' | 'VOICE_NOT_SUNG_IN_CHOIR' | 'VOICE_NOT_SUNG_IN_SECTION' | 'VOICE_NOT_SUNG_BY_MEMBER' | 'ALREADY_IN_SECTION' | 'NOT_A_SINGER' | 'SAME_VOICE' | 'POSITION_NOT_FOUND' | 'POSITION_NOT_ALLOWED' | 'POSITION_TAKEN' | 'ALREADY_HOLDING_POSITION' | 'ALREADY_HOLDING_ELECTED_POST' | 'NOT_HOLDING_POSITION' | 'PERIOD_CONFLICT';
+    code: 'INVALID_DATE' | 'ANNUAL_GROUP_NEEDS_YEAR' | 'ANNUAL_GROUP_LIFECYCLE_DERIVED' | 'ORGANISATION_YEAR_TOO_FAR_AHEAD' | 'INVALID_GROUP_NAME' | 'GROUP_NAME_DERIVED' | 'GROUP_HAS_PARTICIPATION' | 'DIRECT_MEMBERSHIP_FORBIDDEN' | 'MEMBERSHIP_DEPENDENCY' | 'GROUP_NOT_FOUND' | 'GROUP_ARCHIVED' | 'GROUP_NAME_TAKEN' | 'GROUP_NAME_AMBIGUOUS' | 'CHOIR_CREATED_WITH_SECTIONS' | 'SECTION_COUNT' | 'VOICE_IN_SEVERAL_SECTIONS' | 'SECTION_ARCHIVED_WITH_CHOIR' | 'ALREADY_MEMBER' | 'NOT_A_MEMBER' | 'NOT_A_CHOIR_MEMBER' | 'SECTION_REQUIRES_PLACEMENT' | 'INVALID_MEMBERSHIP_VOICE' | 'VOICE_NOT_SUNG_IN_CHOIR' | 'VOICE_NOT_SUNG_IN_SECTION' | 'VOICE_NOT_SUNG_BY_MEMBER' | 'ALREADY_IN_SECTION' | 'NOT_A_SINGER' | 'SAME_VOICE' | 'POSITION_NOT_FOUND' | 'POSITION_NOT_ALLOWED' | 'POSITION_TAKEN' | 'ALREADY_HOLDING_POSITION' | 'ALREADY_HOLDING_ELECTED_POST' | 'NOT_HOLDING_POSITION' | 'PERIOD_CONFLICT' | 'HISTORY_CHANGED';
 };
 
 export type SingerPlacementInput = {
@@ -1790,6 +1790,70 @@ export type MemberMembershipRecord = {
      * Inclusive. Without it, an annual Group's year end.
      */
     lastDay?: string;
+};
+
+export type HistoryPlanCheck = {
+    /**
+     * The history it was checked against, for saving.
+     */
+    revision: string;
+    /**
+     * In the order of the entries.
+     */
+    results: Array<HistoryPlanResult>;
+};
+
+export type HistoryPlanResult = {
+    status: 'new' | 'present' | 'refused';
+    reason: 'invalid-date' | 'annual-group-needs-year' | 'annual-group-lifecycle-derived' | 'organisation-year-too-far-ahead' | 'invalid-group-name' | 'group-name-derived' | 'group-has-participation' | 'direct-membership-forbidden' | 'membership-dependency' | 'group-not-found' | 'group-archived' | 'group-name-taken' | 'group-name-ambiguous' | 'choir-created-with-sections' | 'section-count' | 'voice-in-several-sections' | 'section-archived-with-choir' | 'already-member' | 'not-a-member' | 'not-a-choir-member' | 'section-requires-placement' | 'invalid-membership-voice' | 'voice-not-sung-in-choir' | 'voice-not-sung-in-section' | 'voice-not-sung-by-member' | 'already-in-section' | 'not-a-singer' | 'same-voice' | 'position-not-found' | 'position-not-allowed' | 'position-taken' | 'already-holding-position' | 'already-holding-elected-post' | 'not-holding-position' | 'period-conflict' | 'history-changed' | null;
+};
+
+export type HistoryPlanEntries = {
+    entries: Array<HistoryPlanEntry>;
+};
+
+export type HistoryPlanEntry = {
+    kind: 'choir';
+    choir: string;
+    voices: Array<{
+        voice: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2';
+        startDate: string;
+    }>;
+    startDate: string;
+    lastDay?: string;
+    source: string;
+    approximate?: boolean;
+} | {
+    kind: 'position';
+    position: 'ordforande' | 'vice-ordforande' | 'kassor' | 'sekreterare' | 'pr-mastare' | 'forsta-konsertmastare' | 'csk-gigmastare' | 'sexmastare' | 'sexmastarinna' | 'ekonomiskt-ansvarig' | 'dirigent' | 'notfiskal' | 'choir-konsertmastare' | 'choir-gigmastare' | 'stamforalder' | 'gigledare';
+    in?: string;
+    year?: number;
+    startDate?: string;
+    lastDay?: string;
+    source: string;
+    approximate?: boolean;
+} | {
+    kind: 'committee';
+    committee: 'social-committee' | 'gig-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'archives' | 'memorisation-committee';
+    year?: number;
+    voiceFamily?: 'S' | 'A' | 'T' | 'B';
+    startDate?: string;
+    lastDay?: string;
+    source: string;
+    approximate?: boolean;
+} | {
+    kind: 'group';
+    group: string;
+    voice?: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2';
+    startDate: string;
+    lastDay?: string;
+    source: string;
+    approximate?: boolean;
+};
+
+export type HistoryPlanApproval = {
+    revision: string;
+    entries: Array<HistoryPlanEntry>;
 };
 
 export type AdministeredUsers = {
@@ -5509,6 +5573,96 @@ export type RecordMemberMembershipResponses = {
 };
 
 export type RecordMemberMembershipResponse = RecordMemberMembershipResponses[keyof RecordMemberMembershipResponses];
+
+export type CheckHistoryPlanData = {
+    body: HistoryPlanEntries;
+    path: {
+        userId: string;
+    };
+    query?: never;
+    url: '/api/v1/organisation/members/{userId}/history-plan/check';
+};
+
+export type CheckHistoryPlanErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * The resource does not exist or is not visible to the current User.
+     */
+    404: ApiError;
+    /**
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
+     */
+    413: ApiError;
+    /**
+     * The operation failed on the server.
+     */
+    500: ApiError;
+};
+
+export type CheckHistoryPlanError = CheckHistoryPlanErrors[keyof CheckHistoryPlanErrors];
+
+export type CheckHistoryPlanResponses = {
+    /**
+     * The outcome of each entry.
+     */
+    200: HistoryPlanCheck;
+};
+
+export type CheckHistoryPlanResponse = CheckHistoryPlanResponses[keyof CheckHistoryPlanResponses];
+
+export type ApplyHistoryPlanData = {
+    body: HistoryPlanApproval;
+    path: {
+        userId: string;
+    };
+    query?: never;
+    url: '/api/v1/organisation/members/{userId}/history-plan';
+};
+
+export type ApplyHistoryPlanErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * An organisation rule refused the change; nothing was saved.
+     */
+    409: OrgStructureViolation;
+    /**
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
+     */
+    413: ApiError;
+};
+
+export type ApplyHistoryPlanError = ApplyHistoryPlanErrors[keyof ApplyHistoryPlanErrors];
+
+export type ApplyHistoryPlanResponses = {
+    /**
+     * Added.
+     */
+    204: void;
+};
+
+export type ApplyHistoryPlanResponse = ApplyHistoryPlanResponses[keyof ApplyHistoryPlanResponses];
 
 export type ListUsersData = {
     body?: never;

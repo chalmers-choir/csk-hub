@@ -241,6 +241,39 @@ test("an Admin records and corrects a past membership in a member's history, whi
   await expect(record).toContainText(/\b10\b.*–.*\b15\b/)
 })
 
+test("an Admin checks a plan for a member's history and approves a part of it", async () => {
+  const page = administering
+  const entry = { kind: "committee", source: "Annual meeting, §12" }
+  const plan = {
+    version: 1,
+    person: "Someone Else",
+    entries: [
+      { ...entry, committee: "tour-committee", year: 1991 },
+      { ...entry, committee: "social-committee", year: 1992 },
+      { kind: "position", position: "stamforalder", in: "KKA", startDate: "1991-09-01", source: "Own request" }
+    ]
+  }
+  await page.goto(`/members/${personId}/history`)
+  await page.getByRole("button", { name: "Edit history" }).click()
+  await page.getByRole("button", { name: "Add from plan" }).click()
+  const text = page.getByRole("textbox", { name: "Plan" })
+  const check = page.getByRole("button", { name: "Check plan" })
+  await text.fill(JSON.stringify({ ...plan, version: 2 }))
+  await check.click()
+  await expect(page.getByRole("alert")).toContainText("version")
+  await text.fill(JSON.stringify(plan))
+  await check.click()
+
+  const reviewing = page.getByRole("dialog", { name: `Review plan for ${personName}` })
+  await expect(reviewing.getByRole("alert")).toContainText("The plan is for Someone Else")
+  await expect(reviewing.getByRole("region", { name: /^Can't be added/ })).toContainText("Section Parent")
+  await reviewing.getByRole("checkbox", { name: /Party committee/ }).uncheck()
+  await reviewing.getByRole("button", { name: "Approve and add 1" }).click()
+  await expect(reviewing).toBeHidden()
+  await expect(page.getByRole("button", { name: /Tour committee 91\/92/ })).toBeVisible()
+  await expect(page.getByRole("button", { name: /Party committee 92\/93/ })).toHaveCount(0)
+})
+
 test("an Admin creates a gig group and refills its line-up", async () => {
   const page = administering
   await page.goto("/admin")

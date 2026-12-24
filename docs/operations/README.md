@@ -12,6 +12,7 @@ process belong to [csk-infra](https://github.com/chalmers-choir/csk-infra/blob/m
 | Check or run migrations | [Database operations](database.md#check-and-apply-migrations) |
 | Create the first Admin, or let one back in | [Admin accounts](database.md#admin-accounts) |
 | Create the Choirs, Sections and Groups in an empty database | [Organisation structure](database.md#create-the-organisation-structure) |
+| Fill in a member's history from old protocols, with an AI assistant | [Member history](member-history.md) |
 | Run a command in a deployed container | [In a deployment](database.md#in-a-deployment) |
 | Investigate missing live updates or notifications | [Monitoring delivery](../architecture/realtime.md#monitoring) |
 | Roll back, or deploy without GitHub Actions | csk-infra's [releases](https://github.com/chalmers-choir/csk-infra/blob/main/docs/releases.md) and [emergency](https://github.com/chalmers-choir/csk-infra/blob/main/docs/emergency.md) guides |
