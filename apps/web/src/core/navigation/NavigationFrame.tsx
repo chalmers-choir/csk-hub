@@ -2,6 +2,7 @@ import { app } from "@csk-hub/shared/core/config/app"
 import { Link } from "@tanstack/react-router"
 import { type ComponentProps, type ReactNode, useSyncExternalStore } from "react"
 import { cn } from "@/shared/utils"
+import { EnvironmentBadge } from "./EnvironmentBadge"
 
 function subscribeToScroll(onScroll: () => void) {
   window.addEventListener("scroll", onScroll, { passive: true })
@@ -38,12 +39,15 @@ export function NavigationFrame({ links, end, account, ...props }: NavigationFra
         {...props}
       >
         <div className="mx-auto grid w-full max-w-7xl grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 py-3 sm:px-6 md:h-(--header-height) lg:px-8">
-          <Link
-            to="/"
-            className="pointer-events-auto col-start-2 row-start-1 rounded-md font-semibold text-base tracking-normal outline-none focus-visible:ring-3 focus-visible:ring-ring/50 motion-safe:transition-opacity motion-safe:duration-300 md:col-start-1 md:flex md:h-11 md:items-center md:justify-self-start md:group-data-collapsed/nav:pointer-events-none md:group-data-collapsed/nav:opacity-0"
-          >
-            {app.name}
-          </Link>
+          <div className="col-start-2 row-start-1 flex items-center gap-2 motion-safe:transition-opacity motion-safe:duration-300 md:col-start-1 md:justify-self-start md:group-data-collapsed/nav:opacity-0">
+            <Link
+              to="/"
+              className="pointer-events-auto rounded-md font-semibold text-base tracking-normal outline-none focus-visible:ring-3 focus-visible:ring-ring/50 md:flex md:h-11 md:items-center md:group-data-collapsed/nav:pointer-events-none"
+            >
+              {app.name}
+            </Link>
+            <EnvironmentBadge />
+          </div>
           {links ? <div className="pointer-events-auto col-start-2 row-start-1 hidden md:block">{links}</div> : null}
           {end ? <div className="pointer-events-auto col-start-3 row-start-1 justify-self-end">{end}</div> : null}
           {account ? (
