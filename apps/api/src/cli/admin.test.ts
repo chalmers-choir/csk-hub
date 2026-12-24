@@ -1,9 +1,9 @@
-import { afterAll, afterEach, beforeEach, expect, spyOn, test } from "bun:test"
+import { afterAll, beforeEach, expect, test } from "bun:test"
 import { eq } from "drizzle-orm"
 import { createAuth } from "@/core/auth/create-auth"
 import { account, user } from "@/core/db/schema/auth"
-import { authMailer } from "@/core/email"
 import { createTestDatabase, describeWithDatabase } from "../../test/database"
+import { createTestMailer } from "../../test/mailer"
 import { bootstrapAdmin, recoverAdmin } from "./admin"
 
 const database = await createTestDatabase()
@@ -12,26 +12,18 @@ const origin = "http://localhost:3000"
 describeWithDatabase("admin bootstrap and recovery", database, (t) => {
   afterAll(() => t.drop())
 
+  const { mailer, sent } = createTestMailer()
   const auth = createAuth({
     database: t.db,
     baseURL: origin,
     production: true,
     secret: "admin-cli-disposable-test-secret",
-    mailer: authMailer
+    mailer
   })
 
-  // EMAIL_MODE=log delivers by printing the message; that is the email the person would receive.
-  let consoleLog: ReturnType<typeof spyOn<Console, "log">>
   beforeEach(() => {
-    consoleLog = spyOn(console, "log").mockImplementation(() => {})
+    sent.length = 0
   })
-  afterEach(() => consoleLog.mockRestore())
-
-  function sentEmails() {
-    return consoleLog.mock.calls
-      .filter(([tag]: unknown[]) => tag === "[email:log]")
-      .map(([, message]: unknown[]) => message as { to: string; subject: string; body: string })
-  }
 
   function uniqueEmail() {
     return `${crypto.randomUUID()}@example.test`
@@ -52,10 +44,10 @@ describeWithDatabase("admin bootstrap and recovery", database, (t) => {
       .where(eq(account.userId, created?.id as string))
     expect(credentials.every(({ password }) => !password)).toBe(true)
 
-    const [invitation] = sentEmails()
+    const [invitation] = sent
     expect(invitation?.to).toBe(email)
-    expect(invitation?.body).toContain(`${origin}/api/auth/magic-link/verify?token=`)
-    expect(invitation?.body).toContain("callbackURL=%2Factivate")
+    expect(invitation?.url).toContain(`${origin}/api/auth/magic-link/verify?token=`)
+    expect(invitation?.url).toContain("callbackURL=%2Factivate")
   })
 
   test("does not refuse just because another Admin exists", async () => {
@@ -70,12 +62,12 @@ describeWithDatabase("admin bootstrap and recovery", database, (t) => {
   test("resends the activation to an Admin who has not activated yet", async () => {
     const email = uniqueEmail()
     await bootstrapAdmin({ auth, database: t.db, email, name: "Pending" })
-    consoleLog.mockClear()
+    sent.length = 0
 
     expect(await bootstrapAdmin({ auth, database: t.db, email, name: "Pending" })).toEqual({
       kind: "activation-resent"
     })
-    expect(sentEmails().map(({ to }) => to)).toEqual([email])
+    expect(sent.map(({ to }) => to)).toEqual([email])
     expect(await t.db.select().from(user).where(eq(user.email, email))).toHaveLength(1)
   })
 
@@ -87,9 +79,9 @@ describeWithDatabase("admin bootstrap and recovery", database, (t) => {
     expect(await bootstrapAdmin({ auth, database: t.db, email, name: "Active" })).toEqual({
       kind: "recovery-sent"
     })
-    const [recovery] = sentEmails()
+    const [recovery] = sent
     expect(recovery?.to).toBe(email)
-    expect(recovery?.body).toContain(`${origin}/api/auth/reset-password/`)
+    expect(recovery?.url).toContain(`${origin}/api/auth/reset-password/`)
   })
 
   test("refuses to promote an existing non-admin; that stays a separate operation", async () => {
@@ -102,7 +94,7 @@ describeWithDatabase("admin bootstrap and recovery", database, (t) => {
     })
     const [unchanged] = await t.db.select().from(user).where(eq(user.email, email))
     expect(unchanged?.role).toBe("user")
-    expect(sentEmails()).toEqual([])
+    expect(sent).toEqual([])
   })
 
   test("recover sends a password-reset email to an existing Admin", async () => {
@@ -111,9 +103,9 @@ describeWithDatabase("admin bootstrap and recovery", database, (t) => {
 
     expect(await recoverAdmin({ auth, database: t.db, email: email.toUpperCase() })).toEqual({ kind: "recovery-sent" })
 
-    const [recovery] = sentEmails()
+    const [recovery] = sent
     expect(recovery?.to).toBe(email)
-    expect(recovery?.body).toContain(`${origin}/api/auth/reset-password/`)
+    expect(recovery?.url).toContain(`${origin}/api/auth/reset-password/`)
   })
 
   test("recover refuses anyone who is not an Admin, and a deactivated Admin", async () => {
@@ -135,6 +127,6 @@ describeWithDatabase("admin bootstrap and recovery", database, (t) => {
       kind: "refused",
       reason: "deactivated"
     })
-    expect(sentEmails()).toEqual([])
+    expect(sent).toEqual([])
   })
 })

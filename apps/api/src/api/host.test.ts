@@ -1,5 +1,6 @@
 import { afterAll, describe, expect, mock, test } from "bun:test"
 import { getEnv } from "@/core/config/env"
+import { updateUserPreferences } from "@/core/preferences"
 import type { ActivityBroker } from "@/core/realtime/broker"
 import type { ActivityDeliveryDeps } from "@/core/realtime/delivery-access"
 import { createTestDatabase, describeWithDatabase } from "../../test/database"
@@ -76,6 +77,23 @@ describeWithDatabase("createHost with a database", database, (t) => {
 
     await host.auth.api.sendVerificationOTP({ body: { email, type: "sign-in" } })
 
-    expect(sent).toEqual([{ kind: "sendVerificationOtp", to: email, otp: expect.any(String) }])
+    expect(sent).toEqual([{ kind: "sendVerificationOtp", to: email, locale: "sv", otp: expect.any(String) }])
+  })
+
+  test("Better Auth's emails are in the language the User saved", async () => {
+    const email = `${crypto.randomUUID()}@Example.test`
+    const { user } = await host.auth.api.createUser({ body: { email, password: "host-test-password", name: "Singer" } })
+    await updateUserPreferences(pool, user.id, { locale: "de" })
+    sent.length = 0
+
+    await host.auth.api.sendVerificationOTP({ body: { email, type: "email-verification" } })
+    await host.auth.api.requestPasswordReset({ body: { email } })
+    await host.auth.api.signInMagicLink({ body: { email }, headers: new Headers() })
+
+    expect(sent.map(({ kind, locale }) => ({ kind, locale }))).toEqual([
+      { kind: "sendVerificationOtp", locale: "de" },
+      { kind: "sendResetPassword", locale: "de" },
+      { kind: "sendMagicLink", locale: "de" }
+    ])
   })
 })
