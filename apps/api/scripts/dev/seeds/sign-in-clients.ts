@@ -9,23 +9,21 @@ import { withReleasedClaims } from "@/core/auth/oauth/client-claims"
 import { oauthClient } from "@/core/db/schema/auth"
 import type { SeedDatabase } from "./data"
 
-type ClientSettings = { name: string; callback: string; claimGroup: ClaimGroupId; profile?: true; apiScopes?: string[] }
+type ClientSettings = { name: string; callback: string; claimGroup: ClaimGroupId; apiScopes?: string[] }
 
 const APPLICATIONS: Record<string, ClientSettings> = {
   utantill: { name: "Utantill", callback: "/api/auth/callback", claimGroup: "utantill-access" },
-  klokkylen: { name: "Klokkylen", callback: "/api/auth/callback", claimGroup: "klokkylen-access", profile: true },
+  klokkylen: { name: "Klokkylen", callback: "/api/auth/callback", claimGroup: "klokkylen-access" },
   "csk-bookie": {
     name: "Bookie",
     callback: "/api/staff/hub/callback",
     claimGroup: "bookie-access",
-    profile: true,
     apiScopes: [websiteRevalidateScope]
   },
   "chalmers-sangkor": {
     name: "Chalmers Sångkör website",
     callback: "/api/admin/oidc/callback/",
-    claimGroup: "website-access",
-    profile: true
+    claimGroup: "website-access"
   }
 }
 
@@ -64,7 +62,7 @@ export async function seedSignInClients(database: SeedDatabase, clients: SignInC
         clientSecret: createHash("sha256").update(secret).digest("base64url"),
         name: settings.name,
         redirectUris: [`${origin}${settings.callback}`],
-        scopes: [signInScope, ...(settings.profile ? standardLoginScopes.filter((scope) => scope === "profile") : [])],
+        scopes: [signInScope, ...standardLoginScopes.filter((scope) => scope === "profile")],
         clientCredentialsScopes: settings.apiScopes ?? [],
         grantTypes: ["authorization_code", ...(settings.apiScopes ? ["client_credentials"] : [])],
         responseTypes: ["code"],

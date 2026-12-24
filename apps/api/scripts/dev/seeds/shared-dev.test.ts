@@ -107,7 +107,7 @@ describeWithDatabase("demo data for shared dev", database, (t) => {
         client_id: `${application}-id`,
         redirect_uri: redirectUri,
         response_type: "code",
-        scope: application === "utantill" ? "openid" : "openid profile",
+        scope: "openid profile",
         state: "state",
         code_challenge: new Bun.CryptoHasher("sha256").update(verifier).digest("base64url"),
         code_challenge_method: "S256"
