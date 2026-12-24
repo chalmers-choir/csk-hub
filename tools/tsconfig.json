@@ -1,0 +1,6 @@
+{
+  "extends": "../tsconfig.base.json",
+  "include": ["**/*.ts"],
+  // It has dependencies of its own, which are installed only while the client is generated.
+  "exclude": ["openapi-client/openapi-ts.config.ts"]
+}
