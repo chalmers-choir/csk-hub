@@ -5,8 +5,8 @@
 **/node_modules
 **/dist
 tools/openapi-client
-test-results
-playwright-report
+**/test-results
+**/playwright-report
 e2e/.results
 deploy/local.env
 coverage
