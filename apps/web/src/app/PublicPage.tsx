@@ -3,6 +3,7 @@ import { SavedLocale } from "@/app/SavedLocale"
 import { sessionScope, useSession } from "@/core/auth/session"
 import { useSaveLocalePreference } from "@/core/i18n/locale-preference"
 import { LocaleSwitcher } from "@/core/i18n/locale-switcher"
+import { EnvironmentBadge } from "@/core/navigation/EnvironmentBadge"
 import { ThemeSwitch } from "@/core/theme/ThemeSwitch"
 import { CenteredPage } from "@/shared/layouts/centered-page"
 
@@ -15,6 +16,7 @@ export function PublicPage({ children, wide }: { children: ReactNode; wide?: boo
       {session && <SavedLocale key={sessionScope(session)} />}
       <div className="flex w-full items-center gap-4 justify-between">
         <ThemeSwitch />
+        <EnvironmentBadge />
         <LocaleSwitcher persistLocale={session ? preference.persist : undefined} />
       </div>
       {children}
