@@ -1,0 +1,69 @@
+{
+  "version": "0.9.0",
+  "date": "2026-12-24",
+  "locales": {
+    "en": {
+      "summary": "Messages are stored encrypted, and Hub's emails have a new look in your language.",
+      "changes": [
+        {
+          "title": "Encrypted messages",
+          "description": "The text of your messages is now encrypted in our database. Those who run Hub have the key and could technically read it, and the privacy policy says more. Messages sent before this version have been removed, but your conversations and groups are still there."
+        },
+        {
+          "title": "New emails",
+          "description": "Emails from Hub are easier to read and come in the language you have chosen in Hub."
+        },
+        {
+          "title": "Menu on phones",
+          "description": "The menu bar and the header now stay in place while you scroll."
+        },
+        {
+          "title": "Member history",
+          "description": "Admins can add several past records for a member at once, and check them before they are saved."
+        }
+      ]
+    },
+    "sv": {
+      "summary": "Meddelanden sparas krypterade, och mejlen från Hub har fått ett nytt utseende på ditt språk.",
+      "changes": [
+        {
+          "title": "Krypterade meddelanden",
+          "description": "Texten i dina meddelanden är nu krypterad i vår databas. De som driver Hub har nyckeln och kan rent tekniskt läsa den. Läs mer i integritetspolicyn. Meddelanden från före den här versionen har tagits bort, men dina konversationer och grupper finns kvar."
+        },
+        {
+          "title": "Nya mejl",
+          "description": "Mejlen från Hub är lättare att läsa och kommer på det språk som du har valt i Hub."
+        },
+        {
+          "title": "Menyn i mobilen",
+          "description": "Menyraden och sidhuvudet ligger nu kvar på sin plats när du scrollar."
+        },
+        {
+          "title": "Medlemshistorik",
+          "description": "Administratörer kan lägga till flera äldre uppgifter för en medlem på en gång och granska dem innan de sparas."
+        }
+      ]
+    },
+    "de": {
+      "summary": "Nachrichten werden verschlüsselt gespeichert, und die E-Mails von Hub kommen in neuer Gestaltung und in deiner Sprache.",
+      "changes": [
+        {
+          "title": "Verschlüsselte Nachrichten",
+          "description": "Der Text deiner Nachrichten ist jetzt in unserer Datenbank verschlüsselt. Wer den Hub betreibt, hat den Schlüssel und könnte ihn technisch lesen. Mehr dazu steht in der Datenschutzerklärung. Nachrichten aus der Zeit vor dieser Version wurden entfernt, deine Unterhaltungen und Gruppen sind aber noch da."
+        },
+        {
+          "title": "Neue E-Mails",
+          "description": "E-Mails von Hub sind leichter zu lesen und kommen in der Sprache, die du im Hub gewählt hast."
+        },
+        {
+          "title": "Menü auf dem Handy",
+          "description": "Die Menüleiste und die Kopfzeile bleiben jetzt beim Scrollen an ihrem Platz."
+        },
+        {
+          "title": "Mitgliederverlauf",
+          "description": "Admins können mehrere frühere Einträge für ein Mitglied auf einmal hinzufügen und vor dem Speichern prüfen."
+        }
+      ]
+    }
+  }
+}
