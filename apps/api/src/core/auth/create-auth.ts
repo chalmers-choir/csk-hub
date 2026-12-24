@@ -72,8 +72,9 @@ export function createAuth({
     advanced: { ...hostOnlyCookies(baseURL), ...advanced },
     logger: { log: logBetterAuth },
     onAPIError: { errorURL: ROUTES.signInError },
-    // The Hub owns erasure so the account and all of its dependent records change together.
-    disabledPaths: ["/token", "/admin/remove-user", ...oauthDisabledPaths],
+    // The Hub owns erasure so the account and all of its dependent records change together. Members sign
+    // in with a password or a passkey; the Hub itself sends the only sign-in links, as invitations.
+    disabledPaths: ["/token", "/admin/remove-user", "/sign-in/email-otp", "/sign-in/magic-link", ...oauthDisabledPaths],
     database: drizzleAdapter(database, {
       provider: "pg",
       schema
