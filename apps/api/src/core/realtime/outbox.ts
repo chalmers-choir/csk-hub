@@ -5,7 +5,8 @@ import type { Database, Transaction } from "@/core/db"
 import { activityDelivery } from "@/core/db/schema/activity"
 import { user } from "@/core/db/schema/auth"
 
-export type ActivityNotification = { body: string; title?: string; href?: string; push?: boolean }
+/** Leave out `body` when the delivery policy's `withContent` adds it. */
+export type ActivityNotification = { body?: string; title?: string; href?: string; push?: boolean }
 export const PUSH_GRACE_MS = 8_000
 
 /**

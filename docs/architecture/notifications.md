@@ -19,6 +19,7 @@ Notify from the feature's server-side write path, and keep these rules:
 - The feature decides who is notified and authorizes the actor; this module only delivers.
 - Send after the write has committed, so slow or failed delivery never delays or fails the User's action. [Queued activity](realtime.md#using-it-from-a-feature) does this for you.
 - Send only when the write created something. An idempotent retry, such as `appendMessage` returning `created: false`, must not notify twice.
+- Leave private text out of the queue. Name the item in the change, and add its text in the delivery policy's `withContent`, as Messages do.
 - Write the text in each recipient's Language ([ADR 0004](../adr/0004-member-locale-default-with-browser-overrides.md)): group recipients by their locale and send each group its own body.
 - Set `url` to the item's permalink and `tag` to `<feature>:<id>`.
 

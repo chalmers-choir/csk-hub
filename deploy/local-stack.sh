@@ -54,8 +54,9 @@ env_value() {
 
 write_env() {
   if [[ -f "$env_file" ]]; then
-    # Older files predate it: requests from inside the web container count as from a proxy.
+    # Older files predate these. Requests from inside the web container count as from a proxy.
     grep -q '^TRUSTED_PROXIES=' "$env_file" || echo 'TRUSTED_PROXIES=127.0.0.1/32 ::1/128' >>"$env_file"
+    grep -q '^MESSAGE_ENCRYPTION_KEYS=' "$env_file" || echo "MESSAGE_ENCRYPTION_KEYS=$(openssl rand -hex 32)" >>"$env_file"
     return
   fi
   local keys app_port db_port
@@ -76,6 +77,7 @@ POSTGRES_DB=$database
 POSTGRES_PASSWORD=$(openssl rand -hex 16)
 POSTGRES_APP_PASSWORD=$(openssl rand -hex 16)
 BETTER_AUTH_SECRET=$(openssl rand -base64 32)
+MESSAGE_ENCRYPTION_KEYS=$(openssl rand -hex 32)
 EMAIL_MODE=log
 VAPID_PUBLIC_KEY=${keys% *}
 VAPID_PRIVATE_KEY=${keys#* }

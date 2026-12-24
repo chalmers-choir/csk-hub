@@ -12,6 +12,7 @@ process.env.EMAIL_MODE = "log"
 process.env.DATABASE_URL =
   process.env.TEST_DATABASE_URL || process.env.DATABASE_URL || "postgresql://test@no-database.invalid/test"
 process.env.BETTER_AUTH_SECRET ||= "api-test-secret-0123456789abcdef"
+process.env.MESSAGE_ENCRYPTION_KEYS ||= "0123456789abcdef".repeat(4)
 
 // Keep tests independent of a developer's live-delivery configuration. The activity tests set their own.
 delete process.env.REDIS_URL

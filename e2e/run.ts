@@ -15,7 +15,7 @@
  * compose.local.yml) and opens the stack's origin. Run it on a freshly reset stack: journeys may
  * expect to see only their own Users.
  */
-import { randomUUID } from "node:crypto"
+import { randomBytes, randomUUID } from "node:crypto"
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { basename, join, relative } from "node:path"
@@ -100,6 +100,7 @@ async function devTarget(): Promise<Target> {
       E2E_API_PORT: String(apiPort),
       DATABASE_URL: database.url,
       BETTER_AUTH_SECRET: secret,
+      MESSAGE_ENCRYPTION_KEYS: randomBytes(32).toString("hex"),
       ...(process.env.REDIS_URL ? { REDIS_KEY_PREFIX: `csk-e2e-${randomUUID().slice(0, 8)}` } : {})
     },
     drop: () => database.drop()

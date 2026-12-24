@@ -1,5 +1,5 @@
 import type { ActivityDeliveryPolicy } from "@/core/realtime/delivery-access"
-import { canReceiveConversationActivity, hasOpenedMessage } from "./events"
+import { canReceiveConversationActivity, hasOpenedMessage, withMessageText } from "./events"
 
 export const conversationActivityPolicy: ActivityDeliveryPolicy = {
   async canDeliver(database, delivery) {
@@ -11,5 +11,6 @@ export const conversationActivityPolicy: ActivityDeliveryPolicy = {
     return delivery.change.kind === "message.created" && conversationId && sequence
       ? hasOpenedMessage(database, delivery.userId, conversationId, sequence)
       : false
-  }
+  },
+  withContent: withMessageText
 }

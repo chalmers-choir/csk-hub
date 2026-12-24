@@ -126,6 +126,7 @@ export const message = pgTable(
       .references(() => conversation.id, { onDelete: "cascade" }),
     sequence: integer("sequence").notNull(),
     authorUserId: text("author_user_id").references(() => user.id, { onDelete: "set null" }),
+    // Encrypted. Read and write it through the Messaging feature's `message-text.ts`.
     text: text("text").notNull(),
     idempotencyKey: text("idempotency_key").notNull(),
     sentAt: timestamp("sent_at", { withTimezone: true }).defaultNow().notNull()
@@ -135,7 +136,7 @@ export const message = pgTable(
     uniqueIndex("message_author_idempotency_key_unique").on(table.authorUserId, table.idempotencyKey),
     index("message_conversation_sent_at_idx").on(table.conversationId, table.sentAt),
     check("message_sequence_check", sql`${table.sequence} > 0`),
-    check("message_text_not_blank_check", sql`length(btrim(${table.text})) > 0`)
+    check("message_text_encrypted_check", sql`${table.text} LIKE 'v1.%'`)
   ]
 )
 
