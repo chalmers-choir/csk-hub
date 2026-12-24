@@ -1,7 +1,9 @@
 import { spawnSync } from "node:child_process"
 import { fileURLToPath } from "node:url"
 import type { DevelopmentCommand } from "@/cli/cli"
+import { migrate } from "@/cli/commands"
 import { createDb, type Db } from "@/core/db/client"
+import { user } from "@/core/db/schema/auth"
 import { resetLocalDatabase } from "./reset"
 import { runSeedDemo } from "./seeds/demo"
 import { runSeedEvents } from "./seeds/events"
@@ -42,6 +44,22 @@ export const developmentCommands: DevelopmentCommand[] = [
         env: { ...process.env, DATABASE_URL: target.url }
       })
       return studio.status ?? 1
+    }
+  },
+  {
+    id: "prepare",
+    label: "Migrate, and seed the demo if there are no Users",
+    change: "Apply every pending migration, and add the demo data if there are no Users",
+    run: async (target) => {
+      const database = createDb(target.url)
+      try {
+        const code = await migrate(database)
+        if (code !== 0) return code
+        if ((await database.$count(user)) === 0) await runSeedDemo(database)
+        return 0
+      } finally {
+        await database.$client.end()
+      }
     }
   },
   {
