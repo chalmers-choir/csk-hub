@@ -1,0 +1,57 @@
+{
+  "version": "0.8.0",
+  "date": "2026-12-24",
+  "locales": {
+    "en": {
+      "summary": "Two-factor sign-in uses your authenticator app or a recovery code, and an admin can help if you lose both.",
+      "changes": [
+        {
+          "title": "Two-factor sign-in",
+          "description": "Confirm your sign-in with your authenticator app or a recovery code. Hub no longer emails codes, so keep your recovery codes somewhere safe."
+        },
+        {
+          "title": "If you lose your app and codes",
+          "description": "Ask an admin. They can choose Reset 2FA in the member list. You can then sign in with your password and set up two-factor sign-in again."
+        },
+        {
+          "title": "Support and Privacy",
+          "description": "The home page opens both pages in a new tab, so you don’t lose your place."
+        }
+      ]
+    },
+    "sv": {
+      "summary": "Tvåfaktorsinloggningen använder din autentiseringsapp eller en återställningskod, och en administratör kan hjälpa dig om du blir av med båda.",
+      "changes": [
+        {
+          "title": "Tvåfaktorsinloggning",
+          "description": "Bekräfta inloggningen med din autentiseringsapp eller en återställningskod. Hub skickar inte längre koder via e-post, så spara dina återställningskoder på ett säkert ställe."
+        },
+        {
+          "title": "Om du blir av med appen och koderna",
+          "description": "Fråga en administratör, som kan välja Återställ 2FA i medlemslistan. Sedan loggar du in med ditt lösenord och ställer in tvåfaktorsinloggningen igen."
+        },
+        {
+          "title": "Support och integritet",
+          "description": "Startsidan öppnar båda sidorna i en ny flik, så att du inte tappar bort var du var."
+        }
+      ]
+    },
+    "de": {
+      "summary": "Die Zwei-Faktor-Anmeldung nutzt deine Authenticator-App oder einen Wiederherstellungscode. Wenn du beides verlierst, hilft dir ein Admin.",
+      "changes": [
+        {
+          "title": "Zwei-Faktor-Anmeldung",
+          "description": "Bestätige die Anmeldung mit deiner Authenticator-App oder einem Wiederherstellungscode. Hub verschickt keine Codes mehr per E-Mail. Bewahre deine Wiederherstellungscodes deshalb sicher auf."
+        },
+        {
+          "title": "Wenn du App und Codes verlierst",
+          "description": "Wende dich an einen Admin. In der Mitgliederliste gibt es dafür „2FA zurücksetzen“. Danach meldest du dich mit deinem Passwort an und richtest die Zwei-Faktor-Anmeldung neu ein."
+        },
+        {
+          "title": "Support und Datenschutz",
+          "description": "Die Startseite öffnet beide Seiten in einem neuen Tab, damit du deine Stelle nicht verlierst."
+        }
+      ]
+    }
+  }
+}
