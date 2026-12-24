@@ -151,7 +151,8 @@ Each stream checks the underlying session and account, bypassing the Better Auth
 cache, at connection, heartbeat and before exposing a received batch; when the check fails it
 sends `unauthorized` and ends, and the web app reloads its session. Message-related events also
 recheck current Conversation access. Impersonation cannot subscribe or acknowledge on another
-User's behalf. Redis payloads contain no Message text.
+User's behalf. Redis payloads contain no Message text, and
+neither does the outbox: the policy's `withContent` reads it from the encrypted Message once access is checked.
 
 ## Toast payload
 
@@ -160,7 +161,7 @@ The browser renders the same bounded layout for every kind. A title is literal t
 `{ key, values? }` descriptor for the `Realtime` translation namespace; parameters may themselves
 be descriptors, such as the translated missing-sender fallback. Translation happens in the
 viewing browser's locale, while names and message content remain literal text. Messaging captures
-its Group Conversation name and normalized snippet when sending. Broadcasts use the same payload.
+its Group Conversation name and sender when queueing, and adds the normalized snippet on delivery. Broadcasts use the same payload.
 
 Outbox `title`/`body` and push scheduling retain their existing contract; toast previews do not
 replace push content. SSE forwards the toast supplied by the producer. Events without a toast

@@ -11,6 +11,7 @@ import {
 import { groupHistoryVisibility } from "../../group-conversations/access"
 import type { MessagingContext } from "../../model/context"
 import { canReceiveDirectMessages, getDirectCounterpartId } from "../../model/direct-conversation"
+import { decryptMessageText } from "../../model/message-text"
 import { createReadToken } from "./read-token"
 
 const MESSAGE_PAGE_SIZE = 50
@@ -59,7 +60,12 @@ async function getDirectConversationPage(
   const messages = rows
     .slice(0, MESSAGE_PAGE_SIZE)
     .reverse()
-    .map((row) => ({ ...row, authorName: null as string | null, isOwnMessage: row.authorUserId === userId }))
+    .map((row) => ({
+      ...row,
+      text: decryptMessageText({ conversationId, sequence: row.sequence }, row.text),
+      authorName: null as string | null,
+      isOwnMessage: row.authorUserId === userId
+    }))
 
   const newestSequence = messages.at(-1)?.sequence ?? 0
 
@@ -126,7 +132,11 @@ async function getGroupConversationPage(
     const messages = rows
       .slice(0, MESSAGE_PAGE_SIZE)
       .reverse()
-      .map((row) => ({ ...row, isOwnMessage: row.authorUserId === userId }))
+      .map((row) => ({
+        ...row,
+        text: decryptMessageText({ conversationId, sequence: row.sequence }, row.text),
+        isOwnMessage: row.authorUserId === userId
+      }))
     const newestSequence = messages.at(-1)?.sequence ?? 0
     const canSend = membership.leftAt === null
     const members = canSend

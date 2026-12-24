@@ -95,7 +95,7 @@
           },
           "messages": {
             "label": "Direkt- och gruppkonversationer",
-            "body": "Avsändarreferensen rensas från direkt- och gruppmeddelanden. Text, tidsstämplar, meddelandenas ordning och nycklar för upprepade anrop finns kvar. Gruppkonversationen behåller sitt namn, återstående medlemmar och uppgifter om hur den skapades, inklusive eventuell nyckel för upprepade anrop och en hash av det ursprungliga namnet och medlems-id:n. Referensen till den raderade skaparen rensas. Den andra deltagaren kan läsa den tidigare direktkonversationen under ”Tidigare medlem”. Hub spärrar nya meddelanden i konversationen. Om båda kontona raderas rensas båda deltagarreferenserna och historiken finns kvar i databasen utan att någon deltagare kan öppna den."
+            "body": "Avsändarreferensen rensas från direkt- och gruppmeddelanden. Krypterad text, tidsstämplar, meddelandenas ordning och nycklar för upprepade anrop finns kvar. Gruppkonversationen behåller sitt namn, återstående medlemmar och uppgifter om hur den skapades, inklusive eventuell nyckel för upprepade anrop och en hash av det ursprungliga namnet och medlems-id:n. Referensen till den raderade skaparen rensas. Den andra deltagaren kan läsa den tidigare direktkonversationen under ”Tidigare medlem”. Hub spärrar nya meddelanden i konversationen. Om båda kontona raderas rensas båda deltagarreferenserna och historiken finns kvar i databasen utan att någon deltagare kan öppna den."
           },
           "assignments": {
             "label": "Evenemang och uppdrag",
@@ -149,7 +149,7 @@
       },
       "content": {
         "title": "Inlägg och konversationer",
-        "body": "Hub sparar rubriker och innehåll, utkast, författare och redaktörer, publicerande grupper och målgrupper, tidpunkter och vilka inlägg du har läst. I direkt- och gruppkonversationer sparar vi deltagare, gruppnamn och medlemshistorik, meddelandetext, vem som skickade varje meddelande och när, samt hur långt varje deltagare har läst.",
+        "body": "Hub sparar rubriker och innehåll, utkast, författare och redaktörer, publicerande grupper och målgrupper, tidpunkter och vilka inlägg du har läst. I direkt- och gruppkonversationer sparar vi deltagare, gruppnamn och medlemshistorik, meddelandetext, vem som skickade varje meddelande och när, samt hur långt varje deltagare har läst. Meddelandetexten är krypterad i vår databas. Den är inte totalsträckskrypterad, så de som driver Hub har nyckeln och kan rent tekniskt läsa den. Gruppnamn, deltagare och tidpunkter är inte krypterade.",
         "details": "Vi använder uppgifterna för att dela környheter, möjliggöra konversationer och visa olästa meddelanden och inlägg. Vårt berättigade intresse enligt artikel 6.1 f är att medlemmarna ska kunna samordna körens verksamhet. Inlägg visas för avsedda målgrupper och behöriga redaktörer. Konversationer är tillgängliga för deltagarna enligt respektive konversations åtkomstregler. Uppgifter du skriver i delad text kan fortfarande identifiera dig efter att kontot har raderats."
       },
       "events": {

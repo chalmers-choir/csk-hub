@@ -14,6 +14,7 @@ const reasons: Record<FailureReason, string> = {
   "unexpected-answer": "unexpected answer",
   "invalid-key": "the private key is not valid",
   "key-mismatch": "the public and private keys are not a pair",
+  "key-missing": "some Messages were encrypted with a key that is missing here",
   unknown: "failed"
 }
 

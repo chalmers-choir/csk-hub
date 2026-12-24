@@ -95,7 +95,7 @@
           },
           "messages": {
             "label": "Einzel- und Gruppenunterhaltungen",
-            "body": "Der Absenderverweis in Einzel- und Gruppennachrichten wird entfernt. Nachrichtentext, Zeitstempel, Nachrichtenreihenfolge und Schlüssel für wiederholte Anfragen bleiben erhalten. Gruppenunterhaltungen behalten ihren Namen, die übrigen Mitglieder und die Metadaten zur Erstellung, einschließlich eines eventuell gespeicherten Schlüssels für wiederholte Anfragen und eines Hashs aus dem ursprünglichen Namen und den Mitglieds-IDs. Der Verweis auf das gelöschte Konto, das die Gruppe erstellt hat, wird entfernt. Das verbleibende Mitglied kann den bisherigen Direktverlauf unter „Ehemaliges Mitglied“ lesen. Der Hub sperrt neue Nachrichten in der Unterhaltung. Werden beide Konten gelöscht, entfallen beide Teilnehmerverweise und niemand aus der Unterhaltung kann den gespeicherten Verlauf öffnen."
+            "body": "Der Absenderverweis in Einzel- und Gruppennachrichten wird entfernt. Verschlüsselter Nachrichtentext, Zeitstempel, Nachrichtenreihenfolge und Schlüssel für wiederholte Anfragen bleiben erhalten. Gruppenunterhaltungen behalten ihren Namen, die übrigen Mitglieder und die Metadaten zur Erstellung, einschließlich eines eventuell gespeicherten Schlüssels für wiederholte Anfragen und eines Hashs aus dem ursprünglichen Namen und den Mitglieds-IDs. Der Verweis auf das gelöschte Konto, das die Gruppe erstellt hat, wird entfernt. Das verbleibende Mitglied kann den bisherigen Direktverlauf unter „Ehemaliges Mitglied“ lesen. Der Hub sperrt neue Nachrichten in der Unterhaltung. Werden beide Konten gelöscht, entfallen beide Teilnehmerverweise und niemand aus der Unterhaltung kann den gespeicherten Verlauf öffnen."
           },
           "assignments": {
             "label": "Veranstaltungen und Aufgaben",
@@ -149,7 +149,7 @@
       },
       "content": {
         "title": "Beiträge und Unterhaltungen",
-        "body": "Der Hub speichert Titel und Inhalte von Beiträgen, Entwürfe, Autorinnen und Autoren, Bearbeitende, veröffentlichende Gruppen und Zielgruppen, Zeitpunkte und den Lesestatus. In Einzel- und Gruppenunterhaltungen speichern wir Teilnehmende, Gruppennamen und Mitgliedschaftsverläufe, Nachrichtentexte, Sendezeit und Absender sowie den Lesefortschritt der Teilnehmenden.",
+        "body": "Der Hub speichert Titel und Inhalte von Beiträgen, Entwürfe, Autorinnen und Autoren, Bearbeitende, veröffentlichende Gruppen und Zielgruppen, Zeitpunkte und den Lesestatus. In Einzel- und Gruppenunterhaltungen speichern wir Teilnehmende, Gruppennamen und Mitgliedschaftsverläufe, Nachrichtentexte, Sendezeit und Absender sowie den Lesefortschritt der Teilnehmenden. Nachrichtentexte sind in unserer Datenbank verschlüsselt. Sie sind nicht Ende-zu-Ende-verschlüsselt: Wer den Hub betreibt, hat den Schlüssel und könnte sie technisch lesen. Gruppennamen, Teilnehmende und Zeitpunkte sind nicht verschlüsselt.",
         "details": "Diese Daten dienen dazu, Chornachrichten zu teilen, Unterhaltungen zu führen und ungelesene Inhalte anzuzeigen. Unser berechtigtes Interesse nach Art. 6 Abs. 1 Buchst. f besteht darin, die Choraktivitäten gemeinsam zu koordinieren. Beiträge sehen die vorgesehenen Zielgruppen und berechtigte Bearbeitende. Teilnehmende sehen Unterhaltungen nach den jeweiligen Zugriffsregeln. Angaben in geteilten Texten können dich auch nach der Kontolöschung noch identifizieren."
       },
       "events": {

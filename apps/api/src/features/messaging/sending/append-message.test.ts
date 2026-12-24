@@ -11,6 +11,8 @@ function selectRows(rows: unknown[]) {
 }
 
 const { appendMessage } = await import("./append-message")
+const { encryptMessageText } = await import("../model/message-text")
+const storedHello = encryptMessageText({ conversationId: "conversation-1", sequence: 4 }, "Hello")
 
 describe("appendMessage", () => {
   test("rejects an idempotency key reused for different persisted message content", async () => {
@@ -21,7 +23,7 @@ describe("appendMessage", () => {
     tx.select
       .mockReturnValueOnce(selectRows([]))
       .mockReturnValueOnce(
-        selectRows([{ id: "message-1", conversationId: "conversation-1", sequence: 4, text: "Hello" }])
+        selectRows([{ id: "message-1", conversationId: "conversation-1", sequence: 4, text: storedHello }])
       )
 
     await expect(
@@ -42,7 +44,7 @@ describe("appendMessage", () => {
     tx.select
       .mockReturnValueOnce(selectRows([]))
       .mockReturnValueOnce(
-        selectRows([{ id: "message-1", conversationId: "conversation-1", sequence: 4, text: "Hello" }])
+        selectRows([{ id: "message-1", conversationId: "conversation-1", sequence: 4, text: storedHello }])
       )
 
     await expect(
@@ -60,7 +62,7 @@ describe("appendMessage", () => {
     const tx = {
       execute: mock(async () => undefined),
       select: mock(() =>
-        selectRows([{ id: "message-1", conversationId: "conversation-1", sequence: 4, text: "Hello" }])
+        selectRows([{ id: "message-1", conversationId: "conversation-1", sequence: 4, text: storedHello }])
       ),
       insert,
       update: mock()

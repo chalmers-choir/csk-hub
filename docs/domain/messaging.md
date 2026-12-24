@@ -60,6 +60,18 @@ it after success. A key belongs to its sender across all Conversations
 Creating a Group Conversation uses a key the same way, compared with the original name and members. Renaming
 it or changing its members later doesn't affect that comparison.
 
+## Encryption
+
+The text of a Message is encrypted in the database, with
+[a key that only the API has](../operations/configuration.md#message-encryption). It protects a copy of the
+database, not against someone who runs Hub, so never call it end-to-end encryption
+([ADR 0020](../adr/0020-messages-are-encrypted-with-a-key-on-the-server.md)).
+
+- **Read and write `message.text` only through `model/message-text.ts`.** The database refuses plain text.
+- **Don't store the text anywhere else.** The delivery outbox holds only the Conversation and sequence, and
+  `withMessageText` adds the text when a toast or push notification is sent.
+- Group names, participants and times aren't encrypted.
+
 ## Working in the code
 
 The API side is [`features/messaging`](../../apps/api/src/features/messaging), the screens are in the web
@@ -72,6 +84,7 @@ app's [`features/messaging`](../../apps/web/src/features/messaging), and the rul
 | Creating, adding to, renaming or leaving a Group Conversation | `group-conversations/` |
 | What a screen shows | `read-models/`, one read per screen |
 | Who receives live updates, and notification text | `activity/` |
+| How the text is encrypted | `model/message-text.ts`, and `core/encryption` |
 | Limits on a Message or a name | The shared package |
 
 - Operations take a `MessagingContext`, and check `app.access` again inside their transaction.

@@ -9,9 +9,12 @@ import {
   conversationReadState,
   directConversation,
   groupConversation,
-  groupMembership
+  groupMembership,
+  message
 } from "@/core/db/schema/messaging"
+import type { Delivery } from "@/core/realtime/delivery-access"
 import { queueActivity } from "@/core/realtime/outbox"
+import { decryptMessageText } from "../model/message-text"
 import { messageSnippet } from "./message-snippet"
 
 async function activeConversationUsers(database: Database, conversationId: string) {
@@ -37,14 +40,16 @@ async function activeConversationUsers(database: Database, conversationId: strin
     )
 }
 
-/** Only a newly appended Message calls this, before its transaction commits. */
+/**
+ * Only a newly appended Message calls this, before its transaction commits. The queued rows hold no
+ * Message text, so that the encrypted Message stays its only copy: `withMessageText` adds it on delivery.
+ */
 export async function queueMessageActivity(
   tx: Transaction,
   input: {
     conversationId: string
     authorUserId: string
     sequence: number
-    text: string
   }
 ) {
   if (!getEnv().REDIS_URL) return
@@ -64,13 +69,29 @@ export async function queueMessageActivity(
       conversationId: input.conversationId,
       sequence: input.sequence,
       toast: {
-        title: group?.name ? { key: "groupMessage", values: { sender, conversation: group.name } } : sender,
-        description: messageSnippet(input.text)
+        title: group?.name ? { key: "groupMessage", values: { sender, conversation: group.name } } : sender
       }
     },
-    { body: [...input.text].slice(0, 400).join(""), title: author?.name, href: conversationPath(input.conversationId) }
+    { title: author?.name, href: conversationPath(input.conversationId) }
   )
   await queueActivity(tx, [input.authorUserId], { kind: "unread.changed" })
+}
+
+/** Adds a Message's text to its delivery for the toast and the push notification. Never save the result. */
+export async function withMessageText(database: Database, delivery: Delivery): Promise<Delivery> {
+  const { kind, conversationId, sequence, toast } = delivery.change
+  if (kind !== "message.created" || !conversationId || !sequence || !toast) return delivery
+  const [stored] = await database
+    .select({ text: message.text })
+    .from(message)
+    .where(and(eq(message.conversationId, conversationId), eq(message.sequence, sequence)))
+  if (!stored) return delivery
+  const text = decryptMessageText({ conversationId, sequence }, stored.text)
+  return {
+    ...delivery,
+    body: [...text].slice(0, 400).join(""),
+    change: { ...delivery.change, toast: { ...toast, description: messageSnippet(text) } }
+  }
 }
 
 /** Current members receive group changes; the departing User gets only a personal invalidation. */

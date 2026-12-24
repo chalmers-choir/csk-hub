@@ -22,6 +22,30 @@ refuses writes from any other origin.
 `CHOIR_WEBSITE_URL` is the choir website's origin. Without it, clients can't get
 [tokens for the website](../../apps/api/src/core/auth/oauth/README.md#api-scopes).
 
+## Message encryption
+
+`MESSAGE_ENCRYPTION_KEYS` is required. It encrypts the Messages between members in the database. Create a
+key with:
+
+```bash
+openssl rand -hex 32
+```
+
+**If every copy of a key is lost, the Messages it encrypted are lost too.** Back it up when you create it,
+somewhere other than the database backups. Give each environment its own.
+
+To rotate the key, put a new one first and keep the old ones after it, separated by commas:
+
+```dotenv
+MESSAGE_ENCRYPTION_KEYS=<new key>,<old key>
+```
+
+New Messages use the first key, and the others only read older ones. Existing Messages aren't encrypted
+again, so rotating doesn't protect them from someone who already has the old key and the database.
+
+[Diagnostics](database.md#check-that-a-deployment-works) and the API's own checks fail for *Messages* when a
+key that Messages still need is missing. Put it back, and they can be read again.
+
 ## Email
 
 | `EMAIL_MODE` | Effect |

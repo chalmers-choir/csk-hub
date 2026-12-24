@@ -3,6 +3,7 @@ import { and, eq, sql } from "drizzle-orm"
 import type { Transaction } from "@/core/db"
 import { conversation, conversationReadState, message } from "@/core/db/schema/messaging"
 import { queueMessageActivity } from "../activity"
+import { decryptMessageText, encryptMessageText } from "../model/message-text"
 
 /** The caller establishes permission to send. */
 type AppendMessageInput = {
@@ -36,7 +37,10 @@ async function findPreviousSend(tx: Transaction, input: AppendMessageInput) {
     .where(and(eq(message.authorUserId, input.authorUserId), eq(message.idempotencyKey, input.idempotencyKey)))
     .limit(1)
 
-  if (retry && (retry.conversationId !== input.conversationId || retry.text !== input.text)) {
+  if (
+    retry &&
+    (retry.conversationId !== input.conversationId || decryptMessageText(retry, retry.text) !== input.text)
+  ) {
     throw new MessagingAccessError("idempotency-key-reused")
   }
 
@@ -74,9 +78,10 @@ export async function appendMessage(
   if (!allocated) throw new Error("Message sequence allocation did not return a record.")
 
   const { sequence } = allocated
+  const position = { conversationId: input.conversationId, sequence }
   const [created] = await tx
     .insert(message)
-    .values({ ...input, sequence })
+    .values({ ...input, sequence, text: encryptMessageText(position, input.text) })
     .returning({ id: message.id, conversationId: message.conversationId, sequence: message.sequence })
 
   if (!created) throw new Error("Message creation did not return a record.")
@@ -93,6 +98,6 @@ export async function appendMessage(
       )
     )
 
-  await queueMessageActivity(tx, { ...input, sequence })
+  await queueMessageActivity(tx, { ...position, authorUserId: input.authorUserId })
   return { ...created, created: true }
 }

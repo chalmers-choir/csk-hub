@@ -13,6 +13,7 @@ import {
 
 const database = await createTestDatabase()
 
+const { encryptMessageText } = await import("../model/message-text")
 const { countUnreadConversations } = await import("./service")
 
 describeWithDatabase("unread Conversations", database, ({ db, drop }) => {
@@ -51,9 +52,13 @@ describeWithDatabase("unread Conversations", database, ({ db, drop }) => {
 
   /** Appends a Message as sending does: the author's own cursor moves past it. */
   async function send(conversationId: string, authorUserId: string, sequence: number) {
-    await db
-      .insert(message)
-      .values({ conversationId, authorUserId, sequence, text: "Hello", idempotencyKey: crypto.randomUUID() })
+    await db.insert(message).values({
+      conversationId,
+      authorUserId,
+      sequence,
+      text: encryptMessageText({ conversationId, sequence }, "Hello"),
+      idempotencyKey: crypto.randomUUID()
+    })
     await readThrough(conversationId, authorUserId, sequence)
   }
 

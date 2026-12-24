@@ -15,14 +15,15 @@ free.
    bun install
    ```
 
-2. Create your environment file and generate a secret:
+2. Create your environment file and generate two secrets:
 
    ```bash
    cp .env.example .env
    openssl rand -base64 32
+   openssl rand -hex 32
    ```
 
-   Put the generated value in `BETTER_AUTH_SECRET` in `.env`. The other defaults work as they are:
+   In `.env`, put the first value in `BETTER_AUTH_SECRET` and the second in `MESSAGE_ENCRYPTION_KEYS`. The other defaults work as they are:
    the database URL points at the container you start next, and emails are written to the API's log.
 
 3. Start PostgreSQL and Redis:

@@ -4,6 +4,7 @@ import { Client } from "pg"
 import { describeFeatures, type Env, envSchema, type Feature } from "@/core/config/env"
 import { secureConnection } from "@/core/db/tls"
 import { createSmtpTransport } from "@/core/email/client"
+import { keyId, parseKeys } from "@/core/encryption"
 import { createBrokerClient } from "@/core/realtime/broker"
 
 /**
@@ -24,6 +25,7 @@ export type FailureReason =
   | "unexpected-answer"
   | "invalid-key"
   | "key-mismatch"
+  | "key-missing"
   | "unknown"
 
 export type FeatureResult = { feature: Feature["name"]; durationMs?: number } & (
@@ -49,6 +51,7 @@ class CheckFailure extends Error {
 /** Website tokens have no service to reach, so they have no check. */
 const checks: Partial<Record<Feature["name"], Check>> = {
   Database: { settings: ["DATABASE_URL"], probe: checkDatabase },
+  Messages: { settings: ["MESSAGE_ENCRYPTION_KEYS", "DATABASE_URL"], probe: checkMessageKeys },
   Email: { settings: ["SMTP_HOST", "SMTP_PORT", "SMTP_USERNAME", "SMTP_PASSWORD", "SMTP_FROM"], probe: checkSmtp },
   "Push notifications": { settings: ["VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY"], probe: checkVapidKeys },
   "Live updates": { settings: ["REDIS_URL"], probe: checkRedis }
@@ -57,6 +60,7 @@ const checks: Partial<Record<Feature["name"], Check>> = {
 /** The names the health page in Grafana shows, shared with the other CSK applications. */
 const reportedNames: Partial<Record<Feature["name"], string>> = {
   Database: "database",
+  Messages: "messages",
   Email: "email",
   "Push notifications": "push",
   "Live updates": "live-updates"
@@ -145,7 +149,9 @@ async function checkFeature(
   }
 }
 
-async function checkDatabase(env: Partial<Env>, { timeout, signal }: { timeout: number; signal: AbortSignal }) {
+type ProbeOptions = Parameters<Check["probe"]>[1]
+
+async function connectDatabase(env: Partial<Env>, { timeout, signal }: ProbeOptions) {
   const client = new Client({
     ...secureConnection(env.DATABASE_URL as string),
     connectionTimeoutMillis: timeout,
@@ -155,7 +161,20 @@ async function checkDatabase(env: Partial<Env>, { timeout, signal }: { timeout: 
   // Ending a client that is still connecting or querying destroys its socket.
   signal.addEventListener("abort", () => void client.end().catch(() => {}))
   await client.connect()
+  return client
+}
+
+async function checkDatabase(env: Partial<Env>, options: ProbeOptions) {
+  const client = await connectDatabase(env, options)
   await client.query("SELECT 1")
+}
+
+/** Finds a key that was replaced or lost while Messages still need it. */
+async function checkMessageKeys(env: Partial<Env>, options: ProbeOptions) {
+  const configured = parseKeys(env.MESSAGE_ENCRYPTION_KEYS as string).map(keyId)
+  const client = await connectDatabase(env, options)
+  const { rows } = await client.query<{ id: string }>("SELECT DISTINCT split_part(text, '.', 2) AS id FROM message")
+  if (rows.some(({ id }) => !configured.includes(id))) throw new CheckFailure("key-missing")
 }
 
 async function checkRedis(env: Partial<Env>, { signal }: { signal: AbortSignal }) {

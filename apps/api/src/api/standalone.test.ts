@@ -14,6 +14,7 @@ describe("standalone API", () => {
         DATABASE_URL: "postgresql://standalone@localhost:1/unused",
         APP_ORIGIN: "http://hub.test",
         BETTER_AUTH_SECRET: "standalone-test-secret-0123456789abcdef",
+        MESSAGE_ENCRYPTION_KEYS: "0123456789abcdef".repeat(4),
         VAPID_PUBLIC_KEY: "",
         VAPID_PRIVATE_KEY: ""
       },
