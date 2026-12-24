@@ -127,7 +127,7 @@ export function TopNavigation({ items }: { items: NavLinkItem[] }) {
 function useItemBox(listRef: RefObject<HTMLUListElement | null>, index: number, count: number) {
   const [box, setBox] = useState<{ left: number; width: number } | null>(null)
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the items to observe change with their count.
+  // It depends on `count` because the items to observe change with it.
   useLayoutEffect(() => {
     const list = listRef.current
     const item = list?.children[index]

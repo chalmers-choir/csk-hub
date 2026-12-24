@@ -11,24 +11,18 @@ type MockSignInResponse = {
   error: null | { message?: string; error?: string }
 }
 
-const signInEmail = mock(
-  async (): Promise<MockSignInResponse> => ({
-    data: { user: { id: "user-1", role: "user" } },
-    error: null
-  })
-)
-const signInUsername = mock(
-  async (): Promise<MockSignInResponse> => ({
-    data: { user: { id: "user-1", role: "user" } },
-    error: null
-  })
-)
-const signInPasskey = mock(
-  async (): Promise<MockSignInResponse> => ({
-    data: { user: { id: "user-1", role: "user" } },
-    error: null
-  })
-)
+const signInEmail = mock(async (): Promise<MockSignInResponse> => ({
+  data: { user: { id: "user-1", role: "user" } },
+  error: null
+}))
+const signInUsername = mock(async (): Promise<MockSignInResponse> => ({
+  data: { user: { id: "user-1", role: "user" } },
+  error: null
+}))
+const signInPasskey = mock(async (): Promise<MockSignInResponse> => ({
+  data: { user: { id: "user-1", role: "user" } },
+  error: null
+}))
 mock.module("@/core/auth/auth-client", () => ({
   authClient: { signIn: { email: signInEmail, username: signInUsername, passkey: signInPasskey } }
 }))

@@ -66,7 +66,9 @@ export const location = pgTable(
     active: boolean("active").default(true).notNull()
   },
   (table) => [
-    uniqueIndex("location_name_active_unique").on(table.name).where(sql`${table.active}`),
+    uniqueIndex("location_name_active_unique")
+      .on(table.name)
+      .where(sql`${table.active}`),
     check("location_name_not_blank_check", sql`length(btrim(${table.name})) > 0`)
   ]
 )
@@ -230,7 +232,9 @@ export const absenceReason = pgTable(
     active: boolean("active").default(true).notNull()
   },
   (table) => [
-    uniqueIndex("absence_reason_label_active_unique").on(table.label).where(sql`${table.active}`),
+    uniqueIndex("absence_reason_label_active_unique")
+      .on(table.label)
+      .where(sql`${table.active}`),
     check("absence_reason_label_not_blank_check", sql`length(btrim(${table.label})) > 0`)
   ]
 )

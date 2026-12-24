@@ -270,16 +270,14 @@ export async function listCommittees(database: Database, year: number, today: Is
     }),
     ...groups
       .filter(({ type }) => type === GroupType.Other)
-      .map(
-        (row): Committee => ({
-          key: row.id,
-          type: GroupType.Other,
-          groupId: row.id,
-          name: row.name,
-          organisationYear: null,
-          members: ofGroup(row.id, false)
-        })
-      )
+      .map((row): Committee => ({
+        key: row.id,
+        type: GroupType.Other,
+        groupId: row.id,
+        name: row.name,
+        organisationYear: null,
+        members: ofGroup(row.id, false)
+      }))
   ]
 }
 

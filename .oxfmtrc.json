@@ -1,0 +1,14 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 120,
+  "semi": false,
+  "trailingComma": "none",
+  "sortPackageJson": false,
+  "ignorePatterns": [
+    "**/*.{html,md,toml,yaml,yml}",
+    "apps/api/drizzle/**",
+    "apps/api/openapi.json",
+    "apps/web/src/app/routeTree.gen.ts",
+    "packages/api-client/src/generated/**"
+  ]
+}

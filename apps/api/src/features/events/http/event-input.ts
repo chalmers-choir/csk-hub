@@ -99,12 +99,10 @@ export const eventFormSchema = z
       .array(z.object({ label: z.string().max(DETAIL_LABEL_MAX_LENGTH), value: z.string().max(LONG_TEXT_MAX_LENGTH) }))
       .max(50)
   })
-  .transform(
-    (form): EventInput => ({
-      ...form,
-      targets: form.targets.map(({ groupId, voiceFamily }) => ({
-        groupId: groupId ?? null,
-        voiceFamily: voiceFamily ?? null
-      }))
-    })
-  )
+  .transform((form): EventInput => ({
+    ...form,
+    targets: form.targets.map(({ groupId, voiceFamily }) => ({
+      groupId: groupId ?? null,
+      voiceFamily: voiceFamily ?? null
+    }))
+  }))

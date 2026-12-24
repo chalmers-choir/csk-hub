@@ -22,7 +22,7 @@ export function useCollapseOnScroll(pathname: string | null, { pageOnly = false 
     return () => document.removeEventListener("scroll", onScroll, { capture: true })
   }, [pageOnly])
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: expanding is a response to navigation itself.
+  // Expanding is a response to navigation itself.
   useEffect(() => setCollapsed(false), [pathname])
 
   return [collapsed, setCollapsed] as const

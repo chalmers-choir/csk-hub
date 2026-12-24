@@ -47,12 +47,12 @@ function managesGroup(actor: AuthorizationActor, context: PermissionContext["pos
   const id = context.post?.publisherGroupId
   return Boolean(
     id &&
-      (actor.isAdmin ||
-        canRepresentPostGroup(
-          actor,
-          context.relationships?.groups.find((g) => g.id === id),
-          context.relationships
-        ))
+    (actor.isAdmin ||
+      canRepresentPostGroup(
+        actor,
+        context.relationships?.groups.find((g) => g.id === id),
+        context.relationships
+      ))
   )
 }
 

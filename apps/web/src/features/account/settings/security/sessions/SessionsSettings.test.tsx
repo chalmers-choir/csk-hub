@@ -24,11 +24,9 @@ if (process.env.CSK_SESSIONS_TEST_FILE !== import.meta.path) {
   const sessions = ["current", "other"].map((token) => ({ token, expiresAt: new Date(), userAgent: token }))
   const listSessions = mock(async () => ({ data: sessions }))
   const revokeSession = mock(async () => ({ error: null }))
-  const logout = mock(
-    async (): Promise<{ error: { message: string } | null }> => ({
-      error: null
-    })
-  )
+  const logout = mock(async (): Promise<{ error: { message: string } | null }> => ({
+    error: null
+  }))
   const translate = (key: string) => key
   mock.module("@/core/auth/auth-client", () => ({ authClient: { listSessions, revokeSession } }))
   mock.module("@/core/navigation/logout", () => ({ logout }))

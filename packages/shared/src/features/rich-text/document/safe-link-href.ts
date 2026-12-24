@@ -2,7 +2,7 @@ const URL_SCHEME = /^[a-z][a-z0-9+.-]*:/i
 const ALLOWED_URL_SCHEME = /^(?:https?|mailto):/i
 // Browsers strip control characters before resolving a URL, so `java\tscript:` reaches
 // them as a scheme a check on the raw string would miss.
-// biome-ignore lint/suspicious/noControlCharactersInRegex: matching them is exactly the point.
+// oxlint-disable-next-line no-control-regex -- matching them is exactly the point.
 const IGNORED_BY_BROWSERS = /[\u0000- \u007f]/g
 
 /**

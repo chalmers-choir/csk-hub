@@ -19,9 +19,9 @@ export type RouterContext = {
   t: Translator
 }
 
-// biome-ignore lint/suspicious/noExplicitAny: each page's query keys have their own tuple type.
+// oxlint-disable-next-line typescript/no-explicit-any -- each page's query keys have their own tuple type.
 type Loadable = Pick<UseSuspenseQueryOptions<unknown, Error, unknown, any>, "queryKey" | "queryFn">
-// biome-ignore lint/suspicious/noExplicitAny: as above, and each paged query has its own page parameter.
+// oxlint-disable-next-line typescript/no-explicit-any -- as above, and each paged query has its own page parameter.
 type InfiniteLoadable = Parameters<QueryClient["ensureInfiniteQueryData"]>[0] & { initialPageParam: any }
 
 /**
