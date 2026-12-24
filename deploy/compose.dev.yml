@@ -1,6 +1,7 @@
 # Local development services for `bun run dev`: PostgreSQL on localhost:5433 and Redis on
 # localhost:6379.
-#   docker compose -f deploy/compose.dev.yml up -d
+# `bun run dev` starts them. The tests need them too:
+#   docker compose -f deploy/compose.dev.yml up -d --wait
 # The fixed project name keeps the volumes the old root docker-compose.yml created, so moving the
 # file here loses no local data. Parallel worktrees share these services and each set their own
 # database name in DATABASE_URL.
@@ -15,6 +16,11 @@ services:
       - "127.0.0.1:6379:6379"
     volumes:
       - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
   postgres:
     image: postgres:17-alpine
     restart: unless-stopped
@@ -26,6 +32,12 @@ services:
       - "5433:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      # Over TCP, because a new database first starts on its socket alone and then restarts.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "csk_hub", "-d", "csk_hub"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
 
 volumes:
   redis_data:

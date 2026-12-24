@@ -12,7 +12,7 @@ committees and Positions. It is also the sign-in provider for CSK's other applic
 | Find any other documentation | [Documentation home](docs/README.md) |
 | Contribute a change | [Contributing](CONTRIBUTING.md) |
 
-With Bun, Docker and OpenSSL installed, [getting started](docs/getting-started.md) takes you from
+With Bun and Docker installed, [getting started](docs/getting-started.md) takes you from
 a clone to a signed-in demo account.
 
 ## What it is built with

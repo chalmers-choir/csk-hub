@@ -46,7 +46,7 @@ of this with nothing skipped, and builds both apps, on every pull request and ag
 may not have tested your change:
 
 ```bash
-docker compose -f deploy/compose.dev.yml up -d
+docker compose -f deploy/compose.dev.yml up -d --wait
 ```
 
 The output then has a line that starts with "Skipped:". `pr:full` fails instead of skipping. It needs
