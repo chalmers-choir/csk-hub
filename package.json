@@ -7,7 +7,7 @@
     "apps/*",
     "packages/*"
   ],
-  "packageManager": "bun@1.4.3",
+  "packageManager": "bun@1.4.5",
   "scripts": {
     "dev": "bun run --filter @csk-hub/api --filter @csk-hub/web dev",
     "build": "bun run --cwd apps/api build && bun run --cwd apps/web build",
@@ -18,7 +18,7 @@
     "test:web": "bun run --cwd apps/web test --only-failures",
     "test:integration": "REQUIRE_TEST_DATABASE=1 REQUIRE_TEST_REDIS=1 bun run test:api",
     "lint": "biome check --error-on-warnings",
-    "typecheck": "bun run --filter './packages/*' --filter './apps/*' typecheck && tsc --noEmit -p deploy && tsc --noEmit -p e2e",
+    "typecheck": "bun run --filter './packages/*' --filter './apps/*' typecheck && tsc --noEmit -p deploy && tsc --noEmit -p e2e && tsc --noEmit -p tools",
     "test:e2e": "bun e2e/run.ts",
     "format": "biome check --write --linter-enabled=false",
     "format:check": "biome check --linter-enabled=false",
@@ -31,6 +31,9 @@
     "pr": "bun tools/run-scripts.ts test:root test:shared test:api test:web lint typecheck db:check check:generated",
     "pr:full": "bun run pr && REDIS_URL=redis://localhost:6379 bun --env-file=.env tools/run-scripts.ts test:integration \"test:e2e --forbid-only\"",
     "fallow": "bunx fallow"
+  },
+  "overrides": {
+    "archunit/minimatch": "6.2.3"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.13",

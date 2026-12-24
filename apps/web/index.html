@@ -17,7 +17,7 @@
     <link rel="icon" href="/favicon-dark-32x32.png" sizes="32x32" type="image/png" media="(prefers-color-scheme: dark)" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <!-- Applies the theme choice before the first paint; core/theme/theme.ts takes over once the
-         app runs. A script-src policy on this page would need to allow it by hash. -->
+         app runs. deploy/Caddyfile allows it by hash, so a change here needs a new hash there. -->
     <script>
       try {
         const theme = localStorage.getItem("theme")

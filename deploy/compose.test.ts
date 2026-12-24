@@ -99,6 +99,16 @@ describe("web server routes", () => {
     expect(caddyfile.match(/header_up X-Forwarded-For \{client_ip\}/g)?.length).toBe(2)
   })
 
+  test("the content security policy allows the page's own inline script", () => {
+    const page = read("../apps/web/index.html")
+    const scripts = [...page.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(([, script = ""]) => script)
+    expect(scripts).toHaveLength(1)
+    for (const script of scripts) {
+      const hash = new Bun.CryptoHasher("sha256").update(script).digest("base64")
+      expect(caddyfile).toContain(`script-src 'self' 'sha256-${hash}'`)
+    }
+  })
+
   test("event streams reach the API unbuffered, with a read timeout above the 15-second keep-alive", () => {
     const realtime = caddyfile.match(/handle \/api\/realtime\/\* \{([\s\S]*?)\n\t\}/)?.[1] ?? ""
     expect(realtime).toMatch(/reverse_proxy api:3000/)

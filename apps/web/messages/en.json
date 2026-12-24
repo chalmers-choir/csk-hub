@@ -172,11 +172,6 @@
         "body": "Sign-in cookies keep your session open. Remembered sign-ins use a cookie valid for up to seven days at a time, while a sign-in without that choice uses a browser-session cookie. The session cache lasts five minutes for remembered sign-ins. Two-factor verification uses a cookie for up to ten minutes and a device you choose to trust can be remembered for up to 30 days. Passkey challenges and connected-service sign-out confirmation can use cookies that last up to five minutes. The language cookie (LOCALE) lasts up to one year and the sidebar preference (sidebar_state) up to seven days.",
         "details": "Browser storage also remembers your theme until you change it or clear site data, prevents repeat notifications with markers cleaned up after seven days, and can keep unsaved form drafts in your tab. You can remove these through your browser settings. Blocking sign-in cookies prevents account access."
       },
-      "analytics": {
-        "title": "Web analytics",
-        "body": "When Vercel Web Analytics is enabled, we use it to understand which parts of the Hub are used. Our legitimate interest under Article 6(1)(f) is to understand and improve the service. Vercel measures visits without analytics cookies.",
-        "details": "Vercel receives page-view information such as visited URLs, referrers, approximate location and browser and device characteristics. It uses a request-derived visitor identifier for up to 24 hours. See <vercel>Vercel’s description of the data it collects</vercel>."
-      },
       "retention": {
         "title": "How long data is kept",
         "body": "We keep account data while it is needed to provide access and administer choir membership. Deactivating an account ends its sessions and blocks sign-in. The account, membership history and content stay in the Hub and the account can be reactivated. The Hub has no automatic account deletion deadline after deactivation. We keep shared choir records for as long as they are needed to organise activities and preserve their history.",

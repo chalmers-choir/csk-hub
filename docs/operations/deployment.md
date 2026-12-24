@@ -131,8 +131,10 @@ On every start:
 `web` routes by path: `/api`, `/api/*` and `/.well-known/*` go to `api`, which answers unknown
 API paths with `404 {"code":"NOT_FOUND"}`. Any other path ending in a file extension is a static
 file or a 404; every other path gets the SPA's `index.html`, so bookmarks and deep links load.
-Hashed `/assets/*` are cached as immutable. `/service-worker.js` is never cached and has its own
-content security policy. Every response carries `X-Content-Type-Options`, `X-Frame-Options` and
+Hashed `/assets/*` are cached as immutable. The SPA's page and `/service-worker.js`, which is never
+cached, each have a content security policy. The page's policy allows its inline theme script by hash,
+so a change to that script needs a new hash in `deploy/Caddyfile`; a test compares them.
+Every response carries `X-Content-Type-Options`, `X-Frame-Options` and
 `Referrer-Policy`. Nothing is compressed or buffered. `/api/realtime/*` has a 60-second upstream
 read timeout, above the event stream's 15-second keep-alive.
 

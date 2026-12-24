@@ -228,6 +228,8 @@ const checks: Array<[string, () => Promise<void>]> = [
           check(headers.get(name) === value, `${path} has ${name}: ${headers.get(name)}`)
         }
       }
+      const policy = (await request("/")).headers.get("content-security-policy")
+      check(policy?.includes("script-src 'self' 'sha256-"), `/ has content-security-policy: ${policy}`)
       const worker = await request("/service-worker.js")
       check(worker.status === 200, `/service-worker.js answered ${worker.status}`)
       for (const [name, value] of [
