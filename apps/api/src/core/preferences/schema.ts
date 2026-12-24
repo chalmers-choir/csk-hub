@@ -17,12 +17,10 @@ export const userPreferencesDefaults = {
  */
 export const userPreferencesSchema = preferenceValuesSchema
   .partial()
-  .transform(
-    (preferences): UserPreferences => ({
-      ...userPreferencesDefaults,
-      ...preferences
-    })
-  )
+  .transform((preferences): UserPreferences => ({
+    ...userPreferencesDefaults,
+    ...preferences
+  }))
   .catch(userPreferencesDefaults)
 
 /** No read-time defaults on writes. */

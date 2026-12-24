@@ -24,7 +24,7 @@ change. Group keys by a durable feature or screen namespace, not by individual s
 ```
 
 Translate every user-facing string, including headings, controls, empty states, dialogs, page
-titles, and validation and error copy displayed to a member. Biome enforces `style/noJsxLiterals`
+titles, and validation and error copy displayed to a member. Oxlint enforces `react/jsx-no-literals`
 as an **error** except in `src/shared/ui/base/**`.
 
 Preserve ICU placeholders and plural/select logic consistently across locales. Use ICU parameters

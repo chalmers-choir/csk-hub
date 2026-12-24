@@ -4,9 +4,9 @@ Use this guide when writing or reviewing code, naming files or migrations, or wr
 
 ## Lint and formatting
 
-Biome is the linter and formatter for the API, web app and tooling. Run `bun lint` for checks and
-`bun run format` to apply formatting. Biome enforces translated JSX with `noJsxLiterals`.
-The generated OpenAPI contract, SDK and Drizzle migration directory are excluded from Biome.
+Oxlint and Oxfmt check and format the API, web app and tooling, as in the other CSK apps. Run `bun lint`
+for checks and `bun run format` to apply formatting. Oxlint enforces translated JSX with `react/jsx-no-literals`.
+The generated OpenAPI contract, SDK and Drizzle migration directory are excluded from both.
 Use `bun run check:generated` for the contract and SDK.
 
 ## Comments

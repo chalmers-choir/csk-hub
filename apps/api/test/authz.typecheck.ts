@@ -59,7 +59,7 @@ function checkInterface(
   const policy: AuthorizationPolicy<"post.update"> = (_actor, context) => {
     const postContext: PermissionContext["post.update"] = context
     // @ts-expect-error Policy authors cannot access undeclared facts.
-    postContext.member
+    void postContext.member
     return postContext.post !== null
   }
   // @ts-expect-error Every declared action must have a policy.

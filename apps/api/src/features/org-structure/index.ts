@@ -55,9 +55,5 @@ export {
   lockGroupAuthorizationFacts,
   lockGroupForReference
 } from "./reads"
-export {
-  archiveGroup,
-  createChoir,
-  renameGroup
-} from "./structure"
+export { archiveGroup, createChoir, renameGroup } from "./structure"
 export { addGroupMembers, fillPosition, refillGigGroup } from "./year-commands"

@@ -1,5 +1,5 @@
 # Normalize to LF in the repository and check out LF on every platform.
-# Biome enforces `formatter.lineEnding: "lf"`, so LF is the canonical form;
+# Oxfmt writes LF line endings, so LF is the canonical form;
 # without eol=lf, Git for Windows' default core.autocrlf=true checks files out
 # as CRLF and every `bun run format` rewrites the whole tree.
 * text=auto eol=lf

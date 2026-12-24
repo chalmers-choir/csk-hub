@@ -17,11 +17,11 @@
     "test:api": "bun run --cwd apps/api test --only-failures",
     "test:web": "bun run --cwd apps/web test --only-failures",
     "test:integration": "REQUIRE_TEST_DATABASE=1 REQUIRE_TEST_REDIS=1 bun run test:api",
-    "lint": "biome check --error-on-warnings",
+    "lint": "oxlint --deny-warnings . && oxfmt --check .",
     "typecheck": "bun run --filter './packages/*' --filter './apps/*' typecheck && tsc --noEmit -p deploy && tsc --noEmit -p e2e && tsc --noEmit -p tools",
     "test:e2e": "bun e2e/run.ts",
-    "format": "biome check --write --linter-enabled=false",
-    "format:check": "biome check --linter-enabled=false",
+    "format": "oxfmt .",
+    "format:check": "oxfmt --check .",
     "ops": "bun run --cwd apps/api ops",
     "db:generate": "bun run --cwd apps/api db:generate",
     "db:check": "bun run --cwd apps/api db:check",
@@ -36,11 +36,12 @@
     "archunit/minimatch": "6.2.3"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.5.13",
     "@playwright/test": "1.65.0",
     "@types/bun": "^1.4.2",
     "@types/node": "^26.5.1",
     "@types/pg": "^8.23.1",
+    "oxfmt": "0.83.0",
+    "oxlint": "1.98.0",
     "pg": "^8.23.1",
     "typescript": "^7.0.2"
   }

@@ -89,7 +89,11 @@ describe.skipIf(!database)("final organisation schema", () => {
         .execute()
     ).resolves.toBeDefined()
     await expect(
-      t.db.update(directMembership).set({ voice: null }).where(sql`group_id = ${groupId}`).execute()
+      t.db
+        .update(directMembership)
+        .set({ voice: null })
+        .where(sql`group_id = ${groupId}`)
+        .execute()
     ).rejects.toMatchObject({ cause: { constraint: "direct_membership_voice_check" } })
     await expect(
       t.db

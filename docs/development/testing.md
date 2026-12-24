@@ -34,7 +34,7 @@ bun run pr
 | --- | --- |
 | `bun run test:unit` | Every test suite, one after another. `test:root`, `test:shared`, `test:api` and `test:web` run one. |
 | `bun run test:integration` | The API tests, failing when PostgreSQL or Redis is missing |
-| `bun lint` and `bun run format` | Biome's checks, and its formatting |
+| `bun lint` and `bun run format` | Oxlint's checks with Oxfmt's, and Oxfmt's formatting |
 | `bun typecheck` | TypeScript |
 | `bun run check:generated` | Whether the committed contract and client match the routes. If not, run `bun run api:generate`. |
 | `bun run pr:full` | `bun run pr` with nothing skipped, then every browser journey |
