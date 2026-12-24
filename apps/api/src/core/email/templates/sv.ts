@@ -24,6 +24,8 @@ export const sv: EmailTemplates = {
     ],
     action: { label: "Aktivera ditt konto", url, fallback },
     link: { label: `Så hanterar ${app.name} dina uppgifter`, url: privacyUrl },
+    // Someone being invited has no saved language yet, so gets this email whatever they read.
+    english: `You have been invited to ${app.name}, the digital hub for Chalmers Sångkör. Open “Aktivera ditt konto” above to choose a password and activate your account. The link works for seven days.`,
     notes: ["Om du inte väntade dig det här mejlet kan du bortse från det."]
   }),
   signInOtp: ({ otp }) => ({

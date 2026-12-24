@@ -29,6 +29,16 @@ describe("renderEmail", () => {
     })
   }
 
+  test("an invitation in Swedish also says what it is in English", () => {
+    const { text, html } = renderEmail(emailTemplates.sv.invitation({ url, privacyUrl: origin }), {
+      locale: "sv",
+      origin
+    })
+
+    expect(text).toContain("In English:\nYou have been invited")
+    expect(html).toContain("You have been invited")
+  })
+
   test("shows a name as text, never as markup", () => {
     const name = '<a href="https://attacker.example">Anna</a>'
     const { html } = renderEmail(emailTemplates.en.resetPassword({ name, url }), { locale: "en", origin })
