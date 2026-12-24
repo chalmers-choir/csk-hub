@@ -3,6 +3,8 @@ import { affectedReads } from "@/app/realtime-reads"
 import { SavedLocale } from "@/app/SavedLocale"
 import { sessionScope, useSession } from "@/core/auth/session"
 import { AppNavigation, AppQuickAccessBar } from "@/core/navigation/app-navigation"
+import { PageScroller } from "@/core/navigation/PageScroller"
+import { QuickAccessSpacer } from "@/core/navigation/QuickAccessBar"
 import { loginRedirect } from "@/core/navigation/navigation-utils"
 import type { UnreadSources } from "@/core/navigation/unread-sources"
 import { ActivitySubscription } from "@/core/realtime/ActivitySubscription"
@@ -31,8 +33,11 @@ function SignedInLayout() {
     <>
       <SavedLocale />
       <ActivitySubscription affectedReads={affectedReads} />
-      <AppNavigation unreadSources={unreadSources} />
-      <Outlet />
+      <PageScroller>
+        <AppNavigation unreadSources={unreadSources} />
+        <Outlet />
+        <QuickAccessSpacer />
+      </PageScroller>
       <AppQuickAccessBar unreadSources={unreadSources} />
     </>
   )

@@ -65,6 +65,20 @@ export function QuickAccessBar({ unreadSources = {} }: { unreadSources?: UnreadS
   )
 }
 
+/**
+ * Keeps the end of the page clear of the bar. A full-screen page (`data-full-screen`), such as a conversation, hides the
+ * bar and this spacer on small screens.
+ */
+export function QuickAccessSpacer() {
+  return (
+    <div
+      aria-hidden="true"
+      className="shrink-0 max-md:[body:has([data-full-screen])_&]:hidden md:hidden"
+      style={{ height: `calc(${BAR_OFFSET} + 1rem)` }}
+    />
+  )
+}
+
 function CurrentBar({ unreadSources }: { unreadSources: UnreadSources }) {
   return <Bar pathname={useLocation({ select: (location) => location.pathname })} unreadSources={unreadSources} />
 }
@@ -93,124 +107,114 @@ function Bar({ pathname, unreadSources }: { pathname: string | null; unreadSourc
   const light = usePointerLight()
 
   return (
-    <>
-      {/*
-        Keeps the end of the page clear of the fixed bar. A full-screen page (`data-full-screen`), such as a conversation,
-        hides the bar and its spacer on small screens.
-      */}
-      <div
+    // Not fixed: on small screens the window doesn't scroll (`PageScroller`), and iOS can misplace fixed elements.
+    <div
+      className="pointer-events-none absolute inset-x-0 bottom-0 z-40 flex justify-center max-md:[body:has([data-full-screen])_&]:hidden md:hidden"
+      style={{ paddingBottom: BAR_BOTTOM }}
+    >
+      {/* Keeps the bar readable over whatever scrolls beneath it, as the header does, and shrinks with it. */}
+      <span
         aria-hidden="true"
-        className="shrink-0 max-md:[body:has([data-full-screen])_&]:hidden md:hidden"
-        style={{ height: `calc(${BAR_OFFSET} + 1rem)` }}
+        className="absolute inset-x-0 bottom-0 -z-10 mask-t-from-50% bg-background/80 backdrop-blur-lg motion-safe:transition-[height] motion-safe:duration-500"
+        style={{
+          height: `calc(${collapsed ? COLLAPSED_OFFSET : BAR_OFFSET} + 1.5rem)`,
+          transitionTimingFunction: SPRING_SOFT
+        }}
       />
-      <div
-        className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center max-md:[body:has([data-full-screen])_&]:hidden md:hidden"
-        style={{ paddingBottom: BAR_BOTTOM }}
+      <nav
+        aria-label={t("quickAccess")}
+        data-pressed={pressed && !collapsed ? "" : undefined}
+        onClickCapture={onClickCapture}
+        onPointerDown={(event) => light.follow(event, { jump: true })}
+        onPointerMove={(event) => light.follow(event)}
+        className={cn(
+          "group/bar relative pointer-events-auto flex origin-bottom items-center justify-center overflow-hidden px-2 py-1 motion-safe:transition-[width,height,border-radius,scale] motion-safe:duration-500",
+          // Like the header's links, the bar swells a little under a finger, and a light follows it.
+          pressed && !collapsed && "scale-[1.03]"
+        )}
+        style={{
+          transitionTimingFunction: `${SPRING_SOFT}, ${SPRING_SOFT}, ${SPRING_SOFT}, ${SPRING_BOUNCY}`,
+          width: collapsed ? `calc(${COLLAPSED_WIDTH_REM}rem + ${BAR_INSET_X})` : EXPANDED_WIDTH,
+          height: `calc(${collapsed ? COLLAPSED_HEIGHT_REM : SLOT_REM}rem + ${BAR_INSET_Y})`,
+          borderRadius: collapsed ? COLLAPSED_RADIUS : EXPANDED_RADIUS
+        }}
       >
-        {/* Keeps the bar readable over whatever scrolls beneath it, as the header does, and shrinks with it. */}
-        <span
-          aria-hidden="true"
-          className="absolute inset-x-0 bottom-0 -z-10 mask-t-from-50% bg-background/80 backdrop-blur-lg motion-safe:transition-[height] motion-safe:duration-500"
-          style={{
-            height: `calc(${collapsed ? COLLAPSED_OFFSET : BAR_OFFSET} + 1.5rem)`,
-            transitionTimingFunction: SPRING_SOFT
-          }}
-        />
-        <nav
-          aria-label={t("quickAccess")}
-          data-pressed={pressed && !collapsed ? "" : undefined}
-          onClickCapture={onClickCapture}
-          onPointerDown={(event) => light.follow(event, { jump: true })}
-          onPointerMove={(event) => light.follow(event)}
+        <PointerLight x={light.x} y={light.y} />
+        <div
+          ref={rowRef}
+          onPointerDown={(event) => startGesture(event)}
+          inert={collapsed}
           className={cn(
-            "group/bar relative pointer-events-auto flex origin-bottom items-center justify-center overflow-hidden px-2 py-1 motion-safe:transition-[width,height,border-radius,scale] motion-safe:duration-500",
-            // Like the header's links, the bar swells a little under a finger, and a light follows it.
-            pressed && !collapsed && "scale-[1.03]"
+            "relative flex shrink-0 touch-none items-center motion-safe:transition-[opacity,scale] motion-safe:duration-400",
+            collapsed && "pointer-events-none scale-75 opacity-0"
           )}
           style={{
-            transitionTimingFunction: `${SPRING_SOFT}, ${SPRING_SOFT}, ${SPRING_SOFT}, ${SPRING_BOUNCY}`,
-            width: collapsed ? `calc(${COLLAPSED_WIDTH_REM}rem + ${BAR_INSET_X})` : EXPANDED_WIDTH,
-            height: `calc(${collapsed ? COLLAPSED_HEIGHT_REM : SLOT_REM}rem + ${BAR_INSET_Y})`,
-            borderRadius: collapsed ? COLLAPSED_RADIUS : EXPANDED_RADIUS
+            // Fixed at the expanded width so the slots keep their size while the bar shrinks around them.
+            width: `calc(${EXPANDED_WIDTH} - ${BAR_INSET_X})`,
+            transitionTimingFunction: SPRING_BOUNCY
           }}
         >
-          <PointerLight x={light.x} y={light.y} />
-          <div
-            ref={rowRef}
-            onPointerDown={(event) => startGesture(event)}
-            inert={collapsed}
-            className={cn(
-              "relative flex shrink-0 touch-none items-center motion-safe:transition-[opacity,scale] motion-safe:duration-400",
-              collapsed && "pointer-events-none scale-75 opacity-0"
-            )}
-            style={{
-              // Fixed at the expanded width so the slots keep their size while the bar shrinks around them.
-              width: `calc(${EXPANDED_WIDTH} - ${BAR_INSET_X})`,
-              transitionTimingFunction: SPRING_BOUNCY
-            }}
-          >
-            {/*
+          {/*
               The mark: a glowing line under the current section, as in the header, that follows a dragging finger and
               stretches while it is on the move. The outer track steps a whole slot at a time.
             */}
-            <span
-              aria-hidden="true"
-              className={cn(
-                "pointer-events-none absolute inset-y-0 left-0 flex items-end justify-center motion-safe:transition-[translate,opacity] motion-safe:duration-200 motion-safe:ease-out",
-                markIndex === -1 && "opacity-0"
-              )}
-              style={{ width: `calc(100% / ${slotCount})`, translate: `${Math.max(markIndex, 0) * 100}% 0` }}
-            >
-              {/* No spring here: retargeted slot by slot under a dragging finger, an overshoot makes the mark wobble. */}
-              <span
-                className={cn(
-                  "mb-px h-0.5 w-8 nav-mark motion-safe:transition-[scale] motion-safe:duration-200 motion-safe:ease-out",
-                  (dragIndex !== null || markMoving) && "scale-x-150"
-                )}
-              />
-            </span>
-            {SHORTCUTS.map(({ id, label, href, icon: Icon }, index) => (
-              <Link
-                key={id}
-                to={href}
-                aria-current={index === activeIndex ? "page" : undefined}
-                onClick={() => choose(index)}
-                className={slotClass(index === markIndex)}
-              >
-                <span className="relative">
-                  <Icon className="size-6" aria-hidden="true" />
-                  {/* On the icon's top-right corner, as on a native tab bar. */}
-                  <span className="absolute -top-1.5 left-3.5 flex *:data-[slot=badge]:h-4 *:data-[slot=badge]:min-w-4 *:data-[slot=badge]:px-1 *:data-[slot=badge]:text-[0.625rem] *:data-[slot=badge]:ring-2 *:data-[slot=badge]:ring-background">
-                    <UnreadBadge count={unreadSources[id]} />
-                  </span>
-                </span>
-                <SlotLabel>{t(label)}</SlotLabel>
-              </Link>
-            ))}
-          </div>
-          <button
-            type="button"
-            aria-label={t("showQuickAccess")}
-            inert={!collapsed}
-            onClick={() => setCollapsed(false)}
-            // Expands on touch-down rather than on release, so the same finger can slide straight onto a slot.
-            onPointerDown={(event) => {
-              setCollapsed(false)
-              startGesture(event, { swallowTap: true })
-            }}
+          <span
+            aria-hidden="true"
             className={cn(
-              "absolute inset-0 flex touch-none items-center justify-center rounded-[inherit] outline-none focus-visible:ring-2 focus-visible:ring-ring motion-safe:transition-[opacity,scale] motion-safe:duration-400",
-              activeIndex === -1 ? "text-foreground" : "text-(--nav-current)",
-              collapsed ? "opacity-100" : "pointer-events-none scale-50 opacity-0"
+              "pointer-events-none absolute inset-y-0 left-0 flex items-end justify-center motion-safe:transition-[translate,opacity] motion-safe:duration-200 motion-safe:ease-out",
+              markIndex === -1 && "opacity-0"
             )}
-            style={{ transitionTimingFunction: SPRING_BOUNCY }}
+            style={{ width: `calc(100% / ${slotCount})`, translate: `${Math.max(markIndex, 0) * 100}% 0` }}
           >
-            <CollapsedIcon className="size-5" aria-hidden="true" />
-            {activeIndex === -1 ? null : <span aria-hidden="true" className="absolute bottom-px h-0.5 w-4 nav-mark" />}
-          </button>
-        </nav>
-      </div>
-    </>
+            {/* No spring here: retargeted slot by slot under a dragging finger, an overshoot makes the mark wobble. */}
+            <span
+              className={cn(
+                "mb-px h-0.5 w-8 nav-mark motion-safe:transition-[scale] motion-safe:duration-200 motion-safe:ease-out",
+                (dragIndex !== null || markMoving) && "scale-x-150"
+              )}
+            />
+          </span>
+          {SHORTCUTS.map(({ id, label, href, icon: Icon }, index) => (
+            <Link
+              key={id}
+              to={href}
+              aria-current={index === activeIndex ? "page" : undefined}
+              onClick={() => choose(index)}
+              className={slotClass(index === markIndex)}
+            >
+              <span className="relative">
+                <Icon className="size-6" aria-hidden="true" />
+                {/* On the icon's top-right corner, as on a native tab bar. */}
+                <span className="absolute -top-1.5 left-3.5 flex *:data-[slot=badge]:h-4 *:data-[slot=badge]:min-w-4 *:data-[slot=badge]:px-1 *:data-[slot=badge]:text-[0.625rem] *:data-[slot=badge]:ring-2 *:data-[slot=badge]:ring-background">
+                  <UnreadBadge count={unreadSources[id]} />
+                </span>
+              </span>
+              <SlotLabel>{t(label)}</SlotLabel>
+            </Link>
+          ))}
+        </div>
+        <button
+          type="button"
+          aria-label={t("showQuickAccess")}
+          inert={!collapsed}
+          onClick={() => setCollapsed(false)}
+          // Expands on touch-down rather than on release, so the same finger can slide straight onto a slot.
+          onPointerDown={(event) => {
+            setCollapsed(false)
+            startGesture(event, { swallowTap: true })
+          }}
+          className={cn(
+            "absolute inset-0 flex touch-none items-center justify-center rounded-[inherit] outline-none focus-visible:ring-2 focus-visible:ring-ring motion-safe:transition-[opacity,scale] motion-safe:duration-400",
+            activeIndex === -1 ? "text-foreground" : "text-(--nav-current)",
+            collapsed ? "opacity-100" : "pointer-events-none scale-50 opacity-0"
+          )}
+          style={{ transitionTimingFunction: SPRING_BOUNCY }}
+        >
+          <CollapsedIcon className="size-5" aria-hidden="true" />
+          {activeIndex === -1 ? null : <span aria-hidden="true" className="absolute bottom-px h-0.5 w-4 nav-mark" />}
+        </button>
+      </nav>
+    </div>
   )
 }
 

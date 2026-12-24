@@ -140,6 +140,34 @@ test("on a phone, the menu and the quick-access bar navigate", async ({ page }) 
   await expect(page).toHaveURL(/\/events$/)
 })
 
+test("on a phone, the header and the quick-access bar stay in place while the page scrolls", async ({ page }) => {
+  const height = 500
+  await page.setViewportSize({ width: 390, height })
+  await signIn(page, alto)
+  await page.goto("/members")
+  const pane = page.locator('[data-scroll-restoration-id="page"]')
+  const bar = page.getByRole("navigation", { name: "Quick access" })
+  const scrollTop = () => pane.evaluate((element) => element.scrollTop)
+  const position = 2 * height
+  await expect.poll(() => pane.evaluate((element) => element.scrollHeight)).toBeGreaterThan(position + height)
+
+  await page.mouse.move(195, 250)
+  await page.mouse.wheel(0, position)
+
+  await expect.poll(scrollTop).toBe(position)
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
+  await expect(page.getByRole("button", { name: "Open menu" })).toBeInViewport({ ratio: 1 })
+  await expect(bar.getByRole("button", { name: "Show quick access" })).toBeInViewport({ ratio: 1 })
+
+  // Another page starts at its top, and going back returns to where the member was.
+  await page.getByRole("button", { name: "Open menu" }).click()
+  await primaryNavigation(page).getByRole("link", { name: "Events" }).click()
+  await expect(page).toHaveURL(/\/events$/)
+  await expect.poll(scrollTop).toBe(0)
+  await page.goBack()
+  await expect.poll(scrollTop).toBe(position)
+})
+
 test("an unknown path shows Page not found inside the app", async ({ page }) => {
   await signIn(page, alto)
 
