@@ -172,11 +172,6 @@
         "body": "Inloggningskakor håller din session öppen. När du väljer att bli ihågkommen gäller inloggningskakan i upp till sju dagar åt gången. Annars används en sessionskaka som är knuten till webbläsarsessionen. Cachen för en ihågkommen session gäller i fem minuter. Tvåfaktorsverifiering använder en kaka i upp till tio minuter och en enhet som du väljer att lita på kan kommas ihåg i upp till 30 dagar. Utmaningar för lösenordsfri inloggning och bekräftelse vid utloggning från anslutna tjänster kan använda kakor som gäller i upp till fem minuter. Språkkakan (LOCALE) gäller i upp till ett år och sidomenyns inställning (sidebar_state) i upp till sju dagar.",
         "details": "Webbläsaren sparar också ditt tema tills du ändrar det eller rensar webbplatsdata, tillfälliga markeringar som förhindrar upprepade notiser och rensas efter sju dagar, och kan spara osparade formulärutkast i fliken. Du kan rensa dessa uppgifter i webbläsarens inställningar. Om du blockerar inloggningskakor går det inte att logga in."
       },
-      "analytics": {
-        "title": "Webbstatistik",
-        "body": "När Vercel Web Analytics är aktiverat använder vi tjänsten för att förstå vilka delar av Hub som används. Vårt berättigade intresse enligt artikel 6.1 f är att förstå och förbättra tjänsten. Vercel mäter besök utan statistikkakor.",
-        "details": "Vercel får uppgifter som besökta webbadresser, hänvisande sidor, ungefärlig plats samt information om webbläsare och enhet. Vercel använder en besöksidentifierare som bygger på anropet i upp till 24 timmar. Läs <vercel>Vercels beskrivning av vilka uppgifter som samlas in</vercel>."
-      },
       "retention": {
         "title": "Hur länge uppgifter sparas",
         "body": "Vi sparar kontouppgifter så länge de behövs för åtkomst och medlemsadministration. Avaktivering avslutar kontots sessioner och spärrar inloggning. Kontot, medlemshistoriken och innehållet finns kvar i Hub och kontot kan återaktiveras. Hub har ingen automatisk tidsgräns för radering efter avaktivering. Vi sparar gemensamma köruppgifter så länge de behövs för att organisera verksamheten och bevara dess historik.",

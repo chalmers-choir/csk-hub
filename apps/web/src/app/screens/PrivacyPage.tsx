@@ -14,7 +14,6 @@ const sections = [
   "security",
   "sharing",
   "cookies",
-  "analytics",
   "retention",
   "erasure",
   "rights"
@@ -71,11 +70,6 @@ export function PrivacyPage({ technical }: { technical: boolean }) {
                 email: () => (
                   <a href={`mailto:${app.contactEmail}`} className={`${linkClass} break-words`}>
                     {app.contactEmail}
-                  </a>
-                ),
-                vercel: (chunks) => (
-                  <a href="https://vercel.com/docs/analytics/privacy-policy" className={linkClass}>
-                    {chunks}
                   </a>
                 ),
                 imy: (chunks) => (
