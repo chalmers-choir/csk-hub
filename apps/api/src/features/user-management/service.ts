@@ -17,6 +17,7 @@ export async function listUsers(database: Database) {
           .from(account)
           .where(and(eq(account.userId, user.id), eq(account.providerId, "credential"), isNotNull(account.password)))
       ),
+      twoFactorEnabled: user.twoFactorEnabled,
       role: user.role,
       inactive: user.banned,
       createdAt: user.createdAt

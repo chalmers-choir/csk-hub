@@ -1,9 +1,9 @@
 import type { UserCommandViolation } from "@csk-hub/shared/features/user-management/violations"
 import { getErrorCode, getErrorStatus } from "@csk-hub/shared/shared/errors"
 import { type AccessRole, ADMIN_ROLE, hasAdminRole, USER_ROLE } from "@csk-hub/shared/shared/roles"
-import { and, eq, exists, isNotNull, isNull, or } from "drizzle-orm"
+import { and, eq, exists, isNotNull, isNull, like, or } from "drizzle-orm"
 import type { Database } from "@/core/db"
-import { account, user } from "@/core/db/schema/auth"
+import { account, session, twoFactor, user, verification } from "@/core/db/schema/auth"
 import type { AuthApi } from "@/core/http"
 import { logger } from "@/core/logging"
 import { sendActivationInvitation } from "./invite-user"
@@ -145,6 +145,38 @@ export async function resendInvitationCommand(context: UserAdministration, userI
   if (target.hasPassword) return refuse("already-activated")
   const sent = await sendActivationInvitation(context, target)
   return sent ? { ok: true } : refuse("unavailable")
+}
+
+/**
+ * Lets a User who lost their authenticator app and recovery codes sign in with their password alone
+ * and set two-factor sign-in up again. Admins turn off their own in settings, which asks for the password.
+ */
+export async function resetTwoFactorCommand(context: UserAdministration, userId: string): Promise<UserCommandResult> {
+  if (userId === context.actorId) return refuse("cannot-change-self")
+  try {
+    const result = await context.database.transaction(async (tx): Promise<UserCommandResult> => {
+      const [target] = await tx
+        .select({ twoFactorEnabled: user.twoFactorEnabled })
+        .from(user)
+        .where(eq(user.id, userId))
+        .for("update")
+      if (!target) return refuse("user-not-found")
+      if (!target.twoFactorEnabled) return refuse("two-factor-not-enabled")
+
+      await tx.update(user).set({ twoFactorEnabled: false }).where(eq(user.id, userId))
+      await tx.delete(twoFactor).where(eq(twoFactor.userId, userId))
+      // Better Auth's trusted devices would otherwise skip the second factor the User sets up next.
+      await tx
+        .delete(verification)
+        .where(and(eq(verification.value, userId), like(verification.identifier, "trust-device-%")))
+      await tx.delete(session).where(eq(session.userId, userId))
+      return { ok: true }
+    })
+    if (result.ok) logger.audit("user.two_factor_reset", { userId, actorId: context.actorId })
+    return result
+  } catch (error) {
+    return unavailable("reset-two-factor", error)
+  }
 }
 
 export async function changeUserRoleCommand(

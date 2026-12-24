@@ -297,21 +297,15 @@
       "description": "Wähle, wie du deine Anmeldung verifizieren möchtest.",
       "noMethod": "Keine unterstützte Zwei-Faktor-Methode ist verfügbar.",
       "authenticator": "Authenticator-App",
-      "email": "E-Mail",
       "recoveryCode": "Wiederherstellungscode",
       "totpDescription": "Gib den Code aus deiner Authenticator-App ein.",
-      "otpDescription": "Gib den Code ein, der an deine E-Mail-Adresse gesendet wurde.",
-      "backupDescription": "Gib einen deiner ungenutzten Wiederherstellungscodes ein.",
-      "sending": "Wird gesendet…",
-      "sendEmailCode": "Code per E-Mail senden",
+      "backupDescription": "Gib einen deiner ungenutzten Wiederherstellungscodes ein. Wenn du App und Codes verloren hast, bitte einen Admin, deine Zwei-Faktor-Anmeldung zurückzusetzen.",
       "securityCode": "Sicherheitscode",
       "trustDevice": "Diesem Gerät 30 Tage lang vertrauen",
       "verifying": "Wird verifiziert…",
       "verify": "Verifizieren",
-      "emailCodeSent": "Ein Sicherheitscode wurde an deine E-Mail-Adresse gesendet.",
       "requestFailed": "Die Verifizierungsanfrage konnte nicht abgeschlossen werden. Bitte versuche es erneut.",
       "errors": {
-        "sendFailed": "Der Bestätigungscode konnte nicht gesendet werden.",
         "oauthRequestExpired": "Diese Anmeldeanfrage ist abgelaufen. Kehre zur Anwendung zurück und versuche es erneut.",
         "verifyFailed": "Der Code konnte nicht bestätigt werden."
       }
@@ -624,6 +618,11 @@
     "roleUpdated": "Rolle aktualisiert",
     "roleUpdatedDescription": "Die Rolle von {memberName} wurde aktualisiert.",
     "memberActionFailed": "Mitgliederaktion fehlgeschlagen",
+    "resetTwoFactorFor": "2FA zurücksetzen für",
+    "resetTwoFactor": "2FA zurücksetzen",
+    "resetTwoFactorDescription": "Nutze dies, wenn das Mitglied sowohl die Authenticator-App als auch die Wiederherstellungscodes verloren hat. Prüfe zuerst, ob die Anfrage wirklich vom Mitglied kommt. Das Mitglied wird überall abgemeldet, kann sich danach nur mit dem Passwort anmelden und die Zwei-Faktor-Anmeldung neu einrichten.",
+    "twoFactorReset": "Zwei-Faktor-Anmeldung zurückgesetzt",
+    "twoFactorResetDescription": "{memberName} kann sich jetzt nur mit dem Passwort anmelden.",
     "memberActionErrors": {
       "unavailable": "Die Aktion konnte gerade nicht ausgeführt werden. Bitte versuche es erneut.",
       "userNotFound": "Der Benutzer wurde nicht gefunden.",
@@ -637,7 +636,9 @@
       "cannotDemoteLastAdmin": "Du kannst dem letzten verbleibenden Admin die Admin-Rolle nicht entziehen.",
       "deactivateFirst": "Deaktiviere den Benutzer, bevor du ihn löschst.",
       "confirmationMismatch": "Gib die Löschbestätigung genau ein, um diesen Benutzer zu löschen.",
-      "alreadyActivated": "Der Benutzer hat die Kontoaktivierung bereits abgeschlossen."
+      "alreadyActivated": "Der Benutzer hat die Kontoaktivierung bereits abgeschlossen.",
+      "twoFactorNotEnabled": "Dieser Benutzer nutzt keine Zwei-Faktor-Anmeldung.",
+      "cannotResetOwnTwoFactor": "Schalte deine eigene Zwei-Faktor-Anmeldung in deinen Einstellungen aus."
     },
     "actionsFor": "Aktionen für {memberName}",
     "manageRoles": "Rollen verwalten",

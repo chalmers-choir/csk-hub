@@ -9,13 +9,15 @@ import {
   importUsers,
   inviteUser,
   listUsers,
-  resendInvitation
+  resendInvitation,
+  resetTwoFactor
 } from "@csk-hub/api-client"
 import { createApiHarness } from "@test/api"
 import { createTestDatabase, describeWithDatabase } from "@test/database"
 import { captureLogs } from "@test/logs"
 import { eq, ne, sql } from "drizzle-orm"
 import { user, verification } from "@/core/db/schema/auth"
+import { totp } from "../../../../../../e2e/totp"
 
 const database = await createTestDatabase()
 
@@ -72,6 +74,7 @@ describeWithDatabase("User administration over HTTP", database, (t) => {
         deactivateUser({ client, path }),
         eraseUser({ client, path, body: { confirmation: `delete ${target.name}` } }),
         resendInvitation({ client, path }),
+        resetTwoFactor({ client, path }),
         changeUserRoles({ client, path, body: { roles: ["user", "admin"] } })
       ]
       for (const call of calls) expect((await call).response?.status).toBe(status)
@@ -272,6 +275,7 @@ describeWithDatabase("User administration over HTTP", database, (t) => {
       deactivateUser({ client: admin.client, path }),
       eraseUser({ client: admin.client, path, body: {} }),
       resendInvitation({ client: admin.client, path }),
+      resetTwoFactor({ client: admin.client, path }),
       changeUserRoles({ client: admin.client, path, body: { roles: ["user"] } })
     ]) {
       const answered = await call
@@ -287,6 +291,7 @@ describeWithDatabase("User administration over HTTP", database, (t) => {
     for (const call of [
       deactivateUser({ client: admin.client, path }),
       eraseUser({ client: admin.client, path, body: { confirmation: "delete Self Sara" } }),
+      resetTwoFactor({ client: admin.client, path }),
       changeUserRoles({ client: admin.client, path, body: { roles: ["user"] } })
     ]) {
       const refused = await call
@@ -294,6 +299,33 @@ describeWithDatabase("User administration over HTTP", database, (t) => {
       expect(refused.error).toEqual({ code: "CANNOT_CHANGE_SELF" })
     }
     expect((await listUsers({ client: admin.client })).response?.status).toBe(200)
+  })
+
+  test("resets two-factor sign-in, after which the password is enough on every device", async () => {
+    const admin = await signedInClient({ role: "admin" })
+    const { member, cookie, secret } = await h.signedInWithTotp()
+    const path = { userId: member.id }
+    const challenge = await h.signIn(member)
+    const trusted = await h.request("/api/auth/two-factor/verify-totp", {
+      body: { code: totp(secret), trustDevice: true },
+      cookie: challenge.cookie
+    })
+    expect(trusted.status).toBe(200)
+    expect(await listed(admin.client, member.id)).toMatchObject({ twoFactorEnabled: true })
+    using logs = captureLogs()
+
+    expect((await resetTwoFactor({ client: admin.client, path })).response?.status).toBe(204)
+
+    expect(logs.audit).toHaveBeenCalledWith("user.two_factor_reset", { userId: member.id, actorId: admin.member.id })
+    expect(await listed(admin.client, member.id)).toMatchObject({ twoFactorEnabled: false })
+    expect((await h.request("/api/v1/me", { cookie })).status).toBe(401)
+    expect(await h.db.$count(verification, eq(verification.value, member.id))).toBe(0)
+    const { cookie: again } = await h.signIn(member)
+    expect((await h.request("/api/v1/me", { cookie: again })).status).toBe(200)
+
+    const repeated = await resetTwoFactor({ client: admin.client, path })
+    expect(repeated.response?.status).toBe(409)
+    expect(repeated.error).toEqual({ code: "TWO_FACTOR_NOT_ENABLED" })
   })
 
   test("sets a User's roles, always keeping the member role, from their next request", async () => {

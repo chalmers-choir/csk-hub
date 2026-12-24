@@ -101,7 +101,9 @@ Make an existing User an Admin:
 bun run ops grant-admin person@example.org --yes
 ```
 
-None of these reactivates a Deactivated User.
+None of these reactivates a Deactivated User or resets two-factor sign-in. Another Admin resets it from the
+member list. If the only Admin has lost both their app and their recovery codes, invite a second Admin with
+`admin bootstrap` to do it.
 
 The `admin` commands send email with the application's own settings, and print where the links point and
 the `EMAIL_MODE`. With `EMAIL_MODE=log` the email is only printed.

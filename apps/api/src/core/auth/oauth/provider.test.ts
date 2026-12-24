@@ -20,6 +20,7 @@ import { admin, jwt } from "better-auth/plugins"
 import { and, eq } from "drizzle-orm"
 import * as schema from "@/core/db/schema/auth"
 import { choir, directMembership, group, positionAppointment } from "@/core/db/schema/org-structure"
+import { totp } from "../../../../../../e2e/totp"
 import { createTestDatabase, describeWithDatabase } from "../../../../test/database"
 import { captureLogs } from "../../../../test/logs"
 import { createTestMailer } from "../../../../test/mailer"
@@ -36,9 +37,7 @@ function claimName(id: ClaimGroupId): string {
 }
 
 describeWithDatabase("Hub OIDC provider", database, (t) => {
-  const { mailer, sent } = createTestMailer()
-  /** The latest two-factor code Better Auth sent. */
-  const otp = () => sent.findLast(({ kind }) => kind === "sendTwoFactorOtp")?.otp ?? ""
+  const { mailer } = createTestMailer()
   const origin = "http://localhost:3000"
   const auth = createAuth({
     baseURL: origin,
@@ -356,13 +355,13 @@ describeWithDatabase("Hub OIDC provider", database, (t) => {
     expect(denied.headers.get("location") ?? "").not.toContain("code=")
   })
 
-  test("authorization survives password login and two-factor OTP verification", async () => {
+  test("authorization survives password login and two-factor verification", async () => {
     const owner = await account("admin")
     const member = await account("user")
     const client = await register(owner.headers)
-    await auth.api.enableTwoFactor({ headers: member.headers, body: { password: member.password } })
-    await auth.api.sendTwoFactorOTP({ headers: member.headers })
-    await auth.api.verifyTwoFactorOTP({ headers: member.headers, body: { code: otp() } })
+    const enabled = await auth.api.enableTwoFactor({ headers: member.headers, body: { password: member.password } })
+    const secret = new URL(enabled.method === "totp" ? enabled.totpURI : "").searchParams.get("secret") ?? ""
+    await auth.api.verifyTOTP({ headers: member.headers, body: { code: totp(secret) } })
     const start = await request(authorization(client.client_id, { prompt: "login", max_age: "0" }))
     const login = new URL(start.headers.get("location") as string, origin)
     const oauth_query = login.search.slice(1)
@@ -377,12 +376,11 @@ describeWithDatabase("Hub OIDC provider", database, (t) => {
     expect(password.headers.get("location")).toBeNull()
     expect(await password.json()).toMatchObject({ twoFactorRedirect: true })
     const cookie = cookies(password)
-    expect((await request("/two-factor/send-otp", { oauth_query }, cookie)).status).toBe(200)
-    const verified = await request("/two-factor/verify-otp", { code: otp(), oauth_query }, cookie)
+    const verified = await request("/two-factor/verify-totp", { code: totp(secret), oauth_query }, cookie)
     expect(await verified.json()).toMatchObject({ redirect: true, url: expect.stringContaining("code=") })
     // The password alone does not count as a sign-in.
     expect(logs.audit.mock.calls).toEqual([
-      ["auth.signed_in", { method: "/two-factor/verify-otp", actorId: member.id }]
+      ["auth.signed_in", { method: "/two-factor/verify-totp", actorId: member.id }]
     ])
 
     // If the browser loses the verification response, it retries authorization with the new session cookie.

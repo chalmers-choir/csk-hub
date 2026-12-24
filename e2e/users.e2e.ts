@@ -1,5 +1,6 @@
-import { expect, type Page, test } from "@playwright/test"
+import { expect, type Page } from "@playwright/test"
 import { chooseLocale, fixtures, signIn, sql } from "./support"
+import { test } from "./user-fixtures"
 
 async function selectMember(page: Page, user: { username: string }) {
   await page.getByRole("dialog").getByLabel("Search members").fill(user.username)
@@ -152,6 +153,24 @@ test("an Admin reviews a CSV with an existing email and invites the remaining Us
     refresh.resolve()
   }
   await expect(page.getByRole("button", { name: `Actions for ${name}` }).filter({ visible: true })).toBeVisible()
+})
+
+test("an Admin resets a member's two-factor sign-in, who then signs in with their password", async ({
+  page,
+  users
+}) => {
+  const locked = await users.withTotp(`Locked Lova ${crypto.randomUUID().slice(0, 8)}`)
+  await signIn(page, fixtures.admin)
+  await page.goto("/admin/users")
+  await page.getByLabel("Search").fill(locked.email)
+  const dialog = await userMenu(page, locked.name, "Reset 2FA")
+  await expect(dialog.getByRole("heading")).toHaveText(`Reset 2FA for ${locked.name}?`)
+  await dialog.getByRole("button", { name: "Reset 2FA" }).click()
+  await expect(page.getByText(`${locked.name} can now sign in with only their password.`)).toBeVisible()
+
+  await page.context().clearCookies()
+  await signIn(page, locked)
+  await expect(page.getByRole("heading", { level: 1, name: "Hi Locked" })).toBeVisible()
 })
 
 test("a non-Admin is denied on each Admin page", async ({ page }) => {

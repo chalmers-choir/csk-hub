@@ -12,7 +12,6 @@ export function TwoFactorForm() {
   const state = useTwoFactorForm()
   const methodDescription: Record<TwoFactorMethod, string> = {
     totp: t("totpDescription"),
-    otp: t("otpDescription"),
     backup: t("backupDescription")
   }
 
@@ -34,22 +33,13 @@ export function TwoFactorForm() {
             variant={state.method === availableMethod ? "default" : "outline"}
             onClick={() => state.selectMethod(availableMethod)}
           >
-            {availableMethod === "totp"
-              ? t("authenticator")
-              : availableMethod === "otp"
-                ? t("email")
-                : t("recoveryCode")}
+            {availableMethod === "totp" ? t("authenticator") : t("recoveryCode")}
           </Button>
         ))}
       </div>
       <form onSubmit={state.verify}>
         <FieldGroup>
           <p className="text-sm text-muted-foreground">{methodDescription[state.method]}</p>
-          {state.method === "otp" ? (
-            <Button type="button" variant="outline" onClick={() => void state.sendEmailCode()} disabled={state.pending}>
-              {state.pending ? t("sending") : t("sendEmailCode")}
-            </Button>
-          ) : null}
           <InputField
             label={t("securityCode")}
             inputMode={state.method === "backup" ? "text" : "numeric"}
@@ -68,11 +58,6 @@ export function TwoFactorForm() {
           <Button type="submit" disabled={state.pending}>
             {state.pending ? t("verifying") : t("verify")}
           </Button>
-          {state.message ? (
-            <Alert>
-              <AlertDescription>{state.message}</AlertDescription>
-            </Alert>
-          ) : null}
         </FieldGroup>
       </form>
     </div>

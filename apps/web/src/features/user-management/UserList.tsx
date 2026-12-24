@@ -113,6 +113,7 @@ export function UserList({ users }: { users: UserListItem[] }) {
                         email={user.email}
                         inactive={user.inactive ?? false}
                         hasPassword={hasPassword}
+                        twoFactorEnabled={user.twoFactorEnabled}
                         role={user.role ?? USER_ROLE}
                       />
                     </TableCell>

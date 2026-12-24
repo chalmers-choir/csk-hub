@@ -297,21 +297,15 @@
       "description": "Choose how you want to verify your sign-in.",
       "noMethod": "No supported two-factor method is available.",
       "authenticator": "Authenticator app",
-      "email": "Email",
       "recoveryCode": "Recovery code",
       "totpDescription": "Enter the code from your authenticator app.",
-      "otpDescription": "Enter the code sent to your email.",
-      "backupDescription": "Enter one of your unused recovery codes.",
-      "sending": "Sending…",
-      "sendEmailCode": "Send email code",
+      "backupDescription": "Enter one of your unused recovery codes. If you have lost both your app and your codes, ask an admin to reset your two-factor sign-in.",
       "securityCode": "Security code",
       "trustDevice": "Trust this device for 30 days",
       "verifying": "Verifying…",
       "verify": "Verify",
-      "emailCodeSent": "A security code was sent to your email.",
       "requestFailed": "We couldn't complete the verification request. Please try again.",
       "errors": {
-        "sendFailed": "Unable to send the verification code.",
         "oauthRequestExpired": "This sign-in request expired. Return to the application and try again.",
         "verifyFailed": "Unable to verify the code."
       }
@@ -624,6 +618,11 @@
     "roleUpdated": "Role updated",
     "roleUpdatedDescription": "{memberName}'s role has been updated.",
     "memberActionFailed": "Member action failed",
+    "resetTwoFactorFor": "Reset 2FA for",
+    "resetTwoFactor": "Reset 2FA",
+    "resetTwoFactorDescription": "Use this when the member has lost both their authenticator app and their recovery codes. First make sure that it really is them asking. They are signed out everywhere, and can then sign in with only their password and set up two-factor sign-in again.",
+    "twoFactorReset": "Two-factor sign-in reset",
+    "twoFactorResetDescription": "{memberName} can now sign in with only their password.",
     "memberActionErrors": {
       "unavailable": "Unable to complete that user action right now. Please try again.",
       "userNotFound": "That user could not be found.",
@@ -637,7 +636,9 @@
       "cannotDemoteLastAdmin": "You cannot demote the final remaining admin.",
       "deactivateFirst": "Deactivate the user before deleting them.",
       "confirmationMismatch": "Type the deletion confirmation exactly to erase this user.",
-      "alreadyActivated": "That user has already completed account activation."
+      "alreadyActivated": "That user has already completed account activation.",
+      "twoFactorNotEnabled": "That user does not use two-factor sign-in.",
+      "cannotResetOwnTwoFactor": "Turn off your own two-factor sign-in in your settings."
     },
     "actionsFor": "Actions for {memberName}",
     "manageRoles": "Manage roles",

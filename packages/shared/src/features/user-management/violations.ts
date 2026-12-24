@@ -6,6 +6,7 @@ export const USER_COMMAND_VIOLATIONS = [
   "already-active",
   "already-inactive",
   "already-activated",
+  "two-factor-not-enabled",
   "cannot-change-self",
   "last-admin",
   "deactivate-first",

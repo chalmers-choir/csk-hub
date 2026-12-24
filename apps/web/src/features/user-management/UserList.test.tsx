@@ -35,6 +35,7 @@ describe("UserList", () => {
       email: "ada@example.com",
       emailVerified: true,
       hasPassword: true,
+      twoFactorEnabled: false,
       role: "member",
       inactive: false,
       createdAt: new Date("2026-09-08T23:30:00-02:00")

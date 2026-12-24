@@ -8,6 +8,7 @@ import {
   importUsers as inviteRows,
   inviteUser,
   resendInvitation,
+  resetTwoFactor,
   type UserImportResult
 } from "@csk-hub/api-client"
 import type { ImportUserRow } from "@csk-hub/shared/features/user-management/import/schemas"
@@ -21,7 +22,7 @@ import { CommandError } from "@/shared/forms/command-state"
 import { optionalText } from "@/shared/forms/values"
 import { usersQuery } from "./queries"
 
-export type UserAction = "activate" | "deactivate" | "delete" | "invite" | "role"
+export type UserAction = "activate" | "deactivate" | "delete" | "invite" | "resetTwoFactor" | "role"
 
 const commandFailures = [...USER_COMMAND_VIOLATIONS, "user-not-found", "unavailable"] as const
 const refusalLabels = {
@@ -31,6 +32,7 @@ const refusalLabels = {
   "deactivate-first": "deactivateFirst",
   "confirmation-mismatch": "confirmationMismatch",
   "already-activated": "alreadyActivated",
+  "two-factor-not-enabled": "twoFactorNotEnabled",
   unavailable: "unavailable",
   "invalid-input": "unavailable",
   unexpected: "unavailable"
@@ -46,6 +48,7 @@ const refusalLabels = {
 const selfRefusals = {
   deactivate: "cannotDeactivateSelf",
   delete: "cannotEraseSelf",
+  resetTwoFactor: "cannotResetOwnTwoFactor",
   role: "cannotChangeOwnRole"
 } as const
 const lastAdminRefusals = {
@@ -73,6 +76,8 @@ function send({ action, userId, confirmation, roles = [] }: UserActionInput): Pr
       return eraseUser({ path, body: { confirmation: optionalText(confirmation) } })
     case "invite":
       return resendInvitation({ path })
+    case "resetTwoFactor":
+      return resetTwoFactor({ path })
     case "role":
       return changeUserRoles({ path, body: { roles: accessRoleNames.filter((role) => roles.includes(role)) } })
   }
@@ -101,7 +106,10 @@ export const userActionMutation = mutationOptions<unknown, CommandError<MemberAc
     } catch (error) {
       const kind = (error as CommandError<(typeof commandFailures)[number] | "invalid-input" | "unexpected">).kind
       const guarded = action === "deactivate" || action === "delete" || action === "role"
-      if (kind === "cannot-change-self") throw new CommandError(guarded ? selfRefusals[action] : "unavailable")
+      if (kind === "cannot-change-self")
+        throw new CommandError(
+          action in selfRefusals ? selfRefusals[action as keyof typeof selfRefusals] : "unavailable"
+        )
       if (kind === "last-admin") throw new CommandError(guarded ? lastAdminRefusals[action] : "unavailable")
       throw new CommandError(refusalLabels[kind])
     }

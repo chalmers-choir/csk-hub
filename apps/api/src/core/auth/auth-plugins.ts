@@ -14,7 +14,7 @@ import { logSignIns } from "./sign-in-log"
 export function createAuthPlugins(
   database: Database,
   allowLocalCallbacks: boolean,
-  mailer: Pick<AuthMailer, "sendTwoFactorOtp" | "sendVerificationOtp" | "sendMagicLink">,
+  mailer: Pick<AuthMailer, "sendVerificationOtp" | "sendMagicLink">,
   websiteOrigin?: string
 ) {
   return [
@@ -22,10 +22,8 @@ export function createAuthPlugins(
     username(),
     admin(adminPluginOptions),
     openAPI(),
-    twoFactor({
-      issuer: app.name,
-      otpOptions: { sendOTP: ({ user, otp }) => mailer.sendTwoFactorOtp({ email: user.email, otp }) }
-    }),
+    // The second factor is an authenticator app or a recovery code. Codes are never emailed.
+    twoFactor({ issuer: app.name }),
     passkey(),
     limitInvitationLinks(),
     // After the hooks above, which remove the session of a sign-in still waiting for its second
