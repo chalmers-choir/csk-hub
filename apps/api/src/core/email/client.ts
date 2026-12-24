@@ -7,14 +7,13 @@ const DEFAULT_CONCURRENCY = 5
 
 export function createSmtpConfig(): SmtpConfig | null {
   const env = getEnv()
-  if (!env.SMTP_USERNAME || !env.SMTP_PASSWORD || !env.SMTP_FROM) return null
+  if (!env.SMTP_FROM) return null
 
   return {
     host: env.SMTP_HOST,
     port: env.SMTP_PORT,
     secure: false,
-    user: env.SMTP_USERNAME,
-    pass: env.SMTP_PASSWORD,
+    auth: env.SMTP_USERNAME && env.SMTP_PASSWORD ? { user: env.SMTP_USERNAME, pass: env.SMTP_PASSWORD } : undefined,
     from: env.SMTP_FROM
   }
 }
@@ -25,11 +24,12 @@ export function createSmtpTransport(smtp: SmtpConfig, { timeout }: { timeout?: n
     host: smtp.host,
     port: smtp.port,
     secure: smtp.secure,
-    auth: { user: smtp.user, pass: smtp.pass },
-    requireTLS: true,
+    auth: smtp.auth,
+    // A password is never sent unencrypted. Mailpit has no password, and offers no encryption.
+    requireTLS: Boolean(smtp.auth),
     ...(timeout && {
       // Otherwise a server that offers no sign-in would pass `verify` without checking the password.
-      forceAuth: true,
+      forceAuth: Boolean(smtp.auth),
       dnsTimeout: timeout,
       connectionTimeout: timeout,
       greetingTimeout: timeout,

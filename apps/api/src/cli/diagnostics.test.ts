@@ -168,6 +168,25 @@ test("email is checked by signing in, and nothing is sent", async () => {
   expect(commands).not.toContain("MAIL")
 })
 
+test("email without a password needs neither sign-in nor encryption", async () => {
+  const commands: string[] = []
+  const { port } = await listen((socket) => {
+    socket.write("220 localhost\r\n")
+    socket.on("data", (data) => {
+      commands.push(data.toString().trim().split(" ")[0]?.toUpperCase() ?? "")
+      socket.write(commands.at(-1) === "QUIT" ? "221 bye\r\n" : "250 localhost\r\n")
+    })
+  })
+  const settings = {
+    EMAIL_MODE: "smtp",
+    SMTP_HOST: "127.0.0.1",
+    SMTP_PORT: String(port),
+    SMTP_FROM: "hub@example.test"
+  }
+  expect((await diagnose(settings)).output).toContain("✓ Email")
+  expect(commands).not.toContain("AUTH")
+})
+
 const server = await connectTestServer()
 await server?.client.end()
 

@@ -27,7 +27,7 @@ refuses writes from any other origin.
 | `EMAIL_MODE` | Effect |
 | --- | --- |
 | `log` (default) | Emails are written to the API's log. Use it for development and test deployments. |
-| `smtp` | Emails are sent. `SMTP_USERNAME`, `SMTP_PASSWORD` and `SMTP_FROM` are then required. `SMTP_HOST` and `SMTP_PORT` default to Gmail. |
+| `smtp` | Emails are sent. `SMTP_FROM` is then required, and in production also `SMTP_USERNAME` and `SMTP_PASSWORD`. Elsewhere, leave out both to send to an inbox without sign-in, such as [Mailpit](https://mailpit.axllent.org/). `SMTP_HOST` and `SMTP_PORT` default to Gmail. |
 
 ## Live updates
 
