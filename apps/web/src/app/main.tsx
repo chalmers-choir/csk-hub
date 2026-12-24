@@ -7,6 +7,7 @@ import { timeZone } from "@csk-hub/shared/core/i18n/time-zone"
 import { QueryClientProvider } from "@tanstack/react-query"
 import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
+import { z } from "zod"
 import { configureBrowserApiClient } from "@/core/api-client/browser"
 import { capabilitiesQuery } from "@/core/api-client/capabilities"
 import { sessionQuery } from "@/core/auth/session"
@@ -23,6 +24,9 @@ import { createQueryClient } from "./query-client"
 import { registerServiceWorker } from "./service-worker"
 import { trackPreloadErrors } from "./use-deployment-recovery"
 
+// Zod otherwise tries to compile its validators with eval, which the content security policy in deploy/Caddyfile
+// blocks and reports.
+z.config({ jitless: true })
 trackPreloadErrors()
 
 configureBrowserApiClient(client)
