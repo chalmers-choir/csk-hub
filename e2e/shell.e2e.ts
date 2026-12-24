@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test"
-import { chooseLocale, fixtures, primaryNavigation, signIn, submitLogin } from "./support"
+import { chooseLocale, fixtures, primaryNavigation, signIn, skeletons, submitLogin } from "./support"
 
 const { alto, admin } = fixtures
 
@@ -168,6 +168,37 @@ test("on a phone, the header and the quick-access bar stay in place while the pa
   await page.goBack()
   await expect.poll(scrollTop).toBe(position)
 })
+
+for (const [screen, width] of [
+  ["a phone", 390],
+  ["a computer", 1200]
+] as const)
+  test(`on ${screen}, leaving a page that is still loading keeps the place on the page before`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 500 })
+    await signIn(page, alto)
+    await page.goto("/members")
+    const scrollTop = () =>
+      page.evaluate(
+        () => window.scrollY || document.querySelector('[data-scroll-restoration-id="page"]')?.scrollTop || 0
+      )
+    const position = 600
+    const singer = page.getByRole("main").getByRole("listitem").first()
+    await expect(singer).toBeVisible()
+
+    // The member's page never gets its data, so it stays on its loading placeholder.
+    await page.route("**/api/v1/members/*", () => {})
+    await page.mouse.move(195, 250)
+    await page.mouse.wheel(0, position)
+    await expect.poll(scrollTop).toBe(position)
+    await page.mouse.click(195, 250)
+    await expect(page).toHaveURL(/\/members\/.+$/)
+    await expect(skeletons(page).first()).toBeVisible()
+    await expect.poll(scrollTop).toBeLessThan(position)
+
+    await page.goBack()
+    await expect(singer).toBeAttached()
+    await expect.poll(scrollTop).toBe(position)
+  })
 
 test("an unknown path shows Page not found inside the app", async ({ page }) => {
   await signIn(page, alto)

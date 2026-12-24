@@ -58,6 +58,22 @@ export function createAppRouter(queryClient: QueryClient, { history, t }: { hist
 type AppRouter = ReturnType<typeof createAppRouter>
 
 /**
+ * Keeps the position of the page being left while the next one loads. The loading page is shorter, which scrolls it up.
+ * The router saves that as the old page's position if the member goes back or on before the load is done.
+ */
+function useKeepScrollWhileLeaving(router: AppRouter) {
+  useEffect(() => {
+    const onScroll = (event: Event) => {
+      const shown = router.state.resolvedLocation
+      if (shown && shown.state.__TSR_key !== router.latestLocation.state.__TSR_key) event.stopPropagation()
+    }
+    // The router listens on the document, so the window hears it first.
+    window.addEventListener("scroll", onScroll, { capture: true, passive: true })
+    return () => window.removeEventListener("scroll", onScroll, { capture: true })
+  }, [router])
+}
+
+/**
  * Renders the router with the session sync and the active locale's translator, and retitles the
  * page when the locale changes.
  */
@@ -65,6 +81,7 @@ export function AppRouterProvider({ router, sessionSync }: { router: AppRouter; 
   const t = useTranslations()
   const locale = useLocale()
   const titled = useRef(locale)
+  useKeepScrollWhileLeaving(router)
   useEffect(() => {
     if (titled.current === locale) return
     titled.current = locale
