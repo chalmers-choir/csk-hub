@@ -17,7 +17,7 @@
  */
 import { randomBytes, randomUUID } from "node:crypto"
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
-import { tmpdir } from "node:os"
+import { networkInterfaces, tmpdir } from "node:os"
 import { basename, join, relative } from "node:path"
 import { parseEnv } from "node:util"
 import { createAuth } from "../apps/api/src/core/auth/create-auth"
@@ -50,12 +50,13 @@ type Target = {
 function freePorts(preferred: { port: number; fixed: boolean }[]) {
   type Server = ReturnType<typeof listen>
   const listen = (hostname: string, port: number) => Bun.listen({ hostname, port, socket: { data() {} } })
-  // "localhost" may resolve to either family, so a free port is one free on both.
+  // "localhost" may resolve to either family, so a free port is one free on both. Some containers have no IPv6.
+  const hasIpv6 = Object.values(networkInterfaces()).some((addresses) => addresses?.some((a) => a.address === "::1"))
   const hold = (port: number): Server[] | undefined => {
     let v4: Server | undefined
     try {
       v4 = listen("127.0.0.1", port)
-      return [v4, listen("::1", v4.port)]
+      return hasIpv6 ? [v4, listen("::1", v4.port)] : [v4]
     } catch {
       v4?.stop(true)
       return undefined
