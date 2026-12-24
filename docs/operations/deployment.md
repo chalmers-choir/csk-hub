@@ -25,9 +25,8 @@ what happens next. Technical history belongs in PRs and GitHub Releases, not in 
 
 Comment `/deploy`, alone in a new comment, on an open PR from this repository. You need write access.
 The PR's current head replaces the shared preview at <https://dev-portal.chalmerssangkor.se>, and a
-comment links to it once it is verified. `/deploy main` puts the latest `master` there instead, and
-`/deploy stable` the latest stable release. Follow progress under **Actions → Deploy to shared dev**,
-where you can also start it by hand from `master`.
+comment links to it once it is verified. Follow progress under **Actions → Deploy to shared dev**. Choose
+**Run workflow** there to put the latest `master` (`main` in the form) or the latest stable release on dev.
 
 Editing a comment or pushing a commit does not deploy. Deploy only code you trust. See the
 [shared dev guide](https://github.com/chalmers-choir/.github/blob/main/docs/shared-dev.md), and
