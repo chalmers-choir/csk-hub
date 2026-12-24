@@ -3,8 +3,14 @@
 <html lang="sv" class="h-full md:has-data-navigation:scroll-pt-[calc(var(--header-height)_+_0.25rem)] antialiased font-sans">
   <head>
     <meta charset="UTF-8" />
-    <!-- viewport-fit=cover lets the quick-access bar read env(safe-area-inset-bottom) on iPhone. -->
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- viewport-fit=cover lets the quick-access bar read env(safe-area-inset-bottom) on iPhone.
+         interactive-widget=resizes-content shrinks the page for the on-screen keyboard. Otherwise iOS pans the page up
+         and can leave it there after the keyboard closes, with the quick-access bar in the middle of the screen.
+         Safari supports it from 27.3; older versions still pan. -->
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
+    />
     <meta name="description" content="The digital hub for Chalmers Sångkör" />
     <meta name="application-name" content="CSK Hub" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
