@@ -26,7 +26,7 @@ refuses writes from any other origin.
 
 | `EMAIL_MODE` | Effect |
 | --- | --- |
-| `log` (default) | Emails are written to the API's log. Use it for development and test deployments. |
+| `log` (default) | The text of each email is written to the API's log. Use it for development and test deployments. |
 | `smtp` | Emails are sent. `SMTP_USERNAME`, `SMTP_PASSWORD` and `SMTP_FROM` are then required. `SMTP_HOST` and `SMTP_PORT` default to Gmail. |
 
 ## Live updates

@@ -14,7 +14,9 @@ export type EmailMessage = {
   type: string
   to: string
   subject: string
-  body: string
+  /** The plain-text version, for clients that don't show HTML and for the log. */
+  text: string
+  html: string
 }
 
 export type EmailSendResult =
@@ -26,7 +28,9 @@ export type EmailBatchResult = EmailSendResult & { to: string }
 export type EmailClientOptions = {
   mode?: EmailMode
   smtp?: SmtpConfig
-  /** Receives whole emails when they are printed instead of sent. */
-  print?: (label: string, email: EmailMessage & { messageId: string }) => void
-  sendMail?: (message: { from: string; to: string; subject: string; text: string }) => Promise<{ messageId: string }>
+  /** Receives each email, as readable text, when it is printed instead of sent. */
+  print?: (email: string) => void
+  sendMail?: (
+    message: { from: string } & Pick<EmailMessage, "to" | "subject" | "text" | "html">
+  ) => Promise<{ messageId: string }>
 }

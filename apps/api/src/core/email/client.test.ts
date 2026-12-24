@@ -13,21 +13,43 @@ const smtp = {
   from: `${app.name} <mailer@example.com>`
 }
 
-describe("email client", () => {
-  test("logs messages and reports successful local delivery", async () => {
-    const log = mock(() => undefined)
-    const client = createEmailClient({ mode: "log", print: log })
+const message = {
+  type: "magic-link",
+  to: "user@example.com",
+  subject: "Welcome",
+  text: "Your link:\nhttps://hub.example.com/link",
+  html: "<p>Your link</p>"
+}
 
-    await expect(
-      client.send({ type: "magic-link", to: "user@example.com", subject: "Welcome", body: "Your link" })
-    ).resolves.toMatchObject({
-      ok: true,
-      delivery: "logged"
-    })
-    expect(log).toHaveBeenCalledWith(
-      "[email:log]",
-      expect.objectContaining({ type: "magic-link", to: "user@example.com", subject: "Welcome", body: "Your link" })
-    )
+describe("email client", () => {
+  test("prints emails readably and reports successful local delivery", async () => {
+    const print = mock()
+    const client = createEmailClient({ mode: "log", print })
+
+    await expect(client.send(message)).resolves.toMatchObject({ ok: true, delivery: "logged" })
+    expect(print.mock.calls).toEqual([
+      [
+        [
+          "┌─ Email, printed instead of sent (magic-link)",
+          "│ To:      user@example.com",
+          "│ Subject: Welcome",
+          "│ ",
+          "│ Your link:",
+          "│ https://hub.example.com/link",
+          "└─"
+        ].join("\n")
+      ]
+    ])
+  })
+
+  test("sends both the formatted and the plain-text version", async () => {
+    using _logs = captureLogs()
+    const sendMail = mock(async () => ({ messageId: "1" }))
+
+    await createEmailClient({ mode: "smtp", smtp, sendMail }).send(message)
+
+    const { to, subject, text, html } = message
+    expect(sendMail).toHaveBeenCalledWith({ from: smtp.from, to, subject, text, html })
   })
 
   test("returns a typed failure when SMTP delivery fails, and logs why without the address", async () => {
@@ -43,9 +65,7 @@ describe("email client", () => {
       sendMail: async () => Promise.reject(failure)
     })
 
-    await expect(
-      client.send({ type: "magic-link", to: "user@example.com", subject: "Welcome", body: "Your link" })
-    ).resolves.toEqual({
+    await expect(client.send(message)).resolves.toEqual({
       ok: false,
       reason: "transport-error",
       error: "Email could not be delivered."
@@ -71,12 +91,7 @@ describe("email client", () => {
     })
 
     const results = await client.sendBatch(
-      ["a@example.com", "b@example.com", "c@example.com"].map((to) => ({
-        type: "magic-link",
-        to,
-        subject: "Welcome",
-        body: "Your link"
-      })),
+      ["a@example.com", "b@example.com", "c@example.com"].map((to) => ({ ...message, to })),
       2
     )
 

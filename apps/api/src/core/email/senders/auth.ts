@@ -1,10 +1,14 @@
+import type { Locale } from "@csk-hub/shared/core/i18n/locales"
+import { ROUTES } from "@csk-hub/shared/core/navigation/site"
+import { getEnv } from "@/core/config/env"
 import { sendEmail } from "../client"
-import { emailVerificationOtpTemplate } from "../templates/email-verification-otp"
-import { forgetPasswordOtpTemplate } from "../templates/forget-password-otp"
-import { magicLinkTemplate } from "../templates/magic-link"
-import { resetPasswordTemplate } from "../templates/reset-password"
-import { signInOtpTemplate } from "../templates/sign-in-otp"
-import type { EmailMessage } from "../types"
+import { type EmailContent, renderEmail } from "../layout"
+import { emailTemplates } from "../templates"
+
+/** The recipient's address and language. */
+type Recipient = { email: string; locale: Locale }
+
+type VerificationOtpType = "sign-in" | "email-verification" | "forget-password" | "change-email"
 
 class EmailDeliveryError extends Error {
   constructor() {
@@ -12,47 +16,40 @@ class EmailDeliveryError extends Error {
   }
 }
 
-async function dispatch(message: EmailMessage) {
-  const result = await sendEmail(message)
+async function dispatch(type: string, { email, locale }: Recipient, content: EmailContent) {
+  const result = await sendEmail({ type, to: email, ...renderEmail(content, { locale, origin: getEnv().APP_ORIGIN }) })
   if (!result.ok) throw new EmailDeliveryError()
 }
 
-export async function sendResetPasswordEmail({ user, url }: { user: { email: string; name: string }; url: string }) {
-  const template = resetPasswordTemplate({ name: user.name, url })
-  await dispatch({ type: "reset-password", to: user.email, subject: template.subject, body: template.body })
+async function sendResetPasswordEmail({ name, url, ...recipient }: Recipient & { name: string; url: string }) {
+  await dispatch("reset-password", recipient, emailTemplates[recipient.locale].resetPassword({ name, url }))
 }
 
-export async function sendVerificationOtpEmail({
-  email,
+async function sendVerificationOtpEmail({
   otp,
-  type
-}: {
-  email: string
-  otp: string
-  type: "sign-in" | "email-verification" | "forget-password" | "change-email"
-}) {
-  let template: { subject: string; body: string }
+  type,
+  ...recipient
+}: Recipient & { otp: string; type: VerificationOtpType }) {
+  await dispatch(`${type}-otp`, recipient, verificationOtpContent(type, recipient.locale, otp))
+}
 
+function verificationOtpContent(type: VerificationOtpType, locale: Locale, otp: string): EmailContent {
+  const templates = emailTemplates[locale]
   switch (type) {
     case "sign-in":
-      template = signInOtpTemplate(otp)
-      break
+      return templates.signInOtp({ otp })
     case "email-verification":
-      template = emailVerificationOtpTemplate(otp)
-      break
+      return templates.emailVerificationOtp({ otp })
     case "forget-password":
-      template = forgetPasswordOtpTemplate(otp)
-      break
+      return templates.forgetPasswordOtp({ otp })
     case "change-email":
       throw Error("OTP type not implemented")
   }
-
-  await dispatch({ type: `${type}-otp`, to: email, subject: template.subject, body: template.body })
 }
 
-export async function sendMagicLinkEmail({ email, url }: { email: string; url: string }) {
-  const template = magicLinkTemplate(url)
-  await dispatch({ type: "magic-link", to: email, subject: template.subject, body: template.body })
+async function sendMagicLinkEmail({ url, ...recipient }: Recipient & { url: string }) {
+  const privacyUrl = new URL(ROUTES.privacy, url).href
+  await dispatch("magic-link", recipient, emailTemplates[recipient.locale].invitation({ url, privacyUrl }))
 }
 
 /** The emails Better Auth sends. `createAuth` takes them as its `mailer`, so tests can replace them. */

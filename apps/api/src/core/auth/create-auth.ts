@@ -7,6 +7,7 @@ import type { Database } from "@/core/db"
 import * as schema from "@/core/db/schema/auth"
 import type { AuthMailer } from "@/core/email"
 import { logger } from "@/core/logging"
+import { getEmailLocale } from "@/core/preferences"
 import { createAuthPlugins } from "./auth-plugins"
 import { oauthDisabledPaths } from "./oauth/provider"
 
@@ -83,7 +84,10 @@ export function createAuth({
       enabled: true,
       disableSignUp: true,
       requireEmailVerification: production,
-      sendResetPassword: ({ user, url }) => mailer.sendResetPassword({ user, url }),
+      // The email says how long the link works.
+      resetPasswordTokenExpiresIn: 60 * 60,
+      sendResetPassword: async ({ user: { email, name }, url }) =>
+        mailer.sendResetPassword({ email, name, url, locale: await getEmailLocale(database, email) }),
       revokeSessionsOnPasswordReset: true
     },
     session: {

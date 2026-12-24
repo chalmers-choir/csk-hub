@@ -1,1 +1,1 @@
-export { getUserPreferences, updateUserPreferences } from "./user-preferences"
+export { getEmailLocale, getUserPreferences, updateUserPreferences } from "./user-preferences"
