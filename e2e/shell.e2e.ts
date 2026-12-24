@@ -160,8 +160,9 @@ test("on a phone, the header and the quick-access bar stay in place while the pa
   await expect(bar.getByRole("button", { name: "Show quick access" })).toBeInViewport({ ratio: 1 })
 
   // Another page starts at its top, and going back returns to where the member was.
-  await page.getByRole("button", { name: "Open menu" }).click()
-  await primaryNavigation(page).getByRole("link", { name: "Events" }).click()
+  // The bar is outside the pane, so Playwright can't scroll the pane to reach the link.
+  await bar.getByRole("button", { name: "Show quick access" }).click()
+  await bar.getByRole("link", { name: "Events" }).click()
   await expect(page).toHaveURL(/\/events$/)
   await expect.poll(scrollTop).toBe(0)
   await page.goBack()
