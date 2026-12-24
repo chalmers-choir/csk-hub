@@ -40,7 +40,7 @@ export function createSmtpTransport(smtp: SmtpConfig, { timeout }: { timeout?: n
 
 export function createEmailClient(options: EmailClientOptions = {}) {
   const mode = options.mode ?? getEnv().EMAIL_MODE
-  const print = options.print ?? ((...line) => console.log(...line))
+  const print = options.print ?? ((email) => console.log(email))
   const smtp = options.smtp ?? createSmtpConfig()
 
   async function send(message: EmailMessage): Promise<EmailSendResult> {
@@ -49,14 +49,15 @@ export function createEmailClient(options: EmailClientOptions = {}) {
 
     if (mode === "log" || !smtp) {
       const messageId = `log-${crypto.randomUUID()}`
-      print("[email:log]", { messageId, ...message })
+      print(formatForLog(message))
       return { ok: true, delivery: "logged", messageId }
     }
 
     try {
       const sendMail = options.sendMail ?? ((outgoing) => createSmtpTransport(smtp).sendMail(outgoing))
-      const result = await sendMail({ from: smtp.from, to: message.to, subject: message.subject, text: message.body })
-      logger.info("email.sent", { type: message.type })
+      const { type, ...content } = message
+      const result = await sendMail({ from: smtp.from, ...content })
+      logger.info("email.sent", { type })
       return { ok: true, delivery: "smtp", messageId: result.messageId }
     } catch (error) {
       // Not the error itself: the mail server's reply often repeats the recipient's address.
@@ -86,10 +87,17 @@ export function createEmailClient(options: EmailClientOptions = {}) {
   return { send, sendBatch }
 }
 
+/** Leaves the HTML out: the text has the same links and codes. */
+function formatForLog({ type, to, subject, text }: EmailMessage): string {
+  return [`┌─ Email, printed instead of sent (${type})`, `To:      ${to}`, `Subject: ${subject}`, "", text, "└─"]
+    .join("\n")
+    .replaceAll(/\n(?!└)/g, "\n│ ")
+}
+
 function validateMessage(message: EmailMessage): string | null {
   if (!message.to.trim()) return "An email recipient is required."
   if (!message.subject.trim()) return "An email subject is required."
-  if (!message.body.trim()) return "An email body is required."
+  if (!message.text.trim()) return "An email body is required."
   return null
 }
 

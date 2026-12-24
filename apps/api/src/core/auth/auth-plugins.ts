@@ -5,6 +5,7 @@ import { app } from "@csk-hub/shared/core/config/app"
 import { admin, emailOTP, jwt, magicLink, openAPI, twoFactor, username } from "better-auth/plugins"
 import type { Database } from "@/core/db"
 import type { AuthMailer } from "@/core/email"
+import { getEmailLocale } from "@/core/preferences"
 import { limitInvitationLinks } from "./invitation-links"
 import { logRejectedAuthorizations } from "./oauth/authorize-rejections"
 import { createOAuthProvider } from "./oauth/provider"
@@ -32,15 +33,18 @@ export function createAuthPlugins(
     // The provider must see the session cookie after the two-factor hook has run.
     createOAuthProvider(database, allowLocalCallbacks, websiteOrigin),
     logRejectedAuthorizations(),
+    // Both emails below say how long their code or link works.
     emailOTP({
       disableSignUp: true,
       expiresIn: 60 * 5,
-      sendVerificationOTP: ({ email, otp, type }) => mailer.sendVerificationOtp({ email, otp, type })
+      sendVerificationOTP: async ({ email, otp, type }) =>
+        mailer.sendVerificationOtp({ email, otp, type, locale: await getEmailLocale(database, email) })
     }),
     magicLink({
       disableSignUp: true,
       expiresIn: 60 * 60 * 24 * 7,
-      sendMagicLink: ({ email, url }) => mailer.sendMagicLink({ email, url })
+      sendMagicLink: async ({ email, url }) =>
+        mailer.sendMagicLink({ email, url, locale: await getEmailLocale(database, email) })
     }),
     i18n({
       translations: {
