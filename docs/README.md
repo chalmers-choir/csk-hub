@@ -53,4 +53,3 @@ A few modules have a README of their own, for detail you need only while editing
 | [`csk-shared`](https://github.com/chalmers-choir/csk-shared) | Packages used by several CSK applications |
 
 Writing or moving documentation? See [the conventions](../CONTRIBUTING.md#writing-documentation).
-[`docs/agents`](agents) configures AI agents' tooling and has nothing you need to read.
