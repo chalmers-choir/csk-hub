@@ -97,10 +97,13 @@ async function dispatchOne(
         !(await isDeliveryAllowed(database, policy, current))
       ) {
         updates.pushCompletedAt = sql`now()`
-      } else if (current.body) {
+        return
+      }
+      const { body } = await policy.withContent(database, current)
+      if (body) {
         const result = await sendToUser(database, current.userId, {
           title: current.title ?? undefined,
-          body: current.body,
+          body,
           url: current.href ?? undefined,
           tag: current.id
         })

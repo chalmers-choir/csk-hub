@@ -7,6 +7,7 @@ import {
   groupMembership,
   message
 } from "@/core/db/schema/messaging"
+import { encryptMessageText } from "@/features/messaging/model/message-text"
 import { accountId } from "./accounts"
 import { FORMER_MEMBERS, type SeedDatabase, seedId } from "./data"
 
@@ -162,7 +163,7 @@ async function insertConversation(database: SeedDatabase, id: string, fixture: F
       conversationId: id,
       sequence: index + 1,
       authorUserId,
-      text,
+      text: encryptMessageText({ conversationId: id, sequence: index + 1 }, text),
       idempotencyKey: `demo:${id}:${index + 1}`,
       sentAt: sentAt[index]
     }))

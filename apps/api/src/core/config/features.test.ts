@@ -1,7 +1,11 @@
 import { expect, test } from "bun:test"
 import { envSchema, featureReport } from "./env"
 
-const base = { DATABASE_URL: "postgres://localhost/hub", BETTER_AUTH_SECRET: "secret-value" }
+const base = {
+  DATABASE_URL: "postgres://localhost/hub",
+  BETTER_AUTH_SECRET: "secret-value",
+  MESSAGE_ENCRYPTION_KEYS: "ab".repeat(32)
+}
 
 test("disabled integrations name settings without values", () => {
   const report = featureReport(envSchema.parse(base)).join("\n")
@@ -33,6 +37,9 @@ test("invalid settings and incomplete SMTP mode stop startup", () => {
     { REDIS_URL: "redis://" },
     { VAPID_PUBLIC_KEY: "bad" },
     { BETTER_AUTH_SECRET: "" },
+    { MESSAGE_ENCRYPTION_KEYS: "" },
+    { MESSAGE_ENCRYPTION_KEYS: "too-short" },
+    { MESSAGE_ENCRYPTION_KEYS: `${"ab".repeat(32)},` },
     { CHOIR_WEBSITE_URL: "website.example.test" }
   ]) {
     expect(() => featureReport(envSchema.parse({ ...base, ...patch }))).toThrow()

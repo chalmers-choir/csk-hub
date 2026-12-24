@@ -5,7 +5,11 @@ import type { ActivityDeliveryDeps } from "./delivery-access"
 
 const deps: ActivityDeliveryDeps = {
   database: {} as Database,
-  policy: { canDeliver: async () => true, isAlreadyOpened: async () => false },
+  policy: {
+    canDeliver: async () => true,
+    isAlreadyOpened: async () => false,
+    withContent: async (_, delivery) => delivery
+  },
   connectBroker: async () => {
     throw new Error("Dispatch is replaced; nothing connects.")
   }

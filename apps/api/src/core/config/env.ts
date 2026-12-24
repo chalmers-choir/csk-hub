@@ -29,6 +29,11 @@ export const envSchema = z
     APP_ORIGIN: z.url().default("http://localhost:3000"),
     BETTER_AUTH_SECRET: z.string(),
 
+    // Newest first: the first key encrypts Messages, and all of them decrypt.
+    MESSAGE_ENCRYPTION_KEYS: z
+      .string()
+      .regex(/^[0-9a-f]{64}(,[0-9a-f]{64})*$/i, "Must be keys from `openssl rand -hex 32`, separated by commas"),
+
     // The website checks a token's audience against its bare origin, so a path or slash is dropped.
     CHOIR_WEBSITE_URL: emptyAsUnset(
       z
@@ -95,7 +100,7 @@ function isProduction() {
 export { type Env, getEnv, isProduction }
 
 export type Feature = {
-  name: "Database" | "Email" | "Push notifications" | "Live updates" | "Website revalidation tokens"
+  name: "Database" | "Messages" | "Email" | "Push notifications" | "Live updates" | "Website revalidation tokens"
   /** `incomplete`: some of its settings are present, or it is required, but others are missing. */
   state: "on" | "off" | "incomplete"
   missing: string[]
@@ -117,6 +122,7 @@ export function describeFeatures(env: Partial<Env>): Feature[] {
 
   return [
     required("Database", "DATABASE_URL"),
+    required("Messages", "MESSAGE_ENCRYPTION_KEYS"),
     env.EMAIL_MODE === "smtp"
       ? required("Email", ...requiredForSmtp(env))
       : { name: "Email", state: "off", missing: [] },

@@ -7,7 +7,7 @@ import { and, eq, inArray, sql } from "drizzle-orm"
 import type { Database } from "@/core/db"
 import { activityDelivery } from "@/core/db/schema/activity"
 import { session, user } from "@/core/db/schema/auth"
-import { conversation, conversationReadState, groupConversation } from "@/core/db/schema/messaging"
+import { conversation, conversationReadState, groupConversation, message } from "@/core/db/schema/messaging"
 import type { NotificationDeliveryResult, PushNotification } from "@/core/notifications/types"
 
 // Features queue activity only while REDIS_URL is set; the broker itself is passed in below.
@@ -140,7 +140,7 @@ if (!database || !redis) {
     await testDatabase.db
       .update(activityDelivery)
       .set({ pushAfter: new Date(0) })
-      .where(sql`${activityDelivery.body} IS NOT NULL`)
+      .where(sql`${activityDelivery.pushAfter} IS NOT NULL`)
   }
 
   function acknowledge(current: Awaited<ReturnType<typeof singer>>, id: string, origin?: string | null) {
@@ -238,6 +238,17 @@ if (!database || !redis) {
       expect(rows.find((row) => row.userId === sender.userId)?.body).toBeNull()
     })
 
+    test("the database holds a Message's text only encrypted", async () => {
+      const { recipient, sent } = await direct()
+      const [stored] = await testDatabase.db.select().from(message).where(eq(message.id, sent.id))
+      expect(stored?.text).toMatch(/^v1\.[0-9a-f]{8}\.[\w-]+$/)
+      await dispatchActivity(outbox)
+      expect(JSON.stringify(await messageDelivery(recipient.userId))).not.toContain("Private Message")
+      await expect(
+        testDatabase.db.update(message).set({ text: "Private Message" }).where(eq(message.id, sent.id)).execute()
+      ).rejects.toMatchObject({ cause: { constraint: "message_text_encrypted_check" } })
+    })
+
     test("outbox rolls back with the feature write", async () => {
       const member = await singer()
       await expect(
@@ -288,10 +299,9 @@ if (!database || !redis) {
         .where(eq(groupConversation.conversationId, group.conversationId))
       const delivery = await messageDelivery(recipient.userId)
       expect(delivery.change.toast).toEqual({
-        title: { key: "groupMessage", values: { sender: "Singer", conversation: "Planning" } },
-        description: "Hello choir 👨‍👩‍👧‍👦"
+        title: { key: "groupMessage", values: { sender: "Singer", conversation: "Planning" } }
       })
-      expect(delivery.body).toBe(text.trim())
+      expect(delivery.body).toBeNull()
       expect(delivery.title).toBe("Singer")
       const stream = await streamAs(recipient)
       try {
@@ -302,6 +312,7 @@ if (!database || !redis) {
         while (!update.includes('"kind":"message.created"')) update += await stream.read()
         expect(update).toContain('"conversation":"Planning"')
         expect(update).toContain('"sender":"Singer"')
+        expect(update).toContain('"description":"Hello choir 👨‍👩‍👧‍👦"')
       } finally {
         stream.close()
       }

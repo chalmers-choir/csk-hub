@@ -95,7 +95,7 @@ numeric `minimum` to `count` and passes custom refinement `params` through.
 Emails and notifications are composed by the API in the recipient's locale. An email's text is in
 [`core/email/templates`](../../apps/api/src/core/email/templates), one file per locale, and `layout.ts` beside
 it turns that text into the formatted email and its plain-text version. Someone who has saved no locale, such as
-a person being invited, gets Swedish.
+a person being invited, gets Swedish, so the invitation also has a short text in English.
 
 ## Verification
 

@@ -1,11 +1,13 @@
-import { afterAll, describe, expect, setDefaultTimeout, test } from "bun:test"
+import { afterAll, expect, setDefaultTimeout, test } from "bun:test"
 import { mkdtempSync, rmSync } from "node:fs"
 import { createServer, type Server, type Socket } from "node:net"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { createSecureContext, TLSSocket } from "node:tls"
 import webpush from "web-push"
-import { connectTestServer } from "../../test/database"
+import { createTestDatabase, describeWithDatabase } from "../../test/database"
+import { conversation, message } from "../core/db/schema/messaging"
+import { encrypt, parseKeys } from "../core/encryption"
 import { cliEnvironment, runCli } from "./test-support"
 
 setDefaultTimeout(30_000)
@@ -98,19 +100,20 @@ test("features that are off are disabled, and a failed check does not hide the o
   expect(output).toContain("– Email: log mode")
   expect(output).toContain("– Push notifications: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY not set")
   expect(output).toContain("– Live updates: REDIS_URL not set")
-  expect(output).toContain("1 passed, 1 failed, 3 disabled")
+  expect(output).toContain("1 passed, 2 failed, 3 disabled")
   expect(code).toBe(1)
 })
 
 test("missing and invalid settings fail by name", async () => {
   const { code, output } = await diagnose({
     BETTER_AUTH_SECRET: "a-secret",
+    MESSAGE_ENCRYPTION_KEYS: "hunter2",
     REDIS_URL: "http://hunter2",
     EMAIL_MODE: "smtp",
     SMTP_USERNAME: "hub@example.test",
     VAPID_PUBLIC_KEY: vapid.publicKey
   })
-  expect(output).toContain("✗ Settings: missing or invalid REDIS_URL")
+  expect(output).toContain("✗ Settings: missing or invalid REDIS_URL, MESSAGE_ENCRYPTION_KEYS")
   expect(output).toContain("✗ Live updates: missing or invalid settings. Check REDIS_URL.")
   expect(output).toContain("✗ Email: missing settings. Check SMTP_PASSWORD, SMTP_FROM.")
   expect(output).toContain("✗ Push notifications: missing settings. Check VAPID_PRIVATE_KEY.")
@@ -187,19 +190,33 @@ test("email without a password needs neither sign-in nor encryption", async () =
   expect(commands).not.toContain("AUTH")
 })
 
-const server = await connectTestServer()
-await server?.client.end()
+const database = await createTestDatabase()
 
-describe.skipIf(!server)("with PostgreSQL", () => {
+describeWithDatabase("with PostgreSQL", database, ({ db, url, drop }) => {
+  afterAll(() => drop())
+
   test("a working database passes, and a refused sign-in fails", async () => {
-    const url = server?.url as string
     const passed = await diagnose({ DATABASE_URL: url })
     expect(passed.output).toContain("✓ Database")
-    expect(passed.output).toContain("2 passed, 0 failed, 3 disabled")
+    expect(passed.output).toContain("3 passed, 0 failed, 3 disabled")
     expect(passed.code).toBe(0)
 
     const refused = new URL(url)
     refused.password = "hunter2"
     expect((await diagnose({ DATABASE_URL: refused.toString() })).output).toContain("✗ Database: sign-in refused")
+  })
+
+  test("a key that Messages still need must be there", async () => {
+    const [created] = await db.insert(conversation).values({ kind: "direct" }).returning({ id: conversation.id })
+    const [oldKey, newKey] = ["11".repeat(32), "22".repeat(32)]
+    await db.insert(message).values({
+      conversationId: created?.id as string,
+      sequence: 1,
+      text: encrypt("Hej!", "a-message", parseKeys(oldKey)),
+      idempotencyKey: "a-key"
+    })
+    const check = async (keys: string) => (await diagnose({ DATABASE_URL: url, MESSAGE_ENCRYPTION_KEYS: keys })).output
+    expect(await check(`${newKey},${oldKey}`)).toContain("✓ Messages")
+    expect(await check(newKey)).toContain("✗ Messages: some Messages were encrypted with a key that is missing here")
   })
 })

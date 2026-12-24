@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, mock, test } from "bun:test"
+import type { ActivityDeliveryPolicy } from "./delivery-access"
 
 mock.module("./access", () => ({
   isActivitySessionActive: async () => true
@@ -8,7 +9,11 @@ mock.module("./delivery-access", () => ({
 }))
 const connect = mock()
 const { streamActivity } = await import("./stream")
-const policy = { canDeliver: async () => true, isAlreadyOpened: async () => false }
+const policy: ActivityDeliveryPolicy = {
+  canDeliver: async () => true,
+  isAlreadyOpened: async () => false,
+  withContent: async (_, delivery) => delivery
+}
 afterEach(() => connect.mockReset())
 
 /** Proxies must neither buffer, cache nor transform the stream (see the realtime README). */

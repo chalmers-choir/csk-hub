@@ -118,11 +118,12 @@ export async function streamActivity(
               cursor = entry.id
               const id = entry.message.delivery
               if (typeof id !== "string" || !/^[\da-f-]{36}$/.test(id)) continue
-              const [delivery] = await database
+              const [stored] = await database
                 .select()
                 .from(activityDelivery)
                 .where(and(eq(activityDelivery.id, id), eq(activityDelivery.userId, identity.userId)))
-              if (!delivery || !(await isDeliveryAllowed(database, policy, delivery))) continue
+              if (!stored || !(await isDeliveryAllowed(database, policy, stored))) continue
+              const delivery = await policy.withContent(database, stored)
               const event: ActivityEvent = {
                 ...activityChangeSchema.parse(delivery.change),
                 id: delivery.id,

@@ -10,6 +10,7 @@ import {
 } from "@/core/db/schema/messaging"
 import { groupHistoryVisibility } from "../../group-conversations/access"
 import type { MessagingContext } from "../../model/context"
+import { decryptMessageText } from "../../model/message-text"
 import { toInboxConversations } from "./view-model"
 
 export async function listDirectConversations(context: MessagingContext) {
@@ -18,7 +19,7 @@ export async function listDirectConversations(context: MessagingContext) {
   const otherMember = alias(user, "other_member")
 
   const latestMessage = database
-    .select({ text: message.text, sentAt: message.sentAt })
+    .select({ sequence: message.sequence, text: message.text, sentAt: message.sentAt })
     .from(message)
     .where(eq(message.conversationId, conversationReadState.conversationId))
     .orderBy(desc(message.sequence))
@@ -42,6 +43,7 @@ export async function listDirectConversations(context: MessagingContext) {
       otherMemberId: otherMember.id,
       otherMemberName: otherMember.name,
       otherMemberBanned: otherMember.banned,
+      latestMessageSequence: latestMessage.sequence,
       latestMessageText: latestMessage.text,
       latestMessageSentAt: latestMessage.sentAt,
       unreadCount: unreadMessages.count
@@ -60,7 +62,12 @@ export async function listDirectConversations(context: MessagingContext) {
     .where(eq(conversationReadState.userId, userId))
     .orderBy(desc(latestMessage.sentAt))
 
-  return toInboxConversations(rows)
+  return toInboxConversations(
+    rows.map(({ latestMessageSequence: sequence, latestMessageText, ...row }) => ({
+      ...row,
+      latestMessageText: decryptMessageText({ conversationId: row.conversationId, sequence }, latestMessageText)
+    }))
+  )
 }
 
 export async function listConversations(context: MessagingContext) {
@@ -76,7 +83,7 @@ async function listGroupConversations(context: MessagingContext) {
     groupHistoryVisibility(message.sequence, groupMembership.historyVisibleThroughSequence)
   )
   const latest = database
-    .select({ text: message.text, sentAt: message.sentAt })
+    .select({ sequence: message.sequence, text: message.text, sentAt: message.sentAt })
     .from(message)
     .where(visibleMessage)
     .orderBy(desc(message.sequence))
@@ -91,7 +98,8 @@ async function listGroupConversations(context: MessagingContext) {
     .select({
       id: groupMembership.conversationId,
       otherMemberName: groupConversation.name,
-      preview: latest.text,
+      latestSequence: latest.sequence,
+      latestText: latest.text,
       sentAt: sql<Date>`COALESCE(${latest.sentAt}, ${groupConversation.createdAt})`,
       unreadCount: unread.count,
       leftAt: groupMembership.leftAt
@@ -108,8 +116,12 @@ async function listGroupConversations(context: MessagingContext) {
     .leftJoinLateral(latest, sql`true`)
     .innerJoinLateral(unread, sql`true`)
     .where(eq(groupMembership.userId, userId))
-  return rows.map((row) => ({
+  return rows.map(({ latestSequence: sequence, latestText, ...row }) => ({
     ...row,
+    preview:
+      sequence !== null && latestText !== null
+        ? decryptMessageText({ conversationId: row.id, sequence }, latestText)
+        : null,
     kind: "group" as const,
     sentAt: new Date(row.sentAt),
     unreadCount: Number(row.unreadCount),

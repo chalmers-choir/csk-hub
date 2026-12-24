@@ -14,12 +14,16 @@ export type EmailContent = {
   /** A code to type in, shown large. */
   code?: string
   link?: EmailLink
+  /** A short version in English, for a recipient who may not read the email's language. */
+  english?: string
   /** Small print at the end, such as what to do if the email was unexpected. */
   notes: string[]
 }
 
 const font = "font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"
 const monospace = "font-family:ui-monospace,Menlo,Consolas,monospace"
+
+const englishHeading = "In English"
 
 // Email clients read neither the app's stylesheet nor oklch colours, so its theme is repeated here in hex.
 const darkTheme = `
@@ -37,20 +41,21 @@ export function renderEmail(content: EmailContent, { locale, origin }: { locale:
   return { subject: content.subject, text: renderText(content), html: renderHtml(content, locale, origin) }
 }
 
-function renderText({ paragraphs, action, code, link, notes }: EmailContent): string {
+function renderText({ paragraphs, action, code, link, english, notes }: EmailContent): string {
   return [
     ...paragraphs,
     ...(code ? [code] : []),
     ...(action ? [`${action.label}:\n${action.url}`] : []),
     ...(link ? [`${link.label}:\n${link.url}`] : []),
     ...notes,
+    ...(english ? [`${englishHeading}:\n${english}`] : []),
     `-- \n${app.name}`
   ].join("\n\n")
 }
 
 // Tables and inline styles, because Outlook ignores most other layout.
 function renderHtml(content: EmailContent, locale: Locale, origin: string): string {
-  const { subject, heading, paragraphs, action, code, link, notes } = content
+  const { subject, heading, paragraphs, action, code, link, english, notes } = content
 
   const document = html`<!doctype html>
     <html lang="${locale}">
@@ -145,6 +150,26 @@ function renderHtml(content: EmailContent, locale: Locale, origin: string): stri
                       html`<p style="margin:0 0 16px;${font};font-size:14px;line-height:22px">
                         <a class="link" href="${link.url}" style="color:#7008e7">${link.label}</a>
                       </p>`
+                    }
+                    ${
+                      english &&
+                      html`<div lang="en">
+                        <div
+                          class="rule"
+                          style="margin-top:24px;border-top:1px solid #e4dfd6;font-size:0;line-height:0"
+                        >
+                          &nbsp;
+                        </div>
+                        <h2
+                          class="text"
+                          style="margin:16px 0 6px;${font};font-size:16px;line-height:25px;font-weight:600;color:#211c18"
+                        >
+                          ${englishHeading}
+                        </h2>
+                        <p class="text" style="margin:0;${font};font-size:16px;line-height:25px;color:#211c18">
+                          ${english}
+                        </p>
+                      </div>`
                     }
                     <div class="rule" style="margin-top:24px;border-top:1px solid #e4dfd6;font-size:0;line-height:0">
                       &nbsp;

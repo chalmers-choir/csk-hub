@@ -8,6 +8,7 @@ test("the API's own checks report short reasons and what is turned off", async (
   const keys = webpush.generateVAPIDKeys()
   const env = envSchema.parse({
     BETTER_AUTH_SECRET: "a-secret",
+    MESSAGE_ENCRYPTION_KEYS: "ab".repeat(32),
     DATABASE_URL: "postgresql://hub:hunter2@127.0.0.1:1/hub",
     APP_ORIGIN: "http://127.0.0.1:1",
     VAPID_PUBLIC_KEY: keys.publicKey,
@@ -16,6 +17,7 @@ test("the API's own checks report short reasons and what is turned off", async (
   const durationMs = expect.any(Number)
   expect(await runChecks(scheduledChecks(env))).toEqual([
     { feature: "database", state: "failed", durationMs, reason: "refused" },
+    { feature: "messages", state: "failed", durationMs, reason: "refused" },
     { feature: "email", state: "off" },
     { feature: "push", state: "ok", durationMs },
     { feature: "live-updates", state: "off" },
