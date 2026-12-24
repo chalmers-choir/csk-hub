@@ -15,6 +15,7 @@ export const ORG_STRUCTURE_VIOLATIONS = [
   "group-not-found",
   "group-archived",
   "group-name-taken",
+  "group-name-ambiguous",
   "choir-created-with-sections",
   "section-count",
   "voice-in-several-sections",
@@ -36,7 +37,8 @@ export const ORG_STRUCTURE_VIOLATIONS = [
   "already-holding-position",
   "already-holding-elected-post",
   "not-holding-position",
-  "period-conflict"
+  "period-conflict",
+  "history-changed"
 ] as const
 
 export type OrgStructureViolation = (typeof ORG_STRUCTURE_VIOLATIONS)[number]

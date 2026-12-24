@@ -123,6 +123,10 @@ belong on the pages above. Every member can read it; Admins edit it.
 - A Choir placement is one Choir Membership with the Voices sung in turn. The Section follows from the
   Voice, so nobody picks one.
 - Recording a Position or committee in a year that was never set up sets that year up.
+- **Add from plan** adds many records at once from a plan that someone, often an AI assistant, wrote outside
+  Hub. Checking it runs the ordinary commands and rolls them back. Approving saves every chosen entry or
+  none, and is refused if the history changed since the check. A plan never changes or deletes a record. See
+  [member history](../operations/member-history.md).
 - Deleting is for a record that should never have existed, and is refused while a Position depends on its
   dates. **There is no audit trail**, so it can't be traced or undone; see
   [ADR 0018](../adr/0018-admins-may-delete-history.md).

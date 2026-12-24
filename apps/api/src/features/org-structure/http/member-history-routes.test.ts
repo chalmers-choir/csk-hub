@@ -63,4 +63,28 @@ describeWithDatabase("a member's history over HTTP", database, (t) => {
     expect((await send("DELETE", `/appointments/${chair?.id}`)).status).toBe(204)
     expect((await read()).appointments).toEqual([])
   })
+
+  test("a plan is checked and approved by an Admin only", async () => {
+    const userId = await t.user("Former Tenor")
+    const entries = [{ kind: "committee", committee: GroupType.TourCommittee, year: 2010, source: "Board, §6" }]
+    const path = `/api/v1/organisation/members/${userId}/history-plan`
+    const { cookie: singer } = await h.signedIn({ name: "Singer" })
+    for (const [url, body] of [
+      [`${path}/check`, { entries }],
+      [path, { revision: "any", entries }]
+    ] as const)
+      expect((await h.request(url, { method: "POST", cookie: singer, body })).status).toBe(403)
+
+    const { cookie } = await h.signedIn({ role: "admin", name: "Admin" })
+    const checked = await h.request(`${path}/check`, { method: "POST", cookie, body: { entries } })
+    expect(checked.status).toBe(200)
+    const { revision, results } = (await checked.json()) as { revision: string; results: unknown[] }
+    expect(results).toEqual([{ status: "new", reason: null }])
+
+    const approve = () => h.request(path, { method: "POST", cookie, body: { revision, entries } })
+    expect((await approve()).status).toBe(204)
+    const again = await approve()
+    expect(again.status).toBe(409)
+    expect(await again.json()).toEqual({ code: "HISTORY_CHANGED" })
+  })
 })

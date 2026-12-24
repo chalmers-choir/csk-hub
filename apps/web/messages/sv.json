@@ -1065,7 +1065,9 @@
       "annual-group-needs-year": "Denna årsgrupp saknar ett fastställt verksamhetsår. Förbered eller välj en grupp för rätt år, eller fastställ gruppens år innan deltagande läggs till eller korrigeras.",
       "organisation-year-too-far-ahead": "Årsgrupper kan bara förberedas till och med nästa verksamhetsår.",
       "group-name-derived": "Gruppens namn härleds från dess typ, verksamhetsår, kör eller sektionens stämma och kan inte ändras.",
-      "voice-not-sung-by-member": "Personen har varken angett stämman eller sjunger den i en kör."
+      "voice-not-sung-by-member": "Personen har varken angett stämman eller sjunger den i en kör.",
+      "group-name-ambiguous": "Flera grupper har det här namnet. Byt namn på en av dem eller lägg till det för hand.",
+      "history-changed": "Historiken har ändrats sedan planen kontrollerades. Kontrollera den igen."
     },
     "positionLabels": {
       "Chair": "Ordförande",
@@ -1758,7 +1760,29 @@
       "fromDate": "från {date}",
       "recruits": "rekryterar {voice}",
       "correct": "Rätta",
-      "correctFor": "Rätta uppgiften om {name}"
+      "correctFor": "Rätta uppgiften om {name}",
+      "fromPlan": {
+        "open": "Lägg till från plan",
+        "title": "Lägg till från plan",
+        "paste": "Klistra in planen för {name}. Hub visar vad den skulle lägga till innan något sparas.",
+        "plan": "Plan",
+        "check": "Kontrollera planen",
+        "checking": "Kontrollerar…",
+        "invalid": "Det här är inte en giltig plan. Ge meddelandena till den som skrev den.",
+        "empty": "Planen har inga poster.",
+        "reviewTitle": "Granska planen för {name}",
+        "review": "Inget sparas förrän du godkänner.",
+        "otherPerson": "Planen gäller {person}, men det här är historiken för {name}.",
+        "new": "Nytt",
+        "refused": "Kan inte läggas till",
+        "present": "Finns redan i Hub",
+        "questions": "Frågor",
+        "approximate": "Ungefärliga datum",
+        "back": "Tillbaka",
+        "approve": "{count, plural, =0 {Godkänn} other {Godkänn och lägg till #}}",
+        "nothingSaved": "Inget sparades. {reason}",
+        "added": "{count, plural, one {# uppgift tillagd} other {# uppgifter tillagda}}"
+      }
     }
   },
   "Errors": {

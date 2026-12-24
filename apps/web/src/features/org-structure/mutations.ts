@@ -1,10 +1,12 @@
 import {
   type AppointmentEnd,
   addOrganisationGroupMembers,
+  applyHistoryPlan,
   archiveGroup,
   type ChoirDeparture,
   type ChoirPlacementRecord,
   changeSingerVoice,
+  checkHistoryPlan,
   correctAppointment,
   correctChoirPlacement,
   correctMembership,
@@ -19,6 +21,9 @@ import {
   type GroupMemberRemoval,
   type GroupMembersInput,
   type GroupNameInput,
+  type HistoryPlanApproval,
+  type HistoryPlanCheck,
+  type HistoryPlanEntries,
   leaveChoir,
   type MemberMembershipRecord,
   type MembershipCorrection,
@@ -174,4 +179,19 @@ export const deleteMembershipMutation = organisationMutation(({ membershipId }: 
 
 export const deleteAppointmentMutation = organisationMutation(({ appointmentId }: { appointmentId: string }) =>
   deleteAppointment({ path: { appointmentId } })
+)
+
+/** Saves nothing, so nothing refreshes; a mutation because it runs when an Admin asks, not as a page loads. */
+export const checkHistoryPlanMutation = mutationOptions<
+  HistoryPlanCheck,
+  CommandError<GroupCommandError>,
+  { userId: string } & HistoryPlanEntries
+>({
+  mutationFn: ({ userId, entries }) =>
+    command(checkHistoryPlan({ path: { userId }, body: { entries } }), { kinds: ORG_STRUCTURE_VIOLATIONS })
+})
+
+export const applyHistoryPlanMutation = organisationMutation(
+  ({ userId, revision, entries }: { userId: string } & HistoryPlanApproval) =>
+    applyHistoryPlan({ path: { userId }, body: { revision, entries } })
 )

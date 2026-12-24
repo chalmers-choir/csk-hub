@@ -20,6 +20,7 @@ import { Skeleton } from "@/shared/ui/base/skeleton"
 import { useGroupLabel } from "../../group-label"
 import { memberHistoryQuery } from "../../queries"
 import { useShortDate } from "../positions/SlotRow"
+import { HistoryPlanDialog } from "./HistoryPlanDialog"
 import { type DialogState, lastDayOf } from "./history-options"
 import { CorrectMembershipDialog, RecordCommitteeDialog, RecordGroupDialog } from "./MembershipDialogs"
 import { CorrectPlacementDialog, RecordPlacementDialog } from "./PlacementDialogs"
@@ -52,7 +53,8 @@ export function MemberHistoryPanel({ memberId }: { memberId: string }) {
   }
   return (
     <div className="flex flex-col gap-8">
-      <div className="flex justify-end">
+      <div className="flex flex-wrap justify-end gap-2">
+        <HistoryPlanDialog person={history.person} />
         <Button type="button" onClick={() => show({ mode: "record" })}>
           <Plus aria-hidden="true" />
           {t("recordPeriod")}

@@ -5544,6 +5544,7 @@
               "GROUP_NOT_FOUND",
               "GROUP_ARCHIVED",
               "GROUP_NAME_TAKEN",
+              "GROUP_NAME_AMBIGUOUS",
               "CHOIR_CREATED_WITH_SECTIONS",
               "SECTION_COUNT",
               "VOICE_IN_SEVERAL_SECTIONS",
@@ -5565,7 +5566,8 @@
               "ALREADY_HOLDING_POSITION",
               "ALREADY_HOLDING_ELECTED_POST",
               "NOT_HOLDING_POSITION",
-              "PERIOD_CONFLICT"
+              "PERIOD_CONFLICT",
+              "HISTORY_CHANGED"
             ]
           }
         },
@@ -6552,6 +6554,376 @@
         },
         "required": [
           "startDate"
+        ]
+      },
+      "HistoryPlanCheck": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "string",
+            "description": "The history it was checked against, for saving."
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HistoryPlanResult"
+            },
+            "description": "In the order of the entries."
+          }
+        },
+        "required": [
+          "revision",
+          "results"
+        ]
+      },
+      "HistoryPlanResult": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "new",
+              "present",
+              "refused"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "invalid-date",
+              "annual-group-needs-year",
+              "annual-group-lifecycle-derived",
+              "organisation-year-too-far-ahead",
+              "invalid-group-name",
+              "group-name-derived",
+              "group-has-participation",
+              "direct-membership-forbidden",
+              "membership-dependency",
+              "group-not-found",
+              "group-archived",
+              "group-name-taken",
+              "group-name-ambiguous",
+              "choir-created-with-sections",
+              "section-count",
+              "voice-in-several-sections",
+              "section-archived-with-choir",
+              "already-member",
+              "not-a-member",
+              "not-a-choir-member",
+              "section-requires-placement",
+              "invalid-membership-voice",
+              "voice-not-sung-in-choir",
+              "voice-not-sung-in-section",
+              "voice-not-sung-by-member",
+              "already-in-section",
+              "not-a-singer",
+              "same-voice",
+              "position-not-found",
+              "position-not-allowed",
+              "position-taken",
+              "already-holding-position",
+              "already-holding-elected-post",
+              "not-holding-position",
+              "period-conflict",
+              "history-changed",
+              null
+            ]
+          }
+        },
+        "required": [
+          "status",
+          "reason"
+        ]
+      },
+      "HistoryPlanEntries": {
+        "type": "object",
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HistoryPlanEntry"
+            },
+            "minItems": 1,
+            "maxItems": 200
+          }
+        },
+        "required": [
+          "entries"
+        ]
+      },
+      "HistoryPlanEntry": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "choir"
+                ]
+              },
+              "choir": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "voices": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "voice": {
+                      "type": "string",
+                      "enum": [
+                        "S1",
+                        "S2",
+                        "A1",
+                        "A2",
+                        "T1",
+                        "T2",
+                        "B1",
+                        "B2"
+                      ]
+                    },
+                    "startDate": {
+                      "type": "string",
+                      "format": "date"
+                    }
+                  },
+                  "required": [
+                    "voice",
+                    "startDate"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 50
+              },
+              "startDate": {
+                "type": "string",
+                "format": "date"
+              },
+              "lastDay": {
+                "type": "string",
+                "format": "date"
+              },
+              "source": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1000
+              },
+              "approximate": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "kind",
+              "choir",
+              "voices",
+              "startDate",
+              "source"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "position"
+                ]
+              },
+              "position": {
+                "type": "string",
+                "enum": [
+                  "ordforande",
+                  "vice-ordforande",
+                  "kassor",
+                  "sekreterare",
+                  "pr-mastare",
+                  "forsta-konsertmastare",
+                  "csk-gigmastare",
+                  "sexmastare",
+                  "sexmastarinna",
+                  "ekonomiskt-ansvarig",
+                  "dirigent",
+                  "notfiskal",
+                  "choir-konsertmastare",
+                  "choir-gigmastare",
+                  "stamforalder",
+                  "gigledare"
+                ]
+              },
+              "in": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "year": {
+                "type": "integer",
+                "minimum": 1000,
+                "maximum": 9998
+              },
+              "startDate": {
+                "type": "string",
+                "format": "date"
+              },
+              "lastDay": {
+                "type": "string",
+                "format": "date"
+              },
+              "source": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1000
+              },
+              "approximate": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "kind",
+              "position",
+              "source"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "committee"
+                ]
+              },
+              "committee": {
+                "type": "string",
+                "enum": [
+                  "social-committee",
+                  "gig-committee",
+                  "concert-committee",
+                  "recruitment-committee",
+                  "tour-committee",
+                  "nomination-committee",
+                  "web-team",
+                  "archives",
+                  "memorisation-committee"
+                ]
+              },
+              "year": {
+                "type": "integer",
+                "minimum": 1000,
+                "maximum": 9998
+              },
+              "voiceFamily": {
+                "type": "string",
+                "enum": [
+                  "S",
+                  "A",
+                  "T",
+                  "B"
+                ]
+              },
+              "startDate": {
+                "type": "string",
+                "format": "date"
+              },
+              "lastDay": {
+                "type": "string",
+                "format": "date"
+              },
+              "source": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1000
+              },
+              "approximate": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "kind",
+              "committee",
+              "source"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "group"
+                ]
+              },
+              "group": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "voice": {
+                "type": "string",
+                "enum": [
+                  "S1",
+                  "S2",
+                  "A1",
+                  "A2",
+                  "T1",
+                  "T2",
+                  "B1",
+                  "B2"
+                ]
+              },
+              "startDate": {
+                "type": "string",
+                "format": "date"
+              },
+              "lastDay": {
+                "type": "string",
+                "format": "date"
+              },
+              "source": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1000
+              },
+              "approximate": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "kind",
+              "group",
+              "startDate",
+              "source"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "HistoryPlanApproval": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HistoryPlanEntry"
+            },
+            "minItems": 1,
+            "maxItems": 200
+          }
+        },
+        "required": [
+          "revision",
+          "entries"
         ]
       },
       "AdministeredUsers": {
@@ -13770,6 +14142,194 @@
         "responses": {
           "204": {
             "description": "Recorded."
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An organisation rule refused the change; nothing was saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrgStructureViolation"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisation/members/{userId}/history-plan/check": {
+      "post": {
+        "operationId": "checkHistoryPlan",
+        "summary": "Says what adding a plan's periods to a person's history would do. Saves nothing.",
+        "tags": [
+          "org-structure"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "userId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HistoryPlanEntries"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The outcome of each entry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HistoryPlanCheck"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource does not exist or is not visible to the current User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The operation failed on the server.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisation/members/{userId}/history-plan": {
+      "post": {
+        "operationId": "applyHistoryPlan",
+        "summary": "Adds a checked plan's periods to a person's history: all of them, or none.",
+        "description": "Refused with HISTORY_CHANGED when the person's history is no longer the one that was checked.",
+        "tags": [
+          "org-structure"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "userId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HistoryPlanApproval"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Added."
           },
           "400": {
             "description": "The request failed validation.",
