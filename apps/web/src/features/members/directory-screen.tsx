@@ -57,7 +57,8 @@ export function MemberDirectoryScreen({ search }: { search: DirectorySearch }) {
       ([entry]) => {
         if (entry.isIntersecting) void fetchNextPage()
       },
-      { rootMargin: "300px" }
+      // `rootMargin` counts while the window scrolls, `scrollMargin` inside a scrolling pane (`PageScroller`).
+      { rootMargin: "300px", scrollMargin: "300px" }
     )
     observer.observe(element)
     return () => observer.disconnect()

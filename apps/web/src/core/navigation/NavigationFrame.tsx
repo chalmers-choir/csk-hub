@@ -3,10 +3,12 @@ import { Link } from "@tanstack/react-router"
 import { type ComponentProps, type ReactNode, useSyncExternalStore } from "react"
 import { cn } from "@/shared/utils"
 import { EnvironmentBadge } from "./EnvironmentBadge"
+import { pageScrollTop } from "./PageScroller"
 
 function subscribeToScroll(onScroll: () => void) {
-  window.addEventListener("scroll", onScroll, { passive: true })
-  return () => window.removeEventListener("scroll", onScroll)
+  // Captured, because a scrolling pane's events don't bubble.
+  document.addEventListener("scroll", onScroll, { capture: true, passive: true })
+  return () => document.removeEventListener("scroll", onScroll, { capture: true })
 }
 
 type NavigationFrameProps = Omit<ComponentProps<"header">, "children"> & {
@@ -24,7 +26,7 @@ type NavigationFrameProps = Omit<ComponentProps<"header">, "children"> & {
  * `compact-nav` CSS variant read it.
  */
 export function NavigationFrame({ links, end, account, ...props }: NavigationFrameProps) {
-  const scrolled = useSyncExternalStore(subscribeToScroll, () => window.scrollY > 0)
+  const scrolled = useSyncExternalStore(subscribeToScroll, () => pageScrollTop() > 0)
 
   return (
     <>

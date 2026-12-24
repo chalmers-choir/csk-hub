@@ -2,8 +2,8 @@ import { type RefObject, useEffect } from "react"
 
 /**
  * Publishes the part of the screen the on-screen keyboard leaves visible as `--viewport-top` and `--viewport-height` on
- * `element`. iOS Safari doesn't shrink the page for the keyboard; it pans the page up instead,
- * which would carry a screen's floating top bar off the top.
+ * `element`. Safari before 27.3 ignores `interactive-widget` in `index.html`: it doesn't shrink the page for the keyboard
+ * but pans it up, which would carry a screen's floating top bar off the top.
  */
 export function useVisibleViewport(element: RefObject<HTMLElement | null>) {
   useEffect(() => {
