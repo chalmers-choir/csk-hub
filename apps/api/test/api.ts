@@ -5,6 +5,7 @@ import { createApi } from "@/api/app"
 import { createAuth } from "@/core/auth"
 import { user } from "@/core/db/schema/auth"
 import { type ApiHost, createRequestResolver } from "@/core/http"
+import { totp } from "../../../e2e/totp"
 import type { TestDatabase } from "./database"
 import { createTestMailer } from "./mailer"
 
@@ -89,6 +90,17 @@ export function createApiHarness(
     return { member, cookie }
   }
 
+  /** A signed-in member with an authenticator app. */
+  async function signedInWithTotp() {
+    const { member, cookie: before } = await signedIn()
+    const enabled = await request("/api/auth/two-factor/enable", { body: { password }, cookie: before })
+    const { totpURI, backupCodes } = (await enabled.json()) as { totpURI: string; backupCodes: string[] }
+    const secret = new URL(totpURI).searchParams.get("secret") ?? ""
+    const verified = await request("/api/auth/two-factor/verify-totp", { body: { code: totp(secret) }, cookie: before })
+    expect(verified.status).toBe(200)
+    return { member, cookie: cookieHeader(verified), secret, backupCodes }
+  }
+
   /** The generated TypeScript client, sending the session cookie as a server-side caller would. */
   function client(cookie?: string) {
     return createClient({
@@ -116,6 +128,7 @@ export function createApiHarness(
     request,
     signIn,
     signedIn,
+    signedInWithTotp,
     client,
     setAccount
   }

@@ -24,6 +24,7 @@ import {
   deactivateUserCommand,
   eraseUserCommand,
   resendInvitationCommand,
+  resetTwoFactorCommand,
   type UserAdministration,
   type UserCommandResult
 } from "../commands"
@@ -40,6 +41,7 @@ const AdministeredUserSchema = z
     email: z.string(),
     emailVerified: z.boolean(),
     hasPassword: z.boolean().openapi({ description: "False until the User completes activation." }),
+    twoFactorEnabled: z.boolean(),
     role: z.string().nullable(),
     inactive: z.boolean().nullable(),
     createdAt: instant()
@@ -193,6 +195,12 @@ const resendInvitationRoute = command(
   "Sends a new activation link to a User who has not activated."
 )
 
+const resetTwoFactorRoute = command(
+  "two-factor/reset",
+  "resetTwoFactor",
+  "Turns off a User's two-factor sign-in and ends their sessions. Never the caller's own."
+)
+
 const changeUserRolesRoute = createRoute({
   method: "post",
   path: "/users/{userId}/roles",
@@ -234,6 +242,7 @@ export const usersRouter = $(createRouter<UsersEnv>().use("/users/*", requireMem
         items: users.map((item) => ({
           ...item,
           hasPassword: Boolean(item.hasPassword),
+          twoFactorEnabled: Boolean(item.twoFactorEnabled),
           createdAt: item.createdAt.toISOString()
         }))
       },
@@ -277,6 +286,9 @@ export const usersRouter = $(createRouter<UsersEnv>().use("/users/*", requireMem
   })
   .openapi(resendInvitationRoute, async (c) =>
     answer(c, await resendInvitationCommand(c.var.administration, c.req.valid("param").userId))
+  )
+  .openapi(resetTwoFactorRoute, async (c) =>
+    answer(c, await resetTwoFactorCommand(c.var.administration, c.req.valid("param").userId))
   )
   .openapi(changeUserRolesRoute, async (c) => {
     const { userId } = c.req.valid("param")

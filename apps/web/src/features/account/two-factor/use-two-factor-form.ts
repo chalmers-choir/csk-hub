@@ -5,7 +5,7 @@ import { getOAuthResumePath } from "@/core/auth/oauth/continuation"
 import { useSessionChanged } from "@/core/auth/session-sync"
 import { useTranslations } from "@/core/i18n/translations"
 import { getPostLoginPath } from "@/core/navigation/navigation-utils"
-import { getAvailableMethods, sendTwoFactorOtp, type TwoFactorMethod, verifyTwoFactorMethod } from "./service"
+import { getAvailableMethods, type TwoFactorMethod, verifyTwoFactorMethod } from "./service"
 
 const twoFactorRoute = getRouteApi("/_public/_sign-in/two-factor")
 
@@ -13,33 +13,16 @@ export function useTwoFactorForm() {
   const t = useTranslations("Public.twoFactor")
   const sessionChanged = useSessionChanged()
   const search = twoFactorRoute.useSearch()
-  const methods = search.methods?.split(",") ?? ["totp", "otp"]
+  const methods = search.methods?.split(",") ?? ["totp"]
   const returnTo = search.returnTo
   const oauthQuery = useLocation({ select: (location) => location.searchStr })
   const availableMethods = getAvailableMethods(methods)
-  const [method, setMethod] = useState<TwoFactorMethod>(availableMethods.includes("totp") ? "totp" : "otp")
+  const [method, setMethod] = useState<TwoFactorMethod>("totp")
   const [code, setCode] = useState("")
   const [trustDevice, setTrustDevice] = useState(false)
-  const [message, setMessage] = useState<string>()
   const [error, setError] = useState<string>()
   const [pending, setPending] = useState(false)
   const operationInProgress = useRef(false)
-
-  async function sendEmailCode() {
-    if (operationInProgress.current) return
-    operationInProgress.current = true
-    setError(undefined)
-    setMessage(undefined)
-    setPending(true)
-    try {
-      const result = await sendTwoFactorOtp()
-      if (result.success) setMessage(t("emailCodeSent"))
-      else setError("unavailable" in result ? t("requestFailed") : t(`errors.${result.error}`))
-    } finally {
-      setPending(false)
-      operationInProgress.current = false
-    }
-  }
 
   async function verify(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -91,18 +74,15 @@ export function useTwoFactorForm() {
     setMethod(nextMethod)
     setCode("")
     setError(undefined)
-    setMessage(undefined)
   }
 
   return {
     availableMethods,
     code,
     error,
-    message,
     method,
     pending,
     selectMethod,
-    sendEmailCode,
     setCode,
     setTrustDevice,
     trustDevice,

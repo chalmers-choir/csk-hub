@@ -13,9 +13,6 @@ export function createTestMailer() {
     async sendVerificationOtp({ email, otp }) {
       sent.push({ kind: "sendVerificationOtp", to: email, otp })
     },
-    async sendTwoFactorOtp({ email, otp }) {
-      sent.push({ kind: "sendTwoFactorOtp", to: email, otp })
-    },
     async sendMagicLink({ email, url }) {
       sent.push({ kind: "sendMagicLink", to: email, url })
     }

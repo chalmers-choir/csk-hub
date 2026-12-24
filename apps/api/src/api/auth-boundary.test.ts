@@ -6,7 +6,6 @@ import { captureLogs } from "@test/logs"
 import { eq } from "drizzle-orm"
 import { withReleasedClaims } from "@/core/auth/oauth/client-claims"
 import { session, user } from "@/core/db/schema/auth"
-import { totp } from "../../../../e2e/totp"
 
 const database = await createTestDatabase()
 afterAll(() => database?.drop())
@@ -112,21 +111,6 @@ describeWithDatabase("API auth boundary over HTTP", database, (t) => {
     expect(await used.json()).toMatchObject({ code: expect.any(String) })
   })
 
-  /** A member with an authenticator app, signed out. */
-  async function memberWithTotp() {
-    const { member, cookie } = await hub.signedIn()
-    const enabled = await hub.request("/api/auth/two-factor/enable", {
-      body: { password: "api-test-password" },
-      cookie
-    })
-    const { totpURI, backupCodes } = await enabled.json()
-    const secret = new URL(totpURI).searchParams.get("secret") ?? ""
-    const verified = await hub.request("/api/auth/two-factor/verify-totp", { body: { code: totp(secret) }, cookie })
-    expect(verified.status).toBe(200)
-    await t.db.delete(session).where(eq(session.userId, member.id))
-    return { member, backupCodes: backupCodes as string[] }
-  }
-
   async function invitationLink(member: { email: string }) {
     await hub.auth.api.signInMagicLink({
       headers: new Headers(),
@@ -152,8 +136,9 @@ describeWithDatabase("API auth boundary over HTTP", database, (t) => {
     expect(opened.headers.get("location")).toBe(`${testOrigin}/activate`)
     expect((await hub.request("/api/v1/me", { cookie: cookieHeader(opened) })).status).toBe(200)
 
-    const { member } = await memberWithTotp()
+    const { member } = await hub.signedInWithTotp()
     const leftover = await invitationLink(member)
+    await t.db.delete(session).where(eq(session.userId, member.id))
     using logs = captureLogs()
     const refused = await hub.request(leftover)
 
@@ -167,8 +152,8 @@ describeWithDatabase("API auth boundary over HTTP", database, (t) => {
     ])
   })
 
-  test("asks for the second factor after a password reset, and accepts a recovery code", async () => {
-    const { member, backupCodes } = await memberWithTotp()
+  test("asks for the second factor after a password reset, sends no code by email and accepts a recovery code", async () => {
+    const { member, backupCodes } = await hub.signedInWithTotp()
     await hub.request("/api/auth/request-password-reset", { body: { email: member.email } })
     const url = hub.mail.findLast(({ kind, to }) => kind === "sendResetPassword" && to === member.email)?.url ?? ""
     const token = new URL(url).pathname.split("/").at(-1)
@@ -178,9 +163,11 @@ describeWithDatabase("API auth boundary over HTTP", database, (t) => {
     const password = await hub.request("/api/auth/sign-in/email", {
       body: { email: member.email, password: "a-new-password" }
     })
-    expect(await password.json()).toMatchObject({ twoFactorRedirect: true })
+    expect(await password.json()).toMatchObject({ twoFactorRedirect: true, twoFactorMethods: ["totp"] })
     const cookie = cookieHeader(password)
     expect((await hub.request("/api/v1/me", { cookie })).status).toBe(401)
+    const emailed = await hub.request("/api/auth/two-factor/send-otp", { body: {}, cookie })
+    expect(emailed.status).toBe(400)
 
     const recovered = await hub.request("/api/auth/two-factor/verify-backup-code", {
       body: { code: backupCodes[0] },

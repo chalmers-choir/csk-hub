@@ -6591,6 +6591,9 @@
             "type": "boolean",
             "description": "False until the User completes activation."
           },
+          "twoFactorEnabled": {
+            "type": "boolean"
+          },
           "role": {
             "type": "string",
             "nullable": true
@@ -6611,6 +6614,7 @@
           "email",
           "emailVerified",
           "hasPassword",
+          "twoFactorEnabled",
           "role",
           "inactive",
           "createdAt"
@@ -6832,6 +6836,7 @@
               "ALREADY_ACTIVE",
               "ALREADY_INACTIVE",
               "ALREADY_ACTIVATED",
+              "TWO_FACTOR_NOT_ENABLED",
               "CANNOT_CHANGE_SELF",
               "LAST_ADMIN",
               "DEACTIVATE_FIRST",
@@ -14391,6 +14396,101 @@
       "post": {
         "operationId": "resendInvitation",
         "summary": "Sends a new activation link to a User who has not activated.",
+        "tags": [
+          "users"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "userId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserNotFound"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A domain rule refused the operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserCommandViolation"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The change could not be made; nothing says whether trying again will help.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserAdministrationUnavailable"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/{userId}/two-factor/reset": {
+      "post": {
+        "operationId": "resetTwoFactor",
+        "summary": "Turns off a User's two-factor sign-in and ends their sessions. Never the caller's own.",
         "tags": [
           "users"
         ],

@@ -97,6 +97,17 @@ function getUserActionConfig(
         description: t("inviteSentDescription", { email })
       })
     },
+    resetTwoFactor: {
+      title: t("resetTwoFactorFor"),
+      description: t("resetTwoFactorDescription"),
+      submitLabel: t("resetTwoFactor"),
+      submitVariant: "destructive",
+      requiresConfirmation: false,
+      success: () => ({
+        title: t("twoFactorReset"),
+        description: t("twoFactorResetDescription", { memberName: userName })
+      })
+    },
     role: {
       title: t("manageRolesFor"),
       description: t("manageRolesDescription"),
@@ -117,6 +128,7 @@ export function UserActions({
   email,
   inactive,
   hasPassword,
+  twoFactorEnabled,
   role
 }: {
   userId: string
@@ -124,6 +136,7 @@ export function UserActions({
   email: string
   inactive: boolean
   hasPassword: boolean
+  twoFactorEnabled: boolean
   role: string
 }) {
   const t = useTranslations("Members")
@@ -197,6 +210,9 @@ export function UserActions({
           </DropdownMenuItem>
           {!hasPassword ? (
             <DropdownMenuItem onClick={() => setDialogAction("invite")}>{t("sendInvitation")}</DropdownMenuItem>
+          ) : null}
+          {twoFactorEnabled ? (
+            <DropdownMenuItem onClick={() => setDialogAction("resetTwoFactor")}>{t("resetTwoFactor")}</DropdownMenuItem>
           ) : null}
           {inactive ? (
             <DropdownMenuItem

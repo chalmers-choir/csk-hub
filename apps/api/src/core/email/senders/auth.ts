@@ -3,7 +3,7 @@ import { emailVerificationOtpTemplate } from "../templates/email-verification-ot
 import { forgetPasswordOtpTemplate } from "../templates/forget-password-otp"
 import { magicLinkTemplate } from "../templates/magic-link"
 import { resetPasswordTemplate } from "../templates/reset-password"
-import { signInOtpTemplate, twoFactorOtpTemplate } from "../templates/sign-in-otp"
+import { signInOtpTemplate } from "../templates/sign-in-otp"
 import type { EmailMessage } from "../types"
 
 class EmailDeliveryError extends Error {
@@ -50,11 +50,6 @@ export async function sendVerificationOtpEmail({
   await dispatch({ type: `${type}-otp`, to: email, subject: template.subject, body: template.body })
 }
 
-export async function sendTwoFactorOtpEmail({ email, otp }: { email: string; otp: string }) {
-  const template = twoFactorOtpTemplate(otp)
-  await dispatch({ type: "two-factor-otp", to: email, subject: template.subject, body: template.body })
-}
-
 export async function sendMagicLinkEmail({ email, url }: { email: string; url: string }) {
   const template = magicLinkTemplate(url)
   await dispatch({ type: "magic-link", to: email, subject: template.subject, body: template.body })
@@ -64,7 +59,6 @@ export async function sendMagicLinkEmail({ email, url }: { email: string; url: s
 export type AuthMailer = {
   sendResetPassword: typeof sendResetPasswordEmail
   sendVerificationOtp: typeof sendVerificationOtpEmail
-  sendTwoFactorOtp: typeof sendTwoFactorOtpEmail
   sendMagicLink: typeof sendMagicLinkEmail
 }
 
@@ -72,6 +66,5 @@ export type AuthMailer = {
 export const authMailer: AuthMailer = {
   sendResetPassword: sendResetPasswordEmail,
   sendVerificationOtp: sendVerificationOtpEmail,
-  sendTwoFactorOtp: sendTwoFactorOtpEmail,
   sendMagicLink: sendMagicLinkEmail
 }

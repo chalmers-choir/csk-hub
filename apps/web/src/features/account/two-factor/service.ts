@@ -1,26 +1,14 @@
 import { authClient } from "@/core/auth/auth-client"
 import { isInvalidOAuthSignature, isOAuthRedirect } from "@/core/auth/oauth/continuation"
 
-export type TwoFactorMethod = "otp" | "totp" | "backup"
+export type TwoFactorMethod = "totp" | "backup"
 type OperationFailure =
-  | { success: false; error: "sendFailed" | "verifyFailed" | "oauthRequestExpired" }
+  | { success: false; error: "verifyFailed" | "oauthRequestExpired" }
   | { success: false; unavailable: true }
 export type TwoFactorOperationResult = { success: true; redirecting?: boolean; role?: string } | OperationFailure
 
 export function getAvailableMethods(methods: string[]): Exclude<TwoFactorMethod, "backup">[] {
-  return methods.filter((method): method is "otp" | "totp" => method === "otp" || method === "totp")
-}
-
-export async function sendTwoFactorOtp(): Promise<TwoFactorOperationResult> {
-  try {
-    const result = await authClient.twoFactor.sendOtp()
-    if (result.error) {
-      return { success: false, error: isInvalidOAuthSignature(result.error) ? "oauthRequestExpired" : "sendFailed" }
-    }
-    return { success: true }
-  } catch {
-    return { success: false, unavailable: true }
-  }
+  return methods.filter((method) => method === "totp")
 }
 
 export async function verifyTwoFactorMethod(
@@ -32,9 +20,7 @@ export async function verifyTwoFactorMethod(
     const result =
       method === "totp"
         ? await authClient.twoFactor.verifyTotp({ code, trustDevice })
-        : method === "otp"
-          ? await authClient.twoFactor.verifyOtp({ code, trustDevice })
-          : await authClient.twoFactor.verifyBackupCode({ code, trustDevice, disableSession: false })
+        : await authClient.twoFactor.verifyBackupCode({ code, trustDevice, disableSession: false })
 
     if (result.error) {
       return { success: false, error: isInvalidOAuthSignature(result.error) ? "oauthRequestExpired" : "verifyFailed" }

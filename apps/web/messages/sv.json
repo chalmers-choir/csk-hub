@@ -297,21 +297,15 @@
       "description": "Välj hur du vill verifiera din inloggning.",
       "noMethod": "Ingen tvåfaktorsmetod stöds.",
       "authenticator": "Autentiseringsapp",
-      "email": "E-post",
       "recoveryCode": "Återställningskod",
       "totpDescription": "Ange koden från din autentiseringsapp.",
-      "otpDescription": "Ange koden som skickades till din e-post.",
-      "backupDescription": "Ange en av dina oanvända återställningskoder.",
-      "sending": "Skickar…",
-      "sendEmailCode": "Skicka kod via e-post",
+      "backupDescription": "Ange en av dina oanvända återställningskoder. Om du har blivit av med både appen och koderna kan en administratör återställa din tvåfaktorsinloggning.",
       "securityCode": "Säkerhetskod",
       "trustDevice": "Lita på den här enheten i 30 dagar",
       "verifying": "Verifierar…",
       "verify": "Verifiera",
-      "emailCodeSent": "En säkerhetskod har skickats till din e-post.",
       "requestFailed": "Verifieringsbegäran kunde inte slutföras. Försök igen.",
       "errors": {
-        "sendFailed": "Det gick inte att skicka verifieringskoden.",
         "oauthRequestExpired": "Inloggningsbegäran har gått ut. Gå tillbaka till appen och försök igen.",
         "verifyFailed": "Det gick inte att verifiera koden."
       }
@@ -624,6 +618,11 @@
     "roleUpdated": "Roll uppdaterad",
     "roleUpdatedDescription": "{memberName}s roll har uppdaterats.",
     "memberActionFailed": "Medlemsåtgärden misslyckades",
+    "resetTwoFactorFor": "Återställ 2FA för",
+    "resetTwoFactor": "Återställ 2FA",
+    "resetTwoFactorDescription": "Använd det här när medlemmen har blivit av med både sin autentiseringsapp och sina återställningskoder. Kontrollera först att det verkligen är medlemmen som frågar. Medlemmen loggas ut överallt och kan sedan logga in med bara sitt lösenord och ställa in tvåfaktorsinloggning på nytt.",
+    "twoFactorReset": "Tvåfaktorsinloggningen är återställd",
+    "twoFactorResetDescription": "{memberName} kan nu logga in med bara sitt lösenord.",
     "memberActionErrors": {
       "unavailable": "Det gick inte att utföra åtgärden just nu. Försök igen.",
       "userNotFound": "Användaren kunde inte hittas.",
@@ -637,7 +636,9 @@
       "cannotDemoteLastAdmin": "Du kan inte ta bort administratörsrollen från den sista kvarvarande administratören.",
       "deactivateFirst": "Inaktivera användaren innan du raderar den.",
       "confirmationMismatch": "Skriv raderingsbekräftelsen exakt för att radera användaren.",
-      "alreadyActivated": "Användaren har redan aktiverat sitt konto."
+      "alreadyActivated": "Användaren har redan aktiverat sitt konto.",
+      "twoFactorNotEnabled": "Användaren har inte tvåfaktorsinloggning.",
+      "cannotResetOwnTwoFactor": "Stäng av din egen tvåfaktorsinloggning i dina inställningar."
     },
     "actionsFor": "Åtgärder för {memberName}",
     "manageRoles": "Hantera roller",
