@@ -8,8 +8,7 @@ const smtp = {
   host: "smtp.example.com",
   port: 587,
   secure: false,
-  user: "mailer@example.com",
-  pass: "app-password",
+  auth: { user: "mailer@example.com", pass: "app-password" },
   from: `${app.name} <mailer@example.com>`
 }
 

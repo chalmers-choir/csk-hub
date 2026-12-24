@@ -63,24 +63,16 @@ export const envSchema = z
   })
   .superRefine((data, context) => {
     if (data.EMAIL_MODE === "smtp") {
-      if (!data.SMTP_USERNAME) {
-        context.addIssue({
-          code: "custom",
-          path: ["SMTP_USERNAME"],
-          message: "Required when EMAIL_MODE is smtp"
-        })
-      }
-      if (!data.SMTP_PASSWORD) {
-        context.addIssue({
-          code: "custom",
-          path: ["SMTP_PASSWORD"],
-          message: "Required when EMAIL_MODE is smtp"
-        })
-      }
-      if (!data.SMTP_FROM)
-        context.addIssue({ code: "custom", path: ["SMTP_FROM"], message: "Required when EMAIL_MODE is smtp" })
+      for (const name of requiredForSmtp(data).filter((name) => !data[name]))
+        context.addIssue({ code: "custom", path: [name], message: "Required when EMAIL_MODE is smtp" })
     }
   })
+
+/** Outside production, email can go to a server without sign-in, such as Mailpit. */
+function requiredForSmtp(env: { ENVIRONMENT?: string; SMTP_USERNAME?: string; SMTP_PASSWORD?: string }) {
+  const signsIn = env.ENVIRONMENT === "production" || env.SMTP_USERNAME || env.SMTP_PASSWORD
+  return [...(signsIn ? (["SMTP_USERNAME", "SMTP_PASSWORD"] as const) : []), "SMTP_FROM" as const]
+}
 
 function readEnv() {
   const parsed = envSchema.safeParse(process.env)
@@ -132,7 +124,7 @@ export function describeFeatures(env: Partial<Env>): Feature[] {
     required("Database", "DATABASE_URL"),
     required("Messages", "MESSAGE_ENCRYPTION_KEYS"),
     env.EMAIL_MODE === "smtp"
-      ? required("Email", "SMTP_USERNAME", "SMTP_PASSWORD", "SMTP_FROM")
+      ? required("Email", ...requiredForSmtp(env))
       : { name: "Email", state: "off", missing: [] },
     optional("Push notifications", "VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY"),
     optional("Live updates", "REDIS_URL"),

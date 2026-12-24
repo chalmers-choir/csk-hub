@@ -194,8 +194,7 @@ async function checkSmtp(env: Partial<Env>, { timeout }: { timeout: number }) {
       host: env.SMTP_HOST as string,
       port: env.SMTP_PORT as number,
       secure: false,
-      user: env.SMTP_USERNAME as string,
-      pass: env.SMTP_PASSWORD as string,
+      auth: env.SMTP_USERNAME && env.SMTP_PASSWORD ? { user: env.SMTP_USERNAME, pass: env.SMTP_PASSWORD } : undefined,
       from: env.SMTP_FROM as string
     },
     { timeout }
