@@ -84,3 +84,11 @@ CONTACT_EMAIL=webmaster@example.org
 - `CONTACT_EMAIL` is given to push providers, so use an address someone reads.
 
 Browsers allow push only over HTTPS or on `localhost`.
+
+### OIDC back-channel logout
+
+`OIDC_BACKCHANNEL_LOGOUT_ORIGINS` is an optional comma-separated allowlist of bare HTTPS
+origins for eligible relying parties in the same environment (no paths, ports or credentials).
+It defaults to empty. Configure it before registering a Logout URI for a Login Client, and
+register only receivers that have been deployed and tested. See the
+[OIDC integration guide](../../apps/api/src/core/auth/oauth/README.md#back-channel-logout).

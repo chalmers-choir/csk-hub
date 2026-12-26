@@ -1,17 +1,20 @@
-import { describe, expect, test } from "bun:test"
+import { afterAll, expect, test } from "bun:test"
 import { MAX_REQUEST_BODY_BYTES } from "@/core/http"
+import { createTestDatabase, describeWithDatabase } from "../../test/database"
 
 const serverEntry = new URL("server.ts", import.meta.url).pathname
 
-describe("standalone API", () => {
+const database = await createTestDatabase()
+describeWithDatabase("standalone API", database, (t) => {
+  afterAll(() => t.drop())
   test("serves HTTP from its own process and stops on SIGTERM", async () => {
     const server = Bun.spawn([process.execPath, "--no-env-file", serverEntry], {
       cwd: new URL("../..", import.meta.url).pathname,
       env: {
         PATH: process.env.PATH ?? "",
         PORT: "0",
-        // Nothing here connects: the requests below need neither the database nor a session.
-        DATABASE_URL: "postgresql://standalone@localhost:1/unused",
+        // Startup validates persisted OIDC logout registrations against its trust configuration.
+        DATABASE_URL: t.url,
         APP_ORIGIN: "http://hub.test",
         BETTER_AUTH_SECRET: "standalone-test-secret-0123456789abcdef",
         MESSAGE_ENCRYPTION_KEYS: "0123456789abcdef".repeat(4),

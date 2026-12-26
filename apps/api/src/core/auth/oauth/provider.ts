@@ -1,7 +1,5 @@
 import { oauthProvider } from "@better-auth/oauth-provider"
 import {
-  type ClaimGroupId,
-  claimGroups,
   type OAuthCatalogue,
   oauthCatalogue,
   signInScope,
@@ -14,15 +12,14 @@ import { eq } from "drizzle-orm"
 import { evaluatePermission } from "@/core/authz/policy-registry"
 import type { Database } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
-import { bookieAccessRoles } from "./bookie-access"
-import { readClaimSettings } from "./client-claims"
-import { klokkylenAccessRoles } from "./klokkylen-access"
-import { utantillAccessRoles } from "./utantill-access"
-import { websiteAccessRoles } from "./website-access"
+import { loginClaims } from "./login-claims"
+import { recordLoginClaims } from "./logout-delivery"
 
 // Management is exposed only through validated, Admin-only API routes. Direct server API
 // calls still work; blocking these HTTP paths prevents arbitrary client metadata mutations.
 export const oauthDisabledPaths = [
+  "/admin/oauth2/create-client",
+  "/admin/oauth2/update-client",
   "/oauth2/create-client",
   "/oauth2/update-client",
   "/oauth2/delete-client",
@@ -30,13 +27,6 @@ export const oauthDisabledPaths = [
   "/oauth2/get-client",
   "/oauth2/get-clients"
 ]
-
-const claimGroupRoles: Record<ClaimGroupId, (database: Database, userId: string) => Promise<string[]>> = {
-  "website-access": websiteAccessRoles,
-  "bookie-access": bookieAccessRoles,
-  "klokkylen-access": klokkylenAccessRoles,
-  "utantill-access": utantillAccessRoles
-}
 
 /**
  * Configures Hub-owned clients, using fresh roles rather than cached session claims. The catalogue
@@ -61,16 +51,8 @@ export function createOAuthProvider(
       const clientId = jwt.client_id
       if (!user || typeof clientId !== "string") return {}
 
-      // Release rule: the client is enabled, has the group on, and the User qualifies for it.
-      const client = await readClaimSettings(database, clientId)
-      if (!client || client.disabled) return {}
-
-      const claims: Record<string, string[]> = {}
-      for (const group of claimGroups) {
-        if (!client.releasedClaims.includes(group.id)) continue
-        const roles = await claimGroupRoles[group.id](database, user.id)
-        if (roles.length > 0) claims[group.claim] = roles
-      }
+      const claims = await loginClaims(database, clientId, user.id)
+      await recordLoginClaims(database, clientId, user.id, claims)
       return claims
     },
     grantTypes: ["authorization_code", "client_credentials"],

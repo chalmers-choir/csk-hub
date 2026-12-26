@@ -1487,6 +1487,8 @@
     "disabled": "Deaktiviert",
     "empty": "Keine Clients registriert.",
     "name": "Name",
+    "backchannelLogoutUri": "Back-Channel-Logout-URL",
+    "backchannelLogoutHelp": "Optionaler HTTPS-Endpunkt auf einem genehmigten registrierten Weiterleitungsursprung. Leer lassen, bis der Client Abmeldebenachrichtigungen unterstützt.",
     "redirectUrls": "Weiterleitungsadressen",
     "redirectHelp": "Eine exakte Callback-URL pro Zeile. HTTPS ist in Produktion erforderlich.",
     "signIn": "Nutzer melden sich über diesen Client an",

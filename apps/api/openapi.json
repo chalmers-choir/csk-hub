@@ -687,6 +687,9 @@
               "type": "string"
             }
           },
+          "backchannelLogoutUri": {
+            "type": "string"
+          },
           "disabled": {
             "type": "boolean"
           },
@@ -775,6 +778,11 @@
                 },
                 "maxItems": 20
               },
+              "backchannelLogoutUri": {
+                "type": "string",
+                "nullable": true,
+                "format": "uri"
+              },
               "scopes": {
                 "type": "array",
                 "items": {
@@ -834,6 +842,11 @@
                   "format": "uri"
                 },
                 "maxItems": 20
+              },
+              "backchannelLogoutUri": {
+                "type": "string",
+                "nullable": true,
+                "format": "uri"
               },
               "scopes": {
                 "type": "array",

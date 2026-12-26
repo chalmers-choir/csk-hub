@@ -22,6 +22,7 @@ export function createClientCommandSchema(catalogue: OAuthCatalogue) {
     name: z.string().trim().min(1).max(200),
     signIn: z.boolean(),
     redirectUrls: z.array(z.url()).max(20),
+    backchannelLogoutUri: z.url().nullable().optional(),
     scopes: z.array(oneOf(loginScopes)),
     claimGroups: z.array(z.enum(claimGroupIds)),
     clientCredentialsScopes: z.array(oneOf(apiScopes))
@@ -38,6 +39,9 @@ export function createClientCommandSchema(catalogue: OAuthCatalogue) {
       if (command.action !== "create" && command.action !== "edit") return
       if (command.signIn && command.redirectUrls.length === 0) {
         ctx.addIssue({ code: "custom", path: ["redirectUrls"], message: "redirect-urls-required" })
+      }
+      if (!command.signIn && command.backchannelLogoutUri) {
+        ctx.addIssue({ code: "custom", path: ["backchannelLogoutUri"], message: "logout-requires-sign-in" })
       }
       if (!command.signIn && command.scopes.length > 0) {
         ctx.addIssue({ code: "custom", path: ["scopes"], message: "login-scopes-require-sign-in" })

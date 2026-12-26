@@ -1487,6 +1487,8 @@
     "disabled": "Disabled",
     "empty": "No clients registered.",
     "name": "Name",
+    "backchannelLogoutUri": "Back-channel logout URL",
+    "backchannelLogoutHelp": "Optional HTTPS endpoint on an approved registered redirect origin. Leave empty until the client supports logout notifications.",
     "redirectUrls": "Redirect URLs",
     "redirectHelp": "One exact callback URL per line. HTTPS is required in production.",
     "signIn": "Users sign in through this client",

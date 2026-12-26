@@ -24,6 +24,7 @@ type ClientDetails = {
   name: string
   signIn: boolean
   redirectUrls: string[]
+  backchannelLogoutUri: string | null
   scopes: string[]
   claimGroups: ClaimGroupId[]
   clientCredentialsScopes: string[]
@@ -93,6 +94,13 @@ export function OidcClients({ clients }: { clients: OidcClient[] }) {
                 {url}
               </p>
             ))}
+            {client.backchannelLogoutUri && (
+              <p className="text-sm break-all">
+                {t("backchannelLogoutUri")}
+                {" : "}
+                {client.backchannelLogoutUri}
+              </p>
+            )}
             <div className="flex flex-wrap gap-2">
               <Button
                 variant="outline"
@@ -199,6 +207,7 @@ function ClientForm({
 }) {
   const t = useTranslations("OidcClients")
   const [signIn, setSignIn] = useState(client ? client.signIn : true)
+  const [logoutUri, setLogoutUri] = useState(client?.backchannelLogoutUri ?? "")
   const [redirectUrls, setRedirectUrls] = useState(client ? client.redirectUrls.join("\n") : "")
   const [loginScopes, setLoginScopes] = useState<string[]>(client ? client.scopes : [...standardLoginScopes])
   const [enabledClaimGroups, setEnabledClaimGroups] = useState<ClaimGroupId[]>(client ? client.claimGroups : [])
@@ -220,6 +229,7 @@ function ClientForm({
                 .map((url) => url.trim())
                 .filter(Boolean)
             : [],
+          backchannelLogoutUri: signIn ? logoutUri.trim() || null : null,
           scopes: signIn ? loginScopes : [],
           claimGroups: signIn ? enabledClaimGroups : [],
           clientCredentialsScopes: grantedApiScopes
@@ -246,6 +256,14 @@ function ClientForm({
               />
             </Field>
             <p className="text-sm text-muted-foreground">{t("redirectHelp")}</p>
+            <InputField
+              name="backchannelLogoutUri"
+              type="url"
+              label={t("backchannelLogoutUri")}
+              value={logoutUri}
+              onChange={(event) => setLogoutUri(event.target.value)}
+            />
+            <p className="text-sm text-muted-foreground">{t("backchannelLogoutHelp")}</p>
             <FieldSet className="gap-3">
               <FieldLegend variant="label">{t("readAboutUser")}</FieldLegend>
               {standardLoginScopes.map((scope) => (

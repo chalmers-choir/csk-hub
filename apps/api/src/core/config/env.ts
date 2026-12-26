@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { readLogoutOrigins } from "../auth/oauth/logout-config"
 
 /** Compose and a copied `.env.example` set unconfigured optional variables to an empty string. */
 function emptyAsUnset<T extends z.ZodType>(schema: T) {
@@ -28,6 +29,17 @@ export const envSchema = z
 
     APP_ORIGIN: z.url().default("http://localhost:3000"),
     BETTER_AUTH_SECRET: z.string(),
+    OIDC_BACKCHANNEL_LOGOUT_ORIGINS: z
+      .string()
+      .default("")
+      .refine((value) => {
+        try {
+          readLogoutOrigins(value)
+          return true
+        } catch {
+          return false
+        }
+      }, "Expected comma-separated bare HTTPS DNS origins"),
 
     // Newest first: the first key encrypts Messages, and all of them decrypt.
     MESSAGE_ENCRYPTION_KEYS: z

@@ -22,6 +22,7 @@ const OidcClientSchema = z
     id: z.string(),
     name: z.string(),
     redirectUrls: z.array(z.string()),
+    backchannelLogoutUri: z.string().optional(),
     disabled: z.boolean(),
     signIn: z.boolean(),
     scopes: z.array(z.string()),

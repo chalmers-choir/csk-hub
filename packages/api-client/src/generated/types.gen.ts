@@ -213,6 +213,7 @@ export type OidcClient = {
     id: string;
     name: string;
     redirectUrls: Array<string>;
+    backchannelLogoutUri?: string;
     disabled: boolean;
     signIn: boolean;
     scopes: Array<string>;
@@ -231,6 +232,7 @@ export type OidcClientCommand = {
     name: string;
     signIn: boolean;
     redirectUrls: Array<string>;
+    backchannelLogoutUri?: string | null;
     scopes: Array<string>;
     claimGroups: Array<'website-access' | 'bookie-access' | 'klokkylen-access' | 'utantill-access'>;
     clientCredentialsScopes: Array<string>;
@@ -239,6 +241,7 @@ export type OidcClientCommand = {
     name: string;
     signIn: boolean;
     redirectUrls: Array<string>;
+    backchannelLogoutUri?: string | null;
     scopes: Array<string>;
     claimGroups: Array<'website-access' | 'bookie-access' | 'klokkylen-access' | 'utantill-access'>;
     clientCredentialsScopes: Array<string>;

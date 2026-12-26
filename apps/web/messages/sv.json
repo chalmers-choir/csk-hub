@@ -1487,6 +1487,8 @@
     "disabled": "Inaktiverad",
     "empty": "Inga klienter registrerade.",
     "name": "Namn",
+    "backchannelLogoutUri": "URL för bakkanalsutloggning",
+    "backchannelLogoutHelp": "Valfri HTTPS-slutpunkt på en godkänd registrerad omdirigeringsorigin. Lämna tomt tills klienten stöder utloggningsmeddelanden.",
     "redirectUrls": "Omdirigeringsadresser",
     "redirectHelp": "En exakt callback-adress per rad. HTTPS krävs i produktion.",
     "signIn": "Användare loggar in via den här klienten",

@@ -1,5 +1,7 @@
 import { logCrashes } from "@chalmers-choir/logging"
 import { reportChecks } from "@chalmers-choir/maintenance/checks"
+import { checkLogoutRegistrations, startLogoutWorker } from "@/core/auth/oauth/logout-delivery"
+import { readLogoutOrigins } from "@/core/auth/oauth/logout-config"
 import { featureReport, getEnv } from "@/core/config/env"
 import { scheduledChecks } from "@/core/feature-checks"
 import { MAX_REQUEST_BODY_BYTES } from "@/core/http"
@@ -26,6 +28,14 @@ const { host, database, delivery } = createHost(env, {
   shutdown: shutdown.signal
 })
 
+const logoutOrigins = readLogoutOrigins(env.OIDC_BACKCHANNEL_LOGOUT_ORIGINS)
+await checkLogoutRegistrations(database, logoutOrigins)
+const logoutWorker = startLogoutWorker(database, {
+  issuer: new URL("/api/auth", env.APP_ORIGIN).href,
+  origins: logoutOrigins,
+  sign: async (payload) => (await host.auth.api.signJWT({ body: { payload } })).token
+})
+
 const server = Bun.serve({
   hostname: "0.0.0.0",
   port: Number(process.env.PORT || 3101),
@@ -47,6 +57,7 @@ async function stop(signal: string) {
   stopChecks()
   shutdown.abort()
   await delivery?.stop()
+  await logoutWorker.stop()
   await server.stop()
   await database.$client.end().catch(() => {})
   process.exit(0)

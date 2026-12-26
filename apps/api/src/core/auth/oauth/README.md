@@ -30,3 +30,30 @@ the verified token's `sub`. Authorize caller-supplied resource identifiers indep
 
 See [the decision on Login Claims and API Scopes](../../../../../../docs/adr/0008-login-claims-and-api-scopes.md)
 for the reasoning behind the separate settings and grant rules.
+
+## Back-channel logout
+
+Set `OIDC_BACKCHANNEL_LOGOUT_ORIGINS` to a comma-separated list of approved, bare HTTPS origins
+for this environment's relying parties. It defaults to an empty list. An Admin can register an
+exact logout endpoint on each Login Client after its receiver is deployed. The endpoint must
+share an approved HTTPS origin with one of the client's registered redirect URIs. Hub refuses
+startup if persisted registrations violate the deployment allowlist. Do not register Ops (its
+stateless sessions cannot be revoked by this mechanism).
+
+The provider includes `sid` in OIDC ID tokens for opted-in Login Clients. Hub records recent
+openid login bindings independently of OAuth token retention. Session deletion queues a
+session-specific logout; account disabling, erasure, role/membership/appointment and relevant
+client-claim changes queue logout for the affected user's recently connected Login Clients
+without ending otherwise-valid Hub sessions. Calendar-driven claim changes are reconciled
+every minute. Bindings are retained for 24 hours, longer than the 12-hour relying-party session
+maximum; clients must establish new sessions once the receiver and registrations are enabled.
+
+The database migration adds triggers and a transactional outbox. The native provider's
+best-effort session logout is complemented by durable delivery with the existing JWKS signing
+keys. The outbox retries with the same event time and JTI, does not follow redirects, and marks
+undeliverable events failed before the relying party's ten-minute token-age window. Monitor
+`oauth.logout.delivery-failed`, `oauth.logout.delivery-expired` and
+`oauth.logout.registration-unavailable`; investigate affected applications rather than
+issuing a fresh logout timestamp, which could revoke a later session. Failed records are
+retained for 24 hours. Do not enable longer or claim-only privileged sessions until an actual
+cross-application sign-in and logout test verifies the receiver.

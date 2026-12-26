@@ -4,6 +4,9 @@ import {
   signInScope,
   standardLoginScopes
 } from "@csk-hub/shared/core/auth/oauth/catalogue"
+import { APIError } from "better-auth/api"
+import { eq } from "drizzle-orm"
+import { isTrustedLogoutUri, readLogoutOrigins } from "@/core/auth/oauth/logout-config"
 import { readClientMetadata, readReleasedClaimsByClient, withReleasedClaims } from "@/core/auth/oauth/client-claims"
 import type { Database } from "@/core/db"
 import { oauthClient } from "@/core/db/schema/auth"
@@ -14,6 +17,7 @@ type OidcClient = {
   id: string
   name: string
   redirectUrls: string[]
+  backchannelLogoutUri?: string
   disabled: boolean
   /** The `authorization_code` grant. */
   signIn: boolean
@@ -44,6 +48,7 @@ export async function listOidcClients({ authApi, database, headers }: Administra
       id: client.client_id,
       name: client.client_name ?? client.client_id,
       redirectUrls: client.redirect_uris ?? [],
+      ...(client.backchannel_logout_uri && { backchannelLogoutUri: client.backchannel_logout_uri }),
       disabled: client.disabled ?? false,
       signIn: client.grant_types?.includes("authorization_code") ?? false,
       scopes: storedScopes.filter((scope) => loginScopes.includes(scope)),
@@ -66,6 +71,28 @@ export async function manageOidcClient({ authApi, database, headers }: Administr
     return
   }
 
+  const [existing] =
+    command.action === "edit"
+      ? await database.select().from(oauthClient).where(eq(oauthClient.clientId, command.clientId))
+      : []
+  if (command.action === "edit" && !existing) return null
+  const logoutUri = command.signIn
+    ? command.backchannelLogoutUri === undefined
+      ? existing?.backchannelLogoutUri
+      : command.backchannelLogoutUri
+    : null
+  if (
+    logoutUri &&
+    (existing?.subjectType === "pairwise" ||
+      !isTrustedLogoutUri(
+        logoutUri,
+        command.redirectUrls,
+        readLogoutOrigins(process.env.OIDC_BACKCHANNEL_LOGOUT_ORIGINS)
+      ))
+  ) {
+    throw new APIError("BAD_REQUEST", { message: "Invalid logout URI: use a registered, approved HTTPS client origin" })
+  }
+
   const grantTypes = [
     ...(command.signIn ? ["authorization_code"] : []),
     ...(command.clientCredentialsScopes.length > 0 ? ["client_credentials"] : [])
@@ -80,7 +107,8 @@ export async function manageOidcClient({ authApi, database, headers }: Administr
     grant_types: grantTypes,
     client_credentials_scopes: command.clientCredentialsScopes,
     require_pkce: command.signIn ? true : undefined,
-    skip_consent: command.signIn ? true : undefined
+    skip_consent: command.signIn ? true : undefined,
+    ...(logoutUri ? { backchannel_logout_uri: logoutUri, backchannel_logout_session_required: false } : {})
   }
 
   if (command.action === "create") {
@@ -113,5 +141,12 @@ export async function manageOidcClient({ authApi, database, headers }: Administr
       }
     }
   })
+  if (existing?.backchannelLogoutUri && !logoutUri) {
+    // Better Auth's optional string update cannot express clearing an existing URI.
+    await database
+      .update(oauthClient)
+      .set({ backchannelLogoutUri: null, backchannelLogoutSessionRequired: false })
+      .where(eq(oauthClient.clientId, command.clientId))
+  }
   return undefined
 }
