@@ -97,7 +97,7 @@ export function OidcClients({ clients }: { clients: OidcClient[] }) {
             {client.backchannelLogoutUri && (
               <p className="text-sm break-all">
                 {t("backchannelLogoutUri")}
-                {" : "}
+                {": "}
                 {client.backchannelLogoutUri}
               </p>
             )}

@@ -44,7 +44,7 @@ application origins are:
 - Bookie: `/api/staff/hub/backchannel-logout`
 - Utantill: `/api/auth/backchannel-logout`
 - Website: `/api/admin/oidc/backchannel-logout/`
-- Klokkylen: verify its exact receiver path before registration.
+- Klokkylen: `/api/auth/backchannel-logout`
 
 The provider includes `sid` in OIDC ID tokens for opted-in Login Clients. Hub records recent
 openid login bindings independently of OAuth token retention. Session deletion queues a
