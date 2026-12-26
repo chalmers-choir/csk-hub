@@ -47,6 +47,6 @@
     "drizzle-kit": "1.0.0-rc.5",
     "pino-pretty": "13.2.0",
     "typescript": "^7.0.2",
-    "use-intl": "^4.14.4"
+    "use-intl": "4.16.2"
   }
 }
