@@ -118,7 +118,7 @@ test("the directory loads another batch when scrolling", async ({ page }) => {
   await expect(page.getByText("Directory singer 25")).toBeVisible()
 })
 
-test("a member crops and removes their profile picture on a phone-sized screen", async ({ page }) => {
+test("a member crops and removes their profile picture on a phone-sized screen", async ({ page, browser }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await signIn(page, alto)
   await page.goto("/me/edit")
@@ -135,7 +135,21 @@ test("a member crops and removes their profile picture on a phone-sized screen",
   await page.getByRole("slider", { name: "Zoom" }).fill("2")
   await page.getByRole("button", { name: "Save picture" }).click()
   await expect(page.locator('main img[src*="/avatar/"]')).toBeVisible()
-  await page.reload()
+  await page.goto("/me")
+  const other = await browser.newPage({ viewport: { width: 390, height: 844 } })
+  await signIn(other, tenor)
+  await other.goto(`/members/${alto.id}`)
+  for (const viewer of [page, other]) {
+    await viewer.getByRole("button", { name: "View profile picture" }).click()
+    const dialog = viewer.getByRole("dialog", { name: alto.name })
+    await expect(dialog.locator("img")).toBeVisible()
+    expect((await dialog.locator("img").boundingBox())?.width).toBeGreaterThan(300)
+    if (viewer === page) await viewer.keyboard.press("Escape")
+    else await viewer.mouse.click(10, 10)
+    await expect(dialog).toBeHidden()
+  }
+  await other.close()
+  await page.goto("/me/edit")
   await page.getByRole("button", { name: "Remove picture" }).click()
   await expect(page.locator('main img[src*="/avatar/"]')).toHaveCount(0)
 })

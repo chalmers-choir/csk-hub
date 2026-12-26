@@ -6,10 +6,14 @@ export function MemberAvatar({
   name,
   image,
   large = false,
+  className,
+  onAvailabilityChange,
   small = false
 }: {
   name: string
   image: string | null
+  className?: string
+  onAvailabilityChange?: (loaded: boolean) => void
   large?: boolean
   /** Fits inline beside a line of text. */
   small?: boolean
@@ -20,9 +24,15 @@ export function MemberAvatar({
     .join("")
     .toLocaleUpperCase()
   return (
-    <Avatar className={cn("size-14", large && "size-24 sm:size-28", small && "size-6")} aria-hidden="true">
+    <Avatar className={cn("size-14", large && "size-24 sm:size-28", small && "size-6", className)} aria-hidden="true">
       {image && /^\/api\/v1\/members\/[A-Za-z0-9_-]+\/avatar\/[a-f0-9-]{36}$/.test(image) ? (
-        <AvatarImage key={image} src={image} alt="" referrerPolicy="no-referrer" />
+        <AvatarImage
+          onLoadingStatusChange={(status) => onAvailabilityChange?.(status === "loaded")}
+          key={image}
+          src={image}
+          alt=""
+          referrerPolicy="no-referrer"
+        />
       ) : null}
       <AvatarFallback
         className={cn(

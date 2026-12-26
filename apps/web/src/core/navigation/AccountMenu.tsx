@@ -25,7 +25,7 @@ function UserAvatar({ user }: { user: AccountUser }) {
       aria-hidden="true"
       className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted text-muted-foreground"
     >
-      <MemberAvatar name={user.name} image={user.image ?? null} small />
+      <MemberAvatar name={user.name} image={user.image ?? null} className="size-full" />
     </motion.span>
   )
 }

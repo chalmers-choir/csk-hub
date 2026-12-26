@@ -14,13 +14,14 @@ import {
   Sparkles,
   Users
 } from "lucide-react"
-import { Suspense } from "react"
+import { Suspense, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { StartConversationDialog } from "@/features/messaging"
 import { useDuration, useMonthYear } from "@/features/org-structure"
 import { useGroupLabel } from "@/features/org-structure/group-label"
 import { memberHistoryQuery } from "@/features/org-structure/queries"
 import { buttonVariants } from "@/shared/ui/base/button"
+import { Dialog, DialogTrigger, DialogTitle, DialogContent } from "@/shared/ui/base/dialog"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { MemberAvatar } from "@/shared/ui/member-avatar"
 import { cn } from "@/shared/utils"
@@ -45,6 +46,32 @@ export function MemberProfileScreen({ memberId }: { memberId: string }) {
   )
 }
 
+function ProfilePicture({ profile }: { profile: MemberProfile }) {
+  const t = useTranslations("MemberProfiles")
+  const [loaded, setLoaded] = useState(false)
+  const avatar = <MemberAvatar name={profile.name} image={profile.image} onAvailabilityChange={setLoaded} />
+  if (!profile.image) return avatar
+  return (
+    <Dialog>
+      <DialogTrigger
+        disabled={!loaded}
+        aria-label={t("viewPicture")}
+        className="shrink-0 rounded-full enabled:cursor-zoom-in focus-visible:ring-2 focus-visible:ring-primary"
+      >
+        {avatar}
+      </DialogTrigger>
+      <DialogContent className="w-[min(88vw,75dvh,512px)] rounded-full bg-transparent p-0 shadow-none ring-0 sm:max-w-none dark:ring-0">
+        <DialogTitle className="sr-only">{profile.name}</DialogTitle>
+        <MemberAvatar
+          name={profile.name}
+          image={profile.image}
+          className="aspect-square size-full [&_[data-slot=avatar-fallback]]:text-6xl"
+        />
+      </DialogContent>
+    </Dialog>
+  )
+}
+
 const iconButton = buttonVariants({ variant: "outline", size: "icon" })
 
 /** Who they are, with the actions on them at the far right. */
@@ -59,7 +86,7 @@ function Identity({ data }: { data: MemberProfileView }) {
   )
   return (
     <header className="flex items-center gap-4">
-      <MemberAvatar name={profile.name} image={profile.image} />
+      <ProfilePicture key={profile.image} profile={profile} />
       <div className="min-w-0 flex-1">
         <h1 className="font-heading text-2xl font-semibold wrap-break-word sm:text-3xl">{profile.name}</h1>
         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
