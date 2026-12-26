@@ -1,5 +1,5 @@
 import { mock } from "bun:test"
-import webpush from "web-push"
+import * as webpush from "web-push"
 
 // Exercise push delivery without relying on a developer's credentials.
 const keys = webpush.generateVAPIDKeys()

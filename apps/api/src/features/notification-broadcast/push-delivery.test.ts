@@ -15,8 +15,11 @@ const sendNotification = mock(
     undefined
 )
 const database = { select, update } as unknown as Database
+const { WebPushError } = await import("web-push")
 mock.module("web-push", () => ({
-  default: { setVapidDetails: () => undefined, sendNotification, WebPushError: Error }
+  setVapidDetails: () => undefined,
+  sendNotification,
+  WebPushError
 }))
 
 const delivery = await import("@/core/notifications/send-push-notification")
@@ -238,7 +241,7 @@ test("invalid stored P-256 points are disabled without contacting a provider", a
 test("a provider rejecting an expired subscription reports failure and disables the subscription", async () => {
   using logs = captureLogs()
   subscriptions = [activeSubscription]
-  sendNotification.mockRejectedValueOnce(Object.assign(new Error("Gone"), { statusCode: 410 }))
+  sendNotification.mockRejectedValueOnce(new WebPushError("Gone", 410, {}, "", activeSubscription.endpoint))
 
   expect(await delivery.sendToAll(database, { body: "Rehearsal moved" })).toEqual({
     success: false,

@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test"
 import { runChecks } from "@chalmers-choir/maintenance/checks"
-import webpush from "web-push"
+import * as webpush from "web-push"
 import { envSchema } from "@/core/config/env"
 import { scheduledChecks } from "."
 

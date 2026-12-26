@@ -121,8 +121,10 @@ tests create their own client and pass it to each call.
 After changing a route, run `bun run api:generate` and commit both generated outputs. Run
 `bun run check:generated` to check whether regeneration changes either. The generator in
 [`tools/openapi-client`](../../tools/openapi-client) has its own package and lockfile outside the
-workspace because Hey API uses the TypeScript 6 compiler API. Generation installs those pinned
-dependencies on demand.
+workspace because Hey API uses the TypeScript 6 compiler API. Hey API 0.99.0 still reads
+`ts.SyntaxKind` from the package root, which TypeScript 7.1.2 does not export. Keep the generator on
+TypeScript 6.0.3 until Hey API supports the newer API; the application workspaces can use TypeScript 7.
+Generation installs those pinned dependencies on demand.
 
 ## Authentication endpoints
 
