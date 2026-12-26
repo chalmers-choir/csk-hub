@@ -122,7 +122,7 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
       <MessageScrollerProvider autoScroll defaultScrollPosition="end">
         <MessageScroller className={paneClass}>
           {/* No fade mask on phones: a mask on a scrolling pane makes iOS repaint the whole pane every frame. */}
-          <MessageScrollerViewport aria-label={t("title")} className="max-md:mask-none">
+          <MessageScrollerViewport aria-label={t("title")} className="max-md:mask-none max-md:overscroll-y-none">
             {/*
              * The scroller keeps its first item in place when older Messages load above it, so each
              * item holds only its Message: the button, the first day and the breaks between Messages
