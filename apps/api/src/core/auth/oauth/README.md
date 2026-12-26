@@ -38,7 +38,13 @@ for this environment's relying parties. It defaults to an empty list. An Admin c
 exact logout endpoint on each Login Client after its receiver is deployed. The endpoint must
 share an approved HTTPS origin with one of the client's registered redirect URIs. Hub refuses
 startup if persisted registrations violate the deployment allowlist. Do not register Ops (its
-stateless sessions cannot be revoked by this mechanism).
+stateless sessions cannot be revoked by this mechanism). The intended paths on the registered
+application origins are:
+
+- Bookie: `/api/staff/hub/backchannel-logout`
+- Utantill: `/api/auth/backchannel-logout`
+- Website: `/api/admin/oidc/backchannel-logout/`
+- Klokkylen: verify its exact receiver path before registration.
 
 The provider includes `sid` in OIDC ID tokens for opted-in Login Clients. Hub records recent
 openid login bindings independently of OAuth token retention. Session deletion queues a

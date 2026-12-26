@@ -106,6 +106,43 @@ describeWithDatabase("OIDC client administration over HTTP", database, (t) => {
     expect((await listed.json()).items.some(({ name }: { name: string }) => name === "Invalid client")).toBe(false)
   })
 
+  test("registers and clears an approved exact logout URI and rejects bypasses", async () => {
+    const previous = process.env.OIDC_BACKCHANNEL_LOGOUT_ORIGINS
+    process.env.OIDC_BACKCHANNEL_LOGOUT_ORIGINS = "https://choir.example.test"
+    try {
+      const { cookie } = await h.signedIn({ role: "admin" })
+      const backchannelLogoutUri = "https://choir.example.test/logout"
+      const command = { action: "create", ...details, backchannelLogoutUri }
+      const invalid = await h.request(path, {
+        cookie,
+        body: { ...command, backchannelLogoutUri: "https://other.example.test/logout" }
+      })
+      expect(invalid.status).toBe(400)
+      const created = await h.request(path, { cookie, body: command })
+      expect(created.status).toBe(200)
+      const { clientId } = (await created.json()).credentials
+      const getClient = async () =>
+        (await (await h.request(path, { cookie })).json()).items.find(({ id }: { id: string }) => id === clientId)
+      expect((await getClient()).backchannelLogoutUri).toBe(backchannelLogoutUri)
+      const bypass = await h.request("/api/auth/admin/oauth2/update-client", {
+        cookie,
+        body: {
+          client_id: clientId,
+          backchannel_logout_uri: "https://other.example.test/logout"
+        }
+      })
+      expect(bypass.status).toBe(404)
+      expect(
+        (await h.request(path, { cookie, body: { action: "edit", clientId, ...details, backchannelLogoutUri: null } }))
+          .status
+      ).toBe(200)
+      expect((await getClient()).backchannelLogoutUri).toBeUndefined()
+    } finally {
+      if (previous === undefined) delete process.env.OIDC_BACKCHANNEL_LOGOUT_ORIGINS
+      else process.env.OIDC_BACKCHANNEL_LOGOUT_ORIGINS = previous
+    }
+  })
+
   test("rotates a secret only in the command response and disables and re-enables a client", async () => {
     const { cookie } = await h.signedIn({ role: "admin" })
     const creation = await h.request(path, { cookie, body: { action: "create", ...details } })
