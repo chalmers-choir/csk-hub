@@ -8,7 +8,7 @@ import { InvalidNotificationSubscriptionError } from "./subscription-validation"
 
 const database = await createTestDatabase()
 const operations = await import("./subscription")
-const webpush = (await import("web-push")).default
+const webpush = await import("web-push")
 const sendNotification = spyOn(webpush, "sendNotification").mockResolvedValue({
   statusCode: 201,
   body: "",

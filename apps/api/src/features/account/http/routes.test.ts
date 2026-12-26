@@ -14,7 +14,7 @@ import { cookieHeader, createApiHarness } from "@test/api"
 import { createTestDatabase, describeWithDatabase } from "@test/database"
 import { captureLogs } from "@test/logs"
 import { sql } from "drizzle-orm"
-import webpush from "web-push"
+import * as webpush from "web-push"
 import { getEnv } from "@/core/config/env"
 import { pushSubscription } from "@/core/db/schema/notifications"
 
