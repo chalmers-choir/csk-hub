@@ -21,7 +21,9 @@ export function MemberAvatar({
     .toLocaleUpperCase()
   return (
     <Avatar className={cn("size-14", large && "size-24 sm:size-28", small && "size-6")} aria-hidden="true">
-      {image ? <AvatarImage src={image} alt="" referrerPolicy="no-referrer" /> : null}
+      {image && /^\/api\/v1\/members\/[A-Za-z0-9_-]+\/avatar\/[a-f0-9-]{36}$/.test(image) ? (
+        <AvatarImage key={image} src={image} alt="" referrerPolicy="no-referrer" />
+      ) : null}
       <AvatarFallback
         className={cn(
           "bg-primary/10 font-heading text-lg font-semibold text-foreground",

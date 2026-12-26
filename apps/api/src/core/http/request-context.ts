@@ -1,3 +1,4 @@
+import type { Storage } from "@chalmers-choir/storage"
 import type { RequestIdVariables } from "hono/request-id"
 import type { Auth } from "@/core/auth/create-auth"
 import type { RequestAuthorization } from "@/core/authz/authorization"
@@ -46,6 +47,7 @@ export type RequestResolver = (headers: Headers, responseHeaders: Headers) => Pr
 /** What the hosting process gives the API: built once by `createHost`, or by a test. */
 export type ApiHost = Readonly<{
   auth: Auth
+  avatars?: Storage
   database: Database
   /** The origin state-changing requests must come from. */
   publicOrigin: string
@@ -60,7 +62,7 @@ export type ApiHost = Readonly<{
 }>
 
 /** The host's long-lived services, as handlers read them from `c.var.services`. */
-export type ApiServices = Pick<ApiHost, "auth" | "database" | "scheduleDelivery">
+export type ApiServices = Pick<ApiHost, "auth" | "database" | "avatars" | "scheduleDelivery">
 
 export type ApiEnv = {
   Variables: RequestIdVariables & {

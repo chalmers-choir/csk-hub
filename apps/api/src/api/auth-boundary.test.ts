@@ -408,12 +408,18 @@ describeWithDatabase("Hub as an OIDC provider over HTTP", database, (t) => {
     const tokens = await token.json()
     expect(tokens.id_token).toBeString()
 
+    await t.db.update(user).set({ image: "/api/v1/members/private/avatar/version" }).where(eq(user.id, member.id))
     const userInfo = await hub.request("/api/auth/oauth2/userinfo", {
       headers: { authorization: `Bearer ${tokens.access_token}` },
       origin: null
     })
     expect(userInfo.status).toBe(200)
-    expect(await userInfo.json()).toMatchObject({ sub: member.id, email: member.email })
+    expect(await userInfo.json()).toMatchObject({
+      sub: member.id,
+      email: member.email,
+      name: member.name,
+      picture: null
+    })
     expect(cookieHeader(userInfo)).toBe("")
   })
 })

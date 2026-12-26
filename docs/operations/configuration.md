@@ -84,3 +84,19 @@ CONTACT_EMAIL=webmaster@example.org
 - `CONTACT_EMAIL` is given to push providers, so use an address someone reads.
 
 Browsers allow push only over HTTPS or on `localhost`.
+
+## Profile picture storage
+
+Use the five explicit S3 settings in the [storage contract](https://github.com/chalmers-choir/.github/blob/main/docs/storage.md).
+Use the environment's HTTPS endpoint and its private Hub bucket. The API refuses missing or mismatched
+settings at startup. Migrations need no storage. For the local Compose stack, attach a Garage instance
+named `garage` to the stack network and supply its local key pair in `deploy/local.env` for the
+`csk-hub-local` bucket. For disposable tests use Garage 2.6.0 on PATH, Python 3 and curl.
+On Linux x86-64 the test runner can download the pinned binary.
+
+Watch the storage feature check for access failures, missing sampled files or overdue cleanup.
+Keep writes and cleanup stopped while taking or restoring a [paired backup](https://github.com/chalmers-choir/csk-infra/blob/main/docs/storage.md).
+Restore PostgreSQL and Garage metadata and data together on an isolated network. Check each published
+version against its User path and SHA-256 digest before resuming. Resolve missing objects from the
+matching backup. Keep the recovery window within 30 days for retired pictures. Unpublished uploads
+become eligible after one day. Never replay deletions from a different database snapshot.

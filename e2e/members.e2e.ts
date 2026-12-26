@@ -117,3 +117,25 @@ test("the directory loads another batch when scrolling", async ({ page }) => {
   await page.getByText("Directory singer 24").scrollIntoViewIfNeeded()
   await expect(page.getByText("Directory singer 25")).toBeVisible()
 })
+
+test("a member crops and removes their profile picture on a phone-sized screen", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await signIn(page, alto)
+  await page.goto("/me/edit")
+  const file = page.getByLabel("Choose picture")
+  await file.setInputFiles({ name: "broken.png", mimeType: "image/png", buffer: Buffer.from("invalid") })
+  await expect(page.getByText(/Could not change your picture/)).toBeVisible()
+  const data = await page.evaluate(() => {
+    const canvas = document.createElement("canvas")
+    canvas.width = 600
+    canvas.height = 400
+    return canvas.toDataURL().split(",")[1]
+  })
+  await file.setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: Buffer.from(data, "base64") })
+  await page.getByRole("slider", { name: "Zoom" }).fill("2")
+  await page.getByRole("button", { name: "Save picture" }).click()
+  await expect(page.locator('main img[src*="/avatar/"]')).toBeVisible()
+  await page.reload()
+  await page.getByRole("button", { name: "Remove picture" }).click()
+  await expect(page.locator('main img[src*="/avatar/"]')).toHaveCount(0)
+})

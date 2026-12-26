@@ -3,7 +3,7 @@ import { type ApiEnv, createRouter } from "@/core/http"
 import { createRealtimeRouter, type RealtimeRouterOptions } from "@/core/realtime/http"
 import { accountRouter } from "@/features/account/http"
 import { eventsRouter } from "@/features/events/http"
-import { membersRouter } from "@/features/members/http"
+import { avatarRouter, membersRouter } from "@/features/members/http"
 import { conversationActivityPolicy } from "@/features/messaging/activity"
 import { messagingRouter } from "@/features/messaging/http"
 import { broadcastsRouter } from "@/features/notification-broadcast/http"
@@ -33,6 +33,7 @@ export const applicationRoutes = createRouter()
   .route("/", accountRouter)
   .route("/", oauthConsentRouter)
   .route("/", oidcClientAdministrationRouter)
+  .route("/", avatarRouter)
   .route("/", membersRouter)
   .route("/", messagingRouter)
   .route("/", postsRouter)

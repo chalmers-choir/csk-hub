@@ -1,3 +1,5 @@
+import { avatarStorage } from "@/core/config/storage"
+import { checkAvatars, cleanAvatars } from "@/features/members/avatar"
 import { logCrashes } from "@chalmers-choir/logging"
 import { reportChecks } from "@chalmers-choir/maintenance/checks"
 import { featureReport, getEnv } from "@/core/config/env"
@@ -18,6 +20,7 @@ logCrashes(logger)
 
 const env = getEnv()
 const features = featureReport(env)
+const avatars = avatarStorage(env)
 const shutdown = new AbortController()
 
 const { host, database, delivery } = createHost(env, {
@@ -34,17 +37,42 @@ const server = Bun.serve({
   idleTimeout: 60,
   // A backstop for every path, Better Auth's included; the API answers its own limit below this.
   maxRequestBodySize: 2 * MAX_REQUEST_BODY_BYTES,
-  fetch: createApi(host).fetch
+  fetch: createApi({ ...host, avatars }).fetch
 })
 logger.info("app.started", { port: server.port, features })
 // The health page in Grafana reads these.
-const stopChecks = reportChecks(scheduledChecks(env), (result) => logger.info("feature.checked", result))
+const stopChecks = reportChecks(
+  [
+    ...scheduledChecks(env),
+    {
+      feature: "storage",
+      run: async () => {
+        await checkAvatars(database, avatars)
+      }
+    }
+  ],
+  (result) => logger.info("feature.checked", result)
+)
+
+let cleaning = false
+const cleanup = setInterval(async () => {
+  if (cleaning) return
+  cleaning = true
+  try {
+    await cleanAvatars(database, avatars)
+  } catch {
+    logger.warn("avatar.cleanup_failed")
+  } finally {
+    cleaning = false
+  }
+}, 60000)
 
 async function stop(signal: string) {
   logger.info("app.stopping", { signal })
   // Event streams end so browsers reconnect to another runner; the worker finishes its wave and
   // releases its leases; in-flight requests finish; then the database pool closes.
   stopChecks()
+  clearInterval(cleanup)
   shutdown.abort()
   await delivery?.stop()
   await server.stop()

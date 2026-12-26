@@ -1,3 +1,4 @@
+import { retireAvatar } from "@/core/db/avatar"
 import type { UserCommandViolation } from "@csk-hub/shared/features/user-management/violations"
 import { getErrorCode, getErrorStatus } from "@csk-hub/shared/shared/errors"
 import { type AccessRole, ADMIN_ROLE, hasAdminRole, USER_ROLE } from "@csk-hub/shared/shared/roles"
@@ -129,6 +130,7 @@ export async function eraseUserCommand(
       if (confirmation !== `delete ${target.name}`) return refuse("confirmation-mismatch")
 
       // Deleting through the foreign keys keeps credentials and sessions in the same write as the User.
+      await retireAvatar(tx, target.id)
       await tx.delete(user).where(eq(user.id, target.id))
       return { ok: true }
     })

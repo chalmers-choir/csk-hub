@@ -57,13 +57,14 @@ export function createOAuthProvider(
       ...catalogue.userScopes.map((entry) => entry.scope),
       ...catalogue.apiScopes.map((entry) => entry.scope)
     ],
+    customIdTokenClaims: () => ({ picture: null }),
     async customUserInfoClaims({ user, jwt }) {
       const clientId = jwt.client_id
-      if (!user || typeof clientId !== "string") return {}
+      if (!user || typeof clientId !== "string") return { picture: null }
 
       // Release rule: the client is enabled, has the group on, and the User qualifies for it.
       const client = await readClaimSettings(database, clientId)
-      if (!client || client.disabled) return {}
+      if (!client || client.disabled) return { picture: null }
 
       const claims: Record<string, string[]> = {}
       for (const group of claimGroups) {
@@ -71,7 +72,7 @@ export function createOAuthProvider(
         const roles = await claimGroupRoles[group.id](database, user.id)
         if (roles.length > 0) claims[group.claim] = roles
       }
-      return claims
+      return { ...claims, picture: null }
     },
     grantTypes: ["authorization_code", "client_credentials"],
     resources: websiteOrigin

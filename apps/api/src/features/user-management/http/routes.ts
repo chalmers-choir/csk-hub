@@ -100,7 +100,7 @@ const inviteUserRoute = createRoute({
   operationId: "inviteUser",
   summary: "Creates a User without a password and emails the magic link that activates them. Admins only.",
   tags: ["users"],
-  request: jsonBody(addUserSchema.openapi("UserInvitation")),
+  request: jsonBody(addUserSchema.strict().openapi("UserInvitation")),
   responses: {
     201: jsonResponse(
       "Created. `email-failed` means the User exists but the invitation email could not be sent.",
@@ -146,7 +146,7 @@ const importUsersRoute = createRoute({
     z
       .object({
         users: z
-          .array(addUserSchema.extend({ row: z.int().positive() }))
+          .array(addUserSchema.strict().extend({ row: z.int().positive() }))
           .min(1)
           .max(MAX_IMPORT_USERS)
       })

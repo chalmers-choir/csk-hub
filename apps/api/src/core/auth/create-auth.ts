@@ -1,3 +1,4 @@
+import { APIError, createAuthMiddleware } from "better-auth/api"
 import { drizzleAdapter } from "@better-auth/drizzle-adapter/relations-v2"
 import { app } from "@csk-hub/shared/core/config/app"
 import { ROUTES } from "@csk-hub/shared/core/navigation/site"
@@ -68,6 +69,26 @@ export function createAuth({
 }: AuthSettings) {
   return betterAuth({
     appName: app.name,
+    hooks: {
+      before: createAuthMiddleware(async ({ body }) => {
+        if (body && (body.image !== undefined || (body.data && Object.hasOwn(body.data, "image"))))
+          throw new APIError("BAD_REQUEST", { message: "Use the profile picture editor" })
+      })
+    },
+    databaseHooks: {
+      user: {
+        update: {
+          before: async (data) => {
+            if (data.image !== undefined) throw new APIError("BAD_REQUEST")
+          }
+        },
+        create: {
+          before: async (data) => {
+            if (data.image != null) throw new APIError("BAD_REQUEST")
+          }
+        }
+      }
+    },
     baseURL,
     ...(secret ? { secret } : {}),
     advanced: { ...hostOnlyCookies(baseURL), ...advanced },

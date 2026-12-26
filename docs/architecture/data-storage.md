@@ -74,3 +74,18 @@ so that it is bundled with the code. **It expires on 26 April 2031.** A database
 certificate authority needs a change here.
 
 Migrations need a direct connection, not a transaction pooler (Supabase's port 5432, not 6543).
+
+## Profile pictures
+
+The User's image path selects the current version. Every read checks both accounts and the version
+against PostgreSQL. Choir affiliation has no bearing on access. Impersonated sessions cannot write.
+Only Hub serves the private file. OIDC clients should treat a null picture as absent.
+
+The API accepts a base64 still image in JSON, within the shared body limit. The editor crops locally.
+Hub decodes again and publishes only a 512-pixel square WebP without source metadata.
+
+A committed intent precedes each PUT. The uploader holds its row lock through read-back verification
+and publication. Under the User lock it rechecks eligibility, retires the old version and publishes
+the new one in one commit. Erasure retires the picture before deleting the User. Deactivation keeps it.
+A lost commit acknowledgement never triggers compensating deletion. The worker skips locked rows,
+checks current references and retries eligible work each minute.
