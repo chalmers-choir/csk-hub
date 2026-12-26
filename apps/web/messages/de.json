@@ -951,6 +951,8 @@
     "editProfile": "Profil bearbeiten",
     "picture": "Profilbild",
     "viewPicture": "Profilbild anzeigen",
+    "cropHint": "Zum Verschieben ziehen, zum Zoomen zwei Finger verwenden.",
+    "adjustCrop": "Mit Reglern anpassen",
     "choosePicture": "Bild auswählen",
     "savePicture": "Bild speichern",
     "removePicture": "Bild entfernen",

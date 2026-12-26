@@ -129,9 +129,40 @@ test("a member crops and removes their profile picture on a phone-sized screen",
     const canvas = document.createElement("canvas")
     canvas.width = 600
     canvas.height = 400
+    const ctx = canvas.getContext("2d")
+    if (ctx) ctx.fillRect(0, 0, 300, 400)
     return canvas.toDataURL().split(",")[1]
   })
   await file.setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: Buffer.from(data, "base64") })
+  const preview = page.locator("main canvas")
+  await expect(preview).toBeVisible()
+  const grid = preview.locator("+ svg")
+  const bounds = await preview.boundingBox()
+  if (!bounds) throw new Error("Missing preview")
+  const before = await preview.evaluate((el: HTMLCanvasElement) => el.toDataURL())
+  await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(bounds.x + bounds.width * 0.7, bounds.y + bounds.height / 2, { steps: 5 })
+  await expect(grid).toHaveCSS("opacity", "1")
+  await page.mouse.up()
+  await expect(grid).toHaveCSS("opacity", "0")
+  expect(await preview.evaluate((el: HTMLCanvasElement) => el.toDataURL())).not.toBe(before)
+  // Playwright's touchscreen exposes only tap. Chromium can send both contacts together.
+  const touch = await page.context().newCDPSession(page)
+  const fingers = (distance: number) =>
+    [-1, 1].map((direction, id) => ({
+      id,
+      x: bounds.x + bounds.width / 2 + direction * distance,
+      y: bounds.y + bounds.height / 2
+    }))
+  await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: fingers(24) })
+  await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: fingers(72) })
+  await expect(grid).toHaveCSS("opacity", "1")
+  await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] })
+  await touch.detach()
+  await expect(grid).toHaveCSS("opacity", "0")
+  await page.getByText("Adjust with sliders").click()
+  await expect(page.getByRole("slider", { name: "Zoom" })).toHaveValue("3")
   await page.getByRole("slider", { name: "Zoom" }).fill("2")
   await page.getByRole("button", { name: "Save picture" }).click()
   await expect(page.locator('main img[src*="/avatar/"]')).toBeVisible()

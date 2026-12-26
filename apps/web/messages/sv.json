@@ -951,6 +951,8 @@
     "editProfile": "Redigera profil",
     "picture": "Profilbild",
     "viewPicture": "Visa profilbild",
+    "cropHint": "Dra för att flytta. Nyp för att zooma.",
+    "adjustCrop": "Justera med reglage",
     "choosePicture": "Välj bild",
     "savePicture": "Spara bild",
     "removePicture": "Ta bort bild",

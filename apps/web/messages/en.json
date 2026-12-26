@@ -951,6 +951,8 @@
     "editProfile": "Edit profile",
     "picture": "Profile picture",
     "viewPicture": "View profile picture",
+    "cropHint": "Drag to move. Pinch to zoom.",
+    "adjustCrop": "Adjust with sliders",
     "choosePicture": "Choose picture",
     "savePicture": "Save picture",
     "removePicture": "Remove picture",
