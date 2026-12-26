@@ -7,7 +7,7 @@
     "apps/*",
     "packages/*"
   ],
-  "packageManager": "bun@1.4.5",
+  "packageManager": "bun@1.5.0",
   "scripts": {
     "dev": "docker compose -f deploy/compose.dev.yml up -d --wait && bun run ops prepare --yes && bun run --filter @csk-hub/api --filter @csk-hub/web dev",
     "build": "bun run --cwd apps/api build && bun run --cwd apps/web build",
