@@ -81,6 +81,56 @@ test("a member starts a Direct Conversation from a profile, and the unread badge
   expect(await marker(reading)).toBe("same document")
 })
 
+test("a phone conversation stays put during overscroll but follows the keyboard", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await signIn(page, reader)
+  await page.goto(direct)
+  const screen = page.locator("section[data-full-screen]:not([aria-busy])")
+  await expect(screen).toBeVisible()
+  async function pan(offsetTop: number, height: number) {
+    await page.evaluate(
+      ({ offsetTop, height }) => {
+        const viewport = window.visualViewport
+        if (!viewport) throw new Error("Expected a visual viewport")
+        Object.defineProperties(viewport, {
+          offsetTop: { value: offsetTop, configurable: true },
+          height: { value: height, configurable: true }
+        })
+        viewport.dispatchEvent(new Event("scroll"))
+      },
+      { offsetTop, height }
+    )
+  }
+  for (const offset of [-48, 48]) {
+    await pan(offset, 844)
+    await expect(screen).toHaveCSS("top", "0px")
+    await expect(screen).toHaveCSS("height", "844px")
+  }
+  const input = page.getByLabel("Message", { exact: true })
+  await input.fill("!")
+  // A keyboard can shrink innerHeight while the fixed layout still spans the screen.
+  await page.evaluate(() => Object.defineProperty(window, "innerHeight", { value: 520, configurable: true }))
+  await pan(324, 520)
+  await expect(screen).toHaveCSS("top", "324px")
+  const composer = await input.boundingBox()
+  if (!composer) throw new Error("Expected a visible composer")
+  expect(composer.y + composer.height).toBeGreaterThan(820)
+  expect(composer.y + composer.height).toBeLessThanOrEqual(844)
+  await pan(150, 520)
+  await expect(screen).toHaveCSS("top", "150px")
+  await expect(screen).toHaveCSS("height", "520px")
+  await pan(440, 520)
+  await expect(screen).toHaveCSS("top", "324px")
+  await input.blur()
+  await page.evaluate(() => Reflect.deleteProperty(window, "innerHeight"))
+  await pan(0, 844)
+  await expect(screen).toHaveCSS("top", "0px")
+  await expect(screen).toHaveCSS("height", "844px")
+  const messages = screen.locator('[data-slot="message-scroller-viewport"]')
+  await expect(messages).toHaveCSS("overscroll-behavior-y", "contain")
+  expect(await messages.evaluate((el) => el.scrollHeight - el.clientHeight)).toBe(1)
+})
+
 test("two members exchange Messages live", async () => {
   test.skip(!realtime, "Real-time delivery needs Redis (REDIS_URL).")
   const connected = reading.waitForResponse(
