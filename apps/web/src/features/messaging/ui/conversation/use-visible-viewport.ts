@@ -11,17 +11,20 @@ export function useVisibleViewport(element: RefObject<HTMLElement | null>) {
     const target = element.current
     if (!viewport || !target) return
     const update = () => {
-      // Rubber-band scrolling can report offsets outside the layout viewport. Only follow
-      // the pan that fits in the space left by the keyboard or pinch zoom.
-      const height = Math.min(viewport.height, window.innerHeight)
-      const top = Math.max(0, Math.min(viewport.offsetTop, window.innerHeight - height))
+      // Fixed elements use the layout viewport. On iOS innerHeight can already exclude
+      // the keyboard, which would subtract its height twice and lose the keyboard pan.
+      const layoutHeight = document.documentElement.clientHeight
+      const height = Math.min(viewport.height, layoutHeight)
+      const top = Math.max(0, Math.min(viewport.offsetTop, layoutHeight - height))
       target.style.setProperty("--viewport-top", `${top}px`)
       target.style.setProperty("--viewport-height", `${height}px`)
     }
     update()
+    window.addEventListener("resize", update)
     viewport.addEventListener("resize", update)
     viewport.addEventListener("scroll", update)
     return () => {
+      window.removeEventListener("resize", update)
       viewport.removeEventListener("resize", update)
       viewport.removeEventListener("scroll", update)
     }
