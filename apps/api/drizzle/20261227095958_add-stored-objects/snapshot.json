@@ -2,7 +2,7 @@
   "type": "diff",
   "version": "10",
   "dialect": "postgres",
-  "id": "9c6f7c0e-513d-4c84-84e6-8daa4e036f6e",
+  "id": "c223c723-9e9c-4be9-ac48-2fcf1c3e989f",
   "prevIds": [
     "b86b6a6d-e7f5-4746-8671-654974cf33fe"
   ],
@@ -12,15 +12,16 @@
       "statementTarget": [
         "table",
         "public",
-        "avatar_object"
+        "stored_object"
       ],
       "writes": [
-        "s|tbl|public.avatar_object",
-        "n|tbl|public.avatar_object",
-        "e|tbl|public.avatar_object",
-        "n|rel|public.avatar_object",
-        "n|type|public.avatar_object",
-        "n|rel|public.avatar_object_pkey"
+        "s|tbl|public.stored_object",
+        "n|tbl|public.stored_object",
+        "e|tbl|public.stored_object",
+        "n|rel|public.stored_object",
+        "n|type|public.stored_object",
+        "n|rel|public.stored_object_pkey",
+        "n|rel|public.stored_object_key_key"
       ],
       "reads": [
         "n|sch|public"
@@ -32,7 +33,7 @@
       "op": "create",
       "row": {
         "schema": "public",
-        "name": "avatar_object",
+        "name": "stored_object",
         "isRlsEnabled": false,
         "entityType": "tables"
       }
@@ -41,7 +42,7 @@
       "op": "create",
       "row": {
         "schema": "public",
-        "table": "avatar_object",
+        "table": "stored_object",
         "name": "version",
         "type": "uuid",
         "typeSchema": null,
@@ -57,8 +58,8 @@
       "op": "create",
       "row": {
         "schema": "public",
-        "table": "avatar_object",
-        "name": "owner",
+        "table": "stored_object",
+        "name": "key",
         "type": "text",
         "typeSchema": null,
         "notNull": true,
@@ -73,7 +74,7 @@
       "op": "create",
       "row": {
         "schema": "public",
-        "table": "avatar_object",
+        "table": "stored_object",
         "name": "digest",
         "type": "text",
         "typeSchema": null,
@@ -89,7 +90,7 @@
       "op": "create",
       "row": {
         "schema": "public",
-        "table": "avatar_object",
+        "table": "stored_object",
         "name": "retire_at",
         "type": "timestamp with time zone",
         "typeSchema": null,
@@ -105,13 +106,27 @@
       "op": "create",
       "row": {
         "schema": "public",
-        "table": "avatar_object",
-        "name": "avatar_object_pkey",
+        "table": "stored_object",
+        "name": "stored_object_pkey",
         "columns": [
           "version"
         ],
         "nameExplicit": false,
         "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stored_object",
+        "name": "stored_object_key_key",
+        "nameExplicit": false,
+        "columns": [
+          "key"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
       }
     }
   ]
