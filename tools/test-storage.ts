@@ -25,7 +25,7 @@ async function docker(...args: string[]) {
   return output.trim()
 }
 
-const garage = (...args: string[]) => docker("exec", name, "garage", ...args)
+const garage = (...args: string[]) => docker("exec", name, "/garage", ...args)
 let exit = 1
 try {
   const config = join(directory, "garage.toml")
