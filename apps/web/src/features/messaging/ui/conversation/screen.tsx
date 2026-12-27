@@ -125,7 +125,7 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
               Avoid a mask on phones because it makes iOS repaint the entire pane every frame. */}
           <MessageScrollerViewport
             aria-label={t("title")}
-            className="max-md:relative max-md:mask-none max-md:after:absolute max-md:after:top-full max-md:after:size-px"
+            className="relative after:absolute after:top-full after:size-px max-md:mask-none"
           >
             {/*
              * The scroller keeps its first item in place when older Messages load above it, so each
