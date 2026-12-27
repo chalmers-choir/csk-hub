@@ -70,8 +70,12 @@ export function createAuth({
   return betterAuth({
     appName: app.name,
     hooks: {
-      before: createAuthMiddleware(async ({ body }) => {
-        if (body && (body.image !== undefined || (body.data && Object.hasOwn(body.data, "image"))))
+      before: createAuthMiddleware(async ({ body, path }) => {
+        if (
+          ["/update-user", "/admin/update-user", "/admin/create-user"].includes(path ?? "") &&
+          body &&
+          (Object.hasOwn(body, "image") || (body.data && Object.hasOwn(body.data, "image")))
+        )
           throw new APIError("BAD_REQUEST", { message: "Use the profile picture editor" })
       })
     },

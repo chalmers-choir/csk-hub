@@ -1,0 +1,101 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "2781d92c-f215-4597-8b43-6cdcec4f1815",
+  "prevIds": [
+    "9c6f7c0e-513d-4c84-84e6-8daa4e036f6e"
+  ],
+  "footprints": [
+    {
+      "statementType": "rename_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "avatar_object"
+      ],
+      "writes": [
+        "s|tbl|public.avatar_object",
+        "n|tbl|public.avatar_object",
+        "n|rel|public.avatar_object",
+        "n|type|public.avatar_object",
+        "s|tbl|public.stored_object",
+        "n|tbl|public.stored_object",
+        "n|rel|public.stored_object",
+        "n|type|public.stored_object"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "rename_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "stored_object",
+        "owner"
+      ],
+      "writes": [
+        "s|col|public.stored_object.owner",
+        "n|col|public.stored_object.owner",
+        "s|col|public.stored_object.key",
+        "n|col|public.stored_object.key"
+      ],
+      "reads": [
+        "n|tbl|public.stored_object",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "stored_object"
+      ],
+      "writes": [
+        "s|uq|public.stored_object.stored_object_key_key",
+        "n|uq|public.stored_object.stored_object_key_key",
+        "e|uq|public.stored_object.stored_object_key_key",
+        "n|con|public.stored_object.stored_object_key_key",
+        "n|rel|public.stored_object_key_key"
+      ],
+      "reads": [
+        "n|tbl|public.stored_object",
+        "n|sch|public",
+        "n|col|public.stored_object.key"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "rename",
+      "key": "tables\u0000[\"public\",\"avatar_object\"]",
+      "set": {
+        "name": "stored_object"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "columns\u0000[\"public\",\"stored_object\",\"owner\"]",
+      "set": {
+        "name": "key"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stored_object",
+        "name": "stored_object_key_key",
+        "nameExplicit": false,
+        "columns": [
+          "key"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    }
+  ]
+}

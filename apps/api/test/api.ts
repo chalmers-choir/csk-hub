@@ -1,3 +1,4 @@
+import { memoryStorage } from "@chalmers-choir/storage"
 import { expect } from "bun:test"
 import { createClient } from "@csk-hub/api-client/client"
 import { eq } from "drizzle-orm"
@@ -46,6 +47,7 @@ export function createApiHarness(
   const api = createApi(
     override({
       auth,
+      storage: memoryStorage(),
       database: database.db,
       publicOrigin: origin,
       connectBroker: null,

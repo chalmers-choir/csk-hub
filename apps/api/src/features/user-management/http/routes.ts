@@ -94,13 +94,22 @@ const listUsersRoute = createRoute({
   }
 })
 
+// Leave the existing invitation contract intact, but reject an explicitly supplied image.
+function withoutImage<T extends z.ZodObject>(schema: T) {
+  return z.preprocess((input, ctx) => {
+    if (input && typeof input === "object" && Object.hasOwn(input, "image"))
+      ctx.addIssue({ code: "custom", path: ["image"], message: "Use the profile picture editor" })
+    return input
+  }, schema)
+}
+
 const inviteUserRoute = createRoute({
   method: "post",
   path: "/users",
   operationId: "inviteUser",
   summary: "Creates a User without a password and emails the magic link that activates them. Admins only.",
   tags: ["users"],
-  request: jsonBody(addUserSchema.strict().openapi("UserInvitation")),
+  request: jsonBody(withoutImage(addUserSchema).openapi("UserInvitation")),
   responses: {
     201: jsonResponse(
       "Created. `email-failed` means the User exists but the invitation email could not be sent.",
@@ -146,7 +155,7 @@ const importUsersRoute = createRoute({
     z
       .object({
         users: z
-          .array(addUserSchema.strict().extend({ row: z.int().positive() }))
+          .array(withoutImage(addUserSchema.extend({ row: z.int().positive() })))
           .min(1)
           .max(MAX_IMPORT_USERS)
       })

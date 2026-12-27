@@ -1,9 +1,9 @@
 import { pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core"
 
-// No foreign key: work must survive erasure. A null deadline marks a published version.
-export const avatarObject = pgTable("avatar_object", {
+// Work survives deletion of the entity that referenced it. A null deadline marks a published object.
+export const storedObject = pgTable("stored_object", {
   version: uuid("version").primaryKey(),
-  owner: text("owner").notNull(),
+  key: text("key").notNull().unique(),
   digest: text("digest").notNull(),
   retireAt: timestamp("retire_at", { withTimezone: true })
 })

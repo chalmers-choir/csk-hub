@@ -47,7 +47,7 @@ export type RequestResolver = (headers: Headers, responseHeaders: Headers) => Pr
 /** What the hosting process gives the API: built once by `createHost`, or by a test. */
 export type ApiHost = Readonly<{
   auth: Auth
-  avatars?: Storage
+  storage: Storage
   database: Database
   /** The origin state-changing requests must come from. */
   publicOrigin: string
@@ -62,7 +62,7 @@ export type ApiHost = Readonly<{
 }>
 
 /** The host's long-lived services, as handlers read them from `c.var.services`. */
-export type ApiServices = Pick<ApiHost, "auth" | "database" | "avatars" | "scheduleDelivery">
+export type ApiServices = Pick<ApiHost, "auth" | "database" | "storage" | "scheduleDelivery">
 
 export type ApiEnv = {
   Variables: RequestIdVariables & {

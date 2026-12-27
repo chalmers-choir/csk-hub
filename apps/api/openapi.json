@@ -7054,8 +7054,7 @@
         "required": [
           "name",
           "email"
-        ],
-        "additionalProperties": false
+        ]
       },
       "ExistingUserEmails": {
         "type": "object",
@@ -7176,8 +7175,7 @@
                 "name",
                 "email",
                 "row"
-              ],
-              "additionalProperties": false
+              ]
             },
             "minItems": 1,
             "maxItems": 50

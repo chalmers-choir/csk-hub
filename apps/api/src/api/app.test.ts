@@ -1,3 +1,4 @@
+import { memoryStorage } from "@chalmers-choir/storage"
 import { describe, expect, spyOn, test } from "bun:test"
 import { captureLogs } from "@test/logs"
 import { createAuth } from "@/core/auth"
@@ -44,6 +45,7 @@ const auth = createAuth({
 
 function apiWith(overrides: Partial<ApiHost> = {}, publicOrigin = "http://hub.test") {
   return createApi({
+    storage: memoryStorage(),
     auth,
     database: db,
     publicOrigin,

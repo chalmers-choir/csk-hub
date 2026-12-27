@@ -15,7 +15,7 @@ free.
    bun install
    ```
 
-2. Create your environment file. Set the two S3 credentials for a local Garage bucket named `csk-hub-local` before starting the API. For a disposable instance, run `sh tools/with-garage.sh bun run dev` in step 3. Its pictures disappear when you stop the command.
+2. Create your environment file. Set the two S3 credentials for a local Garage bucket named `csk-hub-local` before starting the API. For a disposable instance, run `bun tools/test-storage.ts bun run dev` in step 3. Its pictures disappear when you stop the command.
 
    ```bash
    cp .env.example .env

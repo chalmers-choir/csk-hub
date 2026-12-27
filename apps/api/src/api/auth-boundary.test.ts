@@ -367,6 +367,7 @@ describeWithDatabase("Hub as an OIDC provider over HTTP", database, (t) => {
       }
     })
     const { member, cookie } = await hub.signedIn()
+    await t.db.update(user).set({ image: "/api/v1/members/private/avatar/version" }).where(eq(user.id, member.id))
 
     const authorize = await hub.request(
       `/api/auth/oauth2/authorize?${new URLSearchParams({
@@ -408,7 +409,8 @@ describeWithDatabase("Hub as an OIDC provider over HTTP", database, (t) => {
     const tokens = await token.json()
     expect(tokens.id_token).toBeString()
 
-    await t.db.update(user).set({ image: "/api/v1/members/private/avatar/version" }).where(eq(user.id, member.id))
+    const idClaims = JSON.parse(Buffer.from(tokens.id_token.split(".")[1], "base64url").toString())
+    expect(idClaims).toMatchObject({ sub: member.id, picture: null })
     const userInfo = await hub.request("/api/auth/oauth2/userinfo", {
       headers: { authorization: `Bearer ${tokens.access_token}` },
       origin: null

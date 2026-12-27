@@ -1,16 +1,12 @@
-import { createHash } from "node:crypto"
 import { type Storage, StorageError } from "@chalmers-choir/storage"
-import { and, eq, isNull, lt, sql } from "drizzle-orm"
+import { and, eq, isNull } from "drizzle-orm"
 import sharp from "sharp"
-import type { Database } from "@/core/db"
-import { retireAvatar } from "@/core/db/avatar"
-import { avatarObject } from "@/core/db/schema/avatar"
+import type { Database, Transaction } from "@/core/db"
+import { storedObject } from "@/core/db/schema/storage"
+import { publishUpload, readVerifiedObject, recordUpload, retireObject, writeUpload } from "@/core/storage"
 import { user } from "@/core/db/schema/auth"
 import { requireActiveViewer } from "../service"
 
-function digest(bytes: Uint8Array) {
-  return createHash("sha256").update(bytes).digest("hex")
-}
 function key(owner: string, version: string) {
   return `avatars/${owner}/${version}.webp`
 }
@@ -42,25 +38,37 @@ export async function normalizeAvatar(bytes: Buffer) {
   }
 }
 
+/** Retire the exact current picture, not every object belonging to the member. */
+export async function retireAvatar(tx: Transaction, owner: string, image: string | null) {
+  const prefix = `/api/v1/members/${owner}/avatar/`
+  if (image?.startsWith(prefix)) {
+    const version = image.slice(prefix.length)
+    await retireObject(tx, key(owner, version))
+  }
+}
+
+/** Returns true for unknown object types until another feature registers its reference check. */
+export async function isAvatarReferenced(tx: Transaction, object: typeof storedObject.$inferSelect) {
+  const match = /^avatars\/([a-zA-Z0-9_-]+)\/([a-f0-9-]+)\.webp$/.exec(object.key)
+  if (!match || match[2] !== object.version) return true
+  const [live] = await tx
+    .select({ id: user.id })
+    .from(user)
+    .where(eq(user.image, path(match[1], object.version)))
+  return Boolean(live)
+}
+
 export async function changeAvatar(database: Database, objects: Storage, owner: string, bytes: Buffer | null) {
   await requireActiveViewer(database, owner)
   const version = crypto.randomUUID()
-  if (bytes)
-    await database
-      .insert(avatarObject)
-      .values({ owner, version, digest: digest(bytes), retireAt: sql`now()+interval '1 day'` })
+  if (bytes) await recordUpload(database, { version, key: key(owner, version), bytes })
+
   await database.transaction(async (tx) => {
-    // Lock the durable intent across PUT and verification. A janitor skips this version until commit.
-    if (bytes) {
-      const [intent] = await tx.select().from(avatarObject).where(eq(avatarObject.version, version)).for("update")
-      if (!intent) throw new Error("Expired upload")
-      const name = key(owner, version)
-      await objects.write(name, bytes, "image/webp")
-      if (digest(await objects.read(name)) !== intent.digest) throw new Error("Storage verification failed")
-    }
+    if (bytes) await writeUpload(tx, objects, { version, bytes, type: "image/webp" })
     await requireActiveViewer(tx, owner, true)
-    await retireAvatar(tx, owner)
-    if (bytes) await tx.update(avatarObject).set({ retireAt: null }).where(eq(avatarObject.version, version))
+    const [current] = await tx.select({ image: user.image }).from(user).where(eq(user.id, owner))
+    await retireAvatar(tx, owner, current.image)
+    if (bytes) await publishUpload(tx, version)
     await tx
       .update(user)
       .set({ image: bytes ? path(owner, version) : null })
@@ -73,15 +81,15 @@ export async function readAvatar(database: Database, objects: Storage, viewer: s
     await requireActiveViewer(database, viewer)
     await requireActiveViewer(database, owner)
     const [record] = await database
-      .select({ digest: avatarObject.digest })
-      .from(avatarObject)
-      .innerJoin(user, eq(user.id, avatarObject.owner))
+      .select({ key: storedObject.key, digest: storedObject.digest })
+      .from(storedObject)
+      .innerJoin(user, eq(user.id, owner))
       .where(
         and(
-          eq(user.id, owner),
           eq(user.image, path(owner, version)),
-          eq(avatarObject.version, version),
-          isNull(avatarObject.retireAt)
+          eq(storedObject.version, version),
+          eq(storedObject.key, key(owner, version)),
+          isNull(storedObject.retireAt)
         )
       )
     return record
@@ -89,50 +97,10 @@ export async function readAvatar(database: Database, objects: Storage, viewer: s
   const record = await current()
   if (!record) return null
   try {
-    const bytes = await objects.read(key(owner, version))
-    if (digest(bytes) !== record.digest) throw new Error("Damaged avatar")
+    const bytes = await readVerifiedObject(objects, record)
     return (await current()) ? bytes : null
   } catch (error) {
     if (error instanceof StorageError && error.kind === "missing") return null
     throw error
   }
-}
-
-export async function cleanAvatars(database: Database, objects: Storage) {
-  return database.transaction(async (tx) => {
-    const due = await tx
-      .select()
-      .from(avatarObject)
-      .where(lt(avatarObject.retireAt, sql`now()`))
-      .orderBy(avatarObject.retireAt)
-      .limit(20)
-      .for("update", { skipLocked: true })
-    for (const { owner, version } of due) {
-      const [live] = await tx
-        .select({ id: user.id })
-        .from(user)
-        .where(eq(user.image, path(owner, version)))
-      if (live) continue
-      await objects.delete(key(owner, version))
-      await tx.delete(avatarObject).where(eq(avatarObject.version, version))
-    }
-  })
-}
-
-// Sample a current object without reading any member data into the log.
-export async function checkAvatars(database: Database, objects: Storage) {
-  await objects.ready()
-  const [overdue] = await database
-    .select({ version: avatarObject.version })
-    .from(avatarObject)
-    .where(lt(avatarObject.retireAt, sql`now()-interval '1 hour'`))
-    .limit(1)
-  if (overdue) throw new Error("Avatar cleanup overdue")
-  const [sample] = await database
-    .select()
-    .from(avatarObject)
-    .where(isNull(avatarObject.retireAt))
-    .orderBy(sql`random()`)
-    .limit(1)
-  if (sample) await objects.stat(key(sample.owner, sample.version))
 }

@@ -57,22 +57,23 @@ export function createOAuthProvider(
       ...catalogue.userScopes.map((entry) => entry.scope),
       ...catalogue.apiScopes.map((entry) => entry.scope)
     ],
+    // Hub pictures are private, same-origin resources, not OIDC client profile URLs.
     customIdTokenClaims: () => ({ picture: null }),
     async customUserInfoClaims({ user, jwt }) {
+      const claims: Record<string, string[] | null> = { picture: null }
       const clientId = jwt.client_id
-      if (!user || typeof clientId !== "string") return { picture: null }
+      if (!user || typeof clientId !== "string") return claims
 
       // Release rule: the client is enabled, has the group on, and the User qualifies for it.
       const client = await readClaimSettings(database, clientId)
-      if (!client || client.disabled) return { picture: null }
+      if (!client || client.disabled) return claims
 
-      const claims: Record<string, string[]> = {}
       for (const group of claimGroups) {
         if (!client.releasedClaims.includes(group.id)) continue
         const roles = await claimGroupRoles[group.id](database, user.id)
         if (roles.length > 0) claims[group.claim] = roles
       }
-      return { ...claims, picture: null }
+      return claims
     },
     grantTypes: ["authorization_code", "client_credentials"],
     resources: websiteOrigin

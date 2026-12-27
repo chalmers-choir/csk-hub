@@ -58,10 +58,9 @@ export const avatarRouter = createRouter({ invalidParams: notFound })
     if (c.var.request.impersonatedBy) return forbidden(c)
     const bytes = await normalizeAvatar(Buffer.from(c.req.valid("json").image, "base64"))
     if (!bytes) return validationFailure(c, [{ path: ["image"], code: "invalid_image" }])
-    const { database, avatars } = c.var.services
-    if (!avatars) return apiError(c, 503, "AVATAR_UNAVAILABLE")
+    const { database, storage } = c.var.services
     try {
-      await changeAvatar(database, avatars, c.var.actor.userId, bytes)
+      await changeAvatar(database, storage, c.var.actor.userId, bytes)
       return c.body(null, 204)
     } catch (error) {
       if (error instanceof InactiveViewerError) throw error
@@ -70,17 +69,15 @@ export const avatarRouter = createRouter({ invalidParams: notFound })
   })
   .openapi(removeAvatarRoute, async (c) => {
     if (c.var.request.impersonatedBy) return forbidden(c)
-    const { database, avatars } = c.var.services
-    if (!avatars) return apiError(c, 503, "AVATAR_UNAVAILABLE")
-    await changeAvatar(database, avatars, c.var.actor.userId, null)
+    const { database, storage } = c.var.services
+    await changeAvatar(database, storage, c.var.actor.userId, null)
     return c.body(null, 204)
   })
   .openapi(getAvatarRoute, async (c) => {
     const { memberId, version } = c.req.valid("param")
-    const { database, avatars } = c.var.services
-    if (!avatars) return apiError(c, 503, "AVATAR_UNAVAILABLE")
+    const { database, storage } = c.var.services
     try {
-      const bytes = await readAvatar(database, avatars, c.var.actor.userId, memberId, version)
+      const bytes = await readAvatar(database, storage, c.var.actor.userId, memberId, version)
       if (!bytes) return notFound(c)
       return c.body(new Uint8Array(bytes), 200, {
         "Content-Type": "image/webp",

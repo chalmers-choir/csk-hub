@@ -75,17 +75,20 @@ certificate authority needs a change here.
 
 Migrations need a direct connection, not a transaction pooler (Supabase's port 5432, not 6543).
 
-## Profile pictures
+## Object storage
 
-The User's image path selects the current version. Every read checks both accounts and the version
-against PostgreSQL. Choir affiliation has no bearing on access. Impersonated sessions cannot write.
-Only Hub serves the private file. OIDC clients should treat a null picture as absent.
+Hub uses the shared storage package for files in its private Garage bucket. PostgreSQL owns
+references and the stored-object registry; the feature owns its reference and authorization policy.
+Profile pictures are the first use case. Their current reference is a versioned, same-origin User
+image path, readable only by active Hub accounts. Impersonated sessions cannot change it. OIDC
+clients receive no private file URL.
 
-The API accepts a base64 still image in JSON, within the shared body limit. The editor crops locally.
-Hub decodes again and publishes only a 512-pixel square WebP without source metadata.
+A committed intent precedes every PUT. The uploader locks the intent through byte verification and
+commits the new reference and retirement of its previous object together. Failed or ambiguous
+commits are reconciled against durable state, not by compensating deletion. Cleanup skips locked
+records, checks feature-owned references and retries eligible deletes after the retention window.
+Unknown reference types are retained. The registry survives erasure of the domain record.
 
-A committed intent precedes each PUT. The uploader holds its row lock through read-back verification
-and publication. Under the User lock it rechecks eligibility, retires the old version and publishes
-the new one in one commit. Erasure retires the picture before deleting the User. Deactivation keeps it.
-A lost commit acknowledgement never triggers compensating deletion. The worker skips locked rows,
-checks current references and retries eligible work each minute.
+For profile pictures, the editor crops locally and Hub decodes and normalizes the image to a
+512-pixel square WebP without source metadata. All other feature-specific file rules stay in the
+feature using storage.

@@ -2,11 +2,12 @@ import { afterAll, expect, test } from "bun:test"
 import { memoryStorage, storage } from "@chalmers-choir/storage"
 import { createApiHarness } from "@test/api"
 import { createTestDatabase, describeWithDatabase } from "@test/database"
-import { eq, isNotNull } from "drizzle-orm"
+import { eq, isNotNull, like } from "drizzle-orm"
 import sharp from "sharp"
 import { user } from "@/core/db/schema/auth"
-import { avatarObject } from "@/core/db/schema/avatar"
-import { changeAvatar, cleanAvatars, normalizeAvatar } from "../avatar"
+import { storedObject } from "@/core/db/schema/storage"
+import { cleanStorage } from "@/core/storage"
+import { changeAvatar, isAvatarReferenced, normalizeAvatar } from "../avatar"
 
 const database = await createTestDatabase()
 afterAll(() => database?.drop())
@@ -17,12 +18,12 @@ describeWithDatabase("Profile pictures", database, (t) => {
     (!process.env.S3_BUCKET?.startsWith("fixture-") || !process.env.S3_ENDPOINT?.startsWith("http://127.0.0.1:"))
   )
     throw new Error("Expected disposable Garage")
-  const avatars = real ? storage(process.env) : memoryStorage()
+  const objects = real ? storage(process.env) : memoryStorage()
   if (real)
     test("scoped Garage credentials cannot read another bucket", async () => {
       await expect(storage({ ...process.env, S3_BUCKET: process.env.OTHER_S3_BUCKET }).ready()).rejects.toThrow()
     })
-  const hub = createApiHarness(t, { override: (host) => ({ ...host, avatars }) })
+  const hub = createApiHarness(t, { override: (host) => ({ ...host, storage: objects }) })
   test("publish, read, replace, revoke and reclaim", async () => {
     const { member, cookie } = await hub.signedIn()
     const viewer = await hub.signedIn()
@@ -50,67 +51,84 @@ describeWithDatabase("Profile pictures", database, (t) => {
     const meta = await sharp(await response.arrayBuffer()).metadata()
     expect(meta).toMatchObject({ width: 512, height: 512, format: "webp" })
     expect(meta.exif).toBeUndefined()
+    // A stale retirement marker must not make cleanup delete a referenced object.
+    await t.db.update(storedObject).set({ retireAt: new Date(0) })
+    await cleanStorage(t.db, objects, isAvatarReferenced)
+    expect(await t.db.select().from(storedObject)).toHaveLength(1)
+    await t.db.update(storedObject).set({ retireAt: null })
     await hub.setAccount(member.id, { banned: true })
     expect((await read()).status).toBe(404)
     await hub.setAccount(member.id, { banned: false })
     expect((await read()).status).toBe(200)
-    const write = avatars.write
-    avatars.write = async () => {
+    const write = objects.write
+    objects.write = async () => {
       throw new Error()
     }
     expect((await upload()).status).toBe(503)
-    avatars.write = write
+    objects.write = write
     expect(await current()).toBe(path)
     expect((await upload()).status).toBe(204)
     expect((await read()).status).toBe(404)
     expect((await hub.request(endpoint, { cookie, method: "DELETE" })).status).toBe(204)
     expect(await current()).toBeNull()
     await t.db
-      .update(avatarObject)
+      .update(storedObject)
       .set({ retireAt: new Date(0) })
-      .where(isNotNull(avatarObject.retireAt))
-    await cleanAvatars(t.db, avatars)
-    expect(await t.db.select().from(avatarObject)).toHaveLength(0)
+      .where(isNotNull(storedObject.retireAt))
+    await cleanStorage(t.db, objects, isAvatarReferenced)
+    expect(await t.db.select().from(storedObject)).toHaveLength(0)
   })
   test("a database rollback after verified PUT preserves the reference, and cleanup retries", async () => {
     const { member } = await hub.signedIn()
     const bytes = await sharp({ create: { width: 512, height: 512, channels: 3, background: "blue" } })
       .webp()
       .toBuffer()
-    await changeAvatar(t.db, avatars, member.id, bytes)
+    await changeAvatar(t.db, objects, member.id, bytes)
     const picture = async () => (await t.db.select().from(user).where(eq(user.id, member.id)))[0].image
     const old = await picture()
     const racing = {
-      ...avatars,
+      ...objects,
       write: async (name: string, data: Uint8Array, type: string) => {
-        await avatars.write(name, data, type)
+        await objects.write(name, data, type)
         await hub.setAccount(member.id, { banned: true })
       }
     }
     await expect(changeAvatar(t.db, racing, member.id, bytes)).rejects.toThrow()
     expect(await picture()).toBe(old)
     await t.db
-      .update(avatarObject)
+      .update(storedObject)
       .set({ retireAt: new Date(0) })
-      .where(isNotNull(avatarObject.retireAt))
+      .where(isNotNull(storedObject.retireAt))
     await expect(
-      cleanAvatars(t.db, {
-        ...avatars,
-        delete: async () => {
-          throw new Error("offline")
-        }
-      })
+      cleanStorage(
+        t.db,
+        {
+          ...objects,
+          delete: async () => {
+            throw new Error("offline")
+          }
+        },
+        isAvatarReferenced
+      )
     ).rejects.toThrow()
-    await cleanAvatars(t.db, avatars)
-    expect(await t.db.select().from(avatarObject).where(eq(avatarObject.owner, member.id))).toHaveLength(1)
+    await cleanStorage(t.db, objects, isAvatarReferenced)
+    expect(
+      await t.db
+        .select()
+        .from(storedObject)
+        .where(like(storedObject.key, `avatars/${member.id}/%`))
+    ).toHaveLength(1)
     await hub.setAccount(member.id, { banned: false })
-    await Promise.all([changeAvatar(t.db, avatars, member.id, bytes), changeAvatar(t.db, avatars, member.id, null)])
-    const active = (await t.db.select().from(avatarObject).where(eq(avatarObject.owner, member.id))).filter(
-      (row) => !row.retireAt
-    )
+    await Promise.all([changeAvatar(t.db, objects, member.id, bytes), changeAvatar(t.db, objects, member.id, null)])
+    const active = (
+      await t.db
+        .select()
+        .from(storedObject)
+        .where(like(storedObject.key, `avatars/${member.id}/%`))
+    ).filter((row) => !row.retireAt)
     expect(active).toHaveLength((await picture()) ? 1 : 0)
     const admin = await hub.signedIn({ role: "admin" })
-    await changeAvatar(t.db, avatars, member.id, bytes)
+    await changeAvatar(t.db, objects, member.id, bytes)
     await hub.setAccount(member.id, { banned: true })
     expect(
       (
@@ -120,7 +138,10 @@ describeWithDatabase("Profile pictures", database, (t) => {
         })
       ).status
     ).toBe(204)
-    const orphaned = await t.db.select().from(avatarObject).where(eq(avatarObject.owner, member.id))
+    const orphaned = await t.db
+      .select()
+      .from(storedObject)
+      .where(like(storedObject.key, `avatars/${member.id}/%`))
     expect(orphaned.length).toBeGreaterThan(0)
     expect(orphaned.every((row) => row.retireAt !== null)).toBe(true)
   })
@@ -130,6 +151,14 @@ describeWithDatabase("Profile pictures", database, (t) => {
       expect(
         (await hub.request("/api/v1/users", { cookie, body: { name: "Invite", email: "invite@example.test", image } }))
           .status
+      ).toBe(400)
+      expect(
+        (
+          await hub.request("/api/v1/users/import", {
+            cookie,
+            body: { users: [{ name: "Invite", email: "invite@example.test", row: 1, image }] }
+          })
+        ).status
       ).toBe(400)
       for (const [route, body] of [
         ["update-user", { image }],
