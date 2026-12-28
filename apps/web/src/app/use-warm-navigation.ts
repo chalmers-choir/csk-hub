@@ -10,7 +10,10 @@ const pages = [
   DESTINATIONS.events.href,
   DESTINATIONS.home.href,
   DESTINATIONS.account.href,
-  DESTINATIONS.members.href
+  DESTINATIONS.members.href,
+  "/privacy",
+  "/support",
+  "/changelog"
 ] as const
 
 function whenIdle(run: () => void) {

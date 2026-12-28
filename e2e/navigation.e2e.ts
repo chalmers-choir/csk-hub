@@ -271,6 +271,14 @@ test("main tabs are warm before the first tap on a phone", async ({ page }) => {
   await expect
     .poll(() => [inbox, news, events, ownProfile, "/api/v1/members"].every((path) => loaded.has(path)))
     .toBe(true)
+  // The informational destinations have no page loader: warming their lazy modules is enough.
+  await expect
+    .poll(() =>
+      ["privacy", "support", "changelog"].every((name) =>
+        [...loaded].some((path) => path.startsWith(`/assets/${name}-`) && path.endsWith(".js"))
+      )
+    )
+    .toBe(true)
   // Only the list pages and the caller's own profile, not their linked resources or Admin reads.
   expect(
     reads.filter(
@@ -290,6 +298,19 @@ test("main tabs are warm before the first tap on a phone", async ({ page }) => {
   await bar.getByRole("link", { name: /^News/ }).click()
   await expect(page.getByRole("heading", { name: "News", level: 1 })).toBeVisible({ timeout: 1_000 })
   await expect(skeletons(page)).toHaveCount(0)
+})
+
+test("release history shows published notes and returns to Home", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await signIn(page, alto)
+  await mark(page)
+  await page.getByRole("link", { name: "Release history", exact: true }).click()
+  await expect(page).toHaveURL(/\/changelog$/)
+  await expect(page.getByRole("heading", { name: "Release history", level: 1 })).toBeVisible()
+  await expect(page.getByRole("heading", { name: /v0\.9\.0/ })).toBeVisible()
+  await page.getByRole("link", { name: "Go to the start page" }).click()
+  await expect(greeting(page)).toBeVisible()
+  expect(await marker(page)).toBe("same document")
 })
 
 test("a link preloaded on intent opens without a loading state", async ({ page }) => {
