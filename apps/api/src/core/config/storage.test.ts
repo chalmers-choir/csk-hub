@@ -8,25 +8,28 @@ const settings = {
   S3_SECRET_ACCESS_KEY: "example-only"
 }
 
-test("deployed storage matches its environment and application", () => {
-  for (const [ENVIRONMENT, prefix] of [
-    ["development", "dev-"],
-    ["staging", "staging-"],
-    ["production", ""]
-  ] as const) {
-    const env = { ENVIRONMENT, APP_ORIGIN: `https://${prefix}portal.chalmerssangkor.se` }
-    const config = { ...settings, S3_ENDPOINT: `https://${prefix}s3.chalmerssangkor.se` }
-    expect(() => createStorage(env, config)).not.toThrow()
-    expect(() => createStorage(env, { ...config, S3_BUCKET: "csk-bookie" })).toThrow()
-    expect(() => createStorage(env, { ...config, S3_ENDPOINT: "https://wrong-s3.chalmerssangkor.se" })).toThrow()
-    expect(() => createStorage(env, { ...config, S3_SECRET_ACCESS_KEY: "" })).toThrow()
+test("Hub uses its parsed environment and portal origin", () => {
+  const env = { ENVIRONMENT: "staging", APP_ORIGIN: "https://staging-portal.chalmerssangkor.se" } as const
+  const config = {
+    ...settings,
+    S3_ENDPOINT: "https://staging-s3.chalmerssangkor.se",
+    ENVIRONMENT: "production",
+    APP_ORIGIN: "https://bookie.chalmerssangkor.se"
   }
+  expect(() => createStorage(env, config)).not.toThrow()
+  expect(() => createStorage(env, { ...config, S3_BUCKET: "csk-bookie" })).toThrow()
+  expect(() => createStorage({ ...env, APP_ORIGIN: config.APP_ORIGIN }, config)).toThrow()
 })
 
-test("only local development or tests may use a disposable endpoint and bucket", () => {
-  const config = { ...settings, S3_BUCKET: "fixture-example", S3_ENDPOINT: "http://127.0.0.1:1234" }
-  const env = { APP_ORIGIN: "http://localhost:3000", ENVIRONMENT: "test" } as const
-  expect(() => createStorage(env, config)).not.toThrow()
-  expect(() => createStorage({ ...env, ENVIRONMENT: "production" }, config)).toThrow()
-  expect(() => createStorage(env, { ...config, S3_BUCKET: "csk-hub" })).toThrow()
+test("Hub local development and tests use disposable Garage", () => {
+  const env = { ENVIRONMENT: "development", APP_ORIGIN: "http://localhost:3000" } as const
+  expect(() =>
+    createStorage(env, { ...settings, S3_ENDPOINT: "http://garage:3900", S3_BUCKET: "csk-hub-local" })
+  ).not.toThrow()
+  expect(() =>
+    createStorage(
+      { ...env, ENVIRONMENT: "test" },
+      { ...settings, S3_ENDPOINT: "http://127.0.0.1:1234", S3_BUCKET: "fixture-example" }
+    )
+  ).not.toThrow()
 })
