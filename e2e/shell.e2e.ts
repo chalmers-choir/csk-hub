@@ -135,6 +135,8 @@ test("on desktop, the avatar remains accessible while the navbar expands at the 
   const header = page.locator("header[data-navigation]")
   const avatar = header.getByRole("button", { name: "My account", exact: true })
   await expect(avatar).toBeVisible()
+  await expect(page.locator("html")).toHaveCSS("overscroll-behavior-y", "none")
+  await expect(page.locator("html")).not.toHaveCSS("overflow-y", "hidden")
   await page.mouse.move(40, 350)
   await page.evaluate(() => window.scrollTo(0, 500))
   await expect(header).toHaveAttribute("data-collapsed", "")
@@ -214,9 +216,13 @@ test("on a phone, short pages contain overscroll without moving the shell", asyn
   await page.mouse.wheel(0, -10000)
   expect(await page.evaluate(() => window.scrollY)).toBe(0)
 
-  // Public pages keep native window scrolling, even at phone width.
+  // Signed-in information pages share the shell; public visitors keep native window scrolling.
+  await page.goto("/privacy")
+  await expect(page.locator("html")).toHaveCSS("overflow-y", "hidden")
+  await page.context().clearCookies()
   await page.goto("/privacy")
   await expect(page.locator("html")).not.toHaveCSS("overflow-y", "hidden")
+  await expect(page.locator("html")).toHaveCSS("overscroll-behavior-y", "auto")
 })
 
 test("on a phone, the header and the quick-access bar stay in place while the page scrolls", async ({ page }) => {

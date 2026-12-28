@@ -9,6 +9,9 @@ async function recordStartupTheme(page: Page) {
       if (!startup) return
       document.documentElement.dataset.startupDark = String(document.documentElement.classList.contains("dark"))
       document.documentElement.dataset.startupBackground = getComputedStyle(startup).backgroundColor
+      document.documentElement.dataset.startupRootBackground = getComputedStyle(
+        document.documentElement
+      ).backgroundColor
       observer.disconnect()
     })
     observer.observe(document, { childList: true, subtree: true })
@@ -32,6 +35,7 @@ test("a dark choice is shown from the first paint while the system prefers light
   const html = page.locator("html")
   await expect(html).toHaveAttribute("data-startup-dark", "true")
   await expect(html).toHaveAttribute("data-startup-background", "oklch(0.235 0.008 65)")
+  await expect(html).toHaveAttribute("data-startup-root-background", "oklch(0.235 0.008 65)")
   await expect(html).toHaveCSS("color-scheme", "dark")
   await expect(page.getByRole("combobox", { name: "Theme" })).toHaveText("Dark")
 })

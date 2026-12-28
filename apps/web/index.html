@@ -1,8 +1,9 @@
 <!doctype html>
 <!-- The scroll padding keeps what is scrolled or focused into view clear of the floating header. -->
-<html lang="sv" class="h-full md:has-data-full-screen:overscroll-y-none md:has-data-navigation:scroll-pt-[calc(var(--header-height)_+_0.25rem)] antialiased font-sans">
+<html lang="sv" class="h-full md:has-data-navigation:scroll-pt-[calc(var(--header-height)_+_0.25rem)] antialiased font-sans">
   <head>
     <meta charset="UTF-8" />
+    <meta name="color-scheme" content="light dark" />
     <!-- viewport-fit=cover lets the quick-access bar read env(safe-area-inset-bottom) on iPhone.
          interactive-widget=resizes-content shrinks the page for the on-screen keyboard. Otherwise iOS pans the page up
          and can leave it there after the keyboard closes, with everything fixed to the screen in the wrong place.
@@ -39,6 +40,12 @@
          text colours for each theme. It covers the viewport instead of taking space, so nothing
          moves when React replaces it. -->
     <style>
+      html {
+        background: var(--background, oklch(0.975 0.012 85));
+      }
+      html.dark {
+        background: var(--background, oklch(0.235 0.008 65));
+      }
       .startup {
         position: fixed;
         inset: 0;

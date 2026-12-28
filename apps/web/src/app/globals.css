@@ -175,16 +175,21 @@
   }
 }
 
+/* Stop viewport rubber-banding at the signed-in shell's edges without disabling desktop document scrolling. */
+html:has([data-scroll-restoration-id="page"]) {
+  overscroll-behavior-y: none;
+}
+
 /* The signed-in mobile shell owns a page scroller. Do not let its edge gestures scroll the document. */
 @media (width < 48rem) {
   html:has([data-scroll-restoration-id="page"]),
   body:has([data-scroll-restoration-id="page"]) {
     overflow: hidden;
-    overscroll-behavior-y: none;
   }
 
   body:has([data-scroll-restoration-id="page"]) {
     position: relative;
     height: 100dvh;
+    overscroll-behavior-y: none;
   }
 }
