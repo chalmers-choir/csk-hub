@@ -367,6 +367,7 @@
     "leave": "Verlassen"
   },
   "Navigation": {
+    "backToHome": "Zur Startseite",
     "admin": "Verwaltung",
     "myAccount": "Mein Konto",
     "news": "Neuigkeiten",
@@ -1810,7 +1811,6 @@
     "forbiddenDescription": "Du hast keinen Zugriff auf diese Seite.",
     "failedTitle": "Etwas ist schiefgelaufen",
     "failedDescription": "Die Seite konnte nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.",
-    "retry": "Erneut versuchen",
-    "home": "Zur Startseite"
+    "retry": "Erneut versuchen"
   }
 }

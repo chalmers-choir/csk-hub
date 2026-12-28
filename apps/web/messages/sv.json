@@ -367,6 +367,7 @@
     "leave": "Lämna"
   },
   "Navigation": {
+    "backToHome": "Till startsidan",
     "admin": "Administratör",
     "myAccount": "Mitt konto",
     "news": "Nyheter",
@@ -1810,7 +1811,6 @@
     "forbiddenDescription": "Du har inte tillgång till den här sidan.",
     "failedTitle": "Något gick fel",
     "failedDescription": "Sidan kunde inte laddas. Kontrollera din anslutning och försök igen.",
-    "retry": "Försök igen",
-    "home": "Till startsidan"
+    "retry": "Försök igen"
   }
 }

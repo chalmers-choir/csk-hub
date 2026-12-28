@@ -30,7 +30,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 
 declare module "@tanstack/react-router" {
   interface StaticDataRouteOption {
-    /** Required routes are guarded; optional routes remain open without the shell when signed out. */
+    /** Layout only. The _app route owns the sign-in guard; optional pages also render publicly. */
     shell?: "required" | "optional"
   }
 }
@@ -38,22 +38,28 @@ declare module "@tanstack/react-router" {
 const SignedInShell = lazy(() => import("@/app/SignedInShell").then((module) => ({ default: module.SignedInShell })))
 
 function Root() {
+  return (
+    <>
+      <HeadContent />
+      <ShellOutlet />
+    </>
+  )
+}
+
+function ShellOutlet() {
   const shell = useMatches({
     select: (matches) => matches.findLast((match) => match.staticData.shell)?.staticData.shell
   })
   const session = useSession()
+
+  if (!shell) return <Outlet />
+  if (!session) return shell === "optional" ? <Outlet /> : null
+
   return (
-    <>
-      <HeadContent />
-      {shell && session ? (
-        <Suspense fallback={<PendingScreen />}>
-          <SignedInShell key={sessionScope(session)}>
-            <Outlet />
-          </SignedInShell>
-        </Suspense>
-      ) : shell === "required" ? null : (
+    <Suspense fallback={<PendingScreen />}>
+      <SignedInShell key={sessionScope(session)}>
         <Outlet />
-      )}
-    </>
+      </SignedInShell>
+    </Suspense>
   )
 }

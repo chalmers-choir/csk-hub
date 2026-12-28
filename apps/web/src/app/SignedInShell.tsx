@@ -15,7 +15,7 @@ export function SignedInShell({ children }: { children: ReactNode }) {
   useWarmNavigation()
   const unreadSources = useUnreadSources()
   return (
-    <>
+    <div data-app-shell="" className="contents">
       <SavedLocale />
       <ActivitySubscription affectedReads={affectedReads} />
       <AppNavigation unreadSources={unreadSources} />
@@ -24,7 +24,7 @@ export function SignedInShell({ children }: { children: ReactNode }) {
         <QuickAccessSpacer />
       </PageScroller>
       <AppQuickAccessBar unreadSources={unreadSources} />
-    </>
+    </div>
   )
 }
 

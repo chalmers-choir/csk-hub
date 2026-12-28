@@ -4,7 +4,7 @@ import { type BrowserSession, sessionQuery, sessionScope } from "@/core/auth/ses
 import { DESTINATIONS } from "@/core/navigation/destinations"
 
 // Only the entry pages, not every resource they link to. The inbox and feed are likely next stops.
-const pages = [
+const entryPages = [
   DESTINATIONS.messages.href,
   DESTINATIONS.news.href,
   DESTINATIONS.events.href,
@@ -16,7 +16,7 @@ const pages = [
   "/changelog"
 ] as const
 
-function whenIdle(run: () => void) {
+function scheduleIdleWork(run: () => void) {
   if (window.requestIdleCallback) {
     const handle = window.requestIdleCallback(run)
     return () => window.cancelIdleCallback(handle)
@@ -26,7 +26,7 @@ function whenIdle(run: () => void) {
   return () => window.clearTimeout(handle)
 }
 
-function canWarm() {
+function connectionAllowsPreloading() {
   const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } })
     .connection
   return (
@@ -45,53 +45,61 @@ export function useWarmNavigation() {
   const router = useRouter()
 
   useEffect(() => {
-    const client = router.options.context.queryClient
-    const currentScope = () => sessionScope(client.getQueryData<BrowserSession | null>(sessionQuery.queryKey))
-    const scope = currentScope()
-    const remaining = [...pages]
-    let stopped = false
-    let running = false
-    let cancel: (() => void) | undefined
-    const ready = () =>
-      !stopped &&
-      scope != null &&
-      currentScope() === scope &&
+    const queryClient = router.options.context.queryClient
+    const readSessionScope = () => sessionScope(queryClient.getQueryData<BrowserSession | null>(sessionQuery.queryKey))
+    const initialScope = readSessionScope()
+    const remainingPages = [...entryPages]
+    let disposed = false
+    let preloading = false
+    let cancelScheduledWork: (() => void) | undefined
+
+    const canPreload = () =>
+      !disposed &&
+      initialScope != null &&
+      readSessionScope() === initialScope &&
       router.state.status === "idle" &&
       router.state.resolvedLocation !== undefined &&
-      canWarm()
+      connectionAllowsPreloading()
 
-    function schedule() {
-      if (cancel || running || remaining.length === 0 || !ready()) return
-      cancel = whenIdle(() => {
-        cancel = undefined
-        if (!ready()) return
-        const to = remaining.shift()
-        if (to === undefined) return
-        if (router.state.location.pathname === to) {
-          schedule()
-          return
-        }
-        running = true
-        void router
-          .preloadRoute({ to, search: {} })
-          .catch(() => {})
-          .finally(() => {
-            running = false
-            schedule()
-          })
-      })
+    function preloadNextPage() {
+      cancelScheduledWork = undefined
+      if (!canPreload()) return
+
+      const to = remainingPages.shift()
+      if (to === undefined) return
+      if (router.state.location.pathname === to) {
+        scheduleNextPage()
+        return
+      }
+
+      preloading = true
+      void router
+        .preloadRoute({ to, search: {} })
+        // A speculative failure must not prevent normal navigation or the remaining preloads.
+        .catch(() => {})
+        .finally(() => {
+          preloading = false
+          scheduleNextPage()
+        })
     }
 
-    const unsubscribe = router.subscribe("onResolved", schedule)
-    document.addEventListener("visibilitychange", schedule)
-    window.addEventListener("online", schedule)
-    schedule()
+    function scheduleNextPage() {
+      if (cancelScheduledWork || preloading || remainingPages.length === 0 || !canPreload()) return
+      cancelScheduledWork = scheduleIdleWork(preloadNextPage)
+    }
+
+    // Pause while foreground navigation or network conditions prevent preloading.
+    const unsubscribe = router.subscribe("onResolved", scheduleNextPage)
+    document.addEventListener("visibilitychange", scheduleNextPage)
+    window.addEventListener("online", scheduleNextPage)
+    scheduleNextPage()
+
     return () => {
-      stopped = true
-      cancel?.()
+      disposed = true
+      cancelScheduledWork?.()
       unsubscribe()
-      document.removeEventListener("visibilitychange", schedule)
-      window.removeEventListener("online", schedule)
+      document.removeEventListener("visibilitychange", scheduleNextPage)
+      window.removeEventListener("online", scheduleNextPage)
     }
   }, [router])
 }

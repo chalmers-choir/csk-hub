@@ -10,6 +10,7 @@ import { useDeploymentRecovery } from "./use-deployment-recovery"
 
 function ErrorScreen({ title, description, retry }: { title: string; description: string; retry?: () => void }) {
   const t = useTranslations("Errors")
+  const navigation = useTranslations("Navigation")
   return (
     <main className="mx-auto flex w-full max-w-xl flex-1 flex-col justify-center px-4 py-8">
       <Empty>
@@ -26,7 +27,7 @@ function ErrorScreen({ title, description, retry }: { title: string; description
             </button>
           ) : null}
           <Link to="/" className={buttonVariants({ variant: retry ? "outline" : "default" })}>
-            {t("home")}
+            {navigation("backToHome")}
           </Link>
         </EmptyContent>
       </Empty>

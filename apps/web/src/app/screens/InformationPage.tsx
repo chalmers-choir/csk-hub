@@ -31,7 +31,7 @@ export function InformationPage({
       <div className="grid items-start gap-10 pt-8 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-14">
         <nav
           aria-labelledby={contentsId}
-          className="rounded-lg bg-muted/60 p-4 lg:sticky lg:top-6 lg:[body:has([data-navigation])_&]:top-[calc(var(--header-height)_+_1.5rem)]"
+          className="information-contents rounded-lg bg-muted/60 p-4 lg:sticky lg:top-6"
         >
           <h2 id={contentsId} className="mb-3 text-sm font-semibold">
             {t("contents")}

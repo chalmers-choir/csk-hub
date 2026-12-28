@@ -1,7 +1,6 @@
 import { app } from "@csk-hub/shared/core/config/app"
 import { Link } from "@tanstack/react-router"
 import { type ComponentProps, type ReactNode, useSyncExternalStore } from "react"
-import { cn } from "@/shared/utils"
 import { EnvironmentBadge } from "./EnvironmentBadge"
 import { pageScrollTop } from "./PageScroller"
 
@@ -32,12 +31,8 @@ export function NavigationFrame({ links, end, account, ...props }: NavigationFra
     <>
       <header
         data-navigation=""
-        className={cn(
-          "group/nav relative top-0 z-50 shrink-0 max-md:[body:has([data-full-screen])_&]:hidden md:pointer-events-none md:fixed md:inset-x-0",
-          // Keep the backdrop's compositing layer separate from the controls when scroll reaches the top.
-          "before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:z-0 before:h-[calc(100%_+_2.25rem)] before:[mask-image:linear-gradient(to_bottom,black_60%,transparent)] before:bg-background/80 before:backdrop-blur-lg",
-          !scrolled && "before:opacity-0"
-        )}
+        data-scrolled={scrolled ? "" : undefined}
+        className="group/nav relative top-0 z-50 shrink-0 md:pointer-events-none md:fixed md:inset-x-0"
         {...props}
       >
         <div className="relative z-10 mx-auto grid w-full max-w-7xl grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 py-3 sm:px-6 md:h-(--header-height) lg:px-8">

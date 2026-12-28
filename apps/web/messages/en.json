@@ -367,6 +367,7 @@
     "leave": "Leave"
   },
   "Navigation": {
+    "backToHome": "Go to the start page",
     "admin": "Admin",
     "myAccount": "My account",
     "news": "News",
@@ -1810,7 +1811,6 @@
     "forbiddenDescription": "You do not have access to this page.",
     "failedTitle": "Something went wrong",
     "failedDescription": "The page could not be loaded. Check your connection and try again.",
-    "retry": "Try again",
-    "home": "Go to the start page"
+    "retry": "Try again"
   }
 }

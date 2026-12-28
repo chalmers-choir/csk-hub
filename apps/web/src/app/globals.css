@@ -176,20 +176,64 @@
 }
 
 /* Stop viewport rubber-banding at the signed-in shell's edges without disabling desktop document scrolling. */
-html:has([data-scroll-restoration-id="page"]) {
+html:has([data-app-shell]) {
   overscroll-behavior-y: none;
 }
 
 /* The signed-in mobile shell owns a page scroller. Do not let its edge gestures scroll the document. */
 @media (width < 48rem) {
-  html:has([data-scroll-restoration-id="page"]),
-  body:has([data-scroll-restoration-id="page"]) {
+  html:has([data-app-shell]),
+  body:has([data-app-shell]) {
     overflow: hidden;
   }
 
-  body:has([data-scroll-restoration-id="page"]) {
+  body:has([data-app-shell]) {
     position: relative;
     height: 100dvh;
     overscroll-behavior-y: none;
+  }
+}
+
+/* Keep the header backdrop mounted and below the controls across scroll-boundary compositing. */
+[data-navigation]::before {
+  @apply pointer-events-none absolute inset-x-0 top-0 z-0 h-[calc(100%_+_2.25rem)] bg-background/80 backdrop-blur-lg;
+  content: "";
+  mask-image: linear-gradient(to bottom, black 60%, transparent);
+}
+
+[data-navigation]:not([data-scrolled])::before {
+  opacity: 0;
+}
+
+@media (width < 48rem) {
+  .page-scroller {
+    position: relative;
+    overscroll-behavior-y: contain;
+  }
+
+  /* WebKit can ignore containment when a pane has no scrollable overflow. */
+  .page-scroller::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    width: 1px;
+    height: 1px;
+    pointer-events: none;
+  }
+
+  /* A fullscreen conversation manages its own viewport and scrolling. */
+  .page-scroller:has([data-full-screen]) {
+    overflow: hidden;
+  }
+
+  .page-scroller:has([data-full-screen])::after,
+  body:has([data-full-screen]) [data-navigation] {
+    display: none;
+  }
+}
+
+@media (width >= 64rem) {
+  [data-app-shell] .information-contents {
+    top: calc(var(--header-height) + 1.5rem);
   }
 }
