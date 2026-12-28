@@ -74,7 +74,9 @@ change the script in `index.html` too; `e2e/theme.e2e.ts` checks the first paint
 Queries default to `staleTime: 0`, a 30-minute `gcTime` and no refetch on focus. A revisited page
 renders its cached data at once and refreshes it in the background; the loading state shows only
 when nothing is cached. Links (TanStack Router's `Link`) load the destination's code and data on
-hover, focus or touch. Real-time events invalidate the queries they affect: add a
+hover, focus or touch. After the first signed-in page renders, the shell also warms the main
+entry pages one at a time during idle time, without opening individual records or Admin pages.
+It skips hidden, offline and data-saving browsers. Real-time events invalidate the queries they affect: add a
 feature's query keys to `affectedReads` in `realtime-reads.ts` for the event kinds that change them
 (see [real-time delivery](realtime.md)).
 

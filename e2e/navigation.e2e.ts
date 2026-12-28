@@ -251,6 +251,47 @@ test("navigating between pages does not request the session again", async ({ pag
   expect(sessionReads).toEqual([])
 })
 
+test("main tabs are warm before the first tap on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const loaded = new Set<string>()
+  const reads: string[] = []
+  page.on("response", (response) => {
+    if (response.ok()) loaded.add(new URL(response.url()).pathname)
+  })
+  page.on("request", (request) => {
+    if (request.method() === "GET") reads.push(new URL(request.url()).pathname)
+  })
+  await signIn(page, alto)
+  await expect(greeting(page)).toBeVisible()
+
+  const inbox = "/api/v1/conversations"
+  const news = "/api/v1/posts"
+  const events = "/api/v1/events"
+  const ownProfile = `/api/v1/members/${alto.id}`
+  await expect
+    .poll(() => [inbox, news, events, ownProfile, "/api/v1/members"].every((path) => loaded.has(path)))
+    .toBe(true)
+  // Only the list pages and the caller's own profile, not their linked resources or Admin reads.
+  expect(
+    reads.filter(
+      (path) =>
+        /^\/api\/v1\/(conversations|posts|events|members)\//.test(path) &&
+        ![ownProfile, `${inbox}/unread`, `${news}/unread`, `${news}/latest`, `${news}/drafts`].includes(path)
+    )
+  ).toEqual([])
+  expect(reads.filter((path) => path.startsWith("/api/v1/admin") || path === "/api/v1/users")).toEqual([])
+
+  await slowDown(page, inbox)
+  await slowDown(page, news)
+  const bar = page.getByRole("navigation", { name: "Quick access" })
+  await bar.getByRole("link", { name: /^Messages/ }).click()
+  await expect(page.getByRole("heading", { name: "Messages", level: 1 })).toBeVisible({ timeout: 1_000 })
+  await expect(skeletons(page)).toHaveCount(0)
+  await bar.getByRole("link", { name: /^News/ }).click()
+  await expect(page.getByRole("heading", { name: "News", level: 1 })).toBeVisible({ timeout: 1_000 })
+  await expect(skeletons(page)).toHaveCount(0)
+})
+
 test("a link preloaded on intent opens without a loading state", async ({ page }) => {
   await signIn(page, alto)
   // A fresh document, so no profile is cached yet.

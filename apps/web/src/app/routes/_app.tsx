@@ -1,6 +1,7 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router"
 import { affectedReads } from "@/app/realtime-reads"
 import { SavedLocale } from "@/app/SavedLocale"
+import { useWarmNavigation } from "@/app/use-warm-navigation"
 import { sessionScope, useSession } from "@/core/auth/session"
 import { AppNavigation, AppQuickAccessBar } from "@/core/navigation/app-navigation"
 import { PageScroller } from "@/core/navigation/PageScroller"
@@ -28,6 +29,7 @@ function AppLayout() {
 }
 
 function SignedInLayout() {
+  useWarmNavigation()
   const unreadSources = useUnreadSources()
   return (
     <>
