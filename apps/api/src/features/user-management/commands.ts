@@ -4,6 +4,7 @@ import { getErrorCode, getErrorStatus } from "@csk-hub/shared/shared/errors"
 import { type AccessRole, ADMIN_ROLE, hasAdminRole, USER_ROLE } from "@csk-hub/shared/shared/roles"
 import { and, eq, exists, isNotNull, isNull, like, or } from "drizzle-orm"
 import type { Database } from "@/core/db"
+import type { ManagedStorage } from "@/core/storage"
 import { account, session, twoFactor, user, verification } from "@/core/db/schema/auth"
 import type { AuthApi } from "@/core/http"
 import { logger } from "@/core/logging"
@@ -114,12 +115,13 @@ export async function deactivateUserCommand(context: UserAdministration, userId:
 
 export async function eraseUserCommand(
   context: UserAdministration,
-  { userId, confirmation }: { userId: string; confirmation: string | undefined }
+  { userId, confirmation }: { userId: string; confirmation: string | undefined },
+  storage: ManagedStorage
 ) {
   try {
     const result = await context.database.transaction(async (tx): Promise<UserCommandResult> => {
       const [target] = await tx
-        .select({ id: user.id, banned: user.banned, name: user.name, role: user.role, image: user.image })
+        .select({ id: user.id, banned: user.banned, name: user.name, role: user.role })
         .from(user)
         .where(eq(user.id, userId))
         .for("update")
@@ -130,7 +132,7 @@ export async function eraseUserCommand(
       if (confirmation !== `delete ${target.name}`) return refuse("confirmation-mismatch")
 
       // Deleting through the foreign keys keeps credentials and sessions in the same write as the User.
-      await retireAvatar(tx, target.id, target.image)
+      await retireAvatar(tx, storage, target.id)
       await tx.delete(user).where(eq(user.id, target.id))
       return { ok: true }
     })

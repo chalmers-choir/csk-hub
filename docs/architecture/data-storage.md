@@ -77,17 +77,17 @@ Migrations need a direct connection, not a transaction pooler (Supabase's port 5
 
 ## Object storage
 
-Hub uses the shared storage package for files in its private Garage bucket. PostgreSQL owns
-references and the stored-object registry; the feature owns its reference and authorization policy.
-Profile pictures are the first use case. Their current reference is a versioned, same-origin User
-image path, readable only by active Hub accounts. Impersonated sessions cannot change it. OIDC
-clients receive no private file URL.
+Hub uses the shared storage package's managed files in its private Garage bucket. The shared
+`storage_file` table owns verification, retirement and retry state. The `member_avatar` table binds
+a Member to a live file through a database foreign key. Hub also stores the versioned same-origin
+path in the User's image field for Better Auth and directory reads. The feature owns authorization:
+only active Hub accounts can read a current image, and impersonated sessions cannot change it.
+OIDC clients receive no private file URL.
 
-A committed intent precedes every PUT. The uploader locks the intent through byte verification and
-commits the new reference and retirement of its previous object together. Failed or ambiguous
-commits are reconciled against durable state, not by compensating deletion. Cleanup skips locked
-records, checks feature-owned references and retries eligible deletes after the retention window.
-Unknown reference types are retained. The registry survives erasure of the domain record.
+A committed intent precedes every PUT. Shared storage verifies the private object before the
+transaction locks the User, changes the reference and retires the previous file. The foreign key
+prevents retirement of a referenced file. Hourly bounded cleanup retries due objects after the
+retention window. Erasure detaches the file and schedules its removal in the same transaction.
 
 For profile pictures, the editor crops locally and Hub decodes and normalizes the image to a
 512-pixel square WebP without source metadata. All other feature-specific file rules stay in the

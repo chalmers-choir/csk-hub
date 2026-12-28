@@ -1,18 +1,22 @@
-import type { Storage } from "@chalmers-choir/storage"
-import type { Database } from "@/core/db"
 import { logger } from "@/core/logging"
-import { cleanStorage, type ObjectReferenceCheck } from "."
+import type { ManagedStorage } from "."
 
-export function startStorageCleanup(database: Database, storage: Storage, isReferenced: ObjectReferenceCheck) {
+export function startStorageCleanup(storage: ManagedStorage) {
   let running: Promise<void> | undefined
-  const timer = setInterval(() => {
+  function sweep() {
     if (running) return
-    running = cleanStorage(database, storage, isReferenced)
+    running = storage
+      .cleanup()
+      .then((result) => {
+        if (result.failed) logger.warn("storage.cleanup_failed", result)
+      })
       .catch(() => logger.warn("storage.cleanup_failed"))
       .finally(() => {
         running = undefined
       })
-  }, 60_000)
+  }
+  const timer = setInterval(sweep, 60 * 60 * 1000)
+  sweep()
   return {
     async stop() {
       clearInterval(timer)

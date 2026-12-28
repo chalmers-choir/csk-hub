@@ -5,7 +5,6 @@ import { scheduledChecks } from "@/core/feature-checks"
 import { MAX_REQUEST_BODY_BYTES } from "@/core/http"
 import { logger } from "@/core/logging"
 import { startActivityWorker } from "@/core/realtime/worker"
-import { checkStorage } from "@/core/storage"
 import { startStorageCleanup } from "@/core/storage/worker"
 import { createApi } from "./app"
 import { createHost } from "./host"
@@ -47,7 +46,7 @@ const stopChecks = reportChecks(
     {
       feature: "storage",
       run: async () => {
-        await checkStorage(database, host.storage)
+        await host.storage.check()
       }
     }
   ],

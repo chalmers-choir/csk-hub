@@ -5,6 +5,7 @@ import { eq } from "drizzle-orm"
 import { createApi } from "@/api/app"
 import { createAuth } from "@/core/auth"
 import { user } from "@/core/db/schema/auth"
+import { createFileStorage } from "@/core/storage"
 import { type ApiHost, createRequestResolver } from "@/core/http"
 import { totp } from "../../../e2e/totp"
 import type { TestDatabase } from "./database"
@@ -47,7 +48,7 @@ export function createApiHarness(
   const api = createApi(
     override({
       auth,
-      storage: memoryStorage(),
+      storage: createFileStorage(database.db, memoryStorage()),
       database: database.db,
       publicOrigin: origin,
       connectBroker: null,

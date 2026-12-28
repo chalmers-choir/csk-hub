@@ -1,9 +1,9 @@
-import type { Storage } from "@chalmers-choir/storage"
 import type { RequestIdVariables } from "hono/request-id"
 import type { Auth } from "@/core/auth/create-auth"
 import type { RequestAuthorization } from "@/core/authz/authorization"
 import type { AuthorizationActor } from "@/core/authz/model"
 import type { Database } from "@/core/db"
+import type { ManagedStorage } from "@/core/storage"
 import type { ConnectActivityBroker } from "@/core/realtime/broker"
 
 /** Trusted facts for one protected operation, resolved from the request's own credentials. */
@@ -47,7 +47,7 @@ export type RequestResolver = (headers: Headers, responseHeaders: Headers) => Pr
 /** What the hosting process gives the API: built once by `createHost`, or by a test. */
 export type ApiHost = Readonly<{
   auth: Auth
-  storage: Storage
+  storage: ManagedStorage
   database: Database
   /** The origin state-changing requests must come from. */
   publicOrigin: string

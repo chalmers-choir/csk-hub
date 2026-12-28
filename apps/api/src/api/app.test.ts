@@ -6,6 +6,7 @@ import { AuthorizationDeniedError, type RequestAuthorization } from "@/core/auth
 import { evaluatePermission } from "@/core/authz/policy-registry"
 import { getEnv } from "@/core/config/env"
 import { createDb } from "@/core/db"
+import { createFileStorage } from "@/core/storage"
 import { type ApiHost, createRequestResolver } from "@/core/http"
 import { logger } from "@/core/logging"
 import { createTestMailer } from "../../test/mailer"
@@ -45,7 +46,7 @@ const auth = createAuth({
 
 function apiWith(overrides: Partial<ApiHost> = {}, publicOrigin = "http://hub.test") {
   return createApi({
-    storage: memoryStorage(),
+    storage: createFileStorage(db, memoryStorage()),
     auth,
     database: db,
     publicOrigin,

@@ -7,19 +7,14 @@ import { type AuthMailer, authMailer } from "@/core/email"
 import { type ApiHost, createRequestResolver } from "@/core/http"
 import { type ConnectActivityBroker, connectActivityBroker } from "@/core/realtime/broker"
 import type { ActivityDeliveryDeps } from "@/core/realtime/delivery-access"
-import type { ObjectReferenceCheck } from "@/core/storage"
-import { isAvatarReferenced } from "@/features/members/avatar"
+import { createFileStorage, type ManagedStorage } from "@/core/storage"
 import { conversationActivityPolicy } from "@/features/messaging/activity"
 
 /** How a process delivers the outbox. `wake` starts delivery after a write commits. */
 type Delivery = { wake: () => void }
 
 type HostOptions<D extends Delivery> = {
-  startCleanup?: (
-    database: ReturnType<typeof createDb>,
-    storage: Storage,
-    isReferenced: ObjectReferenceCheck
-  ) => { stop: () => Promise<void> }
+  startCleanup?: (storage: ManagedStorage) => { stop: () => Promise<void> }
   /** Starts this process's outbox delivery. The host calls it only when realtime is on. */
   startDelivery: (deps: ActivityDeliveryDeps) => D
   /** Ends open event streams when the process stops. */
@@ -55,13 +50,14 @@ export function createHost<D extends Delivery>(
   }: HostOptions<D>
 ) {
   const database = createDb(env.DATABASE_URL)
+  const files = createFileStorage(database, storage)
   const auth = createConfiguredAuth(database, mailer)
   const delivery = connectBroker
     ? startDelivery({ database, policy: conversationActivityPolicy, connectBroker })
     : undefined
   const host: ApiHost = {
     auth,
-    storage,
+    storage: files,
     database,
     // Writes must come from the public origin browsers use; Hub's own servers send it too.
     publicOrigin: new URL(env.APP_ORIGIN).origin,
@@ -70,6 +66,6 @@ export function createHost<D extends Delivery>(
     shutdown,
     resolveRequest: createRequestResolver(auth, database)
   }
-  const cleanup = startCleanup?.(database, storage, isAvatarReferenced)
+  const cleanup = startCleanup?.(files)
   return { host, database, delivery, cleanup }
 }
