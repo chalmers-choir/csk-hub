@@ -148,6 +148,9 @@ test("on a phone, short pages contain overscroll without moving the shell", asyn
   const pane = page.locator('[data-scroll-restoration-id="page"]')
   const menu = page.getByRole("button", { name: "Open menu" })
   const bar = page.getByRole("navigation", { name: "Quick access" })
+  // Sticky elements inside a scrolling pane can move with iOS rubber-banding, even when the document is locked.
+  expect(await pane.locator("[data-navigation]").count()).toBe(0)
+  await expect(page.locator("[data-navigation]")).toHaveCSS("position", "relative")
   // Safari skips a scroll container with no scrollable overflow when routing touch gestures.
   await expect.poll(() => pane.evaluate((element) => element.scrollHeight - element.clientHeight)).toBe(1)
   await expect(pane).toHaveCSS("overscroll-behavior-y", "contain")

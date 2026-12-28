@@ -5,7 +5,7 @@ const PAGE_SCROLLER_ID = "page"
 export const PAGE_SCROLLER = `[data-scroll-restoration-id="${PAGE_SCROLLER_ID}"]`
 
 /**
- * Below `md` the signed-in page scrolls in this pane, not in the window, and the quick-access bar sits outside it.
+ * Below `md` the signed-in page scrolls in this pane, not in the window, and both navigation bars sit outside it.
  * iOS can lose track of where fixed and sticky elements belong while the window scrolls, and leave them in the middle of
  * the screen. Keep one pixel of overflow even on short pages: WebKit may otherwise hand the gesture to the document.
  * Containment keeps edge gestures in the pane. From `md` up the pane takes no part in the layout and the window scrolls.

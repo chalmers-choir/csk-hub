@@ -33,8 +33,8 @@ function SignedInLayout() {
     <>
       <SavedLocale />
       <ActivitySubscription affectedReads={affectedReads} />
+      <AppNavigation unreadSources={unreadSources} />
       <PageScroller>
-        <AppNavigation unreadSources={unreadSources} />
         <Outlet />
         <QuickAccessSpacer />
       </PageScroller>
