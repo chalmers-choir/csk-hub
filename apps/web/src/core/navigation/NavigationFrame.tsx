@@ -34,13 +34,13 @@ export function NavigationFrame({ links, end, account, ...props }: NavigationFra
         data-navigation=""
         className={cn(
           "group/nav relative top-0 z-50 shrink-0 max-md:[body:has([data-full-screen])_&]:hidden md:pointer-events-none md:fixed md:inset-x-0",
-          // Keeps the header readable over whatever scrolls beneath it, without a box around it.
-          scrolled &&
-            "before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:-z-10 before:h-[calc(100%_+_2.25rem)] before:[mask-image:linear-gradient(to_bottom,black_60%,transparent)] before:bg-background/80 before:backdrop-blur-lg"
+          // Keep the backdrop's compositing layer separate from the controls when scroll reaches the top.
+          "before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:z-0 before:h-[calc(100%_+_2.25rem)] before:[mask-image:linear-gradient(to_bottom,black_60%,transparent)] before:bg-background/80 before:backdrop-blur-lg",
+          !scrolled && "before:opacity-0"
         )}
         {...props}
       >
-        <div className="mx-auto grid w-full max-w-7xl grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 py-3 sm:px-6 md:h-(--header-height) lg:px-8">
+        <div className="relative z-10 mx-auto grid w-full max-w-7xl grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 py-3 sm:px-6 md:h-(--header-height) lg:px-8">
           <div className="col-start-2 row-start-1 flex items-center gap-2 motion-safe:transition-opacity motion-safe:duration-300 md:col-start-1 md:justify-self-start md:group-data-collapsed/nav:opacity-0">
             <Link
               to="/"
@@ -53,7 +53,7 @@ export function NavigationFrame({ links, end, account, ...props }: NavigationFra
           {links ? <div className="pointer-events-auto col-start-2 row-start-1 hidden md:block">{links}</div> : null}
           {end ? <div className="pointer-events-auto col-start-3 row-start-1 justify-self-end">{end}</div> : null}
           {account ? (
-            <div className="pointer-events-auto relative col-start-1 row-start-1 justify-self-start md:col-start-3 md:justify-self-end md:p-2">
+            <div className="pointer-events-auto relative z-10 col-start-1 row-start-1 justify-self-start md:col-start-3 md:justify-self-end md:p-2">
               {account}
             </div>
           ) : null}

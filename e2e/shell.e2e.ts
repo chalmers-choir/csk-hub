@@ -128,6 +128,35 @@ test("a page whose code fails to load while the build is unchanged shows the err
   expect(navigations).toEqual([])
 })
 
+test("on desktop, the avatar remains accessible while the navbar expands at the top", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 420 })
+  await signIn(page, admin)
+  await page.goto("/members")
+  const header = page.locator("header[data-navigation]")
+  const avatar = header.getByRole("button", { name: "My account", exact: true })
+  await expect(avatar).toBeVisible()
+  await page.mouse.move(40, 350)
+  await page.evaluate(() => window.scrollTo(0, 500))
+  await expect(header).toHaveAttribute("data-collapsed", "")
+
+  // Sample the control through the collapse/expand animation, not only after it settles.
+  const reachable = await avatar.evaluate(async (button) => {
+    window.scrollTo(0, 0)
+    const end = performance.now() + 400
+    do {
+      const box = button.getBoundingClientRect()
+      const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)
+      if (!hit || !button.contains(hit)) return false
+      await new Promise(requestAnimationFrame)
+    } while (performance.now() < end)
+    return true
+  })
+  expect(reachable).toBe(true)
+  await expect(header).not.toHaveAttribute("data-collapsed", "")
+  await avatar.click()
+  await expect(page.getByRole("dialog", { name: "My account" })).toBeVisible()
+})
+
 test("on a phone, the menu and the quick-access bar navigate", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await signIn(page, alto)
