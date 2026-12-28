@@ -174,3 +174,17 @@
     @apply font-sans;
   }
 }
+
+/* The signed-in mobile shell owns a page scroller. Do not let its edge gestures scroll the document. */
+@media (width < 48rem) {
+  html:has([data-scroll-restoration-id="page"]),
+  body:has([data-scroll-restoration-id="page"]) {
+    overflow: hidden;
+    overscroll-behavior-y: none;
+  }
+
+  body:has([data-scroll-restoration-id="page"]) {
+    position: relative;
+    height: 100dvh;
+  }
+}

@@ -140,6 +140,53 @@ test("on a phone, the menu and the quick-access bar navigate", async ({ page }) 
   await expect(page).toHaveURL(/\/events$/)
 })
 
+test("on a phone, short pages contain overscroll without moving the shell", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await signIn(page, alto)
+  await page.goto("/no-such-page")
+  await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible()
+  const pane = page.locator('[data-scroll-restoration-id="page"]')
+  const menu = page.getByRole("button", { name: "Open menu" })
+  const bar = page.getByRole("navigation", { name: "Quick access" })
+  // Safari skips a scroll container with no scrollable overflow when routing touch gestures.
+  await expect.poll(() => pane.evaluate((element) => element.scrollHeight - element.clientHeight)).toBe(1)
+  await expect(pane).toHaveCSS("overscroll-behavior-y", "contain")
+  await expect(page.locator("html")).toHaveCSS("overflow-y", "hidden")
+  await expect(page.locator("html")).toHaveCSS("overscroll-behavior-y", "none")
+  const initialBarY = (await bar.boundingBox())?.y
+  const initialHeaderY = (await menu.boundingBox())?.y
+  await page.mouse.move(195, 250)
+  await page.mouse.wheel(0, 500)
+  await expect.poll(() => pane.evaluate((element) => element.scrollTop)).toBe(1)
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
+  expect((await bar.boundingBox())?.y).toBe(initialBarY)
+  expect((await menu.boundingBox())?.y).toBe(initialHeaderY)
+  await page.mouse.wheel(0, -500)
+  await expect.poll(() => pane.evaluate((element) => element.scrollTop)).toBe(0)
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
+
+  // The same boundary containment applies when a page genuinely has content to scroll.
+  await page.setViewportSize({ width: 390, height: 500 })
+  await page.goto("/members")
+  await expect(page.getByRole("heading", { level: 1, name: "Members" })).toBeVisible()
+  await expect.poll(() => pane.evaluate((element) => element.scrollHeight - element.clientHeight)).toBeGreaterThan(100)
+  await page.mouse.move(195, 250)
+  await page.mouse.wheel(0, 10000)
+  await expect.poll(() => pane.evaluate((element) => element.scrollTop)).toBeGreaterThan(100)
+  await page.mouse.wheel(0, 10000)
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
+  await expect(menu).toBeInViewport({ ratio: 1 })
+  await expect(bar).toBeInViewport({ ratio: 1 })
+  await page.mouse.wheel(0, -10000)
+  await expect.poll(() => pane.evaluate((element) => element.scrollTop)).toBe(0)
+  await page.mouse.wheel(0, -10000)
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
+
+  // Public pages keep native window scrolling, even at phone width.
+  await page.goto("/privacy")
+  await expect(page.locator("html")).not.toHaveCSS("overflow-y", "hidden")
+})
+
 test("on a phone, the header and the quick-access bar stay in place while the page scrolls", async ({ page }) => {
   const height = 500
   await page.setViewportSize({ width: 390, height })
