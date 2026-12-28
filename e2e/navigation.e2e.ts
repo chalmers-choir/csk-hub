@@ -1,4 +1,5 @@
-import { expect, type Page } from "@playwright/test"
+import { expect, type Page, type Request } from "@playwright/test"
+import firstRelease from "../releases/v0.6.0.json"
 import { chooseLocale, fixtures, mark, marker, primaryNavigation, signIn, skeletons, sql } from "./support"
 import { test } from "./user-fixtures"
 
@@ -249,6 +250,92 @@ test("navigating between pages does not request the session again", async ({ pag
   await expect(page).toHaveURL(new RegExp(`/members/${tenor.id}$`))
 
   expect(sessionReads).toEqual([])
+})
+
+test("main tabs are warm before the first tap on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const loaded = new Set<string>()
+  const reads: string[] = []
+  const pendingScripts = new Set<Request>()
+  let lastScriptActivity = Date.now()
+  page.on("response", (response) => {
+    if (response.ok()) loaded.add(new URL(response.url()).pathname)
+  })
+  page.on("request", (request) => {
+    if (request.method() === "GET") reads.push(new URL(request.url()).pathname)
+    if (request.resourceType() === "script") {
+      pendingScripts.add(request)
+      lastScriptActivity = Date.now()
+    }
+  })
+  const scriptFinished = (request: Request) => {
+    if (pendingScripts.delete(request)) lastScriptActivity = Date.now()
+  }
+  page.on("requestfinished", scriptFinished)
+  page.on("requestfailed", scriptFinished)
+  await signIn(page, alto)
+  await expect(greeting(page)).toBeVisible()
+
+  const inbox = "/api/v1/conversations"
+  const news = "/api/v1/posts"
+  const events = "/api/v1/events"
+  const ownProfile = `/api/v1/members/${alto.id}`
+  await expect
+    .poll(() => [inbox, news, events, ownProfile, "/api/v1/members"].every((path) => loaded.has(path)))
+    .toBe(true)
+  // The information pages follow the list preloads and load code, not API data. Wait for
+  // background scripts to settle, rather than relying on the names of Vite's generated chunks.
+  await expect.poll(() => pendingScripts.size === 0 && Date.now() - lastScriptActivity > 1_000).toBe(true)
+  // Only the list pages and the caller's own profile, not their linked resources or Admin reads.
+  expect(
+    reads.filter(
+      (path) =>
+        /^\/api\/v1\/(conversations|posts|events|members)\//.test(path) &&
+        ![ownProfile, `${inbox}/unread`, `${news}/unread`, `${news}/latest`, `${news}/drafts`].includes(path)
+    )
+  ).toEqual([])
+  expect(reads.filter((path) => path.startsWith("/api/v1/admin") || path === "/api/v1/users")).toEqual([])
+
+  await slowDown(page, inbox)
+  await slowDown(page, news)
+  const bar = page.getByRole("navigation", { name: "Quick access" })
+  await bar.getByRole("link", { name: /^Messages/ }).click()
+  await expect(page.getByRole("heading", { name: "Messages", level: 1 })).toBeVisible({ timeout: 1_000 })
+  await expect(skeletons(page)).toHaveCount(0)
+  await bar.getByRole("link", { name: /^News/ }).click()
+  await expect(page.getByRole("heading", { name: "News", level: 1 })).toBeVisible({ timeout: 1_000 })
+  await expect(skeletons(page)).toHaveCount(0)
+
+  // Any cold code load would exceed the navigation deadline. Click without pointer intent so
+  // these journeys prove background warming rather than the Link's hover preloading.
+  await page.route("**/assets/**", async (route) => {
+    if (route.request().resourceType() === "script") {
+      await new Promise((resolve) => setTimeout(resolve, SLOW_API_MS))
+    }
+    await route.continue().catch(() => {})
+  })
+  await bar.getByRole("link", { name: "Home", exact: true }).click()
+  for (const name of ["Privacy policy", "Support", "Release history"]) {
+    await page.getByRole("link", { name, exact: true }).evaluate((link: HTMLAnchorElement) => link.click())
+    await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible({ timeout: 1_000 })
+    await page.getByRole("link", { name: "Go to the start page" }).click()
+    await expect(greeting(page)).toBeVisible()
+  }
+})
+
+test("release history shows published notes and returns to Home", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await signIn(page, alto)
+  await mark(page)
+  await page.getByRole("link", { name: "Release history", exact: true }).click()
+  await expect(page).toHaveURL(/\/changelog$/)
+  await expect(page.getByRole("heading", { name: "Release history", level: 1 })).toBeVisible()
+  await expect(
+    page.getByRole("heading", { name: new RegExp(`v${firstRelease.version.replaceAll(".", "\\.")}`) })
+  ).toBeVisible()
+  await page.getByRole("link", { name: "Go to the start page" }).click()
+  await expect(greeting(page)).toBeVisible()
+  expect(await marker(page)).toBe("same document")
 })
 
 test("a link preloaded on intent opens without a loading state", async ({ page }) => {

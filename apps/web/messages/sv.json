@@ -38,12 +38,30 @@
       "privacyTitle": "Integritetspolicy",
       "supportTitle": "Support",
       "contactTitle": "Kontakt",
-      "supportIntro": "Behöver du hjälp med CSK Hub? Kontakta oss via e-post.",
+      "supportIntro": "Behöver du hjälp med CSK Hub? Här finns instruktioner för att komma igång, eller kontakta oss via e-post.",
       "supportDetails": "Berätta vad du försökte göra, vad som gick fel och vilken enhet och webbläsare du använder. Skicka aldrig ditt lösenord eller dina tvåfaktorskoder.",
       "loginHelpTitle": "Problem med inloggningen?",
       "loginHelpBody": "Använd ditt befintliga Hub-konto. Om du har glömt lösenordet kan du begära återställning nedan. Mejla oss vid problem med kontoåtkomst eller tvåfaktorsautentisering.",
       "resetPassword": "Återställ lösenord",
-      "signIn": "Logga in på Hub"
+      "signIn": "Logga in på Hub",
+      "installationTitle": "Installera CSK Hub",
+      "installationIntro": "Du kan lägga till Hub på hemskärmen eller datorn utan en appbutik. Öppna Hub i webbläsaren och följ stegen för din enhet.",
+      "iosTitle": "iPhone och iPad (Safari)",
+      "iosStep1": "Öppna delningsmenyn (via sidmenyn om det behövs).",
+      "iosStep2": "Välj Lägg till på hemskärmen. Om alternativet Öppna som webbapp visas, låt det vara aktiverat och tryck på Lägg till.",
+      "iosStep3": "Öppna CSK Hub från den nya ikonen på hemskärmen och logga in.",
+      "androidTitle": "Android (Chrome)",
+      "androidStep1": "Öppna menyn med tre punkter bredvid adressfältet.",
+      "androidStep2": "Välj Installera appen eller Installera och skapa genväg och sedan Installera. I äldre versioner kan alternativet heta Lägg till på startskärmen.",
+      "androidStep3": "Öppna den nya CSK Hub-ikonen och logga in.",
+      "desktopTitle": "Dator (valfritt)",
+      "desktopBody": "På en Mac kan du öppna Hub i Safari och välja Arkiv → Lägg till i Dock. I Chrome på datorn använder du installationsikonen i adressfältet eller alternativet Installera sidan som app i webbläsarens meny. Du kan även fortsätta använda Hub i din vanliga webbläsare.",
+      "notificationsTitle": "Aktivera notiser",
+      "notificationsIntro": "Notiser aktiveras separat på varje enhet. På iPhone och iPad behöver du iOS eller iPadOS 16.4 eller senare och måste öppna Hub från ikonen på hemskärmen.",
+      "notificationStep1": "Logga in, öppna menyn vid din profilbild och gå till <settings>Inställningar</settings>. Välj fliken Notiser.",
+      "notificationStep2": "Välj Aktivera notiser och tillåt notiser när din enhet frågar.",
+      "notificationStep3": "Välj Skicka test för att kontrollera att notiserna fungerar.",
+      "notificationHelp": "Om du tidigare har nekat behörighet, tillåt notiser för CSK Hub i enhetens eller webbläsarens inställningar och försök igen. Kontrollera Fokus eller Stör ej om du inte ser testnotisen. Du kan stänga av notiser i samma inställningar i Hub."
     },
     "privacy": {
       "viewLabel": "Visningsläge för integritetspolicyn",
@@ -349,6 +367,7 @@
     "leave": "Lämna"
   },
   "Navigation": {
+    "backToHome": "Till startsidan",
     "admin": "Administratör",
     "myAccount": "Mitt konto",
     "news": "Nyheter",
@@ -1792,7 +1811,6 @@
     "forbiddenDescription": "Du har inte tillgång till den här sidan.",
     "failedTitle": "Något gick fel",
     "failedDescription": "Sidan kunde inte laddas. Kontrollera din anslutning och försök igen.",
-    "retry": "Försök igen",
-    "home": "Till startsidan"
+    "retry": "Försök igen"
   }
 }

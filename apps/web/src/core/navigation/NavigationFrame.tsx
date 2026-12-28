@@ -1,7 +1,6 @@
 import { app } from "@csk-hub/shared/core/config/app"
 import { Link } from "@tanstack/react-router"
 import { type ComponentProps, type ReactNode, useSyncExternalStore } from "react"
-import { cn } from "@/shared/utils"
 import { EnvironmentBadge } from "./EnvironmentBadge"
 import { pageScrollTop } from "./PageScroller"
 
@@ -19,8 +18,8 @@ type NavigationFrameProps = Omit<ComponentProps<"header">, "children"> & {
 }
 
 /**
- * The header: text and buttons floating over the page, which blurs away beneath it. On small screens the title is in
- * the middle, from `md` up at the start. It is `--header-height` tall from `md` up.
+ * On small screens the header sits above the page scroller so its position is independent of rubber-banding.
+ * From `md` up it floats over the page and is `--header-height` tall.
  *
  * Collapsing: `CollapsingHeader` sets `data-collapsed` on it, and the title here, `TopNavigation` and the
  * `compact-nav` CSS variant read it.
@@ -32,15 +31,11 @@ export function NavigationFrame({ links, end, account, ...props }: NavigationFra
     <>
       <header
         data-navigation=""
-        className={cn(
-          "group/nav sticky top-0 z-50 max-md:[body:has([data-full-screen])_&]:hidden md:pointer-events-none md:fixed md:inset-x-0",
-          // Keeps the header readable over whatever scrolls beneath it, without a box around it.
-          scrolled &&
-            "before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:-z-10 before:h-[calc(100%_+_2.25rem)] before:[mask-image:linear-gradient(to_bottom,black_60%,transparent)] before:bg-background/80 before:backdrop-blur-lg"
-        )}
+        data-scrolled={scrolled ? "" : undefined}
+        className="group/nav relative top-0 z-50 shrink-0 md:pointer-events-none md:fixed md:inset-x-0"
         {...props}
       >
-        <div className="mx-auto grid w-full max-w-7xl grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 py-3 sm:px-6 md:h-(--header-height) lg:px-8">
+        <div className="relative z-10 mx-auto grid w-full max-w-7xl grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 py-3 sm:px-6 md:h-(--header-height) lg:px-8">
           <div className="col-start-2 row-start-1 flex items-center gap-2 motion-safe:transition-opacity motion-safe:duration-300 md:col-start-1 md:justify-self-start md:group-data-collapsed/nav:opacity-0">
             <Link
               to="/"
@@ -53,7 +48,7 @@ export function NavigationFrame({ links, end, account, ...props }: NavigationFra
           {links ? <div className="pointer-events-auto col-start-2 row-start-1 hidden md:block">{links}</div> : null}
           {end ? <div className="pointer-events-auto col-start-3 row-start-1 justify-self-end">{end}</div> : null}
           {account ? (
-            <div className="pointer-events-auto relative col-start-1 row-start-1 justify-self-start md:col-start-3 md:justify-self-end md:p-2">
+            <div className="pointer-events-auto relative z-10 col-start-1 row-start-1 justify-self-start md:col-start-3 md:justify-self-end md:p-2">
               {account}
             </div>
           ) : null}

@@ -10,7 +10,8 @@ the Compose stack in [`deploy/`](../../deploy).
 1. Change `VERSION`. Nothing else declares a release.
 2. Add `releases/v<VERSION>.json` with the announcement in `sv`, `en` and `de`
    ([format](https://github.com/chalmers-choir/csk-shared/tree/main/packages/release-notes)). Members
-   read it at `/changelog`. For a release with nothing to tell them, a reviewer can exempt it with the
+   read it at `/changelog`. Shared DEV commit previews show the release history up to the
+   checked-out `VERSION` without a current-release announcement. For a release with nothing to tell them, a reviewer can exempt it with the
    label `skip-whats-new`.
 3. Open the PR and review the preview it gets: the announcement, the list of PRs and where it deploys.
 4. Merge. The workflow runs the [checks](../development/testing.md#which-checks-to-run) on the merged

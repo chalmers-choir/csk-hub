@@ -38,12 +38,30 @@
       "privacyTitle": "Datenschutzerklärung",
       "supportTitle": "Support",
       "contactTitle": "Kontakt",
-      "supportIntro": "Brauchst du Hilfe mit CSK Hub? Kontaktiere uns per E-Mail.",
+      "supportIntro": "Brauchst du Hilfe mit CSK Hub? Hier findest du Anleitungen für den Einstieg. Du kannst uns auch per E-Mail kontaktieren.",
       "supportDetails": "Beschreibe, was du tun wolltest, was schiefgelaufen ist und welches Gerät und welchen Browser du nutzt. Sende niemals dein Passwort oder deine Zwei-Faktor-Codes.",
       "loginHelpTitle": "Probleme bei der Anmeldung?",
       "loginHelpBody": "Verwende dein bestehendes Hub-Konto. Wenn du dein Passwort vergessen hast, kannst du es unten zurücksetzen lassen. Bei Problemen mit dem Kontozugang oder der Zwei-Faktor-Anmeldung schreibe uns eine E-Mail.",
       "resetPassword": "Passwort zurücksetzen",
-      "signIn": "Bei Hub anmelden"
+      "signIn": "Bei Hub anmelden",
+      "installationTitle": "CSK Hub installieren",
+      "installationIntro": "Du kannst Hub ohne App-Store zum Home-Bildschirm oder Computer hinzufügen. Öffne Hub im Browser und folge der Anleitung für dein Gerät.",
+      "iosTitle": "iPhone und iPad (Safari)",
+      "iosStep1": "Öffne das Teilen-Menü (bei Bedarf über das Seitenmenü).",
+      "iosStep2": "Wähle Zum Home-Bildschirm. Falls die Option Als Web-App öffnen angezeigt wird, lass sie aktiviert und tippe auf Hinzufügen.",
+      "iosStep3": "Öffne CSK Hub über das neue Symbol auf dem Home-Bildschirm und melde dich an.",
+      "androidTitle": "Android (Chrome)",
+      "androidStep1": "Öffne das Menü mit den drei Punkten neben der Adressleiste.",
+      "androidStep2": "Wähle App installieren oder Installieren und Verknüpfung erstellen und anschließend Installieren. In älteren Versionen kann die Option Zum Startbildschirm hinzufügen heißen.",
+      "androidStep3": "Öffne das neue CSK-Hub-Symbol und melde dich an.",
+      "desktopTitle": "Computer (optional)",
+      "desktopBody": "Öffne Hub auf dem Mac in Safari und wähle Ablage → Zum Dock hinzufügen. In Chrome auf dem Computer nutze das Installationssymbol in der Adressleiste oder die Option Seite als App installieren im Browsermenü. Du kannst Hub auch weiterhin im normalen Browser verwenden.",
+      "notificationsTitle": "Benachrichtigungen aktivieren",
+      "notificationsIntro": "Benachrichtigungen werden für jedes Gerät einzeln eingerichtet. Auf dem iPhone und iPad brauchst du iOS oder iPadOS 16.4 oder neuer und musst Hub über sein Symbol auf dem Home-Bildschirm öffnen.",
+      "notificationStep1": "Melde dich an, öffne das Menü über dein Profilbild und gehe zu <settings>Einstellungen</settings>. Wähle den Tab Benachrichtigungen.",
+      "notificationStep2": "Wähle Benachrichtigungen aktivieren und erlaube sie, wenn dein Gerät danach fragt.",
+      "notificationStep3": "Wähle Test senden, um zu prüfen, ob die Benachrichtigungen funktionieren.",
+      "notificationHelp": "Wenn du die Berechtigung verweigert hast, erlaube Benachrichtigungen für CSK Hub in den Geräte- oder Browsereinstellungen und versuche es erneut. Überprüfe Fokus oder Nicht stören, falls du die Testbenachrichtigung nicht siehst. In denselben Hub-Einstellungen kannst du Benachrichtigungen deaktivieren."
     },
     "privacy": {
       "viewLabel": "Ansicht der Datenschutzerklärung",
@@ -349,6 +367,7 @@
     "leave": "Verlassen"
   },
   "Navigation": {
+    "backToHome": "Zur Startseite",
     "admin": "Verwaltung",
     "myAccount": "Mein Konto",
     "news": "Neuigkeiten",
@@ -1792,7 +1811,6 @@
     "forbiddenDescription": "Du hast keinen Zugriff auf diese Seite.",
     "failedTitle": "Etwas ist schiefgelaufen",
     "failedDescription": "Die Seite konnte nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.",
-    "retry": "Erneut versuchen",
-    "home": "Zur Startseite"
+    "retry": "Erneut versuchen"
   }
 }
