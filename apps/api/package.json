@@ -21,7 +21,7 @@
     "@better-auth/passkey": "1.7.32",
     "@chalmers-choir/logging": "0.3.0",
     "@chalmers-choir/maintenance": "0.3.0",
-    "@chalmers-choir/storage": "github:chalmers-choir/csk-shared#205693f538d5feae457c9f4e64ee929e31fa7d4d",
+    "@chalmers-choir/storage": "0.2.1",
     "@csk-hub/shared": "workspace:*",
     "@hono/zod-openapi": "1.7.0",
     "@tiptap/core": "3.35.3",
