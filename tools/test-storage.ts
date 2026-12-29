@@ -12,9 +12,19 @@ if (command.includes("--stack"))
 
 const image = "dxflrs/garage:v2.6.0@sha256:4b5a318fc9fe2fbec5d3af590eeafe05d83492e6411266fa0b9e215c20264013"
 const name = `hub-test-garage-${randomBytes(8).toString("hex")}`
+let child: Bun.Subprocess | undefined
+let interrupted = 0
+for (const signal of ["SIGINT", "SIGTERM"] as const) {
+  process.on(signal, () => {
+    interrupted = signal === "SIGINT" ? 130 : 143
+    child?.kill(signal)
+  })
+}
+
 const directory = await mkdtemp(join(tmpdir(), "hub-garage-"))
 
 async function docker(...args: string[]) {
+  if (interrupted && args[0] !== "rm") throw new Error("Garage setup interrupted")
   const result = Bun.spawn(["docker", ...args], { stdout: "pipe", stderr: "pipe" })
   const [output, status] = await Promise.all([
     new Response(result.stdout).text(),
@@ -69,7 +79,9 @@ api_bind_addr = "0.0.0.0:3900"
         node = id
         break
       }
-    } catch {}
+    } catch {
+      if (interrupted) break
+    }
     await Bun.sleep(200)
   }
   if (!node) throw new Error("Garage fixture startup timed out")
@@ -94,9 +106,15 @@ api_bind_addr = "0.0.0.0:3900"
       [`${prefix}SECRET_ACCESS_KEY`]: secret
     })
   }
-  exit = await Bun.spawn(command, { env, stdin: "inherit", stdout: "inherit", stderr: "inherit" }).exited
+  if (!interrupted) {
+    child = Bun.spawn(command, { env, stdin: "inherit", stdout: "inherit", stderr: "inherit" })
+    exit = await child.exited
+    child = undefined
+  }
+} catch (error) {
+  if (!interrupted) throw error
 } finally {
   await docker("rm", "-f", name).catch(() => {})
   await rm(directory, { recursive: true, force: true })
 }
-process.exit(exit)
+process.exit(interrupted || exit)

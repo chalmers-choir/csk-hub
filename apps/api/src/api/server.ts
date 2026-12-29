@@ -5,7 +5,6 @@ import { scheduledChecks } from "@/core/feature-checks"
 import { MAX_REQUEST_BODY_BYTES } from "@/core/http"
 import { logger } from "@/core/logging"
 import { startActivityWorker } from "@/core/realtime/worker"
-import { startStorageCleanup } from "@/core/storage/worker"
 import { createApi } from "./app"
 import { createHost } from "./host"
 
@@ -21,10 +20,9 @@ const env = getEnv()
 const features = featureReport(env)
 const shutdown = new AbortController()
 
-const { host, database, delivery, cleanup } = createHost(env, {
+const { host, database, delivery } = createHost(env, {
   // Outbox delivery runs here, independently of requests; writes wake it after they commit.
   startDelivery: startActivityWorker,
-  startCleanup: startStorageCleanup,
   shutdown: shutdown.signal
 })
 
@@ -39,6 +37,12 @@ const server = Bun.serve({
   fetch: createApi(host).fetch
 })
 logger.info("app.started", { port: server.port, features })
+const cleanup = host.storage
+  .cleanup()
+  .then((result) => {
+    if (result.failed) logger.warn("storage.cleanup_failed", result)
+  })
+  .catch(() => logger.warn("storage.cleanup_failed"))
 // The health page in Grafana reads these.
 const stopChecks = reportChecks(
   [
@@ -59,7 +63,7 @@ async function stop(signal: string) {
   // releases its leases; in-flight requests finish; then the database pool closes.
   stopChecks()
   shutdown.abort()
-  await Promise.all([delivery?.stop(), cleanup?.stop()])
+  await Promise.all([delivery?.stop(), cleanup])
   await server.stop()
   await database.$client.end().catch(() => {})
   process.exit(0)

@@ -7,7 +7,7 @@
 #   deploy/local-stack.sh up        build both images from the working tree and start the stack
 #   deploy/local-stack.sh validate  check routing, authentication and OIDC discovery through the
 #                                   proxy against the running stack
-#   deploy/local-stack.sh reset     stop the stack and delete its data (database, Redis, Caddy CA)
+#   deploy/local-stack.sh reset     stop the stack and delete its data (database, Redis, Garage, Caddy CA)
 #   deploy/local-stack.sh down      stop the stack and keep its data
 #   deploy/local-stack.sh logs      follow every service's logs
 #   deploy/local-stack.sh compose   run any docker compose command against the stack
@@ -86,6 +86,27 @@ EOF
   echo "Wrote $env_file."
 }
 
+garage() {
+  compose exec -T garage /garage "$@"
+}
+
+prepare_garage() {
+  local node key
+  grep -q '^HUB_LOCAL_RPC_SECRET=' "$env_file" || echo "HUB_LOCAL_RPC_SECRET=$(openssl rand -hex 32)" >>"$env_file"
+  grep -q '^HUB_LOCAL_ACCESS_KEY_ID=' "$env_file" || echo "HUB_LOCAL_ACCESS_KEY_ID=GK$(openssl rand -hex 12)" >>"$env_file"
+  grep -q '^HUB_LOCAL_SECRET_ACCESS_KEY=' "$env_file" || echo "HUB_LOCAL_SECRET_ACCESS_KEY=$(openssl rand -hex 32)" >>"$env_file"
+  compose up --detach --wait garage
+  node="$(garage node id | cut -d@ -f1)"
+  if garage layout show | grep -q 'Current cluster layout version: 0'; then
+    garage layout assign -z local -c 1G "$node"
+    garage layout apply --version 1
+  fi
+  key="$(env_value HUB_LOCAL_ACCESS_KEY_ID)"
+  garage bucket info csk-hub-local >/dev/null 2>&1 || garage bucket create csk-hub-local
+  garage key info "$key" >/dev/null 2>&1 || garage key import --yes -n hub "$key" "$(env_value HUB_LOCAL_SECRET_ACCESS_KEY)" >/dev/null
+  garage bucket allow --read --write --key "$key" csk-hub-local >/dev/null
+}
+
 require_env() {
   [[ -f "$env_file" ]] || { echo "✖ No $env_file: run '$0 up' first." >&2; exit 1; }
 }
@@ -93,6 +114,7 @@ require_env() {
 case "${1:-}" in
   up)
     write_env
+    prepare_garage
     docker build --file "$here/Dockerfile" --target api --tag "$CSK_HUB_API_IMAGE" "$root"
     docker build --file "$here/Dockerfile" --target web --tag "$CSK_HUB_WEB_IMAGE" "$root"
     compose up --detach --wait

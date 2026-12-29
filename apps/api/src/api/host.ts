@@ -7,14 +7,13 @@ import { type AuthMailer, authMailer } from "@/core/email"
 import { type ApiHost, createRequestResolver } from "@/core/http"
 import { type ConnectActivityBroker, connectActivityBroker } from "@/core/realtime/broker"
 import type { ActivityDeliveryDeps } from "@/core/realtime/delivery-access"
-import { createFileStorage, type ManagedStorage } from "@/core/storage"
+import { createFileStorage } from "@/core/storage"
 import { conversationActivityPolicy } from "@/features/messaging/activity"
 
 /** How a process delivers the outbox. `wake` starts delivery after a write commits. */
 type Delivery = { wake: () => void }
 
 type HostOptions<D extends Delivery> = {
-  startCleanup?: (storage: ManagedStorage) => { stop: () => Promise<void> }
   /** Starts this process's outbox delivery. The host calls it only when realtime is on. */
   startDelivery: (deps: ActivityDeliveryDeps) => D
   /** Ends open event streams when the process stops. */
@@ -42,7 +41,6 @@ export function createHost<D extends Delivery>(
   env: Env,
   {
     startDelivery,
-    startCleanup,
     shutdown,
     connectBroker = brokerFromEnv(env.REDIS_URL),
     mailer = authMailer,
@@ -66,6 +64,5 @@ export function createHost<D extends Delivery>(
     shutdown,
     resolveRequest: createRequestResolver(auth, database)
   }
-  const cleanup = startCleanup?.(files)
-  return { host, database, delivery, cleanup }
+  return { host, database, delivery }
 }

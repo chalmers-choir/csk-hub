@@ -17,7 +17,7 @@ function read(name: string) {
 }
 
 const stack = Bun.YAML.parse(read("compose.yml")) as { services: Record<string, Service> }
-const { api, web, migrate, postgres, redis } = stack.services as Record<string, Service>
+const { api, web, migrate, postgres, redis, garage } = stack.services as Record<string, Service>
 const caddyfile = read("Caddyfile")
 
 describe("Compose stack", () => {
@@ -53,9 +53,16 @@ describe("Compose stack", () => {
   })
 
   test("only the web server publishes a port; everything else stays on the private network", () => {
-    for (const service of [postgres, redis, migrate, api]) expect(service?.ports).toBeUndefined()
+    for (const service of [postgres, redis, garage, migrate, api]) expect(service?.ports).toBeUndefined()
     expect(web?.ports).toHaveLength(1)
-    expect(Object.keys(stack.services).sort()).toEqual(["api", "migrate", "postgres", "redis", "web"])
+    expect(Object.keys(stack.services).sort()).toEqual(["api", "garage", "migrate", "postgres", "redis", "web"])
+  })
+
+  test("only the API needs the private Garage bucket", () => {
+    expect(api?.depends_on?.garage).toEqual({ condition: "service_healthy" })
+    expect(api?.environment?.S3_ENDPOINT).toBe("http://garage:3900")
+    expect(api?.environment?.S3_BUCKET).toBe("csk-hub-local")
+    expect(migrate?.environment?.S3_ENDPOINT).toBeUndefined()
   })
 
   test("migrate owns the schema while the API connects as the data-only runtime role", () => {
