@@ -1,7 +1,13 @@
 import { createECDH } from "node:crypto"
 import { answers, CheckError, type Check as ScheduledCheck } from "@chalmers-choir/maintenance/checks"
 import { Client } from "pg"
-import { describeFeatures, type Env, envSchema, type Feature } from "@/core/config/env"
+import {
+  deploymentEnvironmentSchema,
+  describeFeatures,
+  type Env,
+  envSettingsSchema,
+  type Feature
+} from "@/core/config/env"
 import { secureConnection } from "@/core/db/tls"
 import { createSmtpTransport } from "@/core/email/client"
 import { keyId, parseKeys } from "@/core/encryption"
@@ -107,7 +113,10 @@ export async function checkFeatures(
 function readSettings(environment: Record<string, string | undefined>) {
   const env: Record<string, unknown> = {}
   const invalid: string[] = []
-  for (const [name, schema] of Object.entries(envSchema.shape)) {
+  const deployment = deploymentEnvironmentSchema.safeParse(environment)
+  if (deployment.success) env.ENVIRONMENT = deployment.data.ENVIRONMENT
+  else invalid.push("ENVIRONMENT")
+  for (const [name, schema] of Object.entries(envSettingsSchema.shape)) {
     const parsed = schema.safeParse(environment[name])
     if (parsed.success) env[name] = parsed.data
     else invalid.push(name)
