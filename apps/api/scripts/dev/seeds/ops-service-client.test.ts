@@ -92,7 +92,7 @@ describeWithDatabase("DEV Ops service client seed", database, (t) => {
   function verifier(resource: string, scope: string) {
     return createServiceVerifier(
       { issuer: `${origin}/api/auth`, resource, scope },
-      { fetch: (url, init) => hub.api.request(new Request(url, init)) }
+      { fetch: async (url, init) => hub.api.request(new Request(url, init)) }
     )
   }
 
