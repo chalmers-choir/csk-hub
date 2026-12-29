@@ -1,0 +1,45 @@
+{
+  "version": "0.12.1",
+  "date": "2026-12-29",
+  "locales": {
+    "en": {
+      "summary": "Managing application access in CSK Hub is clearer and easier.",
+      "changes": [
+        {
+          "title": "Correct API addresses",
+          "description": "Administrators can correct a registered API address without creating a new registration or losing existing permissions. Validation also explains conflicting addresses and scopes more clearly."
+        },
+        {
+          "title": "Mobile web app support",
+          "description": "Hub declares the standard mobile web app capability alongside its existing Apple-specific settings."
+        }
+      ]
+    },
+    "sv": {
+      "summary": "Det har blivit tydligare och enklare att hantera applikationers åtkomst i CSK Hub.",
+      "changes": [
+        {
+          "title": "Korrigera API-adresser",
+          "description": "Administratörer kan korrigera en registrerad API-adress utan att skapa en ny registrering eller förlora befintliga behörigheter. Valideringen förklarar också konflikter mellan adresser och behörigheter tydligare."
+        },
+        {
+          "title": "Stöd för mobil webbapp",
+          "description": "Hub anger nu stöd för mobila webbappar enligt standarden, utöver befintliga Apple-specifika inställningar."
+        }
+      ]
+    },
+    "de": {
+      "summary": "Die Verwaltung des Anwendungszugriffs in CSK Hub ist übersichtlicher und einfacher.",
+      "changes": [
+        {
+          "title": "API-Adressen korrigieren",
+          "description": "Administratoren können eine registrierte API-Adresse korrigieren, ohne eine neue Registrierung anzulegen oder bestehende Berechtigungen zu verlieren. Die Validierung erklärt auch Konflikte bei Adressen und Scopes verständlicher."
+        },
+        {
+          "title": "Unterstützung für mobile Web-Apps",
+          "description": "Hub deklariert die standardisierte Unterstützung mobiler Web-Apps zusätzlich zu den bestehenden Apple-spezifischen Einstellungen."
+        }
+      ]
+    }
+  }
+}
