@@ -1,4 +1,5 @@
 import { afterAll, expect, test } from "bun:test"
+import { applicationRuntime } from "@chalmers-choir/runtime"
 import { memoryStorage, storage } from "@chalmers-choir/storage"
 import { createTestDatabase, describeWithDatabase } from "@test/database"
 import { eq, sql } from "drizzle-orm"
@@ -16,7 +17,9 @@ describeWithDatabase("Managed storage", database, (t) => {
     (!process.env.S3_BUCKET?.startsWith("fixture-") || !process.env.S3_ENDPOINT?.startsWith("http://127.0.0.1:"))
   )
     throw new Error("Expected disposable Garage")
-  const objects = real ? createStorage({ ENVIRONMENT: "test", APP_ORIGIN: "http://localhost:3000" }) : memoryStorage()
+  const objects = real
+    ? createStorage(applicationRuntime("csk-hub", { NODE_ENV: "test", APP_ORIGIN: "http://localhost:3000" }))
+    : memoryStorage()
   const files = createFileStorage(t.db, objects)
 
   if (real)

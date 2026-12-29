@@ -14,7 +14,8 @@ import { createHost } from "./host"
  * own servers call the API by service name and send that origin.
  */
 
-logCrashes(logger)
+// Keep crash reporting active even before configuration has been validated.
+logCrashes({ fatal: (message, fields) => logger.fatal(message, fields) })
 
 const env = getEnv()
 const features = featureReport(env)

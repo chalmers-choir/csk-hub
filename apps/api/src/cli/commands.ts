@@ -88,7 +88,7 @@ function report(outcome: AdminOutcome): number {
 }
 
 export async function storageCleanup(database: Db): Promise<number> {
-  const { deleted, failed } = await createFileStorage(database, createStorage(getEnv())).cleanup()
+  const { deleted, failed } = await createFileStorage(database, createStorage(getEnv().runtime)).cleanup()
   console.log(`Storage cleanup: ${deleted} deleted, ${failed} failed.`)
   return failed ? 1 : 0
 }
