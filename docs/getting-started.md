@@ -15,7 +15,7 @@ free.
    bun install
    ```
 
-2. Create your environment file. Its values work as they are, and local email goes to [Mailpit](http://127.0.0.1:8025):
+2. Create your environment file. Local email goes to [Mailpit](http://127.0.0.1:8025). Set the two S3 credentials for a local Garage bucket named `csk-hub-local` before starting the API. For a disposable instance, run `bun tools/test-storage.ts bun run dev` in step 3. Its files disappear when you stop the command.
 
    ```bash
    cp .env.example .env

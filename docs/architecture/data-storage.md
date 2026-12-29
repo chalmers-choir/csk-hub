@@ -74,3 +74,14 @@ so that it is bundled with the code. **It expires on 26 April 2031.** A database
 certificate authority needs a change here.
 
 Migrations need a direct connection, not a transaction pooler (Supabase's port 5432, not 6543).
+
+## Object storage
+
+Hub uses the shared storage package's managed files in its private Garage bucket. PostgreSQL's
+`storage_file` table owns verification, retirement and retry state. Each feature owns its file
+references and access rules, using a foreign key to a live file.
+
+A committed intent precedes every PUT. Shared storage verifies the private object before a
+feature attaches it and retires any previous file in a transaction. The foreign key prevents
+retirement of a referenced file. Cleanup runs once in the background when the API starts.
+Operators can also run it from the maintenance console to remove files after the retention window.

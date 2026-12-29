@@ -54,7 +54,7 @@ the seeds.
 
 ## Run the local stack
 
-This runs the release images the way a deployment does, with a PostgreSQL and Redis of its own. Use it
+This runs the release images the way a deployment does, with its own PostgreSQL, Redis and Garage. Use it
 to try the images or to run the [browser journeys](../development/testing.md#browser-journeys) against
 them. The local stack runs the production images with the explicit `test` environment; deployed environments
 are selected by Compose, not built into an image. For everyday development, use [`bun run dev`](../getting-started.md) instead.
@@ -67,12 +67,12 @@ deploy/local-stack.sh validate   # routing, headers, OIDC discovery, sign-in and
                                  # (restarts the API, stops Redis briefly; about two minutes)
 deploy/local-stack.sh logs       # follow the services' logs
 deploy/local-stack.sh down       # stop it, keeping its data
-deploy/local-stack.sh reset      # stop it and delete its database, Redis and certificate data
+deploy/local-stack.sh reset      # stop it and delete its database, Redis, Garage and certificate data
 ```
 
 The Compose project, the database and the local image tags are named after the worktree (its
 directory name and a checksum of its path), so parallel worktrees don't share containers, volumes
-or data. The first `up` writes `deploy/local.env` (ignored by git) with fresh secrets, VAPID keys
+or data. The first `up` writes `deploy/local.env` (ignored by git) with fresh secrets, Garage credentials, VAPID keys
 and the first free ports from 8443 (HTTPS) and 5434 (database); it prints the origin. If another
 program later takes a port, edit `APP_PORT` and `APP_ORIGIN` together, or `DB_PORT`. To
 start over with new secrets, `reset`, then delete `deploy/local.env`.

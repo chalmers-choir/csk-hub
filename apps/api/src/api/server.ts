@@ -37,8 +37,25 @@ const server = Bun.serve({
   fetch: createApi(host).fetch
 })
 logger.info("app.started", { port: server.port, features })
+const cleanup = host.storage
+  .cleanup()
+  .then((result) => {
+    if (result.failed) logger.warn("storage.cleanup_failed", result)
+  })
+  .catch(() => logger.warn("storage.cleanup_failed"))
 // The health page in Grafana reads these.
-const stopChecks = reportChecks(scheduledChecks(env), (result) => logger.info("feature.checked", result))
+const stopChecks = reportChecks(
+  [
+    ...scheduledChecks(env),
+    {
+      feature: "storage",
+      run: async () => {
+        await host.storage.check()
+      }
+    }
+  ],
+  (result) => logger.info("feature.checked", result)
+)
 
 async function stop(signal: string) {
   logger.info("app.stopping", { signal })
@@ -46,7 +63,7 @@ async function stop(signal: string) {
   // releases its leases; in-flight requests finish; then the database pool closes.
   stopChecks()
   shutdown.abort()
-  await delivery?.stop()
+  await Promise.all([delivery?.stop(), cleanup])
   await server.stop()
   await database.$client.end().catch(() => {})
   process.exit(0)

@@ -10,9 +10,16 @@ describe("standalone API", () => {
       env: {
         PATH: process.env.PATH ?? "",
         PORT: "0",
-        // Nothing here connects: the requests below need neither the database nor a session.
+        NODE_ENV: "production",
+        ENVIRONMENT: "test",
+        // Background cleanup can fail while these public routes still serve requests.
         DATABASE_URL: "postgresql://standalone@localhost:1/unused",
-        APP_ORIGIN: "http://hub.test",
+        APP_ORIGIN: "http://localhost:3101",
+        S3_ENDPOINT: "http://127.0.0.1:1",
+        S3_REGION: "garage",
+        S3_BUCKET: "fixture-test",
+        S3_ACCESS_KEY_ID: "fixture",
+        S3_SECRET_ACCESS_KEY: "fixture",
         BETTER_AUTH_SECRET: "standalone-test-secret-0123456789abcdef",
         MESSAGE_ENCRYPTION_KEYS: "0123456789abcdef".repeat(4),
         VAPID_PUBLIC_KEY: "",
@@ -42,12 +49,12 @@ describe("standalone API", () => {
       expect(unknown.status).toBe(404)
       expect(await unknown.json()).toEqual({ code: "NOT_FOUND" })
       const metadata = await fetch(`${base}/.well-known/oauth-authorization-server/api/auth`)
-      expect(await metadata.json()).toMatchObject({ issuer: "http://hub.test/api/auth" })
+      expect(await metadata.json()).toMatchObject({ issuer: "http://localhost:3101/api/auth" })
 
       function post(bytes: number) {
         return fetch(`${base}/api/v1/posts`, {
           method: "POST",
-          headers: { origin: "http://hub.test", "content-type": "application/json" },
+          headers: { origin: "http://localhost:3101", "content-type": "application/json" },
           body: new Uint8Array(bytes)
         })
       }
