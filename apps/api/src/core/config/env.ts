@@ -1,6 +1,7 @@
 import { createMail } from "@chalmers-choir/mail"
 import { applicationRuntime } from "@chalmers-choir/runtime"
 import { z } from "zod"
+import { configureLogger } from "@/core/logging"
 
 /** Compose and a copied `.env.example` set unconfigured optional variables to an empty string. */
 function emptyAsUnset<T extends z.ZodType>(schema: T) {
@@ -18,6 +19,7 @@ export const runtimeSchema = z.transform((env: Record<string, string | undefined
     })
     if (!runtime.origin) throw Error("Missing APP_ORIGIN")
     return {
+      runtime,
       ENVIRONMENT: runtime.public.environment,
       APP_VERSION: runtime.public.version,
       APP_ORIGIN: runtime.origin,
@@ -99,7 +101,10 @@ let env: Env | undefined
 
 /** The validated configuration, read on first call so that importing a module reads none. */
 function getEnv() {
-  env ??= readEnv()
+  if (!env) {
+    env = readEnv()
+    configureLogger(env.runtime.public)
+  }
   return env
 }
 

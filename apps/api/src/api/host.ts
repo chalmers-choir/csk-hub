@@ -44,7 +44,7 @@ export function createHost<D extends Delivery>(
     shutdown,
     connectBroker = brokerFromEnv(env.REDIS_URL),
     mailer = authMailer,
-    storage = createStorage(env)
+    storage = createStorage(env.runtime)
   }: HostOptions<D>
 ) {
   const database = createDb(env.DATABASE_URL)

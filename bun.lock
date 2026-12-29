@@ -23,11 +23,11 @@
         "@better-auth/i18n": "1.7.32",
         "@better-auth/oauth-provider": "1.7.32",
         "@better-auth/passkey": "1.7.32",
-        "@chalmers-choir/logging": "0.3.0",
+        "@chalmers-choir/logging": "0.3.1",
         "@chalmers-choir/mail": "0.1.0",
         "@chalmers-choir/maintenance": "0.3.0",
         "@chalmers-choir/runtime": "0.1.0",
-        "@chalmers-choir/storage": "0.3.1",
+        "@chalmers-choir/storage": "0.3.2",
         "@csk-hub/shared": "workspace:*",
         "@hono/zod-openapi": "1.7.0",
         "@tiptap/core": "3.35.3",
@@ -233,7 +233,7 @@
 
     "@better-fetch/fetch": ["@better-fetch/fetch@1.3.3", "", {}, "sha512-U6SlDt/GUWtK2JAxS/NhdoYTEim+EL1G5byz2TUj83KjLZBUpYzb5SmX0aXaCnbGkAjFKnV/o/0+cyXMbEcqqg=="],
 
-    "@chalmers-choir/logging": ["@chalmers-choir/logging@0.3.0", "", { "dependencies": { "pino": "10.4.0" }, "peerDependencies": { "hono": ">=4.13" }, "optionalPeers": ["hono"] }, "sha512-ZbkYzdwHoIZeLsy6TM/as+oqtnHL6CALit45y0deushtsMGf6YEqR4iMLp3gsZPCPuXEskZqqS8safWXEdaH0Q=="],
+    "@chalmers-choir/logging": ["@chalmers-choir/logging@0.3.1", "", { "dependencies": { "pino": "10.4.0" }, "peerDependencies": { "hono": ">=4.13" }, "optionalPeers": ["hono"] }, "sha512-dmdyCMuG+n2b4Yp2UEezR9LOf7mg5I+wVBEj3A6V/hx/V7pjKCVBtXdk9xV7+uLdGZMHYagQu6oGuWxdFlKv0Q=="],
 
     "@chalmers-choir/mail": ["@chalmers-choir/mail@0.1.0", "", { "dependencies": { "nodemailer": "11.3.0" } }, "sha512-tq4daB29d/D8eEDHIWcuJKehaWYsN+WVV4+MOiFjytXzVXLUoCrWMq0XiI8viDlKe5ndBEC5k0lwphpNfxtVlQ=="],
 
@@ -243,7 +243,7 @@
 
     "@chalmers-choir/runtime": ["@chalmers-choir/runtime@0.1.0", "", {}, "sha512-LEm8AbvVbwLepjb2vW7JfeZv9l77tGXxYnJYt9cHAvgCom3L//Af79s6zIqtG8UbU1OzDyCrwglEE0qaYrzuWg=="],
 
-    "@chalmers-choir/storage": ["@chalmers-choir/storage@0.3.1", "", { "peerDependencies": { "drizzle-orm": "^1.0.0-rc.6" }, "optionalPeers": ["drizzle-orm"] }, "sha512-3wXG4FdJksBvMAUOWxPjAADM+agFrQxSfYDhVjzRYXnCDkcIMjlEmW4SWCvflg/QKHXZ5bg3fS3JaZ88WZ2GTw=="],
+    "@chalmers-choir/storage": ["@chalmers-choir/storage@0.3.2", "", { "dependencies": { "@chalmers-choir/runtime": "0.1.0" }, "peerDependencies": { "drizzle-orm": "^1.0.0-rc.6" }, "optionalPeers": ["drizzle-orm"] }, "sha512-V8dv91NXvXyAmQ6cddp7Jgr0HzqtfUu4GyHRplCsLtjKLVFbR/g4glNNNGSlj6fCS77GJq0/gAANEBanwa9CQQ=="],
 
     "@chevrotain/cst-dts-gen": ["@chevrotain/cst-dts-gen@12.0.0", "", { "dependencies": { "@chevrotain/gast": "12.0.0", "@chevrotain/types": "12.0.0" } }, "sha512-fSL4KXjTl7cDgf0B5Rip9Q05BOrYvkJV/RrBTE/bKDN096E4hN/ySpcBK5B24T76dlQ2i32Zc3PAE27jFnFrKg=="],
 

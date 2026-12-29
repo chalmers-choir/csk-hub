@@ -34,6 +34,7 @@ Object.defineProperty(globalThis, "window", {
 
 // Warnings and errors are printed, so an unexpected one shows. A test that expects one captures it.
 mock.module("@/core/logging", () => ({
+  configureLogger: mock(),
   logger: {
     debug: mock(),
     info: mock(),
