@@ -1,15 +1,16 @@
 import { createECDH } from "node:crypto"
 import { answers, CheckError, type Check as ScheduledCheck } from "@chalmers-choir/maintenance/checks"
+import { MailError } from "@chalmers-choir/mail"
 import { Client } from "pg"
 import {
   deploymentEnvironmentSchema,
   describeFeatures,
   type Env,
   envSettingsSchema,
+  mailSchema,
   type Feature
 } from "@/core/config/env"
 import { secureConnection } from "@/core/db/tls"
-import { createSmtpTransport } from "@/core/email/client"
 import { keyId, parseKeys } from "@/core/encryption"
 import { createBrokerClient } from "@/core/realtime/broker"
 
@@ -21,6 +22,7 @@ import { createBrokerClient } from "@/core/realtime/broker"
 export type FailureReason =
   | "invalid-settings"
   | "missing-settings"
+  | "connection"
   | "refused"
   | "closed"
   | "host-not-found"
@@ -39,7 +41,7 @@ export type FeatureResult = { feature: Feature["name"]; durationMs?: number } & 
   /** `missing` is empty when the feature is off by choice. */
   | { state: "off"; missing: string[] }
   /** `settings` are the ones to look at. */
-  | { state: "failed"; reason: FailureReason; settings: string[] }
+  | { state: "failed"; reason: FailureReason; settings: string[]; detail?: string }
 )
 
 type Check = {
@@ -58,7 +60,7 @@ class CheckFailure extends Error {
 const checks: Partial<Record<Feature["name"], Check>> = {
   Database: { settings: ["DATABASE_URL"], probe: checkDatabase },
   Messages: { settings: ["MESSAGE_ENCRYPTION_KEYS", "DATABASE_URL"], probe: checkMessageKeys },
-  Email: { settings: ["SMTP_HOST", "SMTP_PORT", "SMTP_USERNAME", "SMTP_PASSWORD", "SMTP_FROM"], probe: checkSmtp },
+  Email: { settings: ["mail"], probe: checkMail },
   "Push notifications": { settings: ["VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY"], probe: checkVapidKeys },
   "Live updates": { settings: ["REDIS_URL"], probe: checkRedis }
 }
@@ -99,9 +101,19 @@ export async function checkFeatures(
   environment: Record<string, string | undefined> = process.env,
   { timeout = 5_000 }: { timeout?: number } = {}
 ): Promise<{ env: Partial<Env>; invalid: string[]; results: FeatureResult[] }> {
-  const { env, invalid } = readSettings(environment)
+  const { env, invalid, mailProblem } = readSettings(environment)
   const results = await Promise.all(
-    describeFeatures(env).flatMap((feature) => {
+    describeFeatures(env).flatMap((feature): (FeatureResult | Promise<FeatureResult>)[] => {
+      if (feature.name === "Email" && mailProblem)
+        return [
+          {
+            feature: feature.name,
+            state: "failed",
+            reason: "invalid-settings",
+            settings: ["mail"],
+            detail: mailProblem
+          }
+        ]
       const check = checks[feature.name]
       return check ? [checkFeature(feature, check, env, invalid, timeout)] : []
     })
@@ -123,7 +135,9 @@ function readSettings(environment: Record<string, string | undefined>) {
   }
   if (!environment.BETTER_AUTH_SECRET?.trim() && !invalid.includes("BETTER_AUTH_SECRET"))
     invalid.push("BETTER_AUTH_SECRET")
-  return { env: env as Partial<Env>, invalid }
+  const mail = mailSchema.safeParse(environment)
+  if (mail.success) env.mail = mail.data.mail
+  return { env: env as Partial<Env>, invalid, mailProblem: mail.error?.issues[0]?.message }
 }
 
 async function checkFeature(
@@ -196,19 +210,8 @@ async function checkRedis(env: Partial<Env>, { signal }: { signal: AbortSignal }
   if ((await client.ping()) !== "PONG") throw new CheckFailure("unexpected-answer")
 }
 
-/** Signs in and disconnects. No message is sent. */
-async function checkSmtp(env: Partial<Env>, { timeout }: { timeout: number }) {
-  const transport = createSmtpTransport(
-    {
-      host: env.SMTP_HOST as string,
-      port: env.SMTP_PORT as number,
-      secure: false,
-      auth: env.SMTP_USERNAME && env.SMTP_PASSWORD ? { user: env.SMTP_USERNAME, pass: env.SMTP_PASSWORD } : undefined,
-      from: env.SMTP_FROM as string
-    },
-    { timeout }
-  )
-  await transport.verify()
+async function checkMail({ mail }: Partial<Env>) {
+  if (mail?.enabled) await mail.verify()
 }
 
 async function checkVapidKeys(env: Partial<Env>) {
@@ -239,6 +242,11 @@ const reasonsByCode: Record<string, FailureReason> = {
 }
 
 function reasonFor(error: unknown): FailureReason {
+  if (error instanceof MailError) {
+    if (error.category === "authentication") return "sign-in-refused"
+    if (error.category === "timeout") return "timeout"
+    if (error.category === "connection") return "connection"
+  }
   if (error instanceof CheckFailure) return error.reason
   if (error instanceof AggregateError && error.errors.length > 0) return reasonFor(error.errors[0])
   const { code = "", message = "" } = (error ?? {}) as { code?: string; message?: string }

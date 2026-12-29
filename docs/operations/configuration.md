@@ -50,8 +50,10 @@ key that Messages still need is missing. Put it back, and they can be read again
 
 | `EMAIL_MODE` | Effect |
 | --- | --- |
-| `log` (default) | The text of each email is written to the API's log. Use it for development and test deployments. |
-| `smtp` | Emails are sent. `SMTP_FROM` is then required, and in production also `SMTP_USERNAME` and `SMTP_PASSWORD`. Elsewhere, leave out both to send to an inbox without sign-in, such as [Mailpit](https://mailpit.axllent.org/). `SMTP_HOST` and `SMTP_PORT` default to Gmail. |
+| `log` (default) | Skip delivery without printing links, codes or message contents. |
+| `smtp` | Set `SMTP_HOST`, `SMTP_PORT` and `SMTP_FROM`. Supply both credentials or neither. |
+
+The [shared sender](https://github.com/chalmers-choir/csk-shared/tree/main/packages/mail) requires TLS by default. For `bun run dev`, copy the mail settings from `.env.example`, including `SMTP_TLS=plaintext` for local Mailpit on port 1025. Read messages at [Mailpit](http://127.0.0.1:8025).
 
 ## Live updates
 

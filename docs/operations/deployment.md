@@ -84,8 +84,7 @@ it is trusted. This exports it:
 deploy/local-stack.sh compose cp web:/data/caddy/pki/authorities/local/root.crt .
 ```
 
-Email is printed to the API's logs (`EMAIL_MODE=log`). To sign in, create an Admin and open the
-link in the printed invitation:
+The local stack prints its private Mailpit inbox URL on startup. To sign in, create an Admin and open the invitation in that inbox:
 
 ```bash
 deploy/local-stack.sh compose exec api bun cli.ts org bootstrap --yes

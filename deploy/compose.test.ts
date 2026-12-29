@@ -83,9 +83,10 @@ describe("Compose stack", () => {
     expect(Number.parseInt(String(api?.stop_grace_period), 10)).toBeGreaterThanOrEqual(30)
   })
 
-  test("local development gets only PostgreSQL and Redis", () => {
+  test("local development keeps the Mailpit inbox and SMTP listener on loopback", () => {
     const dev = Bun.YAML.parse(read("compose.dev.yml")) as { services: Record<string, Service> }
-    expect(Object.keys(dev.services).sort()).toEqual(["postgres", "redis"])
+    expect(Object.keys(dev.services).sort()).toEqual(["mailpit", "postgres", "redis"])
+    expect(dev.services.mailpit?.ports).toEqual(["127.0.0.1:1025:1025", "127.0.0.1:8025:8025"])
   })
 })
 

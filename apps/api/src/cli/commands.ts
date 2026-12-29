@@ -47,7 +47,9 @@ export async function loadAdminAuth() {
   const { getEnv } = await import("@/core/config/env")
   const env = getEnv()
   const baseURL = env.APP_ORIGIN
-  console.log(`Email links will point to ${baseURL} (APP_ORIGIN); EMAIL_MODE is ${env.EMAIL_MODE}.`)
+  console.log(
+    `Email links will point to ${baseURL} (APP_ORIGIN); email delivery is ${env.mail.enabled ? "enabled" : "disabled"}.`
+  )
   return (database: Db): Auth => createConfiguredAuth(database, authMailer, env)
 }
 
@@ -62,13 +64,13 @@ export async function adminRecover(auth: Auth, database: Db, email: string) {
 function report(outcome: AdminOutcome): number {
   switch (outcome.kind) {
     case "invited":
-      console.log("Created the Admin and sent an activation invitation.")
+      console.log("Created the Admin and requested an activation invitation.")
       return 0
     case "activation-resent":
-      console.log("Sent the activation email again.")
+      console.log("Requested another activation email.")
       return 0
     case "recovery-sent":
-      console.log("Sent a password-reset email.")
+      console.log("Requested a password-reset email.")
       return 0
     case "refused":
       console.error(
