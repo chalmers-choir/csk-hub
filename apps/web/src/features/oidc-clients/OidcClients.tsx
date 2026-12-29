@@ -11,6 +11,7 @@ import { Checkbox } from "@/shared/ui/base/checkbox"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/shared/ui/base/dialog"
 import { Field, FieldLabel, FieldLegend, FieldSet } from "@/shared/ui/base/field"
 import { Textarea } from "@/shared/ui/base/textarea"
+import type { OidcClientError } from "./errors"
 import { updateOidcClientMutation } from "./mutations"
 
 type ClientDetails = {
@@ -37,10 +38,21 @@ export function OidcClients({ clients, resources }: { clients: OidcClient[]; res
   const t = useTranslations("OidcClients")
   const update = useMutation(updateOidcClientMutation)
   const pending = update.isPending
-  const [error, setError] = useState<"error" | "accessRequired" | null>(null)
+  const [error, setError] = useState<OidcClientError | null>(null)
+  const [resourceError, setResourceError] = useState<{ kind: OidcClientError; identifier: string }>()
+  const alreadyRegistered =
+    resourceError?.kind === "resourceAlreadyRegistered"
+      ? resources.find((resource) => resource.identifier === resourceError.identifier)
+      : undefined
   const [editor, setEditor] = useState<OidcClient | "create">()
   const [rotation, setRotation] = useState<OidcClient>()
   const [credentials, setCredentials] = useState<OidcClientUpdate["credentials"]>()
+
+  function editResource(resource: Resource) {
+    setEditing(resource)
+    setError(null)
+    setResourceError(undefined)
+  }
 
   function run(command: OidcClientCommand) {
     setError(null)
@@ -50,7 +62,7 @@ export function OidcClients({ clients, resources }: { clients: OidcClient[]; res
         setRotation(undefined)
         setCredentials(credentials)
       },
-      onError: () => setError("error")
+      onError: (error) => setError(error.kind)
     })
   }
 
@@ -75,6 +87,7 @@ export function OidcClients({ clients, resources }: { clients: OidcClient[]; res
           onClick={() => {
             setRegistry(false)
             setError(null)
+            setResourceError(undefined)
           }}
         >
           {t("applications")} <span className="tabular-nums">{clients.length}</span>
@@ -85,6 +98,7 @@ export function OidcClients({ clients, resources }: { clients: OidcClient[]; res
           onClick={() => {
             setRegistry(true)
             setError(null)
+            setResourceError(undefined)
           }}
         >
           {t("registry")} <span className="tabular-nums">{resources.length}</span>
@@ -98,14 +112,7 @@ export function OidcClients({ clients, resources }: { clients: OidcClient[]; res
               <section className="space-y-2 py-4" key={resource.identifier}>
                 <div className="flex items-center justify-between gap-3">
                   <h2 className="mr-auto font-heading text-lg font-semibold">{resource.name}</h2>
-                  <Button
-                    variant="outline"
-                    disabled={pending}
-                    onClick={() => {
-                      setEditing(resource)
-                      setError(null)
-                    }}
-                  >
+                  <Button variant="outline" disabled={pending} onClick={() => editResource(resource)}>
                     {t("editApi")}
                   </Button>
                   <Button
@@ -145,12 +152,14 @@ export function OidcClients({ clients, resources }: { clients: OidcClient[]; res
               event.preventDefault()
               const form = event.currentTarget
               const data = new FormData(form)
+              const identifier = String(data.get("origin")).trim().replace(/\/$/, "")
               setError(null)
+              setResourceError(undefined)
               update.mutate(
                 {
                   action: editing ? "editResource" : "registerResource",
                   name: String(data.get("name")),
-                  identifier: String(data.get("origin")).trim().replace(/\/$/, ""),
+                  identifier,
                   scopes: String(data.get("scopes")).trim().split(/\s+/)
                 },
                 {
@@ -158,7 +167,7 @@ export function OidcClients({ clients, resources }: { clients: OidcClient[]; res
                     form.reset()
                     setEditing(undefined)
                   },
-                  onError: () => setError("error")
+                  onError: (error) => setResourceError({ kind: error.kind, identifier })
                 }
               )
             }}
@@ -185,11 +194,34 @@ export function OidcClients({ clients, resources }: { clients: OidcClient[]; res
               />
             </Field>
             <p className="text-sm text-muted-foreground">{t("unique")}</p>
+            {resourceError && (
+              <Alert variant="destructive">
+                <AlertDescription>{t(resourceError.kind)}</AlertDescription>
+                {alreadyRegistered && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={pending}
+                    onClick={() => editResource(alreadyRegistered)}
+                  >
+                    {t("editExistingApi")}
+                  </Button>
+                )}
+              </Alert>
+            )}
             <Button disabled={pending} type="submit">
               {editing ? t("save") : t("register")}
             </Button>
             {editing && (
-              <Button type="button" variant="ghost" disabled={pending} onClick={() => setEditing(undefined)}>
+              <Button
+                type="button"
+                variant="ghost"
+                disabled={pending}
+                onClick={() => {
+                  setEditing(undefined)
+                  setResourceError(undefined)
+                }}
+              >
                 {t("cancelApi")}
               </Button>
             )}
@@ -323,7 +355,7 @@ export function OidcClients({ clients, resources }: { clients: OidcClient[]; res
             <DialogTitle>{t("rotate")}</DialogTitle>
           </DialogHeader>
           <p>{t("rotateWarning")}</p>
-          {error && <p role="alert">{t("error")}</p>}
+          {error && <p role="alert">{t(error)}</p>}
           <Button disabled={pending} onClick={() => rotation && run({ action: "rotate", clientId: rotation.id })}>
             {t("rotate")}
           </Button>
@@ -357,7 +389,7 @@ function ClientForm({
 }: {
   resources: Resource[]
   client?: OidcClient
-  error: "error" | "accessRequired" | null
+  error: OidcClientError | null
   pending: boolean
   onSubmit: (details: ClientDetails) => void
 }) {

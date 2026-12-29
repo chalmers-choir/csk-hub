@@ -136,28 +136,30 @@ export const oidcClientAdministrationRouter = $(
     try {
       const command = c.req.valid("json")
       if (command.action === "registerResource" || command.action === "editResource") {
-        const saved = await database.transaction(async (tx) => {
+        const issue = await database.transaction(async (tx) => {
           // Scope ownership is global, including disabled APIs and legacy grants.
           await tx.execute(sql`lock table oauth_resource in share row exclusive mode`)
           const resources = await tx.select(resourceFields).from(oauthResource)
           const clients = await tx.select({ scopes: oauthClient.clientCredentialsScopes }).from(oauthClient)
           const current = resources.find((row) => row.identifier === command.identifier)
-          if (Boolean(current) !== (command.action === "editResource")) return false
+          if (current && command.action === "registerResource")
+            return { path: ["identifier"], code: "resource-already-registered" }
+          if (!current && command.action === "editResource") return { path: ["identifier"], code: "resource-missing" }
           // Never release a scope for reassignment to another audience.
           const existing = new Set(current?.scopes ?? [])
-          if ([...existing].some((scope) => !command.scopes.includes(scope))) return false
+          if ([...existing].some((scope) => !command.scopes.includes(scope)))
+            return { path: ["scopes"], code: "existing-scope-required" }
           const used = new Set([...resources, ...clients].flatMap((row) => row.scopes ?? []))
-          if (
-            new Set(command.scopes).size !== command.scopes.length ||
-            command.scopes.some((scope) => !existing.has(scope) && used.has(scope))
-          )
-            return false
+          const duplicate = command.scopes.findIndex((scope, index) => command.scopes.indexOf(scope) !== index)
+          if (duplicate !== -1) return { path: ["scopes", duplicate], code: "duplicate-scope" }
+          const conflict = command.scopes.findIndex((scope) => !existing.has(scope) && used.has(scope))
+          if (conflict !== -1) return { path: ["scopes", conflict], code: "scope-already-registered" }
           if (current) {
             await tx
               .update(oauthResource)
               .set({ name: command.name, allowedScopes: command.scopes, updatedAt: new Date() })
               .where(eq(oauthResource.identifier, command.identifier))
-            return true
+            return
           }
           await tx.insert(oauthResource).values({
             id: crypto.randomUUID(),
@@ -167,9 +169,8 @@ export const oidcClientAdministrationRouter = $(
             createdAt: new Date(),
             updatedAt: new Date()
           })
-          return true
         })
-        if (!saved) return validationFailure(c, [{ path: ["scopes"], code: "resource-conflict" }])
+        if (issue) return validationFailure(c, [issue])
         return c.json({ credentials: null }, 200)
       }
       if (command.action === "toggleResource") {
@@ -184,10 +185,9 @@ export const oidcClientAdministrationRouter = $(
       if (command.action === "create" || command.action === "edit") {
         const rows = await database.select(resourceFields).from(oauthResource)
         const allowed = new Set(rows.filter((row) => !row.disabled).flatMap((row) => row.scopes ?? []))
-        if (
-          command.scopes.some((scope) => scope.startsWith("user:") && !allowed.has(scope)) ||
-          command.clientCredentialsScopes.some((scope) => !allowed.has(scope))
-        )
+        if (command.scopes.some((scope) => scope.startsWith("user:") && !allowed.has(scope)))
+          return validationFailure(c, [{ path: ["scopes"], code: "invalid-scope" }])
+        if (command.clientCredentialsScopes.some((scope) => !allowed.has(scope)))
           return validationFailure(c, [{ path: ["clientCredentialsScopes"], code: "invalid-scope" }])
         // Better Auth validates managed client writes against its provider scope list.
         const provider = c.var.services.auth.options.plugins?.find((plugin) => plugin.id === "oauth-provider")

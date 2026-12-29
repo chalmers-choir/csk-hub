@@ -43,3 +43,40 @@ test("an Admin creates and edits a Login Client from the OIDC clients page", asy
   await edited.getByRole("button", { name: "Edit client" }).click()
   await expect(edit.getByRole("checkbox", { name: scope })).toBeChecked()
 })
+
+test("an Admin adding a scope to a registered API gets the existing resource and keeps its grants", async ({
+  page
+}) => {
+  const id = crypto.randomUUID()
+  const origin = `https://${id}.example.test`
+  const scope = `api:workshop.${id}.read`
+  const nextScope = `api:workshop.${id}.diagnostics`
+  await signIn(page, fixtures.admin)
+  await page.goto("/admin/oidc-clients")
+  await page.getByRole("button", { name: /API resources/ }).click()
+  await page.getByLabel("Name", { exact: true }).fill("Workshop API")
+  await page.getByLabel("Audience (HTTPS origin)").fill(origin)
+  await page.getByLabel("Scopes, one per line").fill(scope)
+  await page.getByRole("button", { name: "Register API" }).click()
+  await expect(page.getByText(scope, { exact: true })).toBeVisible()
+
+  await page.getByLabel("Name", { exact: true }).fill("Workshop diagnostics")
+  await page.getByLabel("Audience (HTTPS origin)").fill(origin)
+  await page.getByLabel("Scopes, one per line").fill(nextScope)
+  await page.getByRole("button", { name: "Register API" }).click()
+  const duplicate = page.getByRole("alert").filter({ hasText: "An API with this HTTPS origin is already registered." })
+  await expect(duplicate).toBeVisible()
+  await duplicate.getByRole("button", { name: "Edit existing API" }).click()
+  await expect(page.getByLabel("Audience (HTTPS origin)")).toHaveValue(origin)
+  await expect(page.getByLabel("Audience (HTTPS origin)")).not.toBeEditable()
+  await expect(page.getByLabel("Scopes, one per line")).toHaveValue(scope)
+
+  await page.getByLabel("Scopes, one per line").fill(nextScope)
+  await page.getByRole("button", { name: "Save", exact: true }).click()
+  await expect(page.getByRole("alert").filter({ hasText: "Keep the existing scopes and add new ones." })).toBeVisible()
+  await page.getByLabel("Scopes, one per line").fill(`${scope}\n${nextScope}`)
+  await page.getByRole("button", { name: "Save", exact: true }).click()
+  await expect(page.getByText(scope, { exact: true })).toBeVisible()
+  await expect(page.getByText(nextScope, { exact: true })).toBeVisible()
+  await expect(duplicate).toHaveCount(0)
+})

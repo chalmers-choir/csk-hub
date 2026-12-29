@@ -16,7 +16,7 @@ Assign only the scopes the caller needs. The provider reads persisted resources 
 Disabling an API stops new tokens. Existing signed tokens remain usable until expiry.
 
 Before upgrading, verify that each environment has its existing website origin in
-`oauth_resource` with only `api:website.revalidate`, and that Bookie has that grant.
+`oauth_resource` with `api:website.revalidate` among its allowed scopes, and that Bookie has that grant.
 Existing rows and grants remain unchanged. For a fresh installation register these in Admin.
 
 Request a token using client credentials, a granted scope and the registered origin as
