@@ -120,6 +120,13 @@ test("missing and invalid settings fail by name", async () => {
   expect(code).toBe(1)
 })
 
+test("diagnostics reports an unknown deployment environment rather than a default in a production image", async () => {
+  const { code, output } = await diagnose({ NODE_ENV: "production", ENVIRONMENT: "" })
+  expect(output).toContain("Environment unknown")
+  expect(output).toContain("✗ Settings: missing or invalid ENVIRONMENT")
+  expect(code).toBe(1)
+})
+
 test("push keys must be a pair", async () => {
   const pair = { VAPID_PUBLIC_KEY: vapid.publicKey, VAPID_PRIVATE_KEY: vapid.privateKey }
   expect((await diagnose(pair)).output).toContain("✓ Push notifications")

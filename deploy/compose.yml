@@ -18,6 +18,7 @@ x-owner-url: &owner-url postgresql://csk_hub:${POSTGRES_PASSWORD:?Set POSTGRES_P
 x-runtime-url: &runtime-url postgresql://csk_hub_app:${POSTGRES_APP_PASSWORD:?Set POSTGRES_APP_PASSWORD}@postgres:5432/${POSTGRES_DB:-csk_hub}?sslmode=disable
 
 x-api-environment: &api-environment
+  ENVIRONMENT: test
   DATABASE_URL: *runtime-url
   REDIS_URL: redis://redis:6379
   REDIS_KEY_PREFIX: ${REDIS_KEY_PREFIX:-csk-hub}
@@ -73,6 +74,7 @@ services:
     healthcheck:
       disable: true
     environment:
+      ENVIRONMENT: test
       DATABASE_URL: *owner-url
       POSTGRES_RUNTIME_URL: *runtime-url
     depends_on:

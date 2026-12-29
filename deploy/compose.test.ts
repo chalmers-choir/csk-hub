@@ -33,6 +33,13 @@ describe("Compose stack", () => {
     expect(migrate?.depends_on?.postgres).toEqual({ condition: "service_healthy" })
   })
 
+  test("the local stack selects its environment without baking it into the runtime image", () => {
+    expect(read("Dockerfile")).toContain("ENV NODE_ENV=production")
+    expect(read("Dockerfile")).not.toMatch(/\bENVIRONMENT=/)
+    expect(api?.environment?.ENVIRONMENT).toBe("test")
+    expect(migrate?.environment?.ENVIRONMENT).toBe("test")
+  })
+
   test("migrate has no health check: it is a job, not the API server its image also runs", () => {
     expect(migrate?.healthcheck).toEqual({ disable: true })
   })
