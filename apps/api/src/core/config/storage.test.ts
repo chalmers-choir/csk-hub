@@ -33,3 +33,16 @@ test("Hub local development and tests use disposable Garage", () => {
     )
   ).not.toThrow()
 })
+
+test("the local production image uses its explicitly selected test environment and private Garage", () => {
+  const env = { ENVIRONMENT: "test", APP_ORIGIN: "https://localhost:8443" } as const
+  const config = {
+    ...settings,
+    NODE_ENV: "production",
+    S3_ENDPOINT: "http://garage:3900",
+    S3_BUCKET: "csk-hub-local"
+  }
+  expect(() => createStorage(env, config)).not.toThrow()
+  expect(() => createStorage({ ...env, ENVIRONMENT: "production" }, config)).toThrow()
+  expect(() => createStorage(env, { ...config, S3_ENDPOINT: "https://s3.chalmerssangkor.se" })).toThrow()
+})

@@ -10,6 +10,8 @@ describe("standalone API", () => {
       env: {
         PATH: process.env.PATH ?? "",
         PORT: "0",
+        NODE_ENV: "production",
+        ENVIRONMENT: "test",
         // Nothing here connects: the requests below need neither the database nor a session.
         DATABASE_URL: "postgresql://standalone@localhost:1/unused",
         APP_ORIGIN: "http://localhost:3101",

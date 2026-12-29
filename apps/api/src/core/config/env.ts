@@ -5,68 +5,77 @@ function emptyAsUnset<T extends z.ZodType>(schema: T) {
   return z.preprocess((value) => (value === "" ? undefined : value), schema)
 }
 
-export const envSchema = z
+export const deploymentEnvironmentSchema = z
   .object({
-    ENVIRONMENT: z.enum(["development", "test", "staging", "production"]).default("development"),
-
-    DATABASE_URL: z.string(),
-
-    // The release the image was built from (deploy/Dockerfile), reported on /api/health.
-    APP_VERSION: emptyAsUnset(z.string().min(1).default("dev")),
-
-    REDIS_URL: emptyAsUnset(
-      z
-        .string()
-        .regex(/^rediss?:\/\//)
-        .refine((value) => Boolean(URL.parse(value)?.hostname))
-        .optional()
-    ),
-    REDIS_KEY_PREFIX: z
-      .string()
-      .regex(/^[a-zA-Z0-9:_-]{1,80}$/)
-      .default("csk-hub"),
-
-    APP_ORIGIN: z.url().default("http://localhost:3000"),
-    BETTER_AUTH_SECRET: z.string(),
-
-    // Newest first: the first key encrypts Messages, and all of them decrypt.
-    MESSAGE_ENCRYPTION_KEYS: z
-      .string()
-      .regex(/^[0-9a-f]{64}(,[0-9a-f]{64})*$/i, "Must be keys from `openssl rand -hex 32`, separated by commas"),
-
-    // The website checks a token's audience against its bare origin, so a path or slash is dropped.
-    CHOIR_WEBSITE_URL: emptyAsUnset(
-      z
-        .url({ protocol: /^https?$/ })
-        .transform((value) => new URL(value).origin)
-        .optional()
-    ),
-
-    EMAIL_MODE: z.enum(["log", "smtp"]).default("log"),
-    SMTP_HOST: emptyAsUnset(z.string().trim().min(1).default("smtp.gmail.com")),
-    SMTP_PORT: emptyAsUnset(z.coerce.number().int().min(1).max(65535).default(587)),
-    SMTP_USERNAME: emptyAsUnset(z.email().optional()),
-    SMTP_PASSWORD: emptyAsUnset(z.string().min(1).optional()),
-    SMTP_FROM: emptyAsUnset(z.email().optional()),
-
-    LOG_DATABASE: z.enum(["true", "false"]).default("false"),
-
-    VAPID_PUBLIC_KEY: z
-      .string()
-      .refine((value) => !value || (/^[A-Za-z0-9_-]+$/.test(value) && Buffer.from(value, "base64url").length === 65))
-      .default(""),
-    VAPID_PRIVATE_KEY: z
-      .string()
-      .refine((value) => !value || (/^[A-Za-z0-9_-]+$/.test(value) && Buffer.from(value, "base64url").length === 32))
-      .default(""),
-    CONTACT_EMAIL: emptyAsUnset(z.email().default("webmaster@choir.chs.chalmers.se"))
+    NODE_ENV: z.string().optional(),
+    ENVIRONMENT: emptyAsUnset(z.enum(["development", "test", "staging", "production"]).optional())
   })
-  .superRefine((data, context) => {
-    if (data.EMAIL_MODE === "smtp") {
-      for (const name of requiredForSmtp(data).filter((name) => !data[name]))
-        context.addIssue({ code: "custom", path: [name], message: "Required when EMAIL_MODE is smtp" })
-    }
+  .refine(({ NODE_ENV, ENVIRONMENT }) => NODE_ENV !== "production" || ENVIRONMENT !== undefined, {
+    path: ["ENVIRONMENT"],
+    message: "Required when NODE_ENV is production"
   })
+  .transform(({ ENVIRONMENT }) => ({ ENVIRONMENT: ENVIRONMENT ?? ("development" as const) }))
+
+export const envSettingsSchema = z.object({
+  DATABASE_URL: z.string(),
+
+  // The release the image was built from (deploy/Dockerfile), reported on /api/health.
+  APP_VERSION: emptyAsUnset(z.string().min(1).default("dev")),
+
+  REDIS_URL: emptyAsUnset(
+    z
+      .string()
+      .regex(/^rediss?:\/\//)
+      .refine((value) => Boolean(URL.parse(value)?.hostname))
+      .optional()
+  ),
+  REDIS_KEY_PREFIX: z
+    .string()
+    .regex(/^[a-zA-Z0-9:_-]{1,80}$/)
+    .default("csk-hub"),
+
+  APP_ORIGIN: z.url().default("http://localhost:3000"),
+  BETTER_AUTH_SECRET: z.string(),
+
+  // Newest first: the first key encrypts Messages, and all of them decrypt.
+  MESSAGE_ENCRYPTION_KEYS: z
+    .string()
+    .regex(/^[0-9a-f]{64}(,[0-9a-f]{64})*$/i, "Must be keys from `openssl rand -hex 32`, separated by commas"),
+
+  // The website checks a token's audience against its bare origin, so a path or slash is dropped.
+  CHOIR_WEBSITE_URL: emptyAsUnset(
+    z
+      .url({ protocol: /^https?$/ })
+      .transform((value) => new URL(value).origin)
+      .optional()
+  ),
+
+  EMAIL_MODE: z.enum(["log", "smtp"]).default("log"),
+  SMTP_HOST: emptyAsUnset(z.string().trim().min(1).default("smtp.gmail.com")),
+  SMTP_PORT: emptyAsUnset(z.coerce.number().int().min(1).max(65535).default(587)),
+  SMTP_USERNAME: emptyAsUnset(z.email().optional()),
+  SMTP_PASSWORD: emptyAsUnset(z.string().min(1).optional()),
+  SMTP_FROM: emptyAsUnset(z.email().optional()),
+
+  LOG_DATABASE: z.enum(["true", "false"]).default("false"),
+
+  VAPID_PUBLIC_KEY: z
+    .string()
+    .refine((value) => !value || (/^[A-Za-z0-9_-]+$/.test(value) && Buffer.from(value, "base64url").length === 65))
+    .default(""),
+  VAPID_PRIVATE_KEY: z
+    .string()
+    .refine((value) => !value || (/^[A-Za-z0-9_-]+$/.test(value) && Buffer.from(value, "base64url").length === 32))
+    .default(""),
+  CONTACT_EMAIL: emptyAsUnset(z.email().default("webmaster@choir.chs.chalmers.se"))
+})
+
+export const envSchema = deploymentEnvironmentSchema.and(envSettingsSchema).superRefine((data, context) => {
+  if (data.EMAIL_MODE === "smtp") {
+    for (const name of requiredForSmtp(data).filter((name) => !data[name]))
+      context.addIssue({ code: "custom", path: [name], message: "Required when EMAIL_MODE is smtp" })
+  }
+})
 
 /** Outside production, email can go to a server without sign-in, such as Mailpit. */
 function requiredForSmtp(env: { ENVIRONMENT?: string; SMTP_USERNAME?: string; SMTP_PASSWORD?: string }) {

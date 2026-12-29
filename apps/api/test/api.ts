@@ -36,7 +36,7 @@ export function createApiHarness(
   const auth = createAuth({
     database: database.db,
     baseURL: origin,
-    production: false,
+    requireEmailVerification: false,
     allowLocalCallbacks: true,
     secret,
     // Better Auth otherwise skips origin checks under NODE_ENV=test.

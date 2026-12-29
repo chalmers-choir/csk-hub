@@ -43,7 +43,7 @@ describeWithDatabase("Hub OIDC provider", database, (t) => {
     baseURL: origin,
     secret: "oidc-provider-integration-test-secret-123456789",
     database: t.db,
-    production: false,
+    requireEmailVerification: false,
     allowLocalCallbacks: true,
     mailer
   })

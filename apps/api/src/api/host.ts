@@ -51,7 +51,7 @@ export function createHost<D extends Delivery>(
 ) {
   const database = createDb(env.DATABASE_URL)
   const files = createFileStorage(database, storage)
-  const auth = createConfiguredAuth(database, mailer)
+  const auth = createConfiguredAuth(database, mailer, env)
   const delivery = connectBroker
     ? startDelivery({ database, policy: conversationActivityPolicy, connectBroker })
     : undefined

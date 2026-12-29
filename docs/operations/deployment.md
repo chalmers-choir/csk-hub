@@ -56,7 +56,8 @@ the seeds.
 
 This runs the release images the way a deployment does, with a PostgreSQL and Redis of its own. Use it
 to try the images or to run the [browser journeys](../development/testing.md#browser-journeys) against
-them. For everyday development, use [`bun run dev`](../getting-started.md) instead.
+them. The local stack runs the production images with the explicit `test` environment; deployed environments
+are selected by Compose, not built into an image. For everyday development, use [`bun run dev`](../getting-started.md) instead.
 
 You need Docker and Bun (`bun install` first).
 

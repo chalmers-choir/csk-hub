@@ -7,6 +7,56 @@ const base = {
   MESSAGE_ENCRYPTION_KEYS: "ab".repeat(32)
 }
 
+test("the production runtime requires an explicit deployment environment", () => {
+  for (const ENVIRONMENT of [undefined, "", "preview", "invalid"]) {
+    const parsed = envSchema.safeParse({ ...base, NODE_ENV: "production", ENVIRONMENT })
+    expect(parsed.success).toBe(false)
+    expect(parsed.error?.issues.map((issue) => issue.path)).toContainEqual(["ENVIRONMENT"])
+  }
+  for (const ENVIRONMENT of ["development", "test", "staging", "production"] as const) {
+    const parsed = envSchema.parse({ ...base, NODE_ENV: "production", ENVIRONMENT })
+    expect(parsed.ENVIRONMENT).toBe(ENVIRONMENT)
+  }
+})
+
+test("local development and unit tests can omit the deployment environment", () => {
+  for (const NODE_ENV of [undefined, "development", "test"]) {
+    const env = envSchema.parse({ ...base, NODE_ENV })
+    expect(env.ENVIRONMENT).toBe("development")
+    expect(env.APP_ORIGIN).toBe("http://localhost:3000")
+  }
+})
+
+test("the production API process refuses to start without a deployment environment", async () => {
+  const child = Bun.spawn([process.execPath, "--no-env-file", "src/api/server.ts"], {
+    cwd: new URL("../../../", import.meta.url).pathname,
+    env: {
+      PATH: process.env.PATH,
+      ...base,
+      NODE_ENV: "production",
+      DATABASE_URL: "postgresql://hub@db.invalid/hub",
+      PORT: "0"
+    },
+    stdout: "pipe",
+    stderr: "pipe"
+  })
+  const timeout = setTimeout(() => child.kill("SIGKILL"), 5000)
+  try {
+    const [code, stdout, stderr] = await Promise.all([
+      child.exited,
+      new Response(child.stdout).text(),
+      new Response(child.stderr).text()
+    ])
+    expect(code).toBe(1)
+    expect(stderr).toContain("ENVIRONMENT")
+    expect(stderr).toContain("Required when NODE_ENV is production")
+    expect(stdout + stderr).not.toContain(base.BETTER_AUTH_SECRET)
+    expect(stdout).not.toContain("app.started")
+  } finally {
+    clearTimeout(timeout)
+  }
+}, 10000)
+
 test("disabled integrations name settings without values", () => {
   const report = featureReport(envSchema.parse(base)).join("\n")
   expect(report).toContain("✗ Email")
