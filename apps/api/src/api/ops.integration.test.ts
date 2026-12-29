@@ -1,5 +1,5 @@
 import { afterAll, expect, test } from "bun:test"
-import { createCheckRunner } from "@chalmers-choir/maintenance/checks"
+import { checkReuseMs, createCheckRunner } from "@chalmers-choir/maintenance/checks"
 import { applicationRuntime } from "@chalmers-choir/runtime"
 import { createApiHarness } from "@test/api"
 import { createTestDatabase, describeWithDatabase } from "@test/database"
@@ -23,7 +23,7 @@ describeWithDatabase("Hub's own issued machine tokens on the Ops API", database,
       ...host,
       ops: createOpsReceiver(
         runtime,
-        createCheckRunner([{ feature: "database", run: async () => {} }]),
+        createCheckRunner([{ feature: "database", run: async () => {}, reuseMs: checkReuseMs }]),
         host.storage,
         (url, init) => host.auth.handler(new Request(url, init))
       )
@@ -65,7 +65,7 @@ describeWithDatabase("Hub's own issued machine tokens on the Ops API", database,
     expect(health.status).toBe(200)
     expect(await health.json()).toMatchObject({
       runtime: runtime.public,
-      checks: [{ feature: "database", state: "ok", checkedAt: expect.any(String) }]
+      checks: [{ feature: "database", state: "ok", checkedAt: expect.any(String), reuseMs: checkReuseMs }]
     })
     const count = await h.request("/api/ops/diagnostics/storage", { headers })
     expect(count.status).toBe(200)

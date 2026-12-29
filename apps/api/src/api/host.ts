@@ -1,4 +1,4 @@
-import { createCheckRunner } from "@chalmers-choir/maintenance/checks"
+import { checkReuseMs, createCheckRunner } from "@chalmers-choir/maintenance/checks"
 import type { Storage } from "@chalmers-choir/storage"
 import { createConfiguredAuth } from "@/core/auth"
 import type { Env } from "@/core/config/env"
@@ -52,7 +52,10 @@ export function createHost<D extends Delivery>(
 ) {
   const database = createDb(env.DATABASE_URL)
   const files = createFileStorage(database, storage)
-  const checks = createCheckRunner([...runtimeFeatureChecks(env), { feature: "storage", run: () => files.check() }])
+  const checks = createCheckRunner([
+    ...runtimeFeatureChecks(env),
+    { feature: "storage", run: () => files.check(), reuseMs: checkReuseMs }
+  ])
   const ops = createOpsReceiver(env.runtime, checks, files)
   const auth = createConfiguredAuth(database, mailer, env)
   const delivery = connectBroker
