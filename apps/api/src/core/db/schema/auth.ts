@@ -159,9 +159,10 @@ export const oauthClientResource = pgTable(
     clientId: text("client_id")
       .notNull()
       .references(() => oauthClient.clientId, { onDelete: "cascade" }),
+    // An audience correction must preserve the existing resource links atomically.
     resourceId: text("resource_id")
       .notNull()
-      .references(() => oauthResource.identifier, { onDelete: "cascade" }),
+      .references(() => oauthResource.identifier, { onDelete: "cascade", onUpdate: "cascade" }),
     metadata: jsonb("metadata"),
     createdAt: timestamp("created_at")
   },

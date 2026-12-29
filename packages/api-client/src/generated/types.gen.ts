@@ -210,6 +210,7 @@ export type OidcClients = {
         name: string;
         identifier: string;
         scopes: Array<string>;
+        id: string;
         disabled: boolean;
     }>;
     discoveryUrl: string;
@@ -267,6 +268,11 @@ export type OidcClientCommand = {
     identifier: string;
     scopes: Array<string>;
     action: 'editResource';
+} | {
+    action: 'changeResourceOrigin';
+    resourceId: string;
+    identifier: string;
+    newIdentifier: string;
 } | {
     action: 'toggleResource';
     identifier: string;
