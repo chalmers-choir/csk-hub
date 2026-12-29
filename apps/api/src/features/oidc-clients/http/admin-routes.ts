@@ -1,6 +1,6 @@
 import { claimGroupIds } from "@csk-hub/shared/core/auth/oauth/catalogue"
 import { eq, sql } from "drizzle-orm"
-import { oauthResource, oauthClient } from "@/core/db/schema/auth"
+import { oauthResource, oauthClient, oauthClientResource } from "@/core/db/schema/auth"
 import { $, createRoute, z } from "@hono/zod-openapi"
 import { isAPIError } from "better-auth/api"
 import { createMiddleware } from "hono/factory"
@@ -145,7 +145,11 @@ export const oidcClientAdministrationRouter = $(
       const command = c.req.valid("json")
       if (command.action === "changeResourceOrigin") {
         const issue = await database.transaction(async (tx) => {
-          await tx.execute(sql`lock table oauth_resource in share row exclusive mode`)
+          // Keep the link set stable, including links removed by a concurrent client deletion.
+          // These short table locks exclude writes, not token issuance reads.
+          await tx.execute(
+            sql`lock table oauth_resource, oauth_client, oauth_client_resource in share row exclusive mode`
+          )
           const resources = await tx.select(resourceFields).from(oauthResource)
           const current = resources.find(
             (row) => row.id === command.resourceId && row.identifier === command.identifier
@@ -154,10 +158,19 @@ export const oidcClientAdministrationRouter = $(
           if (command.newIdentifier === current.identifier) return
           if (resources.some((row) => row.identifier === command.newIdentifier))
             return { path: ["newIdentifier"], code: "resource-origin-in-use" }
+          // Better Auth's links reference the audience, not the resource's stable row ID.
+          const links = await tx
+            .delete(oauthClientResource)
+            .where(eq(oauthClientResource.resourceId, current.identifier))
+            .returning()
           await tx
             .update(oauthResource)
             .set({ identifier: command.newIdentifier, updatedAt: new Date() })
             .where(eq(oauthResource.id, current.id))
+          if (links.length)
+            await tx
+              .insert(oauthClientResource)
+              .values(links.map((link) => ({ ...link, resourceId: command.newIdentifier })))
         })
         if (issue) return validationFailure(c, [issue])
         return c.json({ credentials: null }, 200)
