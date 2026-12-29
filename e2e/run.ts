@@ -143,7 +143,7 @@ try {
   const auth = createAuth({
     database,
     baseURL: target.origin,
-    production: false,
+    requireEmailVerification: false,
     secret: target.secret,
     mailer: authMailer
   })

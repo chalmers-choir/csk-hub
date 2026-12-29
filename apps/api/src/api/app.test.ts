@@ -37,7 +37,7 @@ const secret = "api-assembly-test-secret-0123456789abcdef"
 const auth = createAuth({
   database: db,
   baseURL: "http://hub.test",
-  production: false,
+  requireEmailVerification: false,
   secret,
   mailer: createTestMailer().mailer
 })

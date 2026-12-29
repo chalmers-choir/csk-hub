@@ -2,7 +2,6 @@ import { drizzleAdapter } from "@better-auth/drizzle-adapter/relations-v2"
 import { app } from "@csk-hub/shared/core/config/app"
 import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import { type BetterAuthOptions, betterAuth } from "better-auth"
-import { testUtils } from "better-auth/plugins"
 import type { Database } from "@/core/db"
 import * as schema from "@/core/db/schema/auth"
 import type { AuthMailer } from "@/core/email"
@@ -14,8 +13,8 @@ import { oauthDisabledPaths } from "./oauth/provider"
 export type AuthSettings = {
   database: Database
   baseURL: string
-  /** Production requires email verification and omits Better Auth's test utilities. */
-  production: boolean
+  /** Relax verification only for local development and disposable tests. */
+  requireEmailVerification?: boolean
   /** Lets OIDC clients register plain-HTTP loopback callbacks, for local development only. */
   allowLocalCallbacks?: boolean
   /** The choir website's origin, the audience of tokens that call it. Unset, Hub issues none. */
@@ -59,7 +58,7 @@ function logBetterAuth(level: "debug" | "info" | "warn" | "error", detail: strin
 export function createAuth({
   database,
   baseURL,
-  production,
+  requireEmailVerification = true,
   allowLocalCallbacks = false,
   websiteOrigin,
   secret,
@@ -83,7 +82,7 @@ export function createAuth({
     emailAndPassword: {
       enabled: true,
       disableSignUp: true,
-      requireEmailVerification: production,
+      requireEmailVerification,
       // The email says how long the link works.
       resetPasswordTokenExpiresIn: 60 * 60,
       sendResetPassword: async ({ user: { email, name }, url }) =>
@@ -97,10 +96,7 @@ export function createAuth({
         maxAge: 300
       }
     },
-    plugins: [
-      ...createAuthPlugins(database, allowLocalCallbacks, mailer, websiteOrigin),
-      ...(production ? [] : [testUtils()])
-    ]
+    plugins: [...createAuthPlugins(database, allowLocalCallbacks, mailer, websiteOrigin)]
   } satisfies BetterAuthOptions)
 }
 
