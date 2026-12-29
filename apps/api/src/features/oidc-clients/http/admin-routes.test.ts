@@ -79,6 +79,67 @@ describeWithDatabase("OIDC client administration over HTTP", database, (t) => {
     }
   })
 
+  test("distinguishes an existing API origin, duplicate or owned scopes and malformed input", async () => {
+    const { cookie } = await h.signedIn({ role: "admin" })
+    const id = crypto.randomUUID()
+    const identifier = `https://${id}.example.test`
+    const other = `https://other-${id}.example.test`
+    const scope = `api:workshop.${id}.read`
+    const nextScope = `api:workshop.${id}.diagnostics`
+    const registration = { action: "registerResource", name: "Workshop API", identifier, scopes: [scope] }
+    const save = (body: Record<string, unknown>) => h.request(path, { cookie, body })
+    expect((await save(registration)).status).toBe(200)
+
+    for (const [command, issue] of [
+      [
+        { ...registration, scopes: [nextScope] },
+        { path: ["identifier"], code: "resource-already-registered" }
+      ],
+      [
+        { ...registration, action: "editResource", identifier: other },
+        { path: ["identifier"], code: "resource-missing" }
+      ],
+      [
+        { ...registration, action: "editResource", scopes: [nextScope] },
+        { path: ["scopes"], code: "existing-scope-required" }
+      ],
+      [
+        { ...registration, identifier: other },
+        { path: ["scopes", 0], code: "scope-already-registered" }
+      ],
+      [
+        { ...registration, identifier: other, scopes: [nextScope, nextScope] },
+        { path: ["scopes", 1], code: "duplicate-scope" }
+      ],
+      [
+        { ...registration, identifier: `${other}/path` },
+        { path: ["identifier"], code: "custom" }
+      ],
+      [
+        { ...registration, identifier: other, scopes: ["invalid scope"] },
+        { path: ["scopes", 0], code: "invalid_format" }
+      ]
+    ] as const) {
+      const result = await save(command)
+      expect(result.status).toBe(400)
+      expect(await result.json()).toEqual({ code: "VALIDATION_FAILED", issues: [issue] })
+    }
+
+    // None of the refused operations changes the already registered resource.
+    const before = await (await h.request(path, { cookie })).json()
+    expect(before.resources.find((resource: { identifier: string }) => resource.identifier === identifier)).toEqual({
+      name: registration.name,
+      identifier,
+      scopes: [scope],
+      disabled: false
+    })
+    expect((await save({ ...registration, action: "editResource", scopes: [scope, nextScope] })).status).toBe(200)
+    const after = await (await h.request(path, { cookie })).json()
+    expect(
+      after.resources.find((resource: { identifier: string }) => resource.identifier === identifier)
+    ).toMatchObject({ scopes: [scope, nextScope] })
+  })
+
   test("issues only registered grants and stops issuance on resource or client revocation", async () => {
     const { cookie } = await h.signedIn({ role: "admin" })
     const identifier = "https://workshop.example.test"
