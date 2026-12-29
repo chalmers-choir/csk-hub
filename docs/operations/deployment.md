@@ -45,12 +45,15 @@ the five named accounts can sign in. Their password is in csk-infra's `secrets/d
 | `ENVIRONMENT` | `development`. The command refuses anything else |
 | `DEMO_PASSWORD` | The password of the five accounts |
 | `DEMO_SIGN_IN_CLIENTS` | The other applications' sign-in clients, separated by spaces: `<application>,<origin>,<client ID>,<client secret>` |
+| `DEMO_OPS_SERVICE_CLIENT` | Optional JSON object with `clientId` and `clientSecret`, matching the `development` credentials in staging Ops |
 
 The command also refuses a database with anyone in it who isn't a demo person, and then adds nothing.
 
 The clients live in Hub's database, so without them nobody could sign in to the other applications on dev
 after a reset. When an application's callback or access changes, also change `sign-in-clients.ts` beside
-the seeds.
+the seeds. When the optional Ops service client is configured, the seed also registers the five DEV API origins and
+their read-only diagnostics scopes. It preserves existing scopes (including website revalidation), refuses incompatible
+existing clients or resources, and never prints the credential pair. Keep the pair in encrypted infrastructure settings.
 
 ## Run the local stack
 
