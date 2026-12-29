@@ -6295,15 +6295,18 @@ export type GetOpsFeatureHealthResponses = {
         checks: Array<{
             feature: string;
             checkedAt: string;
+            reuseMs?: number;
             state: 'off';
         } | {
             feature: string;
             checkedAt: string;
+            reuseMs?: number;
             state: 'ok';
             durationMs: number;
         } | {
             feature: string;
             checkedAt: string;
+            reuseMs?: number;
             state: 'failed';
             durationMs: number;
             reason: 'timeout' | 'error';

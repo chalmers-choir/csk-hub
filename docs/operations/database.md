@@ -47,8 +47,10 @@ bounded bucket inventory. All three routes require a Hub-issued service token fo
 exact `APP_ORIGIN` and `api:csk-hub.diagnostics.read`. Register that resource and grant the scope
 to the dedicated Ops service client in the target Hub's **Admin → Clients**. The endpoints never
 authenticate with browser cookies, return file contents or names, or run maintenance commands.
-Feature checks include the public origin and reuse successful mail probes. A failed check does not change
-`/api/health`, so it cannot stop a deployment. Hub does not schedule feature checks itself.
+Feature checks include the public origin and use the [shared check policies](https://github.com/chalmers-choir/csk-shared/tree/main/packages/maintenance),
+including a cooldown after failed SMTP verification. Ops receives each result's original observation time
+and reuse duration. A failed check does not change `/api/health`, so it cannot stop a deployment.
+Hub does not schedule feature checks itself.
 
 ## Clean up retired files
 

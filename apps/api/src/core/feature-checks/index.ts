@@ -1,5 +1,11 @@
 import { createECDH } from "node:crypto"
-import { answers, CheckError, type Check as RuntimeCheck } from "@chalmers-choir/maintenance/checks"
+import {
+  answers,
+  CheckError,
+  checkReuseMs,
+  smtpCheckPolicy,
+  type Check as RuntimeCheck
+} from "@chalmers-choir/maintenance/checks"
 import { MailError } from "@chalmers-choir/mail"
 import { Client } from "pg"
 import {
@@ -84,8 +90,7 @@ export function runtimeFeatureChecks(env: Env): RuntimeCheck[] {
     return [
       {
         feature: name,
-        // Signing in to the mail server too often can get the account blocked.
-        reuseMs: feature.name === "Email" ? 30 * 60_000 : undefined,
+        ...(feature.name === "Email" ? smtpCheckPolicy : { reuseMs: checkReuseMs }),
         run: async () => {
           const result = await checkFeature(feature, check, env, [], 5_000)
           if (result.state === "failed") throw new CheckError(result.reason)
@@ -93,7 +98,10 @@ export function runtimeFeatureChecks(env: Env): RuntimeCheck[] {
       }
     ]
   })
-  return [...features, { feature: "public-address", run: answers(new URL("/api/health", env.APP_ORIGIN)) }]
+  return [
+    ...features,
+    { feature: "public-address", run: answers(new URL("/api/health", env.APP_ORIGIN)), reuseMs: checkReuseMs }
+  ]
 }
 
 /** Runs every check at the same time, each with its own `timeout` in milliseconds. */

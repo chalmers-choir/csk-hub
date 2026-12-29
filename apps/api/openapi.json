@@ -15727,6 +15727,11 @@
                                 "type": "string",
                                 "format": "date-time"
                               },
+                              "reuseMs": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 1800000
+                              },
                               "state": {
                                 "type": "string",
                                 "enum": [
@@ -15749,6 +15754,11 @@
                               "checkedAt": {
                                 "type": "string",
                                 "format": "date-time"
+                              },
+                              "reuseMs": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 1800000
                               },
                               "state": {
                                 "type": "string",
@@ -15776,6 +15786,11 @@
                               "checkedAt": {
                                 "type": "string",
                                 "format": "date-time"
+                              },
+                              "reuseMs": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 1800000
                               },
                               "state": {
                                 "type": "string",
