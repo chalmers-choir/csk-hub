@@ -19,6 +19,7 @@ flowchart LR
     Browser -->|one origin| Web[Web server: static app]
     Web -->|/api, /.well-known| API[API process]
     API --> Postgres[(PostgreSQL)]
+    API --> Garage[(Garage)]
     API <--> Redis[(Redis, optional)]
     API --> Push[Push providers]
     API --> Mail[SMTP]
@@ -26,7 +27,7 @@ flowchart LR
 
 The web app is a static single-page app. Its web server (Vite in development, Caddy in the release
 image) forwards API paths, so the browser sees one origin and signs in with a cookie. The API owns
-every rule and permission. PostgreSQL holds all data; Redis only carries live updates, which a worker
+every rule and permission. PostgreSQL holds structured data and file references; Garage holds private file bytes. Redis only carries live updates, which a worker
 inside each API process delivers.
 
 [ADR 0014](../adr/0014-bun-workspace-with-independent-api-and-web-apps.md) explains why the two
