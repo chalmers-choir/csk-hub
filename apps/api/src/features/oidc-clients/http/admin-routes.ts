@@ -19,15 +19,16 @@ import {
 import { oidcClientCommand } from "../client-command"
 import { listOidcClients, manageOidcClient } from "../clients"
 
+const httpsOrigin = z
+  .string()
+  .max(512)
+  .refine((value) => {
+    const url = URL.parse(value)
+    return url?.protocol === "https:" && url.origin === value
+  })
 const resourceDetails = z.object({
   name: z.string().trim().min(1).max(120),
-  identifier: z
-    .string()
-    .max(512)
-    .refine((value) => {
-      const url = URL.parse(value)
-      return url?.protocol === "https:" && url.origin === value
-    }),
+  identifier: httpsOrigin,
   scopes: z
     .array(
       z
@@ -41,9 +42,16 @@ const resourceDetails = z.object({
 const resourceCommand = z.discriminatedUnion("action", [
   resourceDetails.extend({ action: z.literal("registerResource") }),
   resourceDetails.extend({ action: z.literal("editResource") }),
+  z.object({
+    action: z.literal("changeResourceOrigin"),
+    resourceId: z.string().min(1),
+    identifier: httpsOrigin,
+    newIdentifier: httpsOrigin
+  }),
   z.object({ action: z.literal("toggleResource"), identifier: z.string(), disabled: z.boolean() })
 ])
 const resourceFields = {
+  id: oauthResource.id,
   identifier: oauthResource.identifier,
   name: oauthResource.name,
   scopes: oauthResource.allowedScopes,
@@ -74,7 +82,7 @@ const listOidcClientsRoute = createRoute({
       z
         .object({
           items: z.array(OidcClientSchema),
-          resources: z.array(resourceDetails.extend({ disabled: z.boolean() })),
+          resources: z.array(resourceDetails.extend({ id: z.string(), disabled: z.boolean() })),
           discoveryUrl: z.string()
         })
         .openapi("OidcClients")
@@ -135,6 +143,25 @@ export const oidcClientAdministrationRouter = $(
     } = c.var.services
     try {
       const command = c.req.valid("json")
+      if (command.action === "changeResourceOrigin") {
+        const issue = await database.transaction(async (tx) => {
+          await tx.execute(sql`lock table oauth_resource in share row exclusive mode`)
+          const resources = await tx.select(resourceFields).from(oauthResource)
+          const current = resources.find(
+            (row) => row.id === command.resourceId && row.identifier === command.identifier
+          )
+          if (!current) return { path: ["identifier"], code: "resource-missing" }
+          if (command.newIdentifier === current.identifier) return
+          if (resources.some((row) => row.identifier === command.newIdentifier))
+            return { path: ["newIdentifier"], code: "resource-origin-in-use" }
+          await tx
+            .update(oauthResource)
+            .set({ identifier: command.newIdentifier, updatedAt: new Date() })
+            .where(eq(oauthResource.id, current.id))
+        })
+        if (issue) return validationFailure(c, [issue])
+        return c.json({ credentials: null }, 200)
+      }
       if (command.action === "registerResource" || command.action === "editResource") {
         const issue = await database.transaction(async (tx) => {
           // Scope ownership is global, including disabled APIs and legacy grants.

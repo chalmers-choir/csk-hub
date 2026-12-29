@@ -35,3 +35,10 @@ test("distinguishes client grant and redirect failures, using a generic fallback
   expect(oidcClientError(500, { code: "private error" }, "create")).toBe("error")
   expect(oidcClientError(400, { code: "VALIDATION_FAILED", issues: [null, "secret", {}] }, "create")).toBe("error")
 })
+
+test("maps audience correction conflicts and malformed origins without exposing server errors", () => {
+  expect(oidcClientError(400, validation("resource-origin-in-use", ["newIdentifier"]), "changeResourceOrigin")).toBe(
+    "resourceOriginInUse"
+  )
+  expect(oidcClientError(400, validation("custom", ["newIdentifier"]), "changeResourceOrigin")).toBe("invalidOrigin")
+})
