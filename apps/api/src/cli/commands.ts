@@ -1,4 +1,7 @@
 import { type Auth, createConfiguredAuth } from "@/core/auth"
+import { getEnv } from "@/core/config/env"
+import { createStorage } from "@/core/config/storage"
+import { createFileStorage } from "@/core/storage"
 import type { Db } from "@/core/db/client"
 import { migrateDatabase } from "@/core/db/migrate"
 import { provisionRuntimeRole } from "@/core/db/runtime-role"
@@ -44,7 +47,6 @@ export async function orgBootstrap(database: Db): Promise<number> {
  * commands load it.
  */
 export async function loadAdminAuth() {
-  const { getEnv } = await import("@/core/config/env")
   const env = getEnv()
   const baseURL = env.APP_ORIGIN
   console.log(`Email links will point to ${baseURL} (APP_ORIGIN); EMAIL_MODE is ${env.EMAIL_MODE}.`)
@@ -81,4 +83,10 @@ function report(outcome: AdminOutcome): number {
       )
       return 1
   }
+}
+
+export async function storageCleanup(database: Db): Promise<number> {
+  const { deleted, failed } = await createFileStorage(database, createStorage(getEnv())).cleanup()
+  console.log(`Storage cleanup: ${deleted} deleted, ${failed} failed.`)
+  return failed ? 1 : 0
 }

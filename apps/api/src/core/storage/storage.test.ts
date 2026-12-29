@@ -38,10 +38,73 @@ describeWithDatabase("Managed storage", database, (t) => {
     expect(await files.cleanup()).toEqual({ deleted: 0, failed: 0 })
     await t.db
       .update(storedFiles)
-      .set({ deleteAfter: sql`now()` })
+      .set({ deleteAfter: sql`now() - interval '2 days'` })
       .where(eq(storedFiles.id, fileId))
+    await files.check()
     expect(await files.cleanup()).toEqual({ deleted: 1, failed: 0 })
     await expect(objects.stat(`files/${fileId}`)).rejects.toThrow()
     expect(await t.db.select().from(storedFiles).where(eq(storedFiles.id, fileId))).toEqual([])
   })
+  if (real)
+    test("startup and the maintenance console remove due files without removing live files", async () => {
+      const bytes = new Uint8Array([1, 2, 3])
+      const save = () => files.save(bytes, "application/octet-stream", async (_tx, id) => id)
+      async function dueFile() {
+        const id = await save()
+        await t.db
+          .update(storedFiles)
+          .set({ deleteAfter: sql`now()` })
+          .where(eq(storedFiles.id, id))
+        return id
+      }
+
+      const liveId = await save()
+      const dueId = await dueFile()
+      const env = {
+        ...process.env,
+        NODE_ENV: "production",
+        ENVIRONMENT: "test",
+        APP_ORIGIN: "http://localhost:3000",
+        PORT: "0",
+        DATABASE_URL: t.url,
+        BETTER_AUTH_SECRET: "storage-fixture-secret-0123456789abcdef",
+        MESSAGE_ENCRYPTION_KEYS: "0123456789abcdef".repeat(4),
+        EMAIL_MODE: "log",
+        REDIS_URL: ""
+      }
+      const server = Bun.spawn([process.execPath, "--no-env-file", "src/api/server.ts"], {
+        env,
+        stdout: "ignore",
+        stderr: "ignore"
+      })
+      try {
+        for (let i = 0; i < 100; i++) {
+          if (!(await t.db.select().from(storedFiles).where(eq(storedFiles.id, dueId))).length) break
+          await Bun.sleep(50)
+        }
+        expect(await t.db.select().from(storedFiles).where(eq(storedFiles.id, dueId))).toEqual([])
+        await expect(objects.stat(`files/${dueId}`)).rejects.toThrow()
+        expect(await files.read(liveId)).toEqual(bytes)
+
+        const manualId = await dueFile()
+        const cli = Bun.spawn([process.execPath, "--no-env-file", "src/cli/index.ts", "storage", "cleanup", "--yes"], {
+          env,
+          stdout: "pipe",
+          stderr: "pipe"
+        })
+        const output = await new Response(cli.stdout).text()
+        expect(await cli.exited).toBe(0)
+        expect(output).toContain("1 deleted, 0 failed")
+        await expect(objects.stat(`files/${manualId}`)).rejects.toThrow()
+        expect(await files.read(liveId)).toEqual(bytes)
+      } finally {
+        server.kill("SIGTERM")
+        await server.exited
+      }
+      await t.db
+        .update(storedFiles)
+        .set({ deleteAfter: sql`now()` })
+        .where(eq(storedFiles.id, liveId))
+      expect(await files.cleanup()).toEqual({ deleted: 1, failed: 0 })
+    }, 30_000)
 })

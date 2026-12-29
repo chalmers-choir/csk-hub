@@ -47,6 +47,18 @@ and checks that Hub answers on `APP_ORIGIN`. It logs each result as `feature.che
 reason when a check fails. It signs in to the email server at most every 30 minutes while that works.
 A failed check doesn't change `/api/health`, so it can't stop a deployment.
 
+## Clean up retired files
+
+The API attempts cleanup once in the background at startup. To retry or clean files that became
+due since startup, run the following from the API container's console in Portainer:
+
+```bash
+bun cli.ts storage cleanup --yes
+```
+
+The command only removes due files and reports successful and failed deletions. In a checkout,
+use `bun run ops storage cleanup --yes` against a private local Garage bucket.
+
 ## Check and apply migrations
 
 ```bash

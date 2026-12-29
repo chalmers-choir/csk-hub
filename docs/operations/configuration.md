@@ -94,7 +94,7 @@ service, creates the `csk-hub-local` bucket and saves its generated credentials 
 Integration and browser tests start an isolated, digest-pinned Garage container with Docker
 and disposable credentials. They never use deployed storage.
 
-Watch the storage feature check for access failures, missing sampled files or overdue cleanup.
+Watch the storage feature check for access failures or missing sampled files.
 Keep writes and cleanup stopped while taking or restoring a [paired backup](https://github.com/chalmers-choir/csk-infra/blob/main/docs/storage.md).
 Restore PostgreSQL and Garage metadata and data together on an isolated network. Check published
 objects against their owning features' references and SHA-256 digests before resuming. Resolve missing

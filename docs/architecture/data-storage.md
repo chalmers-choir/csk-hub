@@ -83,5 +83,5 @@ references and access rules, using a foreign key to a live file.
 
 A committed intent precedes every PUT. Shared storage verifies the private object before a
 feature attaches it and retires any previous file in a transaction. The foreign key prevents
-retirement of a referenced file. Hourly bounded cleanup retries due objects after the retention
-window.
+retirement of a referenced file. Cleanup runs once in the background when the API starts.
+Operators can also run it from the maintenance console to remove files after the retention window.
