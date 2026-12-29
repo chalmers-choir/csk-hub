@@ -5,7 +5,7 @@ import type { Env } from "@/core/config/env"
 import { createStorage } from "@/core/config/storage"
 import { createDb } from "@/core/db"
 import { type AuthMailer, authMailer } from "@/core/email"
-import { scheduledChecks } from "@/core/feature-checks"
+import { runtimeFeatureChecks } from "@/core/feature-checks"
 import { type ApiHost, createRequestResolver } from "@/core/http"
 import { type ConnectActivityBroker, connectActivityBroker } from "@/core/realtime/broker"
 import type { ActivityDeliveryDeps } from "@/core/realtime/delivery-access"
@@ -52,7 +52,7 @@ export function createHost<D extends Delivery>(
 ) {
   const database = createDb(env.DATABASE_URL)
   const files = createFileStorage(database, storage)
-  const checks = createCheckRunner([...scheduledChecks(env), { feature: "storage", run: () => files.check() }])
+  const checks = createCheckRunner([...runtimeFeatureChecks(env), { feature: "storage", run: () => files.check() }])
   const ops = createOpsReceiver(env.runtime, checks, files)
   const auth = createConfiguredAuth(database, mailer, env)
   const delivery = connectBroker
@@ -70,5 +70,5 @@ export function createHost<D extends Delivery>(
     shutdown,
     resolveRequest: createRequestResolver(auth, database)
   }
-  return { host, database, delivery, checks }
+  return { host, database, delivery }
 }

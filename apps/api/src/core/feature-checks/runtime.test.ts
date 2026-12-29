@@ -2,7 +2,7 @@ import { expect, test } from "bun:test"
 import { runChecks } from "@chalmers-choir/maintenance/checks"
 import * as webpush from "web-push"
 import { envSchema } from "@/core/config/env"
-import { scheduledChecks } from "."
+import { runtimeFeatureChecks } from "."
 
 test("the API's own checks report short reasons and what is turned off", async () => {
   const keys = webpush.generateVAPIDKeys()
@@ -16,7 +16,7 @@ test("the API's own checks report short reasons and what is turned off", async (
     VAPID_PRIVATE_KEY: keys.privateKey
   })
   const durationMs = expect.any(Number)
-  expect(await runChecks(scheduledChecks(env))).toEqual([
+  expect(await runChecks(runtimeFeatureChecks(env))).toEqual([
     { feature: "database", state: "failed", durationMs, reason: "refused" },
     { feature: "messages", state: "failed", durationMs, reason: "refused" },
     { feature: "email", state: "off" },
