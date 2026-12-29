@@ -115,7 +115,7 @@ test("missing and invalid settings fail by name", async () => {
   })
   expect(output).toContain("✗ Settings: missing or invalid REDIS_URL, MESSAGE_ENCRYPTION_KEYS")
   expect(output).toContain("✗ Live updates: missing or invalid settings. Check REDIS_URL.")
-  expect(output).toContain("✗ Email: missing settings. Check SMTP_PASSWORD, SMTP_FROM.")
+  expect(output).toContain("✗ Email: SMTP_HOST must be a hostname or IP address")
   expect(output).toContain("✗ Push notifications: missing settings. Check VAPID_PRIVATE_KEY.")
   expect(code).toBe(1)
 })
@@ -178,13 +178,13 @@ test("email is checked by signing in, and nothing is sent", async () => {
   expect(commands).not.toContain("MAIL")
 })
 
-test("email without a password needs neither sign-in nor encryption", async () => {
+test("an unauthenticated relay must negotiate TLS", async () => {
   const commands: string[] = []
   const { port } = await listen((socket) => {
     socket.write("220 localhost\r\n")
     socket.on("data", (data) => {
       commands.push(data.toString().trim().split(" ")[0]?.toUpperCase() ?? "")
-      socket.write(commands.at(-1) === "QUIT" ? "221 bye\r\n" : "250 localhost\r\n")
+      socket.write(commands.at(-1) === "STARTTLS" ? "500 unsupported\r\n" : "250 localhost\r\n")
     })
   })
   const settings = {
@@ -193,7 +193,8 @@ test("email without a password needs neither sign-in nor encryption", async () =
     SMTP_PORT: String(port),
     SMTP_FROM: "hub@example.test"
   }
-  expect((await diagnose(settings)).output).toContain("✓ Email")
+  expect((await diagnose(settings)).output).toContain("✗ Email: connection failed")
+  expect(commands).toContain("STARTTLS")
   expect(commands).not.toContain("AUTH")
 })
 

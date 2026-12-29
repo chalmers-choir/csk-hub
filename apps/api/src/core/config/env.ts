@@ -1,3 +1,4 @@
+import { createMail } from "@chalmers-choir/mail"
 import { z } from "zod"
 
 /** Compose and a copied `.env.example` set unconfigured optional variables to an empty string. */
@@ -50,13 +51,6 @@ export const envSettingsSchema = z.object({
       .optional()
   ),
 
-  EMAIL_MODE: z.enum(["log", "smtp"]).default("log"),
-  SMTP_HOST: emptyAsUnset(z.string().trim().min(1).default("smtp.gmail.com")),
-  SMTP_PORT: emptyAsUnset(z.coerce.number().int().min(1).max(65535).default(587)),
-  SMTP_USERNAME: emptyAsUnset(z.email().optional()),
-  SMTP_PASSWORD: emptyAsUnset(z.string().min(1).optional()),
-  SMTP_FROM: emptyAsUnset(z.email().optional()),
-
   LOG_DATABASE: z.enum(["true", "false"]).default("false"),
 
   VAPID_PUBLIC_KEY: z
@@ -70,18 +64,21 @@ export const envSettingsSchema = z.object({
   CONTACT_EMAIL: emptyAsUnset(z.email().default("webmaster@choir.chs.chalmers.se"))
 })
 
-export const envSchema = deploymentEnvironmentSchema.and(envSettingsSchema).superRefine((data, context) => {
-  if (data.EMAIL_MODE === "smtp") {
-    for (const name of requiredForSmtp(data).filter((name) => !data[name]))
-      context.addIssue({ code: "custom", path: [name], message: "Required when EMAIL_MODE is smtp" })
+// The shared client reads the original environment once. Keep SMTP credentials out of Hub's settings.
+export const mailSchema = z.transform((env: Record<string, string | undefined>, context) => {
+  try {
+    return { mail: createMail({ env }) }
+  } catch (error) {
+    context.addIssue({
+      code: "custom",
+      path: ["mail"],
+      message: error instanceof Error ? error.message : "Invalid mail settings"
+    })
+    return z.NEVER
   }
 })
 
-/** Outside production, email can go to a server without sign-in, such as Mailpit. */
-function requiredForSmtp(env: { ENVIRONMENT?: string; SMTP_USERNAME?: string; SMTP_PASSWORD?: string }) {
-  const signsIn = env.ENVIRONMENT === "production" || env.SMTP_USERNAME || env.SMTP_PASSWORD
-  return [...(signsIn ? (["SMTP_USERNAME", "SMTP_PASSWORD"] as const) : []), "SMTP_FROM" as const]
-}
+export const envSchema = deploymentEnvironmentSchema.and(envSettingsSchema).and(mailSchema)
 
 function readEnv() {
   const parsed = envSchema.safeParse(process.env)
@@ -132,9 +129,7 @@ export function describeFeatures(env: Partial<Env>): Feature[] {
   return [
     required("Database", "DATABASE_URL"),
     required("Messages", "MESSAGE_ENCRYPTION_KEYS"),
-    env.EMAIL_MODE === "smtp"
-      ? required("Email", ...requiredForSmtp(env))
-      : { name: "Email", state: "off", missing: [] },
+    { name: "Email", state: env.mail?.enabled ? "on" : "off", missing: [] },
     optional("Push notifications", "VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY"),
     optional("Live updates", "REDIS_URL"),
     optional("Website revalidation tokens", "CHOIR_WEBSITE_URL")
