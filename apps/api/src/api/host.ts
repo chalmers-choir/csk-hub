@@ -38,7 +38,7 @@ export function createHost<D extends Delivery>(
   { startDelivery, shutdown, connectBroker = brokerFromEnv(env.REDIS_URL), mailer = authMailer }: HostOptions<D>
 ) {
   const database = createDb(env.DATABASE_URL)
-  const auth = createConfiguredAuth(database, mailer)
+  const auth = createConfiguredAuth(database, mailer, env)
   const delivery = connectBroker
     ? startDelivery({ database, policy: conversationActivityPolicy, connectBroker })
     : undefined
