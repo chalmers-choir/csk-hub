@@ -58,7 +58,9 @@ test("an Admin adding a scope to a registered API gets the existing resource and
   await page.getByLabel("Audience (HTTPS origin)").fill(origin)
   await page.getByLabel("Scopes, one per line").fill(scope)
   await page.getByRole("button", { name: "Register API" }).click()
-  await expect(page.getByText(scope, { exact: true })).toBeVisible()
+  const resource = page.locator("section").filter({ has: page.getByText(origin, { exact: true }) })
+  await expect(resource.getByText(scope, { exact: true })).toBeVisible()
+  await expect(page.getByLabel("Scopes, one per line")).toHaveValue("")
 
   await page.getByLabel("Name", { exact: true }).fill("Workshop diagnostics")
   await page.getByLabel("Audience (HTTPS origin)").fill(origin)
@@ -76,8 +78,9 @@ test("an Admin adding a scope to a registered API gets the existing resource and
   await expect(page.getByRole("alert").filter({ hasText: "Keep the existing scopes and add new ones." })).toBeVisible()
   await page.getByLabel("Scopes, one per line").fill(`${scope}\n${nextScope}`)
   await page.getByRole("button", { name: "Save", exact: true }).click()
-  await expect(page.getByText(scope, { exact: true })).toBeVisible()
-  await expect(page.getByText(nextScope, { exact: true })).toBeVisible()
+  await expect(page.getByRole("button", { name: "Register API", exact: true })).toBeVisible()
+  await expect(resource.getByText(scope, { exact: true })).toBeVisible()
+  await expect(resource.getByText(nextScope, { exact: true })).toBeVisible()
   await expect(duplicate).toHaveCount(0)
 })
 
