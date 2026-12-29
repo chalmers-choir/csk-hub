@@ -13,7 +13,7 @@ test("the production runtime requires an explicit deployment environment", () =>
     expect(parsed.success).toBe(false)
     expect(parsed.error?.issues.map((issue) => issue.path)).toContainEqual(["ENVIRONMENT"])
   }
-  for (const ENVIRONMENT of ["development", "test", "staging", "production"]) {
+  for (const ENVIRONMENT of ["development", "test", "staging", "production"] as const) {
     const parsed = envSchema.parse({ ...base, NODE_ENV: "production", ENVIRONMENT })
     expect(parsed.ENVIRONMENT).toBe(ENVIRONMENT)
   }
