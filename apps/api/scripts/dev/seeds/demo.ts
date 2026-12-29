@@ -11,11 +11,16 @@ import { seedGroups } from "./groups"
 import { seedMessages } from "./messages"
 import { giveFormerMembersTheirHistory, seedOrganisation } from "./organisation"
 import { seedPosts } from "./posts"
+import { type OpsServiceClient, seedOpsServiceClient } from "./ops-service-client"
 import { runSeed } from "./run"
 import { type parseSignInClients, seedSignInClients } from "./sign-in-clients"
 import { seedUsers } from "./users"
 
-type SharedDemo = { password: string; signInClients: ReturnType<typeof parseSignInClients> }
+type SharedDemo = {
+  password: string
+  signInClients: ReturnType<typeof parseSignInClients>
+  opsServiceClient?: OpsServiceClient
+}
 
 /**
  * One transaction: any fixture conflict rolls back the whole demo. In a shared deployment, only the
@@ -35,6 +40,8 @@ export async function seedDemo(database: SeedDatabase, shared?: SharedDemo) {
     const posts = await seedPosts(tx)
     const groupPosts = await seedGroupPosts(tx)
     if (accounts.created > 0) await readOlderPosts(tx)
+    const clients = await seedSignInClients(tx, shared?.signInClients ?? [])
+    const ops = await seedOpsServiceClient(tx, shared?.opsServiceClient)
     return {
       org,
       users,
@@ -45,7 +52,7 @@ export async function seedDemo(database: SeedDatabase, shared?: SharedDemo) {
       posts: { created: posts.created + groupPosts.created },
       events: await seedEvents(tx),
       conversations: await seedMessages(tx),
-      clients: await seedSignInClients(tx, shared?.signInClients ?? [])
+      clients: { created: clients.created + ops.created }
     }
   })
 }
