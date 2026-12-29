@@ -1,4 +1,7 @@
 import { afterAll, expect, test } from "bun:test"
+import { verifyBearerToken } from "better-auth/oauth2"
+import { eq } from "drizzle-orm"
+import { oauthClientResource, oauthResource } from "@/core/db/schema/auth"
 import { createApiHarness } from "@test/api"
 import { createTestDatabase, describeWithDatabase } from "@test/database"
 
@@ -128,6 +131,7 @@ describeWithDatabase("OIDC client administration over HTTP", database, (t) => {
     // None of the refused operations changes the already registered resource.
     const before = await (await h.request(path, { cookie })).json()
     expect(before.resources.find((resource: { identifier: string }) => resource.identifier === identifier)).toEqual({
+      id: expect.any(String),
       name: registration.name,
       identifier,
       scopes: [scope],
@@ -185,6 +189,93 @@ describeWithDatabase("OIDC client administration over HTTP", database, (t) => {
     expect(delegated.status).toBe(200)
   })
 
+  test("corrects an API audience without replacing the resource, scopes or client grants", async () => {
+    const { cookie } = await h.signedIn({ role: "admin" })
+    const id = crypto.randomUUID()
+    const identifier = `https://wrong-${id}.example.test`
+    const newIdentifier = `https://correct-${id}.example.test`
+    const otherIdentifier = `https://other-${id}.example.test`
+    const scope = `api:resource.${id}.read`
+    const save = (body: Record<string, unknown>) => h.request(path, { cookie, body })
+    expect((await save({ action: "registerResource", name: "Resource", identifier, scopes: [scope] })).ok).toBe(true)
+    expect(
+      (
+        await save({
+          action: "registerResource",
+          name: "Other",
+          identifier: otherIdentifier,
+          scopes: [`api:other.${id}.read`]
+        })
+      ).ok
+    ).toBe(true)
+    const { credentials } = await (
+      await save({
+        action: "create",
+        name: "Service",
+        signIn: false,
+        scopes: [],
+        claimGroups: [],
+        redirectUrls: [],
+        clientCredentialsScopes: [scope]
+      })
+    ).json()
+    const { clientId, secret } = credentials
+    const issue = (resource: string) =>
+      h.auth.handler(
+        new Request("http://localhost:3101/api/auth/oauth2/token", {
+          method: "POST",
+          headers: { authorization: `Basic ${Buffer.from(`${clientId}:${secret}`).toString("base64")}` },
+          body: new URLSearchParams({ grant_type: "client_credentials", resource, scope })
+        })
+      )
+    const [original] = await t.db.select().from(oauthResource).where(eq(oauthResource.identifier, identifier))
+    const link = { id: crypto.randomUUID(), clientId, resourceId: identifier, metadata: { legacy: true } }
+    await t.db.insert(oauthClientResource).values(link)
+    const command = { action: "changeResourceOrigin", resourceId: original.id, identifier, newIdentifier }
+    const oldToken = await issue(identifier)
+    expect(oldToken.ok).toBe(true)
+
+    for (const [invalid, code] of [
+      [{ ...command, newIdentifier: otherIdentifier }, "resource-origin-in-use"],
+      [{ ...command, newIdentifier: `${newIdentifier}/path` }, "custom"],
+      [{ ...command, newIdentifier: `${newIdentifier}/` }, "custom"],
+      [{ ...command, newIdentifier: newIdentifier.replace("https:", "http:") }, "custom"]
+    ] as const) {
+      const denied = await save(invalid)
+      expect(denied.status).toBe(400)
+      expect(await denied.json()).toEqual({ code: "VALIDATION_FAILED", issues: [{ path: ["newIdentifier"], code }] })
+      expect((await t.db.select().from(oauthResource).where(eq(oauthResource.id, original.id)))[0]).toEqual(original)
+    }
+    expect((await issue(identifier)).ok).toBe(true)
+    expect((await issue(newIdentifier)).ok).toBe(false)
+    expect((await save(command)).ok).toBe(true)
+    const [changed] = await t.db.select().from(oauthResource).where(eq(oauthResource.id, original.id))
+    expect(changed).toEqual({ ...original, identifier: newIdentifier, updatedAt: expect.any(Date) })
+    const [changedLink] = await t.db.select().from(oauthClientResource).where(eq(oauthClientResource.id, link.id))
+    expect(changedLink).toMatchObject({ ...link, resourceId: newIdentifier })
+    const { items } = await (await h.request(path, { cookie })).json()
+    expect(items.find((item: { id: string }) => item.id === clientId)).toMatchObject({
+      clientCredentialsScopes: [scope]
+    })
+    expect((await issue(identifier)).ok).toBe(false)
+    const newToken = await issue(newIdentifier)
+    expect(newToken.ok).toBe(true)
+    const jwks = await (await h.auth.handler(new Request("http://localhost:3101/api/auth/jwks"))).json()
+    for (const [token, audience] of [
+      [oldToken, identifier],
+      [newToken, newIdentifier]
+    ] as const) {
+      const { access_token } = await token.json()
+      expect(
+        await verifyBearerToken(access_token, {
+          jwksFetch: async () => jwks,
+          verifyOptions: { issuer: "http://localhost:3101/api/auth", audience }
+        })
+      ).toMatchObject({ aud: audience, client_id: clientId, scope })
+    }
+    expect((await save(command)).status).toBe(400)
+  })
+
   test("requires an Admin for every management operation", async () => {
     const { cookie } = await h.signedIn()
     const clientId = "some-client"
@@ -195,6 +286,12 @@ describeWithDatabase("OIDC client administration over HTTP", database, (t) => {
       expect((await h.request(path, { cookie: credentials })).status).toBe(status)
       for (const body of [
         { action: "registerResource", identifier: "https://other.example.test", name: "Other", scopes: ["api:other"] },
+        {
+          action: "changeResourceOrigin",
+          resourceId: "some-resource",
+          identifier: "https://other.example.test",
+          newIdentifier: "https://new.example.test"
+        },
         { action: "toggleResource", identifier: "https://other.example.test", disabled: true },
         { action: "create", ...details },
         { action: "edit", clientId, ...details },

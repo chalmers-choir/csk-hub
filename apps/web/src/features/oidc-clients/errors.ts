@@ -15,6 +15,7 @@ export type OidcClientError =
   | "invalidClaimGroups"
   | "resourceAlreadyRegistered"
   | "resourceMissing"
+  | "resourceOriginInUse"
   | "existingScopeRequired"
   | "duplicateScope"
   | "scopeAlreadyRegistered"
@@ -43,6 +44,8 @@ export function oidcClientError(
     switch (issue.code) {
       case "resource-already-registered":
         return "resourceAlreadyRegistered"
+      case "resource-origin-in-use":
+        return "resourceOriginInUse"
       case "resource-missing":
         return "resourceMissing"
       case "existing-scope-required":
@@ -53,6 +56,7 @@ export function oidcClientError(
         return "scopeAlreadyRegistered"
     }
     switch (issue.path[0]) {
+      case "newIdentifier":
       case "identifier":
         return "invalidOrigin"
       case "scopes":

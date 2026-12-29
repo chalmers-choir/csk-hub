@@ -14,6 +14,9 @@ write them. Writes merge the Hub settings into existing metadata to preserve Bet
 In Admin → Clients, register the API's HTTPS origin and its unique machine scopes.
 Assign only the scopes the caller needs. The provider reads persisted resources on issuance.
 Disabling an API stops new tokens. Existing signed tokens remain usable until expiry.
+To correct an API origin, edit its API resource and select Change audience. Client grants
+remain in place and target the new audience. Hub stops issuing tokens for the old audience,
+but previously issued tokens for it can remain valid until expiry.
 
 Before upgrading, verify that each environment has its existing website origin in
 `oauth_resource` with `api:website.revalidate` among its allowed scopes, and that Bookie has that grant.

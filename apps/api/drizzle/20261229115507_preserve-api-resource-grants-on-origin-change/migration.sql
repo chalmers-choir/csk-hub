@@ -1,0 +1,1 @@
+ALTER TABLE "oauth_client_resource" DROP CONSTRAINT "oauth_client_resource_dn2L1gs9Dolm_fkey", ADD CONSTRAINT "oauth_client_resource_dn2L1gs9Dolm_fkey" FOREIGN KEY ("resource_id") REFERENCES "oauth_resource"("identifier") ON DELETE CASCADE ON UPDATE CASCADE;

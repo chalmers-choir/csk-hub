@@ -1,9 +1,11 @@
 import type { OidcClient, OidcClientCommand, OidcClientUpdate } from "@csk-hub/api-client"
 import { type ClaimGroupId, claimGroups, standardLoginScopes } from "@csk-hub/shared/core/auth/oauth/catalogue"
+import { useSelector } from "@tanstack/react-form"
 import { useMutation } from "@tanstack/react-query"
 import { useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { InputField } from "@/shared/forms/fields"
+import { useAppForm } from "@/shared/forms/form"
 import { Alert, AlertDescription } from "@/shared/ui/base/alert"
 import { Button } from "@/shared/ui/base/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/base/card"
@@ -23,9 +25,10 @@ type ClientDetails = {
   clientCredentialsScopes: string[]
 }
 
-type Resource = { name: string; identifier: string; scopes: string[]; disabled: boolean }
+type Resource = { id: string; name: string; identifier: string; scopes: string[]; disabled: boolean }
 export function OidcClients({ clients, resources }: { clients: OidcClient[]; resources: Resource[] }) {
   const [editing, setEditing] = useState<Resource>()
+  const [changingOrigin, setChangingOrigin] = useState<Resource>()
   const [registry, setRegistry] = useState(false)
   const [search, setSearch] = useState("")
   const visible = clients.filter((client) =>
@@ -109,7 +112,7 @@ export function OidcClients({ clients, resources }: { clients: OidcClient[]; res
           <div className="min-w-0 divide-y">
             {!resources.length && <p>{t("noResources")}</p>}
             {resources.map((resource) => (
-              <section className="space-y-2 py-4" key={resource.identifier}>
+              <section className="space-y-2 py-4" key={resource.id}>
                 <div className="flex items-center justify-between gap-3">
                   <h2 className="mr-auto font-heading text-lg font-semibold">{resource.name}</h2>
                   <Button variant="outline" disabled={pending} onClick={() => editResource(resource)}>
@@ -183,6 +186,11 @@ export function OidcClients({ clients, resources }: { clients: OidcClient[]; res
               placeholder="https://api.example.org"
               required
             />
+            {editing && (
+              <Button type="button" variant="outline" disabled={pending} onClick={() => setChangingOrigin(editing)}>
+                {t("changeAudience")}
+              </Button>
+            )}
             <Field>
               <FieldLabel htmlFor="api-scopes">{t("permissions")}</FieldLabel>
               <Textarea
@@ -318,6 +326,17 @@ export function OidcClients({ clients, resources }: { clients: OidcClient[]; res
             </CardContent>
           </Card>
         ))}
+      {changingOrigin && (
+        <ResourceOriginDialog
+          resource={changingOrigin}
+          onClose={() => setChangingOrigin(undefined)}
+          onSuccess={() => {
+            setChangingOrigin(undefined)
+            setEditing(undefined)
+            setResourceError(undefined)
+          }}
+        />
+      )}
       <Dialog
         open={editor !== undefined}
         onOpenChange={(open) => {
@@ -377,6 +396,81 @@ export function OidcClients({ clients, resources }: { clients: OidcClient[]; res
         </DialogContent>
       </Dialog>
     </div>
+  )
+}
+
+function ResourceOriginDialog({
+  resource,
+  onClose,
+  onSuccess
+}: {
+  resource: Resource
+  onClose: () => void
+  onSuccess: () => void
+}) {
+  const t = useTranslations("OidcClients")
+  const update = useMutation(updateOidcClientMutation)
+  const form = useAppForm({
+    defaultValues: { resourceId: resource.id, identifier: resource.identifier, newIdentifier: resource.identifier },
+    listeners: { onChange: () => update.reset() },
+    onSubmit: ({ value }) => {
+      update.mutate(
+        { ...value, action: "changeResourceOrigin", newIdentifier: value.newIdentifier.trim() },
+        { onSuccess }
+      )
+    }
+  })
+  const newIdentifier = useSelector(form.store, (state) => state.values.newIdentifier)
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open && !update.isPending) onClose()
+      }}
+    >
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{t("changeAudience")}</DialogTitle>
+        </DialogHeader>
+        <p>{resource.name}</p>
+        <code className="break-all text-muted-foreground">{resource.identifier}</code>
+        <form
+          className="space-y-4"
+          onSubmit={(event) => {
+            event.preventDefault()
+            if (!update.isPending) void form.handleSubmit()
+          }}
+        >
+          <form.AppField name="newIdentifier">
+            {(field) => (
+              <field.InputField
+                label={t("newAudience")}
+                type="url"
+                required
+                maxLength={512}
+                disabled={update.isPending}
+              />
+            )}
+          </form.AppField>
+          <Alert>
+            <AlertDescription>{t("changeAudienceWarning")}</AlertDescription>
+          </Alert>
+          {update.error && (
+            <Alert variant="destructive">
+              <AlertDescription>{t(update.error.kind)}</AlertDescription>
+            </Alert>
+          )}
+          <div className="flex flex-wrap gap-2">
+            <Button disabled={update.isPending || newIdentifier.trim() === resource.identifier} type="submit">
+              {t("confirmAudienceChange")}
+            </Button>
+            <Button type="button" variant="outline" disabled={update.isPending} onClick={onClose}>
+              {t("cancelApi")}
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
   )
 }
 
