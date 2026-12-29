@@ -42,17 +42,13 @@ so `status` and `migrate` are offered only in the `migrate` job.
 and checks that the push keys belong together and that no Message needs a missing key. It sends nothing, shows no secrets, and exits with 1 if
 something that is turned on doesn't work.
 
-The running API also runs these checks by itself, 30 seconds after it starts and then every 5 minutes,
-and checks that Hub answers on `APP_ORIGIN`. It logs each result as `feature.checked`, with a short
-reason when a check fails. It signs in to the email server at most every 30 minutes while that works.
-A failed check doesn't change `/api/health`, so it can't stop a deployment.
-
-CSK Ops can also read these checks directly and inspect aggregate managed-file counts or request a
+CSK Ops reads feature checks on demand and inspects aggregate managed-file counts or requests a
 bounded bucket inventory. All three routes require a Hub-issued service token for this deployment's
 exact `APP_ORIGIN` and `api:csk-hub.diagnostics.read`. Register that resource and grant the scope
 to the dedicated Ops service client in the target Hub's **Admin → Clients**. The endpoints never
 authenticate with browser cookies, return file contents or names, or run maintenance commands.
-The direct readings and scheduled logs share checks and reuse successful mail probes.
+Feature checks include the public origin and reuse successful mail probes. A failed check does not change
+`/api/health`, so it cannot stop a deployment. Hub does not schedule feature checks itself.
 
 ## Clean up retired files
 
