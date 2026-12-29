@@ -206,6 +206,12 @@ export type ConsentRequestQuery = {
 
 export type OidcClients = {
     items: Array<OidcClient>;
+    resources: Array<{
+        name: string;
+        identifier: string;
+        scopes: Array<string>;
+        disabled: boolean;
+    }>;
     discoveryUrl: string;
 };
 
@@ -250,6 +256,20 @@ export type OidcClientCommand = {
 } | {
     action: 'disable';
     clientId: string;
+    disabled: boolean;
+} | {
+    name: string;
+    identifier: string;
+    scopes: Array<string>;
+    action: 'registerResource';
+} | {
+    name: string;
+    identifier: string;
+    scopes: Array<string>;
+    action: 'editResource';
+} | {
+    action: 'toggleResource';
+    identifier: string;
     disabled: boolean;
 };
 

@@ -1,12 +1,7 @@
 import { createHash } from "node:crypto"
-import {
-  type ClaimGroupId,
-  signInScope,
-  standardLoginScopes,
-  websiteRevalidateScope
-} from "@csk-hub/shared/core/auth/oauth/catalogue"
+import { type ClaimGroupId, signInScope, standardLoginScopes } from "@csk-hub/shared/core/auth/oauth/catalogue"
 import { withReleasedClaims } from "@/core/auth/oauth/client-claims"
-import { oauthClient } from "@/core/db/schema/auth"
+import { oauthClient, oauthResource } from "@/core/db/schema/auth"
 import type { SeedDatabase } from "./data"
 
 type ClientSettings = { name: string; callback: string; claimGroup: ClaimGroupId; apiScopes?: string[] }
@@ -18,7 +13,7 @@ const APPLICATIONS: Record<string, ClientSettings> = {
     name: "Bookie",
     callback: "/api/staff/hub/callback",
     claimGroup: "bookie-access",
-    apiScopes: [websiteRevalidateScope]
+    apiScopes: ["api:website.revalidate"]
   },
   "chalmers-sangkor": {
     name: "Chalmers Sångkör website",
@@ -53,6 +48,17 @@ export function parseSignInClients(value: string): SignInClient[] {
 export async function seedSignInClients(database: SeedDatabase, clients: SignInClient[]) {
   if (clients.length === 0) return { created: 0 }
   const now = new Date()
+  const website = clients.find((client) => client.settings.claimGroup === "website-access")
+  if (website)
+    await database
+      .insert(oauthResource)
+      .values({
+        id: "seed-website",
+        identifier: website.origin,
+        name: website.settings.name,
+        allowedScopes: ["api:website.revalidate"]
+      })
+      .onConflictDoNothing()
   const rows = await database
     .insert(oauthClient)
     .values(

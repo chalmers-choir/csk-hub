@@ -22,8 +22,7 @@ The shared runtime requires an explicit deployment tier, its exact HTTPS portal 
 baked build version for deployed builds. Local development uses the loopback origin by default.
 Only the disposable local Compose fixture opts into testing a production image on loopback.
 
-`CHOIR_WEBSITE_URL` is the choir website's origin. Without it, clients can't get
-[tokens for the website](../../apps/api/src/core/auth/oauth/README.md#api-scopes).
+See [API registration](../../apps/api/src/core/auth/oauth/README.md#api-scopes) before upgrading a Hub that issues website tokens.
 
 ## Message encryption
 

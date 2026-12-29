@@ -55,13 +55,6 @@ export const envSettingsSchema = z.object({
     .regex(/^[0-9a-f]{64}(,[0-9a-f]{64})*$/i, "Must be keys from `openssl rand -hex 32`, separated by commas"),
 
   // The website checks a token's audience against its bare origin, so a path or slash is dropped.
-  CHOIR_WEBSITE_URL: emptyAsUnset(
-    z
-      .url({ protocol: /^https?$/ })
-      .transform((value) => new URL(value).origin)
-      .optional()
-  ),
-
   LOG_DATABASE: z.enum(["true", "false"]).default("false"),
 
   VAPID_PUBLIC_KEY: z
@@ -142,8 +135,7 @@ export function describeFeatures(env: Partial<Env>): Feature[] {
     required("Messages", "MESSAGE_ENCRYPTION_KEYS"),
     { name: "Email", state: env.mail?.enabled ? "on" : "off", missing: [] },
     optional("Push notifications", "VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY"),
-    optional("Live updates", "REDIS_URL"),
-    optional("Website revalidation tokens", "CHOIR_WEBSITE_URL")
+    optional("Live updates", "REDIS_URL")
   ]
 }
 

@@ -1,12 +1,5 @@
 import type { OidcClient, OidcClientCommand, OidcClientUpdate } from "@csk-hub/api-client"
-import {
-  apiScopes,
-  type ClaimGroupId,
-  claimGroups,
-  oauthCatalogue,
-  signInScope,
-  standardLoginScopes
-} from "@csk-hub/shared/core/auth/oauth/catalogue"
+import { type ClaimGroupId, claimGroups, standardLoginScopes } from "@csk-hub/shared/core/auth/oauth/catalogue"
 import { useMutation } from "@tanstack/react-query"
 import { useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
@@ -29,7 +22,18 @@ type ClientDetails = {
   clientCredentialsScopes: string[]
 }
 
-export function OidcClients({ clients }: { clients: OidcClient[] }) {
+type Resource = { name: string; identifier: string; scopes: string[]; disabled: boolean }
+export function OidcClients({ clients, resources }: { clients: OidcClient[]; resources: Resource[] }) {
+  const [editing, setEditing] = useState<Resource>()
+  const [registry, setRegistry] = useState(false)
+  const [search, setSearch] = useState("")
+  const visible = clients.filter((client) =>
+    [client.name, client.id, ...client.clientCredentialsScopes, ...client.scopes, ...client.redirectUrls]
+      .join(" ")
+      .toLowerCase()
+      .includes(search.trim().toLowerCase())
+  )
+
   const t = useTranslations("OidcClients")
   const update = useMutation(updateOidcClientMutation)
   const pending = update.isPending
@@ -64,67 +68,224 @@ export function OidcClients({ clients }: { clients: OidcClient[] }) {
 
   return (
     <div className="flex flex-col gap-4" aria-busy={pending}>
-      <Button
-        className="self-start"
-        onClick={() => {
-          setError(null)
-          setEditor("create")
-        }}
-        disabled={pending}
-      >
-        {t("create")}
-      </Button>
+      <div className="flex gap-1 border-b pb-3">
+        <Button
+          variant={registry ? "ghost" : "default"}
+          aria-pressed={!registry}
+          onClick={() => {
+            setRegistry(false)
+            setError(null)
+          }}
+        >
+          {t("applications")} <span className="tabular-nums">{clients.length}</span>
+        </Button>
+        <Button
+          variant={registry ? "default" : "ghost"}
+          aria-pressed={registry}
+          onClick={() => {
+            setRegistry(true)
+            setError(null)
+          }}
+        >
+          {t("registry")} <span className="tabular-nums">{resources.length}</span>
+        </Button>
+      </div>
+      {registry ? (
+        <div className="grid items-start gap-6 md:grid-cols-[1fr_20rem]">
+          <div className="min-w-0 divide-y">
+            {!resources.length && <p>{t("noResources")}</p>}
+            {resources.map((resource) => (
+              <section className="space-y-2 py-4" key={resource.identifier}>
+                <div className="flex items-center justify-between gap-3">
+                  <h2 className="mr-auto font-heading text-lg font-semibold">{resource.name}</h2>
+                  <Button
+                    variant="outline"
+                    disabled={pending}
+                    onClick={() => {
+                      setEditing(resource)
+                      setError(null)
+                    }}
+                  >
+                    {t("editApi")}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    disabled={pending}
+                    onClick={() =>
+                      run({ action: "toggleResource", identifier: resource.identifier, disabled: !resource.disabled })
+                    }
+                  >
+                    {resource.disabled ? t("enable") : t("disable")}
+                  </Button>
+                </div>
+                <code className="block break-all text-sm text-muted-foreground">{resource.identifier}</code>
+                {resource.scopes.map((scope) => (
+                  <div
+                    key={scope}
+                    className="flex flex-wrap justify-between gap-2 rounded-md bg-muted px-3 py-2 text-sm"
+                  >
+                    <code className="break-all">{scope}</code>
+                    <span>
+                      {t("applications")}{" "}
+                      {
+                        clients.filter(
+                          (client) => client.clientCredentialsScopes.includes(scope) || client.scopes.includes(scope)
+                        ).length
+                      }
+                    </span>
+                  </div>
+                ))}
+              </section>
+            ))}
+          </div>
+          <form
+            key={editing?.identifier ?? "new"}
+            className="space-y-4 rounded-xl border bg-card p-5"
+            onSubmit={(event) => {
+              event.preventDefault()
+              const form = event.currentTarget
+              const data = new FormData(form)
+              setError(null)
+              update.mutate(
+                {
+                  action: editing ? "editResource" : "registerResource",
+                  name: String(data.get("name")),
+                  identifier: String(data.get("origin")).trim().replace(/\/$/, ""),
+                  scopes: String(data.get("scopes")).trim().split(/\s+/)
+                },
+                {
+                  onSuccess: () => {
+                    form.reset()
+                    setEditing(undefined)
+                  },
+                  onError: () => setError("error")
+                }
+              )
+            }}
+          >
+            <h2 className="font-heading text-lg font-semibold">{editing ? t("editApi") : t("register")}</h2>
+            <InputField name="name" defaultValue={editing?.name} label={t("name")} required maxLength={120} />
+            <InputField
+              name="origin"
+              readOnly={!!editing}
+              defaultValue={editing?.identifier}
+              label={t("audience")}
+              type="url"
+              placeholder="https://api.example.org"
+              required
+            />
+            <Field>
+              <FieldLabel htmlFor="api-scopes">{t("permissions")}</FieldLabel>
+              <Textarea
+                name="scopes"
+                id="api-scopes"
+                defaultValue={editing?.scopes.join("\n")}
+                required
+                placeholder="api:calendar.read"
+              />
+            </Field>
+            <p className="text-sm text-muted-foreground">{t("unique")}</p>
+            <Button disabled={pending} type="submit">
+              {editing ? t("save") : t("register")}
+            </Button>
+            {editing && (
+              <Button type="button" variant="ghost" disabled={pending} onClick={() => setEditing(undefined)}>
+                {t("cancelApi")}
+              </Button>
+            )}
+          </form>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <input
+            className="h-10 min-w-0 flex-1 rounded-md border bg-background px-3 text-sm"
+            type="search"
+            value={search}
+            placeholder={t("search")}
+            aria-label={t("search")}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+          <Button
+            className="self-start"
+            onClick={() => {
+              setError(null)
+              setEditor("create")
+            }}
+            disabled={pending}
+          >
+            {t("create")}
+          </Button>
+        </div>
+      )}
       {error && !editor && !rotation && (
         <Alert variant="destructive">
           <AlertDescription>{t(error)}</AlertDescription>
         </Alert>
       )}
-      {clients.length === 0 && <p>{t("empty")}</p>}
-      {clients.map((client) => (
-        <Card key={client.id}>
-          <CardHeader>
-            <CardTitle>{client.name}</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3">
-            <p className="text-sm">{client.disabled ? t("disabled") : t("enabled")}</p>
-            <code className="break-all text-sm">{client.id}</code>
-            {client.redirectUrls.map((url) => (
-              <p key={url} className="break-all text-sm text-muted-foreground">
-                {url}
-              </p>
-            ))}
-            <div className="flex flex-wrap gap-2">
-              <Button
-                variant="outline"
-                disabled={pending}
-                onClick={() => {
-                  setError(null)
-                  setEditor(client)
-                }}
-              >
-                {t("edit")}
-              </Button>
-              <Button
-                variant="outline"
-                disabled={pending}
-                onClick={() => {
-                  setError(null)
-                  setRotation(client)
-                }}
-              >
-                {t("rotate")}
-              </Button>
-              <Button
-                variant="outline"
-                disabled={pending}
-                onClick={() => run({ action: "disable", clientId: client.id, disabled: !client.disabled })}
-              >
-                {client.disabled ? t("enable") : t("disable")}
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      ))}
+      {!registry && visible.length === 0 && <p>{t("empty")}</p>}
+      {!registry &&
+        visible.map((client) => (
+          <Card key={client.id} className="gap-3 shadow-none">
+            <CardHeader>
+              <CardTitle className="flex flex-wrap items-center justify-between gap-2">
+                <span>{client.name}</span>
+                <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium">
+                  {client.signIn ? (client.clientCredentialsScopes.length ? t("both") : t("login")) : t("service")}
+                </span>
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-3">
+              <div className="flex flex-wrap items-center gap-2 text-sm">
+                <span className={client.disabled ? "text-muted-foreground" : "font-medium text-primary"}>
+                  {client.disabled ? t("disabled") : t("enabled")}
+                </span>
+                {[...client.clientCredentialsScopes, ...client.scopes.filter((scope) => scope.startsWith("user:"))].map(
+                  (scope) => (
+                    <code key={scope} className="break-all rounded bg-muted px-2 py-1 text-xs">
+                      {scope}
+                    </code>
+                  )
+                )}
+              </div>
+              <code className="break-all text-sm">{client.id}</code>
+              {client.signIn &&
+                client.redirectUrls.map((url) => (
+                  <p key={url} className="break-all text-sm text-muted-foreground">
+                    {url}
+                  </p>
+                ))}
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="outline"
+                  disabled={pending}
+                  onClick={() => {
+                    setError(null)
+                    setEditor(client)
+                  }}
+                >
+                  {t("edit")}
+                </Button>
+                <Button
+                  variant="outline"
+                  disabled={pending}
+                  onClick={() => {
+                    setError(null)
+                    setRotation(client)
+                  }}
+                >
+                  {t("rotate")}
+                </Button>
+                <Button
+                  variant="outline"
+                  disabled={pending}
+                  onClick={() => run({ action: "disable", clientId: client.id, disabled: !client.disabled })}
+                >
+                  {client.disabled ? t("enable") : t("disable")}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
       <Dialog
         open={editor !== undefined}
         onOpenChange={(open) => {
@@ -139,6 +300,7 @@ export function OidcClients({ clients }: { clients: OidcClient[] }) {
             <DialogTitle>{editor === "create" ? t("create") : t("edit")}</DialogTitle>
           </DialogHeader>
           <ClientForm
+            resources={resources}
             key={typeof editor === "object" ? editor.id : "create"}
             client={typeof editor === "object" ? editor : undefined}
             error={error}
@@ -187,24 +349,29 @@ export function OidcClients({ clients }: { clients: OidcClient[] }) {
 }
 
 function ClientForm({
+  resources,
   client,
   error,
   pending,
   onSubmit
 }: {
+  resources: Resource[]
   client?: OidcClient
   error: "error" | "accessRequired" | null
   pending: boolean
   onSubmit: (details: ClientDetails) => void
 }) {
   const t = useTranslations("OidcClients")
-  const [signIn, setSignIn] = useState(client ? client.signIn : true)
+  const [mode, setMode] = useState<"login" | "both" | "service">(
+    client && !client.signIn ? "service" : client?.clientCredentialsScopes.length ? "both" : "login"
+  )
+  const signIn = mode !== "service"
   const [redirectUrls, setRedirectUrls] = useState(client ? client.redirectUrls.join("\n") : "")
   const [loginScopes, setLoginScopes] = useState<string[]>(client ? client.scopes : [...standardLoginScopes])
   const [enabledClaimGroups, setEnabledClaimGroups] = useState<ClaimGroupId[]>(client ? client.claimGroups : [])
   const [grantedApiScopes, setGrantedApiScopes] = useState<string[]>(client ? client.clientCredentialsScopes : [])
 
-  const userScopes = oauthCatalogue.userScopes.map((entry) => entry.scope)
+  const userScopes = resources.flatMap((resource) => resource.scopes.filter((scope) => scope.startsWith("user:")))
 
   return (
     <form
@@ -222,18 +389,25 @@ function ClientForm({
             : [],
           scopes: signIn ? loginScopes : [],
           claimGroups: signIn ? enabledClaimGroups : [],
-          clientCredentialsScopes: grantedApiScopes
+          clientCredentialsScopes: mode === "login" ? [] : grantedApiScopes
         })
       }}
     >
       <InputField name="name" label={t("name")} required maxLength={200} defaultValue={client ? client.name : ""} />
       <FieldSet className="gap-3">
-        <Field orientation="horizontal">
-          <Checkbox id="oidc-sign-in" checked={signIn} onCheckedChange={setSignIn} />
-          <FieldLabel htmlFor="oidc-sign-in">
-            {t("signIn")} <code className="text-xs text-muted-foreground">{signInScope}</code>
-          </FieldLabel>
-        </Field>
+        <div className="grid grid-cols-3 gap-1 rounded-lg bg-muted p-1">
+          {(["login", "service", "both"] as const).map((value) => (
+            <button
+              key={value}
+              className="rounded-md px-2 py-2 text-sm font-medium text-muted-foreground aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-sm"
+              type="button"
+              aria-pressed={mode === value}
+              onClick={() => setMode(value)}
+            >
+              {t(value)}
+            </button>
+          ))}
+        </div>
         {signIn && (
           <div className="flex flex-col gap-4 border-l pl-4">
             <Field>
@@ -277,7 +451,7 @@ function ClientForm({
                 <ScopeOption
                   key={scope}
                   id={`oidc-scope-${scope}`}
-                  label={scope}
+                  label={resources.find((resource) => resource.scopes.includes(scope))?.name ?? scope}
                   code={scope}
                   checked={loginScopes.includes(scope)}
                   onChange={(on) => setLoginScopes(toggle(loginScopes, scope, on))}
@@ -287,23 +461,35 @@ function ClientForm({
           </div>
         )}
       </FieldSet>
-      <FieldSet className="gap-3">
-        <FieldLegend variant="label">{t("apiResources")}</FieldLegend>
-        <p className="text-sm text-muted-foreground">{t("apiWarning")}</p>
-        {apiScopes.map(({ id, scope }) => (
-          <ScopeOption
-            key={scope}
-            id={`oidc-api-${id}`}
-            label={t(`apiScopes.${id}.title`)}
-            description={t(`apiScopes.${id}.description`)}
-            code={scope}
-            checked={grantedApiScopes.includes(scope)}
-            onChange={(on) => setGrantedApiScopes(toggle(grantedApiScopes, scope, on))}
-          />
-        ))}
-      </FieldSet>
+      {mode !== "login" && (
+        <FieldSet className="gap-3">
+          <FieldLegend variant="label">{t("apiResources")}</FieldLegend>
+          <p className="text-sm text-muted-foreground">{t("apiWarning")}</p>
+          {!resources.length && <p>{t("noResources")}</p>}
+          {resources.map((resource) => (
+            <div key={resource.identifier} className="space-y-3 rounded-lg border p-3">
+              <p className="font-medium">
+                {resource.name} {resource.disabled && t("disabled")}
+              </p>
+              <code className="block break-all text-xs text-muted-foreground">{resource.identifier}</code>
+              {resource.scopes
+                .filter((scope) => scope.startsWith("api:"))
+                .map((scope) => (
+                  <ScopeOption
+                    key={scope}
+                    id={`oidc-api-${scope}`}
+                    label={resource.name}
+                    code={scope}
+                    checked={grantedApiScopes.includes(scope)}
+                    onChange={(on) => setGrantedApiScopes(toggle(grantedApiScopes, scope, on))}
+                  />
+                ))}
+            </div>
+          ))}
+        </FieldSet>
+      )}
       {error && <p role="alert">{t(error)}</p>}
-      <Button type="submit" disabled={pending}>
+      <Button type="submit" disabled={pending || (mode !== "login" && !grantedApiScopes.length)}>
         {t("save")}
       </Button>
     </form>

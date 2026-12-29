@@ -1494,8 +1494,8 @@
     "open": "Öffnen"
   },
   "OidcClients": {
-    "title": "OIDC-Clients",
-    "description": "Vertrauenswürdige Anwendungen mit CSK-Hub-Anmeldung verwalten.",
+    "title": "Clients",
+    "description": "Anmeldung und Dienstzugriff für jede Anwendung getrennt verwalten.",
     "discoveryUrl": "Discovery-URL",
     "create": "Client erstellen",
     "edit": "Client bearbeiten",
@@ -1518,12 +1518,6 @@
     "scopes": {
       "profile": "Grundlegende Profilinformationen",
       "email": "E-Mail-Adresse"
-    },
-    "apiScopes": {
-      "website-revalidate": {
-        "title": "Chor-Website aktualisieren",
-        "description": "Fordert die Website auf, die Konzerte neu abzurufen. Wird von Bookie verwendet."
-      }
     },
     "claimGroups": {
       "website-access": {
@@ -1556,7 +1550,19 @@
     "consentTitle": "Bei {name} anmelden",
     "consentDescription": "Dieser Anwendung die angeforderten Identitätsinformationen übermitteln?",
     "allow": "Erlauben",
-    "deny": "Ablehnen"
+    "deny": "Ablehnen",
+    "applications": "Anwendungen",
+    "registry": "API-Ressourcen",
+    "register": "API registrieren",
+    "audience": "Zielgruppe (HTTPS-Ursprung)",
+    "permissions": "Berechtigungen, eine pro Zeile",
+    "editApi": "API bearbeiten",
+    "cancelApi": "Abbrechen",
+    "unique": "Du kannst Berechtigungen hinzufügen. Entziehe den Zugriff beim Client. Jede Berechtigung gehört zu einer API. Verwende api: für Dienste, user:member. für angemeldete Benutzer oder user:admin. für Administratoren. Die Deaktivierung stoppt neue Tokens für alle Clients.",
+    "search": "Name, ID, Weiterleitung oder Berechtigung suchen",
+    "login": "Anmeldung",
+    "service": "Dienst",
+    "both": "Anmeldung + Dienst"
   },
   "OrgAdmin": {
     "picker": {

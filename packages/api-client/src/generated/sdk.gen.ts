@@ -147,12 +147,12 @@ export const describeConsentRequest = <ThrowOnError extends boolean = false>(opt
 });
 
 /**
- * Lists the Hub’s Login Clients and OpenID discovery URL.
+ * Lists clients, API resources and the OpenID discovery URL.
  */
 export const listOidcClients = <ThrowOnError extends boolean = false>(options?: Options<ListOidcClientsData, ThrowOnError>): RequestResult<ListOidcClientsResponses, ListOidcClientsErrors, ThrowOnError> => (options?.client ?? client).get<ListOidcClientsResponses, ListOidcClientsErrors, ThrowOnError>({ url: '/api/v1/oidc-clients', ...options });
 
 /**
- * Creates, edits, enables or disables a Login Client, or rotates its secret.
+ * Manages clients, credentials and API resources.
  */
 export const updateOidcClient = <ThrowOnError extends boolean = false>(options: Options<UpdateOidcClientData, ThrowOnError>): RequestResult<UpdateOidcClientResponses, UpdateOidcClientErrors, ThrowOnError> => (options.client ?? client).post<UpdateOidcClientResponses, UpdateOidcClientErrors, ThrowOnError>({
     url: '/api/v1/oidc-clients',
