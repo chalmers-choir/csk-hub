@@ -278,8 +278,17 @@ const checks: Array<[string, () => Promise<void>]> = [
         "--yes"
       ])
       check(invited.code === 0, `admin bootstrap failed:\n${invited.output}`)
-      const link = invited.output.match(/https?:\/\/[^\s"'\\]+\/api\/auth\/magic-link\/verify\?[^\s"'\\]+/)?.[0]
-      check(link, `no magic link in the invitation:\n${invited.output}`)
+      check(!invited.output.includes("verify?token="), "the CLI printed an invitation token")
+      const inbox = compose(["port", "mailpit", "8025"]).stdout.trim()
+      check(/^127\.0\.0\.1:\d+$/.test(inbox), "expected a local Mailpit inbox")
+      const api = `http://${inbox}/api/v1`
+      const search = await fetch(`${api}/search?query=${encodeURIComponent(`to:${email}`)}`)
+      const { messages } = await search.json()
+      check(messages.length === 1, "expected one invitation in Mailpit")
+      const captured = await fetch(`${api}/message/${messages[0].ID}`)
+      const { Text } = await captured.json()
+      const link = Text.match(/https?:\/\/[^\s"'\\]+\/api\/auth\/magic-link\/verify\?[^\s"'\\]+/)?.[0]
+      check(link, "no magic link in the captured invitation")
       check(new URL(link).origin === origin, `the invitation links to ${new URL(link).origin}, not ${origin}`)
 
       const opened = await request(new URL(link).pathname + new URL(link).search)

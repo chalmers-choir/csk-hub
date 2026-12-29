@@ -117,8 +117,7 @@ None of these reactivates a Deactivated User or resets two-factor sign-in. Anoth
 member list. If the only Admin has lost both their app and their recovery codes, invite a second Admin with
 `admin bootstrap` to do it.
 
-The `admin` commands send email with the application's own settings, and print where the links point and
-the `EMAIL_MODE`. With `EMAIL_MODE=log` the email is only printed.
+The `admin` commands send email with the application's own settings, and print the destination origin and whether delivery is enabled. With `EMAIL_MODE=log` no message is sent or printed.
 
 ## Browse the data
 

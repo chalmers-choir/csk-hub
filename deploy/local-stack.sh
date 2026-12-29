@@ -13,8 +13,8 @@
 #   deploy/local-stack.sh compose   run any docker compose command against the stack
 #
 # The first `up` writes deploy/local.env (never committed) with fresh secrets, VAPID keys and
-# ports that are free at that moment. EMAIL_MODE=log prints email, including invitation links,
-# to the api logs. COMPOSE_PROJECT_NAME overrides the project name.
+# ports that are free at that moment. Mailpit captures local email.
+# COMPOSE_PROJECT_NAME overrides the project name.
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -78,7 +78,6 @@ POSTGRES_PASSWORD=$(openssl rand -hex 16)
 POSTGRES_APP_PASSWORD=$(openssl rand -hex 16)
 BETTER_AUTH_SECRET=$(openssl rand -base64 32)
 MESSAGE_ENCRYPTION_KEYS=$(openssl rand -hex 32)
-EMAIL_MODE=log
 VAPID_PUBLIC_KEY=${keys% *}
 VAPID_PRIVATE_KEY=${keys#* }
 EOF
@@ -118,6 +117,7 @@ case "${1:-}" in
     docker build --file "$here/Dockerfile" --target api --tag "$CSK_HUB_API_IMAGE" "$root"
     docker build --file "$here/Dockerfile" --target web --tag "$CSK_HUB_WEB_IMAGE" "$root"
     compose up --detach --wait
+    echo "Mailpit inbox: http://$(compose port mailpit 8025)"
     echo "The Hub is running at $(env_value APP_ORIGIN) (Compose project $project)."
     ;;
   validate)

@@ -66,8 +66,15 @@ test("disabled integrations name settings without values", () => {
   expect(report).not.toContain("secret-value")
 })
 
-test("email needs no sign-in outside production", () => {
-  const settings = { ...base, EMAIL_MODE: "smtp", SMTP_FROM: "hub@example.test", ENVIRONMENT: "staging" }
+test("an authorized relay can work without credentials", () => {
+  const settings = {
+    ...base,
+    EMAIL_MODE: "smtp",
+    SMTP_FROM: "Hub <hub@example.test>",
+    SMTP_HOST: "relay.example.test",
+    SMTP_PORT: "587",
+    ENVIRONMENT: "production"
+  }
   expect(featureReport(envSchema.parse(settings)).join("\n")).toContain("✓ Email")
 })
 
@@ -83,7 +90,7 @@ test("invalid settings and incomplete SMTP mode stop startup", () => {
     { EMAIL_MODE: "smtp", SMTP_FROM: "hub@example.test", SMTP_USERNAME: "hub@example.test" },
     { EMAIL_MODE: "smtp", SMTP_FROM: "hub@example.test", SMTP_PASSWORD: "secret-value" },
     { EMAIL_MODE: "smtp", SMTP_FROM: "hub@example.test", ENVIRONMENT: "production" },
-    { SMTP_PORT: "abc" },
+    { EMAIL_MODE: "smtp", SMTP_HOST: "relay.example.test", SMTP_PORT: "abc" },
     { REDIS_URL: "redis://" },
     { VAPID_PUBLIC_KEY: "bad" },
     { BETTER_AUTH_SECRET: "" },

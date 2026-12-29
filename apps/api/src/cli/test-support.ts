@@ -34,6 +34,12 @@ export async function runCli(
       DATABASE_URL_PROD: "",
       POSTGRES_URL_PROD: "",
       POSTGRES_RUNTIME_URL: "",
+      SMTP_TLS: "",
+      SMTP_HOST: "",
+      SMTP_PORT: "",
+      SMTP_FROM: "",
+      SMTP_USERNAME: "",
+      SMTP_PASSWORD: "",
       ...environment
     },
     stdin: new Blob([input]),
