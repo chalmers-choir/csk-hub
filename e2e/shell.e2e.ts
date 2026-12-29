@@ -332,13 +332,15 @@ test("signing out returns to the login screen and protects the app again", async
   await expect(page).toHaveURL(/\/login\?returnTo=%2F$/)
 })
 
-test("the manifest, icons and service worker are served", async ({ page }) => {
+test("install metadata, manifest, icons and service worker are served", async ({ page }) => {
   const manifest = await page.request.get("/manifest.webmanifest")
   expect(manifest.ok()).toBe(true)
   expect((await manifest.json()).name).toBe("CSK Hub")
   expect((await page.request.get("/web-app-manifest-192x192.png")).ok()).toBe(true)
 
   await signIn(page, alto)
+  await expect(page.locator('meta[name="mobile-web-app-capable"]')).toHaveAttribute("content", "yes")
+  await expect(page.locator('meta[name="apple-mobile-web-app-capable"]')).toHaveAttribute("content", "yes")
   await expect
     .poll(() => page.evaluate(async () => Boolean(await navigator.serviceWorker.getRegistration("/"))))
     .toBe(true)
