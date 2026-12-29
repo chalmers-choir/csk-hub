@@ -12,7 +12,7 @@ describe("standalone API", () => {
         PORT: "0",
         NODE_ENV: "production",
         ENVIRONMENT: "test",
-        // Nothing here connects: the requests below need neither the database nor a session.
+        // Background cleanup can fail while these public routes still serve requests.
         DATABASE_URL: "postgresql://standalone@localhost:1/unused",
         APP_ORIGIN: "http://localhost:3101",
         S3_ENDPOINT: "http://127.0.0.1:1",

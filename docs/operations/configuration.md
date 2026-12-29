@@ -89,9 +89,9 @@ Browsers allow push only over HTTPS or on `localhost`.
 
 Use the five explicit S3 settings in the [storage contract](https://github.com/chalmers-choir/.github/blob/main/docs/storage.md).
 Use the environment's HTTPS endpoint and its private Hub bucket. The API refuses missing or mismatched
-settings at startup. Migrations need no storage. For the local Compose stack, attach a Garage instance
-named `garage` to the stack network and supply its local key pair in `deploy/local.env` for the
-`csk-hub-local` bucket. Integration and browser tests start an isolated, digest-pinned Garage container with Docker
+settings at startup. Migrations need no storage. The local stack script starts a private Garage
+service, creates the `csk-hub-local` bucket and saves its generated credentials in `deploy/local.env`.
+Integration and browser tests start an isolated, digest-pinned Garage container with Docker
 and disposable credentials. They never use deployed storage.
 
 Watch the storage feature check for access failures, missing sampled files or overdue cleanup.
