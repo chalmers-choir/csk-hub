@@ -62,7 +62,6 @@ test("disabled integrations name settings without values", () => {
   expect(report).toContain("✗ Email")
   expect(report).toContain("missing REDIS_URL")
   expect(report).toContain("missing VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY")
-  expect(report).toContain("missing CHOIR_WEBSITE_URL")
   expect(report).not.toContain("secret-value")
 })
 
@@ -78,12 +77,6 @@ test("an authorized relay can work without credentials", () => {
   expect(featureReport(envSchema.parse(settings)).join("\n")).toContain("✓ Email")
 })
 
-test("the website setting is reduced to its origin, and empty means unset", () => {
-  const website = (value: string) => envSchema.parse({ ...base, CHOIR_WEBSITE_URL: value }).CHOIR_WEBSITE_URL
-  expect(website("https://website.example.test/")).toBe("https://website.example.test")
-  expect(website("")).toBeUndefined()
-})
-
 test("invalid settings and incomplete SMTP mode stop startup", () => {
   for (const patch of [
     { EMAIL_MODE: "smtp" },
@@ -96,8 +89,7 @@ test("invalid settings and incomplete SMTP mode stop startup", () => {
     { BETTER_AUTH_SECRET: "" },
     { MESSAGE_ENCRYPTION_KEYS: "" },
     { MESSAGE_ENCRYPTION_KEYS: "too-short" },
-    { MESSAGE_ENCRYPTION_KEYS: `${"ab".repeat(32)},` },
-    { CHOIR_WEBSITE_URL: "website.example.test" }
+    { MESSAGE_ENCRYPTION_KEYS: `${"ab".repeat(32)},` }
   ]) {
     expect(() => featureReport(envSchema.parse({ ...base, ...patch }))).toThrow()
   }

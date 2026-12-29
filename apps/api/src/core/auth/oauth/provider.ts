@@ -5,8 +5,7 @@ import {
   type OAuthCatalogue,
   oauthCatalogue,
   signInScope,
-  standardLoginScopes,
-  websiteRevalidateScope
+  standardLoginScopes
 } from "@csk-hub/shared/core/auth/oauth/catalogue"
 import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import { hasAdminRole } from "@csk-hub/shared/shared/roles"
@@ -18,6 +17,7 @@ import { bookieAccessRoles } from "./bookie-access"
 import { readClaimSettings } from "./client-claims"
 import { klokkylenAccessRoles } from "./klokkylen-access"
 import { utantillAccessRoles } from "./utantill-access"
+import { tokenExchange } from "./token-exchange"
 import { websiteAccessRoles } from "./website-access"
 
 // Management is exposed only through validated, Admin-only API routes. Direct server API
@@ -45,12 +45,13 @@ const claimGroupRoles: Record<ClaimGroupId, (database: Database, userId: string)
 export function createOAuthProvider(
   database: Database,
   allowLocalCallbacks: boolean,
-  websiteOrigin?: string,
   catalogue: OAuthCatalogue = oauthCatalogue
 ) {
   return oauthProvider({
     loginPage: ROUTES.login,
     consentPage: ROUTES.oauthConsent,
+    // Resource scopes are distributed with client grants, never advertised as login defaults.
+    advertisedMetadata: { scopes_supported: [signInScope, ...standardLoginScopes] },
     scopes: [
       signInScope,
       ...standardLoginScopes,
@@ -73,14 +74,10 @@ export function createOAuthProvider(
       }
       return claims
     },
+    extensions: [tokenExchange(database)],
     grantTypes: ["authorization_code", "client_credentials"],
-    resources: websiteOrigin
-      ? [{ identifier: websiteOrigin, name: "Choir website", allowedScopes: [websiteRevalidateScope] }]
-      : [],
-    // The configuration is the only source of resources, so a restart restores their allowed scopes.
-    resourceSeedMode: "overwrite",
-    // A resource's allowed scopes decide who gets its audience: a client without one of them is
-    // refused. Linking clients to resources as well would be a second grant for Admins to maintain.
+    // Only the Admin routes may change persisted audiences and grants.
+    resourcePrivileges: async () => false,
     enforcePerClientResources: false,
     clientReference: () => "csk-hub",
     async clientPrivileges({ action, session }) {

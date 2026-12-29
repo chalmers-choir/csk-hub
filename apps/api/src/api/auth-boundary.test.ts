@@ -345,7 +345,11 @@ describeWithDatabase("Hub as an OIDC provider over HTTP", database, (t) => {
       authorization_endpoint: `${issuer}/oauth2/authorize`,
       token_endpoint: `${issuer}/oauth2/token`,
       userinfo_endpoint: `${issuer}/oauth2/userinfo`,
-      grant_types_supported: ["authorization_code", "client_credentials"]
+      grant_types_supported: [
+        "authorization_code",
+        "client_credentials",
+        "urn:ietf:params:oauth:grant-type:token-exchange"
+      ]
     })
     expect(await authorizationServer.json()).toMatchObject({ issuer, token_endpoint: `${issuer}/oauth2/token` })
   })

@@ -6,8 +6,17 @@ test("an Admin creates and edits a Login Client from the OIDC clients page", asy
   const callback = "https://workshop.example.test/callback"
   await signIn(page, fixtures.admin)
   await page.goto("/admin/oidc-clients")
+  await page.getByText("Discovery URL", { exact: true }).click()
   await expect(page.getByText(/\/api\/auth\/\.well-known\/openid-configuration/)).toBeVisible()
 
+  const scope = `api:workshop.${crypto.randomUUID()}`
+  await page.getByRole("button", { name: /API resources/ }).click()
+  await page.getByLabel("Name", { exact: true }).fill("Workshop")
+  await page.getByLabel("Audience (HTTPS origin)").fill(`https://${crypto.randomUUID()}.example.test`)
+  await page.getByLabel("Scopes, one per line").fill(scope)
+  await page.getByRole("button", { name: "Register API" }).click()
+  await expect(page.getByText(scope, { exact: true })).toBeVisible()
+  await page.getByRole("button", { name: /Applications/ }).click()
   await page.getByRole("button", { name: "Create client" }).click()
   const create = page.getByRole("dialog", { name: "Create client" })
   await create.getByLabel("Name", { exact: true }).fill(name)
@@ -24,12 +33,13 @@ test("an Admin creates and edits a Login Client from the OIDC clients page", asy
   const updatedCallback = "https://workshop.example.test/new-callback"
   await edit.getByLabel("Name", { exact: true }).fill(newName)
   await edit.getByLabel("Redirect URLs", { exact: true }).fill(updatedCallback)
-  await edit.getByRole("checkbox", { name: /Refresh the choir website/ }).check()
+  await edit.getByRole("button", { name: "Sign-in + service" }).click()
+  await edit.getByRole("checkbox", { name: scope }).check()
   await edit.getByRole("button", { name: "Save", exact: true }).click()
   await expect(edit).toBeHidden()
   await page.reload()
   const edited = page.locator("[data-slot=card]").filter({ has: page.getByText(newName, { exact: true }) })
   await expect(edited.getByText(updatedCallback, { exact: true })).toBeVisible()
   await edited.getByRole("button", { name: "Edit client" }).click()
-  await expect(edit.getByRole("checkbox", { name: /Refresh the choir website/ })).toBeChecked()
+  await expect(edit.getByRole("checkbox", { name: scope })).toBeChecked()
 })

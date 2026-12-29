@@ -1494,8 +1494,8 @@
     "open": "Öppna"
   },
   "OidcClients": {
-    "title": "OIDC-klienter",
-    "description": "Hantera betrodda applikationer som erbjuder inloggning med CSK Hub.",
+    "title": "Klienter",
+    "description": "Hantera inloggning och tjänsteåtkomst separat för varje applikation.",
     "discoveryUrl": "Discovery-URL",
     "create": "Skapa klient",
     "edit": "Redigera klient",
@@ -1518,12 +1518,6 @@
     "scopes": {
       "profile": "Grundläggande profiluppgifter",
       "email": "E-postadress"
-    },
-    "apiScopes": {
-      "website-revalidate": {
-        "title": "Uppdatera körens webbplats",
-        "description": "Ber webbplatsen att hämta konserterna på nytt. Används av Bookie."
-      }
     },
     "claimGroups": {
       "website-access": {
@@ -1556,7 +1550,19 @@
     "consentTitle": "Logga in på {name}",
     "consentDescription": "Tillåt att applikationen får den begärda identitetsinformationen?",
     "allow": "Tillåt",
-    "deny": "Neka"
+    "deny": "Neka",
+    "applications": "Applikationer",
+    "registry": "API-resurser",
+    "register": "Registrera API",
+    "audience": "Målgrupp (HTTPS-ursprung)",
+    "permissions": "Behörigheter, en per rad",
+    "editApi": "Redigera API",
+    "cancelApi": "Avbryt",
+    "unique": "Du kan lägga till behörigheter. Återkalla befintlig åtkomst på klienten. Varje behörighet tillhör ett API. Använd api: för tjänster, user:member. för inloggade användare eller user:admin. för administratörer. Inaktivering stoppar nya token för alla klienter.",
+    "search": "Sök namn, ID, omdirigering eller behörighet",
+    "login": "Inloggning",
+    "service": "Tjänst",
+    "both": "Inloggning + tjänst"
   },
   "OrgAdmin": {
     "picker": {

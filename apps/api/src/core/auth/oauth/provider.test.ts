@@ -3,8 +3,7 @@ import {
   type ClaimGroupId,
   claimGroups,
   type OAuthCatalogue,
-  signInScope,
-  websiteRevalidateScope
+  signInScope
 } from "@csk-hub/shared/core/auth/oauth/catalogue"
 import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import {
@@ -48,6 +47,64 @@ describeWithDatabase("Hub OIDC provider", database, (t) => {
     mailer
   })
   afterAll(() => t.drop())
+  test("exchanges a scoped login once, preserving the current Admin and actor", async () => {
+    const owner = await account("admin")
+    const member = await account("user")
+    const grant = "urn:ietf:params:oauth:grant-type:token-exchange"
+    const resource = "https://calendar.example.test"
+    const scope = "user:admin.calendar"
+    const consent = "user:delegate:admin.calendar"
+    await t.db
+      .insert(schema.oauthResource)
+      .values({ id: crypto.randomUUID(), identifier: resource, name: "Calendar", allowedScopes: [scope] })
+    const plugin = auth.options.plugins?.find((plugin) => plugin.id === "oauth-provider")
+    plugin?.options?.scopes?.push(consent)
+    const client = await auth.api.adminCreateOAuthClient({
+      headers: owner.headers,
+      body: {
+        client_name: "Calendar",
+        redirect_uris: ["http://localhost:8787/callback"],
+        application_type: "web",
+        token_endpoint_auth_method: "client_secret_basic",
+        grant_types: ["authorization_code", grant],
+        response_types: ["code"],
+        scope: `openid ${consent}`,
+        require_pkce: true,
+        skip_consent: true
+      }
+    })
+    plugin?.options?.scopes?.pop()
+    const basic = `Basic ${Buffer.from(`${client.client_id}:${client.client_secret}`).toString("base64")}`
+    const trade = (token: string) =>
+      request(
+        "/oauth2/token",
+        new URLSearchParams({
+          grant_type: grant,
+          resource,
+          scope,
+          subject_token: token,
+          subject_token_type: "urn:ietf:params:oauth:token-type:access_token"
+        }),
+        "",
+        basic
+      )
+    const login = (subject: typeof owner, requested = `openid ${consent}`) =>
+      accessToken(client.client_id, client.client_secret as string, subject, requested)
+    expect((await trade(await login(member))).status).toBe(400)
+    expect((await trade(await login(owner, "openid"))).status).toBe(400)
+    const token = await login(owner)
+    const result = await trade(token)
+    expect(result.status).toBe(200)
+    const body = await result.json()
+    expect(body.issued_token_type).toBe("urn:ietf:params:oauth:token-type:access_token")
+    const keys = await (await request("/jwks")).json()
+    const payload = await verifyBearerToken(body.access_token, {
+      jwksFetch: async () => keys,
+      verifyOptions: { issuer: `${origin}/api/auth`, audience: resource }
+    })
+    expect(payload).toMatchObject({ sub: owner.id, act: { sub: client.client_id }, scope })
+    expect((await trade(token)).status).toBe(400)
+  })
 
   async function request(
     path: string,
@@ -269,8 +326,12 @@ describeWithDatabase("Hub OIDC provider", database, (t) => {
     expect((await request("/token", undefined, first.cookie)).status).toBe(404)
     const metadata = await request("/.well-known/openid-configuration")
     expect(await metadata.json()).toMatchObject({
-      grant_types_supported: ["authorization_code", "client_credentials"],
-      scopes_supported: [signInScope, "profile", "email", websiteRevalidateScope]
+      grant_types_supported: [
+        "authorization_code",
+        "client_credentials",
+        "urn:ietf:params:oauth:grant-type:token-exchange"
+      ],
+      scopes_supported: [signInScope, "profile", "email"]
     })
 
     const authorized = await request(authorization(client.client_id), undefined, member.cookie)
@@ -648,7 +709,7 @@ describeWithDatabase("Hub OIDC provider", database, (t) => {
     }
     const provider = betterAuth({
       ...auth.options,
-      plugins: [admin(), jwt({ disableSettingJwtHeader: true }), createOAuthProvider(t.db, true, undefined, catalogue)]
+      plugins: [admin(), jwt({ disableSettingJwtHeader: true }), createOAuthProvider(t.db, true, catalogue)]
     })
     const machineBody: {
       application_type: "web"
@@ -747,19 +808,22 @@ describeWithDatabase("Hub OIDC provider", database, (t) => {
 
   test("issues website tokens only to a client granted the scope, with the website as audience", async () => {
     const owner = await account("admin")
+    const websiteRevalidateScope = "api:website.revalidate"
     const websiteOrigin = "https://website.example.test"
     const otherScope = "api:test:read"
     const catalogue: OAuthCatalogue = {
       userScopes: [],
       apiScopes: [{ scope: websiteRevalidateScope }, { scope: otherScope }]
     }
+    await t.db.insert(schema.oauthResource).values({
+      id: crypto.randomUUID(),
+      identifier: websiteOrigin,
+      name: "Website",
+      allowedScopes: [websiteRevalidateScope]
+    })
     const withWebsite = betterAuth({
       ...auth.options,
-      plugins: [
-        admin(),
-        jwt({ disableSettingJwtHeader: true }),
-        createOAuthProvider(t.db, true, websiteOrigin, catalogue)
-      ]
+      plugins: [admin(), jwt({ disableSettingJwtHeader: true }), createOAuthProvider(t.db, true, catalogue)]
     })
     const createMachine = (scope: string) =>
       withWebsite.api.adminCreateOAuthClient({
@@ -817,7 +881,16 @@ describeWithDatabase("Hub OIDC provider", database, (t) => {
 
   test("refuses website tokens when no website is configured", async () => {
     const owner = await account("admin")
-    const client = await auth.api.adminCreateOAuthClient({
+    const websiteRevalidateScope = "api:website.revalidate"
+    const configured = betterAuth({
+      ...auth.options,
+      plugins: [
+        admin(),
+        jwt({ disableSettingJwtHeader: true }),
+        createOAuthProvider(t.db, true, { userScopes: [], apiScopes: [{ scope: websiteRevalidateScope }] })
+      ]
+    })
+    const client = await configured.api.adminCreateOAuthClient({
       headers: owner.headers,
       body: {
         client_name: "Machine",

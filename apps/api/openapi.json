@@ -663,12 +663,49 @@
               "$ref": "#/components/schemas/OidcClient"
             }
           },
+          "resources": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "identifier": {
+                  "type": "string",
+                  "maxLength": 512
+                },
+                "scopes": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "maxLength": 128,
+                    "pattern": "^(api:|user:(member|admin)\\.)[a-zA-Z0-9:._-]+$"
+                  },
+                  "minItems": 1,
+                  "maxItems": 100
+                },
+                "disabled": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "name",
+                "identifier",
+                "scopes",
+                "disabled"
+              ]
+            }
+          },
           "discoveryUrl": {
             "type": "string"
           }
         },
         "required": [
           "items",
+          "resources",
           "discoveryUrl"
         ]
       },
@@ -757,170 +794,276 @@
       "OidcClientCommand": {
         "oneOf": [
           {
-            "type": "object",
-            "properties": {
-              "name": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 200
-              },
-              "signIn": {
-                "type": "boolean"
-              },
-              "redirectUrls": {
-                "type": "array",
-                "items": {
-                  "type": "string",
-                  "format": "uri"
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "signIn": {
+                    "type": "boolean"
+                  },
+                  "redirectUrls": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uri"
+                    },
+                    "maxItems": 20
+                  },
+                  "scopes": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "claimGroups": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "website-access",
+                        "bookie-access",
+                        "klokkylen-access",
+                        "utantill-access"
+                      ]
+                    }
+                  },
+                  "clientCredentialsScopes": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^api:[a-zA-Z0-9:._-]+$"
+                    },
+                    "maxItems": 100
+                  },
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "create"
+                    ]
+                  }
                 },
-                "maxItems": 20
-              },
-              "scopes": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              },
-              "claimGroups": {
-                "type": "array",
-                "items": {
-                  "type": "string",
-                  "enum": [
-                    "website-access",
-                    "bookie-access",
-                    "klokkylen-access",
-                    "utantill-access"
-                  ]
-                }
-              },
-              "clientCredentialsScopes": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              },
-              "action": {
-                "type": "string",
-                "enum": [
-                  "create"
+                "required": [
+                  "name",
+                  "signIn",
+                  "redirectUrls",
+                  "scopes",
+                  "claimGroups",
+                  "clientCredentialsScopes",
+                  "action"
                 ]
-              }
-            },
-            "required": [
-              "name",
-              "signIn",
-              "redirectUrls",
-              "scopes",
-              "claimGroups",
-              "clientCredentialsScopes",
-              "action"
-            ]
-          },
-          {
-            "type": "object",
-            "properties": {
-              "name": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 200
               },
-              "signIn": {
-                "type": "boolean"
-              },
-              "redirectUrls": {
-                "type": "array",
-                "items": {
-                  "type": "string",
-                  "format": "uri"
+              {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "signIn": {
+                    "type": "boolean"
+                  },
+                  "redirectUrls": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uri"
+                    },
+                    "maxItems": 20
+                  },
+                  "scopes": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "claimGroups": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "website-access",
+                        "bookie-access",
+                        "klokkylen-access",
+                        "utantill-access"
+                      ]
+                    }
+                  },
+                  "clientCredentialsScopes": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^api:[a-zA-Z0-9:._-]+$"
+                    },
+                    "maxItems": 100
+                  },
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "edit"
+                    ]
+                  },
+                  "clientId": {
+                    "type": "string",
+                    "minLength": 1
+                  }
                 },
-                "maxItems": 20
-              },
-              "scopes": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              },
-              "claimGroups": {
-                "type": "array",
-                "items": {
-                  "type": "string",
-                  "enum": [
-                    "website-access",
-                    "bookie-access",
-                    "klokkylen-access",
-                    "utantill-access"
-                  ]
-                }
-              },
-              "clientCredentialsScopes": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              },
-              "action": {
-                "type": "string",
-                "enum": [
-                  "edit"
+                "required": [
+                  "name",
+                  "signIn",
+                  "redirectUrls",
+                  "scopes",
+                  "claimGroups",
+                  "clientCredentialsScopes",
+                  "action",
+                  "clientId"
                 ]
               },
-              "clientId": {
-                "type": "string",
-                "minLength": 1
+              {
+                "type": "object",
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "rotate"
+                    ]
+                  },
+                  "clientId": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "action",
+                  "clientId"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "disable"
+                    ]
+                  },
+                  "clientId": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "disabled": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "action",
+                  "clientId",
+                  "disabled"
+                ]
               }
-            },
-            "required": [
-              "name",
-              "signIn",
-              "redirectUrls",
-              "scopes",
-              "claimGroups",
-              "clientCredentialsScopes",
-              "action",
-              "clientId"
             ]
           },
           {
-            "type": "object",
-            "properties": {
-              "action": {
-                "type": "string",
-                "enum": [
-                  "rotate"
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "identifier": {
+                    "type": "string",
+                    "maxLength": 512
+                  },
+                  "scopes": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 128,
+                      "pattern": "^(api:|user:(member|admin)\\.)[a-zA-Z0-9:._-]+$"
+                    },
+                    "minItems": 1,
+                    "maxItems": 100
+                  },
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "registerResource"
+                    ]
+                  }
+                },
+                "required": [
+                  "name",
+                  "identifier",
+                  "scopes",
+                  "action"
                 ]
               },
-              "clientId": {
-                "type": "string",
-                "minLength": 1
-              }
-            },
-            "required": [
-              "action",
-              "clientId"
-            ]
-          },
-          {
-            "type": "object",
-            "properties": {
-              "action": {
-                "type": "string",
-                "enum": [
-                  "disable"
+              {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "identifier": {
+                    "type": "string",
+                    "maxLength": 512
+                  },
+                  "scopes": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 128,
+                      "pattern": "^(api:|user:(member|admin)\\.)[a-zA-Z0-9:._-]+$"
+                    },
+                    "minItems": 1,
+                    "maxItems": 100
+                  },
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "editResource"
+                    ]
+                  }
+                },
+                "required": [
+                  "name",
+                  "identifier",
+                  "scopes",
+                  "action"
                 ]
               },
-              "clientId": {
-                "type": "string",
-                "minLength": 1
-              },
-              "disabled": {
-                "type": "boolean"
+              {
+                "type": "object",
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "toggleResource"
+                    ]
+                  },
+                  "identifier": {
+                    "type": "string"
+                  },
+                  "disabled": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "action",
+                  "identifier",
+                  "disabled"
+                ]
               }
-            },
-            "required": [
-              "action",
-              "clientId",
-              "disabled"
             ]
           }
         ]
@@ -8086,7 +8229,7 @@
     "/api/v1/oidc-clients": {
       "get": {
         "operationId": "listOidcClients",
-        "summary": "Lists the Hub’s Login Clients and OpenID discovery URL.",
+        "summary": "Lists clients, API resources and the OpenID discovery URL.",
         "tags": [
           "oidc-clients"
         ],
@@ -8125,7 +8268,7 @@
       },
       "post": {
         "operationId": "updateOidcClient",
-        "summary": "Creates, edits, enables or disables a Login Client, or rotates its secret.",
+        "summary": "Manages clients, credentials and API resources.",
         "tags": [
           "oidc-clients"
         ],

@@ -51,6 +51,21 @@ describeWithDatabase("OIDC client administration over HTTP", database, (t) => {
     const { cookie } = await h.signedIn({ role: "admin" })
     const creation = await h.request(path, { cookie, body: { action: "create", ...details } })
     const { clientId } = (await creation.json()).credentials
+    const registration = {
+      action: "registerResource",
+      identifier: "https://website.example.test",
+      name: "Website",
+      scopes: ["api:website.revalidate"]
+    }
+    expect((await h.request(path, { cookie, body: registration })).status).toBe(200)
+    expect(
+      (await h.request(path, { cookie, body: { ...registration, identifier: "https://other.example.test" } })).status
+    ).toBe(400)
+    const change = { ...registration, action: "editResource", name: "Website API" }
+    expect((await h.request(path, { cookie, body: { ...change, scopes: ["api:new"] } })).status).toBe(400)
+    expect((await h.request(path, { cookie, body: { ...change, scopes: [...change.scopes, "api:new"] } })).status).toBe(
+      200
+    )
     for (const clientCredentialsScopes of [["api:website.revalidate"], []]) {
       const body = { action: "edit", clientId, ...details, clientCredentialsScopes }
       expect((await h.request(path, { cookie, body })).status).toBe(200)
@@ -64,6 +79,51 @@ describeWithDatabase("OIDC client administration over HTTP", database, (t) => {
     }
   })
 
+  test("issues only registered grants and stops issuance on resource or client revocation", async () => {
+    const { cookie } = await h.signedIn({ role: "admin" })
+    const identifier = "https://workshop.example.test"
+    const scope = "api:workshop.read"
+    const save = (body: Record<string, unknown>) => h.request(path, { cookie, body })
+    expect(
+      (await save({ action: "registerResource", name: "Workshop", identifier, scopes: [scope, "user:admin.workshop"] }))
+        .status
+    ).toBe(200)
+    const machine = {
+      action: "create",
+      name: "Reader",
+      signIn: false,
+      scopes: [],
+      claimGroups: [],
+      redirectUrls: [],
+      clientCredentialsScopes: [scope]
+    }
+    expect((await save({ ...machine, clientCredentialsScopes: ["api:unknown"] })).status).toBe(400)
+    const { credentials } = await (await save(machine)).json()
+    const { clientId, secret } = credentials
+    const issue = (resource = identifier, requested = scope, password = secret) =>
+      h.auth.handler(
+        new Request("http://localhost:3101/api/auth/oauth2/token", {
+          method: "POST",
+          headers: { authorization: `Basic ${Buffer.from(`${clientId}:${password}`).toString("base64")}` },
+          body: new URLSearchParams({ grant_type: "client_credentials", resource, scope: requested })
+        })
+      )
+    expect((await issue()).status).toBe(200)
+    expect((await issue("https://other.example.test")).ok).toBe(false)
+    expect((await issue(identifier, "user:admin.workshop")).ok).toBe(false)
+    for (const disabled of [true, false]) {
+      expect((await save({ action: "toggleResource", identifier, disabled })).status).toBe(200)
+      expect((await issue()).ok).toBe(!disabled)
+    }
+    const rotated = await (await save({ action: "rotate", clientId })).json()
+    expect((await issue()).ok).toBe(false)
+    expect((await issue(identifier, scope, rotated.credentials.secret)).ok).toBe(true)
+    await save({ action: "disable", clientId, disabled: true })
+    expect((await issue(identifier, scope, rotated.credentials.secret)).ok).toBe(false)
+    const delegated = await save({ ...details, action: "create", scopes: ["user:admin.workshop"] })
+    expect(delegated.status).toBe(200)
+  })
+
   test("requires an Admin for every management operation", async () => {
     const { cookie } = await h.signedIn()
     const clientId = "some-client"
@@ -73,6 +133,8 @@ describeWithDatabase("OIDC client administration over HTTP", database, (t) => {
     ] as const) {
       expect((await h.request(path, { cookie: credentials })).status).toBe(status)
       for (const body of [
+        { action: "registerResource", identifier: "https://other.example.test", name: "Other", scopes: ["api:other"] },
+        { action: "toggleResource", identifier: "https://other.example.test", disabled: true },
         { action: "create", ...details },
         { action: "edit", clientId, ...details },
         { action: "disable", clientId, disabled: true },

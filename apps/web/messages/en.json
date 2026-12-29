@@ -1494,8 +1494,8 @@
     "open": "Open"
   },
   "OidcClients": {
-    "title": "OIDC clients",
-    "description": "Manage trusted applications that offer Sign in with CSK Hub.",
+    "title": "Clients",
+    "description": "Manage sign-in and service access independently for each application.",
     "discoveryUrl": "Discovery URL",
     "create": "Create client",
     "edit": "Edit client",
@@ -1518,12 +1518,6 @@
     "scopes": {
       "profile": "Basic profile",
       "email": "Email address"
-    },
-    "apiScopes": {
-      "website-revalidate": {
-        "title": "Refresh the choir website",
-        "description": "Tells the website to fetch Concerts again. Used by Bookie."
-      }
     },
     "claimGroups": {
       "website-access": {
@@ -1556,7 +1550,19 @@
     "consentTitle": "Sign in to {name}",
     "consentDescription": "Allow this application to receive the requested identity information?",
     "allow": "Allow",
-    "deny": "Deny"
+    "deny": "Deny",
+    "applications": "Applications",
+    "registry": "API resources",
+    "register": "Register API",
+    "audience": "Audience (HTTPS origin)",
+    "permissions": "Scopes, one per line",
+    "editApi": "Edit API",
+    "cancelApi": "Cancel",
+    "unique": "You can add scopes. Revoke existing access on the client. Each scope belongs to one API. Use api: for services, user:member. for signed-in users or user:admin. for admins. Disabling an API pauses new tokens for all callers.",
+    "search": "Search name, ID, redirect or scope",
+    "login": "Sign-in",
+    "service": "Service",
+    "both": "Sign-in + service"
   },
   "OrgAdmin": {
     "picker": {

@@ -11,22 +11,38 @@ write them. Writes merge the Hub settings into existing metadata to preserve Bet
 
 ## API Scopes
 
-Client configuration is Admin-only. An Admin grants `api:` scopes to a client on the OIDC clients
-page.
+In Admin → Clients, register the API's HTTPS origin and its unique machine scopes.
+Assign only the scopes the caller needs. The provider reads persisted resources on issuance.
+Disabling an API stops new tokens. Existing signed tokens remain usable until expiry.
 
-| Scope | Lets the client | Audience |
-| --- | --- | --- |
-| `api:website.revalidate` | Tell the choir website to refresh its Concerts. Bookie's client needs it. | The origin of `CHOIR_WEBSITE_URL` |
+Before upgrading, verify that each environment has its existing website origin in
+`oauth_resource` with only `api:website.revalidate`, and that Bookie has that grant.
+Existing rows and grants remain unchanged. For a fresh installation register these in Admin.
 
-The client requests a token with the `client_credentials` grant, the `scope`, and the audience as
-`resource`. The token is a JWT that the receiving app verifies against Hub's keys. `provider.ts`
-registers each audience with the scopes it allows, so a client without the scope can't get a token
-for it. Without `CHOIR_WEBSITE_URL`, Hub rejects the request with `invalid_target`.
+Request a token using client credentials, a granted scope and the registered origin as
+`resource`. Verify issuer, audience, expiry, token type, client identity and scope at the API.
 
-There are no `user:` scopes yet, and no Hub route accepts these access tokens. Tests inject
-catalogue entries to exercise the remaining grant rules. When adding Delegated Access routes, use a shared
-authorization helper that checks the required scope and derives the acting User exclusively from
-the verified token's `sub`. Authorize caller-supplied resource identifiers independently.
+## Delegating a User's access
+
+Register a delegated scope such as `user:admin.calendar` and enable it for a sign-in client.
+The prefix `user:admin.` requires a current Hub Admin. The prefix `user:member.` requires
+an active User with Hub access. The receiving API must still authorize the object and action.
+
+Request `openid user:delegate:admin.calendar` with authorization code and PKCE. After consent,
+authenticate the same client at the token endpoint and send a form with these fields.
+
+| Field | Value |
+| --- | --- |
+| grant_type | `urn:ietf:params:oauth:grant-type:token-exchange` |
+| subject_token_type | `urn:ietf:params:oauth:token-type:access_token` |
+| subject_token | The access token from that sign-in |
+| resource | The registered API origin |
+| scope | `user:admin.calendar` |
+
+Hub checks the current session, client grant and User permission. The subject token can be
+exchanged once. Verify the resulting access token's signature, issuer, audience, expiry and
+scope. Use `sub` for the User and require `act.sub` to match the expected `client_id`.
+Keep these checks separate from machine access and back-channel logout.
 
 See [the decision on Login Claims and API Scopes](../../../../../../docs/adr/0008-login-claims-and-api-scopes.md)
 for the reasoning behind the separate settings and grant rules.

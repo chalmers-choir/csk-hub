@@ -1,4 +1,6 @@
 import { claimGroupIds } from "@csk-hub/shared/core/auth/oauth/catalogue"
+import { eq, sql } from "drizzle-orm"
+import { oauthResource, oauthClient } from "@/core/db/schema/auth"
 import { $, createRoute, z } from "@hono/zod-openapi"
 import { isAPIError } from "better-auth/api"
 import { createMiddleware } from "hono/factory"
@@ -17,6 +19,36 @@ import {
 import { oidcClientCommand } from "../client-command"
 import { listOidcClients, manageOidcClient } from "../clients"
 
+const resourceDetails = z.object({
+  name: z.string().trim().min(1).max(120),
+  identifier: z
+    .string()
+    .max(512)
+    .refine((value) => {
+      const url = URL.parse(value)
+      return url?.protocol === "https:" && url.origin === value
+    }),
+  scopes: z
+    .array(
+      z
+        .string()
+        .regex(/^(api:|user:(member|admin)\.)[a-zA-Z0-9:._-]+$/)
+        .max(128)
+    )
+    .min(1)
+    .max(100)
+})
+const resourceCommand = z.discriminatedUnion("action", [
+  resourceDetails.extend({ action: z.literal("registerResource") }),
+  resourceDetails.extend({ action: z.literal("editResource") }),
+  z.object({ action: z.literal("toggleResource"), identifier: z.string(), disabled: z.boolean() })
+])
+const resourceFields = {
+  identifier: oauthResource.identifier,
+  name: oauthResource.name,
+  scopes: oauthResource.allowedScopes,
+  disabled: oauthResource.disabled
+}
 const OidcClientSchema = z
   .object({
     id: z.string(),
@@ -34,7 +66,7 @@ const listOidcClientsRoute = createRoute({
   method: "get",
   path: "/oidc-clients",
   operationId: "listOidcClients",
-  summary: "Lists the Hub’s Login Clients and OpenID discovery URL.",
+  summary: "Lists clients, API resources and the OpenID discovery URL.",
   tags: ["oidc-clients"],
   responses: {
     200: jsonResponse(
@@ -42,6 +74,7 @@ const listOidcClientsRoute = createRoute({
       z
         .object({
           items: z.array(OidcClientSchema),
+          resources: z.array(resourceDetails.extend({ disabled: z.boolean() })),
           discoveryUrl: z.string()
         })
         .openapi("OidcClients")
@@ -55,9 +88,9 @@ const updateOidcClientRoute = createRoute({
   method: "post",
   path: "/oidc-clients",
   operationId: "updateOidcClient",
-  summary: "Creates, edits, enables or disables a Login Client, or rotates its secret.",
+  summary: "Manages clients, credentials and API resources.",
   tags: ["oidc-clients"],
-  request: jsonBody(oidcClientCommand.openapi("OidcClientCommand")),
+  request: jsonBody(z.discriminatedUnion("action", [oidcClientCommand, resourceCommand]).openapi("OidcClientCommand")),
   responses: {
     200: jsonResponse(
       "Credentials are returned only when creating a client or rotating its secret.",
@@ -91,7 +124,9 @@ export const oidcClientAdministrationRouter = $(
       authApi.getOpenIdConfig({ headers }),
       listOidcClients({ authApi, database, headers })
     ])
-    return c.json({ items, discoveryUrl: `${issuer}/.well-known/openid-configuration` }, 200)
+    const rows = await database.select(resourceFields).from(oauthResource).orderBy(oauthResource.name)
+    const resources = rows.map((row) => ({ ...row, scopes: row.scopes ?? [], disabled: row.disabled ?? false }))
+    return c.json({ items, resources, discoveryUrl: `${issuer}/.well-known/openid-configuration` }, 200)
   })
   .openapi(updateOidcClientRoute, async (c) => {
     const {
@@ -99,7 +134,75 @@ export const oidcClientAdministrationRouter = $(
       database
     } = c.var.services
     try {
-      const credentials = await manageOidcClient({ authApi, database, headers: c.req.raw.headers }, c.req.valid("json"))
+      const command = c.req.valid("json")
+      if (command.action === "registerResource" || command.action === "editResource") {
+        const saved = await database.transaction(async (tx) => {
+          // Scope ownership is global, including disabled APIs and legacy grants.
+          await tx.execute(sql`lock table oauth_resource in share row exclusive mode`)
+          const resources = await tx.select(resourceFields).from(oauthResource)
+          const clients = await tx.select({ scopes: oauthClient.clientCredentialsScopes }).from(oauthClient)
+          const current = resources.find((row) => row.identifier === command.identifier)
+          if (Boolean(current) !== (command.action === "editResource")) return false
+          // Never release a scope for reassignment to another audience.
+          const existing = new Set(current?.scopes ?? [])
+          if ([...existing].some((scope) => !command.scopes.includes(scope))) return false
+          const used = new Set([...resources, ...clients].flatMap((row) => row.scopes ?? []))
+          if (
+            new Set(command.scopes).size !== command.scopes.length ||
+            command.scopes.some((scope) => !existing.has(scope) && used.has(scope))
+          )
+            return false
+          if (current) {
+            await tx
+              .update(oauthResource)
+              .set({ name: command.name, allowedScopes: command.scopes, updatedAt: new Date() })
+              .where(eq(oauthResource.identifier, command.identifier))
+            return true
+          }
+          await tx.insert(oauthResource).values({
+            id: crypto.randomUUID(),
+            identifier: command.identifier,
+            name: command.name,
+            allowedScopes: command.scopes,
+            createdAt: new Date(),
+            updatedAt: new Date()
+          })
+          return true
+        })
+        if (!saved) return validationFailure(c, [{ path: ["scopes"], code: "resource-conflict" }])
+        return c.json({ credentials: null }, 200)
+      }
+      if (command.action === "toggleResource") {
+        const [row] = await database
+          .update(oauthResource)
+          .set({ disabled: command.disabled, updatedAt: new Date() })
+          .where(eq(oauthResource.identifier, command.identifier))
+          .returning({ id: oauthResource.id })
+        if (!row) return notFound(c)
+        return c.json({ credentials: null }, 200)
+      }
+      if (command.action === "create" || command.action === "edit") {
+        const rows = await database.select(resourceFields).from(oauthResource)
+        const allowed = new Set(rows.filter((row) => !row.disabled).flatMap((row) => row.scopes ?? []))
+        if (
+          command.scopes.some((scope) => scope.startsWith("user:") && !allowed.has(scope)) ||
+          command.clientCredentialsScopes.some((scope) => !allowed.has(scope))
+        )
+          return validationFailure(c, [{ path: ["clientCredentialsScopes"], code: "invalid-scope" }])
+        // Better Auth validates managed client writes against its provider scope list.
+        const provider = c.var.services.auth.options.plugins?.find((plugin) => plugin.id === "oauth-provider")
+        if (provider?.options)
+          provider.options.scopes = [
+            "openid",
+            "profile",
+            "email",
+            ...[...allowed].filter((scope): scope is `api:${string}` => scope.startsWith("api:")),
+            ...[...allowed]
+              .filter((scope) => scope.startsWith("user:"))
+              .map((scope) => `user:delegate:${scope.slice(5)}` as const)
+          ]
+      }
+      const credentials = await manageOidcClient({ authApi, database, headers: c.req.raw.headers }, command)
       if (credentials === null) return notFound(c)
       return c.json({ credentials: credentials ? { ...credentials, secret: credentials.secret ?? null } : null }, 200)
     } catch (error) {

@@ -15,8 +15,7 @@ import { logSignIns } from "./sign-in-log"
 export function createAuthPlugins(
   database: Database,
   allowLocalCallbacks: boolean,
-  mailer: Pick<AuthMailer, "sendVerificationOtp" | "sendMagicLink">,
-  websiteOrigin?: string
+  mailer: Pick<AuthMailer, "sendVerificationOtp" | "sendMagicLink">
 ) {
   return [
     jwt({ disableSettingJwtHeader: true }),
@@ -31,7 +30,7 @@ export function createAuthPlugins(
     // factor, and before the provider, which adds the new session to the request.
     logSignIns(),
     // The provider must see the session cookie after the two-factor hook has run.
-    createOAuthProvider(database, allowLocalCallbacks, websiteOrigin),
+    createOAuthProvider(database, allowLocalCallbacks),
     logRejectedAuthorizations(),
     // Both emails below say how long their code or link works.
     emailOTP({

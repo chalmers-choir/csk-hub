@@ -333,7 +333,7 @@ _Avoid_: Choir-scoped, Section-scoped, Login Claim
 
 **Delegated Access**:
 An API Scope with the `user:` prefix, which acts on behalf of the signed-in User. It is issued
-only through sign-in and is limited by that User's own restrictions.
+through token exchange after explicit consent at sign-in and is limited by the User's current permissions.
 _Avoid_: Impersonation, user scope
 
 **Machine Access**:
