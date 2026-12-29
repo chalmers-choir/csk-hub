@@ -1,8 +1,10 @@
 import { afterAll, expect, test } from "bun:test"
 import { verifyBearerToken } from "better-auth/oauth2"
-import { eq } from "drizzle-orm"
-import { oauthClientResource, oauthResource } from "@/core/db/schema/auth"
+import { eq, sql } from "drizzle-orm"
+import type { Transaction } from "@/core/db"
+import { oauthClient, oauthClientResource, oauthResource } from "@/core/db/schema/auth"
 import { createApiHarness } from "@test/api"
+import { captureLogs } from "@test/logs"
 import { createTestDatabase, describeWithDatabase } from "@test/database"
 
 const database = await createTestDatabase()
@@ -229,7 +231,13 @@ describeWithDatabase("OIDC client administration over HTTP", database, (t) => {
         })
       )
     const [original] = await t.db.select().from(oauthResource).where(eq(oauthResource.identifier, identifier))
-    const link = { id: crypto.randomUUID(), clientId, resourceId: identifier, metadata: { legacy: true } }
+    const link = {
+      id: crypto.randomUUID(),
+      clientId,
+      resourceId: identifier,
+      metadata: { legacy: true },
+      createdAt: new Date("2026-12-01T10:00:00Z")
+    }
     await t.db.insert(oauthClientResource).values(link)
     const command = { action: "changeResourceOrigin", resourceId: original.id, identifier, newIdentifier }
     const oldToken = await issue(identifier)
@@ -248,11 +256,34 @@ describeWithDatabase("OIDC client administration over HTTP", database, (t) => {
     }
     expect((await issue(identifier)).ok).toBe(true)
     expect((await issue(newIdentifier)).ok).toBe(false)
+
+    // The original Better Auth foreign key refuses a direct identifier update while linked.
+    await expect(
+      t.db.update(oauthResource).set({ identifier: newIdentifier }).where(eq(oauthResource.id, original.id))
+    ).rejects.toMatchObject({ cause: { code: "23503" } })
+
+    // Force the last write to fail and verify that both the resource and its link are restored.
+    await t.db.execute(
+      sql`alter table oauth_client_resource add constraint fixture_reinsert_refused check (resource_id not like 'https://correct-%')`
+    )
+    try {
+      using logs = captureLogs()
+      expect((await save(command)).status).toBe(500)
+      expect(logs.error).toHaveBeenCalledWith("request.failed", { err: expect.anything() })
+      expect((await t.db.select().from(oauthResource).where(eq(oauthResource.id, original.id)))[0]).toEqual(original)
+      expect((await t.db.select().from(oauthClientResource).where(eq(oauthClientResource.id, link.id)))[0]).toEqual(
+        link
+      )
+    } finally {
+      await t.db.execute(sql`alter table oauth_client_resource drop constraint fixture_reinsert_refused`)
+    }
+    expect((await issue(identifier)).ok).toBe(true)
+    expect((await issue(newIdentifier)).ok).toBe(false)
     expect((await save(command)).ok).toBe(true)
     const [changed] = await t.db.select().from(oauthResource).where(eq(oauthResource.id, original.id))
     expect(changed).toEqual({ ...original, identifier: newIdentifier, updatedAt: expect.any(Date) })
     const [changedLink] = await t.db.select().from(oauthClientResource).where(eq(oauthClientResource.id, link.id))
-    expect(changedLink).toMatchObject({ ...link, resourceId: newIdentifier })
+    expect(changedLink).toEqual({ ...link, resourceId: newIdentifier })
     const { items } = await (await h.request(path, { cookie })).json()
     expect(items.find((item: { id: string }) => item.id === clientId)).toMatchObject({
       clientCredentialsScopes: [scope]
@@ -275,6 +306,138 @@ describeWithDatabase("OIDC client administration over HTTP", database, (t) => {
     }
     expect((await save(command)).status).toBe(400)
   })
+
+  test("an audience correction waits for concurrent grant mutations, without losing or resurrecting links", async () => {
+    const { cookie } = await h.signedIn({ role: "admin" })
+    const id = crypto.randomUUID()
+    const identifier = `https://concurrent-${id}.example.test`
+    const newIdentifier = `https://updated-${id}.example.test`
+    const finalIdentifier = `https://final-${id}.example.test`
+    const otherIdentifier = `https://unrelated-${id}.example.test`
+    const scope = `api:concurrent.${id}.read`
+    const save = (body: Record<string, unknown>) => h.request(path, { cookie, body })
+    for (const origin of [identifier, otherIdentifier]) {
+      expect(
+        (
+          await save({
+            action: "registerResource",
+            identifier: origin,
+            name: "Resource",
+            scopes: [origin === identifier ? scope : `api:other.${id}.read`]
+          })
+        ).status
+      ).toBe(200)
+    }
+    const [resource] = await t.db.select().from(oauthResource).where(eq(oauthResource.identifier, identifier))
+    async function service() {
+      const created = await save({
+        action: "create",
+        name: "Service",
+        signIn: false,
+        scopes: [],
+        claimGroups: [],
+        redirectUrls: [],
+        clientCredentialsScopes: [scope]
+      })
+      expect(created.status).toBe(200)
+      return (await created.json()).credentials.clientId as string
+    }
+    const [retainedClient, removedClient, addedClient] = [await service(), await service(), await service()]
+    const link = (clientId: string, resourceId: string) => ({
+      id: crypto.randomUUID(),
+      clientId,
+      resourceId,
+      metadata: { test: clientId },
+      createdAt: new Date("2026-12-01T11:00:00Z")
+    })
+    const retained = link(retainedClient, identifier)
+    const removed = link(removedClient, identifier)
+    const added = link(addedClient, identifier)
+    const unrelated = link(addedClient, otherIdentifier)
+    await t.db.insert(oauthClientResource).values([retained, removed, unrelated])
+
+    async function correctWhileWritePending(
+      from: string,
+      to: string,
+      relation: "oauth_client" | "oauth_client_resource",
+      mutate: (tx: Transaction) => Promise<unknown>
+    ) {
+      const ready = Promise.withResolvers<void>()
+      const release = Promise.withResolvers<void>()
+      const writing = t.db.transaction(async (tx) => {
+        await mutate(tx)
+        ready.resolve()
+        await release.promise
+      })
+      let correction: ReturnType<typeof save> | undefined
+      try {
+        await Promise.race([
+          ready.promise,
+          writing.then(() => {
+            throw Error("Expected an open grant transaction")
+          })
+        ])
+        correction = save({
+          action: "changeResourceOrigin",
+          resourceId: resource.id,
+          identifier: from,
+          newIdentifier: to
+        })
+        // Observe the actual lock wait rather than assuming a delay is long enough.
+        const deadline = Date.now() + 4_000
+        let waiting = false
+        do {
+          const { rows } = await t.db.execute<{ waiting: boolean }>(sql`select exists (
+            select 1 from pg_locks where database = (select oid from pg_database where datname = current_database())
+              and relation = ${relation}::regclass and mode = 'ShareRowExclusiveLock' and not granted
+          ) as waiting`)
+          waiting = rows[0].waiting
+          if (!waiting) await Bun.sleep(10)
+        } while (!waiting && Date.now() < deadline)
+        expect(waiting).toBe(true)
+      } finally {
+        release.resolve()
+        await writing
+        if (correction) expect((await correction).status).toBe(200)
+      }
+    }
+
+    await correctWhileWritePending(identifier, newIdentifier, "oauth_client_resource", async (tx) => {
+      await tx.delete(oauthClientResource).where(eq(oauthClientResource.id, removed.id))
+      await tx.insert(oauthClientResource).values(added)
+    })
+    expect(await t.db.select().from(oauthClientResource).where(eq(oauthClientResource.resourceId, identifier))).toEqual(
+      []
+    )
+    const changed = await t.db
+      .select()
+      .from(oauthClientResource)
+      .where(eq(oauthClientResource.resourceId, newIdentifier))
+    expect(changed).toHaveLength(2)
+    expect(changed).toEqual(
+      expect.arrayContaining([
+        { ...retained, resourceId: newIdentifier },
+        { ...added, resourceId: newIdentifier }
+      ])
+    )
+
+    await correctWhileWritePending(newIdentifier, finalIdentifier, "oauth_client", async (tx) => {
+      await tx.delete(oauthClient).where(eq(oauthClient.clientId, retainedClient))
+    })
+    expect(
+      await t.db.select().from(oauthClientResource).where(eq(oauthClientResource.resourceId, newIdentifier))
+    ).toEqual([])
+    expect(
+      await t.db.select().from(oauthClientResource).where(eq(oauthClientResource.resourceId, finalIdentifier))
+    ).toEqual([{ ...added, resourceId: finalIdentifier }])
+    expect(await t.db.select().from(oauthClientResource).where(eq(oauthClientResource.id, unrelated.id))).toEqual([
+      unrelated
+    ])
+    expect((await t.db.select().from(oauthResource).where(eq(oauthResource.id, resource.id)))[0]).toMatchObject({
+      identifier: finalIdentifier,
+      allowedScopes: [scope]
+    })
+  }, 20_000)
 
   test("requires an Admin for every management operation", async () => {
     const { cookie } = await h.signedIn()
