@@ -47,6 +47,13 @@ and checks that Hub answers on `APP_ORIGIN`. It logs each result as `feature.che
 reason when a check fails. It signs in to the email server at most every 30 minutes while that works.
 A failed check doesn't change `/api/health`, so it can't stop a deployment.
 
+CSK Ops can also read these checks directly and inspect aggregate managed-file counts or request a
+bounded bucket inventory. All three routes require a Hub-issued service token for this deployment's
+exact `APP_ORIGIN` and `api:csk-hub.diagnostics.read`. Register that resource and grant the scope
+to the dedicated Ops service client in the target Hub's **Admin → Clients**. The endpoints never
+authenticate with browser cookies, return file contents or names, or run maintenance commands.
+The direct readings and scheduled logs share checks and reuse successful mail probes.
+
 ## Clean up retired files
 
 The API attempts cleanup once in the background at startup. To retry or clean files that became

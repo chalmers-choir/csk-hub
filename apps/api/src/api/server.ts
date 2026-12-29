@@ -1,7 +1,6 @@
 import { logCrashes } from "@chalmers-choir/logging"
 import { reportChecks } from "@chalmers-choir/maintenance/checks"
 import { featureReport, getEnv } from "@/core/config/env"
-import { scheduledChecks } from "@/core/feature-checks"
 import { MAX_REQUEST_BODY_BYTES } from "@/core/http"
 import { logger } from "@/core/logging"
 import { startActivityWorker } from "@/core/realtime/worker"
@@ -21,7 +20,7 @@ const env = getEnv()
 const features = featureReport(env)
 const shutdown = new AbortController()
 
-const { host, database, delivery } = createHost(env, {
+const { host, database, delivery, checks } = createHost(env, {
   // Outbox delivery runs here, independently of requests; writes wake it after they commit.
   startDelivery: startActivityWorker,
   shutdown: shutdown.signal
@@ -45,18 +44,7 @@ const cleanup = host.storage
   })
   .catch(() => logger.warn("storage.cleanup_failed"))
 // The health page in Grafana reads these.
-const stopChecks = reportChecks(
-  [
-    ...scheduledChecks(env),
-    {
-      feature: "storage",
-      run: async () => {
-        await host.storage.check()
-      }
-    }
-  ],
-  (result) => logger.info("feature.checked", result)
-)
+const stopChecks = reportChecks(checks, (result) => logger.info("feature.checked", result))
 
 async function stop(signal: string) {
   logger.info("app.stopping", { signal })
