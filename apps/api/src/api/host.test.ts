@@ -1,3 +1,4 @@
+import { memoryStorage } from "@chalmers-choir/storage"
 import { afterAll, describe, expect, mock, test } from "bun:test"
 import { getEnv } from "@/core/config/env"
 import { updateUserPreferences } from "@/core/preferences"
@@ -8,6 +9,7 @@ import { createTestMailer } from "../../test/mailer"
 import { createHost } from "./host"
 
 const env = getEnv()
+const storage = memoryStorage()
 
 /** A delivery that records what the host started it with. */
 function recordingDelivery() {
@@ -24,7 +26,7 @@ describe("createHost", () => {
   test("gives delivery and the event stream the broker it was given", async () => {
     const connectBroker = mock(async () => ({}) as ActivityBroker)
     const { started, wake, startDelivery } = recordingDelivery()
-    const { host, delivery } = createHost(env, { startDelivery, connectBroker })
+    const { host, delivery } = createHost(env, { storage, startDelivery, connectBroker })
 
     expect(started).toHaveLength(1)
     expect(started[0]?.connectBroker).toBe(connectBroker)
@@ -39,7 +41,7 @@ describe("createHost", () => {
 
   test("without a broker starts no delivery, and scheduling delivery does nothing", () => {
     const { started, startDelivery } = recordingDelivery()
-    const { host, delivery } = createHost(env, { startDelivery, connectBroker: null })
+    const { host, delivery } = createHost(env, { storage, startDelivery, connectBroker: null })
 
     expect(started).toEqual([])
     expect(delivery).toBeUndefined()
@@ -49,8 +51,8 @@ describe("createHost", () => {
 
   test("builds the broker from REDIS_URL, without connecting", () => {
     const { startDelivery } = recordingDelivery()
-    const off = createHost({ ...env, REDIS_URL: undefined }, { startDelivery })
-    const on = createHost({ ...env, REDIS_URL: "redis://127.0.0.1:1" }, { startDelivery })
+    const off = createHost({ ...env, REDIS_URL: undefined }, { storage, startDelivery })
+    const on = createHost({ ...env, REDIS_URL: "redis://127.0.0.1:1" }, { storage, startDelivery })
 
     expect(off.host.connectBroker).toBeNull()
     expect(on.host.connectBroker).toBeFunction()
@@ -64,7 +66,7 @@ describeWithDatabase("createHost with a database", database, (t) => {
   const { startDelivery } = recordingDelivery()
   const { host, database: pool } = createHost(
     { ...env, DATABASE_URL: t.url },
-    { startDelivery, connectBroker: null, mailer }
+    { storage, startDelivery, connectBroker: null, mailer }
   )
   afterAll(async () => {
     await pool.$client.end()

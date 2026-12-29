@@ -25,6 +25,7 @@
         "@better-auth/passkey": "1.7.32",
         "@chalmers-choir/logging": "0.3.0",
         "@chalmers-choir/maintenance": "0.3.0",
+        "@chalmers-choir/storage": "0.3.1",
         "@csk-hub/shared": "workspace:*",
         "@hono/zod-openapi": "1.7.0",
         "@tiptap/core": "3.35.3",
@@ -237,6 +238,8 @@
     "@chalmers-choir/maintenance": ["@chalmers-choir/maintenance@0.3.0", "", { "dependencies": { "@clack/prompts": "1.9.0" } }, "sha512-+YLmJVvOQ0DXda75WDoMeWF6y5cAKYFlgi9DoimLAzRXnp7LvZg/5satNK/rPbT8DpCSgY51qbHDK6+WMLiz9A=="],
 
     "@chalmers-choir/release-notes": ["@chalmers-choir/release-notes@0.2.0", "", { "dependencies": { "@types/semver": "^7", "semver": "7.8.6", "zod": "4.6.7" }, "bin": { "release-notes": "src/cli.ts" } }, "sha512-BEIKVyj7nUiGGTCEFD32wo5br0Hx+JHQIiLXylw4toFoE9RYY3tjlw8lD290cM/ykrcmxB1AYM5DBDseZY6fow=="],
+
+    "@chalmers-choir/storage": ["@chalmers-choir/storage@0.3.1", "", { "peerDependencies": { "drizzle-orm": "^1.0.0-rc.6" }, "optionalPeers": ["drizzle-orm"] }, "sha512-3wXG4FdJksBvMAUOWxPjAADM+agFrQxSfYDhVjzRYXnCDkcIMjlEmW4SWCvflg/QKHXZ5bg3fS3JaZ88WZ2GTw=="],
 
     "@chevrotain/cst-dts-gen": ["@chevrotain/cst-dts-gen@12.0.0", "", { "dependencies": { "@chevrotain/gast": "12.0.0", "@chevrotain/types": "12.0.0" } }, "sha512-fSL4KXjTl7cDgf0B5Rip9Q05BOrYvkJV/RrBTE/bKDN096E4hN/ySpcBK5B24T76dlQ2i32Zc3PAE27jFnFrKg=="],
 

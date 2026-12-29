@@ -85,7 +85,14 @@ describe("the release image", () => {
     expect(output).toContain("db.invalid:5432/csk_hub")
     expect(output).toContain("PRODUCTION")
     expect(output).not.toContain("hunter2")
-    for (const command of ["diagnostics", "org bootstrap", "admin bootstrap", "admin recover", "grant-admin"]) {
+    for (const command of [
+      "diagnostics",
+      "org bootstrap",
+      "admin bootstrap",
+      "admin recover",
+      "grant-admin",
+      "storage cleanup"
+    ]) {
       expect(output).toContain(`bun cli.ts ${command}`)
     }
     for (const command of ["status", "migrate", ...DEVELOPMENT_ONLY]) {
@@ -103,6 +110,10 @@ describe("the release image", () => {
     expect(refused.code).toBe(2)
     expect(refused.output).toContain("org bootstrap --yes")
 
+    const cleanup = await runCli(["storage", "cleanup"], api, image)
+    expect(cleanup.code).toBe(2)
+    expect(cleanup.output).toContain("storage cleanup --yes")
+
     const unknown = await runCli(["org", "bootstrap", "--yes"], api, image)
     expect(unknown.code).toBe(1)
     expect(unknown.output).toContain("blocked because the target is unknown")
@@ -111,7 +122,7 @@ describe("the release image", () => {
   test("the numbered menu writes nothing when the operator declines or the input ends", async () => {
     const environment = { ...api, APP_ORIGIN: "http://localhost:3000" }
     // Organisation, its one command, decline, exit.
-    const declined = await runCli(["--simple"], environment, { ...image, input: "2\n1\nn\n4\n" })
+    const declined = await runCli(["--simple"], environment, { ...image, input: "2\n1\nn\n5\n" })
     expect(declined.output).toContain("Create the missing default Choirs, Sections and Groups?")
     expect(declined.output).toContain("Console closed.")
     expect(declined.output).not.toContain("failed")
