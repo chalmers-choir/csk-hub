@@ -7,6 +7,7 @@ import { scheduledChecks } from "."
 test("the API's own checks report short reasons and what is turned off", async () => {
   const keys = webpush.generateVAPIDKeys()
   const env = envSchema.parse({
+    NODE_ENV: "test",
     BETTER_AUTH_SECRET: "a-secret",
     MESSAGE_ENCRYPTION_KEYS: "ab".repeat(32),
     DATABASE_URL: "postgresql://hub:hunter2@127.0.0.1:1/hub",

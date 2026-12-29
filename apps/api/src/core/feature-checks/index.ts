@@ -3,11 +3,11 @@ import { answers, CheckError, type Check as ScheduledCheck } from "@chalmers-cho
 import { MailError } from "@chalmers-choir/mail"
 import { Client } from "pg"
 import {
-  deploymentEnvironmentSchema,
   describeFeatures,
   type Env,
   envSettingsSchema,
   mailSchema,
+  runtimeSchema,
   type Feature
 } from "@/core/config/env"
 import { secureConnection } from "@/core/db/tls"
@@ -125,9 +125,9 @@ export async function checkFeatures(
 function readSettings(environment: Record<string, string | undefined>) {
   const env: Record<string, unknown> = {}
   const invalid: string[] = []
-  const deployment = deploymentEnvironmentSchema.safeParse(environment)
-  if (deployment.success) env.ENVIRONMENT = deployment.data.ENVIRONMENT
-  else invalid.push("ENVIRONMENT")
+  const runtime = runtimeSchema.safeParse(environment)
+  if (runtime.success) Object.assign(env, runtime.data)
+  else invalid.push(...runtime.error.issues.map((issue) => String(issue.path[0])))
   for (const [name, schema] of Object.entries(envSettingsSchema.shape)) {
     const parsed = schema.safeParse(environment[name])
     if (parsed.success) env[name] = parsed.data
