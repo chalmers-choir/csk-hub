@@ -83,13 +83,13 @@ when refreshing authority after a 401 or an account-status event.
   `mountRoutes(router, realtime)`, which mounts the realtime router and then `applicationRoutes`.
   That order is the order of paths in `openapi.json`.
 - `app.ts`: `createApi(host)` first applies the shared `requestLogger` to every
-  request, then mounts Better Auth, applies the request middleware from `core/http/middleware`
+  request, then mounts the public health and machine-only Ops diagnostic routes and Better Auth, applies the request middleware from `core/http/middleware`
   (`bindRequest`, `noStore`, `limitBody`, `requireHubOriginForWrites` and
   `requireHubOriginForStream`), calls `mountRoutes`, and answers unknown paths and errors.
 - `domain-errors.ts`: `domainErrors`, the answers to domain errors that services throw (see
   "Route implementation").
 - `contract.ts`: `getApiContract()`, built by `mountRoutes` on a bare router (no host), so it
-  documents exactly the routes `createApi` serves. It also documents
+  documents exactly the routes `createApi` serves, including the machine-only Ops routes. It also documents
   the answers the middleware adds to writes (403 and 413).
 - `host.ts`: `createHost(env, …)` builds the `ApiHost` once: the database, Better Auth, session
   resolution and outbox delivery.
