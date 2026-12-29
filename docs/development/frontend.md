@@ -47,8 +47,8 @@ starting with `_` adds a layout without a URL segment:
 
 | Route | Holds |
 | --- | --- |
-| `__root.tsx` | The locale-prefix redirect, the session and the tab title, for every route. |
-| `_app.tsx` | The signed-in shell, with its unread badges. Signed-out callers go to sign-in. |
+| `__root.tsx` | The locale-prefix redirect, session, tab title and shared signed-in shell, for routes with shell metadata. |
+| `_app.tsx` | The protected route guard. Signed-out callers go to sign-in. |
 | `_app/<area>/…` | Signed-in pages, such as `_app/news/$postId/index.tsx` for `/news/<id>`. |
 | `_app/<area>/route.tsx` | A section's breadcrumb, such as News above each Post. |
 | `_app/$.tsx` | "Page not found" for a path no page claims, inside the shell. |
@@ -56,7 +56,7 @@ starting with `_` adds a layout without a URL segment:
 | `_app/admin/events/route.tsx` | Events administration, for Admins who may administer Events. |
 | `_public.tsx` | The public layout, for sign-in and recovery pages. |
 | `_public/_sign-in.tsx` | Sign-in pages. Signed-in callers go to their landing page. |
-| `privacy.tsx`, `support.tsx` | The information pages, open to everyone. Outside `_public.tsx`, so they load with the full-page spinner. |
+| `privacy.tsx`, `support.tsx` | The information pages, open to everyone. Signed-in members see the shared app shell; signed-out callers see the public layout. |
 
 A folder's `index.tsx` is the page at the folder's path. Use a folder with `index.tsx` instead of
 a file when a page has pages below it (`news/$postId/index.tsx` beside `news/$postId/edit.tsx`):

@@ -77,18 +77,22 @@ Migrations need a direct connection, not a transaction pooler (Supabase's port 5
 
 ## Object storage
 
-Hub uses the shared storage package's managed files in its private Garage bucket. The shared
-`storage_file` table owns verification, retirement and retry state. The `member_avatar` table binds
-a Member to a live file through a database foreign key. Hub also stores the versioned same-origin
-path in the User's image field for Better Auth and directory reads. The feature owns authorization:
-only active Hub accounts can read a current image, and impersonated sessions cannot change it.
-OIDC clients receive no private file URL.
+Hub uses the shared storage package's managed files in its private Garage bucket. PostgreSQL's
+`storage_file` table owns verification, retirement and retry state. Each feature owns its file
+references and access rules, using a foreign key to a live file.
 
-A committed intent precedes every PUT. Shared storage verifies the private object before the
-transaction locks the User, changes the reference and retires the previous file. The foreign key
-prevents retirement of a referenced file. Hourly bounded cleanup retries due objects after the
-retention window. Erasure detaches the file and schedules its removal in the same transaction.
+A committed intent precedes every PUT. Shared storage verifies the private object before a
+feature attaches it and retires any previous file in a transaction. The foreign key prevents
+retirement of a referenced file. Hourly bounded cleanup retries due objects after the retention
+window.
 
-For profile pictures, the editor crops locally and Hub decodes and normalizes the image to a
-512-pixel square WebP without source metadata. All other feature-specific file rules stay in the
-feature using storage.
+### Profile pictures
+
+The `member_avatar` table binds a Member to a live file. Hub stores the versioned same-origin
+path in the User's image field for Better Auth and directory reads. Only active Hub accounts
+can read a current image, and impersonated sessions cannot change it. OIDC clients receive
+no private file URL.
+
+The transaction locks the User, changes the reference and retires the previous file.
+Erasure detaches the file and schedules its removal in the same transaction. The editor crops
+locally and Hub normalizes the decoded image to a 512-pixel square WebP without source metadata.

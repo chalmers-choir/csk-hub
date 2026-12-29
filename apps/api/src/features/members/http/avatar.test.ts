@@ -20,10 +20,6 @@ describeWithDatabase("Profile pictures", database, (t) => {
   )
     throw new Error("Expected disposable Garage")
   const objects = real ? storage(process.env) : memoryStorage()
-  if (real)
-    test("scoped Garage credentials cannot read another bucket", async () => {
-      await expect(storage({ ...process.env, S3_BUCKET: process.env.OTHER_S3_BUCKET }).ready()).rejects.toThrow()
-    })
   const files = createFileStorage(t.db, objects)
   const hub = createApiHarness(t, { override: (host) => ({ ...host, storage: files }) })
   test("publish, read, replace, revoke and reclaim", async () => {

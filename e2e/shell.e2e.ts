@@ -128,6 +128,37 @@ test("a page whose code fails to load while the build is unchanged shows the err
   expect(navigations).toEqual([])
 })
 
+test("on desktop, the avatar remains accessible while the navbar expands at the top", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 420 })
+  await signIn(page, admin)
+  await page.goto("/members")
+  const header = page.locator("header[data-navigation]")
+  const avatar = header.getByRole("button", { name: "My account", exact: true })
+  await expect(avatar).toBeVisible()
+  await expect(page.locator("html")).toHaveCSS("overscroll-behavior-y", "none")
+  await expect(page.locator("html")).not.toHaveCSS("overflow-y", "hidden")
+  await page.mouse.move(40, 350)
+  await page.evaluate(() => window.scrollTo(0, 500))
+  await expect(header).toHaveAttribute("data-collapsed", "")
+
+  // Sample the control through the collapse/expand animation, not only after it settles.
+  const reachable = await avatar.evaluate(async (button) => {
+    window.scrollTo(0, 0)
+    const end = performance.now() + 400
+    do {
+      const box = button.getBoundingClientRect()
+      const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)
+      if (!hit || !button.contains(hit)) return false
+      await new Promise(requestAnimationFrame)
+    } while (performance.now() < end)
+    return true
+  })
+  expect(reachable).toBe(true)
+  await expect(header).not.toHaveAttribute("data-collapsed", "")
+  await avatar.click()
+  await expect(page.getByRole("dialog", { name: "My account" })).toBeVisible()
+})
+
 test("on a phone, the menu and the quick-access bar navigate", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await signIn(page, alto)
@@ -138,6 +169,60 @@ test("on a phone, the menu and the quick-access bar navigate", async ({ page }) 
 
   await page.getByRole("link", { name: "Events" }).last().click()
   await expect(page).toHaveURL(/\/events$/)
+})
+
+test("on a phone, short pages contain overscroll without moving the shell", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await signIn(page, alto)
+  await page.goto("/no-such-page")
+  await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible()
+  const pane = page.locator('[data-scroll-restoration-id="page"]')
+  const menu = page.getByRole("button", { name: "Open menu" })
+  const bar = page.getByRole("navigation", { name: "Quick access" })
+  // Sticky elements inside a scrolling pane can move with iOS rubber-banding, even when the document is locked.
+  expect(await pane.locator("[data-navigation]").count()).toBe(0)
+  await expect(page.locator("[data-navigation]")).toHaveCSS("position", "relative")
+  // Safari skips a scroll container with no scrollable overflow when routing touch gestures.
+  await expect.poll(() => pane.evaluate((element) => element.scrollHeight - element.clientHeight)).toBe(1)
+  await expect(pane).toHaveCSS("overscroll-behavior-y", "contain")
+  await expect(page.locator("html")).toHaveCSS("overflow-y", "hidden")
+  await expect(page.locator("html")).toHaveCSS("overscroll-behavior-y", "none")
+  const initialBarY = (await bar.boundingBox())?.y
+  const initialHeaderY = (await menu.boundingBox())?.y
+  await page.mouse.move(195, 250)
+  await page.mouse.wheel(0, 500)
+  await expect.poll(() => pane.evaluate((element) => element.scrollTop)).toBe(1)
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
+  expect((await bar.boundingBox())?.y).toBe(initialBarY)
+  expect((await menu.boundingBox())?.y).toBe(initialHeaderY)
+  await page.mouse.wheel(0, -500)
+  await expect.poll(() => pane.evaluate((element) => element.scrollTop)).toBe(0)
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
+
+  // The same boundary containment applies when a page genuinely has content to scroll.
+  await page.setViewportSize({ width: 390, height: 500 })
+  await page.goto("/members")
+  await expect(page.getByRole("heading", { level: 1, name: "Members" })).toBeVisible()
+  await expect.poll(() => pane.evaluate((element) => element.scrollHeight - element.clientHeight)).toBeGreaterThan(100)
+  await page.mouse.move(195, 250)
+  await page.mouse.wheel(0, 10000)
+  await expect.poll(() => pane.evaluate((element) => element.scrollTop)).toBeGreaterThan(100)
+  await page.mouse.wheel(0, 10000)
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
+  await expect(menu).toBeInViewport({ ratio: 1 })
+  await expect(bar).toBeInViewport({ ratio: 1 })
+  await page.mouse.wheel(0, -10000)
+  await expect.poll(() => pane.evaluate((element) => element.scrollTop)).toBe(0)
+  await page.mouse.wheel(0, -10000)
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
+
+  // Signed-in information pages share the shell; public visitors keep native window scrolling.
+  await page.goto("/privacy")
+  await expect(page.locator("html")).toHaveCSS("overflow-y", "hidden")
+  await page.context().clearCookies()
+  await page.goto("/privacy")
+  await expect(page.locator("html")).not.toHaveCSS("overflow-y", "hidden")
+  await expect(page.locator("html")).toHaveCSS("overscroll-behavior-y", "auto")
 })
 
 test("on a phone, the header and the quick-access bar stay in place while the page scrolls", async ({ page }) => {

@@ -3,6 +3,7 @@
 <html lang="sv" class="h-full md:has-data-navigation:scroll-pt-[calc(var(--header-height)_+_0.25rem)] antialiased font-sans">
   <head>
     <meta charset="UTF-8" />
+    <meta name="color-scheme" content="light dark" />
     <!-- viewport-fit=cover lets the quick-access bar read env(safe-area-inset-bottom) on iPhone.
          interactive-widget=resizes-content shrinks the page for the on-screen keyboard. Otherwise iOS pans the page up
          and can leave it there after the keyboard closes, with everything fixed to the screen in the wrong place.
@@ -39,17 +40,22 @@
          text colours for each theme. It covers the viewport instead of taking space, so nothing
          moves when React replaces it. -->
     <style>
+      html {
+        --startup-background: oklch(0.975 0.012 85);
+        --startup-foreground: oklch(0.23 0.01 60);
+        background: var(--background, var(--startup-background));
+      }
+      html.dark {
+        --startup-background: oklch(0.235 0.008 65);
+        --startup-foreground: oklch(0.97 0.007 80);
+      }
       .startup {
         position: fixed;
         inset: 0;
         display: grid;
         place-items: center;
-        background: oklch(0.975 0.012 85);
-        color: oklch(0.23 0.01 60);
-      }
-      .dark .startup {
-        background: oklch(0.235 0.008 65);
-        color: oklch(0.97 0.007 80);
+        background: var(--startup-background);
+        color: var(--startup-foreground);
       }
       .startup svg {
         width: 1rem;
