@@ -37,6 +37,8 @@ describe("Compose stack", () => {
     expect(read("Dockerfile")).toContain("ENV NODE_ENV=production")
     expect(read("Dockerfile")).not.toMatch(/\bENVIRONMENT=/)
     expect(api?.environment?.ENVIRONMENT).toBe("test")
+    expect(api?.environment?.CSK_RUNTIME_DISPOSABLE).toBe("true")
+    expect(migrate?.environment?.CSK_RUNTIME_DISPOSABLE).toBeUndefined()
     expect(migrate?.environment?.ENVIRONMENT).toBe("test")
   })
 

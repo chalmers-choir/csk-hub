@@ -1,4 +1,5 @@
 import { createMail } from "@chalmers-choir/mail"
+import { applicationRuntime } from "@chalmers-choir/runtime"
 import { z } from "zod"
 
 /** Compose and a copied `.env.example` set unconfigured optional variables to an empty string. */
@@ -6,22 +7,33 @@ function emptyAsUnset<T extends z.ZodType>(schema: T) {
   return z.preprocess((value) => (value === "" ? undefined : value), schema)
 }
 
-export const deploymentEnvironmentSchema = z
-  .object({
-    NODE_ENV: z.string().optional(),
-    ENVIRONMENT: emptyAsUnset(z.enum(["development", "test", "staging", "production"]).optional())
-  })
-  .refine(({ NODE_ENV, ENVIRONMENT }) => NODE_ENV !== "production" || ENVIRONMENT !== undefined, {
-    path: ["ENVIRONMENT"],
-    message: "Required when NODE_ENV is production"
-  })
-  .transform(({ ENVIRONMENT }) => ({ ENVIRONMENT: ENVIRONMENT ?? ("development" as const) }))
+/** Common settings are resolved once, before any connections or workers start.
+ * Only the disposable local stack and subprocess fixtures supply the explicit opt-in.
+ */
+export const runtimeSchema = z.transform((env: Record<string, string | undefined>, context) => {
+  try {
+    const runtime = applicationRuntime("csk-hub", env, {
+      localOrigin: "http://localhost:3000",
+      disposable: env.CSK_RUNTIME_DISPOSABLE === "true"
+    })
+    if (!runtime.origin) throw Error("Missing APP_ORIGIN")
+    return {
+      ENVIRONMENT: runtime.public.environment,
+      APP_VERSION: runtime.public.version,
+      APP_ORIGIN: runtime.origin,
+      PORT: runtime.port
+    }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Invalid runtime settings"
+    // The shared parser reports setting names without including their values.
+    const setting = message.match(/(?:^| )(NODE_ENV|ENVIRONMENT|APP_ORIGIN|APP_VERSION|PORT)$/)?.[1] ?? "runtime"
+    context.addIssue({ code: "custom", path: [setting], message })
+    return z.NEVER
+  }
+})
 
 export const envSettingsSchema = z.object({
   DATABASE_URL: z.string(),
-
-  // The release the image was built from (deploy/Dockerfile), reported on /api/health.
-  APP_VERSION: emptyAsUnset(z.string().min(1).default("dev")),
 
   REDIS_URL: emptyAsUnset(
     z
@@ -35,7 +47,6 @@ export const envSettingsSchema = z.object({
     .regex(/^[a-zA-Z0-9:_-]{1,80}$/)
     .default("csk-hub"),
 
-  APP_ORIGIN: z.url().default("http://localhost:3000"),
   BETTER_AUTH_SECRET: z.string(),
 
   // Newest first: the first key encrypts Messages, and all of them decrypt.
@@ -78,7 +89,7 @@ export const mailSchema = z.transform((env: Record<string, string | undefined>, 
   }
 })
 
-export const envSchema = deploymentEnvironmentSchema.and(envSettingsSchema).and(mailSchema)
+export const envSchema = runtimeSchema.and(envSettingsSchema).and(mailSchema)
 
 function readEnv() {
   const parsed = envSchema.safeParse(process.env)

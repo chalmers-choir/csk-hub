@@ -5,11 +5,15 @@ const serverEntry = new URL("server.ts", import.meta.url).pathname
 
 describe("standalone API", () => {
   test("serves HTTP from its own process and stops on SIGTERM", async () => {
+    const reservation = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: () => new Response() })
+    const port = reservation.port
+    await reservation.stop(true)
     const server = Bun.spawn([process.execPath, "--no-env-file", serverEntry], {
       cwd: new URL("../..", import.meta.url).pathname,
       env: {
         PATH: process.env.PATH ?? "",
-        PORT: "0",
+        PORT: String(port),
+        CSK_RUNTIME_DISPOSABLE: "true",
         NODE_ENV: "production",
         ENVIRONMENT: "test",
         // Background cleanup can fail while these public routes still serve requests.

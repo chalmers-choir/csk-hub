@@ -19,6 +19,7 @@ x-runtime-url: &runtime-url postgresql://csk_hub_app:${POSTGRES_APP_PASSWORD:?Se
 
 x-api-environment: &api-environment
   ENVIRONMENT: test
+  CSK_RUNTIME_DISPOSABLE: "true"
   DATABASE_URL: *runtime-url
   REDIS_URL: redis://redis:6379
   REDIS_KEY_PREFIX: ${REDIS_KEY_PREFIX:-csk-hub}

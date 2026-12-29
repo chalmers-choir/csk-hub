@@ -8,6 +8,12 @@ process.env.VAPID_PRIVATE_KEY = keys.privateKey
 
 process.env.EMAIL_MODE = "log"
 
+// Use explicit local metadata and never inherit deployment settings.
+process.env.NODE_ENV = "test"
+process.env.ENVIRONMENT = "development"
+process.env.APP_ORIGIN = "http://localhost:3000"
+delete process.env.CSK_RUNTIME_DISPOSABLE
+
 // Unit tests can assemble the API without a local .env. Database tests skip non-local URLs.
 process.env.DATABASE_URL =
   process.env.TEST_DATABASE_URL || process.env.DATABASE_URL || "postgresql://test@no-database.invalid/test"
