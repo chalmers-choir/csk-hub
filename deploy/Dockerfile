@@ -38,7 +38,6 @@ WORKDIR /app
 # The release's version (the shared release workflow passes it), reported on /api/health.
 ARG APP_VERSION=dev
 ENV NODE_ENV=production \
-    ENVIRONMENT=production \
     PORT=3000 \
     APP_VERSION=${APP_VERSION}
 # The same commands as every CSK app image. db:seed:demo refuses to run outside shared dev.

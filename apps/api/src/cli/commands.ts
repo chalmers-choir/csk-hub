@@ -1,4 +1,4 @@
-import { type Auth, createAuth } from "@/core/auth/create-auth"
+import { type Auth, createConfiguredAuth } from "@/core/auth"
 import type { Db } from "@/core/db/client"
 import { migrateDatabase } from "@/core/db/migrate"
 import { provisionRuntimeRole } from "@/core/db/runtime-role"
@@ -44,11 +44,11 @@ export async function orgBootstrap(database: Db): Promise<number> {
  * commands load it.
  */
 export async function loadAdminAuth() {
-  const { getEnv, isProduction } = await import("@/core/config/env")
+  const { getEnv } = await import("@/core/config/env")
   const env = getEnv()
   const baseURL = env.APP_ORIGIN
   console.log(`Email links will point to ${baseURL} (APP_ORIGIN); EMAIL_MODE is ${env.EMAIL_MODE}.`)
-  return (database: Db): Auth => createAuth({ database, baseURL, production: isProduction(), mailer: authMailer })
+  return (database: Db): Auth => createConfiguredAuth(database, authMailer, env)
 }
 
 export async function adminBootstrap(auth: Auth, database: Db, { email, name }: { email: string; name: string }) {

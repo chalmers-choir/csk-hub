@@ -16,7 +16,6 @@ describeWithDatabase("admin bootstrap and recovery", database, (t) => {
   const auth = createAuth({
     database: t.db,
     baseURL: origin,
-    production: true,
     secret: "admin-cli-disposable-test-secret",
     mailer
   })
