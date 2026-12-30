@@ -1,4 +1,4 @@
-import { avatarFileId } from "@csk-hub/shared/core/navigation/site"
+import { avatarFileId } from "@csk-hub/shared/shared/avatar-url"
 import { Avatar, AvatarFallback, AvatarImage } from "@/shared/ui/base/avatar"
 import { cn } from "@/shared/utils"
 

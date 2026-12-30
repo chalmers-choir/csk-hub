@@ -1,4 +1,4 @@
-import { avatarFileId } from "@csk-hub/shared/core/navigation/site"
+import { avatarFileId } from "@csk-hub/shared/shared/avatar-url"
 import type { IsoDate } from "@csk-hub/shared/core/org-structure"
 import { GroupType } from "@csk-hub/shared/core/org-structure"
 import { and, asc, count, eq, ilike, isNull, ne, or } from "drizzle-orm"

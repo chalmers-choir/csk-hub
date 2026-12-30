@@ -1,4 +1,4 @@
-import { avatarFileId } from "@csk-hub/shared/core/navigation/site"
+import { avatarFileId } from "@csk-hub/shared/shared/avatar-url"
 import { MessagingAccessError } from "@csk-hub/shared/features/messaging/model/messaging-error"
 import { and, asc, desc, eq, isNull, lt } from "drizzle-orm"
 import { user } from "@/core/db/schema/auth"

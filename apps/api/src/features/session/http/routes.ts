@@ -1,4 +1,4 @@
-import { avatarFileId } from "@csk-hub/shared/core/navigation/site"
+import { avatarFileId } from "@csk-hub/shared/shared/avatar-url"
 import { locales } from "@csk-hub/shared/core/i18n/locales"
 import { createRoute, z } from "@hono/zod-openapi"
 import { eq } from "drizzle-orm"

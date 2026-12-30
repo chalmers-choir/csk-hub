@@ -7,7 +7,8 @@ import {
   signInScope,
   standardLoginScopes
 } from "@csk-hub/shared/core/auth/oauth/catalogue"
-import { avatarFileId, ROUTES } from "@csk-hub/shared/core/navigation/site"
+import { ROUTES } from "@csk-hub/shared/core/navigation/site"
+import { avatarFileId } from "@csk-hub/shared/shared/avatar-url"
 import { hasAdminRole } from "@csk-hub/shared/shared/roles"
 import { eq } from "drizzle-orm"
 import { evaluatePermission } from "@/core/authz/policy-registry"

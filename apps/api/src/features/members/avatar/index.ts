@@ -1,4 +1,4 @@
-import { avatarFileId, avatarUrl } from "@csk-hub/shared/core/navigation/site"
+import { avatarFileId, avatarUrl } from "@csk-hub/shared/shared/avatar-url"
 import { StorageError } from "@chalmers-choir/storage"
 import { and, eq } from "drizzle-orm"
 import sharp from "sharp"

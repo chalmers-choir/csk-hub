@@ -7,7 +7,7 @@ import {
   listMembers,
   startConversation
 } from "@csk-hub/api-client"
-import { avatarFileId } from "@csk-hub/shared/core/navigation/site"
+import { avatarFileId } from "@csk-hub/shared/shared/avatar-url"
 import { createApiHarness, testOrigin } from "@test/api"
 import { createTestDatabase, describeWithDatabase } from "@test/database"
 import { eq, isNotNull, isNull, sql } from "drizzle-orm"
