@@ -3,8 +3,9 @@ import { chooseLocale, fixtures, mark, marker, primaryNavigation, signIn, submit
 import { totp } from "./totp"
 import { test } from "./user-fixtures"
 
-function invitationLink(token: string) {
-  return `/api/auth/magic-link/verify?token=${token}&callbackURL=%2Factivate&errorCallbackURL=%2Factivation-failed`
+function invitationLink(token: string, email: string) {
+  const redirect = `/reset-password?email=${encodeURIComponent(email)}`
+  return `/api/auth/reset-password/${token}?callbackURL=${encodeURIComponent(redirect)}`
 }
 
 test("Support links to its sections and account recovery on a phone", async ({ page }) => {
@@ -134,17 +135,12 @@ test("a member with an authenticator app completes sign-in with its code", async
 test("an invited member activates their account from a valid link", async ({ page, users }) => {
   const invitee = await users.create("Invited Ines", { invited: true })
   await chooseLocale(page, "en")
-  const token = await users.storeEmailToken(
-    (token) => `magic-link:${token}`,
-    JSON.stringify({ type: "magic-link", email: invitee.email, name: invitee.name })
-  )
-  await page.goto(invitationLink(token))
+  const token = await users.storeEmailToken((token) => `reset-password:${token}`, invitee.id)
+  await page.goto(invitationLink(token, invitee.email))
+  await expect(page).toHaveURL(/\/reset-password\?/)
+  await page.getByLabel("New password", { exact: true }).fill("activated-password")
+  await page.getByLabel("Confirm new password").fill("activated-password")
 
-  await expect(page).toHaveURL(/\/activate$/)
-  await page.getByLabel("Password", { exact: true }).fill("activated-password")
-  await page.getByLabel("Confirm password").fill("activated-password")
-  const activate = page.getByRole("button", { name: "Activate account" })
-  await expect(activate).toBeDisabled()
   const policyOpened = page.waitForEvent("popup")
   await page.getByRole("link", { name: "Privacy policy" }).click()
   const policy = await policyOpened
@@ -158,26 +154,20 @@ test("an invited member activates their account from a valid link", async ({ pag
   } finally {
     await policy.close()
   }
-  await expect(page.getByLabel("Password", { exact: true })).toHaveValue("activated-password")
-  await page.getByRole("checkbox", { name: "I have read the privacy policy." }).check()
-  await activate.click()
-
-  await expect(page.getByRole("heading", { level: 1, name: `Hi ${invitee.name.split(" ")[0]}` })).toBeVisible()
+  await expect(page.getByLabel("New password", { exact: true })).toHaveValue("activated-password")
+  await page.getByRole("button", { name: "Update password" }).click()
+  const landing = page.getByRole("heading", { level: 1, name: `Hi ${invitee.name.split(" ")[0]}` })
+  await expect(landing).toBeVisible()
 })
 
 test("an expired invitation link explains itself and offers a fresh link", async ({ page, users }) => {
   const invitee = await users.create("Invited Ines", { invited: true })
   await chooseLocale(page, "en")
-  const token = await users.storeEmailToken(
-    (token) => `magic-link:${token}`,
-    JSON.stringify({ type: "magic-link", email: invitee.email, name: invitee.name }),
-    "-1 hour"
-  )
-  await page.goto(invitationLink(token))
-
-  await expect(page).toHaveURL(/\/activation-failed/)
-  await expect(page.getByRole("heading", { name: "Activation link expired" })).toBeVisible()
-  await expect(page.getByRole("link", { name: "Request a fresh password link" })).toBeVisible()
+  const token = await users.storeEmailToken((token) => `reset-password:${token}`, invitee.id, "-1 hour")
+  await page.goto(invitationLink(token, invitee.email))
+  await expect(page).toHaveURL(/\/reset-password\?/)
+  await expect(page.getByText("This reset link is invalid or has expired. Request a new one below.")).toBeVisible()
+  await expect(page.getByRole("button", { name: "Send reset link" })).toBeVisible()
 })
 
 test("a member resets a forgotten password from the emailed link and is signed in", async ({ page, users }) => {

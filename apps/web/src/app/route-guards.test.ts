@@ -45,12 +45,8 @@ describe("route guards", () => {
     expect((await open("/support/private", null)).href).toBe("/login?returnTo=%2Fsupport%2Fprivate")
   })
 
-  test("protect activation until a magic link creates a session", async () => {
-    expect((await open("/activate", null)).href).toBe("/login?returnTo=%2Factivate")
-  })
-
   test("keep sign-in, recovery and information pages open without a session", async () => {
-    for (const path of ["/login", "/forgot-password", "/activation-failed", "/two-factor", "/privacy", "/support"])
+    for (const path of ["/login", "/forgot-password", "/two-factor", "/privacy", "/support"])
       expect((await open(path, null)).href).toBe(path)
   })
 
@@ -59,7 +55,7 @@ describe("route guards", () => {
   })
 
   test("send a signed-in caller away from the sign-in pages to their landing page", async () => {
-    for (const path of ["/login", "/forgot-password", "/activation-failed", "/two-factor", "/reset-password"])
+    for (const path of ["/login", "/forgot-password", "/two-factor", "/reset-password"])
       expect((await open(path, member)).href).toBe("/")
     expect((await open("/login", admin)).href).toBe("/admin")
   })

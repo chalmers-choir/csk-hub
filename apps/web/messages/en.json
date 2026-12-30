@@ -177,7 +177,7 @@
       },
       "security": {
         "title": "Sign-in, security and notifications",
-        "body": "Hub stores a hash of your password, session tokens and expiry times, IP addresses and browser information associated with sessions, and temporary verification records for invitations, account recovery and sign-in codes. If you enable two-factor authentication or passkeys, it also stores the necessary two-factor credentials and recovery codes or passkey public keys, credential identifiers and device details.",
+        "body": "Hub stores a hash of your password, session tokens and expiry times, IP addresses and browser information associated with sessions, and temporary verification records for invitations and account recovery. If you enable two-factor authentication or passkeys, it also stores the necessary two-factor credentials and recovery codes or passkey public keys, credential identifiers and device details.",
         "details": "Our legitimate interest under Article 6(1)(f) is to secure accounts and keep the service available. To deliver notifications requested through your browser, we store the device label, subscription endpoint and encryption keys, browser details and delivery status. The Hub also stores activity and delivery records, which can include titles, previews and links. You can switch off push in Hub settings or revoke browser permission."
       },
       "sharing": {
@@ -193,7 +193,7 @@
       "retention": {
         "title": "How long data is kept",
         "body": "We keep account data while it is needed to provide access and administer choir membership. Deactivating an account ends its sessions and blocks sign-in. The account, membership history and content stay in the Hub and the account can be reactivated. The Hub has no automatic account deletion deadline after deactivation. We keep shared choir records for as long as they are needed to organise activities and preserve their history.",
-        "details": "Invitation links expire after seven days and email verification codes after five minutes. An expired link or code can no longer be used. Activity deliveries older than seven days are eligible for automatic cleanup when the delivery worker runs. Operational logs can include request paths, status codes and email addresses associated with some account emails. The handling of logs, operational backups and data already delivered to other services depends on the systems involved. Contact us for retention details that apply to your data."
+        "details": "Invitation and password recovery links expire after one hour; email verification links after five minutes. Expired links cannot be used. Activity deliveries older than seven days are eligible for automatic cleanup when the delivery worker runs. Operational logs can include request paths, status codes and email addresses associated with some account emails. The handling of logs, operational backups and data already delivered to other services depends on the systems involved. Contact us for retention details that apply to your data."
       },
       "erasure": {
         "title": "What account erasure removes",
@@ -206,36 +206,6 @@
         "body": "You can ask for access to your data and a copy, or ask us to correct or erase it, restrict its use or consider an objection. You can ask for portability where processing is automated and based on consent or a contract. Where consent applies, you can withdraw it at any time. Withdrawal affects future processing. Hub’s permissions use account and role rules. The Hub does not make decisions about you based solely on automated processing that have legal or similarly significant effects.",
         "details": "Contact <email></email> with your request. We may ask for information to confirm your identity. We normally respond within one month. You can also lodge a complaint with the <imy>Swedish Authority for Privacy Protection (IMY)</imy> or another competent supervisory authority."
       }
-    },
-    "activation": {
-      "pageTitle": "Activate your account",
-      "title": "Activate your CSK account",
-      "description": "Set a password to finish creating your account.",
-      "privacyNotice": "Read the <policy>privacy policy</policy> before activating your account. It opens in a new tab.",
-      "privacyRead": "I have read the privacy policy.",
-      "password": "Password",
-      "confirmPassword": "Confirm password",
-      "submitting": "Activating…",
-      "submit": "Activate account",
-      "completeTitle": "Account activated",
-      "completeDescription": "Taking you to CSK Hub…",
-      "continue": "Continue to CSK Hub",
-      "invalidLink": "This activation link is invalid or has expired.",
-      "requestFreshLink": "Request a fresh password link",
-      "errors": {
-        "password-required": "Password is required.",
-        "password-too-short": "Use a password with at least {count} characters.",
-        "confirm-password-required": "Confirm your password.",
-        "passwords-mismatch": "Passwords do not match.",
-        "invalid-link": "This activation link is invalid or has expired.",
-        "unavailable": "Unable to activate your account right now. Please try again."
-      }
-    },
-    "activationFailed": {
-      "pageTitle": "Activation link expired",
-      "title": "Activation link expired",
-      "description": "This activation link is invalid, expired, or has already been used.",
-      "requestFreshLink": "Request a fresh password link"
     },
     "signInError": {
       "title": "Sign-in failed",
@@ -271,6 +241,7 @@
       },
       "errors": {
         "invalidCredentials": "Unable to sign in. Check your email or username and password and try again.",
+        "emailNotVerified": "Verify your email address using the link just sent to you, then sign in again.",
         "oauthRequestExpired": "This sign-in request expired. Return to the application and try again.",
         "unavailable": "Unable to sign in right now. Check your connection and try again.",
         "passkeyFailed": "Unable to sign in with your passkey. Try again or use your email and password.",
@@ -290,6 +261,7 @@
       "resetDescription": "Enter your email and confirm your new password.",
       "resetCompleteTitle": "Password updated",
       "resetCompleteDescription": "Your password has been changed. Sign in with your new password to continue.",
+      "verificationRequired": "Your password has been set. Open the verification link we sent to your email, then sign in.",
       "invalidLink": "This reset link is invalid or has expired. Request a new one below.",
       "email": "Email",
       "newPassword": "New password",
@@ -685,15 +657,10 @@
     "emailNotVerified": "Email not verified",
     "verify": "Verify",
     "sending": "Sending…",
-    "verifyEmail": "Verify email",
-    "verifyEmailTitle": "Verify your email",
-    "verifyEmailDescription": "Enter the six-digit code sent to {email}.",
     "verificationCode": "Verification code",
-    "resendCode": "Resend code",
     "verifying": "Verifying…",
-    "verificationSent": "A verification code was sent to {email}. It expires in 5 minutes.",
-    "sendVerificationFailed": "Unable to send a verification code right now. Please try again.",
-    "verifyCodeFailed": "Unable to verify this code right now. Please try again.",
+    "verificationSent": "A verification link was sent to {email}. It expires in 5 minutes.",
+    "sendVerificationFailed": "Unable to send a verification link right now. Please try again.",
     "passwordTitle": "Password",
     "passwordDescription": "Change your password and sign out other sessions.",
     "currentPassword": "Current password",

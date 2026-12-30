@@ -2,6 +2,8 @@ import { drizzleAdapter } from "@better-auth/drizzle-adapter/relations-v2"
 import { app } from "@csk-hub/shared/core/config/app"
 import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import { type BetterAuthOptions, betterAuth } from "better-auth"
+import { APIError, createAuthMiddleware } from "better-auth/api"
+import { and, eq } from "drizzle-orm"
 import type { Database } from "@/core/db"
 import * as schema from "@/core/db/schema/auth"
 import type { AuthMailer } from "@/core/email"
@@ -69,9 +71,27 @@ export function createAuth({
     advanced: { ...hostOnlyCookies(baseURL), ...advanced },
     logger: { log: logBetterAuth },
     onAPIError: { errorURL: ROUTES.signInError },
-    // The Hub owns erasure so the account and all of its dependent records change together. Members sign
-    // in with a password or a passkey; the Hub itself sends the only sign-in links, as invitations.
-    disabledPaths: ["/token", "/admin/remove-user", "/sign-in/email-otp", "/sign-in/magic-link", ...oauthDisabledPaths],
+    disabledPaths: [
+      // Account creation and editing go through Hub's invitation and account-management commands.
+      "/admin/create-user",
+      "/admin/update-user",
+      "/admin/set-user-password",
+      // Role changes must not lock out the last Admin; deactivation has no expiry.
+      "/admin/set-role",
+      "/admin/ban-user",
+      // Erasure also removes Hub-owned data.
+      "/admin/remove-user",
+      // Only the OAuth provider issues access tokens.
+      "/token",
+      ...oauthDisabledPaths
+    ],
+    hooks: {
+      before: createAuthMiddleware(async ({ path, body }) => {
+        if (path === "/update-user" && body && typeof body === "object" && ("name" in body || "image" in body)) {
+          throw new APIError("FORBIDDEN", { message: "Only username updates are supported here." })
+        }
+      })
+    },
     database: drizzleAdapter(database, {
       provider: "pg",
       schema
@@ -82,9 +102,31 @@ export function createAuth({
       requireEmailVerification,
       // The email says how long the link works.
       resetPasswordTokenExpiresIn: 60 * 60,
-      sendResetPassword: async ({ user: { email, name }, url }) =>
-        mailer.sendResetPassword({ email, name, url, locale: await getEmailLocale(database, email) }),
+      sendResetPassword: async ({ user: { id, email, name }, url }) => {
+        // The token is bound to the User ID. Do not send it to an address corrected during issuance.
+        const [current] = await database
+          .select({ id: schema.user.id })
+          .from(schema.user)
+          .where(and(eq(schema.user.id, id), eq(schema.user.email, email)))
+        if (!current) return
+        await mailer.sendResetPassword({ email, name, url, locale: await getEmailLocale(database, email) })
+      },
+      onPasswordReset: async ({ user: { id, email, emailVerified } }) => {
+        // Redeeming the mailed password link proves ownership; a later address correction still needs verification.
+        if (emailVerified) return
+        await database
+          .update(schema.user)
+          .set({ emailVerified: true })
+          .where(and(eq(schema.user.id, id), eq(schema.user.email, email)))
+      },
       revokeSessionsOnPasswordReset: true
+    },
+    emailVerification: {
+      sendOnSignIn: true,
+      expiresIn: 60 * 5,
+      autoSignInAfterVerification: false,
+      sendVerificationEmail: async ({ user: { email }, url }) =>
+        mailer.sendVerificationEmail({ email, url, locale: await getEmailLocale(database, email) })
     },
     session: {
       expiresIn: 30 * 24 * 60 * 60,
@@ -93,7 +135,7 @@ export function createAuth({
         maxAge: 300
       }
     },
-    plugins: [...createAuthPlugins(database, allowLocalCallbacks, mailer)]
+    plugins: [...createAuthPlugins(database, allowLocalCallbacks)]
   } satisfies BetterAuthOptions)
 }
 

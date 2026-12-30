@@ -22,7 +22,6 @@ import { Route as AppMeRouteRouteImport } from './routes/_app/me/route'
 import { Route as AppMessagesRouteRouteImport } from './routes/_app/messages/route'
 import { Route as AppNewsRouteRouteImport } from './routes/_app/news/route'
 import { Route as PublicSignInRouteImport } from './routes/_public/_sign-in'
-import { Route as PublicActivateRouteImport } from './routes/_public/activate'
 import { Route as PublicSignInErrorRouteImport } from './routes/_public/sign-in-error'
 import { Route as AppAdminIndexRouteImport } from './routes/_app/admin/index'
 import { Route as AppAdminSplatRouteImport } from './routes/_app/admin/$'
@@ -47,7 +46,6 @@ import { Route as AppMessagesConversationIdRouteImport } from './routes/_app/mes
 import { Route as AppNewsIndexRouteImport } from './routes/_app/news/index'
 import { Route as AppNewsNewRouteImport } from './routes/_app/news/new'
 import { Route as AppOauthConsentRouteImport } from './routes/_app/oauth/consent'
-import { Route as PublicSignInActivationFailedRouteImport } from './routes/_public/_sign-in/activation-failed'
 import { Route as PublicSignInForgotPasswordRouteImport } from './routes/_public/_sign-in/forgot-password'
 import { Route as PublicSignInLoginRouteImport } from './routes/_public/_sign-in/login'
 import { Route as PublicSignInResetPasswordRouteImport } from './routes/_public/_sign-in/reset-password'
@@ -128,11 +126,6 @@ const AppNewsRouteRoute = AppNewsRouteRouteImport.update({
 } as any)
 const PublicSignInRoute = PublicSignInRouteImport.update({
   id: '/_sign-in',
-  getParentRoute: () => PublicRoute,
-} as any)
-const PublicActivateRoute = PublicActivateRouteImport.update({
-  id: '/activate',
-  path: '/activate',
   getParentRoute: () => PublicRoute,
 } as any)
 const PublicSignInErrorRoute = PublicSignInErrorRouteImport.update({
@@ -256,12 +249,6 @@ const AppOauthConsentRoute = AppOauthConsentRouteImport.update({
   path: '/oauth/consent',
   getParentRoute: () => AppRoute,
 } as any)
-const PublicSignInActivationFailedRoute =
-  PublicSignInActivationFailedRouteImport.update({
-    id: '/activation-failed',
-    path: '/activation-failed',
-    getParentRoute: () => PublicSignInRoute,
-  } as any)
 const PublicSignInForgotPasswordRoute =
   PublicSignInForgotPasswordRouteImport.update({
     id: '/forgot-password',
@@ -375,7 +362,6 @@ export interface FileRoutesByFullPath {
   '/news': typeof AppNewsRouteRouteWithChildren
   '/$': typeof AppSplatRoute
   '/changelog': typeof AppChangelogRoute
-  '/activate': typeof PublicActivateRoute
   '/sign-in-error': typeof PublicSignInErrorRoute
   '/admin/events': typeof AppAdminEventsRouteRouteWithChildren
   '/admin/gig-groups': typeof AppAdminGigGroupsRouteRouteWithChildren
@@ -394,7 +380,6 @@ export interface FileRoutesByFullPath {
   '/messages/$conversationId': typeof AppMessagesConversationIdRoute
   '/news/new': typeof AppNewsNewRoute
   '/oauth/consent': typeof AppOauthConsentRoute
-  '/activation-failed': typeof PublicSignInActivationFailedRoute
   '/forgot-password': typeof PublicSignInForgotPasswordRoute
   '/login': typeof PublicSignInLoginRoute
   '/reset-password': typeof PublicSignInResetPasswordRoute
@@ -427,7 +412,6 @@ export interface FileRoutesByTo {
   '/support': typeof SupportRoute
   '/$': typeof AppSplatRoute
   '/changelog': typeof AppChangelogRoute
-  '/activate': typeof PublicActivateRoute
   '/sign-in-error': typeof PublicSignInErrorRoute
   '/admin/$': typeof AppAdminSplatRoute
   '/admin/board': typeof AppAdminBoardRoute
@@ -443,7 +427,6 @@ export interface FileRoutesByTo {
   '/messages/$conversationId': typeof AppMessagesConversationIdRoute
   '/news/new': typeof AppNewsNewRoute
   '/oauth/consent': typeof AppOauthConsentRoute
-  '/activation-failed': typeof PublicSignInActivationFailedRoute
   '/forgot-password': typeof PublicSignInForgotPasswordRoute
   '/login': typeof PublicSignInLoginRoute
   '/reset-password': typeof PublicSignInResetPasswordRoute
@@ -484,7 +467,6 @@ export interface FileRoutesById {
   '/_app/$': typeof AppSplatRoute
   '/_app/changelog': typeof AppChangelogRoute
   '/_public/_sign-in': typeof PublicSignInRouteWithChildren
-  '/_public/activate': typeof PublicActivateRoute
   '/_public/sign-in-error': typeof PublicSignInErrorRoute
   '/_app/': typeof AppIndexRoute
   '/_app/admin/events': typeof AppAdminEventsRouteRouteWithChildren
@@ -504,7 +486,6 @@ export interface FileRoutesById {
   '/_app/messages/$conversationId': typeof AppMessagesConversationIdRoute
   '/_app/news/new': typeof AppNewsNewRoute
   '/_app/oauth/consent': typeof AppOauthConsentRoute
-  '/_public/_sign-in/activation-failed': typeof PublicSignInActivationFailedRoute
   '/_public/_sign-in/forgot-password': typeof PublicSignInForgotPasswordRoute
   '/_public/_sign-in/login': typeof PublicSignInLoginRoute
   '/_public/_sign-in/reset-password': typeof PublicSignInResetPasswordRoute
@@ -544,7 +525,6 @@ export interface FileRouteTypes {
     | '/news'
     | '/$'
     | '/changelog'
-    | '/activate'
     | '/sign-in-error'
     | '/admin/events'
     | '/admin/gig-groups'
@@ -563,7 +543,6 @@ export interface FileRouteTypes {
     | '/messages/$conversationId'
     | '/news/new'
     | '/oauth/consent'
-    | '/activation-failed'
     | '/forgot-password'
     | '/login'
     | '/reset-password'
@@ -596,7 +575,6 @@ export interface FileRouteTypes {
     | '/support'
     | '/$'
     | '/changelog'
-    | '/activate'
     | '/sign-in-error'
     | '/admin/$'
     | '/admin/board'
@@ -612,7 +590,6 @@ export interface FileRouteTypes {
     | '/messages/$conversationId'
     | '/news/new'
     | '/oauth/consent'
-    | '/activation-failed'
     | '/forgot-password'
     | '/login'
     | '/reset-password'
@@ -652,7 +629,6 @@ export interface FileRouteTypes {
     | '/_app/$'
     | '/_app/changelog'
     | '/_public/_sign-in'
-    | '/_public/activate'
     | '/_public/sign-in-error'
     | '/_app/'
     | '/_app/admin/events'
@@ -672,7 +648,6 @@ export interface FileRouteTypes {
     | '/_app/messages/$conversationId'
     | '/_app/news/new'
     | '/_app/oauth/consent'
-    | '/_public/_sign-in/activation-failed'
     | '/_public/_sign-in/forgot-password'
     | '/_public/_sign-in/login'
     | '/_public/_sign-in/reset-password'
@@ -798,13 +773,6 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof PublicSignInRouteImport
-      parentRoute: typeof PublicRoute
-    }
-    '/_public/activate': {
-      id: '/_public/activate'
-      path: '/activate'
-      fullPath: '/activate'
-      preLoaderRoute: typeof PublicActivateRouteImport
       parentRoute: typeof PublicRoute
     }
     '/_public/sign-in-error': {
@@ -974,13 +942,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/oauth/consent'
       preLoaderRoute: typeof AppOauthConsentRouteImport
       parentRoute: typeof AppRoute
-    }
-    '/_public/_sign-in/activation-failed': {
-      id: '/_public/_sign-in/activation-failed'
-      path: '/activation-failed'
-      fullPath: '/activation-failed'
-      preLoaderRoute: typeof PublicSignInActivationFailedRouteImport
-      parentRoute: typeof PublicSignInRoute
     }
     '/_public/_sign-in/forgot-password': {
       id: '/_public/_sign-in/forgot-password'
@@ -1298,7 +1259,6 @@ const AppRouteChildren: AppRouteChildren = {
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
 interface PublicSignInRouteChildren {
-  PublicSignInActivationFailedRoute: typeof PublicSignInActivationFailedRoute
   PublicSignInForgotPasswordRoute: typeof PublicSignInForgotPasswordRoute
   PublicSignInLoginRoute: typeof PublicSignInLoginRoute
   PublicSignInResetPasswordRoute: typeof PublicSignInResetPasswordRoute
@@ -1306,7 +1266,6 @@ interface PublicSignInRouteChildren {
 }
 
 const PublicSignInRouteChildren: PublicSignInRouteChildren = {
-  PublicSignInActivationFailedRoute: PublicSignInActivationFailedRoute,
   PublicSignInForgotPasswordRoute: PublicSignInForgotPasswordRoute,
   PublicSignInLoginRoute: PublicSignInLoginRoute,
   PublicSignInResetPasswordRoute: PublicSignInResetPasswordRoute,
@@ -1319,13 +1278,11 @@ const PublicSignInRouteWithChildren = PublicSignInRoute._addFileChildren(
 
 interface PublicRouteChildren {
   PublicSignInRoute: typeof PublicSignInRouteWithChildren
-  PublicActivateRoute: typeof PublicActivateRoute
   PublicSignInErrorRoute: typeof PublicSignInErrorRoute
 }
 
 const PublicRouteChildren: PublicRouteChildren = {
   PublicSignInRoute: PublicSignInRouteWithChildren,
-  PublicActivateRoute: PublicActivateRoute,
   PublicSignInErrorRoute: PublicSignInErrorRoute,
 }
 

@@ -1,5 +1,4 @@
 import { useTranslations } from "@/core/i18n/translations"
-import { ActivationFailed, ActivationForm } from "@/features/account/activation"
 import { LoginForm } from "@/features/account/login"
 import { PasswordReset, PasswordResetRequest } from "@/features/account/password-reset"
 import { TwoFactorForm } from "@/features/account/two-factor"
@@ -28,14 +27,6 @@ export function TwoFactorPage() {
       <TwoFactorForm />
     </>
   )
-}
-
-export function ActivatePage() {
-  return <ActivationForm />
-}
-
-export function ActivationFailedPage() {
-  return <ActivationFailed />
 }
 
 export function ForgotPasswordPage() {
