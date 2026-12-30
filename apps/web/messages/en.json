@@ -1580,9 +1580,9 @@
     "cancelApi": "Cancel",
     "unique": "You can add scopes. Revoke existing access on the client. Each scope belongs to one API. Use api: for services, user:member. for signed-in users or user:admin. for admins. Disabling an API pauses new tokens for all callers.",
     "search": "Search name, ID, redirect or scope",
-    "login": "Sign-in",
-    "service": "Service",
-    "both": "Sign-in + service"
+    "login": "Login Client",
+    "service": "Service Client",
+    "clientTypeImmutable": "A client cannot change type. Register a separate client instead."
   },
   "OrgAdmin": {
     "picker": {

@@ -270,7 +270,7 @@ export function OidcClients({ clients, resources }: { clients: OidcClient[]; res
               <CardTitle className="flex flex-wrap items-center justify-between gap-2">
                 <span>{client.name}</span>
                 <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium">
-                  {client.signIn ? (client.clientCredentialsScopes.length ? t("both") : t("login")) : t("service")}
+                  {client.signIn ? t("login") : t("service")}
                 </span>
               </CardTitle>
             </CardHeader>
@@ -488,9 +488,7 @@ function ClientForm({
   onSubmit: (details: ClientDetails) => void
 }) {
   const t = useTranslations("OidcClients")
-  const [mode, setMode] = useState<"login" | "both" | "service">(
-    client && !client.signIn ? "service" : client?.clientCredentialsScopes.length ? "both" : "login"
-  )
+  const [mode, setMode] = useState<"login" | "service">(client && !client.signIn ? "service" : "login")
   const signIn = mode !== "service"
   const [redirectUrls, setRedirectUrls] = useState(client ? client.redirectUrls.join("\n") : "")
   const [loginScopes, setLoginScopes] = useState<string[]>(client ? client.scopes : [...standardLoginScopes])
@@ -521,19 +519,23 @@ function ClientForm({
     >
       <InputField name="name" label={t("name")} required maxLength={200} defaultValue={client ? client.name : ""} />
       <FieldSet className="gap-3">
-        <div className="grid grid-cols-3 gap-1 rounded-lg bg-muted p-1">
-          {(["login", "service", "both"] as const).map((value) => (
-            <button
-              key={value}
-              className="rounded-md px-2 py-2 text-sm font-medium text-muted-foreground aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-sm"
-              type="button"
-              aria-pressed={mode === value}
-              onClick={() => setMode(value)}
-            >
-              {t(value)}
-            </button>
-          ))}
-        </div>
+        {client ? (
+          <FieldLegend variant="label">{t(mode)}</FieldLegend>
+        ) : (
+          <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
+            {(["login", "service"] as const).map((value) => (
+              <button
+                key={value}
+                className="rounded-md px-2 py-2 text-sm font-medium text-muted-foreground aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-sm"
+                type="button"
+                aria-pressed={mode === value}
+                onClick={() => setMode(value)}
+              >
+                {t(value)}
+              </button>
+            ))}
+          </div>
+        )}
         {signIn && (
           <div className="flex flex-col gap-4 border-l pl-4">
             <Field>

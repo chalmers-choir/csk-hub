@@ -2427,7 +2427,7 @@ export type ListOidcClientsError = ListOidcClientsErrors[keyof ListOidcClientsEr
 
 export type ListOidcClientsResponses = {
     /**
-     * Login Clients without credentials.
+     * Login and Service Clients without credentials.
      */
     200: OidcClients;
 };

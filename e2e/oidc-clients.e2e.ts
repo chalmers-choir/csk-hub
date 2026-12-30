@@ -1,7 +1,9 @@
 import { expect, test } from "@playwright/test"
 import { fixtures, signIn } from "./support"
 
-test("an Admin creates and edits a Login Client from the OIDC clients page", async ({ page }) => {
+test("an Admin creates distinct Login and Service Clients and edits each without converting their type", async ({
+  page
+}) => {
   const name = `Workshop app ${crypto.randomUUID().slice(0, 8)}`
   const callback = "https://workshop.example.test/callback"
   await signIn(page, fixtures.admin)
@@ -19,6 +21,9 @@ test("an Admin creates and edits a Login Client from the OIDC clients page", asy
   await page.getByRole("button", { name: /Applications/ }).click()
   await page.getByRole("button", { name: "Create client" }).click()
   const create = page.getByRole("dialog", { name: "Create client" })
+  await expect(create.getByRole("button", { name: "Login Client" })).toBeVisible()
+  await expect(create.getByRole("button", { name: "Service Client" })).toBeVisible()
+  await expect(create.getByRole("button", { name: "Sign-in + service" })).toHaveCount(0)
   await create.getByLabel("Name", { exact: true }).fill(name)
   await create.getByLabel("Redirect URLs", { exact: true }).fill(callback)
   await create.getByRole("button", { name: "Save", exact: true }).click()
@@ -33,15 +38,32 @@ test("an Admin creates and edits a Login Client from the OIDC clients page", asy
   const updatedCallback = "https://workshop.example.test/new-callback"
   await edit.getByLabel("Name", { exact: true }).fill(newName)
   await edit.getByLabel("Redirect URLs", { exact: true }).fill(updatedCallback)
-  await edit.getByRole("button", { name: "Sign-in + service" }).click()
-  await edit.getByRole("checkbox", { name: scope }).check()
+  await expect(edit.getByRole("button", { name: "Service Client" })).toHaveCount(0)
+  await expect(edit.getByRole("checkbox", { name: scope })).toHaveCount(0)
   await edit.getByRole("button", { name: "Save", exact: true }).click()
   await expect(edit).toBeHidden()
   await page.reload()
   const edited = page.locator("[data-slot=card]").filter({ has: page.getByText(newName, { exact: true }) })
   await expect(edited.getByText(updatedCallback, { exact: true })).toBeVisible()
-  await edited.getByRole("button", { name: "Edit client" }).click()
+  await expect(edited.getByText("Login Client", { exact: true })).toBeVisible()
+  await expect(edited.getByText(scope, { exact: true })).toHaveCount(0)
+
+  const serviceName = `${name} service`
+  await page.getByRole("button", { name: "Create client" }).click()
+  await create.getByRole("button", { name: "Service Client" }).click()
+  await create.getByLabel("Name", { exact: true }).fill(serviceName)
+  await expect(create.getByLabel("Redirect URLs", { exact: true })).toHaveCount(0)
+  await create.getByRole("checkbox", { name: scope }).check()
+  await create.getByRole("button", { name: "Save", exact: true }).click()
+  await expect(credentials.getByLabel("Client ID")).not.toHaveValue("")
+  await page.keyboard.press("Escape")
+
+  const serviceCard = page.locator("[data-slot=card]").filter({ has: page.getByText(serviceName, { exact: true }) })
+  await expect(serviceCard.getByText("Service Client", { exact: true })).toBeVisible()
+  await serviceCard.getByRole("button", { name: "Edit client" }).click()
   await expect(edit.getByRole("checkbox", { name: scope })).toBeChecked()
+  await expect(edit.getByRole("button", { name: "Login Client" })).toHaveCount(0)
+  await expect(edit.getByLabel("Redirect URLs", { exact: true })).toHaveCount(0)
 })
 
 test("an Admin adding a scope to a registered API gets the existing resource and keeps its grants", async ({

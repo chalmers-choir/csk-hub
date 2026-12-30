@@ -3,7 +3,7 @@ import { verifyBearerToken } from "better-auth/oauth2"
 import { eq, sql } from "drizzle-orm"
 import type { Transaction } from "@/core/db"
 import { oauthClient, oauthClientResource, oauthResource } from "@/core/db/schema/auth"
-import { createApiHarness } from "@test/api"
+import { createApiHarness, testOrigin } from "@test/api"
 import { captureLogs } from "@test/logs"
 import { createTestDatabase, describeWithDatabase } from "@test/database"
 
@@ -48,11 +48,17 @@ describeWithDatabase("OIDC client administration over HTTP", database, (t) => {
     const collection = await listed.json()
     expect(collection.discoveryUrl).toBe("http://localhost:3101/api/auth/.well-known/openid-configuration")
     expect(collection.items).toEqual([
-      { ...details, id: credentials.clientId, name: "New Website", disabled: false, claimGroups: ["bookie-access"] }
+      {
+        ...details,
+        id: credentials.clientId,
+        name: "New Website",
+        disabled: false,
+        claimGroups: ["bookie-access"]
+      }
     ])
   })
 
-  test("grants and withdraws an API scope on a sign-in client without changing its sign-in settings", async () => {
+  test("enforces distinct client types at registration and token issuance", async () => {
     const { cookie } = await h.signedIn({ role: "admin" })
     const creation = await h.request(path, { cookie, body: { action: "create", ...details } })
     const { clientId } = (await creation.json()).credentials
@@ -71,17 +77,165 @@ describeWithDatabase("OIDC client administration over HTTP", database, (t) => {
     expect((await h.request(path, { cookie, body: { ...change, scopes: [...change.scopes, "api:new"] } })).status).toBe(
       200
     )
-    for (const clientCredentialsScopes of [["api:website.revalidate"], []]) {
-      const body = { action: "edit", clientId, ...details, clientCredentialsScopes }
-      expect((await h.request(path, { cookie, body })).status).toBe(200)
-      const { items } = await (await h.request(path, { cookie })).json()
-      expect(items.find(({ id }: { id: string }) => id === clientId)).toEqual({
-        ...details,
-        id: clientId,
-        disabled: false,
-        clientCredentialsScopes
-      })
+    const grant = "api:website.revalidate"
+    // Obtain the original clear credential from the create response, not stored hash.
+    const rotation = await h.request(path, { cookie, body: { action: "rotate", clientId } })
+    expect(rotation.status).toBe(200)
+    const loginSecret = (await rotation.json()).credentials.secret
+    const machineDetails = {
+      ...details,
+      signIn: false,
+      redirectUrls: [],
+      scopes: [],
+      claimGroups: [],
+      clientCredentialsScopes: [grant]
     }
+    const save = (body: Record<string, unknown>) => h.request(path, { cookie, body })
+    const machine = async (client: { clientId: string; secret: string }, resource?: string, post = false) =>
+      h.request("/api/auth/oauth2/token", {
+        body: new URLSearchParams({
+          grant_type: "client_credentials",
+          scope: grant,
+          ...(resource ? { resource } : {}),
+          ...(post ? { client_id: client.clientId, client_secret: client.secret } : {})
+        }),
+        headers: {
+          "content-type": "application/x-www-form-urlencoded",
+          ...(!post
+            ? { authorization: `Basic ${Buffer.from(`${client.clientId}:${client.secret}`).toString("base64")}` }
+            : {})
+        },
+        origin: null
+      })
+    const combined = { ...details, clientCredentialsScopes: [grant] }
+    expect((await save({ action: "create", ...combined })).status).toBe(400)
+    for (const endpoint of ["/api/auth/admin/oauth2/create-client", "/api/auth/admin/oauth2/update-client"]) {
+      expect(
+        (
+          await h.request(endpoint, {
+            cookie,
+            body: {
+              client_id: clientId,
+              grant_types: ["authorization_code", "client_credentials"],
+              client_credentials_scopes: [grant],
+              redirect_uris: details.redirectUrls
+            }
+          })
+        ).status
+      ).toBe(404)
+    }
+    expect((await save({ action: "edit", clientId, ...combined })).status).toBe(400)
+    expect((await save({ action: "edit", clientId, ...machineDetails })).status).toBe(400)
+    expect((await save({ action: "create", ...machineDetails, redirectUrls: details.redirectUrls })).status).toBe(400)
+    expect((await machine({ clientId, secret: loginSecret })).status).not.toBe(200)
+    // Even an inconsistent scope stored on a login-only row does not enable client credentials.
+    await t.db
+      .update(oauthClient)
+      .set({ clientCredentialsScopes: [grant] })
+      .where(eq(oauthClient.clientId, clientId))
+    expect((await machine({ clientId, secret: loginSecret })).status).not.toBe(200)
+    await t.db
+      .update(oauthClient)
+      .set({ grantTypes: ["authorization_code", "client_credentials"] })
+      .where(eq(oauthClient.clientId, clientId))
+    for (const resource of [undefined, registration.identifier]) {
+      const denied = await machine({ clientId, secret: loginSecret }, resource)
+      expect(denied.status).toBe(400)
+      expect(await denied.json()).toMatchObject({ error: "unauthorized_client" })
+    }
+    await t.db
+      .update(oauthClient)
+      .set({ tokenEndpointAuthMethod: "client_secret_post" })
+      .where(eq(oauthClient.clientId, clientId))
+    const deniedPost = await machine({ clientId, secret: loginSecret }, registration.identifier, true)
+    expect(deniedPost.status).toBe(400)
+    expect(await deniedPost.json()).toMatchObject({ error: "unauthorized_client" })
+    await t.db
+      .update(oauthClient)
+      .set({ tokenEndpointAuthMethod: "client_secret_basic" })
+      .where(eq(oauthClient.clientId, clientId))
+    const created = await save({ action: "create", ...machineDetails })
+    expect(created.status).toBe(200)
+    const { credentials: service } = await created.json()
+    const issued = await machine(service, registration.identifier)
+    expect(issued.status).toBe(200)
+    const { access_token: serviceToken } = await issued.json()
+    expect((await machine(service)).status).toBe(200)
+    await t.db
+      .update(oauthClient)
+      .set({ tokenEndpointAuthMethod: "client_secret_post" })
+      .where(eq(oauthClient.clientId, service.clientId))
+    expect((await machine(service, registration.identifier, true)).status).toBe(200)
+    await t.db
+      .update(oauthClient)
+      .set({ tokenEndpointAuthMethod: "client_secret_basic" })
+      .where(eq(oauthClient.clientId, service.clientId))
+    const [serviceRow] = await t.db.select().from(oauthClient).where(eq(oauthClient.clientId, service.clientId))
+    expect(serviceRow).toMatchObject({
+      grantTypes: ["client_credentials"],
+      redirectUris: [],
+      metadata: { csk: { releasedClaims: [] } }
+    })
+    expect(serviceRow?.scopes?.filter(Boolean)).toEqual([])
+    expect((await save({ action: "edit", clientId: service.clientId, ...details })).status).toBe(400)
+    // Service credential cannot exchange a real authorization code or a delegated token.
+    expect(
+      (
+        await h.request("/api/auth/oauth2/token", {
+          body: new URLSearchParams({
+            grant_type: "urn:ietf:params:oauth:grant-type:token-exchange",
+            resource: registration.identifier,
+            scope: "user:member.read",
+            subject_token: serviceToken,
+            subject_token_type: "urn:ietf:params:oauth:token-type:access_token"
+          }),
+          headers: {
+            "content-type": "application/x-www-form-urlencoded",
+            authorization: `Basic ${Buffer.from(`${service.clientId}:${service.secret}`).toString("base64")}`
+          },
+          origin: null
+        })
+      ).status
+    ).not.toBe(200)
+    const rotated = await save({ action: "rotate", clientId: service.clientId })
+    const { credentials: replacement } = await rotated.json()
+    expect((await machine(service)).status).not.toBe(200)
+    expect((await machine(replacement)).status).toBe(200)
+    const codeVerifier = "v".repeat(64)
+    const [callback] = details.redirectUrls
+    if (!callback) throw Error("Missing fixture callback")
+    const authorize = await h.request(
+      `/api/auth/oauth2/authorize?${new URLSearchParams({
+        client_id: clientId,
+        redirect_uri: callback,
+        response_type: "code",
+        scope: "openid email",
+        state: "state",
+        code_challenge: new Bun.CryptoHasher("sha256").update(codeVerifier).digest("base64url"),
+        code_challenge_method: "S256"
+      })}`,
+      { cookie, headers: { accept: "text/html" } }
+    )
+    const code = new URL(authorize.headers.get("location") ?? "", testOrigin).searchParams.get("code")
+    expect(code).toBeTruthy()
+    const exchange = (credentials: { clientId: string; secret: string }) =>
+      h.request("/api/auth/oauth2/token", {
+        body: new URLSearchParams({
+          grant_type: "authorization_code",
+          redirect_uri: callback,
+          code: code ?? "",
+          code_verifier: codeVerifier
+        }),
+        headers: {
+          "content-type": "application/x-www-form-urlencoded",
+          authorization: `Basic ${Buffer.from(`${credentials.clientId}:${credentials.secret}`).toString("base64")}`
+        },
+        origin: null
+      })
+    expect((await exchange(replacement)).status).not.toBe(200)
+    expect((await exchange({ clientId, secret: loginSecret })).status).toBe(200)
+    expect((await save({ action: "disable", clientId: service.clientId, disabled: true })).status).toBe(200)
+    expect((await machine(replacement)).status).not.toBe(200)
   })
 
   test("distinguishes an existing API origin, duplicate or owned scopes and malformed input", async () => {

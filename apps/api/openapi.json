@@ -8275,7 +8275,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Login Clients without credentials.",
+            "description": "Login and Service Clients without credentials.",
             "content": {
               "application/json": {
                 "schema": {

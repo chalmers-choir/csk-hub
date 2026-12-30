@@ -45,6 +45,12 @@ export function createClientCommandSchema(catalogue: OAuthCatalogue, dynamic = f
       if (command.signIn && command.redirectUrls.length === 0) {
         ctx.addIssue({ code: "custom", path: ["redirectUrls"], message: "redirect-urls-required" })
       }
+      if (command.signIn && command.clientCredentialsScopes.length > 0) {
+        ctx.addIssue({ code: "custom", path: ["clientCredentialsScopes"], message: "separate-client-required" })
+      }
+      if (!command.signIn && command.redirectUrls.length > 0) {
+        ctx.addIssue({ code: "custom", path: ["redirectUrls"], message: "redirect-urls-require-sign-in" })
+      }
       if (!command.signIn && command.scopes.length > 0) {
         ctx.addIssue({ code: "custom", path: ["scopes"], message: "login-scopes-require-sign-in" })
       }

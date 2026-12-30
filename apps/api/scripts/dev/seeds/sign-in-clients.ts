@@ -1,10 +1,10 @@
 import { createHash } from "node:crypto"
 import { type ClaimGroupId, signInScope, standardLoginScopes } from "@csk-hub/shared/core/auth/oauth/catalogue"
 import { withReleasedClaims } from "@/core/auth/oauth/client-claims"
-import { oauthClient, oauthResource } from "@/core/db/schema/auth"
+import { oauthClient } from "@/core/db/schema/auth"
 import type { SeedDatabase } from "./data"
 
-type ClientSettings = { name: string; callback: string; claimGroup: ClaimGroupId; apiScopes?: string[] }
+type ClientSettings = { name: string; callback: string; claimGroup: ClaimGroupId }
 
 const APPLICATIONS: Record<string, ClientSettings> = {
   utantill: { name: "Utantill", callback: "/api/auth/callback", claimGroup: "utantill-access" },
@@ -12,8 +12,7 @@ const APPLICATIONS: Record<string, ClientSettings> = {
   "csk-bookie": {
     name: "Bookie",
     callback: "/api/staff/hub/callback",
-    claimGroup: "bookie-access",
-    apiScopes: ["api:website.revalidate"]
+    claimGroup: "bookie-access"
   },
   "chalmers-sangkor": {
     name: "Chalmers Sångkör website",
@@ -26,7 +25,7 @@ type SignInClient = { settings: ClientSettings; origin: string; clientId: string
 
 /** Reads space-separated `<application>,<origin>,<client ID>,<client secret>` entries. */
 export function parseSignInClients(value: string): SignInClient[] {
-  return value
+  const clients = value
     .split(" ")
     .filter(Boolean)
     .map((entry) => {
@@ -38,6 +37,12 @@ export function parseSignInClients(value: string): SignInClient[] {
       }
       return { settings, origin: new URL(origin).origin, clientId, secret }
     })
+  if (
+    new Set(clients.map(({ clientId }) => clientId)).size !== clients.length ||
+    new Set(clients.map(({ secret }) => secret)).size !== clients.length
+  )
+    throw Error("DEMO_SIGN_IN_CLIENTS must use distinct client IDs and secrets.")
+  return clients
 }
 
 /**
@@ -48,17 +53,6 @@ export function parseSignInClients(value: string): SignInClient[] {
 export async function seedSignInClients(database: SeedDatabase, clients: SignInClient[]) {
   if (clients.length === 0) return { created: 0 }
   const now = new Date()
-  const website = clients.find((client) => client.settings.claimGroup === "website-access")
-  if (website)
-    await database
-      .insert(oauthResource)
-      .values({
-        id: "seed-website",
-        identifier: website.origin,
-        name: website.settings.name,
-        allowedScopes: ["api:website.revalidate"]
-      })
-      .onConflictDoNothing()
   const rows = await database
     .insert(oauthClient)
     .values(
@@ -69,8 +63,8 @@ export async function seedSignInClients(database: SeedDatabase, clients: SignInC
         name: settings.name,
         redirectUris: [`${origin}${settings.callback}`],
         scopes: [signInScope, ...standardLoginScopes.filter((scope) => scope === "profile")],
-        clientCredentialsScopes: settings.apiScopes ?? [],
-        grantTypes: ["authorization_code", ...(settings.apiScopes ? ["client_credentials"] : [])],
+        clientCredentialsScopes: [],
+        grantTypes: ["authorization_code"],
         responseTypes: ["code"],
         tokenEndpointAuthMethod: "client_secret_basic",
         applicationType: "web",

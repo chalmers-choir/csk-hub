@@ -1580,9 +1580,9 @@
     "cancelApi": "Abbrechen",
     "unique": "Du kannst Berechtigungen hinzufügen. Entziehe den Zugriff beim Client. Jede Berechtigung gehört zu einer API. Verwende api: für Dienste, user:member. für angemeldete Benutzer oder user:admin. für Administratoren. Die Deaktivierung stoppt neue Tokens für alle Clients.",
     "search": "Name, ID, Weiterleitung oder Berechtigung suchen",
-    "login": "Anmeldung",
-    "service": "Dienst",
-    "both": "Anmeldung + Dienst"
+    "login": "Anmeldeclient",
+    "service": "Dienstclient",
+    "clientTypeImmutable": "Der Clienttyp kann nicht geändert werden. Registriere stattdessen einen separaten Client."
   },
   "OrgAdmin": {
     "picker": {

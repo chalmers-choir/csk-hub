@@ -23,6 +23,8 @@ import { websiteAccessRoles } from "./website-access"
 // Management is exposed only through validated, Admin-only API routes. Direct server API
 // calls still work; blocking these HTTP paths prevents arbitrary client metadata mutations.
 export const oauthDisabledPaths = [
+  "/admin/oauth2/create-client",
+  "/admin/oauth2/update-client",
   "/oauth2/create-client",
   "/oauth2/update-client",
   "/oauth2/delete-client",

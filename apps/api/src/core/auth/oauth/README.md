@@ -9,6 +9,14 @@ names and OAuth scopes.
 Claim settings live under `metadata.csk` on the OAuth client. Use `client-claims.ts` to read and
 write them. Writes merge the Hub settings into existing metadata to preserve Better Auth's keys.
 
+## Separate Login and Service Clients
+
+A Login Client uses authorization code and PKCE, redirects, Login Claims and optional delegated
+User scopes. A Service Client uses client credentials and explicit machine scopes, no redirects,
+Login Claims or delegated grants. Register two credentials if an application uses both. A saved
+client's type cannot change, combined registrations are refused, and only a Service Client may
+obtain a client-credentials token.
+
 ## API Scopes
 
 In Admin → Clients, register the API's HTTPS origin and its unique machine scopes.
@@ -18,9 +26,8 @@ To correct an API origin, edit its API resource and select Change audience. Clie
 remain in place and target the new audience. Hub stops issuing tokens for the old audience,
 but previously issued tokens for it can remain valid until expiry.
 
-Before upgrading, verify that each environment has its existing website origin in
-`oauth_resource` with `api:website.revalidate` among its allowed scopes, and that Bookie has that grant.
-Existing rows and grants remain unchanged. For a fresh installation register these in Admin.
+For Bookie’s Website refreshes, register the Website origin with `api:website.revalidate` and
+grant it to Bookie’s separate Service Client.
 
 Request a token using client credentials, a granted scope and the registered origin as
 `resource`. Verify issuer, audience, expiry, token type, client identity and scope at the API.

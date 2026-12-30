@@ -4,6 +4,7 @@ import {
   signInScope,
   standardLoginScopes
 } from "@csk-hub/shared/core/auth/oauth/catalogue"
+import { eq } from "drizzle-orm"
 import { tokenExchangeGrant } from "@/core/auth/oauth/token-exchange"
 import { readClientMetadata, readReleasedClaimsByClient, withReleasedClaims } from "@/core/auth/oauth/client-claims"
 import type { Database } from "@/core/db"
@@ -56,7 +57,12 @@ export async function listOidcClients({ authApi, database, headers }: Administra
   })
 }
 
-export async function manageOidcClient({ authApi, database, headers }: Administration, command: ClientCommand) {
+type ClientManagementResult = { clientId: string; secret?: string | null } | { issue: string } | null | undefined
+
+export async function manageOidcClient(
+  { authApi, database, headers }: Administration,
+  command: ClientCommand
+): Promise<ClientManagementResult> {
   if (command.action === "rotate") {
     const client = await authApi.rotateClientSecret({ headers, body: { client_id: command.clientId } })
     return { clientId: client.client_id, secret: client.client_secret }
@@ -69,11 +75,22 @@ export async function manageOidcClient({ authApi, database, headers }: Administr
     return
   }
 
+  if (command.action === "edit") {
+    const [current] = await database
+      .select({ grantTypes: oauthClient.grantTypes })
+      .from(oauthClient)
+      .where(eq(oauthClient.clientId, command.clientId))
+    if (!current) return null
+    const login = current.grantTypes?.includes("authorization_code") ?? false
+    const service = current.grantTypes?.includes("client_credentials") ?? false
+    if ((!login && !service) || login !== command.signIn) return { issue: "client-type-immutable" as const }
+  }
+
   const delegated = command.scopes.some((scope) => scope.startsWith("user:"))
   const grantTypes = [
     ...(delegated ? [tokenExchangeGrant] : []),
     ...(command.signIn ? ["authorization_code"] : []),
-    ...(command.clientCredentialsScopes.length > 0 ? ["client_credentials"] : [])
+    ...(!command.signIn ? ["client_credentials"] : [])
   ]
   // Always set: the plugin lets a client stored without scopes request every provider scope.
   const scope = command.signIn

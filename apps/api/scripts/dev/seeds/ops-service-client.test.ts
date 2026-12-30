@@ -7,6 +7,7 @@ import { eq } from "drizzle-orm"
 import { runCli } from "@/cli/test-support"
 import { oauthClient, oauthResource } from "@/core/db/schema/auth"
 import { seedDemo } from "./demo"
+import { parseBookieServiceClient } from "./bookie-service-client"
 import { parseOpsServiceClient } from "./ops-service-client"
 import { parseSignInClients } from "./sign-in-clients"
 
@@ -32,10 +33,12 @@ const clientsSetting = Object.entries(sites)
   .join(" ")
 const loginClients = parseSignInClients(clientsSetting)
 const fixture = { clientId: "fixture-ops-id", clientSecret: "fixture-ops-secret" }
+const bookieService = { clientId: "fixture-bookie-service-id", clientSecret: "fixture-bookie-service-secret" }
 const demo = {
   password: "only-for-this-test",
   signInClients: loginClients,
-  opsServiceClient: parseOpsServiceClient(JSON.stringify(fixture))
+  opsServiceClient: parseOpsServiceClient(JSON.stringify(fixture)),
+  bookieServiceClient: parseBookieServiceClient(JSON.stringify(bookieService))
 }
 
 describeWithDatabase("DEV Ops service client seed", database, (t) => {
@@ -51,17 +54,19 @@ describeWithDatabase("DEV Ops service client seed", database, (t) => {
         DATABASE_URL: t.url,
         DEMO_PASSWORD: demo.password,
         DEMO_SIGN_IN_CLIENTS: clientsSetting,
-        DEMO_OPS_SERVICE_CLIENT: JSON.stringify(fixture)
+        DEMO_OPS_SERVICE_CLIENT: JSON.stringify(fixture),
+        DEMO_BOOKIE_SERVICE_CLIENT: JSON.stringify(bookieService)
       },
       { entry: ["scripts/dev/seeds/shared-dev.ts"] }
     )
     expect(result.output).not.toContain(fixture.clientId)
     expect(result.output).not.toContain(fixture.clientSecret)
-    expect(result.output).toContain("Added 5 accounts, 100 singers and 5 clients.")
+    expect(result.output).not.toContain(bookieService.clientSecret)
+    expect(result.output).toContain("Added 5 accounts, 100 singers and 6 clients.")
     expect(result.code).toBe(0)
   }, 30_000)
 
-  test("fresh seed registers exact diagnostics and cleanup grants, preserves legacy website revalidation and matches the credential hash", async () => {
+  test("fresh seed registers exact Ops diagnostics and cleanup grants and a distinct Bookie service client", async () => {
     const [client] = await t.db.select().from(oauthClient).where(eq(oauthClient.clientId, fixture.clientId))
     expect(client).toMatchObject({
       clientSecret: createHash("sha256").update(fixture.clientSecret).digest("base64url"),
@@ -82,7 +87,7 @@ describeWithDatabase("DEV Ops service client seed", database, (t) => {
       )
     }
     expect(await t.db.select().from(oauthClient).where(eq(oauthClient.clientId, "csk-bookie-id"))).toMatchObject([
-      { grantTypes: ["authorization_code", "client_credentials"], clientCredentialsScopes: ["api:website.revalidate"] }
+      { grantTypes: ["authorization_code"], clientCredentialsScopes: [] }
     ])
   })
 
@@ -130,18 +135,23 @@ describeWithDatabase("DEV Ops service client seed", database, (t) => {
       (await machineToken(sites["csk-hub"], "api:csk-hub.diagnostics.read", { ...fixture, clientSecret: "wrong" }))
         .status
     ).not.toBe(200)
-    const legacy = await machineToken(sites["chalmers-sangkor"], "api:website.revalidate", {
-      clientId: "csk-bookie-id",
-      clientSecret: "csk-bookie-secret"
-    })
-    expect(legacy.status).toBe(200)
-    const { access_token: token } = await legacy.json()
+    expect(
+      (
+        await machineToken(sites["chalmers-sangkor"], "api:website.revalidate", {
+          clientId: "csk-bookie-id",
+          clientSecret: "csk-bookie-secret"
+        })
+      ).status
+    ).not.toBe(200)
+    const service = await machineToken(sites["chalmers-sangkor"], "api:website.revalidate", bookieService)
+    expect(service.status).toBe(200)
+    const { access_token: token } = await service.json()
     expect(await verifier(sites["chalmers-sangkor"], "api:website.revalidate")(`Bearer ${token}`)).toMatchObject({
-      clientId: "csk-bookie-id"
+      clientId: bookieService.clientId
     })
   }, 30_000)
 
-  test("legacy Bookie login still authorizes and service client cannot run the authorization-code grant", async () => {
+  test("Bookie login still authorizes and service client cannot run the authorization-code grant", async () => {
     const signedIn = await hub.request("/api/auth/sign-in/email", {
       body: { email: "admin@example.com", password: demo.password }
     })
@@ -287,6 +297,29 @@ describeWithDatabase("DEV Ops service client seed", database, (t) => {
     ).rejects.toThrow("rollback fixture")
     expect(await t.db.select().from(oauthClient)).toEqual(originalClients)
     expect(await t.db.select().from(oauthResource)).toEqual(originalResources)
+  }, 30_000)
+
+  test("reseeding refuses shared credentials without modifying clients", async () => {
+    const before = await t.db.select().from(oauthClient)
+    await expect(
+      seedDemo(t.db, {
+        ...demo,
+        bookieServiceClient: {
+          clientId: "csk-bookie-id",
+          clientSecret: bookieService.clientSecret
+        }
+      })
+    ).rejects.toThrow("conflicts with an existing client")
+    await expect(
+      seedDemo(t.db, {
+        ...demo,
+        bookieServiceClient: {
+          clientId: bookieService.clientId,
+          clientSecret: "csk-bookie-secret"
+        }
+      })
+    ).rejects.toThrow("conflicts with an existing client")
+    expect(await t.db.select().from(oauthClient)).toEqual(before)
   }, 30_000)
 
   test("scope owned by another resource is refused atomically", async () => {

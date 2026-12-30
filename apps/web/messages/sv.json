@@ -1580,9 +1580,9 @@
     "cancelApi": "Avbryt",
     "unique": "Du kan lägga till behörigheter. Återkalla befintlig åtkomst på klienten. Varje behörighet tillhör ett API. Använd api: för tjänster, user:member. för inloggade användare eller user:admin. för administratörer. Inaktivering stoppar nya token för alla klienter.",
     "search": "Sök namn, ID, omdirigering eller behörighet",
-    "login": "Inloggning",
-    "service": "Tjänst",
-    "both": "Inloggning + tjänst"
+    "login": "Inloggningsklient",
+    "service": "Tjänsteklient",
+    "clientTypeImmutable": "En klient kan inte byta typ. Registrera en separat klient i stället."
   },
   "OrgAdmin": {
     "picker": {
