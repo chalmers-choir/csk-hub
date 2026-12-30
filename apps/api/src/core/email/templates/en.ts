@@ -8,7 +8,8 @@ export const en: EmailTemplates = {
     heading: "Choose your password",
     paragraphs: [
       name ? `Hi ${name},` : "Hi,",
-      "You have been invited to CSK Hub or requested a password reset. The link works for one hour."
+      "You have been invited to CSK Hub or requested a password reset. The link works for one hour.",
+      "If the link has expired, choose “Forgot your password?” on the sign-in page to request a new one."
     ],
     action: { label: "Choose a new password", url, fallback },
     notes: ["If this wasn’t you, ignore this email. Your password stays as it is."]
