@@ -3,6 +3,7 @@ import type { UserCommandViolation } from "@csk-hub/shared/features/user-managem
 import { getErrorCode, getErrorStatus } from "@csk-hub/shared/shared/errors"
 import { type AccessRole, ADMIN_ROLE, hasAdminRole, USER_ROLE } from "@csk-hub/shared/shared/roles"
 import { and, eq, exists, isNotNull, isNull, like, or } from "drizzle-orm"
+import { DatabaseError } from "pg"
 import type { Database } from "@/core/db"
 import type { ManagedStorage } from "@/core/storage"
 import { account, session, twoFactor, user, verification } from "@/core/db/schema/auth"
@@ -199,4 +200,43 @@ export async function changeUserRoleCommand(
     () => logger.audit("user.roles_changed", { userId, roles, actorId: context.actorId }),
     () => context.authApi.setRole({ headers: context.headers, body: { userId: target.id, role: roles } })
   )
+}
+
+export async function updateUserDetailsCommand(
+  context: UserAdministration,
+  userId: string,
+  details: { name: string; email: string }
+): Promise<"updated" | "user-not-found" | "email-exists" | "unavailable"> {
+  try {
+    const result = await context.database.transaction(async (tx) => {
+      const [target] = await tx.select({ email: user.email }).from(user).where(eq(user.id, userId)).for("update")
+      if (!target) return "user-not-found" as const
+
+      const emailChanged = target.email !== details.email
+      await tx
+        .update(user)
+        .set({ ...details, ...(emailChanged && { emailVerified: false }) })
+        .where(eq(user.id, userId))
+      if (!emailChanged) return "updated" as const
+
+      // Password links are bound to the User ID; invalidate them when the registered address changes.
+      await tx
+        .delete(verification)
+        .where(and(like(verification.identifier, "reset-password:%"), eq(verification.value, userId)))
+      return "updated" as const
+    })
+    if (result === "updated") logger.audit("user.details_updated", { userId, actorId: context.actorId })
+    return result
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      error.cause instanceof DatabaseError &&
+      error.cause.code === "23505" &&
+      error.cause.constraint === "user_email_unique"
+    ) {
+      return "email-exists"
+    }
+    unavailable("update-details", error)
+    return "unavailable"
+  }
 }

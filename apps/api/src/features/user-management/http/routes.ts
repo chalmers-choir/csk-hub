@@ -23,6 +23,7 @@ import {
   changeUserRoleCommand,
   deactivateUserCommand,
   eraseUserCommand,
+  updateUserDetailsCommand,
   resendInvitationCommand,
   resetTwoFactorCommand,
   type UserAdministration,
@@ -51,6 +52,11 @@ const AdministeredUserSchema = z
 const InvitedRowSchema = z.object({ row: z.int(), name: z.string(), email: z.string() }).openapi("ImportedUserRow")
 
 const readFailures = { 401: errorResponses[401], 403: errorResponses[403] }
+
+const emailExists = jsonResponse(
+  "A User already has this email.",
+  z.object({ code: z.literal("EMAIL_EXISTS") }).openapi("EmailExists")
+)
 
 const userNotFound = jsonResponse(
   "No such User.",
@@ -117,10 +123,7 @@ const inviteUserRoute = createRoute({
     ),
     400: errorResponses[400],
     ...readFailures,
-    409: jsonResponse(
-      "A User already has this email.",
-      z.object({ code: z.literal("EMAIL_EXISTS") }).openapi("EmailExists")
-    ),
+    409: emailExists,
     500: unavailable
   }
 })
@@ -175,6 +178,16 @@ const importUsersRoute = createRoute({
     400: errorResponses[400],
     ...readFailures
   }
+})
+
+const updateUserDetailsRoute = createRoute({
+  method: "put",
+  path: "/users/{userId}/details",
+  operationId: "updateUserDetails",
+  summary: "Corrects the registered name and email. Admins only.",
+  tags: ["users"],
+  request: { params: userParams, ...jsonBody(addUserSchema.openapi("UserDetailsUpdate")) },
+  responses: { ...commandResponses("Done."), 404: userNotFound, 409: emailExists, 500: unavailable }
 })
 
 const activateUserRoute = command("activate", "activateUser", "Reactivates a deactivated User. Admins only.")
@@ -281,6 +294,17 @@ export const usersRouter = $(createRouter<UsersEnv>().use("/users/*", requireMem
       else failed.push({ row, error: result.kind === "already-exists" ? "EMAIL_EXISTS" : "UNAVAILABLE" })
     }
     return c.json({ created, emailFailed, failed }, 200)
+  })
+  .openapi(updateUserDetailsRoute, async (c) => {
+    const result = await updateUserDetailsCommand(
+      c.var.administration,
+      c.req.valid("param").userId,
+      c.req.valid("json")
+    )
+    if (result === "updated") return c.body(null, 204)
+    if (result === "email-exists") return apiError(c, 409, "EMAIL_EXISTS")
+    if (result === "user-not-found") return apiError(c, 404, "USER_NOT_FOUND")
+    return apiError(c, 500, "UNAVAILABLE")
   })
   .openapi(activateUserRoute, async (c) =>
     answer(c, await activateUserCommand(c.var.administration, c.req.valid("param").userId))

@@ -513,6 +513,16 @@
     }
   },
   "Members": {
+    "details": "Medlemsuppgifter",
+    "detailsDescription": "Rätta registrerat namn och e-postadress och visa kontoinformation.",
+    "detailsSaved": "Medlemsuppgifterna sparades",
+    "detailsFailed": "Kunde inte spara medlemsuppgifterna. Kontrollera fälten och försök igen.",
+    "emailChangeWarning": "En ändrad e-postadress måste verifieras på nytt.",
+    "userId": "Användar-ID",
+    "passwordSet": "Lösenord angivet",
+    "twoFactorStatus": "Tvåfaktor aktiverat",
+    "yes": "Ja",
+    "no": "Nej",
     "title": "Medlemmar",
     "description": "Hantera alla som har åtkomst till {appName}.",
     "loading": "Laddar medlemmar",

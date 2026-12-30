@@ -8,6 +8,7 @@ import { Input } from "@/shared/ui/base/input"
 import { NativeSelect, NativeSelectOption } from "@/shared/ui/base/native-select"
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/base/table"
 import type { UserListItem } from "./queries"
+import { UserDetailsDialog } from "./UserDetailsDialog"
 import { UserActions } from "./UserActions"
 
 type UserStatusFilter = "active" | "deactivated" | "all"
@@ -25,6 +26,8 @@ export function UserList({ users }: { users: UserListItem[] }) {
   const t = useTranslations("Members")
   const common = useTranslations("Common")
   const format = useFormatter()
+  const [selectedUserId, setSelectedUserId] = useState<string | null>(null)
+  const selectedUser = users.find((user) => user.id === selectedUserId)
   const [query, setQuery] = useState("")
   const [status, setStatus] = useState<UserStatusFilter>("active")
   const normalizedQuery = query.trim().toLocaleLowerCase()
@@ -108,6 +111,7 @@ export function UserList({ users }: { users: UserListItem[] }) {
                     </TableCell>
                     <TableCell className="text-right">
                       <UserActions
+                        onDetails={() => setSelectedUserId(user.id)}
                         userId={user.id}
                         userName={user.name}
                         email={user.email}
@@ -130,6 +134,9 @@ export function UserList({ users }: { users: UserListItem[] }) {
           </TableBody>
         </Table>
       </div>
+      {selectedUser && (
+        <UserDetailsDialog key={selectedUser.id} user={selectedUser} onClose={() => setSelectedUserId(null)} />
+      )}
     </>
   )
 }

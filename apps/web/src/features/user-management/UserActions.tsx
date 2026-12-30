@@ -123,6 +123,7 @@ function getUserActionConfig(
 }
 
 export function UserActions({
+  onDetails,
   userId,
   userName,
   email,
@@ -131,6 +132,7 @@ export function UserActions({
   twoFactorEnabled,
   role
 }: {
+  onDetails: () => void
   userId: string
   userName: string
   email: string
@@ -200,6 +202,7 @@ export function UserActions({
           }
         />
         <DropdownMenuContent align="end">
+          <DropdownMenuItem onClick={onDetails}>{t("details")}</DropdownMenuItem>
           <DropdownMenuItem
             onClick={() => {
               form.setFieldValue("admin", hasAdminRole(role))
