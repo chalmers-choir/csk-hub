@@ -205,8 +205,49 @@ test("disabled Ops routes fail closed even for an authenticated member", async (
     APP_VERSION: "1.2.3"
   })
   expect(createOpsReceiver(wrongApp, createCheckRunner([]), storage)).toBeUndefined()
-  const local = applicationRuntime("klokkylen", { NODE_ENV: "development" })
+  const local = applicationRuntime("csk-hub", { NODE_ENV: "development" })
   expect(createOpsReceiver(local, createCheckRunner([]), storage)).toBeUndefined()
+  const disposable = applicationRuntime(
+    "csk-hub",
+    { NODE_ENV: "production", ENVIRONMENT: "test", APP_ORIGIN: "http://localhost:3000" },
+    { disposable: true }
+  )
+  expect(createOpsReceiver(disposable, createCheckRunner([]), storage)).toBeUndefined()
+})
+
+test("binds both Ops scopes to the Hub issuer and audience in each hosted tier", async () => {
+  const storage = createFileStorage(db, memoryStorage())
+  for (const [environment, origin] of [
+    ["development", "https://dev-portal.chalmerssangkor.se"],
+    ["staging", "https://staging-portal.chalmerssangkor.se"],
+    ["production", "https://portal.chalmerssangkor.se"]
+  ] as const) {
+    const runtime = applicationRuntime("csk-hub", {
+      NODE_ENV: "production",
+      ENVIRONMENT: environment,
+      APP_ORIGIN: origin,
+      APP_VERSION: "1.2.3"
+    })
+    const fixtureIssuer = `${origin}/api/auth`
+    const receiver = createOpsReceiver(runtime, createCheckRunner([]), storage, async (url) => {
+      if (url === `${fixtureIssuer}/.well-known/openid-configuration`)
+        return Response.json({ issuer: fixtureIssuer, jwks_uri: `${fixtureIssuer}/keys` })
+      if (url === `${fixtureIssuer}/keys`) return Response.json({ keys: [jwk] })
+      throw Error("Unexpected fixture URL")
+    })
+    if (!receiver) throw Error("Expected hosted Ops receiver")
+    const claims = { iss: fixtureIssuer, aud: origin }
+    expect(await receiver.verify(await bearer(claims))).toEqual({ clientId })
+    expect(await receiver.verifyStorageCleanup(await bearer({ ...claims, scope: cleanupScope }))).toEqual({ clientId })
+    await expect(receiver.verifyStorageCleanup(await bearer(claims))).rejects.toMatchObject({
+      code: "insufficient_scope"
+    })
+    await expect(receiver.verify(await bearer({ ...claims, aud: "https://wrong.example.test" }))).rejects.toMatchObject(
+      {
+        code: "invalid_token"
+      }
+    )
+  }
 })
 
 test("verifies the machine bearer for every endpoint, not a browser cookie or delegated user", async () => {

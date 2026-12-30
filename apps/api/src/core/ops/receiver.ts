@@ -1,4 +1,4 @@
-import { createServiceVerifier } from "@chalmers-choir/api"
+import { applicationApi, type createServiceVerifier } from "@chalmers-choir/api"
 import { fetchWithRequestId } from "@chalmers-choir/logging"
 import type { CheckRunner } from "@chalmers-choir/maintenance/checks"
 import { createRemoteCommands } from "@chalmers-choir/maintenance/commands"
@@ -30,9 +30,7 @@ export function createOpsReceiver(
 ): OpsReceiver | undefined {
   if (runtime.appId !== "csk-hub" || runtime.mode !== "deployed") return
 
-  // Hub receives the same scoped machine tokens as the other apps, verified against its own public issuer.
-  const verifier = (scope: string) =>
-    createServiceVerifier({ issuer: `${runtime.origin}/api/auth`, resource: runtime.origin, scope }, { fetch })
+  const api = applicationApi(runtime)
   const actual = { appId: runtime.appId, environment: runtime.environment, version: runtime.version }
   const maintenance = createRemoteCommands(
     actual,
@@ -60,8 +58,8 @@ export function createOpsReceiver(
   )
   return {
     runtime: actual,
-    verify: verifier("api:csk-hub.diagnostics.read"),
-    verifyStorageCleanup: verifier(storageCleanupScope),
+    verify: api.verifier("api:csk-hub.diagnostics.read", { fetch }),
+    verifyStorageCleanup: api.verifier(storageCleanupScope, { fetch }),
     checks,
     diagnostics: storageDiagnostics(storage),
     maintenance
