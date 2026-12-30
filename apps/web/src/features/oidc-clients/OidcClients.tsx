@@ -49,6 +49,7 @@ export function OidcClients({ clients, resources }: { clients: OidcClient[]; res
       : undefined
   const [editor, setEditor] = useState<OidcClient | "create">()
   const [rotation, setRotation] = useState<OidcClient>()
+  const [reconciling, setReconciling] = useState<OidcClient>()
   const [credentials, setCredentials] = useState<OidcClientUpdate["credentials"]>()
 
   function editResource(resource: Resource) {
@@ -63,6 +64,7 @@ export function OidcClients({ clients, resources }: { clients: OidcClient[]; res
       onSuccess: (credentials) => {
         setEditor(undefined)
         setRotation(undefined)
+        setReconciling(undefined)
         setCredentials(credentials)
       },
       onError: (error) => setError(error.kind)
@@ -257,7 +259,7 @@ export function OidcClients({ clients, resources }: { clients: OidcClient[]; res
           </Button>
         </div>
       )}
-      {error && !editor && !rotation && (
+      {error && !editor && !rotation && !reconciling && (
         <Alert variant="destructive">
           <AlertDescription>{t(error)}</AlertDescription>
         </Alert>
@@ -270,7 +272,7 @@ export function OidcClients({ clients, resources }: { clients: OidcClient[]; res
               <CardTitle className="flex flex-wrap items-center justify-between gap-2">
                 <span>{client.name}</span>
                 <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium">
-                  {client.signIn ? (client.clientCredentialsScopes.length ? t("both") : t("login")) : t("service")}
+                  {client.legacyCombined ? t("legacyCombined") : client.signIn ? t("login") : t("service")}
                 </span>
               </CardTitle>
             </CardHeader>
@@ -294,17 +296,35 @@ export function OidcClients({ clients, resources }: { clients: OidcClient[]; res
                     {url}
                   </p>
                 ))}
+              {client.legacyCombined && (
+                <Alert>
+                  <AlertDescription>{t("legacyNotice")}</AlertDescription>
+                </Alert>
+              )}
               <div className="flex flex-wrap gap-2">
-                <Button
-                  variant="outline"
-                  disabled={pending}
-                  onClick={() => {
-                    setError(null)
-                    setEditor(client)
-                  }}
-                >
-                  {t("edit")}
-                </Button>
+                {client.legacyCombined ? (
+                  <Button
+                    variant="outline"
+                    disabled={pending}
+                    onClick={() => {
+                      setError(null)
+                      setReconciling(client)
+                    }}
+                  >
+                    {t("reconcileLogin")}
+                  </Button>
+                ) : (
+                  <Button
+                    variant="outline"
+                    disabled={pending}
+                    onClick={() => {
+                      setError(null)
+                      setEditor(client)
+                    }}
+                  >
+                    {t("edit")}
+                  </Button>
+                )}
                 <Button
                   variant="outline"
                   disabled={pending}
@@ -377,6 +397,30 @@ export function OidcClients({ clients, resources }: { clients: OidcClient[]; res
           {error && <p role="alert">{t(error)}</p>}
           <Button disabled={pending} onClick={() => rotation && run({ action: "rotate", clientId: rotation.id })}>
             {t("rotate")}
+          </Button>
+        </DialogContent>
+      </Dialog>
+      <Dialog
+        open={!!reconciling}
+        onOpenChange={(open) => {
+          if (!open && !pending) {
+            setReconciling(undefined)
+            setError(null)
+          }
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("reconcileLogin")}</DialogTitle>
+          </DialogHeader>
+          <p>{t("reconcileWarning")}</p>
+          {error && <p role="alert">{t(error)}</p>}
+          <Button
+            variant="destructive"
+            disabled={pending}
+            onClick={() => reconciling && run({ action: "reconcileLogin", clientId: reconciling.id })}
+          >
+            {t("reconcileConfirm")}
           </Button>
         </DialogContent>
       </Dialog>
@@ -488,9 +532,7 @@ function ClientForm({
   onSubmit: (details: ClientDetails) => void
 }) {
   const t = useTranslations("OidcClients")
-  const [mode, setMode] = useState<"login" | "both" | "service">(
-    client && !client.signIn ? "service" : client?.clientCredentialsScopes.length ? "both" : "login"
-  )
+  const [mode, setMode] = useState<"login" | "service">(client && !client.signIn ? "service" : "login")
   const signIn = mode !== "service"
   const [redirectUrls, setRedirectUrls] = useState(client ? client.redirectUrls.join("\n") : "")
   const [loginScopes, setLoginScopes] = useState<string[]>(client ? client.scopes : [...standardLoginScopes])
@@ -521,19 +563,23 @@ function ClientForm({
     >
       <InputField name="name" label={t("name")} required maxLength={200} defaultValue={client ? client.name : ""} />
       <FieldSet className="gap-3">
-        <div className="grid grid-cols-3 gap-1 rounded-lg bg-muted p-1">
-          {(["login", "service", "both"] as const).map((value) => (
-            <button
-              key={value}
-              className="rounded-md px-2 py-2 text-sm font-medium text-muted-foreground aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-sm"
-              type="button"
-              aria-pressed={mode === value}
-              onClick={() => setMode(value)}
-            >
-              {t(value)}
-            </button>
-          ))}
-        </div>
+        {client ? (
+          <FieldLegend variant="label">{t(mode)}</FieldLegend>
+        ) : (
+          <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
+            {(["login", "service"] as const).map((value) => (
+              <button
+                key={value}
+                className="rounded-md px-2 py-2 text-sm font-medium text-muted-foreground aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-sm"
+                type="button"
+                aria-pressed={mode === value}
+                onClick={() => setMode(value)}
+              >
+                {t(value)}
+              </button>
+            ))}
+          </div>
+        )}
         {signIn && (
           <div className="flex flex-col gap-4 border-l pl-4">
             <Field>

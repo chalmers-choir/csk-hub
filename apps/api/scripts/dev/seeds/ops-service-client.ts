@@ -1,20 +1,9 @@
 import { createHash } from "node:crypto"
 import { eq, sql } from "drizzle-orm"
-import { z } from "zod"
 import { readClaimSettings, withReleasedClaims } from "@/core/auth/oauth/client-claims"
 import type { Transaction } from "@/core/db"
 import { oauthClient, oauthResource } from "@/core/db/schema/auth"
-
-const credential = (max: number) =>
-  z
-    .string()
-    .min(1)
-    .max(max)
-    .refine(
-      (value) => !/\s/.test(value) && [...value].every((char) => char.charCodeAt(0) >= 32 && char.charCodeAt(0) !== 127)
-    )
-const credentials = z.strictObject({ clientId: credential(512), clientSecret: credential(4096) })
-export type OpsServiceClient = z.infer<typeof credentials>
+import { parseServiceClient, type SeedServiceClient } from "./service-client"
 
 const targets = [
   { app: "csk-hub", origin: "https://dev-portal.chalmerssangkor.se", name: "Hub API" },
@@ -30,13 +19,10 @@ const targets = [
 
 const seedClientId = "csk-seed-ops-service-client"
 
-export function parseOpsServiceClient(value: string | undefined): OpsServiceClient | undefined {
-  if (!value) return undefined
-  try {
-    return credentials.parse(JSON.parse(value))
-  } catch {
-    throw new Error("Invalid DEMO_OPS_SERVICE_CLIENT; expected an object with clientId and clientSecret.")
-  }
+export type OpsServiceClient = SeedServiceClient
+
+export function parseOpsServiceClient(value: string | undefined) {
+  return parseServiceClient(value, "DEMO_OPS_SERVICE_CLIENT")
 }
 
 function sameScopes(left: string[] | null, right: string[]) {

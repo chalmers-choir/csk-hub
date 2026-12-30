@@ -3,6 +3,8 @@ import { notLike } from "drizzle-orm"
 import type { Db } from "@/core/db/client"
 import { user } from "@/core/db/schema/auth"
 import { bootstrapOrgStructure } from "@/features/org-structure/defaults"
+import { seedBookieServiceClient } from "./bookie-service-client"
+import type { SeedServiceClient } from "./service-client"
 import { DEMO_ACCOUNTS, giveAccountsAccess, seedAccounts } from "./accounts"
 import { FORMER_MEMBERS, SEED_PASSWORD, SEED_USERS, type SeedDatabase } from "./data"
 import { seedEvents } from "./events"
@@ -20,6 +22,7 @@ type SharedDemo = {
   password: string
   signInClients: ReturnType<typeof parseSignInClients>
   opsServiceClient?: OpsServiceClient
+  bookieServiceClient?: SeedServiceClient
 }
 
 /**
@@ -28,7 +31,20 @@ type SharedDemo = {
  */
 export async function seedDemo(database: SeedDatabase, shared?: SharedDemo) {
   return database.transaction(async (tx) => {
-    if (shared) await refuseRealPeople(tx)
+    if (shared) {
+      await refuseRealPeople(tx)
+      const credentials = [
+        ...shared.signInClients.map(({ clientId, secret }) => ({ clientId, clientSecret: secret })),
+        ...[shared.opsServiceClient, shared.bookieServiceClient].filter((client) => client !== undefined)
+      ]
+      if (
+        new Set(credentials.map(({ clientId }) => clientId)).size !== credentials.length ||
+        new Set(credentials.map(({ clientSecret }) => clientSecret)).size !== credentials.length
+      )
+        throw Error(
+          "Demo Login and Service Clients must use distinct credentials; conflicts with an existing client are not allowed."
+        )
+    }
     const org = await bootstrapOrgStructure(tx)
     const users = await seedUsers(tx, SEED_USERS, shared ? null : SEED_PASSWORD)
     const accounts = await seedAccounts(tx, shared?.password ?? SEED_PASSWORD)
@@ -41,6 +57,8 @@ export async function seedDemo(database: SeedDatabase, shared?: SharedDemo) {
     const groupPosts = await seedGroupPosts(tx)
     if (accounts.created > 0) await readOlderPosts(tx)
     const clients = await seedSignInClients(tx, shared?.signInClients ?? [])
+    const website = shared?.signInClients.find((client) => client.settings.claimGroup === "website-access")
+    const bookie = await seedBookieServiceClient(tx, shared?.bookieServiceClient, website?.origin)
     const ops = await seedOpsServiceClient(tx, shared?.opsServiceClient)
     return {
       org,
@@ -52,7 +70,7 @@ export async function seedDemo(database: SeedDatabase, shared?: SharedDemo) {
       posts: { created: posts.created + groupPosts.created },
       events: await seedEvents(tx),
       conversations: await seedMessages(tx),
-      clients: { created: clients.created + ops.created }
+      clients: { created: clients.created + ops.created + bookie.created }
     }
   })
 }

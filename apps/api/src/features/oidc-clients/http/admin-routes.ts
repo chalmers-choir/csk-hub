@@ -64,6 +64,7 @@ const OidcClientSchema = z
     redirectUrls: z.array(z.string()),
     disabled: z.boolean(),
     signIn: z.boolean(),
+    legacyCombined: z.boolean(),
     scopes: z.array(z.string()),
     claimGroups: z.array(z.enum(claimGroupIds)),
     clientCredentialsScopes: z.array(z.string())
@@ -78,7 +79,7 @@ const listOidcClientsRoute = createRoute({
   tags: ["oidc-clients"],
   responses: {
     200: jsonResponse(
-      "Login Clients without credentials.",
+      "Login and Service Clients without credentials.",
       z
         .object({
           items: z.array(OidcClientSchema),
@@ -244,6 +245,7 @@ export const oidcClientAdministrationRouter = $(
       }
       const credentials = await manageOidcClient({ authApi, database, headers: c.req.raw.headers }, command)
       if (credentials === null) return notFound(c)
+      if (credentials && "issue" in credentials) return validationFailure(c, [{ path: [], code: credentials.issue }])
       return c.json({ credentials: credentials ? { ...credentials, secret: credentials.secret ?? null } : null }, 200)
     } catch (error) {
       if (!isAPIError(error)) throw error

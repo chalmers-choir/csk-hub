@@ -1580,9 +1580,16 @@
     "cancelApi": "Abbrechen",
     "unique": "Du kannst Berechtigungen hinzufügen. Entziehe den Zugriff beim Client. Jede Berechtigung gehört zu einer API. Verwende api: für Dienste, user:member. für angemeldete Benutzer oder user:admin. für Administratoren. Die Deaktivierung stoppt neue Tokens für alle Clients.",
     "search": "Name, ID, Weiterleitung oder Berechtigung suchen",
-    "login": "Anmeldung",
-    "service": "Dienst",
-    "both": "Anmeldung + Dienst"
+    "login": "Anmeldeclient",
+    "service": "Dienstclient",
+    "legacyCombined": "Alter kombinierter Client",
+    "legacyNotice": "Dieser bestehende kombinierte Client funktioniert weiterhin. Erstelle einen separaten Dienstclient und stelle dessen API-Aufrufe um, bevor du den Dienstzugriff entfernst.",
+    "reconcileLogin": "Dienstzugriff entfernen",
+    "reconcileWarning": "Bestätige, dass die Anwendung bereits ihren separaten Dienstclient verwendet. Dadurch werden keine neuen Diensttoken für diese Zugangsdaten ausgestellt; Anmeldung und delegierte Benutzerberechtigungen bleiben erhalten. Bereits ausgestellte Token laufen normal ab.",
+    "reconcileConfirm": "Dienstzugriff jetzt entfernen",
+    "clientTypeImmutable": "Der Clienttyp kann nicht geändert werden. Registriere stattdessen einen separaten Client.",
+    "legacyReconciliationRequired": "Stelle die API-Aufrufe auf einen separaten Dienstclient um und entferne dann den Dienstzugriff des alten Clients.",
+    "notLegacyCombined": "Dieser Client hat keinen kombinierten Zugriff mehr."
   },
   "OrgAdmin": {
     "picker": {

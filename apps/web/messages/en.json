@@ -1580,9 +1580,16 @@
     "cancelApi": "Cancel",
     "unique": "You can add scopes. Revoke existing access on the client. Each scope belongs to one API. Use api: for services, user:member. for signed-in users or user:admin. for admins. Disabling an API pauses new tokens for all callers.",
     "search": "Search name, ID, redirect or scope",
-    "login": "Sign-in",
-    "service": "Service",
-    "both": "Sign-in + service"
+    "login": "Login Client",
+    "service": "Service Client",
+    "legacyCombined": "Legacy combined client",
+    "legacyNotice": "This existing combined client still works. Create a separate Service Client and move its machine caller before removing machine access.",
+    "reconcileLogin": "Remove machine access",
+    "reconcileWarning": "Confirm that the application already uses its separate Service Client. This permanently removes machine-token issuance from this credential but keeps sign-in and delegated User permissions. Previously issued machine tokens expire normally.",
+    "reconcileConfirm": "Remove machine access now",
+    "clientTypeImmutable": "A client cannot change type. Register a separate client instead.",
+    "legacyReconciliationRequired": "Move the machine caller to a separate Service Client, then remove machine access from this legacy client.",
+    "notLegacyCombined": "This client no longer has combined access."
   },
   "OrgAdmin": {
     "picker": {

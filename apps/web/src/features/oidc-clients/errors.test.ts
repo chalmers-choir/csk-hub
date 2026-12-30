@@ -9,6 +9,9 @@ const validation = (code: string, path: (string | number)[]) => ({
 
 test("maps resource conflicts and invalid inputs to localized recovery messages", () => {
   const cases: Array<[string, Array<string | number>, OidcClientError]> = [
+    ["client-type-immutable", [], "clientTypeImmutable"],
+    ["legacy-client-requires-reconciliation", [], "legacyReconciliationRequired"],
+    ["not-legacy-combined", [], "notLegacyCombined"],
     ["resource-already-registered", ["identifier"], "resourceAlreadyRegistered"],
     ["resource-missing", ["identifier"], "resourceMissing"],
     ["existing-scope-required", ["scopes"], "existingScopeRequired"],

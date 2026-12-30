@@ -19,6 +19,9 @@ export type OidcClientError =
   | "existingScopeRequired"
   | "duplicateScope"
   | "scopeAlreadyRegistered"
+  | "clientTypeImmutable"
+  | "legacyReconciliationRequired"
+  | "notLegacyCombined"
 
 export function oidcClientError(
   status: number | undefined,
@@ -42,6 +45,12 @@ export function oidcClientError(
   for (const issue of body.issues) {
     if (!issue || typeof issue !== "object" || !Array.isArray(issue.path)) continue
     switch (issue.code) {
+      case "client-type-immutable":
+        return "clientTypeImmutable"
+      case "legacy-client-requires-reconciliation":
+        return "legacyReconciliationRequired"
+      case "not-legacy-combined":
+        return "notLegacyCombined"
       case "resource-already-registered":
         return "resourceAlreadyRegistered"
       case "resource-origin-in-use":

@@ -775,11 +775,12 @@ describeWithDatabase("Hub OIDC provider", database, (t) => {
       })
     ).rejects.toThrow()
 
-    // A sign-in client becomes a machine client through the same update the admin form sends.
+    // The provider independently refuses client credentials on a Login Client, even if
+    // machine scopes exist in an inconsistent stored registration.
     const signIn = await provider.api.adminCreateOAuthClient({
       headers: owner.headers,
       body: {
-        client_name: "Converted",
+        client_name: "Login",
         redirect_uris: ["http://localhost:8787/callback"],
         application_type: "web",
         token_endpoint_auth_method: "client_secret_basic",
@@ -790,20 +791,13 @@ describeWithDatabase("Hub OIDC provider", database, (t) => {
         skip_consent: true
       }
     })
-    await provider.api.adminUpdateOAuthClient({
-      headers: owner.headers,
-      body: {
-        client_id: signIn.client_id,
-        update: {
-          grant_types: ["client_credentials"],
-          response_types: [],
-          scope: "",
-          client_credentials_scopes: ["api:test:read"]
-        }
-      }
-    })
-    const converted = await clientCredentials(signIn.client_id, signIn.client_secret as string, "api:test:read")
-    expect(converted.status).toBe(200)
+    await t.db
+      .update(schema.oauthClient)
+      .set({ clientCredentialsScopes: ["api:test:read"] })
+      .where(eq(schema.oauthClient.clientId, signIn.client_id))
+    expect(
+      (await clientCredentials(signIn.client_id, signIn.client_secret as string, "api:test:read")).status
+    ).not.toBe(200)
   })
 
   test("issues website tokens only to a client granted the scope, with the website as audience", async () => {

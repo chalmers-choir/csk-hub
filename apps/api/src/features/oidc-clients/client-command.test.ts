@@ -36,6 +36,20 @@ describe("admin client command schema", () => {
 
   test("rejects API scopes on the login side and user scopes on the machine side", () => {
     expect(schema.safeParse({ ...base, scopes: ["api:test:read"] }).success).toBe(false)
+    expect(schema.safeParse({ ...base, clientCredentialsScopes: ["api:test:read"] }).success).toBe(false)
+    expect(
+      schema.safeParse({ ...base, action: "edit", clientId: "existing", clientCredentialsScopes: ["api:test:read"] })
+        .success
+    ).toBe(false)
+    expect(
+      schema.safeParse({
+        ...base,
+        signIn: false,
+        scopes: [],
+        claimGroups: [],
+        clientCredentialsScopes: ["api:test:read"]
+      }).success
+    ).toBe(false)
     expect(
       schema.safeParse({
         ...base,

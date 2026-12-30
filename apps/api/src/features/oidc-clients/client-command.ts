@@ -37,6 +37,7 @@ export function createClientCommandSchema(catalogue: OAuthCatalogue, dynamic = f
     .discriminatedUnion("action", [
       details.extend({ action: z.literal("create") }),
       details.extend({ action: z.literal("edit"), clientId }),
+      z.object({ action: z.literal("reconcileLogin"), clientId }),
       z.object({ action: z.literal("rotate"), clientId }),
       z.object({ action: z.literal("disable"), clientId, disabled: z.boolean() })
     ])
@@ -44,6 +45,12 @@ export function createClientCommandSchema(catalogue: OAuthCatalogue, dynamic = f
       if (command.action !== "create" && command.action !== "edit") return
       if (command.signIn && command.redirectUrls.length === 0) {
         ctx.addIssue({ code: "custom", path: ["redirectUrls"], message: "redirect-urls-required" })
+      }
+      if (command.signIn && command.clientCredentialsScopes.length > 0) {
+        ctx.addIssue({ code: "custom", path: ["clientCredentialsScopes"], message: "separate-client-required" })
+      }
+      if (!command.signIn && command.redirectUrls.length > 0) {
+        ctx.addIssue({ code: "custom", path: ["redirectUrls"], message: "redirect-urls-require-sign-in" })
       }
       if (!command.signIn && command.scopes.length > 0) {
         ctx.addIssue({ code: "custom", path: ["scopes"], message: "login-scopes-require-sign-in" })

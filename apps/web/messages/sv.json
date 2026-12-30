@@ -1580,9 +1580,16 @@
     "cancelApi": "Avbryt",
     "unique": "Du kan lägga till behörigheter. Återkalla befintlig åtkomst på klienten. Varje behörighet tillhör ett API. Använd api: för tjänster, user:member. för inloggade användare eller user:admin. för administratörer. Inaktivering stoppar nya token för alla klienter.",
     "search": "Sök namn, ID, omdirigering eller behörighet",
-    "login": "Inloggning",
-    "service": "Tjänst",
-    "both": "Inloggning + tjänst"
+    "login": "Inloggningsklient",
+    "service": "Tjänsteklient",
+    "legacyCombined": "Äldre kombinerad klient",
+    "legacyNotice": "Den här befintliga kombinerade klienten fungerar fortfarande. Skapa en separat tjänsteklient och flytta tjänstens API-anrop innan tjänsteåtkomsten tas bort.",
+    "reconcileLogin": "Ta bort tjänsteåtkomst",
+    "reconcileWarning": "Bekräfta att applikationen redan använder sin separata tjänsteklient. Detta stoppar nya tjänstetoken för denna klient men behåller inloggning och delegerade användarbehörigheter. Tidigare utfärdade token löper ut som vanligt.",
+    "reconcileConfirm": "Ta bort tjänsteåtkomst nu",
+    "clientTypeImmutable": "En klient kan inte byta typ. Registrera en separat klient i stället.",
+    "legacyReconciliationRequired": "Flytta API-anropen till en separat tjänsteklient och ta sedan bort tjänsteåtkomsten från den äldre klienten.",
+    "notLegacyCombined": "Klienten har inte längre kombinerad åtkomst."
   },
   "OrgAdmin": {
     "picker": {
