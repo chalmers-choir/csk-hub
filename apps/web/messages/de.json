@@ -177,7 +177,7 @@
       },
       "security": {
         "title": "Anmeldung, Sicherheit und Mitteilungen",
-        "body": "Der Hub speichert einen Hash deines Passworts, Sitzungstoken und deren Ablaufzeit, IP-Adressen und Browserdaten zur Sitzung sowie vorübergehende Prüfdaten für Einladungen, Kontowiederherstellung und Anmeldecodes. Wenn du Zwei-Faktor-Authentifizierung oder Passkeys einrichtest, speichert er die notwendigen Zwei-Faktor-Daten und Wiederherstellungscodes oder öffentliche Passkey-Schlüssel, Zugangsdatenkennungen und Geräteinformationen.",
+        "body": "Der Hub speichert einen Hash deines Passworts, Sitzungstoken und deren Ablaufzeit, IP-Adressen und Browserdaten zur Sitzung sowie vorübergehende Prüfdaten für Einladungen und Kontowiederherstellung. Wenn du Zwei-Faktor-Authentifizierung oder Passkeys einrichtest, speichert er die notwendigen Zwei-Faktor-Daten und Wiederherstellungscodes oder öffentliche Passkey-Schlüssel, Zugangsdatenkennungen und Geräteinformationen.",
         "details": "Unser berechtigtes Interesse nach Art. 6 Abs. 1 Buchst. f besteht darin, Konten zu schützen und den Dienst verfügbar zu halten. Für im Browser angeforderte Push-Mitteilungen speichern wir Gerätebezeichnung, Abonnementadresse und Verschlüsselungsschlüssel, Browserdaten und Zustellstatus. Der Hub speichert auch Aktivitäts- und Zustelldaten, die Titel, Vorschauen und Links enthalten können. Du kannst Push-Mitteilungen in den Hub-Einstellungen ausschalten oder die Berechtigung im Browser entziehen."
       },
       "sharing": {
@@ -193,7 +193,7 @@
       "retention": {
         "title": "Speicherdauer",
         "body": "Wir speichern Kontodaten so lange, wie sie für den Zugang und die Mitgliederverwaltung gebraucht werden. Eine Deaktivierung beendet die Sitzungen und sperrt die Anmeldung. Das Konto, der Mitgliedschaftsverlauf und Inhalte bleiben im Hub und das Konto kann wieder aktiviert werden. Der Hub löscht deaktivierte Konten nicht nach einer festgelegten Frist automatisch. Wir speichern gemeinsame Chordaten so lange, wie sie für die Organisation der Aktivitäten und die Dokumentation ihrer Geschichte erforderlich sind.",
-        "details": "Einladungslinks laufen nach sieben Tagen ab, Codes zur E-Mail-Bestätigung nach fünf Minuten. Abgelaufene Links und Codes sind ungültig. Zustelldaten, die älter als sieben Tage sind, können automatisch bereinigt werden, wenn der Zustelldienst läuft. Betriebsprotokolle können Anfragepfade, Statuscodes und E-Mail-Adressen enthalten, die mit bestimmten Kontonachrichten zusammenhängen. Die Aufbewahrung von Protokollen, betrieblichen Sicherungskopien und bereits weitergegebenen Daten richtet sich nach den beteiligten Systemen. Kontaktiere uns, wenn du wissen möchtest, welche Fristen für deine Daten gelten."
+        "details": "Einladungs- und Passwort-Links laufen nach einer Stunde ab, E-Mail-Bestätigungslinks nach fünf Minuten. Abgelaufene Links sind ungültig. Zustelldaten, die älter als sieben Tage sind, können automatisch bereinigt werden, wenn der Zustelldienst läuft. Betriebsprotokolle können Anfragepfade, Statuscodes und E-Mail-Adressen enthalten, die mit bestimmten Kontonachrichten zusammenhängen. Die Aufbewahrung von Protokollen, betrieblichen Sicherungskopien und bereits weitergegebenen Daten richtet sich nach den beteiligten Systemen. Kontaktiere uns, wenn du wissen möchtest, welche Fristen für deine Daten gelten."
       },
       "erasure": {
         "title": "Was bei der Kontolöschung entfernt wird",
@@ -206,36 +206,6 @@
         "body": "Du kannst Auskunft und eine Kopie deiner Daten verlangen. Du kannst auch Berichtigung, Löschung oder Einschränkung der Verarbeitung verlangen oder Widerspruch einlegen. Du kannst Datenübertragbarkeit verlangen, wenn Daten automatisiert auf Grundlage einer Einwilligung oder eines Vertrags verarbeitet werden. Beruht die Verarbeitung auf deiner Einwilligung, kannst du sie jederzeit mit Wirkung für die Zukunft widerrufen. Der Hub steuert Berechtigungen anhand von Kontostatus und Rollen. Er trifft keine ausschließlich automatisierten Entscheidungen mit rechtlichen oder ähnlich erheblichen Auswirkungen für dich.",
         "details": "Sende deine Anfrage an <email></email>. Wir können Angaben zur Bestätigung deiner Identität anfordern. Wir antworten in der Regel innerhalb eines Monats. Du kannst dich auch bei der <imy>schwedischen Datenschutzaufsicht IMY</imy> oder einer anderen zuständigen Aufsichtsbehörde beschweren."
       }
-    },
-    "activation": {
-      "pageTitle": "Konto aktivieren",
-      "title": "Aktiviere dein CSK-Konto",
-      "description": "Lege ein Passwort fest, um die Erstellung deines Kontos abzuschließen.",
-      "privacyNotice": "Lies die <policy>Datenschutzerklärung</policy>, bevor du dein Konto aktivierst. Sie öffnet sich in einem neuen Tab.",
-      "privacyRead": "Ich habe die Datenschutzerklärung gelesen.",
-      "password": "Passwort",
-      "confirmPassword": "Passwort bestätigen",
-      "submitting": "Wird aktiviert…",
-      "submit": "Konto aktivieren",
-      "completeTitle": "Konto aktiviert",
-      "completeDescription": "Du wirst zu CSK Hub weitergeleitet…",
-      "continue": "Weiter zu CSK Hub",
-      "invalidLink": "Dieser Aktivierungslink ist ungültig oder abgelaufen.",
-      "requestFreshLink": "Neuen Passwort-Link anfordern",
-      "errors": {
-        "password-required": "Ein Passwort ist erforderlich.",
-        "password-too-short": "Das Passwort muss mindestens {count} Zeichen enthalten.",
-        "confirm-password-required": "Bestätige dein Passwort.",
-        "passwords-mismatch": "Die Passwörter stimmen nicht überein.",
-        "invalid-link": "Dieser Aktivierungslink ist ungültig oder abgelaufen.",
-        "unavailable": "Dein Konto kann derzeit nicht aktiviert werden. Bitte versuche es erneut."
-      }
-    },
-    "activationFailed": {
-      "pageTitle": "Aktivierungslink abgelaufen",
-      "title": "Aktivierungslink abgelaufen",
-      "description": "Dieser Aktivierungslink ist ungültig, abgelaufen oder wurde bereits verwendet.",
-      "requestFreshLink": "Neuen Passwort-Link anfordern"
     },
     "signInError": {
       "title": "Anmeldung fehlgeschlagen",
@@ -271,6 +241,7 @@
       },
       "errors": {
         "invalidCredentials": "Anmeldung nicht möglich. Prüfe deine E-Mail-Adresse oder deinen Benutzernamen und dein Passwort und versuche es erneut.",
+        "emailNotVerified": "Bestätige deine E-Mail-Adresse über den gerade gesendeten Link und melde dich erneut an.",
         "oauthRequestExpired": "Diese Anmeldeanfrage ist abgelaufen. Kehre zur Anwendung zurück und versuche es erneut.",
         "unavailable": "Anmeldung derzeit nicht möglich. Prüfe deine Verbindung und versuche es erneut.",
         "passkeyFailed": "Anmeldung mit deinem Passkey nicht möglich. Versuche es erneut oder nutze E-Mail und Passwort.",
@@ -290,6 +261,7 @@
       "resetDescription": "Gib deine E-Mail-Adresse ein und bestätige dein neues Passwort.",
       "resetCompleteTitle": "Passwort aktualisiert",
       "resetCompleteDescription": "Dein Passwort wurde geändert. Melde dich mit deinem neuen Passwort an, um fortzufahren.",
+      "verificationRequired": "Dein Passwort wurde gesetzt. Öffne den Link zur E-Mail-Bestätigung und melde dich dann an.",
       "invalidLink": "Dieser Link zum Zurücksetzen ist ungültig oder abgelaufen. Fordere unten einen neuen an.",
       "email": "E-Mail",
       "newPassword": "Neues Passwort",
@@ -685,15 +657,10 @@
     "emailNotVerified": "E-Mail nicht bestätigt",
     "verify": "Bestätigen",
     "sending": "Wird gesendet…",
-    "verifyEmail": "E-Mail bestätigen",
-    "verifyEmailTitle": "Bestätige deine E-Mail",
-    "verifyEmailDescription": "Gib den sechsstelligen Code ein, der an {email} gesendet wurde.",
     "verificationCode": "Bestätigungscode",
-    "resendCode": "Code erneut senden",
     "verifying": "Wird bestätigt…",
-    "verificationSent": "Ein Bestätigungscode wurde an {email} gesendet. Er läuft in 5 Minuten ab.",
-    "sendVerificationFailed": "Ein Bestätigungscode kann gerade nicht gesendet werden. Bitte versuche es erneut.",
-    "verifyCodeFailed": "Dieser Code kann gerade nicht bestätigt werden. Bitte versuche es erneut.",
+    "verificationSent": "Ein Bestätigungslink wurde an {email} gesendet. Er läuft in 5 Minuten ab.",
+    "sendVerificationFailed": "Ein Bestätigungslink kann gerade nicht gesendet werden. Bitte versuche es erneut.",
     "passwordTitle": "Passwort",
     "passwordDescription": "Ändere dein Passwort und melde andere Sitzungen ab.",
     "currentPassword": "Aktuelles Passwort",

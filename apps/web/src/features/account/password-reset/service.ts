@@ -18,6 +18,7 @@ export type PasswordResetRequestResult =
 export type PasswordResetCompletion =
   | { success: true; signIn: Extract<LoginResult, { success: true }> }
   | { success: true; requiresTwoFactor: true; methods: string[] }
+  | { success: true; verificationRequired: true }
   | { success: true; signInRequired: true }
 
 export type PasswordResetResult =
@@ -60,6 +61,7 @@ export async function resetPassword(token: string, email: string, newPassword: s
       return { success: true, requiresTwoFactor: true, methods: signIn.methods }
     }
 
+    if (signIn.error === "emailNotVerified") return { success: true, verificationRequired: true }
     return { success: true, signInRequired: true }
   } catch (error) {
     console.error("auth.password-reset.failed", { kind: "network", errorName: getErrorName(error) })

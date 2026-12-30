@@ -46,6 +46,7 @@ export function PasswordReset() {
   const invalidLink = error === "INVALID_TOKEN" || !token
   const [freshRequested, setFreshRequested] = useState(false)
   const [resetCompleted, setResetCompleted] = useState(false)
+  const [verificationRequired, setVerificationRequired] = useState(false)
 
   if (invalidLink) {
     return (
@@ -79,6 +80,7 @@ export function PasswordReset() {
       return
     }
 
+    setVerificationRequired("verificationRequired" in completion)
     setResetCompleted(true)
   }
 
@@ -90,7 +92,7 @@ export function PasswordReset() {
             {t("resetCompleteTitle")}
           </h1>
           <p id="password-reset-description" className="text-muted-foreground text-sm">
-            {t("resetCompleteDescription")}
+            {verificationRequired ? t("verificationRequired") : t("resetCompleteDescription")}
           </p>
         </header>
         <div role="status">
