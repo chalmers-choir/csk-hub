@@ -513,6 +513,16 @@
     }
   },
   "Members": {
+    "details": "Mitgliedsdaten",
+    "detailsDescription": "Registrierten Namen und E-Mail-Adresse korrigieren und Kontoinformationen anzeigen.",
+    "detailsSaved": "Mitgliedsdaten gespeichert",
+    "detailsFailed": "Mitgliedsdaten konnten nicht gespeichert werden. Überprüfe die Felder und versuche es erneut.",
+    "emailChangeWarning": "Eine geänderte E-Mail-Adresse muss erneut bestätigt werden.",
+    "userId": "Benutzer-ID",
+    "passwordSet": "Passwort eingerichtet",
+    "twoFactorStatus": "Zwei-Faktor-Anmeldung aktiviert",
+    "yes": "Ja",
+    "no": "Nein",
     "title": "Mitglieder",
     "description": "Verwalte alle Personen mit Zugriff auf {appName}.",
     "loading": "Mitglieder werden geladen",

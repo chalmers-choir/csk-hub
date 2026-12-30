@@ -10,13 +10,14 @@ import {
   inviteUser,
   listUsers,
   resendInvitation,
-  resetTwoFactor
+  resetTwoFactor,
+  updateUserDetails
 } from "@csk-hub/api-client"
 import { createApiHarness } from "@test/api"
 import { createTestDatabase, describeWithDatabase } from "@test/database"
 import { captureLogs } from "@test/logs"
 import { and, eq, like, ne, sql } from "drizzle-orm"
-import { user, verification } from "@/core/db/schema/auth"
+import { account, passkey, session, user, verification } from "@/core/db/schema/auth"
 import { totp } from "../../../../../../e2e/totp"
 
 const database = await createTestDatabase()
@@ -79,12 +80,207 @@ describeWithDatabase("User administration over HTTP", database, (t) => {
         eraseUser({ client, path, body: { confirmation: `delete ${target.name}` } }),
         resendInvitation({ client, path }),
         resetTwoFactor({ client, path }),
-        changeUserRoles({ client, path, body: { roles: ["user", "admin"] } })
+        changeUserRoles({ client, path, body: { roles: ["user", "admin"] } }),
+        updateUserDetails({ client, path, body: invitee() })
       ]
       for (const call of calls) expect((await call).response?.status).toBe(status)
     }
     const [row] = await h.db.select().from(user).where(eq(user.id, target.id))
     expect(row).toMatchObject({ role: "user", banned: false })
+  })
+
+  test("corrects registered details without changing identity or credentials; only a new email loses verification", async () => {
+    const admin = await signedInClient({ role: "admin" })
+    const target = await signedInClient()
+    const path = { userId: target.member.id }
+    const formerEmail = target.member.email
+    await h.db.update(user).set({ emailVerified: true }).where(eq(user.id, target.member.id))
+    await h.db.insert(passkey).values({
+      id: crypto.randomUUID(),
+      publicKey: "test-public-key",
+      userId: target.member.id,
+      credentialID: crypto.randomUUID(),
+      counter: 0,
+      deviceType: "singleDevice",
+      backedUp: false
+    })
+    const before = await h.db.select().from(account).where(eq(account.userId, target.member.id))
+    const passkeys = await h.db.select().from(passkey).where(eq(passkey.userId, target.member.id))
+    const sessions = await h.db.select({ id: session.id }).from(session).where(eq(session.userId, target.member.id))
+
+    expect((await h.request("/api/auth/request-password-reset", { body: { email: formerEmail } })).status).toBe(200)
+    const resetUrl = h.mail.findLast(({ kind, to }) => kind === "sendResetPassword" && to === formerEmail)?.url
+    expect(resetUrl).toBeString()
+    const resetToken = new URL(resetUrl ?? "").pathname.split("/").at(-1)
+    const resetIdentifier = `reset-password:${resetToken}`
+
+    // Email verification is a signed link; issuance is for unverified addresses.
+    await h.db.update(user).set({ emailVerified: false }).where(eq(user.id, target.member.id))
+    await h.auth.api.sendVerificationEmail({ body: { email: formerEmail } })
+    const formerVerification = new URL(
+      h.mail.findLast(({ kind, to }) => kind === "sendVerificationEmail" && to === formerEmail)?.url ?? ""
+    )
+    await h.db.update(user).set({ emailVerified: true }).where(eq(user.id, target.member.id))
+
+    const name = "Corrected Name"
+    expect(
+      (
+        await updateUserDetails({
+          client: admin.client,
+          path,
+          body: { name, email: formerEmail.toUpperCase() }
+        })
+      ).response?.status
+    ).toBe(204)
+    expect(await listed(admin.client, target.member.id)).toMatchObject({
+      name,
+      emailVerified: true
+    })
+    expect(await h.db.select().from(verification).where(eq(verification.identifier, resetIdentifier))).toHaveLength(1)
+
+    const email = invitee().email
+    const unrelatedIdentifier = `reset-password:${crypto.randomUUID()}`
+    await h.db.insert(verification).values({
+      id: crypto.randomUUID(),
+      identifier: unrelatedIdentifier,
+      value: crypto.randomUUID(),
+      expiresAt: new Date(Date.now() + 60000)
+    })
+    const mailCount = h.mail.length
+    expect(
+      (
+        await updateUserDetails({
+          client: admin.client,
+          path,
+          body: { name: " Corrected Again ", email: ` ${email.toUpperCase()} ` }
+        })
+      ).response?.status
+    ).toBe(204)
+    expect(await listed(admin.client, target.member.id)).toMatchObject({
+      id: target.member.id,
+      name: "Corrected Again",
+      email,
+      emailVerified: false,
+      hasPassword: true
+    })
+    expect(await h.db.select().from(account).where(eq(account.userId, target.member.id))).toEqual(before)
+    expect(await h.db.select().from(passkey).where(eq(passkey.userId, target.member.id))).toEqual(passkeys)
+    expect(await h.db.select({ id: session.id }).from(session).where(eq(session.userId, target.member.id))).toEqual(
+      sessions
+    )
+    expect(await h.db.select().from(verification).where(eq(verification.identifier, resetIdentifier))).toHaveLength(0)
+    expect(await h.db.select().from(verification).where(eq(verification.identifier, unrelatedIdentifier))).toHaveLength(
+      1
+    )
+    expect(h.mail).toHaveLength(mailCount)
+
+    expect(
+      (
+        await h.request("/api/auth/reset-password", {
+          body: { token: resetToken, newPassword: "new-password-not-authorized" }
+        })
+      ).status
+    ).toBe(400)
+    const refused = await h.request(formerVerification.pathname + formerVerification.search)
+    expect(refused.status).toBe(302)
+    expect(
+      new URL(refused.headers.get("location") ?? "", "http://localhost:3101").searchParams.get("error")
+    ).toBeTruthy()
+    expect(await listed(admin.client, target.member.id)).toMatchObject({ email, emailVerified: false })
+
+    const requested = await h.request("/api/auth/send-verification-email", { body: { email } })
+    expect(requested.status).toBe(200)
+    const link = new URL(h.mail.at(-1)?.url ?? "")
+    const verified = await h.request(link.pathname + link.search)
+    expect(verified.status).toBe(302)
+    expect(await listed(admin.client, target.member.id)).toMatchObject({
+      emailVerified: true
+    })
+    await h.request("/api/auth/sign-out", { method: "POST", cookie: target.cookie })
+    expect((await h.signIn({ ...target.member, email })).response?.status).toBe(200)
+  }, 15000)
+
+  test("does not inherit password or verification links when an email address is corrected", async () => {
+    const admin = await signedInClient({ role: "admin" })
+    const former = invitee()
+    const corrected = invitee()
+    const target = await inviteUser({ client: admin.client, body: former })
+    const previous = await inviteUser({ client: admin.client, body: corrected })
+    expect(target.response?.status).toBe(201)
+    expect(previous.response?.status).toBe(201)
+    const targetId = target.data?.id ?? ""
+    const previousId = previous.data?.id ?? ""
+
+    const invitations = [former.email, corrected.email].map((address) => {
+      const url = h.mail.findLast(({ kind, to }) => kind === "sendResetPassword" && to === address)?.url
+      expect(url).toBeString()
+      return new URL(url ?? "")
+    })
+    await h.auth.api.sendVerificationEmail({ body: { email: corrected.email } })
+    const oldVerification = new URL(
+      h.mail.findLast(({ kind, to }) => kind === "sendVerificationEmail" && to === corrected.email)?.url ?? ""
+    )
+    expect(await activationLinks(former.email)).toBe(1)
+
+    // Make the corrected address available while keeping its outstanding Better Auth proofs.
+    await h.db.delete(user).where(eq(user.id, previousId))
+
+    expect(
+      (
+        await updateUserDetails({
+          client: admin.client,
+          path: { userId: targetId },
+          body: corrected
+        })
+      ).response?.status
+    ).toBe(204)
+    for (const invitation of invitations) {
+      const token = invitation.pathname.split("/").at(-1)
+      const refused = await h.request("/api/auth/reset-password", {
+        body: { token, newPassword: "not-their-password" }
+      })
+      expect(refused.status).toBe(400)
+    }
+    const refusedVerification = await h.request(oldVerification.pathname + oldVerification.search)
+    expect(refusedVerification.status).toBe(302)
+    expect(
+      new URL(refusedVerification.headers.get("location") ?? "", "http://localhost:3101").searchParams.get("error")
+    ).toBe("INVALID_TOKEN")
+    expect(await activationLinks(former.email)).toBe(0)
+    expect(await activationLinks(corrected.email)).toBe(0)
+    expect(await listed(admin.client, targetId)).toMatchObject({
+      id: targetId,
+      email: corrected.email,
+      emailVerified: false,
+      hasPassword: false
+    })
+    expect((await resendInvitation({ client: admin.client, path: { userId: targetId } })).response?.status).toBe(204)
+    expect(await activationLinks(corrected.email)).toBe(1)
+  })
+
+  test("refuses duplicate or malformed corrections and missing Users", async () => {
+    const admin = await signedInClient({ role: "admin" })
+    const target = await signedInClient()
+    const taken = await h.createMember()
+    const path = { userId: target.member.id }
+    const duplicate = await updateUserDetails({
+      client: admin.client,
+      path,
+      body: { name: "Not saved", email: taken.email.toUpperCase() }
+    })
+    expect(duplicate.response?.status).toBe(409)
+    expect(duplicate.error).toEqual({ code: "EMAIL_EXISTS" })
+    expect(
+      (await updateUserDetails({ client: admin.client, path, body: { name: " ", email: "invalid" } })).response?.status
+    ).toBe(400)
+    expect(
+      (await updateUserDetails({ client: admin.client, path: { userId: crypto.randomUUID() }, body: invitee() }))
+        .response?.status
+    ).toBe(404)
+    expect(await listed(admin.client, target.member.id)).toMatchObject({
+      name: target.member.name,
+      email: target.member.email
+    })
   })
 
   test("invites a User, who has no password until activation, and stores their activation link", async () => {
@@ -216,7 +412,7 @@ describeWithDatabase("User administration over HTTP", database, (t) => {
       ["user.deactivated", ids],
       ["user.activated", ids]
     ])
-    expect((await h.signIn(member.member)).response.status).toBe(200)
+    expect((await h.signIn(member.member)).response?.status).toBe(200)
   })
 
   test("erases only an inactive User, after their name has been typed back", async () => {

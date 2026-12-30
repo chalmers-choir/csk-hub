@@ -1943,6 +1943,11 @@ export type UserNotFound = {
     code: 'USER_NOT_FOUND';
 };
 
+export type UserDetailsUpdate = {
+    name: string;
+    email: string;
+};
+
 export type UserCommandViolation = {
     code: 'ALREADY_ACTIVE' | 'ALREADY_INACTIVE' | 'ALREADY_ACTIVATED' | 'TWO_FACTOR_NOT_ENABLED' | 'CANNOT_CHANGE_SELF' | 'LAST_ADMIN' | 'DEACTIVATE_FIRST' | 'CONFIRMATION_MISMATCH';
 };
@@ -5788,6 +5793,57 @@ export type ImportUsersResponses = {
 };
 
 export type ImportUsersResponse = ImportUsersResponses[keyof ImportUsersResponses];
+
+export type UpdateUserDetailsData = {
+    body: UserDetailsUpdate;
+    path: {
+        userId: string;
+    };
+    query?: never;
+    url: '/api/v1/users/{userId}/details';
+};
+
+export type UpdateUserDetailsErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * No such User.
+     */
+    404: UserNotFound;
+    /**
+     * A User already has this email.
+     */
+    409: EmailExists;
+    /**
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
+     */
+    413: ApiError;
+    /**
+     * The change could not be made; nothing says whether trying again will help.
+     */
+    500: UserAdministrationUnavailable;
+};
+
+export type UpdateUserDetailsError = UpdateUserDetailsErrors[keyof UpdateUserDetailsErrors];
+
+export type UpdateUserDetailsResponses = {
+    /**
+     * Done.
+     */
+    204: void;
+};
+
+export type UpdateUserDetailsResponse = UpdateUserDetailsResponses[keyof UpdateUserDetailsResponses];
 
 export type ActivateUserData = {
     body?: never;

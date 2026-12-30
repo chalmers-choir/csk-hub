@@ -12,6 +12,7 @@ import { Button } from "@/shared/ui/base/button"
 import { Checkbox } from "@/shared/ui/base/checkbox"
 import { Field, FieldGroup, FieldLabel } from "@/shared/ui/base/field"
 import { Spinner } from "@/shared/ui/base/spinner"
+import { EmailVerification } from "../settings/profile/email-verification"
 import { DemoSignIn } from "./DemoSignIn"
 import { loginSchema } from "./schemas"
 import { type LoginResult, signInWithIdentifier, signInWithPasskey } from "./service"
@@ -26,15 +27,17 @@ export function LoginForm() {
   const navigate = useNavigate()
   const { returnTo } = loginRoute.useSearch()
   const oauthQuery = useLocation({ select: (location) => location.searchStr })
+  const [verificationEmail, setVerificationEmail] = useState<string>()
   const [formError, setFormError] = useState<string | null>(null)
   const [signInMethod, setSignInMethod] = useState<SignInMethod>()
   const signInInProgress = useRef(false)
 
-  async function submitSignIn(method: SignInMethod, signIn: () => Promise<LoginResult>) {
+  async function submitSignIn(method: SignInMethod, signIn: () => Promise<LoginResult>, identifier?: string) {
     if (signInInProgress.current) return
     signInInProgress.current = true
     setSignInMethod(method)
     setFormError(null)
+    setVerificationEmail(undefined)
 
     const result = await signIn()
     if (result.success) {
@@ -43,6 +46,9 @@ export function LoginForm() {
       // The signed OAuth request travels as it is, so this navigation takes a whole address.
       void navigate({ href: withOAuthQuery(twoFactorPath(result.methods, returnTo), oauthQuery), replace: true })
     } else {
+      if (result.error === "emailNotVerified" && identifier?.includes("@")) {
+        setVerificationEmail(identifier.trim().toLowerCase())
+      }
       const accountMissing = method === "demo" && result.error === "invalidCredentials"
       setFormError(accountMissing ? t("demo.missing") : t(`errors.${result.error}`))
       signInInProgress.current = false
@@ -51,7 +57,7 @@ export function LoginForm() {
   }
 
   async function onSubmit({ value }: { value: z.infer<typeof loginSchema> }) {
-    await submitSignIn("password", () => signInWithIdentifier(value))
+    await submitSignIn("password", () => signInWithIdentifier(value), value.identifier)
   }
 
   const form = useForm({
@@ -140,6 +146,9 @@ export function LoginForm() {
         <Alert variant="destructive">
           <AlertDescription>{formError}</AlertDescription>
         </Alert>
+      )}
+      {verificationEmail && (
+        <EmailVerification key={verificationEmail} email={verificationEmail} initialVerified={false} />
       )}
       <Button type="submit" disabled={isSubmitting}>
         {isPasswordSubmitting ? (
