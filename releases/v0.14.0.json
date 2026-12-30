@@ -1,0 +1,33 @@
+{
+  "version": "0.14.0",
+  "date": "2026-12-30",
+  "locales": {
+    "en": {
+      "summary": "Application sign-in and service access can now be managed separately.",
+      "changes": [
+        {
+          "title": "Separate Login and Service Clients",
+          "description": "Administrators manage separate client registrations for member sign-in and for access between applications. Each client type has only the settings and permissions that it needs."
+        }
+      ]
+    },
+    "sv": {
+      "summary": "Inloggning och åtkomst mellan applikationer kan nu hanteras separat.",
+      "changes": [
+        {
+          "title": "Separata inloggnings- och tjänsteklienter",
+          "description": "Administratörer hanterar separata klientregistreringar för medlemmars inloggning och för åtkomst mellan applikationer. Varje klienttyp har bara de inställningar och behörigheter som den behöver."
+        }
+      ]
+    },
+    "de": {
+      "summary": "Anmeldung und Dienstzugriff können jetzt getrennt verwaltet werden.",
+      "changes": [
+        {
+          "title": "Getrennte Anmelde- und Dienstclients",
+          "description": "Administratoren verwalten getrennte Client-Registrierungen für die Anmeldung von Mitgliedern und für den Zugriff zwischen Anwendungen. Jeder Clienttyp verfügt nur über die Einstellungen und Berechtigungen, die er benötigt."
+        }
+      ]
+    }
+  }
+}
