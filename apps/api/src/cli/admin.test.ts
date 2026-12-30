@@ -73,8 +73,7 @@ describeWithDatabase("admin bootstrap and recovery", database, (t) => {
   test("sends a recovery email to an activated Admin", async () => {
     const email = uniqueEmail()
     await auth.api.createUser({ body: { email, name: "Active", password: "an-admin-password", role: "admin" } })
-    await t.db.update(user).set({ emailVerified: true }).where(eq(user.email, email))
-
+    // Email verification can be reset independently of activation.
     expect(await bootstrapAdmin({ auth, database: t.db, email, name: "Active" })).toEqual({
       kind: "recovery-sent"
     })

@@ -26,8 +26,8 @@ export function createAuthPlugins(
     // The second factor is an authenticator app or a recovery code. Codes are never emailed.
     twoFactor({ issuer: app.name }),
     passkey(),
-    limitInvitationLinks(),
-    // After the hooks above, which remove the session of a sign-in still waiting for its second
+    limitInvitationLinks(database),
+    // After the two-factor hooks remove the session of a sign-in still waiting for its second
     // factor, and before the provider, which adds the new session to the request.
     logSignIns(),
     // The provider must see the session cookie after the two-factor hook has run.
@@ -38,8 +38,10 @@ export function createAuthPlugins(
     emailOTP({
       disableSignUp: true,
       expiresIn: 60 * 5,
-      sendVerificationOTP: async ({ email, otp, type }) =>
-        mailer.sendVerificationOtp({ email, otp, type, locale: await getEmailLocale(database, email) })
+      sendVerificationOTP: async ({ email, otp, type }) => {
+        if (type !== "email-verification") throw new Error("Only email verification codes are supported")
+        await mailer.sendVerificationOtp({ email, otp, locale: await getEmailLocale(database, email) })
+      }
     }),
     magicLink({
       disableSignUp: true,

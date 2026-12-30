@@ -26,24 +26,10 @@ export const en: EmailTemplates = {
     link: { label: `How ${app.name} handles your data`, url: privacyUrl },
     notes: ["If you didn’t expect this email, you can ignore it."]
   }),
-  signInOtp: ({ otp }) => ({
-    subject: `Your ${app.name} sign-in code`,
-    heading: "Your sign-in code",
-    paragraphs: [`Enter this code to sign in to ${app.name}. It works for five minutes.`],
-    code: otp,
-    notes: [unrequestedCode]
-  }),
   emailVerificationOtp: ({ otp }) => ({
     subject: `Verify your email for ${app.name}`,
     heading: "Your verification code",
     paragraphs: [`Enter this code in ${app.name} to verify your email address. It works for five minutes.`],
-    code: otp,
-    notes: [unrequestedCode]
-  }),
-  forgetPasswordOtp: ({ otp }) => ({
-    subject: `Your code to reset your ${app.name} password`,
-    heading: "Reset your password",
-    paragraphs: ["Enter this code to choose a new password. It works for five minutes."],
     code: otp,
     notes: [unrequestedCode]
   })

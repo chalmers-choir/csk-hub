@@ -27,26 +27,12 @@ export const de: EmailTemplates = {
     link: { label: `So geht ${app.name} mit deinen Daten um`, url: privacyUrl },
     notes: ["Falls du diese E-Mail nicht erwartet hast, kannst du sie ignorieren."]
   }),
-  signInOtp: ({ otp }) => ({
-    subject: `Dein Anmeldecode für ${app.name}`,
-    heading: "Dein Anmeldecode",
-    paragraphs: [`Gib diesen Code ein, um dich bei ${app.name} anzumelden. Er ist fünf Minuten lang gültig.`],
-    code: otp,
-    notes: [unrequestedCode]
-  }),
   emailVerificationOtp: ({ otp }) => ({
     subject: `Bestätige deine E-Mail-Adresse für ${app.name}`,
     heading: "Dein Bestätigungscode",
     paragraphs: [
       `Gib diesen Code in ${app.name} ein, um deine E-Mail-Adresse zu bestätigen. Er ist fünf Minuten lang gültig.`
     ],
-    code: otp,
-    notes: [unrequestedCode]
-  }),
-  forgetPasswordOtp: ({ otp }) => ({
-    subject: `Dein Code zum Zurücksetzen des Passworts für ${app.name}`,
-    heading: "Setze dein Passwort zurück",
-    paragraphs: ["Gib diesen Code ein, um ein neues Passwort zu wählen. Er ist fünf Minuten lang gültig."],
     code: otp,
     notes: [unrequestedCode]
   })
