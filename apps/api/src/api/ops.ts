@@ -4,7 +4,7 @@ import { describeDiagnostics, type ReadDiagnosticDescriptor } from "@chalmers-ch
 import { $, createRoute, z } from "@hono/zod-openapi"
 import { createMiddleware } from "hono/factory"
 import { type ApiEnv, createRouter, instant, jsonResponse } from "@/core/http"
-import type { OpsReceiver } from "@/core/ops/receiver"
+import { type OpsReceiver, storageCleanupCommand, storageCleanupScope } from "@/core/ops/receiver"
 
 const environments = ["development", "staging", "production"] as const
 const descriptors = [
@@ -109,7 +109,7 @@ const diagnosticRoute = createRoute({
   }
 })
 
-const maintenancePath = "/api/ops/maintenance/storage-cleanup"
+const maintenancePath = `/api/ops/maintenance/${storageCleanupCommand}`
 const commandMetadata = z.object({
   id: z.string(),
   group: z.string(),
@@ -146,7 +146,7 @@ const commandErrorSchema = z.object({
 })
 const executionBase = z.object({
   runtime,
-  commandId: z.literal("storage-cleanup"),
+  commandId: z.literal(storageCleanupCommand),
   requestId: z.uuid(),
   startedAt: instant(),
   reportedAt: instant()
@@ -163,7 +163,7 @@ const storageCleanupRoute = createRoute({
   path: maintenancePath,
   operationId: "runOpsStorageCleanup",
   tags: ["ops"],
-  summary: "Machine bearer with api:csk-hub.maintenance.storage-cleanup.run: clean up eligible managed files",
+  summary: `Machine bearer with ${storageCleanupScope}: clean up eligible managed files`,
   security,
   request: {
     body: {
@@ -226,9 +226,9 @@ export function opsRouter(receiver?: OpsReceiver) {
     scheme: "bearer",
     bearerFormat: "JWT"
   })
-  // Document the write body, but use the shared bounded stream reader instead of eager Hono JSON parsing.
+  // Document the body without invoking Hono's eager parser before the bounded shared read.
   router.openAPIRegistry.registerPath(storageCleanupRoute)
-  return $(router.use("/api/ops/*", authorize))
+  const reads = $(router.use("/api/ops/*", authorize))
     .openapi(featureHealthRoute, async (c) => {
       const { runtime, checks } = c.var.receiver
       return c.json({ runtime, checks: await checks() }, 200)
@@ -258,25 +258,14 @@ export function opsRouter(receiver?: OpsReceiver) {
           return c.json({ code: "not_found" as const }, 404)
       }
     })
-    .openapi(maintenanceRoute, (c) => {
-      const catalog = c.var.receiver.maintenance.catalog()
-      return c.json(
-        {
-          runtime: c.var.receiver.runtime,
-          commands: catalog.commands.map((command) => ({
-            ...command,
-            environments: [...command.environments],
-            parameters: [],
-            metricKeys: [...command.metricKeys]
-          }))
-        },
-        200
-      )
-    })
+  // Return the shared runner's already validated, readonly catalog unchanged.
+  reads.openAPIRegistry.registerPath(maintenanceRoute)
+  return reads
+    .get(maintenanceRoute.path, (c) => c.json(c.var.receiver.maintenance.catalog()))
     .post(maintenancePath, async (c) => {
       try {
         const request = await readRemoteCommandRequest(c.req.raw)
-        const result = await c.var.receiver.maintenance.execute("storage-cleanup", request, c.var.verifiedServiceId)
+        const result = await c.var.receiver.maintenance.execute(storageCleanupCommand, request, c.var.verifiedServiceId)
         return c.json(result, 200)
       } catch (error) {
         if (error instanceof RemoteCommandRejection) return c.json({ code: error.reason }, error.status)

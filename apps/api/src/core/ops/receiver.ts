@@ -8,6 +8,9 @@ import { logger } from "@/core/logging"
 import type { ManagedStorage } from "@/core/storage"
 import { storageDiagnostics } from "./storage-diagnostics"
 
+export const storageCleanupCommand = "storage-cleanup"
+export const storageCleanupScope = "api:csk-hub.maintenance.storage-cleanup.run"
+
 export type OpsReceiver = {
   runtime: { appId: "csk-hub"; environment: DiagnosticEnvironment; version: string }
   verify: ReturnType<typeof createServiceVerifier>
@@ -35,7 +38,7 @@ export function createOpsReceiver(
     actual,
     [
       {
-        id: "storage-cleanup",
+        id: storageCleanupCommand,
         group: "Storage",
         label: "Clean up managed files",
         effect: "write",
@@ -58,7 +61,7 @@ export function createOpsReceiver(
   return {
     runtime: actual,
     verify: verifier("api:csk-hub.diagnostics.read"),
-    verifyStorageCleanup: verifier("api:csk-hub.maintenance.storage-cleanup.run"),
+    verifyStorageCleanup: verifier(storageCleanupScope),
     checks,
     diagnostics: storageDiagnostics(storage),
     maintenance
