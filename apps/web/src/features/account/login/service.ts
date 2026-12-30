@@ -14,7 +14,13 @@ export type LoginResult =
   | { success: true; redirecting?: boolean; role?: string | null }
   | {
       success: false
-      error: "invalidCredentials" | "unavailable" | "passkeyFailed" | "passkeyUnavailable" | "oauthRequestExpired"
+      error:
+        | "invalidCredentials"
+        | "emailNotVerified"
+        | "unavailable"
+        | "passkeyFailed"
+        | "passkeyUnavailable"
+        | "oauthRequestExpired"
     }
   | { success: false; requiresTwoFactor: true; methods: string[] }
 
@@ -34,6 +40,11 @@ function getTwoFactorMethods(result: { data: unknown }) {
     : []
 }
 
+function passwordFailure(error: { code?: string }): LoginResult {
+  if (error.code === "EMAIL_NOT_VERIFIED") return { success: false, error: "emailNotVerified" }
+  return { success: false, error: isInvalidOAuthSignature(error) ? "oauthRequestExpired" : "invalidCredentials" }
+}
+
 export async function signInWithEmailPassword(input: EmailPasswordSignInInput): Promise<LoginResult> {
   try {
     const result = await authClient.signIn.email({
@@ -43,10 +54,7 @@ export async function signInWithEmailPassword(input: EmailPasswordSignInInput): 
     })
 
     if (result.error) {
-      return {
-        success: false,
-        error: isInvalidOAuthSignature(result.error) ? "oauthRequestExpired" : "invalidCredentials"
-      }
+      return passwordFailure(result.error)
     }
 
     if (isOAuthRedirect(result.data)) return { success: true, redirecting: true }
@@ -77,10 +85,7 @@ export async function signInWithUsernamePassword(input: UsernamePasswordSignInIn
     })
 
     if (result.error) {
-      return {
-        success: false,
-        error: isInvalidOAuthSignature(result.error) ? "oauthRequestExpired" : "invalidCredentials"
-      }
+      return passwordFailure(result.error)
     }
 
     if (isOAuthRedirect(result.data)) return { success: true, redirecting: true }

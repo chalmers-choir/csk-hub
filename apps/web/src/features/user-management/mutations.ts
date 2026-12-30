@@ -9,6 +9,7 @@ import {
   inviteUser,
   resendInvitation,
   resetTwoFactor,
+  updateUserDetails,
   type UserImportResult
 } from "@csk-hub/api-client"
 import type { ImportUserRow } from "@csk-hub/shared/features/user-management/import/schemas"
@@ -168,5 +169,17 @@ export const importUsersMutation = mutationOptions<ImportReport, Error, ImportUs
       }))
     }
   },
+  onSuccess: refreshUsers
+})
+
+export const updateUserDetailsMutation = mutationOptions<
+  unknown,
+  CommandError<"email-exists" | "user-not-found" | "unavailable" | "invalid-input" | "unexpected">,
+  { userId: string; name: string; email: string }
+>({
+  mutationFn: ({ userId, name, email }: { userId: string; name: string; email: string }) =>
+    command(updateUserDetails({ path: { userId }, body: { name: name.trim(), email: email.trim().toLowerCase() } }), {
+      kinds: ["email-exists", "user-not-found", "unavailable"] as const
+    }),
   onSuccess: refreshUsers
 })

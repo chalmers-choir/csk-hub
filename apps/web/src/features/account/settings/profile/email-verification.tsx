@@ -53,6 +53,7 @@ export function EmailVerification({ email, initialVerified }: { email: string; i
 
   async function verify(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    event.stopPropagation()
     if (code.length !== 6 || isVerifying) return
 
     setError(undefined)

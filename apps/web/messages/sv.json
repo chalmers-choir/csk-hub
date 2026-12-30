@@ -270,6 +270,7 @@
         "missing": "Kontot saknas. Kör `bun run ops seed-demo --yes` och försök igen."
       },
       "errors": {
+        "emailNotVerified": "Verifiera din e-postadress innan du loggar in. Ange din e-postadress i stället om du använder användarnamn.",
         "invalidCredentials": "Det gick inte att logga in. Kontrollera din e-postadress eller ditt användarnamn och lösenord och försök igen.",
         "oauthRequestExpired": "Inloggningsbegäran har gått ut. Gå tillbaka till appen och försök igen.",
         "unavailable": "Det går inte att logga in just nu. Kontrollera anslutningen och försök igen.",
@@ -541,6 +542,16 @@
     }
   },
   "Members": {
+    "details": "Medlemsuppgifter",
+    "detailsDescription": "Rätta registrerat namn och e-postadress och visa kontoinformation.",
+    "detailsSaved": "Medlemsuppgifterna sparades",
+    "detailsFailed": "Kunde inte spara medlemsuppgifterna. Kontrollera fälten och försök igen.",
+    "emailChangeWarning": "En ändrad e-postadress måste verifieras på nytt.",
+    "userId": "Användar-ID",
+    "passwordSet": "Lösenord angivet",
+    "twoFactorStatus": "Tvåfaktor aktiverat",
+    "yes": "Ja",
+    "no": "Nej",
     "title": "Medlemmar",
     "description": "Hantera alla som har åtkomst till {appName}.",
     "loading": "Laddar medlemmar",

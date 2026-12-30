@@ -180,3 +180,30 @@ test("a non-Admin is denied on each Admin page", async ({ page }) => {
     await expect(page.getByRole("heading", { name: "No access" })).toBeVisible()
   }
 })
+
+test("an Admin views account details and corrects a fresh member", async ({ page }) => {
+  const unique = crypto.randomUUID().slice(0, 8)
+  const name = `Member ${unique}`
+  const email = `${unique}@example.test`
+  await signIn(page, fixtures.admin)
+  await page.goto("/admin/users")
+  await page.getByRole("button", { name: "Add member" }).click()
+  const invite = page.getByRole("dialog")
+  await invite.getByLabel("Name").fill(name)
+  await invite.getByLabel("Email").fill(email)
+  await invite.getByRole("button", { name: "Add member" }).click()
+  await expect(page.getByText("Invite sent", { exact: true }).filter({ visible: true })).toBeVisible()
+  await invite.getByRole("button", { name: "Cancel" }).click()
+  await page.getByRole("button", { name: `Actions for ${name}` }).click()
+  await page.getByRole("menuitem", { name: "Member details", exact: true }).click()
+  const details = page.getByRole("dialog")
+  await expect(details.getByText("User ID", { exact: true })).toBeVisible()
+  await expect(details.getByText("Password set", { exact: true })).toBeVisible()
+  await expect(details.getByText("A changed email address must be verified again.", { exact: true })).toBeVisible()
+  await details.getByLabel("Name").fill(`Corrected ${name}`)
+  await details.getByLabel("Email").fill(`corrected-${email}`)
+  await details.getByRole("button", { name: "Save", exact: true }).click()
+  await expect(page.getByRole("row").filter({ hasText: `Corrected ${name}` })).toContainText(`corrected-${email}`)
+  await page.reload()
+  await expect(page.getByRole("row").filter({ hasText: `Corrected ${name}` })).toContainText(`corrected-${email}`)
+})

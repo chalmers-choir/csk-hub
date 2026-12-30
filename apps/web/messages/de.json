@@ -270,6 +270,7 @@
         "missing": "Dieses Konto fehlt. Führe `bun run ops seed-demo --yes` aus und versuche es erneut."
       },
       "errors": {
+        "emailNotVerified": "Bestätige deine E-Mail-Adresse vor der Anmeldung. Gib stattdessen deine E-Mail-Adresse ein, wenn du einen Benutzernamen verwendest.",
         "invalidCredentials": "Anmeldung nicht möglich. Prüfe deine E-Mail-Adresse oder deinen Benutzernamen und dein Passwort und versuche es erneut.",
         "oauthRequestExpired": "Diese Anmeldeanfrage ist abgelaufen. Kehre zur Anwendung zurück und versuche es erneut.",
         "unavailable": "Anmeldung derzeit nicht möglich. Prüfe deine Verbindung und versuche es erneut.",
@@ -541,6 +542,16 @@
     }
   },
   "Members": {
+    "details": "Mitgliedsdaten",
+    "detailsDescription": "Registrierten Namen und E-Mail-Adresse korrigieren und Kontoinformationen anzeigen.",
+    "detailsSaved": "Mitgliedsdaten gespeichert",
+    "detailsFailed": "Mitgliedsdaten konnten nicht gespeichert werden. Überprüfe die Felder und versuche es erneut.",
+    "emailChangeWarning": "Eine geänderte E-Mail-Adresse muss erneut bestätigt werden.",
+    "userId": "Benutzer-ID",
+    "passwordSet": "Passwort eingerichtet",
+    "twoFactorStatus": "Zwei-Faktor-Anmeldung aktiviert",
+    "yes": "Ja",
+    "no": "Nein",
     "title": "Mitglieder",
     "description": "Verwalte alle Personen mit Zugriff auf {appName}.",
     "loading": "Mitglieder werden geladen",

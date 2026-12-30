@@ -8,7 +8,7 @@ type MockSignInResponse = {
     twoFactorRedirect?: boolean
     twoFactorMethods?: unknown
   } | null
-  error: null | { message?: string; error?: string }
+  error: null | { message?: string; error?: string; code?: string }
 }
 
 const signInEmail = mock(async (): Promise<MockSignInResponse> => ({
@@ -63,6 +63,21 @@ describe("login service", () => {
     ]) {
       expect(result).toEqual({ success: false, error: "oauthRequestExpired" })
     }
+  })
+
+  test("identifies a corrected email that still needs verification", async () => {
+    const response = { data: null, error: { code: "EMAIL_NOT_VERIFIED" } }
+    signInEmail.mockResolvedValue(response)
+    signInUsername.mockResolvedValue(response)
+    const input = { password: "password", rememberMe: true }
+    expect(await signInWithEmailPassword({ ...input, email: "user@example.com" })).toEqual({
+      success: false,
+      error: "emailNotVerified"
+    })
+    expect(await signInWithUsernamePassword({ ...input, username: "user" })).toEqual({
+      success: false,
+      error: "emailNotVerified"
+    })
   })
 
   test("signs in with a username when the identifier is not an email", async () => {

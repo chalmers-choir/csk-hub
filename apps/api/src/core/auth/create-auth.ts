@@ -2,6 +2,7 @@ import { drizzleAdapter } from "@better-auth/drizzle-adapter/relations-v2"
 import { app } from "@csk-hub/shared/core/config/app"
 import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import { type BetterAuthOptions, betterAuth } from "better-auth"
+import { APIError, createAuthMiddleware } from "better-auth/api"
 import type { Database } from "@/core/db"
 import * as schema from "@/core/db/schema/auth"
 import type { AuthMailer } from "@/core/email"
@@ -71,7 +72,21 @@ export function createAuth({
     onAPIError: { errorURL: ROUTES.signInError },
     // The Hub owns erasure so the account and all of its dependent records change together. Members sign
     // in with a password or a passkey; the Hub itself sends the only sign-in links, as invitations.
-    disabledPaths: ["/token", "/admin/remove-user", "/sign-in/email-otp", "/sign-in/magic-link", ...oauthDisabledPaths],
+    disabledPaths: [
+      "/token",
+      "/admin/remove-user",
+      "/admin/update-user",
+      "/sign-in/email-otp",
+      "/sign-in/magic-link",
+      ...oauthDisabledPaths
+    ],
+    hooks: {
+      before: createAuthMiddleware(async (ctx) => {
+        if (ctx.path === "/update-user" && ctx.body && typeof ctx.body === "object" && "name" in ctx.body) {
+          throw new APIError("FORBIDDEN", { message: "Only an Admin can edit the registered name." })
+        }
+      })
+    },
     database: drizzleAdapter(database, {
       provider: "pg",
       schema
