@@ -308,7 +308,7 @@ describe.skipIf(!database)("commands against a local database", () => {
       entry
     )
     expect(invited.output).toContain("email delivery is disabled")
-    expect(invited.output).not.toContain("/api/auth/magic-link/verify?token=")
+    expect(invited.output).not.toContain("/api/auth/reset-password/")
     expect(invited.code).toBe(0)
 
     const refused = await run(["admin", "recover", "--email", "nobody@example.test", "--yes"], deployed, entry)

@@ -175,18 +175,6 @@ export type PushSubscriptionRemoval = {
     removed: boolean;
 };
 
-export type ActivationError = {
-    /**
-     * Why activation failed. Tolerate unknown codes.
-     */
-    code: 'PASSWORD_REQUIRED' | 'PASSWORD_TOO_SHORT' | 'CONFIRM_PASSWORD_REQUIRED' | 'PASSWORDS_MISMATCH' | 'INVALID_LINK';
-};
-
-export type Activation = {
-    password: string;
-    confirmPassword: string;
-};
-
 export type ConsentRequest = {
     clientName: string;
     /**
@@ -2335,43 +2323,6 @@ export type RemovePushSubscriptionResponses = {
 };
 
 export type RemovePushSubscriptionResponse = RemovePushSubscriptionResponses[keyof RemovePushSubscriptionResponses];
-
-export type ActivateAccountData = {
-    body: Activation;
-    path?: never;
-    query?: never;
-    url: '/api/v1/account/activation';
-};
-
-export type ActivateAccountErrors = {
-    /**
-     * The passwords break the password policy, or the request failed validation.
-     */
-    400: ValidationError | ActivationError;
-    /**
-     * `INVALID_LINK`: no valid magic-link session.
-     */
-    401: ActivationError;
-    /**
-     * The request's Origin is missing or does not match the Hub. Returns `FORBIDDEN`.
-     */
-    403: ApiError;
-    /**
-     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
-     */
-    413: ApiError;
-};
-
-export type ActivateAccountError = ActivateAccountErrors[keyof ActivateAccountErrors];
-
-export type ActivateAccountResponses = {
-    /**
-     * Activated.
-     */
-    204: void;
-};
-
-export type ActivateAccountResponse = ActivateAccountResponses[keyof ActivateAccountResponses];
 
 export type DescribeConsentRequestData = {
     body: ConsentRequestQuery;

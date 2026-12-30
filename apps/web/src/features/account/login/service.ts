@@ -1,3 +1,4 @@
+import { getErrorCode } from "@csk-hub/shared/shared/errors"
 import { authClient } from "@/core/auth/auth-client"
 import { isInvalidOAuthSignature, isOAuthRedirect } from "@/core/auth/oauth/continuation"
 
@@ -40,11 +41,6 @@ function getTwoFactorMethods(result: { data: unknown }) {
     : []
 }
 
-function passwordFailure(error: { code?: string }): LoginResult {
-  if (error.code === "EMAIL_NOT_VERIFIED") return { success: false, error: "emailNotVerified" }
-  return { success: false, error: isInvalidOAuthSignature(error) ? "oauthRequestExpired" : "invalidCredentials" }
-}
-
 export async function signInWithEmailPassword(input: EmailPasswordSignInInput): Promise<LoginResult> {
   try {
     const result = await authClient.signIn.email({
@@ -54,7 +50,14 @@ export async function signInWithEmailPassword(input: EmailPasswordSignInInput): 
     })
 
     if (result.error) {
-      return passwordFailure(result.error)
+      return {
+        success: false,
+        error: isInvalidOAuthSignature(result.error)
+          ? "oauthRequestExpired"
+          : getErrorCode(result.error) === "EMAIL_NOT_VERIFIED"
+            ? "emailNotVerified"
+            : "invalidCredentials"
+      }
     }
 
     if (isOAuthRedirect(result.data)) return { success: true, redirecting: true }
@@ -85,7 +88,14 @@ export async function signInWithUsernamePassword(input: UsernamePasswordSignInIn
     })
 
     if (result.error) {
-      return passwordFailure(result.error)
+      return {
+        success: false,
+        error: isInvalidOAuthSignature(result.error)
+          ? "oauthRequestExpired"
+          : getErrorCode(result.error) === "EMAIL_NOT_VERIFIED"
+            ? "emailNotVerified"
+            : "invalidCredentials"
+      }
     }
 
     if (isOAuthRedirect(result.data)) return { success: true, redirecting: true }

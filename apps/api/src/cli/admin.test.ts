@@ -45,8 +45,8 @@ describeWithDatabase("admin bootstrap and recovery", database, (t) => {
 
     const [invitation] = sent
     expect(invitation?.to).toBe(email)
-    expect(invitation?.url).toContain(`${origin}/api/auth/magic-link/verify?token=`)
-    expect(invitation?.url).toContain("callbackURL=%2Factivate")
+    expect(invitation?.url).toContain(`${origin}/api/auth/reset-password/`)
+    expect(invitation?.url).toContain("callbackURL=%2Freset-password")
   })
 
   test("does not refuse just because another Admin exists", async () => {

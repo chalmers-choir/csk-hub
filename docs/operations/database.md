@@ -111,8 +111,8 @@ Invite an Admin, for example the first one in a new database:
 bun run ops admin bootstrap "Person <person@example.org>" --yes
 ```
 
-They get an email with an activation link. If they are already an Admin, they get the activation email
-again, or a password reset if they have activated their account.
+They get a link to set or reset their password. Redeeming it also verifies the email address. The
+same password link is used when re-inviting an Admin.
 
 Send an existing, active Admin a password reset:
 

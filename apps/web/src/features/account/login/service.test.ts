@@ -285,3 +285,10 @@ describe("login service", () => {
     })
   })
 })
+
+test("recognizes a native email verification requirement", async () => {
+  signInEmail.mockResolvedValue({ data: null, error: { code: "EMAIL_NOT_VERIFIED" } })
+  expect(await signInWithEmailPassword({ email: "user@example.test", password: "password", rememberMe: true })).toEqual(
+    { success: false, error: "emailNotVerified" }
+  )
+})

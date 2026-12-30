@@ -7,7 +7,6 @@ import type { Database } from "@/core/db"
 import { account, session, twoFactor, user, verification } from "@/core/db/schema/auth"
 import type { AuthApi } from "@/core/http"
 import { logger } from "@/core/logging"
-import { clearEmailVerificationRecords } from "./email-verification-records"
 import { sendActivationInvitation } from "./invite-user"
 
 /**
@@ -215,7 +214,10 @@ export async function updateUserDetailsCommand(
         .where(eq(user.id, userId))
       if (!emailChanged) return "updated" as const
 
-      await clearEmailVerificationRecords(tx, userId, [target.email, details.email])
+      // Password links are bound to the User ID; invalidate them when the registered address changes.
+      await tx
+        .delete(verification)
+        .where(and(like(verification.identifier, "reset-password:%"), eq(verification.value, userId)))
       return "updated" as const
     })
     if (result === "updated") logger.audit("user.details_updated", { userId, actorId: context.actorId })

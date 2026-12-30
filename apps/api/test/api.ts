@@ -25,9 +25,11 @@ export function createApiHarness(
   database: TestDatabase,
   {
     origin = testOrigin,
+    requireEmailVerification = false,
     override = (host) => host
   }: {
     origin?: string
+    requireEmailVerification?: boolean
     /** Replaces parts of the host, to fail an outside service or to act in the middle of a request. */
     override?: (host: ApiHost) => ApiHost
   } = {}
@@ -36,7 +38,7 @@ export function createApiHarness(
   const auth = createAuth({
     database: database.db,
     baseURL: origin,
-    requireEmailVerification: false,
+    requireEmailVerification,
     allowLocalCallbacks: true,
     secret,
     // Better Auth otherwise skips origin checks under NODE_ENV=test.

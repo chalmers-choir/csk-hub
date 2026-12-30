@@ -16,7 +16,7 @@ import {
 import { createApiHarness } from "@test/api"
 import { createTestDatabase, describeWithDatabase } from "@test/database"
 import { captureLogs } from "@test/logs"
-import { eq, ne, sql } from "drizzle-orm"
+import { and, eq, like, ne, sql } from "drizzle-orm"
 import { account, passkey, session, user, verification } from "@/core/db/schema/auth"
 import { totp } from "../../../../../../e2e/totp"
 
@@ -39,10 +39,14 @@ describeWithDatabase("User administration over HTTP", database, (t) => {
     return (await listUsers({ client: admin })).data?.items.find((item) => item.id === userId)
   }
 
-  /** How many activation links Better Auth has stored for this email. */
+  /** How many password links Better Auth has stored for this User. */
   async function activationLinks(email: string) {
-    const rows = await h.db.select({ value: verification.value }).from(verification)
-    return rows.filter((row) => row.value.includes(email)).length
+    const [target] = await h.db.select({ id: user.id }).from(user).where(eq(user.email, email))
+    if (!target) return 0
+    return h.db.$count(
+      verification,
+      and(eq(verification.value, target.id), like(verification.identifier, "reset-password:%"))
+    )
   }
 
   test("lists every User to an Admin", async () => {
@@ -110,16 +114,13 @@ describeWithDatabase("User administration over HTTP", database, (t) => {
     const resetToken = new URL(resetUrl ?? "").pathname.split("/").at(-1)
     const resetIdentifier = `reset-password:${resetToken}`
 
-    expect(
-      (
-        await h.request("/api/auth/email-otp/send-verification-otp", {
-          body: { email: formerEmail, type: "email-verification" }
-        })
-      ).status
-    ).toBe(200)
-    const formerOtp = h.mail.findLast(({ kind, to }) => kind === "sendVerificationOtp" && to === formerEmail)?.otp
-    expect(formerOtp).toBeString()
-    const formerOtpIdentifier = `email-verification-otp-${formerEmail}`
+    // Email verification is a signed link; issuance is for unverified addresses.
+    await h.db.update(user).set({ emailVerified: false }).where(eq(user.id, target.member.id))
+    await h.auth.api.sendVerificationEmail({ body: { email: formerEmail } })
+    const formerVerification = new URL(
+      h.mail.findLast(({ kind, to }) => kind === "sendVerificationEmail" && to === formerEmail)?.url ?? ""
+    )
+    await h.db.update(user).set({ emailVerified: true }).where(eq(user.id, target.member.id))
 
     const name = "Corrected Name"
     expect(
@@ -135,22 +136,16 @@ describeWithDatabase("User administration over HTTP", database, (t) => {
       name,
       emailVerified: true
     })
-    for (const identifier of [resetIdentifier, formerOtpIdentifier]) {
-      expect(await h.db.select().from(verification).where(eq(verification.identifier, identifier))).toHaveLength(1)
-    }
+    expect(await h.db.select().from(verification).where(eq(verification.identifier, resetIdentifier))).toHaveLength(1)
 
     const email = invitee().email
-    // These OTPs may still be present from before the password-reset OTP endpoints were retired.
-    const oldResetOtpIdentifiers = [formerEmail, email].map((address) => `forget-password-otp-${address}`)
-    const unrelatedIdentifier = `forget-password-otp-${invitee().email}`
-    await h.db.insert(verification).values(
-      [...oldResetOtpIdentifiers, unrelatedIdentifier].map((identifier) => ({
-        id: crypto.randomUUID(),
-        identifier,
-        value: "123456:0",
-        expiresAt: new Date(Date.now() + 60000)
-      }))
-    )
+    const unrelatedIdentifier = `reset-password:${crypto.randomUUID()}`
+    await h.db.insert(verification).values({
+      id: crypto.randomUUID(),
+      identifier: unrelatedIdentifier,
+      value: crypto.randomUUID(),
+      expiresAt: new Date(Date.now() + 60000)
+    })
     const mailCount = h.mail.length
     expect(
       (
@@ -173,9 +168,7 @@ describeWithDatabase("User administration over HTTP", database, (t) => {
     expect(await h.db.select({ id: session.id }).from(session).where(eq(session.userId, target.member.id))).toEqual(
       sessions
     )
-    for (const identifier of [resetIdentifier, formerOtpIdentifier, ...oldResetOtpIdentifiers]) {
-      expect(await h.db.select().from(verification).where(eq(verification.identifier, identifier))).toHaveLength(0)
-    }
+    expect(await h.db.select().from(verification).where(eq(verification.identifier, resetIdentifier))).toHaveLength(0)
     expect(await h.db.select().from(verification).where(eq(verification.identifier, unrelatedIdentifier))).toHaveLength(
       1
     )
@@ -188,20 +181,18 @@ describeWithDatabase("User administration over HTTP", database, (t) => {
         })
       ).status
     ).toBe(400)
-    const refused = await h.request("/api/auth/email-otp/verify-email", {
-      body: { email: formerEmail, otp: formerOtp }
-    })
-    expect(refused.status).toBe(400)
-    expect(await refused.json()).toMatchObject({ code: "INVALID_OTP" })
+    const refused = await h.request(formerVerification.pathname + formerVerification.search)
+    expect(refused.status).toBe(302)
+    expect(
+      new URL(refused.headers.get("location") ?? "", "http://localhost:3101").searchParams.get("error")
+    ).toBeTruthy()
     expect(await listed(admin.client, target.member.id)).toMatchObject({ email, emailVerified: false })
 
-    const otpRequest = await h.request("/api/auth/email-otp/send-verification-otp", {
-      body: { email, type: "email-verification" }
-    })
-    expect(otpRequest.status).toBe(200)
-    const otp = h.mail.at(-1)?.otp
-    const verified = await h.request("/api/auth/email-otp/verify-email", { body: { email, otp } })
-    expect(verified.status).toBe(200)
+    const requested = await h.request("/api/auth/send-verification-email", { body: { email } })
+    expect(requested.status).toBe(200)
+    const link = new URL(h.mail.at(-1)?.url ?? "")
+    const verified = await h.request(link.pathname + link.search)
+    expect(verified.status).toBe(302)
     expect(await listed(admin.client, target.member.id)).toMatchObject({
       emailVerified: true
     })
@@ -209,7 +200,7 @@ describeWithDatabase("User administration over HTTP", database, (t) => {
     expect((await h.signIn({ ...target.member, email })).response?.status).toBe(200)
   }, 15000)
 
-  test("does not inherit invitations or verification codes when an email address is corrected", async () => {
+  test("does not inherit password or verification links when an email address is corrected", async () => {
     const admin = await signedInClient({ role: "admin" })
     const former = invitee()
     const corrected = invitee()
@@ -221,19 +212,14 @@ describeWithDatabase("User administration over HTTP", database, (t) => {
     const previousId = previous.data?.id ?? ""
 
     const invitations = [former.email, corrected.email].map((address) => {
-      const url = h.mail.findLast(({ kind, to }) => kind === "sendMagicLink" && to === address)?.url
+      const url = h.mail.findLast(({ kind, to }) => kind === "sendResetPassword" && to === address)?.url
       expect(url).toBeString()
       return new URL(url ?? "")
     })
-    expect(
-      (
-        await h.request("/api/auth/email-otp/send-verification-otp", {
-          body: { email: corrected.email, type: "email-verification" }
-        })
-      ).status
-    ).toBe(200)
-    const oldOtp = h.mail.findLast(({ kind, to }) => kind === "sendVerificationOtp" && to === corrected.email)?.otp
-    expect(oldOtp).toBeString()
+    await h.auth.api.sendVerificationEmail({ body: { email: corrected.email } })
+    const oldVerification = new URL(
+      h.mail.findLast(({ kind, to }) => kind === "sendVerificationEmail" && to === corrected.email)?.url ?? ""
+    )
     expect(await activationLinks(former.email)).toBe(1)
 
     // Make the corrected address available while keeping its outstanding Better Auth proofs.
@@ -249,15 +235,17 @@ describeWithDatabase("User administration over HTTP", database, (t) => {
       ).response?.status
     ).toBe(204)
     for (const invitation of invitations) {
-      const refused = await h.request(invitation.pathname + invitation.search)
-      expect(refused.status).toBe(302)
-      expect(new URL(refused.headers.get("location") ?? "").searchParams.get("error")).toBe("INVALID_TOKEN")
+      const token = invitation.pathname.split("/").at(-1)
+      const refused = await h.request("/api/auth/reset-password", {
+        body: { token, newPassword: "not-their-password" }
+      })
+      expect(refused.status).toBe(400)
     }
-    const refusedOtp = await h.request("/api/auth/email-otp/verify-email", {
-      body: { email: corrected.email, otp: oldOtp }
-    })
-    expect(refusedOtp.status).toBe(400)
-    expect(await refusedOtp.json()).toMatchObject({ code: "INVALID_OTP" })
+    const refusedVerification = await h.request(oldVerification.pathname + oldVerification.search)
+    expect(refusedVerification.status).toBe(302)
+    expect(
+      new URL(refusedVerification.headers.get("location") ?? "", "http://localhost:3101").searchParams.get("error")
+    ).toBe("INVALID_TOKEN")
     expect(await activationLinks(former.email)).toBe(0)
     expect(await activationLinks(corrected.email)).toBe(0)
     expect(await listed(admin.client, targetId)).toMatchObject({
@@ -655,7 +643,7 @@ describeWithDatabase("User administration over HTTP", database, (t) => {
           ...host.auth,
           api: {
             ...host.auth.api,
-            signInMagicLink: (async () => {
+            requestPasswordReset: (async () => {
               throw new Error("smtp unavailable")
             }) as never
           }

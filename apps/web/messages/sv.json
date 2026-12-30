@@ -177,7 +177,7 @@
       },
       "security": {
         "title": "Inloggning, säkerhet och notiser",
-        "body": "Hub sparar en hash av ditt lösenord, sessionstoken och deras giltighetstid, IP-adress och webbläsaruppgifter för sessioner samt tillfälliga verifieringsuppgifter för inbjudningar, kontoåterställning och inloggningskoder. Om du använder tvåfaktorsautentisering eller nycklar för lösenordsfri inloggning sparar Hub också nödvändiga tvåfaktorsuppgifter och återställningskoder eller publika nycklar, nyckelidentifierare och enhetsuppgifter.",
+        "body": "Hub sparar en hash av ditt lösenord, sessionstoken och deras giltighetstid, IP-adress och webbläsaruppgifter för sessioner samt tillfälliga verifieringsuppgifter för inbjudningar och kontoåterställning. Om du använder tvåfaktorsautentisering eller nycklar för lösenordsfri inloggning sparar Hub också nödvändiga tvåfaktorsuppgifter och återställningskoder eller publika nycklar, nyckelidentifierare och enhetsuppgifter.",
         "details": "Vårt berättigade intresse enligt artikel 6.1 f är att säkra konton och hålla tjänsten tillgänglig. För att leverera notiser som du begärt i webbläsaren sparar vi enhetens namn, prenumerationsadress och krypteringsnycklar, webbläsaruppgifter och leveransstatus. Hub sparar även aktivitets- och leveransuppgifter som kan innehålla rubriker, förhandsvisningar och länkar. Du kan stänga av pushnotiser i Hub eller återkalla behörigheten i webbläsaren."
       },
       "sharing": {
@@ -193,7 +193,7 @@
       "retention": {
         "title": "Hur länge uppgifter sparas",
         "body": "Vi sparar kontouppgifter så länge de behövs för åtkomst och medlemsadministration. Avaktivering avslutar kontots sessioner och spärrar inloggning. Kontot, medlemshistoriken och innehållet finns kvar i Hub och kontot kan återaktiveras. Hub har ingen automatisk tidsgräns för radering efter avaktivering. Vi sparar gemensamma köruppgifter så länge de behövs för att organisera verksamheten och bevara dess historik.",
-        "details": "Inbjudningslänkar upphör att gälla efter sju dagar och verifieringskoder för e-post efter fem minuter. En utgången länk eller kod går inte att använda. Leveransposter som är äldre än sju dagar rensas automatiskt när leveranstjänsten körs. Driftloggar kan innehålla sökvägar, statuskoder och e-postadresser som hör till vissa kontomeddelanden. Hanteringen av loggar, driftens säkerhetskopior och uppgifter som redan lämnats till andra tjänster beror på vilka system som används. Kontakta oss om du vill veta vilka lagringstider som gäller för dina uppgifter."
+        "details": "Inbjudningslänkar och länkar för lösenordsåterställning gäller i en timme; e-postverifieringslänkar gäller i fem minuter. En utgången länk går inte att använda. Leveransposter som är äldre än sju dagar rensas automatiskt när leveranstjänsten körs. Driftloggar kan innehålla sökvägar, statuskoder och e-postadresser som hör till vissa kontomeddelanden. Hanteringen av loggar, driftens säkerhetskopior och uppgifter som redan lämnats till andra tjänster beror på vilka system som används. Kontakta oss om du vill veta vilka lagringstider som gäller för dina uppgifter."
       },
       "erasure": {
         "title": "Vad som tas bort vid radering",
@@ -206,36 +206,6 @@
         "body": "Du kan begära tillgång till och en kopia av dina uppgifter och begära att vi rättar eller raderar dem, begränsar behandlingen eller prövar din invändning. Du kan begära dataportabilitet när behandlingen är automatiserad och grundas på samtycke eller avtal. När behandlingen grundas på samtycke kan du återkalla det när som helst. Återkallelsen gäller den fortsatta behandlingen. Hub använder kontostatus och roller för att styra åtkomst. Hub fattar inga beslut som enbart grundas på automatiserad behandling och som får rättsliga eller liknande betydande följder för dig.",
         "details": "Skicka din begäran till <email></email>. Vi kan behöva uppgifter för att bekräfta din identitet och svarar normalt inom en månad. Du kan också lämna klagomål till <imy>Integritetsskyddsmyndigheten (IMY)</imy> eller en annan behörig tillsynsmyndighet."
       }
-    },
-    "activation": {
-      "pageTitle": "Aktivera ditt konto",
-      "title": "Aktivera ditt CSK-konto",
-      "description": "Välj ett lösenord för att slutföra skapandet av ditt konto.",
-      "privacyNotice": "Läs <policy>integritetspolicyn</policy> innan du aktiverar ditt konto. Den öppnas i en ny flik.",
-      "privacyRead": "Jag har läst integritetspolicyn.",
-      "password": "Lösenord",
-      "confirmPassword": "Bekräfta lösenord",
-      "submitting": "Aktiverar…",
-      "submit": "Aktivera konto",
-      "completeTitle": "Kontot är aktiverat",
-      "completeDescription": "Du skickas till CSK Hub…",
-      "continue": "Fortsätt till CSK Hub",
-      "invalidLink": "Den här aktiveringslänken är ogiltig eller har gått ut.",
-      "requestFreshLink": "Begär en ny lösenordslänk",
-      "errors": {
-        "password-required": "Lösenord måste anges.",
-        "password-too-short": "Lösenordet måste innehålla minst {count} tecken.",
-        "confirm-password-required": "Bekräfta lösenordet.",
-        "passwords-mismatch": "Lösenorden matchar inte.",
-        "invalid-link": "Den här aktiveringslänken är ogiltig eller har gått ut.",
-        "unavailable": "Det går inte att aktivera kontot just nu. Försök igen."
-      }
-    },
-    "activationFailed": {
-      "pageTitle": "Aktiveringslänken har gått ut",
-      "title": "Aktiveringslänken har gått ut",
-      "description": "Den här aktiveringslänken är ogiltig, har gått ut eller har redan använts.",
-      "requestFreshLink": "Begär en ny lösenordslänk"
     },
     "signInError": {
       "title": "Inloggningen misslyckades",
@@ -270,8 +240,8 @@
         "missing": "Kontot saknas. Kör `bun run ops seed-demo --yes` och försök igen."
       },
       "errors": {
-        "emailNotVerified": "Verifiera din e-postadress innan du loggar in. Ange din e-postadress i stället om du använder användarnamn.",
         "invalidCredentials": "Det gick inte att logga in. Kontrollera din e-postadress eller ditt användarnamn och lösenord och försök igen.",
+        "emailNotVerified": "Verifiera din e-postadress med länken som just skickades till dig och logga sedan in igen.",
         "oauthRequestExpired": "Inloggningsbegäran har gått ut. Gå tillbaka till appen och försök igen.",
         "unavailable": "Det går inte att logga in just nu. Kontrollera anslutningen och försök igen.",
         "passkeyFailed": "Det gick inte att logga in med din passnyckel. Försök igen eller använd e-post och lösenord.",
@@ -291,6 +261,7 @@
       "resetDescription": "Ange din e-postadress och bekräfta ditt nya lösenord.",
       "resetCompleteTitle": "Lösenordet har uppdaterats",
       "resetCompleteDescription": "Ditt lösenord har ändrats. Logga in med ditt nya lösenord för att fortsätta.",
+      "verificationRequired": "Ditt lösenord har sparats. Öppna verifieringslänken som skickades till din e-postadress och logga sedan in.",
       "invalidLink": "Den här återställningslänken är ogiltig eller har gått ut. Begär en ny nedan.",
       "email": "E-post",
       "newPassword": "Nytt lösenord",
@@ -696,15 +667,10 @@
     "emailNotVerified": "E-post inte verifierad",
     "verify": "Verifiera",
     "sending": "Skickar…",
-    "verifyEmail": "Verifiera e-post",
-    "verifyEmailTitle": "Verifiera din e-post",
-    "verifyEmailDescription": "Ange den sexsiffriga koden som skickades till {email}.",
     "verificationCode": "Verifieringskod",
-    "resendCode": "Skicka koden igen",
     "verifying": "Verifierar…",
-    "verificationSent": "En verifieringskod skickades till {email}. Den går ut om 5 minuter.",
-    "sendVerificationFailed": "Det går inte att skicka en verifieringskod just nu. Försök igen.",
-    "verifyCodeFailed": "Det går inte att verifiera koden just nu. Försök igen.",
+    "verificationSent": "En verifieringslänk skickades till {email}. Den går ut om 5 minuter.",
+    "sendVerificationFailed": "Det går inte att skicka en verifieringslänk just nu. Försök igen.",
     "passwordTitle": "Lösenord",
     "passwordDescription": "Ändra ditt lösenord och logga ut andra sessioner.",
     "currentPassword": "Nuvarande lösenord",

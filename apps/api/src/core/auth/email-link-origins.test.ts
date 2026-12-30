@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import { betterAuth } from "better-auth"
 import { memoryAdapter } from "better-auth/adapters/memory"
-import { magicLink } from "better-auth/plugins"
 
 const productionOrigin = "https://choir.example.test"
 const stagingHost = "staging.choir.example.test"
@@ -13,7 +12,7 @@ const scenarios = [
 ]
 
 async function createFixture(origin: string) {
-  const sent = { resetURL: "", magicURL: "" }
+  const sent = { resetURL: "", verificationURL: "" }
   const auth = betterAuth({
     baseURL: origin,
     secret: "auth-002-disposable-regression-test-secret",
@@ -28,18 +27,16 @@ async function createFixture(origin: string) {
         sent.resetURL = url
       }
     },
-    plugins: [
-      magicLink({
-        disableSignUp: true,
-        sendMagicLink: async ({ url }) => {
-          sent.magicURL = url
-        }
-      })
-    ]
+    emailVerification: {
+      autoSignInAfterVerification: false,
+      sendVerificationEmail: async ({ url }) => {
+        sent.verificationURL = url
+      }
+    }
   })
   const context = await auth.$context
   await context.internalAdapter.createUser(
-    { email: "member@example.test", name: "Test member", emailVerified: true },
+    { email: "member@example.test", name: "Test member", emailVerified: false },
     { method: "admin" }
   )
 
@@ -69,11 +66,9 @@ describe("email link and auth request origins", () => {
 
         for (const callback of callbacks) {
           expect((await post("/request-password-reset", { redirectTo: callback })).status).toBe(403)
-          for (const field of ["callbackURL", "newUserCallbackURL", "errorCallbackURL"]) {
-            expect((await post("/sign-in/magic-link", { [field]: callback })).status).toBe(403)
-          }
+          expect((await post("/send-verification-email", { callbackURL: callback })).status).toBe(403)
         }
-        expect(sent).toEqual({ resetURL: "", magicURL: "" })
+        expect(sent).toEqual({ resetURL: "", verificationURL: "" })
       })
 
       test("preserves local and exact-origin callbacks and rejects tampered verification links", async () => {
@@ -96,18 +91,18 @@ describe("email link and auth request origins", () => {
           expect(resetDestination.pathname).toBe("/reset-password")
           expect(resetDestination.searchParams.get("token")).toBeTruthy()
 
-          expect((await post("/sign-in/magic-link", { callbackURL: `${prefix}/activate` })).status).toBe(200)
-          const magicURL = new URL(sent.magicURL)
-          expect(magicURL.origin).toBe(origin)
-          magicURL.searchParams.set("callbackURL", `${unrelated}/collect`)
-          const blockedMagic = await auth.handler(new Request(magicURL))
-          expect(blockedMagic.status).toBe(403)
-          expect(blockedMagic.headers.get("location")).toBeNull()
-
-          const activation = await auth.handler(new Request(sent.magicURL))
-          expect(activation.status).toBe(302)
-          expect(activation.headers.get("location")).toBe(`${origin}/activate`)
-          expect(activation.headers.get("set-cookie")).toContain("session_token")
+          const member = await (await auth.$context).internalAdapter.findUserByEmail("member@example.test")
+          await (await auth.$context).internalAdapter.updateUser(member?.user.id ?? "", { emailVerified: false })
+          expect((await post("/send-verification-email", { callbackURL: `${prefix}/login` })).status).toBe(200)
+          const verificationURL = new URL(sent.verificationURL)
+          expect(verificationURL.origin).toBe(origin)
+          verificationURL.searchParams.set("callbackURL", `${unrelated}/collect`)
+          const blockedVerification = await auth.handler(new Request(verificationURL))
+          expect(blockedVerification.status).toBe(403)
+          const verification = await auth.handler(new Request(sent.verificationURL))
+          expect(verification.status).toBe(302)
+          expect(new URL(verification.headers.get("location") ?? "", origin).pathname).toBe("/login")
+          expect(verification.headers.get("set-cookie")).toBeNull()
         }
       })
 

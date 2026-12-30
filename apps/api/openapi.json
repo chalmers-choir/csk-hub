@@ -578,40 +578,6 @@
           "removed"
         ]
       },
-      "ActivationError": {
-        "type": "object",
-        "properties": {
-          "code": {
-            "type": "string",
-            "enum": [
-              "PASSWORD_REQUIRED",
-              "PASSWORD_TOO_SHORT",
-              "CONFIRM_PASSWORD_REQUIRED",
-              "PASSWORDS_MISMATCH",
-              "INVALID_LINK"
-            ],
-            "description": "Why activation failed. Tolerate unknown codes."
-          }
-        },
-        "required": [
-          "code"
-        ]
-      },
-      "Activation": {
-        "type": "object",
-        "properties": {
-          "password": {
-            "type": "string"
-          },
-          "confirmPassword": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "password",
-          "confirmPassword"
-        ]
-      },
       "ConsentRequest": {
         "type": "object",
         "properties": {
@@ -8106,77 +8072,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "The request's Origin is missing or does not match the Hub. Returns `FORBIDDEN`.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/account/activation": {
-      "post": {
-        "operationId": "activateAccount",
-        "summary": "Sets an invited User's first password from the session their magic link opened.",
-        "tags": [
-          "account"
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Activation"
-              }
-            }
-          }
-        },
-        "responses": {
-          "204": {
-            "description": "Activated."
-          },
-          "400": {
-            "description": "The passwords break the password policy, or the request failed validation.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "anyOf": [
-                    {
-                      "$ref": "#/components/schemas/ValidationError"
-                    },
-                    {
-                      "$ref": "#/components/schemas/ActivationError"
-                    }
-                  ]
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "`INVALID_LINK`: no valid magic-link session.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ActivationError"
                 }
               }
             }
