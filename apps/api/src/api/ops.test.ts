@@ -413,7 +413,10 @@ test("catalog and cleanup use separate exact machine scopes, without browser ses
   expect((await request(await bearer({ scope: cleanupScope, aud: "https://portal.chalmerssangkor.se" }))).status).toBe(
     401
   )
-  expect((await request(writeToken, { ...body, clientId: "forged" })).status).toBe(400)
+  expect(await request(writeToken, { ...body, clientId: "forged" })).toEqual({
+    status: 400,
+    body: { code: "invalid-request" }
+  })
   expect((await request(writeToken, { ...body, actorId: "not-an-operator" })).status).toBe(400)
   expect((await request(writeToken, { ...body, expectedVersion: "0.0.0" })).status).toBe(409)
   expect((await request(writeToken, { ...body, actorId: "x".repeat(3000) })).status).toBe(400)
