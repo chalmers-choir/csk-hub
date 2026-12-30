@@ -1,12 +1,13 @@
 import type { UserCommandViolation } from "@csk-hub/shared/features/user-management/violations"
 import { getErrorCode, getErrorStatus } from "@csk-hub/shared/shared/errors"
 import { type AccessRole, ADMIN_ROLE, hasAdminRole, USER_ROLE } from "@csk-hub/shared/shared/roles"
-import { and, eq, exists, inArray, isNotNull, isNull, like, or, sql } from "drizzle-orm"
+import { and, eq, exists, isNotNull, isNull, like, or } from "drizzle-orm"
 import { DatabaseError } from "pg"
 import type { Database } from "@/core/db"
 import { account, session, twoFactor, user, verification } from "@/core/db/schema/auth"
 import type { AuthApi } from "@/core/http"
 import { logger } from "@/core/logging"
+import { clearEmailVerificationRecords } from "./email-verification-records"
 import { sendActivationInvitation } from "./invite-user"
 
 /**
@@ -214,24 +215,7 @@ export async function updateUserDetailsCommand(
         .where(eq(user.id, userId))
       if (!emailChanged) return "updated" as const
 
-      // Reset links are bound to a User ID; invitations and OTPs to an email address.
-      // Neither the former nor the corrected address should inherit pending proof of ownership.
-      const addresses = [target.email, details.email]
-      await tx.delete(verification).where(
-        or(
-          and(like(verification.identifier, "reset-password:%"), eq(verification.value, userId)),
-          inArray(
-            verification.identifier,
-            addresses.map((email) => `email-verification-otp-${email}`)
-          ),
-          and(
-            like(verification.identifier, "magic-link:%"),
-            or(
-              ...addresses.map((email) => sql`strpos(${verification.value}, ${`"email":${JSON.stringify(email)}`}) > 0`)
-            )
-          )
-        )
-      )
+      await clearEmailVerificationRecords(tx, userId, [target.email, details.email])
       return "updated" as const
     })
     if (result === "updated") logger.audit("user.details_updated", { userId, actorId: context.actorId })

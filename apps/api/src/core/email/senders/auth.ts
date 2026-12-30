@@ -7,8 +7,6 @@ import { emailTemplates } from "../templates"
 /** The recipient's address and language. */
 type Recipient = { email: string; locale: Locale }
 
-type VerificationOtpType = "sign-in" | "email-verification" | "forget-password" | "change-email"
-
 async function dispatch({ email, locale }: Recipient, content: EmailContent) {
   const { mail, APP_ORIGIN: origin } = getEnv()
   await mail.send({ to: email, ...renderEmail(content, { locale, origin }) })
@@ -18,26 +16,8 @@ async function sendResetPasswordEmail({ name, url, ...recipient }: Recipient & {
   await dispatch(recipient, emailTemplates[recipient.locale].resetPassword({ name, url }))
 }
 
-async function sendVerificationOtpEmail({
-  otp,
-  type,
-  ...recipient
-}: Recipient & { otp: string; type: VerificationOtpType }) {
-  await dispatch(recipient, verificationOtpContent(type, recipient.locale, otp))
-}
-
-function verificationOtpContent(type: VerificationOtpType, locale: Locale, otp: string): EmailContent {
-  const templates = emailTemplates[locale]
-  switch (type) {
-    case "sign-in":
-      return templates.signInOtp({ otp })
-    case "email-verification":
-      return templates.emailVerificationOtp({ otp })
-    case "forget-password":
-      return templates.forgetPasswordOtp({ otp })
-    case "change-email":
-      throw Error("OTP type not implemented")
-  }
+async function sendVerificationOtpEmail({ otp, ...recipient }: Recipient & { otp: string }) {
+  await dispatch(recipient, emailTemplates[recipient.locale].emailVerificationOtp({ otp }))
 }
 
 async function sendMagicLinkEmail({ url, ...recipient }: Recipient & { url: string }) {

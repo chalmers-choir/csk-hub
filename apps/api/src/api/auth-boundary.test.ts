@@ -5,7 +5,7 @@ import { createTestDatabase, describeWithDatabase } from "@test/database"
 import { captureLogs } from "@test/logs"
 import { eq } from "drizzle-orm"
 import { withReleasedClaims } from "@/core/auth/oauth/client-claims"
-import { session, user } from "@/core/db/schema/auth"
+import { account, session, user } from "@/core/db/schema/auth"
 
 const database = await createTestDatabase()
 afterAll(() => database?.drop())
@@ -130,26 +130,82 @@ describeWithDatabase("API auth boundary over HTTP", database, (t) => {
     expect(hub.mail.filter(({ to }) => to === member.email)).toEqual([])
   })
 
-  test("signs in with an invitation link, until the account has two-factor sign-in", async () => {
-    const invited = await hub.createMember()
-    const opened = await hub.request(await invitationLink(invited))
-    expect(opened.headers.get("location")).toBe(`${testOrigin}/activate`)
-    expect((await hub.request("/api/v1/me", { cookie: cookieHeader(opened) })).status).toBe(200)
+  test("only sends email-verification codes and exposes no OTP password reset", async () => {
+    const member = await hub.createMember()
+    for (const type of ["sign-in", "forget-password"]) {
+      const response = await hub.request("/api/auth/email-otp/send-verification-otp", {
+        body: { email: member.email, type }
+      })
+      expect(response.status).toBe(400)
+    }
+    for (const path of [
+      "/email-otp/request-password-reset",
+      "/forget-password/email-otp",
+      "/email-otp/reset-password"
+    ]) {
+      const response = await hub.request(`/api/auth${path}`, {
+        body: { email: member.email, otp: "123456", password: "new-password" }
+      })
+      expect(response.status).toBe(404)
+    }
+    expect(hub.mail.filter(({ to }) => to === member.email)).toEqual([])
+  })
 
-    const { member } = await hub.signedInWithTotp()
-    const leftover = await invitationLink(member)
-    await t.db.delete(session).where(eq(session.userId, member.id))
+  test("invitation links activate a new User but cannot sign in once a password is set", async () => {
+    const email = `${crypto.randomUUID()}@example.test`
+    const { user: invited } = await hub.auth.api.createUser({ body: { name: "Invited", email } })
+    const first = await invitationLink(invited)
+    const leftover = await invitationLink(invited)
+    const opened = await hub.request(first)
+    expect(opened.headers.get("location")).toBe(`${testOrigin}/activate`)
+    const cookie = cookieHeader(opened)
+    expect((await hub.request("/api/v1/me", { cookie })).status).toBe(200)
+    expect(
+      (
+        await hub.request("/api/v1/account/activation", {
+          body: { password: "a-new-password", confirmPassword: "a-new-password" },
+          cookie
+        })
+      ).status
+    ).toBe(204)
+    await t.db.delete(session).where(eq(session.userId, invited.id))
+    // A corrected email can be unverified again. A leftover invitation must not promote it or remove credentials.
+    await t.db.update(user).set({ emailVerified: false }).where(eq(user.id, invited.id))
+    const credentials = await t.db.select().from(account).where(eq(account.userId, invited.id))
     using logs = captureLogs()
     const refused = await hub.request(leftover)
-
     expect(refused.status).toBe(302)
     expect(refused.headers.get("location")).toBe(`${testOrigin}/activation-failed?error=INVALID_TOKEN`)
-    expect(clearedCookies(refused)).toEqual(expect.arrayContaining(["better-auth.session_token"]))
-    expect((await hub.request("/api/v1/me", { cookie: cookieHeader(refused) })).status).toBe(401)
-    expect(await t.db.$count(session, eq(session.userId, member.id))).toBe(0)
+    expect(cookieHeader(refused)).toBe("")
+    expect(await t.db.$count(session, eq(session.userId, invited.id))).toBe(0)
+    expect(await t.db.select().from(account).where(eq(account.userId, invited.id))).toEqual(credentials)
+    const [current] = await t.db.select().from(user).where(eq(user.id, invited.id))
+    expect(current?.emailVerified).toBe(false)
     expect(logs.audit.mock.calls).toEqual([
       ["auth.sign_in_denied", { method: "/magic-link/verify", reason: "INVALID_TOKEN" }]
     ])
+  })
+
+  test("refuses a leftover invitation for a User with two-factor sign-in", async () => {
+    const { member } = await hub.signedInWithTotp()
+    const leftover = await invitationLink(member)
+    await t.db.delete(session).where(eq(session.userId, member.id))
+    const refused = await hub.request(leftover)
+    expect(refused.status).toBe(302)
+    expect(refused.headers.get("location")).toBe(`${testOrigin}/activation-failed?error=INVALID_TOKEN`)
+    expect(cookieHeader(refused)).toBe("")
+    expect(await t.db.$count(session, eq(session.userId, member.id))).toBe(0)
+  })
+
+  test("allows self-service username updates but not registered name or image changes", async () => {
+    const { member, cookie } = await hub.signedIn()
+    for (const body of [{ name: "Different" }, { image: "https://example.test/photo" }, { image: null }]) {
+      expect((await hub.request("/api/auth/update-user", { body, cookie })).status).toBe(403)
+    }
+    const username = `singer_${crypto.randomUUID().slice(0, 8)}`
+    expect((await hub.request("/api/auth/update-user", { body: { username }, cookie })).status).toBe(200)
+    const [updated] = await t.db.select().from(user).where(eq(user.id, member.id))
+    expect(updated).toMatchObject({ name: member.name, image: null, username })
   })
 
   test("asks for the second factor after a password reset, sends no code by email and accepts a recovery code", async () => {
@@ -298,14 +354,35 @@ describeWithDatabase("API auth boundary over HTTP", database, (t) => {
     expect(await (await hub.request("/api/v1/me", { cookie })).json()).toMatchObject({ isAdmin: true })
   })
 
-  test("keeps Admin impersonation unavailable", async () => {
-    const { cookie } = await hub.signedIn({ role: "admin" })
-    const member = await hub.createMember()
-
-    const response = await hub.request("/api/auth/admin/impersonate-user", { body: { userId: member.id }, cookie })
-
-    expect(response.status).toBe(403)
-    expect(await t.db.select().from(session).where(eq(session.userId, member.id))).toEqual([])
+  test("keeps native Admin HTTP endpoints unavailable, even to an Admin", async () => {
+    const { member, cookie } = await hub.signedIn({ role: "admin" })
+    for (const path of ["/get-user", "/list-users"]) {
+      expect((await hub.request(`/api/auth/admin${path}?id=${member.id}`, { cookie })).status).toBe(404)
+    }
+    for (const path of [
+      "/create-user",
+      "/update-user",
+      "/set-role",
+      "/ban-user",
+      "/unban-user",
+      "/remove-user",
+      "/set-user-password",
+      "/impersonate-user",
+      "/stop-impersonating",
+      "/list-user-sessions",
+      "/revoke-user-session",
+      "/revoke-user-sessions",
+      "/has-permission"
+    ]) {
+      expect((await hub.request(`/api/auth/admin${path}`, { body: { userId: member.id }, cookie })).status).toBe(404)
+    }
+    // Hub's server-side call still works (administration commands depend on this distinction).
+    await hub.auth.api.setRole({
+      headers: new Headers({ cookie }),
+      body: { userId: member.id, role: ["user", "admin"] }
+    })
+    const [current] = await t.db.select().from(user).where(eq(user.id, member.id))
+    expect(current?.role).toBe("user,admin")
   })
 
   test("reports a stored impersonation in the actor facts", async () => {
@@ -417,7 +494,18 @@ describeWithDatabase("Hub as an OIDC provider over HTTP", database, (t) => {
       origin: null
     })
     expect(userInfo.status).toBe(200)
-    expect(await userInfo.json()).toMatchObject({ sub: member.id, email: member.email })
+    const claims = await userInfo.json()
+    expect(claims).toMatchObject({ sub: member.id, email: member.email })
+    expect(claims).not.toHaveProperty("picture")
+    expect(JSON.parse(Buffer.from(tokens.id_token.split(".")[1], "base64url").toString())).not.toHaveProperty("picture")
     expect(cookieHeader(userInfo)).toBe("")
+
+    // An old auth-field image is not shared with a Login Client either.
+    await t.db.update(user).set({ image: "/api/v1/members/private/avatar/version" }).where(eq(user.id, member.id))
+    const legacy = await hub.request("/api/auth/oauth2/userinfo", {
+      headers: { authorization: `Bearer ${tokens.access_token}` },
+      origin: null
+    })
+    expect(await legacy.json()).toMatchObject({ sub: member.id, email: member.email, picture: null })
   })
 })

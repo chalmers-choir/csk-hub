@@ -61,14 +61,15 @@ export function createOAuthProvider(
       ...catalogue.apiScopes.map((entry) => entry.scope)
     ],
     async customUserInfoClaims({ user, jwt }) {
+      // Hub intentionally does not share image URLs. A historical non-null auth image must not leak.
+      const claims: Record<string, string[] | null> = user?.image == null ? {} : { picture: null }
       const clientId = jwt.client_id
-      if (!user || typeof clientId !== "string") return {}
+      if (!user || typeof clientId !== "string") return claims
 
       // Release rule: the client is enabled, has the group on, and the User qualifies for it.
       const client = await readClaimSettings(database, clientId)
-      if (!client || client.disabled) return {}
+      if (!client || client.disabled) return claims
 
-      const claims: Record<string, string[]> = {}
       for (const group of claimGroups) {
         if (!client.releasedClaims.includes(group.id)) continue
         const roles = await claimGroupRoles[group.id](database, user.id)
