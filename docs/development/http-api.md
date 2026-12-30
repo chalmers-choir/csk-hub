@@ -152,7 +152,8 @@ See the [auth boundary decision](../adr/0009-better-auth-stays-outside-the-api-c
   `PAYLOAD_TOO_LARGE`, `INTERNAL`) or a feature code. Clients branch on the code and supply the
   display text. Validation failures are 400 and add
   `issues: [{ path, code }]`, where `code` is the validation message ID the schema names, or else
-  the Zod issue code. The application body limit returns 413 `PAYLOAD_TOO_LARGE` above 1 MiB.
+  the Zod issue code. The application body limit returns 413 `PAYLOAD_TOO_LARGE` above 1 MiB,
+  except the profile-picture upload, which permits a bounded lossless crop (about 1.4 MiB of JSON).
   The standalone server returns an empty 413 above its 2 MiB transport limit. Use 401 when the
   request has no actor, 403 when the actor lacks authority, and 404 when existence itself is private.
 - **Feature codes on other statuses.** Where a feature's screens tell failures apart that the

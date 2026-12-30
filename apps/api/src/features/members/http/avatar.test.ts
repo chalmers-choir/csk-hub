@@ -1,4 +1,6 @@
 import { afterAll, expect, test } from "bun:test"
+import { createServiceVerifier } from "@chalmers-choir/api"
+import { MAX_AVATAR_BASE64_LENGTH, MAX_AVATAR_BYTES } from "@csk-hub/shared/shared/avatar-image"
 import { memoryStorage, storage } from "@chalmers-choir/storage"
 import {
   getConversation,
@@ -15,7 +17,7 @@ import sharp from "sharp"
 import { user } from "@/core/db/schema/auth"
 import { storedFiles } from "@/core/db/schema/storage"
 import { createFileStorage } from "@/core/storage"
-import { changeAvatar, normalizeAvatar } from "../avatar"
+import { changeAvatar, memberAvatarReadScope, normalizeAvatar } from "../avatar"
 
 const database = await createTestDatabase()
 afterAll(() => database?.drop())
@@ -45,7 +47,9 @@ describeWithDatabase("Profile pictures", database, (t) => {
     expect((await hub.request(endpoint, { body: { image } })).status).toBe(401)
     expect((await hub.request(endpoint, { cookie, body: { image: "AAAA" } })).status).toBe(400)
     expect((await hub.request(endpoint, { cookie, body: { image, owner: viewer.member.id } })).status).toBe(400)
-    expect((await hub.request(endpoint, { cookie, body: { image: "A".repeat(1048576) } })).status).toBe(413)
+    expect(
+      (await hub.request(endpoint, { cookie, body: { image: "A".repeat(MAX_AVATAR_BASE64_LENGTH + 1024) } })).status
+    ).toBe(413)
     expect((await upload()).status).toBe(204)
     const fileId = (await current()) as string
     const path = `/api/v1/members/${member.id}/avatar/${fileId}`
@@ -225,6 +229,106 @@ describeWithDatabase("Profile pictures", database, (t) => {
       ).toBe(400)
     }
   })
+  test("accepts even a high-entropy lossless crop without an intermediate JPEG", async () => {
+    const { cookie } = await hub.signedIn()
+    const raw = Buffer.alloc(512 * 512 * 4)
+    crypto.getRandomValues(raw.subarray(0, 65536))
+    for (let offset = 65536; offset < raw.length; offset += 65536) {
+      crypto.getRandomValues(raw.subarray(offset, offset + 65536))
+    }
+    const image = (
+      await sharp(raw, { raw: { width: 512, height: 512, channels: 4 } })
+        .png()
+        .toBuffer()
+    ).toString("base64")
+    expect(image.length).toBeGreaterThan(1048576)
+    expect((await hub.request("/api/v1/me/avatar", { cookie, body: { image } })).status).toBe(204)
+    expect((await hub.request("/api/v1/me/avatar", { cookie, method: "DELETE" })).status).toBe(204)
+  })
+
+  test("a service can read any active member's current avatar only with the exact Hub API scope", async () => {
+    const origin = "https://avatar-hub.example.test"
+    const issuer = `${origin}/api/auth`
+    const wrongScope = "api:csk-hub.diagnostics.read"
+    const serviceHub: ReturnType<typeof createApiHarness> = createApiHarness(t, {
+      origin,
+      override: (host) => ({
+        ...host,
+        storage: files,
+        verifyAvatarRead: createServiceVerifier(
+          { issuer, resource: origin, scope: memberAvatarReadScope },
+          { fetch: async (url, init) => serviceHub.api.request(url, init) }
+        )
+      })
+    })
+    const { cookie: adminCookie } = await serviceHub.signedIn({ role: "admin" })
+    const save = (body: Record<string, unknown>) =>
+      serviceHub.request("/api/v1/oidc-clients", { cookie: adminCookie, body })
+    const otherOrigin = "https://other-avatar-api.example.test"
+    for (const [identifier, scopes] of [
+      [origin, [memberAvatarReadScope, wrongScope]],
+      [otherOrigin, ["api:other-avatar.read"]]
+    ] as const) {
+      expect((await save({ action: "registerResource", identifier, name: identifier, scopes })).status).toBe(200)
+    }
+    const created = await save({
+      action: "create",
+      name: "Avatar consumer",
+      signIn: false,
+      scopes: [],
+      claimGroups: [],
+      redirectUrls: [],
+      clientCredentialsScopes: [memberAvatarReadScope, wrongScope, "api:other-avatar.read"]
+    })
+    expect(created.status).toBe(200)
+    const { credentials } = await created.json()
+    async function bearer(scope: string, resource = origin) {
+      const response = await serviceHub.request("/api/auth/oauth2/token", {
+        body: new URLSearchParams({ grant_type: "client_credentials", scope, resource }),
+        origin: null,
+        headers: {
+          "content-type": "application/x-www-form-urlencoded",
+          authorization: `Basic ${Buffer.from(`${credentials.clientId}:${credentials.secret}`).toString("base64")}`
+        }
+      })
+      expect(response.status).toBe(200)
+      return `Bearer ${(await response.json()).access_token}`
+    }
+    const [valid, noScope, wrongAudience] = await Promise.all([
+      bearer(memberAvatarReadScope),
+      bearer(wrongScope),
+      bearer("api:other-avatar.read", otherOrigin)
+    ])
+    const { member, cookie } = await serviceHub.signedIn()
+    const other = await serviceHub.signedIn()
+    const bytes = await sharp({ create: { width: 512, height: 512, channels: 3, background: "blue" } })
+      .webp()
+      .toBuffer()
+    await changeAvatar(t.db, files, origin, member.id, bytes)
+    await changeAvatar(t.db, files, origin, other.member.id, bytes)
+    const path = `/api/v1/members/${member.id}/avatar`
+    const read = (authorization: string, target = path) =>
+      serviceHub.request(target, { origin: null, headers: { authorization } })
+    expect((await serviceHub.request(path, { cookie })).status).toBe(401)
+    expect((await serviceHub.request(path)).status).toBe(401)
+    expect((await read(noScope)).status).toBe(403)
+    expect((await read(wrongAudience)).status).toBe(401)
+    const result = await read(valid)
+    expect(result.status).toBe(200)
+    expect(result.headers.get("cache-control")).toBe("private, no-store")
+    expect(Buffer.from(await result.arrayBuffer())).toEqual(bytes)
+    expect((await read(valid, `/api/v1/members/${other.member.id}/avatar`)).status).toBe(200)
+    expect((await read(valid, "/api/v1/members/nonexistent/avatar")).status).toBe(404)
+    expect(
+      (await serviceHub.request("/api/v1/me/avatar", { method: "DELETE", headers: { authorization: valid } })).status
+    ).toBe(401)
+    await serviceHub.setAccount(member.id, { banned: true })
+    expect((await read(valid)).status).toBe(404)
+    await serviceHub.setAccount(member.id, { banned: false })
+    await changeAvatar(t.db, files, origin, member.id, null)
+    expect((await read(valid)).status).toBe(404)
+    await changeAvatar(t.db, files, origin, other.member.id, null)
+  })
 })
 
 test("still images only, bounded before decoding", async () => {
@@ -234,7 +338,7 @@ test("still images only, bounded before decoding", async () => {
     expect(await normalizeAvatar(data)).not.toBeNull()
   }
   expect(await normalizeAvatar(await input.clone().gif().toBuffer())).toBeNull()
-  expect(await normalizeAvatar(Buffer.alloc(750001))).toBeNull()
+  expect(await normalizeAvatar(Buffer.alloc(MAX_AVATAR_BYTES + 1))).toBeNull()
   expect(
     await normalizeAvatar(
       await sharp({ create: { width: 8200, height: 2, channels: 3, background: "red" } })

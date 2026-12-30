@@ -1,3 +1,4 @@
+import type { createServiceVerifier } from "@chalmers-choir/api"
 import type { RequestIdVariables } from "hono/request-id"
 import type { Auth } from "@/core/auth/create-auth"
 import type { RequestAuthorization } from "@/core/authz/authorization"
@@ -50,6 +51,7 @@ export type ApiHost = Readonly<{
   auth: Auth
   storage: ManagedStorage
   ops?: OpsReceiver
+  verifyAvatarRead?: ReturnType<typeof createServiceVerifier>
   database: Database
   /** The origin state-changing requests must come from. */
   publicOrigin: string
@@ -64,7 +66,10 @@ export type ApiHost = Readonly<{
 }>
 
 /** The host's long-lived services, as handlers read them from `c.var.services`. */
-export type ApiServices = Pick<ApiHost, "auth" | "database" | "storage" | "scheduleDelivery" | "publicOrigin">
+export type ApiServices = Pick<
+  ApiHost,
+  "auth" | "database" | "storage" | "scheduleDelivery" | "publicOrigin" | "verifyAvatarRead"
+>
 
 export type ApiEnv = {
   Variables: RequestIdVariables & {

@@ -1,3 +1,4 @@
+import { AVATAR_SIZE, MAX_AVATAR_BASE64_LENGTH } from "@csk-hub/shared/shared/avatar-image"
 import { replaceAvatar, removeAvatar } from "@csk-hub/api-client"
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query"
 import { useState, useRef, useEffect, type PointerEvent } from "react"
@@ -49,7 +50,7 @@ export function AvatarEditor({ memberId }: { memberId: string }) {
     if (!source) return
     const side = Math.min(source.width, source.height) / crop.zoom
     const ctx = preview.current?.getContext("2d")
-    ctx?.clearRect(0, 0, 512, 512)
+    ctx?.clearRect(0, 0, AVATAR_SIZE, AVATAR_SIZE)
     ctx?.drawImage(
       source,
       ((source.width - side) * crop.horizontal) / 100,
@@ -58,8 +59,8 @@ export function AvatarEditor({ memberId }: { memberId: string }) {
       side,
       0,
       0,
-      512,
-      512
+      AVATAR_SIZE,
+      AVATAR_SIZE
     )
   }, [source, crop])
   const save = useMutation({
@@ -104,8 +105,8 @@ export function AvatarEditor({ memberId }: { memberId: string }) {
                 onPointerCancel={release}
                 onPointerUp={release}
                 onLostPointerCapture={release}
-                width={512}
-                height={512}
+                width={AVATAR_SIZE}
+                height={AVATAR_SIZE}
                 ref={preview}
                 aria-label={t("picture")}
               />
@@ -154,8 +155,8 @@ export function AvatarEditor({ memberId }: { memberId: string }) {
               <div className="flex flex-wrap justify-center gap-2">
                 <Button
                   onClick={() => {
-                    const data = preview.current?.toDataURL("image/jpeg", 0.89).split(",")[1]
-                    if (data && data.length <= 1000000) save.mutate(data)
+                    const data = preview.current?.toDataURL("image/png").split(",")[1]
+                    if (data && data.length <= MAX_AVATAR_BASE64_LENGTH) save.mutate(data)
                     else setInvalid(true)
                   }}
                 >

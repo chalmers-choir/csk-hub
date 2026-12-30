@@ -2492,9 +2492,11 @@ export type ReplaceAvatarErrors = {
      */
     403: ApiError;
     /**
-     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
+     * Profile picture upload exceeds its bounded limit
      */
-    413: ApiError;
+    413: {
+        code: 'PAYLOAD_TOO_LARGE';
+    };
     /**
      * Avatar storage unavailable
      */
@@ -2551,6 +2553,51 @@ export type GetAvatarResponses = {
 };
 
 export type GetAvatarResponse = GetAvatarResponses[keyof GetAvatarResponses];
+
+export type GetMemberAvatarForServiceData = {
+    body?: never;
+    path: {
+        memberId: string;
+    };
+    query?: never;
+    url: '/api/v1/members/{memberId}/avatar';
+};
+
+export type GetMemberAvatarForServiceErrors = {
+    /**
+     * Invalid or missing service token
+     */
+    401: {
+        code: 'invalid_token';
+    };
+    /**
+     * Missing avatar scope
+     */
+    403: {
+        code: 'insufficient_scope';
+    };
+    /**
+     * The resource does not exist or is not visible to the current User.
+     */
+    404: ApiError;
+    /**
+     * Avatar storage or token verification unavailable
+     */
+    503: {
+        code: 'AVATAR_UNAVAILABLE' | 'hub_unavailable';
+    };
+};
+
+export type GetMemberAvatarForServiceError = GetMemberAvatarForServiceErrors[keyof GetMemberAvatarForServiceErrors];
+
+export type GetMemberAvatarForServiceResponses = {
+    /**
+     * Private profile picture
+     */
+    200: Blob | File;
+};
+
+export type GetMemberAvatarForServiceResponse = GetMemberAvatarForServiceResponses[keyof GetMemberAvatarForServiceResponses];
 
 export type ListMembersData = {
     body?: never;

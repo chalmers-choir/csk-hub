@@ -1,6 +1,7 @@
+import { AVATAR_SIZE, MAX_AVATAR_BYTES } from "@csk-hub/shared/shared/avatar-image"
 import { avatarFileId, avatarUrl } from "@csk-hub/shared/shared/avatar-url"
 import { StorageError } from "@chalmers-choir/storage"
-import { and, eq } from "drizzle-orm"
+import { and, eq, isNull, or } from "drizzle-orm"
 import sharp from "sharp"
 import type { Database, Transaction } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
@@ -9,7 +10,7 @@ import type { ManagedStorage } from "@/core/storage"
 import { requireActiveViewer } from "../service"
 
 export async function normalizeAvatar(bytes: Buffer) {
-  if (!bytes.length || bytes.length > 750000) return null
+  if (!bytes.length || bytes.length > MAX_AVATAR_BYTES) return null
   try {
     const image = sharp(bytes, { limitInputPixels: 16000000, failOn: "warning" })
     const meta = await image.metadata()
@@ -26,7 +27,7 @@ export async function normalizeAvatar(bytes: Buffer) {
         if (bytes.toString("ascii", i + 4, i + 8) === "acTL") return null
       }
     }
-    return await image.autoOrient().resize(512, 512).webp({ quality: 85 }).toBuffer()
+    return await image.autoOrient().resize(AVATAR_SIZE, AVATAR_SIZE).webp({ quality: 85 }).toBuffer()
   } catch {
     return null
   }
@@ -79,27 +80,29 @@ export async function changeAvatar(
   else await database.transaction((tx) => attach(tx, null))
 }
 
+export const memberAvatarReadScope = "api:csk-hub.members.avatar.read"
+
 export async function readAvatar(
   database: Database,
   storage: ManagedStorage,
   origin: string,
-  viewer: string,
   owner: string,
-  version: string
+  access: { viewer: string; version: string } | { viewer?: never; version?: never }
 ) {
   async function current() {
-    await requireActiveViewer(database, viewer)
-    await requireActiveViewer(database, owner)
+    if (access.viewer) await requireActiveViewer(database, access.viewer)
     const [record] = await database
-      .select({ id: user.id })
+      .select({ image: user.image })
       .from(user)
-      .where(and(eq(user.id, owner), eq(user.image, avatarUrl(origin, owner, version))))
-    return Boolean(record)
+      .where(and(eq(user.id, owner), or(eq(user.banned, false), isNull(user.banned))))
+    const fileId = avatarFileId(record?.image, owner, origin)
+    return access.version && access.version !== fileId ? null : fileId
   }
-  if (!(await current())) return null
+  const fileId = await current()
+  if (!fileId) return null
   try {
-    const bytes = await storage.read(version)
-    return (await current()) ? bytes : null
+    const bytes = await storage.read(fileId)
+    return (await current()) === fileId ? bytes : null
   } catch (error) {
     if (error instanceof StorageError && error.kind === "missing") return null
     throw error
