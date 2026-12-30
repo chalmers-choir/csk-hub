@@ -49,7 +49,6 @@ export function OidcClients({ clients, resources }: { clients: OidcClient[]; res
       : undefined
   const [editor, setEditor] = useState<OidcClient | "create">()
   const [rotation, setRotation] = useState<OidcClient>()
-  const [reconciling, setReconciling] = useState<OidcClient>()
   const [credentials, setCredentials] = useState<OidcClientUpdate["credentials"]>()
 
   function editResource(resource: Resource) {
@@ -64,7 +63,6 @@ export function OidcClients({ clients, resources }: { clients: OidcClient[]; res
       onSuccess: (credentials) => {
         setEditor(undefined)
         setRotation(undefined)
-        setReconciling(undefined)
         setCredentials(credentials)
       },
       onError: (error) => setError(error.kind)
@@ -259,7 +257,7 @@ export function OidcClients({ clients, resources }: { clients: OidcClient[]; res
           </Button>
         </div>
       )}
-      {error && !editor && !rotation && !reconciling && (
+      {error && !editor && !rotation && (
         <Alert variant="destructive">
           <AlertDescription>{t(error)}</AlertDescription>
         </Alert>
@@ -272,7 +270,7 @@ export function OidcClients({ clients, resources }: { clients: OidcClient[]; res
               <CardTitle className="flex flex-wrap items-center justify-between gap-2">
                 <span>{client.name}</span>
                 <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium">
-                  {client.legacyCombined ? t("legacyCombined") : client.signIn ? t("login") : t("service")}
+                  {client.signIn ? t("login") : t("service")}
                 </span>
               </CardTitle>
             </CardHeader>
@@ -296,35 +294,17 @@ export function OidcClients({ clients, resources }: { clients: OidcClient[]; res
                     {url}
                   </p>
                 ))}
-              {client.legacyCombined && (
-                <Alert>
-                  <AlertDescription>{t("legacyNotice")}</AlertDescription>
-                </Alert>
-              )}
               <div className="flex flex-wrap gap-2">
-                {client.legacyCombined ? (
-                  <Button
-                    variant="outline"
-                    disabled={pending}
-                    onClick={() => {
-                      setError(null)
-                      setReconciling(client)
-                    }}
-                  >
-                    {t("reconcileLogin")}
-                  </Button>
-                ) : (
-                  <Button
-                    variant="outline"
-                    disabled={pending}
-                    onClick={() => {
-                      setError(null)
-                      setEditor(client)
-                    }}
-                  >
-                    {t("edit")}
-                  </Button>
-                )}
+                <Button
+                  variant="outline"
+                  disabled={pending}
+                  onClick={() => {
+                    setError(null)
+                    setEditor(client)
+                  }}
+                >
+                  {t("edit")}
+                </Button>
                 <Button
                   variant="outline"
                   disabled={pending}
@@ -397,30 +377,6 @@ export function OidcClients({ clients, resources }: { clients: OidcClient[]; res
           {error && <p role="alert">{t(error)}</p>}
           <Button disabled={pending} onClick={() => rotation && run({ action: "rotate", clientId: rotation.id })}>
             {t("rotate")}
-          </Button>
-        </DialogContent>
-      </Dialog>
-      <Dialog
-        open={!!reconciling}
-        onOpenChange={(open) => {
-          if (!open && !pending) {
-            setReconciling(undefined)
-            setError(null)
-          }
-        }}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t("reconcileLogin")}</DialogTitle>
-          </DialogHeader>
-          <p>{t("reconcileWarning")}</p>
-          {error && <p role="alert">{t(error)}</p>}
-          <Button
-            variant="destructive"
-            disabled={pending}
-            onClick={() => reconciling && run({ action: "reconcileLogin", clientId: reconciling.id })}
-          >
-            {t("reconcileConfirm")}
           </Button>
         </DialogContent>
       </Dialog>

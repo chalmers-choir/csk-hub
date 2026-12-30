@@ -53,13 +53,12 @@ describeWithDatabase("OIDC client administration over HTTP", database, (t) => {
         id: credentials.clientId,
         name: "New Website",
         disabled: false,
-        legacyCombined: false,
         claimGroups: ["bookie-access"]
       }
     ])
   })
 
-  test("separates client types, and reconciles existing combined access without changing login identity", async () => {
+  test("enforces distinct client types at registration and token issuance", async () => {
     const { cookie } = await h.signedIn({ role: "admin" })
     const creation = await h.request(path, { cookie, body: { action: "create", ...details } })
     const { clientId } = (await creation.json()).credentials
@@ -92,12 +91,19 @@ describeWithDatabase("OIDC client administration over HTTP", database, (t) => {
       clientCredentialsScopes: [grant]
     }
     const save = (body: Record<string, unknown>) => h.request(path, { cookie, body })
-    const machine = async (client: { clientId: string; secret: string }, scope = grant) =>
+    const machine = async (client: { clientId: string; secret: string }, resource?: string, post = false) =>
       h.request("/api/auth/oauth2/token", {
-        body: new URLSearchParams({ grant_type: "client_credentials", resource: registration.identifier, scope }),
+        body: new URLSearchParams({
+          grant_type: "client_credentials",
+          scope: grant,
+          ...(resource ? { resource } : {}),
+          ...(post ? { client_id: client.clientId, client_secret: client.secret } : {})
+        }),
         headers: {
           "content-type": "application/x-www-form-urlencoded",
-          authorization: `Basic ${Buffer.from(`${client.clientId}:${client.secret}`).toString("base64")}`
+          ...(!post
+            ? { authorization: `Basic ${Buffer.from(`${client.clientId}:${client.secret}`).toString("base64")}` }
+            : {})
         },
         origin: null
       })
@@ -132,17 +138,38 @@ describeWithDatabase("OIDC client administration over HTTP", database, (t) => {
       .update(oauthClient)
       .set({ grantTypes: ["authorization_code", "client_credentials"] })
       .where(eq(oauthClient.clientId, clientId))
-    const [before] = await t.db.select().from(oauthClient).where(eq(oauthClient.clientId, clientId))
-    const oldIssue = await machine({ clientId, secret: loginSecret })
-    expect(oldIssue.status).toBe(200)
-    const { access_token: oldToken } = await oldIssue.json()
-    const { items } = await (await h.request(path, { cookie })).json()
-    expect(items.find((item: { id: string }) => item.id === clientId)).toMatchObject({ legacyCombined: true })
-    expect((await save({ action: "edit", clientId, ...details })).status).toBe(400)
+    for (const resource of [undefined, registration.identifier]) {
+      const denied = await machine({ clientId, secret: loginSecret }, resource)
+      expect(denied.status).toBe(400)
+      expect(await denied.json()).toMatchObject({ error: "unauthorized_client" })
+    }
+    await t.db
+      .update(oauthClient)
+      .set({ tokenEndpointAuthMethod: "client_secret_post" })
+      .where(eq(oauthClient.clientId, clientId))
+    const deniedPost = await machine({ clientId, secret: loginSecret }, registration.identifier, true)
+    expect(deniedPost.status).toBe(400)
+    expect(await deniedPost.json()).toMatchObject({ error: "unauthorized_client" })
+    await t.db
+      .update(oauthClient)
+      .set({ tokenEndpointAuthMethod: "client_secret_basic" })
+      .where(eq(oauthClient.clientId, clientId))
     const created = await save({ action: "create", ...machineDetails })
     expect(created.status).toBe(200)
     const { credentials: service } = await created.json()
+    const issued = await machine(service, registration.identifier)
+    expect(issued.status).toBe(200)
+    const { access_token: serviceToken } = await issued.json()
     expect((await machine(service)).status).toBe(200)
+    await t.db
+      .update(oauthClient)
+      .set({ tokenEndpointAuthMethod: "client_secret_post" })
+      .where(eq(oauthClient.clientId, service.clientId))
+    expect((await machine(service, registration.identifier, true)).status).toBe(200)
+    await t.db
+      .update(oauthClient)
+      .set({ tokenEndpointAuthMethod: "client_secret_basic" })
+      .where(eq(oauthClient.clientId, service.clientId))
     const [serviceRow] = await t.db.select().from(oauthClient).where(eq(oauthClient.clientId, service.clientId))
     expect(serviceRow).toMatchObject({
       grantTypes: ["client_credentials"],
@@ -159,7 +186,7 @@ describeWithDatabase("OIDC client administration over HTTP", database, (t) => {
             grant_type: "urn:ietf:params:oauth:grant-type:token-exchange",
             resource: registration.identifier,
             scope: "user:member.read",
-            subject_token: oldToken,
+            subject_token: serviceToken,
             subject_token_type: "urn:ietf:params:oauth:token-type:access_token"
           }),
           headers: {
@@ -170,33 +197,10 @@ describeWithDatabase("OIDC client administration over HTTP", database, (t) => {
         })
       ).status
     ).not.toBe(200)
-    expect((await save({ action: "reconcileLogin", clientId: service.clientId })).status).toBe(400)
-    expect((await save({ action: "reconcileLogin", clientId })).status).toBe(200)
-    const [after] = await t.db.select().from(oauthClient).where(eq(oauthClient.clientId, clientId))
-    expect(after).toEqual({
-      ...before,
-      updatedAt: after?.updatedAt,
-      grantTypes: ["authorization_code"],
-      clientCredentialsScopes: []
-    })
-    expect((await machine({ clientId, secret: loginSecret })).status).not.toBe(200)
-    const keys = await (await h.request("/api/auth/jwks")).json()
-    expect(
-      await verifyBearerToken(oldToken, {
-        jwksFetch: async () => keys,
-        verifyOptions: {
-          issuer: `${testOrigin}/api/auth`,
-          audience: registration.identifier
-        }
-      })
-    ).toMatchObject({ client_id: clientId, scope: grant })
-    expect((await machine(service)).status).toBe(200)
     const rotated = await save({ action: "rotate", clientId: service.clientId })
     const { credentials: replacement } = await rotated.json()
     expect((await machine(service)).status).not.toBe(200)
     expect((await machine(replacement)).status).toBe(200)
-    expect((await save({ action: "disable", clientId: service.clientId, disabled: true })).status).toBe(200)
-    expect((await machine(replacement)).status).not.toBe(200)
     const codeVerifier = "v".repeat(64)
     const [callback] = details.redirectUrls
     if (!callback) throw Error("Missing fixture callback")
@@ -230,6 +234,8 @@ describeWithDatabase("OIDC client administration over HTTP", database, (t) => {
       })
     expect((await exchange(replacement)).status).not.toBe(200)
     expect((await exchange({ clientId, secret: loginSecret })).status).toBe(200)
+    expect((await save({ action: "disable", clientId: service.clientId, disabled: true })).status).toBe(200)
+    expect((await machine(replacement)).status).not.toBe(200)
   })
 
   test("distinguishes an existing API origin, duplicate or owned scopes and malformed input", async () => {
@@ -655,8 +661,7 @@ describeWithDatabase("OIDC client administration over HTTP", database, (t) => {
       expect((await response.json()).items.find(({ id }: { id: string }) => id === clientId)).toEqual({
         ...details,
         id: clientId,
-        disabled,
-        legacyCombined: false
+        disabled
       })
     }
   })

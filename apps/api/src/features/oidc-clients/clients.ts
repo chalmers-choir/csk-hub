@@ -19,8 +19,6 @@ type OidcClient = {
   disabled: boolean
   /** The `authorization_code` grant. */
   signIn: boolean
-  /** Existing combined clients must be reconciled after their machine caller has moved. */
-  legacyCombined: boolean
   scopes: string[]
   claimGroups: ClaimGroupId[]
   /** The `api:` entries. */
@@ -50,9 +48,6 @@ export async function listOidcClients({ authApi, database, headers }: Administra
       redirectUrls: client.redirect_uris ?? [],
       disabled: client.disabled ?? false,
       signIn: client.grant_types?.includes("authorization_code") ?? false,
-      legacyCombined: Boolean(
-        client.grant_types?.includes("authorization_code") && client.grant_types.includes("client_credentials")
-      ),
       scopes: storedScopes
         .filter((scope) => loginScopes.includes(scope) || scope.startsWith("user:delegate:"))
         .map((scope) => scope.replace("user:delegate:", "user:")),
@@ -80,7 +75,7 @@ export async function manageOidcClient(
     return
   }
 
-  if (command.action === "edit" || command.action === "reconcileLogin") {
+  if (command.action === "edit") {
     const [current] = await database
       .select({ grantTypes: oauthClient.grantTypes })
       .from(oauthClient)
@@ -88,23 +83,7 @@ export async function manageOidcClient(
     if (!current) return null
     const login = current.grantTypes?.includes("authorization_code") ?? false
     const service = current.grantTypes?.includes("client_credentials") ?? false
-    if (command.action === "reconcileLogin") {
-      if (!login || !service) return { issue: "not-legacy-combined" as const }
-      // Keep the original login credential, redirects, claims and delegated grants intact.
-      await authApi.adminUpdateOAuthClient({
-        headers,
-        body: {
-          client_id: command.clientId,
-          update: {
-            grant_types: current.grantTypes?.filter((grant) => grant !== "client_credentials"),
-            client_credentials_scopes: []
-          }
-        }
-      })
-      return
-    }
-    if (login && service) return { issue: "legacy-client-requires-reconciliation" as const }
-    if (login !== command.signIn || service === command.signIn) return { issue: "client-type-immutable" as const }
+    if ((!login && !service) || login !== command.signIn) return { issue: "client-type-immutable" as const }
   }
 
   const delegated = command.scopes.some((scope) => scope.startsWith("user:"))

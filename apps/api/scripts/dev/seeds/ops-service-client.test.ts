@@ -299,7 +299,7 @@ describeWithDatabase("DEV Ops service client seed", database, (t) => {
     expect(await t.db.select().from(oauthResource)).toEqual(originalResources)
   }, 30_000)
 
-  test("reseeding leaves existing combined Bookie login intact while refusing shared credentials", async () => {
+  test("reseeding refuses shared credentials without modifying clients", async () => {
     const before = await t.db.select().from(oauthClient)
     await expect(
       seedDemo(t.db, {
@@ -319,22 +319,6 @@ describeWithDatabase("DEV Ops service client seed", database, (t) => {
         }
       })
     ).rejects.toThrow("conflicts with an existing client")
-    expect(await t.db.select().from(oauthClient)).toEqual(before)
-    await expect(
-      t.db.transaction(async (tx) => {
-        await tx
-          .update(oauthClient)
-          .set({
-            grantTypes: ["authorization_code", "client_credentials"],
-            clientCredentialsScopes: ["api:website.revalidate"]
-          })
-          .where(eq(oauthClient.clientId, "csk-bookie-id"))
-        const combined = await tx.select().from(oauthClient)
-        expect(await seedDemo(tx, demo)).toMatchObject({ clients: { created: 0 } })
-        expect(await tx.select().from(oauthClient)).toEqual(combined)
-        throw Error("rollback fixture")
-      })
-    ).rejects.toThrow("rollback fixture")
     expect(await t.db.select().from(oauthClient)).toEqual(before)
   }, 30_000)
 

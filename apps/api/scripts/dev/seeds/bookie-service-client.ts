@@ -78,7 +78,6 @@ export async function seedBookieServiceClient(
   }
 
   if (existing) return { created: 0 }
-  // A persisted combined Login Client is intentionally left untouched until its caller is migrated.
   await tx.insert(oauthClient).values({
     id: seedClientId,
     clientId: client.clientId,

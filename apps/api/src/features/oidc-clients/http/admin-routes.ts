@@ -64,7 +64,6 @@ const OidcClientSchema = z
     redirectUrls: z.array(z.string()),
     disabled: z.boolean(),
     signIn: z.boolean(),
-    legacyCombined: z.boolean(),
     scopes: z.array(z.string()),
     claimGroups: z.array(z.enum(claimGroupIds)),
     clientCredentialsScopes: z.array(z.string())

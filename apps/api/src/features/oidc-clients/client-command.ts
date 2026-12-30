@@ -37,7 +37,6 @@ export function createClientCommandSchema(catalogue: OAuthCatalogue, dynamic = f
     .discriminatedUnion("action", [
       details.extend({ action: z.literal("create") }),
       details.extend({ action: z.literal("edit"), clientId }),
-      z.object({ action: z.literal("reconcileLogin"), clientId }),
       z.object({ action: z.literal("rotate"), clientId }),
       z.object({ action: z.literal("disable"), clientId, disabled: z.boolean() })
     ])

@@ -222,7 +222,6 @@ export type OidcClient = {
     redirectUrls: Array<string>;
     disabled: boolean;
     signIn: boolean;
-    legacyCombined: boolean;
     scopes: Array<string>;
     claimGroups: Array<'website-access' | 'bookie-access' | 'klokkylen-access' | 'utantill-access'>;
     clientCredentialsScopes: Array<string>;
@@ -251,9 +250,6 @@ export type OidcClientCommand = {
     claimGroups: Array<'website-access' | 'bookie-access' | 'klokkylen-access' | 'utantill-access'>;
     clientCredentialsScopes: Array<string>;
     action: 'edit';
-    clientId: string;
-} | {
-    action: 'reconcileLogin';
     clientId: string;
 } | {
     action: 'rotate';

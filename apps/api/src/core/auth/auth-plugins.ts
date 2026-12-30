@@ -9,6 +9,7 @@ import { getEmailLocale } from "@/core/preferences"
 import { limitInvitationLinks } from "./invitation-links"
 import { logRejectedAuthorizations } from "./oauth/authorize-rejections"
 import { createOAuthProvider } from "./oauth/provider"
+import { requireServiceClients } from "./oauth/service-clients"
 import { logSignIns } from "./sign-in-log"
 
 /** Hook order matters; production and database-backed tests share it. */
@@ -30,6 +31,7 @@ export function createAuthPlugins(
     // factor, and before the provider, which adds the new session to the request.
     logSignIns(),
     // The provider must see the session cookie after the two-factor hook has run.
+    requireServiceClients(database),
     createOAuthProvider(database, allowLocalCallbacks),
     logRejectedAuthorizations(),
     // Both emails below say how long their code or link works.

@@ -741,9 +741,6 @@
           "signIn": {
             "type": "boolean"
           },
-          "legacyCombined": {
-            "type": "boolean"
-          },
           "scopes": {
             "type": "array",
             "items": {
@@ -775,7 +772,6 @@
           "redirectUrls",
           "disabled",
           "signIn",
-          "legacyCombined",
           "scopes",
           "claimGroups",
           "clientCredentialsScopes"
@@ -935,25 +931,6 @@
                   "scopes",
                   "claimGroups",
                   "clientCredentialsScopes",
-                  "action",
-                  "clientId"
-                ]
-              },
-              {
-                "type": "object",
-                "properties": {
-                  "action": {
-                    "type": "string",
-                    "enum": [
-                      "reconcileLogin"
-                    ]
-                  },
-                  "clientId": {
-                    "type": "string",
-                    "minLength": 1
-                  }
-                },
-                "required": [
                   "action",
                   "clientId"
                 ]

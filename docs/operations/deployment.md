@@ -52,8 +52,9 @@ The command also refuses a database with anyone in it who isn't a demo person, a
 
 The clients live in Hub's database, so without them nobody could sign in to the other applications on dev
 after a reset. When an application's callback or access changes, also change `sign-in-clients.ts` beside
-the seeds. Bookie has a separate service identity for Website revalidation; existing combined rows
-remain unchanged until reconciled in Admin. When the optional Ops service client is configured, the seed also registers the five DEV API origins and
+the seeds. Bookie has a separate service identity for Website revalidation. The configured
+`DEMO_BOOKIE_SERVICE_CLIENT` is required when Bookie login is configured. When the optional Ops
+service client is configured, the seed also registers the five DEV API origins and
 their read-only diagnostics scopes. It preserves existing scopes (including website revalidation), refuses incompatible
 existing clients or resources, and never prints the credential pair. Keep the pair in encrypted infrastructure settings.
 
