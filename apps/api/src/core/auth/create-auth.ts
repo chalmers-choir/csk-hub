@@ -70,29 +70,21 @@ export function createAuth({
     advanced: { ...hostOnlyCookies(baseURL), ...advanced },
     logger: { log: logBetterAuth },
     onAPIError: { errorURL: ROUTES.signInError },
-    // Native Admin methods remain available to Hub's authorized server commands, not the browser.
     disabledPaths: [
+      // Account creation and editing go through Hub's invitation and account-management commands.
       "/admin/create-user",
       "/admin/update-user",
-      "/admin/get-user",
-      "/admin/list-users",
+      "/admin/set-user-password",
+      // Role changes must not lock out the last Admin; deactivation has no expiry.
       "/admin/set-role",
       "/admin/ban-user",
-      "/admin/unban-user",
+      // Erasure also removes Hub-owned data.
       "/admin/remove-user",
-      "/admin/set-user-password",
-      "/admin/impersonate-user",
-      "/admin/stop-impersonating",
-      "/admin/list-user-sessions",
-      "/admin/revoke-user-session",
-      "/admin/revoke-user-sessions",
-      "/admin/has-permission",
       // Email codes prove address ownership only. Password recovery uses the standard reset link.
       "/sign-in/email-otp",
       "/email-otp/request-password-reset",
       "/forget-password/email-otp",
       "/email-otp/reset-password",
-      "/email-otp/check-verification-otp",
       // Only Hub's invitation command sends magic links; only OAuth issues access tokens.
       "/sign-in/magic-link",
       "/token",

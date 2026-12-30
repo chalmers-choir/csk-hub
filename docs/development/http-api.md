@@ -133,9 +133,10 @@ links, its admin endpoints and OIDC. The API mounts its handler at `/api/auth/*`
 OIDC discovery documents. Hosts use the same `createAuth(settings)` without framework-specific
 cookie plugins. Members sign in with a password, followed by their second factor if they turned it on, or
 with a passkey. Email codes only verify addresses, password recovery uses a reset link, and invitation
-links are only for Users who have not set their first password. Native Admin HTTP endpoints are
-disabled: Hub uses Better Auth’s server-side methods inside its own authorized administration commands.
-Use the Better Auth client and its `/api/auth/reference` for the remaining endpoints.
+links are only for Users who have not set their first password. Hub reserves account creation,
+editing, role changes, deactivation and erasure for its own administration commands. Other native
+Admin endpoints retain Better Auth’s own permissions. Use the Better Auth client and its
+`/api/auth/reference` for the exposed endpoints.
 See the [auth boundary decision](../adr/0009-better-auth-stays-outside-the-api-contract.md) and the
 [OIDC integration guide](../../apps/api/src/core/auth/oauth/README.md).
 

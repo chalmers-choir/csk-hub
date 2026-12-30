@@ -355,35 +355,48 @@ describeWithDatabase("API auth boundary over HTTP", database, (t) => {
     expect(await (await hub.request("/api/v1/me", { cookie })).json()).toMatchObject({ isAdmin: true })
   })
 
-  test("keeps native Admin HTTP endpoints unavailable, even to an Admin", async () => {
+  test("reserves Hub-owned account changes for its administration commands", async () => {
     const { member, cookie } = await hub.signedIn({ role: "admin" })
-    for (const path of ["/get-user", "/list-users"]) {
-      expect((await hub.request(`/api/auth/admin${path}?id=${member.id}`, { cookie })).status).toBe(404)
-    }
     for (const path of [
       "/create-user",
       "/update-user",
       "/set-role",
       "/ban-user",
-      "/unban-user",
       "/remove-user",
-      "/set-user-password",
-      "/impersonate-user",
-      "/stop-impersonating",
-      "/list-user-sessions",
-      "/revoke-user-session",
-      "/revoke-user-sessions",
-      "/has-permission"
+      "/set-user-password"
     ]) {
       expect((await hub.request(`/api/auth/admin${path}`, { body: { userId: member.id }, cookie })).status).toBe(404)
     }
-    // Hub's server-side call still works (administration commands depend on this distinction).
+    // Server-side administration still uses Better Auth's own methods.
     await hub.auth.api.setRole({
       headers: new Headers({ cookie }),
       body: { userId: member.id, role: ["user", "admin"] }
     })
     const [current] = await t.db.select().from(user).where(eq(user.id, member.id))
     expect(current?.role).toBe("user,admin")
+  })
+
+  test("lets Better Auth authorize native Admin reads and session revocation", async () => {
+    const { cookie: adminCookie } = await hub.signedIn({ role: "admin" })
+    const { member, cookie } = await hub.signedIn()
+    for (const path of [`/get-user?id=${member.id}`, "/list-users"]) {
+      expect((await hub.request(`/api/auth/admin${path}`, { cookie })).status).toBe(403)
+      expect((await hub.request(`/api/auth/admin${path}`, { cookie: adminCookie })).status).toBe(200)
+    }
+    const body = { userId: member.id }
+    for (const path of ["/list-user-sessions", "/revoke-user-sessions"]) {
+      expect((await hub.request(`/api/auth/admin${path}`, { body, cookie })).status).toBe(403)
+      expect((await hub.request(`/api/auth/admin${path}`, { body, cookie: adminCookie })).status).toBe(200)
+    }
+    expect(await t.db.$count(session, eq(session.userId, member.id))).toBe(0)
+  })
+
+  test("keeps Admin impersonation unavailable", async () => {
+    const { cookie } = await hub.signedIn({ role: "admin" })
+    const member = await hub.createMember()
+    const response = await hub.request("/api/auth/admin/impersonate-user", { body: { userId: member.id }, cookie })
+    expect(response.status).toBe(403)
+    expect(await t.db.select().from(session).where(eq(session.userId, member.id))).toEqual([])
   })
 
   test("reports a stored impersonation in the actor facts", async () => {
