@@ -20,7 +20,12 @@ const sites = {
   klokkylen: "https://dev-klokkylen.chalmerssangkor.se",
   "chalmers-sangkor": "https://dev.chalmerssangkor.se"
 }
-const targets = Object.entries(sites).map(([id, resource]) => ({ resource, scope: `api:${id}.diagnostics.read` }))
+const targets = Object.entries(sites).map(([id, resource]) => ({
+  resource,
+  scope: `api:${id}.diagnostics.read`,
+  maintenanceScope: `api:${id}.maintenance.storage-cleanup.run`
+}))
+const expectedGrants = targets.flatMap(({ scope, maintenanceScope }) => [scope, maintenanceScope])
 const clientsSetting = Object.entries(sites)
   .filter(([id]) => id !== "csk-hub")
   .map(([id, url]) => `${id},${url},${id}-id,${id}-secret`)
@@ -56,7 +61,7 @@ describeWithDatabase("DEV Ops service client seed", database, (t) => {
     expect(result.code).toBe(0)
   }, 30_000)
 
-  test("fresh seed registers exact read-only grants, preserves legacy website revalidation and matches the credential hash", async () => {
+  test("fresh seed registers exact diagnostics and cleanup grants, preserves legacy website revalidation and matches the credential hash", async () => {
     const [client] = await t.db.select().from(oauthClient).where(eq(oauthClient.clientId, fixture.clientId))
     expect(client).toMatchObject({
       clientSecret: createHash("sha256").update(fixture.clientSecret).digest("base64url"),
@@ -65,13 +70,15 @@ describeWithDatabase("DEV Ops service client seed", database, (t) => {
       redirectUris: [],
       disabled: false,
       metadata: { csk: { releasedClaims: [] } },
-      clientCredentialsScopes: targets.map(({ scope }) => scope)
+      clientCredentialsScopes: expectedGrants
     })
     const resources = await t.db.select().from(oauthResource)
-    for (const { resource, scope } of targets) {
+    for (const { resource, scope, maintenanceScope } of targets) {
       const current = resources.find(({ identifier }) => identifier === resource)
       expect(current?.allowedScopes).toEqual(
-        resource === sites["chalmers-sangkor"] ? ["api:website.revalidate", scope] : [scope]
+        resource === sites["chalmers-sangkor"]
+          ? ["api:website.revalidate", scope, maintenanceScope]
+          : [scope, maintenanceScope]
       )
     }
     expect(await t.db.select().from(oauthClient).where(eq(oauthClient.clientId, "csk-bookie-id"))).toMatchObject([
@@ -97,7 +104,7 @@ describeWithDatabase("DEV Ops service client seed", database, (t) => {
   }
 
   test("real Hub token issuance and shared receiver verification accept exactly the seeded audience and scope", async () => {
-    for (const [index, { resource, scope }] of targets.entries()) {
+    for (const [index, { resource, scope, maintenanceScope }] of targets.entries()) {
       const issued = await machineToken(resource, scope)
       expect(issued.status).toBe(200)
       const { access_token: token } = await issued.json()
@@ -108,6 +115,14 @@ describeWithDatabase("DEV Ops service client seed", database, (t) => {
       await expect(verifier(other.resource, other.scope)(`Bearer ${token}`)).rejects.toThrow()
       await expect(verifier(resource, other.scope)(`Bearer ${token}`)).rejects.toThrow()
       expect((await machineToken(other.resource, scope)).status).toBe(400)
+      const maintenance = await machineToken(resource, maintenanceScope)
+      expect(maintenance.status).toBe(200)
+      const { access_token: cleanupToken } = await maintenance.json()
+      expect(await verifier(resource, maintenanceScope)(`Bearer ${cleanupToken}`)).toMatchObject({
+        clientId: fixture.clientId
+      })
+      await expect(verifier(resource, scope)(`Bearer ${cleanupToken}`)).rejects.toThrow()
+      expect((await machineToken(other.resource, maintenanceScope)).status).toBe(400)
     }
     expect((await machineToken(sites["chalmers-sangkor"], "api:website.revalidate")).status).toBe(400)
     expect((await machineToken(sites["csk-hub"], "openid")).status).toBe(400)
@@ -186,7 +201,12 @@ describeWithDatabase("DEV Ops service client seed", database, (t) => {
     expect(updated).toMatchObject({
       id: website.id,
       name: "Existing website resource",
-      allowedScopes: ["api:website.revalidate", "api:website.other", "api:chalmers-sangkor.diagnostics.read"]
+      allowedScopes: [
+        "api:website.revalidate",
+        "api:website.other",
+        "api:chalmers-sangkor.diagnostics.read",
+        "api:chalmers-sangkor.maintenance.storage-cleanup.run"
+      ]
     })
     const resources = await t.db.select().from(oauthResource)
     expect(await seedDemo(t.db, demo)).toMatchObject({ clients: { created: 0 } })
@@ -220,6 +240,55 @@ describeWithDatabase("DEV Ops service client seed", database, (t) => {
     expect(await t.db.select().from(oauthClient)).toEqual(before)
   }, 30_000)
 
+  test("upgrades only the seed-owned diagnostics client and restores exact maintenance grants on reseed", async () => {
+    const originalClients = await t.db.select().from(oauthClient)
+    const originalResources = await t.db.select().from(oauthResource)
+    await expect(
+      t.db.transaction(async (tx) => {
+        await tx
+          .update(oauthClient)
+          .set({ clientCredentialsScopes: targets.map(({ scope }) => scope) })
+          .where(eq(oauthClient.clientId, fixture.clientId))
+        for (const { resource, maintenanceScope } of targets) {
+          const [row] = await tx.select().from(oauthResource).where(eq(oauthResource.identifier, resource))
+          if (!row) throw Error("Missing fixture API resource")
+          await tx
+            .update(oauthResource)
+            .set({ allowedScopes: row.allowedScopes?.filter((scope) => scope !== maintenanceScope) })
+            .where(eq(oauthResource.id, row.id))
+        }
+        expect(await seedDemo(tx, demo)).toMatchObject({ clients: { created: 0 } })
+        const after = await tx.select().from(oauthClient)
+        const [seeded] = after.filter(({ clientId }) => clientId === fixture.clientId)
+        const [original] = originalClients.filter(({ clientId }) => clientId === fixture.clientId)
+        expect(seeded).toEqual({ ...original, clientCredentialsScopes: expectedGrants, updatedAt: seeded?.updatedAt })
+        expect(after.filter(({ clientId }) => clientId !== fixture.clientId)).toEqual(
+          originalClients.filter(({ clientId }) => clientId !== fixture.clientId)
+        )
+        const resources = await tx.select().from(oauthResource)
+        for (const row of resources) {
+          const originalResource = originalResources.find(({ id }) => id === row.id)
+          if (!originalResource) throw Error("Unexpected API resource")
+          expect(row.allowedScopes).toEqual(originalResource.allowedScopes)
+        }
+        expect(await seedDemo(tx, demo)).toMatchObject({ clients: { created: 0 } })
+        expect(await tx.select().from(oauthClient)).toEqual(after)
+        expect(await tx.select().from(oauthResource)).toEqual(resources)
+        await tx
+          .update(oauthClient)
+          .set({ clientCredentialsScopes: [...expectedGrants, "api:unexpected"] })
+          .where(eq(oauthClient.clientId, fixture.clientId))
+        const tampered = await tx.select().from(oauthClient)
+        await expect(seedDemo(tx, demo)).rejects.toThrow("conflicts with an existing client")
+        expect(await tx.select().from(oauthClient)).toEqual(tampered)
+        expect(await tx.select().from(oauthResource)).toEqual(resources)
+        throw Error("rollback fixture")
+      })
+    ).rejects.toThrow("rollback fixture")
+    expect(await t.db.select().from(oauthClient)).toEqual(originalClients)
+    expect(await t.db.select().from(oauthResource)).toEqual(originalResources)
+  }, 30_000)
+
   test("scope owned by another resource is refused atomically", async () => {
     const before = await t.db.select().from(oauthResource)
     await expect(
@@ -228,10 +297,10 @@ describeWithDatabase("DEV Ops service client seed", database, (t) => {
           id: "unrelated-resource",
           identifier: "https://unrelated.example.test",
           name: "Other",
-          allowedScopes: ["api:klokkylen.diagnostics.read"]
+          allowedScopes: ["api:klokkylen.maintenance.storage-cleanup.run"]
         })
         const conflicting = await tx.select().from(oauthResource)
-        await expect(seedDemo(tx, demo)).rejects.toThrow("DEV diagnostics scope conflicts")
+        await expect(seedDemo(tx, demo)).rejects.toThrow("DEV Ops scope conflicts")
         expect(await tx.select().from(oauthResource)).toEqual(conflicting)
         throw new Error("rollback test fixture")
       })
