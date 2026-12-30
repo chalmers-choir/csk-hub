@@ -1,0 +1,33 @@
+{
+  "version": "0.13.0",
+  "date": "2026-12-30",
+  "locales": {
+    "en": {
+      "summary": "Managed-file maintenance is available through CSK Ops.",
+      "changes": [
+        {
+          "title": "Scoped storage cleanup",
+          "description": "Authorized infrastructure operators can remove eligible retired files and receive aggregate results without direct storage access. Live files remain untouched."
+        }
+      ]
+    },
+    "sv": {
+      "summary": "Underhåll av hanterade filer är tillgängligt via CSK Ops.",
+      "changes": [
+        {
+          "title": "Behörighetsstyrd lagringsrensning",
+          "description": "Behöriga driftansvariga kan rensa filer vars lagringstid har löpt ut och få en sammanställning av resultatet utan direkt åtkomst till lagringen. Aktiva filer påverkas inte."
+        }
+      ]
+    },
+    "de": {
+      "summary": "Die Wartung verwalteter Dateien ist über CSK Ops verfügbar.",
+      "changes": [
+        {
+          "title": "Berechtigungsgesteuerte Speicherbereinigung",
+          "description": "Berechtigte Infrastrukturverantwortliche können zur Löschung vorgesehene Dateien bereinigen und zusammengefasste Ergebnisse erhalten, ohne direkt auf den Speicher zuzugreifen. Aktive Dateien bleiben unverändert."
+        }
+      ]
+    }
+  }
+}
