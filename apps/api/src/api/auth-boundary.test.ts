@@ -437,7 +437,8 @@ describeWithDatabase("Hub as an OIDC provider over HTTP", database, (t) => {
         .toBuffer()
     ).toString("base64")
     expect((await hub.request("/api/v1/me/avatar", { cookie, body: { image } })).status).toBe(204)
-    expect((await t.db.select().from(user).where(eq(user.id, member.id)))[0].image).toBeNull()
+    const [profile] = await t.db.select().from(user).where(eq(user.id, member.id))
+    expect(profile.image).toStartWith(`${testOrigin}/api/v1/members/${member.id}/avatar/`)
 
     const authorize = await hub.request(
       `/api/auth/oauth2/authorize?${new URLSearchParams({
@@ -489,8 +490,20 @@ describeWithDatabase("Hub as an OIDC provider over HTTP", database, (t) => {
     expect(userInfo.status).toBe(200)
     const claims = await userInfo.json()
     expect(claims).toMatchObject({ sub: member.id, email: member.email, name: member.name })
-    expect(claims).not.toHaveProperty("picture")
+    expect(claims.picture).toBe(profile.image)
     expect(cookieHeader(userInfo)).toBe("")
+
+    const picturePath = new URL(profile.image ?? "").pathname
+    expect((await hub.request(picturePath)).status).toBe(401)
+    expect((await hub.request(picturePath, { cookie })).status).toBe(200)
+
+    expect((await hub.request("/api/v1/me/avatar", { cookie, method: "DELETE" })).status).toBe(204)
+    expect((await hub.request(picturePath, { cookie })).status).toBe(404)
+    const removedPicture = await hub.request("/api/auth/oauth2/userinfo", {
+      headers: { authorization: `Bearer ${tokens.access_token}` },
+      origin: null
+    })
+    expect(await removedPicture.json()).not.toHaveProperty("picture")
 
     // An old auth-field image is not shared with a Login Client either.
     await t.db.update(user).set({ image: "/api/v1/members/private/avatar/version" }).where(eq(user.id, member.id))

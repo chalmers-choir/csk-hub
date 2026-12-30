@@ -64,7 +64,7 @@ export type ApiHost = Readonly<{
 }>
 
 /** The host's long-lived services, as handlers read them from `c.var.services`. */
-export type ApiServices = Pick<ApiHost, "auth" | "database" | "storage" | "scheduleDelivery">
+export type ApiServices = Pick<ApiHost, "auth" | "database" | "storage" | "scheduleDelivery" | "publicOrigin">
 
 export type ApiEnv = {
   Variables: RequestIdVariables & {

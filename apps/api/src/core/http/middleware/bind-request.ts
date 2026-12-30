@@ -5,8 +5,8 @@ import type { ApiEnv, ApiHost, ApiServices } from "../request-context"
  * Gives handlers the host's services and a `resolveRequest` that reads this request's session.
  * Resolution is lazy, so routes that need no session never read one.
  */
-export function bindRequest({ auth, database, storage, scheduleDelivery, resolveRequest }: ApiHost) {
-  const services: ApiServices = { auth, database, storage, scheduleDelivery }
+export function bindRequest({ auth, database, storage, scheduleDelivery, publicOrigin, resolveRequest }: ApiHost) {
+  const services: ApiServices = { auth, database, storage, scheduleDelivery, publicOrigin }
   return createMiddleware<ApiEnv>(async (c, next) => {
     const sessionCookies = new Headers()
     c.set("services", services)

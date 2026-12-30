@@ -116,7 +116,8 @@ export async function deactivateUserCommand(context: UserAdministration, userId:
 export async function eraseUserCommand(
   context: UserAdministration,
   { userId, confirmation }: { userId: string; confirmation: string | undefined },
-  storage: ManagedStorage
+  storage: ManagedStorage,
+  publicOrigin: string
 ) {
   try {
     const result = await context.database.transaction(async (tx): Promise<UserCommandResult> => {
@@ -132,7 +133,7 @@ export async function eraseUserCommand(
       if (confirmation !== `delete ${target.name}`) return refuse("confirmation-mismatch")
 
       // Deleting through the foreign keys keeps credentials and sessions in the same write as the User.
-      await retireAvatar(tx, storage, target.id)
+      await retireAvatar(tx, storage, publicOrigin, target.id)
       await tx.delete(user).where(eq(user.id, target.id))
       return { ok: true }
     })

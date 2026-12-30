@@ -1,8 +1,10 @@
+import { avatarFileId, avatarUrl } from "@csk-hub/shared/core/navigation/site"
 import { StorageError } from "@chalmers-choir/storage"
 import { and, eq } from "drizzle-orm"
 import sharp from "sharp"
 import type { Database, Transaction } from "@/core/db"
-import { memberAvatar } from "@/core/db/schema/member-avatar"
+import { user } from "@/core/db/schema/auth"
+import { storedFiles } from "@/core/db/schema/storage"
 import type { ManagedStorage } from "@/core/storage"
 import { requireActiveViewer } from "../service"
 
@@ -30,21 +32,47 @@ export async function normalizeAvatar(bytes: Buffer) {
   }
 }
 
-export async function retireAvatar(tx: Transaction, storage: ManagedStorage, owner: string) {
-  const [current] = await tx
-    .delete(memberAvatar)
-    .where(eq(memberAvatar.userId, owner))
-    .returning({ fileId: memberAvatar.fileId })
-  if (current) await storage.retire(tx, current.fileId)
+/** The URL is the sole reference. Serialize changes to the owner and update it with retirement. */
+async function setAvatar(
+  tx: Transaction,
+  storage: ManagedStorage,
+  origin: string,
+  owner: string,
+  fileId: string | null
+) {
+  const [current] = await tx.select({ image: user.image }).from(user).where(eq(user.id, owner)).for("no key update")
+  if (!current) throw new Error("User not found")
+  const previous = avatarFileId(current.image, owner, origin)
+  await tx
+    .update(user)
+    .set({ image: fileId ? avatarUrl(origin, owner, fileId) : null })
+    .where(eq(user.id, owner))
+  if (!previous) return
+  // A dangling URL must not prevent replacing the picture or erasing the account.
+  const [live] = await tx
+    .select({ id: storedFiles.id })
+    .from(storedFiles)
+    .where(eq(storedFiles.liveId, previous))
+    .for("update")
+  if (live) await storage.retire(tx, live.id)
 }
 
-export async function changeAvatar(database: Database, storage: ManagedStorage, owner: string, bytes: Buffer | null) {
+export function retireAvatar(tx: Transaction, storage: ManagedStorage, origin: string, owner: string) {
+  return setAvatar(tx, storage, origin, owner, null)
+}
+
+export async function changeAvatar(
+  database: Database,
+  storage: ManagedStorage,
+  origin: string,
+  owner: string,
+  bytes: Buffer | null
+) {
   await requireActiveViewer(database, owner)
 
   async function attach(tx: Transaction, fileId: string | null) {
     await requireActiveViewer(tx, owner, true)
-    await retireAvatar(tx, storage, owner)
-    if (fileId) await tx.insert(memberAvatar).values({ userId: owner, fileId })
+    await setAvatar(tx, storage, origin, owner, fileId)
   }
 
   if (bytes) await storage.save(bytes, "image/webp", attach)
@@ -54,6 +82,7 @@ export async function changeAvatar(database: Database, storage: ManagedStorage, 
 export async function readAvatar(
   database: Database,
   storage: ManagedStorage,
+  origin: string,
   viewer: string,
   owner: string,
   version: string
@@ -62,15 +91,14 @@ export async function readAvatar(
     await requireActiveViewer(database, viewer)
     await requireActiveViewer(database, owner)
     const [record] = await database
-      .select({ fileId: memberAvatar.fileId })
-      .from(memberAvatar)
-      .where(and(eq(memberAvatar.userId, owner), eq(memberAvatar.fileId, version)))
-    return record
+      .select({ id: user.id })
+      .from(user)
+      .where(and(eq(user.id, owner), eq(user.image, avatarUrl(origin, owner, version))))
+    return Boolean(record)
   }
-  const record = await current()
-  if (!record) return null
+  if (!(await current())) return null
   try {
-    const bytes = await storage.read(record.fileId)
+    const bytes = await storage.read(version)
     return (await current()) ? bytes : null
   } catch (error) {
     if (error instanceof StorageError && error.kind === "missing") return null

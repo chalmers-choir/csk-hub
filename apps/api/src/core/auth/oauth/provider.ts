@@ -7,7 +7,7 @@ import {
   signInScope,
   standardLoginScopes
 } from "@csk-hub/shared/core/auth/oauth/catalogue"
-import { ROUTES } from "@csk-hub/shared/core/navigation/site"
+import { avatarFileId, ROUTES } from "@csk-hub/shared/core/navigation/site"
 import { hasAdminRole } from "@csk-hub/shared/shared/roles"
 import { eq } from "drizzle-orm"
 import { evaluatePermission } from "@/core/authz/policy-registry"
@@ -60,9 +60,16 @@ export function createOAuthProvider(
       ...catalogue.userScopes.map((entry) => entry.scope),
       ...catalogue.apiScopes.map((entry) => entry.scope)
     ],
-    async customUserInfoClaims({ user, jwt }) {
-      // Hub intentionally does not share image URLs. A historical non-null auth image must not leak.
-      const claims: Record<string, string[] | null> = user?.image == null ? {} : { picture: null }
+    async customUserInfoClaims({ user, jwt, scopes, requestedClaims }) {
+      // Use the provider's normal `picture` claim for the member's managed URL, not historical external images.
+      const claims: Record<string, string[] | null> = {}
+      const origin = typeof jwt.iss === "string" ? URL.parse(jwt.iss)?.origin : undefined
+      if (
+        (scopes.includes("profile") || requestedClaims.includes("picture")) &&
+        user?.image != null &&
+        (!origin || user.banned || !avatarFileId(user.image, user.id, origin))
+      )
+        claims.picture = null
       const clientId = jwt.client_id
       if (!user || typeof clientId !== "string") return claims
 

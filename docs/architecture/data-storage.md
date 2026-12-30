@@ -88,11 +88,12 @@ Operators can also run it from the maintenance console to remove files after the
 
 ### Profile pictures
 
-The `member_avatar` table binds a Member to a live file. Hub derives a versioned same-origin
-path from this reference when reading member data; Better Auth's image field is not used. Only
-active Hub accounts can read a current image, and impersonated sessions cannot change it. OIDC
-clients receive no private file URL.
+The User's standard Better Auth `image` field stores the absolute, versioned URL for their current
+managed file. Only active Hub accounts can read it, and impersonated sessions cannot change it.
+OIDC clients requesting the user's profile receive the standard picture URL; the URL itself does
+not authorize access to the file.
 
-The transaction locks the User, changes the reference and retires the previous file.
-Erasure detaches the file and schedules its removal in the same transaction. The editor crops
-locally and Hub normalizes the decoded image to a 512-pixel square WebP without source metadata.
+Hub locks the User, changes the URL and retires the previous file in one database transaction.
+Unlike a typed foreign key, the URL reference is enforced by Hub's write and read checks. Erasure
+clears it and schedules the managed file's removal. The editor crops locally and Hub normalizes
+images to a 512-pixel square WebP without source metadata.

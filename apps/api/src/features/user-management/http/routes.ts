@@ -291,7 +291,15 @@ export const usersRouter = $(createRouter<UsersEnv>().use("/users/*", requireMem
   .openapi(eraseUserRoute, async (c) => {
     const { userId } = c.req.valid("param")
     const { confirmation } = c.req.valid("json")
-    return answer(c, await eraseUserCommand(c.var.administration, { userId, confirmation }, c.var.services.storage))
+    return answer(
+      c,
+      await eraseUserCommand(
+        c.var.administration,
+        { userId, confirmation },
+        c.var.services.storage,
+        c.var.services.publicOrigin
+      )
+    )
   })
   .openapi(resendInvitationRoute, async (c) =>
     answer(c, await resendInvitationCommand(c.var.administration, c.req.valid("param").userId))

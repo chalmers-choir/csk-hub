@@ -1,3 +1,4 @@
+import { avatarFileId } from "@csk-hub/shared/core/navigation/site"
 import { Avatar, AvatarFallback, AvatarImage } from "@/shared/ui/base/avatar"
 import { cn } from "@/shared/utils"
 
@@ -25,7 +26,7 @@ export function MemberAvatar({
     .toLocaleUpperCase()
   return (
     <Avatar className={cn("size-14", large && "size-24 sm:size-28", small && "size-6", className)} aria-hidden="true">
-      {image && /^\/api\/v1\/members\/[A-Za-z0-9_-]+\/avatar\/[a-f0-9-]{36}$/.test(image) ? (
+      {image && avatarFileId(image, undefined, window.location.origin) ? (
         <AvatarImage
           onLoadingStatusChange={(status) => onAvailabilityChange?.(status === "loaded")}
           key={image}
