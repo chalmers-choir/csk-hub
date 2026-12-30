@@ -1,4 +1,5 @@
 import { TokenVerificationError } from "@chalmers-choir/api"
+import { readRemoteCommandRequest, RemoteCommandRejection } from "@chalmers-choir/maintenance/commands"
 import { describeDiagnostics, type ReadDiagnosticDescriptor } from "@chalmers-choir/maintenance/diagnostics"
 import { $, createRoute, z } from "@hono/zod-openapi"
 import { createMiddleware } from "hono/factory"
@@ -64,7 +65,7 @@ const errorSchema = z.object({
 })
 const failures = {
   401: jsonResponse("Missing or invalid service bearer token.", errorSchema),
-  403: jsonResponse("Missing diagnostics scope.", errorSchema),
+  403: jsonResponse("Missing required machine scope.", errorSchema),
   503: jsonResponse("Hub verification or diagnostics unavailable.", errorSchema)
 }
 const security = [{ OpsBearer: [] }]
@@ -108,19 +109,105 @@ const diagnosticRoute = createRoute({
   }
 })
 
-type OpsEnv = { Variables: ApiEnv["Variables"] & { receiver: OpsReceiver } }
+const maintenancePath = "/api/ops/maintenance/storage-cleanup"
+const commandMetadata = z.object({
+  id: z.string(),
+  group: z.string(),
+  label: z.string(),
+  effect: z.enum(["read", "write"]),
+  change: z.string().optional(),
+  destructive: z.boolean(),
+  environments: z.array(z.enum(environments)),
+  parameters: z.array(z.string()).max(0),
+  metricKeys: z.array(z.string())
+})
+const maintenanceRoute = createRoute({
+  method: "get",
+  path: "/api/ops/maintenance",
+  operationId: "getOpsMaintenance",
+  tags: ["ops"],
+  summary: "Machine bearer only: list registered maintenance commands",
+  security,
+  responses: {
+    200: jsonResponse("Maintenance catalog.", z.object({ runtime, commands: z.array(commandMetadata) })),
+    ...failures
+  }
+})
+const commandErrorSchema = z.object({
+  code: z.enum([
+    "invalid-request",
+    "not-found",
+    "version-mismatch",
+    "request-conflict",
+    "busy",
+    "capacity",
+    "audit-unavailable"
+  ])
+})
+const executionBase = z.object({
+  runtime,
+  commandId: z.literal("storage-cleanup"),
+  requestId: z.uuid(),
+  startedAt: instant(),
+  reportedAt: instant()
+})
+const commandExecution = z.union([
+  executionBase.extend({ outcome: z.literal("unknown") }),
+  executionBase.extend({
+    outcome: z.enum(["succeeded", "partial", "failed"]),
+    values: z.object({ deleted: z.number().int().min(0).max(1000), failed: z.number().int().min(0).max(1000) })
+  })
+])
+const storageCleanupRoute = createRoute({
+  method: "post",
+  path: maintenancePath,
+  operationId: "runOpsStorageCleanup",
+  tags: ["ops"],
+  summary: "Machine bearer with api:csk-hub.maintenance.storage-cleanup.run: clean up eligible managed files",
+  security,
+  request: {
+    body: {
+      required: true,
+      content: {
+        "application/json": {
+          schema: z.strictObject({
+            requestId: z.uuidv4(),
+            expectedVersion: z.string().regex(/^[a-zA-Z0-9._+-]{1,128}$/),
+            actorId: z.string().regex(/^github:[1-9][0-9]{0,19}$/)
+          })
+        }
+      }
+    }
+  },
+  responses: {
+    200: jsonResponse("Maintenance execution outcome.", commandExecution),
+    ...failures,
+    400: jsonResponse("Invalid or unbounded request.", commandErrorSchema),
+    404: jsonResponse("Command unavailable.", commandErrorSchema),
+    409: jsonResponse("Conflicting request, command in progress, or version mismatch.", commandErrorSchema),
+    503: jsonResponse(
+      "Verification, command capacity or audit unavailable.",
+      z.union([errorSchema, commandErrorSchema])
+    )
+  }
+})
+
+type OpsEnv = { Variables: ApiEnv["Variables"] & { receiver: OpsReceiver; verifiedServiceId: string } }
 
 /** Outside the browser session API: every request must independently prove its machine scope. */
 export function opsRouter(receiver?: OpsReceiver) {
   const authorize = createMiddleware<OpsEnv>(async (c, next) => {
     c.header("Cache-Control", "no-store")
     if (!receiver) return c.json({ code: "diagnostics_disabled" }, 503)
-    if (c.req.method !== "GET") {
-      c.header("Allow", "GET")
+    const cleanup = c.req.path === maintenancePath
+    if (c.req.method !== (cleanup ? "POST" : "GET")) {
+      c.header("Allow", cleanup ? "POST" : "GET")
       return c.json({ code: "method_not_allowed" }, 405)
     }
     try {
-      await receiver.verify(c.req.header("Authorization") ?? null)
+      const verify = cleanup ? receiver.verifyStorageCleanup : receiver.verify
+      const service = await verify(c.req.header("Authorization") ?? null)
+      c.set("verifiedServiceId", service.clientId)
     } catch (error) {
       const code = error instanceof TokenVerificationError ? error.code : "hub_unavailable"
       if (code === "invalid_token") {
@@ -139,6 +226,8 @@ export function opsRouter(receiver?: OpsReceiver) {
     scheme: "bearer",
     bearerFormat: "JWT"
   })
+  // Document the write body, but use the shared bounded stream reader instead of eager Hono JSON parsing.
+  router.openAPIRegistry.registerPath(storageCleanupRoute)
   return $(router.use("/api/ops/*", authorize))
     .openapi(featureHealthRoute, async (c) => {
       const { runtime, checks } = c.var.receiver
@@ -167,6 +256,31 @@ export function opsRouter(receiver?: OpsReceiver) {
           return c.json({ runtime, result: await diagnostics.inventory() }, 200)
         default:
           return c.json({ code: "not_found" as const }, 404)
+      }
+    })
+    .openapi(maintenanceRoute, (c) => {
+      const catalog = c.var.receiver.maintenance.catalog()
+      return c.json(
+        {
+          runtime: c.var.receiver.runtime,
+          commands: catalog.commands.map((command) => ({
+            ...command,
+            environments: [...command.environments],
+            parameters: [],
+            metricKeys: [...command.metricKeys]
+          }))
+        },
+        200
+      )
+    })
+    .post(maintenancePath, async (c) => {
+      try {
+        const request = await readRemoteCommandRequest(c.req.raw)
+        const result = await c.var.receiver.maintenance.execute("storage-cleanup", request, c.var.verifiedServiceId)
+        return c.json(result, 200)
+      } catch (error) {
+        if (error instanceof RemoteCommandRejection) return c.json({ code: error.reason }, error.status)
+        throw error
       }
     })
     .all("/api/ops/*", (c) => c.json({ code: "not_found" }, 404))

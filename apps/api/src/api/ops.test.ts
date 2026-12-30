@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test"
+import { expect, spyOn, test } from "bun:test"
 import { CheckError, checkReuseMs, createCheckRunner } from "@chalmers-choir/maintenance/checks"
 import { diagnosticResult } from "@chalmers-choir/maintenance/diagnostics"
 import { applicationRuntime } from "@chalmers-choir/runtime"
@@ -6,6 +6,7 @@ import { createApi } from "./app"
 import { memoryStorage } from "@chalmers-choir/storage"
 import { createDb } from "@/core/db"
 import { getEnv } from "@/core/config/env"
+import { logger } from "@/core/logging"
 import { createAuth } from "@/core/auth"
 import { createFileStorage, type ManagedStorage } from "@/core/storage"
 import { createTestMailer } from "@test/mailer"
@@ -17,6 +18,7 @@ const resource = "https://staging-portal.chalmerssangkor.se"
 const issuer = "https://staging-portal.chalmerssangkor.se/api/auth"
 const clientId = "fixture-ops-service"
 const scope = "api:csk-hub.diagnostics.read"
+const cleanupScope = "api:csk-hub.maintenance.storage-cleanup.run"
 const runtime = applicationRuntime("csk-hub", {
   NODE_ENV: "production",
   ENVIRONMENT: "staging",
@@ -103,10 +105,12 @@ const totals = {
 type Snapshot = Awaited<ReturnType<ManagedStorage["diagnostics"]>>
 
 function fixture({
+  cleanup = async () => ({ deleted: 2, failed: 1 }),
   partial = false,
   unavailable = false,
   fetch = provider
 }: {
+  cleanup?: () => Promise<{ deleted: number; failed: number }>
   partial?: boolean
   unavailable?: boolean
   fetch?: typeof provider
@@ -115,6 +119,7 @@ function fixture({
   let scanCalls = 0
   let countCalls = 0
   let checkCalls = 0
+  let cleanupCalls = 0
   const checks = createCheckRunner([
     {
       feature: "database",
@@ -135,6 +140,10 @@ function fixture({
     runtime,
     checks,
     {
+      async cleanup() {
+        cleanupCalls++
+        return cleanup()
+      },
       async diagnostics({ scanInventory = false } = {}): Promise<Snapshot> {
         if (!scanInventory) {
           countCalls++
@@ -156,7 +165,11 @@ function fixture({
   const app = createFixtureApi(ops, () => {
     memberAuthCalls++
   })
-  return { app, calls: () => ({ memberAuthCalls, scanCalls, countCalls, checkCalls }) }
+  return {
+    app,
+    cleanupCalls: () => cleanupCalls,
+    calls: () => ({ memberAuthCalls, scanCalls, countCalls, checkCalls })
+  }
 }
 
 async function read(
@@ -370,4 +383,87 @@ test("a deadline does not allow a second scan while the old provider is still st
   await Bun.sleep(1)
   expect((await read()).state).toBe("ok")
   expect(calls).toBe(2)
+})
+
+test("catalog and cleanup use separate exact machine scopes, without browser sessions or arbitrary commands", async () => {
+  const { app, calls, cleanupCalls } = fixture()
+  const readToken = await bearer()
+  const writeToken = await bearer({ scope: cleanupScope })
+  const path = "maintenance/storage-cleanup"
+  const body = { requestId: crypto.randomUUID(), expectedVersion: runtime.version, actorId: "github:123" }
+  const request = (authorization?: string, input: unknown = body) =>
+    read(app, path, authorization, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: "better-auth.session_token=member" },
+      body: JSON.stringify(input)
+    })
+  expect(await read(app, "maintenance", readToken)).toMatchObject({
+    status: 200,
+    body: {
+      runtime: runtime.public,
+      commands: [
+        { id: "storage-cleanup", effect: "write", destructive: true, parameters: [], metricKeys: ["deleted", "failed"] }
+      ]
+    }
+  })
+  expect((await read(app, "maintenance", writeToken)).status).toBe(403)
+  expect((await request()).status).toBe(401)
+  expect((await request(readToken)).status).toBe(403)
+  expect((await request(await bearer({ scope: cleanupScope, sub: "user", sid: "session" }))).status).toBe(401)
+  expect((await request(await bearer({ scope: cleanupScope, aud: "https://portal.chalmerssangkor.se" }))).status).toBe(
+    401
+  )
+  expect((await request(writeToken, { ...body, clientId: "forged" })).status).toBe(400)
+  expect((await request(writeToken, { ...body, actorId: "not-an-operator" })).status).toBe(400)
+  expect((await request(writeToken, { ...body, expectedVersion: "0.0.0" })).status).toBe(409)
+  expect((await request(writeToken, { ...body, actorId: "x".repeat(3000) })).status).toBe(400)
+  expect((await read(app, "maintenance/migrate", writeToken, { method: "POST" })).status).toBe(405)
+  expect((await read(app, path, writeToken)).status).toBe(405)
+  expect(cleanupCalls()).toBe(0)
+  const audit = spyOn(logger, "audit").mockImplementation(() => {})
+  try {
+    const result = await request(writeToken)
+    expect(result).toMatchObject({
+      status: 200,
+      body: {
+        runtime: runtime.public,
+        commandId: "storage-cleanup",
+        requestId: body.requestId,
+        outcome: "partial",
+        values: { deleted: 2, failed: 1 }
+      }
+    })
+    expect(await request(writeToken)).toEqual(result)
+    expect((await request(writeToken, { ...body, actorId: "github:456" })).status).toBe(409)
+    expect(cleanupCalls()).toBe(1)
+    expect(calls().memberAuthCalls).toBe(0)
+    expect(audit.mock.calls).toEqual([
+      [
+        "maintenance.remote",
+        expect.objectContaining({
+          phase: "started",
+          verifiedServiceId: clientId,
+          assertedActorId: body.actorId,
+          requestId: body.requestId
+        })
+      ],
+      [
+        "maintenance.remote",
+        expect.objectContaining({
+          phase: "reported",
+          outcome: "partial",
+          verifiedServiceId: clientId,
+          assertedActorId: body.actorId,
+          requestId: body.requestId
+        })
+      ]
+    ])
+    audit.mockImplementation(() => {
+      throw Error("audit unavailable")
+    })
+    expect((await request(writeToken, { ...body, requestId: crypto.randomUUID() })).status).toBe(503)
+    expect(cleanupCalls()).toBe(1)
+  } finally {
+    audit.mockRestore()
+  }
 })

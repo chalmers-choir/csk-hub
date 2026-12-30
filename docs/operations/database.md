@@ -43,10 +43,10 @@ and checks that the push keys belong together and that no Message needs a missin
 something that is turned on doesn't work.
 
 CSK Ops reads feature checks on demand and inspects aggregate managed-file counts or requests a
-bounded bucket inventory. All three routes require a Hub-issued service token for this deployment's
+bounded bucket inventory. The read routes require a Hub-issued service token for this deployment's
 exact `APP_ORIGIN` and `api:csk-hub.diagnostics.read`. Register that resource and grant the scope
 to the dedicated Ops service client in the target Hub's **Admin → Clients**. The endpoints never
-authenticate with browser cookies, return file contents or names, or run maintenance commands.
+authenticate with browser cookies or return file contents or names. A read token cannot run maintenance commands.
 Feature checks include the public origin and use the [shared check policies](https://github.com/chalmers-choir/csk-shared/tree/main/packages/maintenance),
 including a cooldown after failed SMTP verification. Ops receives each result's original observation time
 and reuse duration. A failed check does not change `/api/health`, so it cannot stop a deployment.
@@ -63,6 +63,14 @@ bun cli.ts storage cleanup --yes
 
 The command only removes due files and reports successful and failed deletions. In a checkout,
 use `bun run ops storage cleanup --yes` against a private local Garage bucket.
+
+Ops can discover this command with the existing diagnostics scope. Running it in Ops
+requires a separate grant of `api:csk-hub.maintenance.storage-cleanup.run` on the
+exact deployed Hub API resource, with explicit operator confirmation in Ops. Hub checks
+the actual service identity and the requested version, records the service and separately
+asserted GitHub operator in its audit log, and returns only counts. A timed-out operation
+has an uncertain outcome; do not automatically retry it. The CLI remains available for
+emergencies.
 
 ## Check and apply migrations
 

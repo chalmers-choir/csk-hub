@@ -6252,6 +6252,95 @@ export type GetHealthResponses = {
 
 export type GetHealthResponse = GetHealthResponses[keyof GetHealthResponses];
 
+export type RunOpsStorageCleanupData = {
+    body: {
+        requestId: string;
+        expectedVersion: string;
+        actorId: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/ops/maintenance/storage-cleanup';
+};
+
+export type RunOpsStorageCleanupErrors = {
+    /**
+     * Invalid or unbounded request.
+     */
+    400: {
+        code: 'invalid-request' | 'not-found' | 'version-mismatch' | 'request-conflict' | 'busy' | 'capacity' | 'audit-unavailable';
+    };
+    /**
+     * Missing or invalid service bearer token.
+     */
+    401: {
+        code: 'invalid_token' | 'insufficient_scope' | 'hub_unavailable' | 'diagnostics_disabled' | 'not_found' | 'method_not_allowed';
+    };
+    /**
+     * Missing required machine scope.
+     */
+    403: {
+        code: 'invalid_token' | 'insufficient_scope' | 'hub_unavailable' | 'diagnostics_disabled' | 'not_found' | 'method_not_allowed';
+    };
+    /**
+     * Command unavailable.
+     */
+    404: {
+        code: 'invalid-request' | 'not-found' | 'version-mismatch' | 'request-conflict' | 'busy' | 'capacity' | 'audit-unavailable';
+    };
+    /**
+     * Conflicting request, command in progress, or version mismatch.
+     */
+    409: {
+        code: 'invalid-request' | 'not-found' | 'version-mismatch' | 'request-conflict' | 'busy' | 'capacity' | 'audit-unavailable';
+    };
+    /**
+     * Verification, command capacity or audit unavailable.
+     */
+    503: {
+        code: 'invalid_token' | 'insufficient_scope' | 'hub_unavailable' | 'diagnostics_disabled' | 'not_found' | 'method_not_allowed';
+    } | {
+        code: 'invalid-request' | 'not-found' | 'version-mismatch' | 'request-conflict' | 'busy' | 'capacity' | 'audit-unavailable';
+    };
+};
+
+export type RunOpsStorageCleanupError = RunOpsStorageCleanupErrors[keyof RunOpsStorageCleanupErrors];
+
+export type RunOpsStorageCleanupResponses = {
+    /**
+     * Maintenance execution outcome.
+     */
+    200: {
+        runtime: {
+            appId: 'csk-hub';
+            environment: 'development' | 'staging' | 'production';
+            version: string;
+        };
+        commandId: 'storage-cleanup';
+        requestId: string;
+        startedAt: string;
+        reportedAt: string;
+        outcome: 'unknown';
+    } | {
+        runtime: {
+            appId: 'csk-hub';
+            environment: 'development' | 'staging' | 'production';
+            version: string;
+        };
+        commandId: 'storage-cleanup';
+        requestId: string;
+        startedAt: string;
+        reportedAt: string;
+        outcome: 'succeeded' | 'partial' | 'failed';
+        values: {
+            deleted: number;
+            failed: number;
+        };
+    };
+};
+
+export type RunOpsStorageCleanupResponse = RunOpsStorageCleanupResponses[keyof RunOpsStorageCleanupResponses];
+
 export type GetOpsFeatureHealthData = {
     body?: never;
     path?: never;
@@ -6267,7 +6356,7 @@ export type GetOpsFeatureHealthErrors = {
         code: 'invalid_token' | 'insufficient_scope' | 'hub_unavailable' | 'diagnostics_disabled' | 'not_found' | 'method_not_allowed';
     };
     /**
-     * Missing diagnostics scope.
+     * Missing required machine scope.
      */
     403: {
         code: 'invalid_token' | 'insufficient_scope' | 'hub_unavailable' | 'diagnostics_disabled' | 'not_found' | 'method_not_allowed';
@@ -6331,7 +6420,7 @@ export type GetOpsDiagnosticsErrors = {
         code: 'invalid_token' | 'insufficient_scope' | 'hub_unavailable' | 'diagnostics_disabled' | 'not_found' | 'method_not_allowed';
     };
     /**
-     * Missing diagnostics scope.
+     * Missing required machine scope.
      */
     403: {
         code: 'invalid_token' | 'insufficient_scope' | 'hub_unavailable' | 'diagnostics_disabled' | 'not_found' | 'method_not_allowed';
@@ -6386,7 +6475,7 @@ export type GetOpsDiagnosticErrors = {
         code: 'invalid_token' | 'insufficient_scope' | 'hub_unavailable' | 'diagnostics_disabled' | 'not_found' | 'method_not_allowed';
     };
     /**
-     * Missing diagnostics scope.
+     * Missing required machine scope.
      */
     403: {
         code: 'invalid_token' | 'insufficient_scope' | 'hub_unavailable' | 'diagnostics_disabled' | 'not_found' | 'method_not_allowed';
@@ -6431,3 +6520,59 @@ export type GetOpsDiagnosticResponses = {
 };
 
 export type GetOpsDiagnosticResponse = GetOpsDiagnosticResponses[keyof GetOpsDiagnosticResponses];
+
+export type GetOpsMaintenanceData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/ops/maintenance';
+};
+
+export type GetOpsMaintenanceErrors = {
+    /**
+     * Missing or invalid service bearer token.
+     */
+    401: {
+        code: 'invalid_token' | 'insufficient_scope' | 'hub_unavailable' | 'diagnostics_disabled' | 'not_found' | 'method_not_allowed';
+    };
+    /**
+     * Missing required machine scope.
+     */
+    403: {
+        code: 'invalid_token' | 'insufficient_scope' | 'hub_unavailable' | 'diagnostics_disabled' | 'not_found' | 'method_not_allowed';
+    };
+    /**
+     * Hub verification or diagnostics unavailable.
+     */
+    503: {
+        code: 'invalid_token' | 'insufficient_scope' | 'hub_unavailable' | 'diagnostics_disabled' | 'not_found' | 'method_not_allowed';
+    };
+};
+
+export type GetOpsMaintenanceError = GetOpsMaintenanceErrors[keyof GetOpsMaintenanceErrors];
+
+export type GetOpsMaintenanceResponses = {
+    /**
+     * Maintenance catalog.
+     */
+    200: {
+        runtime: {
+            appId: 'csk-hub';
+            environment: 'development' | 'staging' | 'production';
+            version: string;
+        };
+        commands: Array<{
+            id: string;
+            group: string;
+            label: string;
+            effect: 'read' | 'write';
+            change?: string;
+            destructive: boolean;
+            environments: Array<'development' | 'staging' | 'production'>;
+            parameters: Array<string>;
+            metricKeys: Array<string>;
+        }>;
+    };
+};
+
+export type GetOpsMaintenanceResponse = GetOpsMaintenanceResponses[keyof GetOpsMaintenanceResponses];
