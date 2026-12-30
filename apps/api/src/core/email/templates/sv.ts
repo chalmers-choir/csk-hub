@@ -2,37 +2,24 @@ import { app } from "@csk-hub/shared/core/config/app"
 import type { EmailTemplates } from "./types"
 
 const fallback = "Om knappen inte fungerar, öppna den här adressen:"
-const unrequestedCode = "Om du inte har bett om koden kan du bortse från det här mejlet. Dela aldrig koden med någon."
-
 export const sv: EmailTemplates = {
   resetPassword: ({ name, url }) => ({
-    subject: `Återställ ditt lösenord till ${app.name}`,
-    heading: "Välj ett nytt lösenord",
+    subject: `Välj ditt lösenord till ${app.name}`,
+    heading: "Välj ditt lösenord",
     paragraphs: [
       name ? `Hej ${name}!` : "Hej!",
-      `Någon har bett om att återställa ditt lösenord till ${app.name}. Länken fungerar i en timme.`
+      "Du har blivit inbjuden till CSK Hub eller bett om att återställa ditt lösenord. Länken fungerar i en timme."
     ],
     action: { label: "Välj ett nytt lösenord", url, fallback },
+    english:
+      "You have been invited to CSK Hub or requested a password reset. Open the link to choose your password. The link works for one hour.",
     notes: ["Om det inte var du kan du bortse från det här mejlet. Ditt lösenord ändras inte."]
   }),
-  invitation: ({ url, privacyUrl }) => ({
-    subject: `Aktivera ditt konto i ${app.name}`,
-    heading: `Välkommen till ${app.name}`,
-    paragraphs: [
-      `Du är inbjuden till ${app.name}, Chalmers Sångkörs digitala samlingsplats.`,
-      "Välj ett lösenord för att aktivera ditt konto. Länken fungerar i sju dagar."
-    ],
-    action: { label: "Aktivera ditt konto", url, fallback },
-    link: { label: `Så hanterar ${app.name} dina uppgifter`, url: privacyUrl },
-    // Someone being invited has no saved language yet, so gets this email whatever they read.
-    english: `You have been invited to ${app.name}, the digital hub for Chalmers Sångkör. Open “Aktivera ditt konto” above to choose a password and activate your account. The link works for seven days.`,
-    notes: ["Om du inte väntade dig det här mejlet kan du bortse från det."]
-  }),
-  emailVerificationOtp: ({ otp }) => ({
-    subject: `Verifiera din e-postadress i ${app.name}`,
-    heading: "Din verifieringskod",
-    paragraphs: [`Ange koden i ${app.name} för att verifiera din e-postadress. Den fungerar i fem minuter.`],
-    code: otp,
-    notes: [unrequestedCode]
+  emailVerification: ({ url }) => ({
+    subject: `Verifiera din e-postadress · ${app.name}`,
+    heading: "Verifiera din e-postadress",
+    paragraphs: ["Öppna länken för att verifiera din e-postadress. Den fungerar i fem minuter."],
+    action: { label: "Verifiera e-postadress", url, fallback },
+    notes: ["Om du inte bad om detta kan du bortse från mejlet."]
   })
 }

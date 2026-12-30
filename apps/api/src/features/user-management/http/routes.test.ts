@@ -15,7 +15,7 @@ import {
 import { createApiHarness } from "@test/api"
 import { createTestDatabase, describeWithDatabase } from "@test/database"
 import { captureLogs } from "@test/logs"
-import { eq, ne, sql } from "drizzle-orm"
+import { and, eq, like, ne, sql } from "drizzle-orm"
 import { user, verification } from "@/core/db/schema/auth"
 import { totp } from "../../../../../../e2e/totp"
 
@@ -38,10 +38,14 @@ describeWithDatabase("User administration over HTTP", database, (t) => {
     return (await listUsers({ client: admin })).data?.items.find((item) => item.id === userId)
   }
 
-  /** How many activation links Better Auth has stored for this email. */
+  /** How many password links Better Auth has stored for this User. */
   async function activationLinks(email: string) {
-    const rows = await h.db.select({ value: verification.value }).from(verification)
-    return rows.filter((row) => row.value.includes(email)).length
+    const [target] = await h.db.select({ id: user.id }).from(user).where(eq(user.email, email))
+    if (!target) return 0
+    return h.db.$count(
+      verification,
+      and(eq(verification.value, target.id), like(verification.identifier, "reset-password:%"))
+    )
   }
 
   test("lists every User to an Admin", async () => {
@@ -443,7 +447,7 @@ describeWithDatabase("User administration over HTTP", database, (t) => {
           ...host.auth,
           api: {
             ...host.auth.api,
-            signInMagicLink: (async () => {
+            requestPasswordReset: (async () => {
               throw new Error("smtp unavailable")
             }) as never
           }

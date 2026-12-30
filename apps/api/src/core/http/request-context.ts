@@ -28,7 +28,7 @@ export type ResolvedRequest = Readonly<{
  */
 type AdministrationEndpoint =
   | "createUser"
-  | "signInMagicLink"
+  | "requestPasswordReset"
   | "banUser"
   | "unbanUser"
   | "setRole"

@@ -1,6 +1,4 @@
 import { locales } from "@csk-hub/shared/core/i18n/locales"
-import { getErrorCode, getErrorStatus } from "@csk-hub/shared/shared/errors"
-import { validationMessageIds } from "@csk-hub/shared/shared/schemas"
 import { createRoute, z } from "@hono/zod-openapi"
 import type { Context } from "hono"
 import { getEnv } from "@/core/config/env"
@@ -14,25 +12,9 @@ import {
   unauthenticated,
   ValidationErrorSchema
 } from "@/core/http"
-import { logger } from "@/core/logging"
 import { hasActiveSubscription, sendToUser, subscribe, unsubscribe } from "@/core/notifications"
 import { InvalidNotificationSubscriptionError } from "@/core/notifications/subscription-validation"
 import { updateUserPreferences } from "@/core/preferences"
-import { activationSchema } from "./activation-schema"
-
-const ActivationErrorSchema = z
-  .object({
-    code: z
-      .enum([
-        "PASSWORD_REQUIRED",
-        "PASSWORD_TOO_SHORT",
-        "CONFIRM_PASSWORD_REQUIRED",
-        "PASSWORDS_MISMATCH",
-        "INVALID_LINK"
-      ])
-      .openapi({ description: "Why activation failed. Tolerate unknown codes." })
-  })
-  .openapi("ActivationError")
 
 const SubscriptionErrorSchema = z
   .object({
@@ -176,37 +158,11 @@ const removePushSubscriptionRoute = createRoute({
   }
 })
 
-const activateAccountRoute = createRoute({
-  method: "post",
-  path: "/account/activation",
-  operationId: "activateAccount",
-  summary: "Sets an invited User's first password from the session their magic link opened.",
-  tags: ["account"],
-  request: jsonBody(z.object({ password: z.string(), confirmPassword: z.string() }).openapi("Activation")),
-  responses: {
-    204: { description: "Activated." },
-    400: jsonResponse(
-      "The passwords break the password policy, or the request failed validation.",
-      z.union([ValidationErrorSchema, ActivationErrorSchema])
-    ),
-    401: jsonResponse("`INVALID_LINK`: no valid magic-link session.", ActivationErrorSchema)
-  }
-})
-
-function activationFailure(issues: z.core.$ZodIssue[]) {
-  if (issues.some((issue) => issue.message === validationMessageIds.passwordsMismatch)) return "PASSWORDS_MISMATCH"
-  const issue = issues[0]
-  if (issue?.message === validationMessageIds.required) {
-    return issue.path[0] === "confirmPassword" ? "CONFIRM_PASSWORD_REQUIRED" : "PASSWORD_REQUIRED"
-  }
-  return "PASSWORD_TOO_SHORT"
-}
-
 function invalidSubscription(c: Context) {
   return apiError(c, 400, "INVALID_SUBSCRIPTION")
 }
 
-/** The caller's own account: locale, push subscriptions and activation. Mounted under `/api/v1`. */
+/** The caller's own account: locale and push subscriptions. Mounted under `/api/v1`. */
 export const accountRouter = createRouter()
   .openapi(updateLocalePreferenceRoute, async (c) => {
     const { userId } = c.var.actor
@@ -251,23 +207,4 @@ export const accountRouter = createRouter()
       if (error instanceof InvalidNotificationSubscriptionError) return invalidSubscription(c)
       throw error
     }
-  })
-  .openapi(activateAccountRoute, async (c) => {
-    const input = activationSchema.safeParse(c.req.valid("json"))
-    if (!input.success) return apiError(c, 400, activationFailure(input.error.issues))
-    try {
-      await c.var.services.auth.api.setPassword({
-        headers: c.req.raw.headers,
-        body: { newPassword: input.data.password }
-      })
-    } catch (error) {
-      const status = getErrorStatus(error)
-      const code = getErrorCode(error)
-      if (status === 401 || code === "INVALID_TOKEN" || code === "SESSION_EXPIRED") {
-        return apiError(c, 401, "INVALID_LINK")
-      }
-      logger.error("auth.activation.failed", { errorCode: code, status, err: error })
-      throw error
-    }
-    return c.body(null, 204)
   })

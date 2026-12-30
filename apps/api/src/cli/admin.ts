@@ -43,7 +43,7 @@ export async function bootstrapAdmin({
 
   if (!existing) {
     await auth.api.createUser({ body: { email, name, role: ADMIN_ROLE } })
-    await sendActivation(auth, email, name)
+    await sendRecovery(auth, email)
     return { kind: "invited" }
   }
 
@@ -51,7 +51,7 @@ export async function bootstrapAdmin({
   if (refusal) return { kind: "refused", reason: refusal }
 
   if (!existing.hasPassword) {
-    await sendActivation(auth, existing.email, existing.name)
+    await sendRecovery(auth, existing.email)
     return { kind: "activation-resent" }
   }
 
@@ -99,14 +99,6 @@ function refusalFor(account: Account): AdminRefusal | undefined {
   if (!parseRoles(account.role).includes(ADMIN_ROLE)) return "not-admin"
   if (account.banned) return "deactivated"
   return undefined
-}
-
-/** The same magic link an Admin's invitation sends, leading to the activation page. */
-async function sendActivation(auth: Auth, email: string, name: string) {
-  await auth.api.signInMagicLink({
-    headers: new Headers(),
-    body: { email, name, callbackURL: ROUTES.activate, errorCallbackURL: ROUTES.activationFailed }
-  })
 }
 
 /** The same reset email the app's forgotten-password flow sends. */

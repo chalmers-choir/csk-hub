@@ -128,12 +128,13 @@ Generation installs those pinned dependencies on demand.
 
 ## Authentication endpoints
 
-Better Auth owns sign-in, session cookies, origin and CSRF checks, passkeys, two-factor, magic
-links, its admin endpoints and OIDC. The API mounts its handler at `/api/auth/*` and serves the
+Better Auth owns sign-in, session cookies, origin and CSRF checks, passkeys, two-factor, email verification, password recovery,
+its admin endpoints and OIDC. The API mounts its handler at `/api/auth/*` and serves the
 OIDC discovery documents. Hosts use the same `createAuth(settings)` without framework-specific
 cookie plugins. Members sign in with a password, followed by their second factor if they turned it on, or
-with a passkey. Email codes only verify addresses, password recovery uses a reset link, and invitation
-links are only for Users who have not set their first password. Hub reserves account creation,
+with a passkey. Invitations and password recovery both use Better Auth’s password-reset link, which
+also verifies the address. Email verification can also use its native verification link, which never
+signs the recipient in. Hub reserves account creation,
 editing, role changes, deactivation and erasure for its own administration commands. Other native
 Admin endpoints retain Better Auth’s own permissions. Use the Better Auth client and its
 `/api/auth/reference` for the exposed endpoints.
@@ -157,8 +158,7 @@ See the [auth boundary decision](../adr/0009-better-auth-stays-outside-the-api-c
 - **Feature codes on other statuses.** Where a feature's screens tell failures apart that the
   shared codes merge, it may supply a documented feature code on 400, 401, 403, 404 or 500 while
   keeping that HTTP status.
-  Messaging uses feature codes on 400, 401, 403, 404 and 409. Account activation uses password-policy
-  codes on 400 and `INVALID_LINK` on 401. Push uses `INVALID_SUBSCRIPTION` on 400, and broadcasts
+  Messaging uses feature codes on 400, 401, 403, 404 and 409. Push uses `INVALID_SUBSCRIPTION` on 400, and broadcasts
   use `MESSAGE_REQUIRED` and `USER_REQUIRED` on 400. User administration uses `USER_NOT_FOUND`
   on 404 and `UNAVAILABLE` on 500.
 - **Domain failures.** A command refused by a domain rule answers 409 with the feature's failure

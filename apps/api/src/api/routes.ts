@@ -23,9 +23,8 @@ export const REALTIME_ACK_PATH = `${REALTIME_PREFIX}/ack`
  * Every feature's routes, mounted under `APPLICATION_API_PREFIX`. The order is the contract's
  * path order.
  *
- * Every operation here declares `requireMember`, which admits only an active User, except:
- * - `activateAccount`, which runs on the magic-link session before the User has a password;
- * - `removePushSubscription`, which a User no longer active may still call when signing out.
+ * Every operation here declares `requireMember`, which admits only an active User, except
+ * `removePushSubscription`, which a User no longer active may still call when signing out.
  * Realtime, mounted beside these, resolves the request itself, so it can answer 204 instead of 401.
  */
 export const applicationRoutes = createRouter()

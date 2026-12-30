@@ -38,24 +38,24 @@ test("an Admin invites a User who activates, then erases them with their Convers
   await invite.getByRole("button", { name: "Cancel" }).click()
 
   const verification = await sql(
-    "select identifier from verification where identifier like 'magic-link:%' and value like $1",
-    [`%"${email}"%`]
+    `select identifier from verification join "user" on verification.value = "user".id
+     where identifier like 'reset-password:%' and "user".email = $1`,
+    [email]
   )
   expect(verification.rows).toHaveLength(1)
-  const token = verification.rows[0].identifier.slice("magic-link:".length)
-  const activation = new URLSearchParams({ token, callbackURL: "/activate", errorCallbackURL: "/activation-failed" })
+  const token = verification.rows[0].identifier.slice("reset-password:".length)
+  const redirect = `/reset-password?email=${encodeURIComponent(email)}`
   const invited = await browser.newContext()
   const witness = await browser.newContext()
   try {
     const memberPage = await invited.newPage()
     await chooseLocale(memberPage, "en")
-    await memberPage.goto(`/api/auth/magic-link/verify?${activation}`)
-    await expect(memberPage).toHaveURL(/\/activate$/)
-    await memberPage.getByLabel("Password", { exact: true }).fill("activated-password")
-    await memberPage.getByLabel("Confirm password").fill("activated-password")
-    await memberPage.getByRole("checkbox", { name: "I have read the privacy policy." }).check()
-    await memberPage.getByRole("button", { name: "Activate account" }).click()
-    await expect(memberPage.getByRole("heading", { level: 1, name: `Hi ${name.split(" ")[0]}` })).toBeVisible()
+    await memberPage.goto(`/api/auth/reset-password/${token}?callbackURL=${encodeURIComponent(redirect)}`)
+    await memberPage.getByLabel("New password", { exact: true }).fill("activated-password")
+    await memberPage.getByLabel("Confirm new password").fill("activated-password")
+    await memberPage.getByRole("button", { name: "Update password" }).click()
+    const landing = memberPage.getByRole("heading", { level: 1, name: `Hi ${name.split(" ")[0]}` })
+    await expect(landing).toBeVisible()
 
     await memberPage.goto("/messages")
     await memberPage.getByRole("button", { name: "Start a conversation" }).click()

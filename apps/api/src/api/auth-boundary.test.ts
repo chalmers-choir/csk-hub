@@ -5,7 +5,7 @@ import { createTestDatabase, describeWithDatabase } from "@test/database"
 import { captureLogs } from "@test/logs"
 import { eq } from "drizzle-orm"
 import { withReleasedClaims } from "@/core/auth/oauth/client-claims"
-import { account, session, user } from "@/core/db/schema/auth"
+import { session, user, verification } from "@/core/db/schema/auth"
 
 const database = await createTestDatabase()
 afterAll(() => database?.drop())
@@ -42,14 +42,11 @@ describeWithDatabase("API auth boundary over HTTP", database, (t) => {
     const refused = await hub.request("/api/auth/sign-in/email", {
       body: { email: member.email, password: "wrong-password" }
     })
-    const usedLink = await hub.request("/api/auth/magic-link/verify?token=used&callbackURL=/&errorCallbackURL=/failed")
 
     expect(refused.status).toBe(401)
-    expect(usedLink.status).toBe(302)
     expect(logs.audit.mock.calls).toEqual([
       ["auth.signed_in", { method: "/sign-in/email", actorId: member.id }],
-      ["auth.sign_in_denied", { method: "/sign-in/email", reason: "INVALID_EMAIL_OR_PASSWORD" }],
-      ["auth.sign_in_denied", { method: "/magic-link/verify", reason: "INVALID_TOKEN" }]
+      ["auth.sign_in_denied", { method: "/sign-in/email", reason: "INVALID_EMAIL_OR_PASSWORD" }]
     ])
   })
 
@@ -90,110 +87,82 @@ describeWithDatabase("API auth boundary over HTTP", database, (t) => {
     expect(await t.db.select().from(user).where(eq(user.email, email))).toEqual([])
   })
 
-  test("answers email verification with JSON on success and on a used code", async () => {
+  test("verifies a signed-in User's email with the native verification link", async () => {
     const { member, cookie } = await hub.signedIn()
-    const sent = await hub.request("/api/auth/email-otp/send-verification-otp", {
-      body: { email: member.email, type: "email-verification" },
+    const sent = await hub.request("/api/auth/send-verification-email", {
+      body: { email: member.email, callbackURL: "/me/settings" },
       cookie
     })
     expect(sent.status).toBe(200)
-    const otp = hub.mail.findLast(({ kind, to }) => kind === "sendVerificationOtp" && to === member.email)?.otp
-    expect(otp).toBeString()
-
-    const verify = () => hub.request("/api/auth/email-otp/verify-email", { body: { email: member.email, otp }, cookie })
-    const verified = await verify()
-    expect(verified.status).toBe(200)
-    expect(await verified.json()).toMatchObject({ status: true, user: { emailVerified: true } })
-
-    const used = await verify()
-    expect(used.status).toBe(400)
-    expect(used.headers.get("location")).toBeNull()
-    expect(await used.json()).toMatchObject({ code: expect.any(String) })
+    const link = hub.mail.findLast(({ kind, to }) => kind === "sendVerificationEmail" && to === member.email)?.url
+    expect(link).toBeString()
+    const verified = await hub.request(new URL(link ?? "").pathname + new URL(link ?? "").search, { cookie })
+    expect(verified.status).toBe(302)
+    expect(new URL(verified.headers.get("location") ?? "", testOrigin).pathname).toBe("/me/settings")
+    const [updated] = await t.db.select().from(user).where(eq(user.id, member.id))
+    expect(updated?.emailVerified).toBe(true)
   })
 
-  async function invitationLink(member: { email: string }) {
-    await hub.auth.api.signInMagicLink({
-      headers: new Headers(),
-      body: { email: member.email, callbackURL: "/activate", errorCallbackURL: "/activation-failed" }
+  test("offers no sign-in by emailed code or magic link, even if an old token remains", async () => {
+    const member = await hub.createMember()
+    const token = crypto.randomUUID()
+    await t.db.insert(verification).values({
+      id: crypto.randomUUID(),
+      identifier: `magic-link:${token}`,
+      value: JSON.stringify({ type: "magic-link", email: member.email, name: member.name }),
+      expiresAt: new Date(Date.now() + 60_000)
     })
-    const { url } = hub.mail.findLast(({ kind, to }) => kind === "sendMagicLink" && to === member.email) ?? {}
-    return (url ?? "").slice(testOrigin.length)
-  }
-
-  test("offers no sign-in by emailed code or link", async () => {
-    const member = await hub.createMember()
-
-    const code = await hub.request("/api/auth/sign-in/email-otp", { body: { email: member.email, otp: "123456" } })
-    const link = await hub.request("/api/auth/sign-in/magic-link", { body: { email: member.email } })
-
-    expect([code.status, link.status]).toEqual([404, 404])
-    expect(hub.mail.filter(({ to }) => to === member.email)).toEqual([])
-  })
-
-  test("only sends email-verification codes and exposes no OTP password reset", async () => {
-    const member = await hub.createMember()
-    for (const type of ["sign-in", "forget-password"]) {
-      const response = await hub.request("/api/auth/email-otp/send-verification-otp", {
-        body: { email: member.email, type }
-      })
-      expect(response.status).toBe(400)
-    }
     for (const path of [
-      "/email-otp/request-password-reset",
-      "/forget-password/email-otp",
+      "/sign-in/email-otp",
+      "/sign-in/magic-link",
+      "/email-otp/send-verification-otp",
       "/email-otp/reset-password"
     ]) {
-      const response = await hub.request(`/api/auth${path}`, {
-        body: { email: member.email, otp: "123456", password: "new-password" }
-      })
+      const response = await hub.request(`/api/auth${path}`, { body: { email: member.email, otp: "123456" } })
       expect(response.status).toBe(404)
     }
+    const used = await hub.request(`/api/auth/magic-link/verify?token=${token}`)
+    expect(used.status).toBe(404)
+    expect(cookieHeader(used)).toBe("")
     expect(hub.mail.filter(({ to }) => to === member.email)).toEqual([])
   })
 
-  test("invitation links activate a new User but cannot sign in once a password is set", async () => {
+  test("sets an invited User's first password and verifies the mailed address without signing them in", async () => {
+    const secure = createApiHarness(t, { requireEmailVerification: true })
     const email = `${crypto.randomUUID()}@example.test`
-    const { user: invited } = await hub.auth.api.createUser({ body: { name: "Invited", email } })
-    const first = await invitationLink(invited)
-    const leftover = await invitationLink(invited)
-    const opened = await hub.request(first)
-    expect(opened.headers.get("location")).toBe(`${testOrigin}/activate`)
-    const cookie = cookieHeader(opened)
-    expect((await hub.request("/api/v1/me", { cookie })).status).toBe(200)
-    expect(
-      (
-        await hub.request("/api/v1/account/activation", {
-          body: { password: "a-new-password", confirmPassword: "a-new-password" },
-          cookie
-        })
-      ).status
-    ).toBe(204)
-    await t.db.delete(session).where(eq(session.userId, invited.id))
-    // A corrected email can be unverified again. A leftover invitation must not promote it or remove credentials.
-    await t.db.update(user).set({ emailVerified: false }).where(eq(user.id, invited.id))
-    const credentials = await t.db.select().from(account).where(eq(account.userId, invited.id))
-    using logs = captureLogs()
-    const refused = await hub.request(leftover)
-    expect(refused.status).toBe(302)
-    expect(refused.headers.get("location")).toBe(`${testOrigin}/activation-failed?error=INVALID_TOKEN`)
-    expect(cookieHeader(refused)).toBe("")
+    const { user: invited } = await secure.auth.api.createUser({ body: { name: "Invited", email } })
+    await secure.auth.api.requestPasswordReset({ body: { email, redirectTo: "/reset-password" } })
+    const link = new URL(
+      secure.mail.findLast(({ kind, to }) => kind === "sendResetPassword" && to === email)?.url ?? ""
+    )
+    const opened = await secure.request(link.pathname + link.search)
+    expect(opened.status).toBe(302)
+    expect(cookieHeader(opened)).toBe("")
+    const token = new URL(opened.headers.get("location") ?? "", testOrigin).searchParams.get("token")
+    expect(token).toBeTruthy()
+    const body = { token, newPassword: "a-new-password" }
+    expect((await secure.request("/api/auth/reset-password", { body })).status).toBe(200)
+    expect((await secure.request("/api/auth/reset-password", { body })).status).toBe(400)
     expect(await t.db.$count(session, eq(session.userId, invited.id))).toBe(0)
-    expect(await t.db.select().from(account).where(eq(account.userId, invited.id))).toEqual(credentials)
+
+    const signIn = () => secure.request("/api/auth/sign-in/email", { body: { email, password: body.newPassword } })
     const [current] = await t.db.select().from(user).where(eq(user.id, invited.id))
-    expect(current?.emailVerified).toBe(false)
-    expect(logs.audit.mock.calls).toEqual([
-      ["auth.sign_in_denied", { method: "/magic-link/verify", reason: "INVALID_TOKEN" }]
-    ])
+    expect(current?.emailVerified).toBe(true)
+    expect((await signIn()).status).toBe(200)
+    expect(secure.mail.filter(({ kind }) => kind === "sendVerificationEmail")).toEqual([])
   })
 
-  test("refuses a leftover invitation for a User with two-factor sign-in", async () => {
+  test("does not turn a verification link into sign-in for a member with two-factor enabled", async () => {
     const { member } = await hub.signedInWithTotp()
-    const leftover = await invitationLink(member)
     await t.db.delete(session).where(eq(session.userId, member.id))
-    const refused = await hub.request(leftover)
-    expect(refused.status).toBe(302)
-    expect(refused.headers.get("location")).toBe(`${testOrigin}/activation-failed?error=INVALID_TOKEN`)
-    expect(cookieHeader(refused)).toBe("")
+    await t.db.update(user).set({ emailVerified: false }).where(eq(user.id, member.id))
+    await hub.auth.api.sendVerificationEmail({ body: { email: member.email } })
+    const link = new URL(
+      hub.mail.findLast(({ kind, to }) => kind === "sendVerificationEmail" && to === member.email)?.url ?? ""
+    )
+    const verified = await hub.request(link.pathname + link.search)
+    expect(verified.status).toBe(302)
+    expect(cookieHeader(verified)).toBe("")
     expect(await t.db.$count(session, eq(session.userId, member.id))).toBe(0)
   })
 

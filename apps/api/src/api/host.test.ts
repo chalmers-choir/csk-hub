@@ -77,9 +77,9 @@ describeWithDatabase("createHost with a database", database, (t) => {
     const email = `${crypto.randomUUID()}@example.test`
     await host.auth.api.createUser({ body: { email, password: "host-test-password", name: "Singer" } })
 
-    await host.auth.api.sendVerificationOTP({ body: { email, type: "email-verification" } })
+    await host.auth.api.sendVerificationEmail({ body: { email } })
 
-    expect(sent).toEqual([{ kind: "sendVerificationOtp", to: email, locale: "sv", otp: expect.any(String) }])
+    expect(sent).toEqual([{ kind: "sendVerificationEmail", to: email, locale: "sv", url: expect.any(String) }])
   })
 
   test("Better Auth's emails are in the language the User saved", async () => {
@@ -88,14 +88,12 @@ describeWithDatabase("createHost with a database", database, (t) => {
     await updateUserPreferences(pool, user.id, { locale: "de" })
     sent.length = 0
 
-    await host.auth.api.sendVerificationOTP({ body: { email, type: "email-verification" } })
+    await host.auth.api.sendVerificationEmail({ body: { email } })
     await host.auth.api.requestPasswordReset({ body: { email } })
-    await host.auth.api.signInMagicLink({ body: { email }, headers: new Headers() })
 
     expect(sent.map(({ kind, locale }) => ({ kind, locale }))).toEqual([
-      { kind: "sendVerificationOtp", locale: "de" },
-      { kind: "sendResetPassword", locale: "de" },
-      { kind: "sendMagicLink", locale: "de" }
+      { kind: "sendVerificationEmail", locale: "de" },
+      { kind: "sendResetPassword", locale: "de" }
     ])
   })
 })

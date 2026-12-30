@@ -8,7 +8,7 @@ type MockSignInResponse = {
     twoFactorRedirect?: boolean
     twoFactorMethods?: unknown
   } | null
-  error: null | { message?: string; error?: string }
+  error: null | { message?: string; error?: string; code?: string }
 }
 
 const signInEmail = mock(async (): Promise<MockSignInResponse> => ({
@@ -269,4 +269,11 @@ describe("login service", () => {
       error: "passkeyUnavailable"
     })
   })
+})
+
+test("recognizes a native email verification requirement", async () => {
+  signInEmail.mockResolvedValue({ data: null, error: { code: "EMAIL_NOT_VERIFIED" } })
+  expect(await signInWithEmailPassword({ email: "user@example.test", password: "password", rememberMe: true })).toEqual(
+    { success: false, error: "emailNotVerified" }
+  )
 })

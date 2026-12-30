@@ -4,37 +4,27 @@ import { renderEmail } from "./layout"
 import { emailTemplates } from "./templates"
 
 const origin = "https://hub.example.test"
-const url = `${origin}/api/auth/magic-link/verify?token=abc&callbackURL=%2Factivate`
+const url = `${origin}/api/auth/reset-password/abc?callbackURL=%2Freset-password`
 
 describe("renderEmail", () => {
   for (const locale of locales) {
     const templates = emailTemplates[locale]
 
     test(`puts the links in both versions (${locale})`, () => {
-      const privacyUrl = `${origin}/privacy`
-      const email = renderEmail(templates.invitation({ url, privacyUrl }), { locale, origin })
-
-      expect(email.text).toContain(`\n${url}\n`)
-      expect(email.text).toContain(privacyUrl)
-      expect(email.html).toContain(`<html lang="${locale}">`)
-      expect(email.html).toContain(`href="${url.replaceAll("&", "&amp;")}"`)
-      expect(email.html).toContain(`href="${privacyUrl}"`)
-    })
-
-    test(`puts the code in both versions (${locale})`, () => {
-      const email = renderEmail(templates.emailVerificationOtp({ otp: "123456" }), { locale, origin })
-
-      expect(email.text).toContain("\n123456\n")
-      expect(email.html).toMatch(/>\s*123456\s*<\/p>/)
+      for (const content of [templates.resetPassword({ name: "Singer", url }), templates.emailVerification({ url })]) {
+        const email = renderEmail(content, { locale, origin })
+        expect(email.text).toContain(`\n${url}\n`)
+        expect(email.html).toContain(`<html lang="${locale}">`)
+        expect(email.html).toContain(`href="${url.replaceAll("&", "&amp;")}"`)
+      }
     })
   }
 
-  test("an invitation in Swedish also says what it is in English", () => {
-    const { text, html } = renderEmail(emailTemplates.sv.invitation({ url, privacyUrl: origin }), {
+  test("the Swedish password email also explains the link in English", () => {
+    const { text, html } = renderEmail(emailTemplates.sv.resetPassword({ name: "Singer", url }), {
       locale: "sv",
       origin
     })
-
     expect(text).toContain("In English:\nYou have been invited")
     expect(html).toContain("You have been invited")
   })
