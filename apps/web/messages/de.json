@@ -1506,8 +1506,8 @@
     "open": "Öffnen"
   },
   "OidcClients": {
-    "title": "OIDC-Clients",
-    "description": "Vertrauenswürdige Anwendungen mit CSK-Hub-Anmeldung verwalten.",
+    "title": "Clients",
+    "description": "Anmeldung und Dienstzugriff für jede Anwendung getrennt verwalten.",
     "discoveryUrl": "Discovery-URL",
     "create": "Client erstellen",
     "edit": "Client bearbeiten",
@@ -1531,12 +1531,6 @@
       "profile": "Grundlegende Profilinformationen",
       "email": "E-Mail-Adresse"
     },
-    "apiScopes": {
-      "website-revalidate": {
-        "title": "Chor-Website aktualisieren",
-        "description": "Fordert die Website auf, die Konzerte neu abzurufen. Wird von Bookie verwendet."
-      }
-    },
     "claimGroups": {
       "website-access": {
         "title": "Zugriffskontrolle Website",
@@ -1557,6 +1551,26 @@
     },
     "save": "Speichern",
     "error": "Die Aktion konnte nicht abgeschlossen werden. Werte prüfen und erneut versuchen.",
+    "signInRequired": "Melde dich erneut an, bevor du Änderungen vornimmst.",
+    "accessDenied": "Du darfst keine Clients oder APIs verwalten.",
+    "notFound": "Der Client oder die API existiert nicht mehr. Aktualisiere die Liste und versuche es erneut.",
+    "invalidName": "Gib einen Namen innerhalb der erlaubten Länge ein.",
+    "invalidOrigin": "Gib einen HTTPS-Origin wie https://api.example.org ohne Pfad, Abfrage oder Fragment ein.",
+    "invalidScopeFormat": "Gib mindestens einen Scope im Format api:service.read, user:member.service oder user:admin.service ein. Verwende nur Buchstaben, Zahlen, Doppelpunkte, Punkte, Unterstriche oder Bindestriche.",
+    "invalidGrant": "Wähle nur Scopes aus, die registriert, aktiviert und für diesen Clienttyp erlaubt sind.",
+    "invalidRedirectUrls": "Gib mindestens eine gültige Weiterleitungs-URL für die Anmeldung ein, eine pro Zeile. In Produktion ist HTTPS erforderlich.",
+    "invalidClaimGroups": "Wähle gültige Gruppen von Benutzerinformationen für einen Anmeldeclient.",
+    "resourceAlreadyRegistered": "Eine API mit diesem HTTPS-Origin ist bereits registriert. Bearbeite diese API, um neue Scopes hinzuzufügen.",
+    "editExistingApi": "Bestehende API bearbeiten",
+    "changeAudience": "Zielgruppe ändern",
+    "newAudience": "Neue Zielgruppe (HTTPS-Origin)",
+    "changeAudienceWarning": "Bestehende Client-Berechtigungen gelten künftig für den neuen HTTPS-Origin. Hub stellt keine Tokens mehr für die alte Zielgruppe aus, aber bereits ausgestellte Tokens können bis zu ihrem Ablauf gültig bleiben. Ungespeicherte Änderungen an Name oder Scopes werden hierbei nicht gespeichert.",
+    "confirmAudienceChange": "Änderung der Zielgruppe bestätigen",
+    "resourceOriginInUse": "Eine andere API verwendet diesen HTTPS-Origin bereits. Wähle einen anderen Origin.",
+    "resourceMissing": "Diese API ist nicht mehr registriert. Aktualisiere die Liste, bevor du es erneut versuchst.",
+    "existingScopeRequired": "Behalte vorhandene Scopes bei und füge neue hinzu. Um Zugriff zu widerrufen, bearbeite den Client oder deaktiviere die API.",
+    "duplicateScope": "Ein Scope kommt mehrfach vor. Gib jeden Scope nur einmal ein.",
+    "scopeAlreadyRegistered": "Ein Scope gehört bereits zu einer anderen API oder ist durch einen bestehenden Client reserviert. Jeder Scope muss genau einer API gehören.",
     "rotateWarning": "Das bisherige Geheimnis wird sofort ungültig. Die Anwendung muss mit dem neuen Geheimnis aktualisiert werden.",
     "credentials": "Client-Zugangsdaten",
     "secretWarning": "Das Geheimnis jetzt kopieren. Es wird nicht erneut angezeigt.",
@@ -1568,7 +1582,19 @@
     "consentTitle": "Bei {name} anmelden",
     "consentDescription": "Dieser Anwendung die angeforderten Identitätsinformationen übermitteln?",
     "allow": "Erlauben",
-    "deny": "Ablehnen"
+    "deny": "Ablehnen",
+    "applications": "Anwendungen",
+    "registry": "API-Ressourcen",
+    "register": "API registrieren",
+    "audience": "Zielgruppe (HTTPS-Ursprung)",
+    "permissions": "Berechtigungen, eine pro Zeile",
+    "editApi": "API bearbeiten",
+    "cancelApi": "Abbrechen",
+    "unique": "Du kannst Berechtigungen hinzufügen. Entziehe den Zugriff beim Client. Jede Berechtigung gehört zu einer API. Verwende api: für Dienste, user:member. für angemeldete Benutzer oder user:admin. für Administratoren. Die Deaktivierung stoppt neue Tokens für alle Clients.",
+    "search": "Name, ID, Weiterleitung oder Berechtigung suchen",
+    "login": "Anmeldeclient",
+    "service": "Dienstclient",
+    "clientTypeImmutable": "Der Clienttyp kann nicht geändert werden. Registriere stattdessen einen separaten Client."
   },
   "OrgAdmin": {
     "picker": {

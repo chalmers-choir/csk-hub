@@ -3,7 +3,7 @@ import type { Database } from "@/core/db"
 import type { AuthMailer } from "@/core/email"
 import { createAuth } from "./create-auth"
 
-type AuthEnvironment = Pick<Env, "ENVIRONMENT" | "APP_ORIGIN" | "CHOIR_WEBSITE_URL">
+type AuthEnvironment = Pick<Env, "ENVIRONMENT" | "APP_ORIGIN">
 
 /**
  * Better Auth configured from the application environment, as the API process and scripts run it.
@@ -26,7 +26,6 @@ export function createConfiguredAuth(
     baseURL: env.APP_ORIGIN,
     requireEmailVerification: !local,
     allowLocalCallbacks: local && env.ENVIRONMENT === "development",
-    websiteOrigin: env.CHOIR_WEBSITE_URL,
     mailer
   })
 }

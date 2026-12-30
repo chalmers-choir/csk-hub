@@ -1506,8 +1506,8 @@
     "open": "Open"
   },
   "OidcClients": {
-    "title": "OIDC clients",
-    "description": "Manage trusted applications that offer Sign in with CSK Hub.",
+    "title": "Clients",
+    "description": "Manage sign-in and service access independently for each application.",
     "discoveryUrl": "Discovery URL",
     "create": "Create client",
     "edit": "Edit client",
@@ -1531,12 +1531,6 @@
       "profile": "Basic profile",
       "email": "Email address"
     },
-    "apiScopes": {
-      "website-revalidate": {
-        "title": "Refresh the choir website",
-        "description": "Tells the website to fetch Concerts again. Used by Bookie."
-      }
-    },
     "claimGroups": {
       "website-access": {
         "title": "Website access control",
@@ -1557,6 +1551,26 @@
     },
     "save": "Save",
     "error": "The action could not be completed. Check the values and try again.",
+    "signInRequired": "Sign in again before making changes.",
+    "accessDenied": "You do not have permission to manage clients or APIs.",
+    "notFound": "The client or API no longer exists. Refresh the list and try again.",
+    "invalidName": "Enter a name within the allowed length.",
+    "invalidOrigin": "Use an HTTPS origin such as https://api.example.org, without a path, query or fragment.",
+    "invalidScopeFormat": "Enter at least one scope in the format api:service.read, user:member.service or user:admin.service. Use only letters, numbers, colons, dots, underscores or hyphens.",
+    "invalidGrant": "Select only scopes that are registered, enabled and permitted for this client type.",
+    "invalidRedirectUrls": "Enter at least one valid redirect URL for sign-in, one per line. HTTPS is required in production.",
+    "invalidClaimGroups": "Choose valid claim groups for a sign-in client.",
+    "resourceAlreadyRegistered": "An API with this HTTPS origin is already registered. Edit that API to add the new scopes.",
+    "editExistingApi": "Edit existing API",
+    "changeAudience": "Change audience",
+    "newAudience": "New audience (HTTPS origin)",
+    "changeAudienceWarning": "Existing client grants will target the new HTTPS origin. Hub stops issuing tokens for the old audience, but already-issued tokens for it can remain valid until they expire. Unsaved edits to the name or scopes are not saved by this action.",
+    "confirmAudienceChange": "Confirm audience change",
+    "resourceOriginInUse": "Another API already uses this HTTPS origin. Choose a different origin.",
+    "resourceMissing": "This API is no longer registered. Refresh the list before trying again.",
+    "existingScopeRequired": "Keep the existing scopes and add new ones. To revoke access, edit the client or disable the API.",
+    "duplicateScope": "A scope appears more than once. Enter each scope only once.",
+    "scopeAlreadyRegistered": "A scope is already registered to another API or reserved by an existing client. Each scope must belong to one API.",
     "rotateWarning": "The current secret stops working immediately. Update the application with the new secret.",
     "credentials": "Client credentials",
     "secretWarning": "Copy this secret now. It will not be displayed again.",
@@ -1568,7 +1582,19 @@
     "consentTitle": "Sign in to {name}",
     "consentDescription": "Allow this application to receive the requested identity information?",
     "allow": "Allow",
-    "deny": "Deny"
+    "deny": "Deny",
+    "applications": "Applications",
+    "registry": "API resources",
+    "register": "Register API",
+    "audience": "Audience (HTTPS origin)",
+    "permissions": "Scopes, one per line",
+    "editApi": "Edit API",
+    "cancelApi": "Cancel",
+    "unique": "You can add scopes. Revoke existing access on the client. Each scope belongs to one API. Use api: for services, user:member. for signed-in users or user:admin. for admins. Disabling an API pauses new tokens for all callers.",
+    "search": "Search name, ID, redirect or scope",
+    "login": "Login Client",
+    "service": "Service Client",
+    "clientTypeImmutable": "A client cannot change type. Register a separate client instead."
   },
   "OrgAdmin": {
     "picker": {

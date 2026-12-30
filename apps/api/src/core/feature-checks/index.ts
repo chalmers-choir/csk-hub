@@ -1,13 +1,19 @@
 import { createECDH } from "node:crypto"
-import { answers, CheckError, type Check as ScheduledCheck } from "@chalmers-choir/maintenance/checks"
+import {
+  answers,
+  CheckError,
+  checkReuseMs,
+  smtpCheckPolicy,
+  type Check as RuntimeCheck
+} from "@chalmers-choir/maintenance/checks"
 import { MailError } from "@chalmers-choir/mail"
 import { Client } from "pg"
 import {
-  deploymentEnvironmentSchema,
   describeFeatures,
   type Env,
   envSettingsSchema,
   mailSchema,
+  runtimeSchema,
   type Feature
 } from "@/core/config/env"
 import { secureConnection } from "@/core/db/tls"
@@ -65,7 +71,7 @@ const checks: Partial<Record<Feature["name"], Check>> = {
   "Live updates": { settings: ["REDIS_URL"], probe: checkRedis }
 }
 
-/** The names the health page in Grafana shows, shared with the other CSK applications. */
+/** The feature names shared with the other CSK applications. */
 const reportedNames: Partial<Record<Feature["name"], string>> = {
   Database: "database",
   Messages: "messages",
@@ -74,9 +80,9 @@ const reportedNames: Partial<Record<Feature["name"], string>> = {
   "Live updates": "live-updates"
 }
 
-/** The same checks for the running API to repeat, and whether Hub answers on its public address. */
-export function scheduledChecks(env: Env): ScheduledCheck[] {
-  const features = describeFeatures(env).flatMap((feature): ScheduledCheck[] => {
+/** Checks served on demand by the running API, including whether Hub answers on its public address. */
+export function runtimeFeatureChecks(env: Env): RuntimeCheck[] {
+  const features = describeFeatures(env).flatMap((feature): RuntimeCheck[] => {
     const check = checks[feature.name]
     const name = reportedNames[feature.name]
     if (!check || !name) return []
@@ -84,8 +90,7 @@ export function scheduledChecks(env: Env): ScheduledCheck[] {
     return [
       {
         feature: name,
-        // Signing in to the mail server too often can get the account blocked.
-        reuseMs: feature.name === "Email" ? 30 * 60_000 : undefined,
+        ...(feature.name === "Email" ? smtpCheckPolicy : { reuseMs: checkReuseMs }),
         run: async () => {
           const result = await checkFeature(feature, check, env, [], 5_000)
           if (result.state === "failed") throw new CheckError(result.reason)
@@ -93,7 +98,10 @@ export function scheduledChecks(env: Env): ScheduledCheck[] {
       }
     ]
   })
-  return [...features, { feature: "public-address", run: answers(new URL("/api/health", env.APP_ORIGIN)) }]
+  return [
+    ...features,
+    { feature: "public-address", run: answers(new URL("/api/health", env.APP_ORIGIN)), reuseMs: checkReuseMs }
+  ]
 }
 
 /** Runs every check at the same time, each with its own `timeout` in milliseconds. */
@@ -125,9 +133,9 @@ export async function checkFeatures(
 function readSettings(environment: Record<string, string | undefined>) {
   const env: Record<string, unknown> = {}
   const invalid: string[] = []
-  const deployment = deploymentEnvironmentSchema.safeParse(environment)
-  if (deployment.success) env.ENVIRONMENT = deployment.data.ENVIRONMENT
-  else invalid.push("ENVIRONMENT")
+  const runtime = runtimeSchema.safeParse(environment)
+  if (runtime.success) Object.assign(env, runtime.data)
+  else invalid.push(...runtime.error.issues.map((issue) => String(issue.path[0])))
   for (const [name, schema] of Object.entries(envSettingsSchema.shape)) {
     const parsed = schema.safeParse(environment[name])
     if (parsed.success) env[name] = parsed.data

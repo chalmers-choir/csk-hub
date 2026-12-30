@@ -4,12 +4,7 @@ import sharp from "sharp"
 import type { Database, Transaction } from "@/core/db"
 import { memberAvatar } from "@/core/db/schema/member-avatar"
 import type { ManagedStorage } from "@/core/storage"
-import { user } from "@/core/db/schema/auth"
 import { requireActiveViewer } from "../service"
-
-function path(owner: string, version: string) {
-  return `/api/v1/members/${owner}/avatar/${version}`
-}
 
 export async function normalizeAvatar(bytes: Buffer) {
   if (!bytes.length || bytes.length > 750000) return null
@@ -50,10 +45,6 @@ export async function changeAvatar(database: Database, storage: ManagedStorage, 
     await requireActiveViewer(tx, owner, true)
     await retireAvatar(tx, storage, owner)
     if (fileId) await tx.insert(memberAvatar).values({ userId: owner, fileId })
-    await tx
-      .update(user)
-      .set({ image: fileId ? path(owner, fileId) : null })
-      .where(eq(user.id, owner))
   }
 
   if (bytes) await storage.save(bytes, "image/webp", attach)
@@ -73,10 +64,7 @@ export async function readAvatar(
     const [record] = await database
       .select({ fileId: memberAvatar.fileId })
       .from(memberAvatar)
-      .innerJoin(user, eq(user.id, memberAvatar.userId))
-      .where(
-        and(eq(memberAvatar.userId, owner), eq(memberAvatar.fileId, version), eq(user.image, path(owner, version)))
-      )
+      .where(and(eq(memberAvatar.userId, owner), eq(memberAvatar.fileId, version)))
     return record
   }
   const record = await current()

@@ -42,10 +42,15 @@ so `status` and `migrate` are offered only in the `migrate` job.
 and checks that the push keys belong together and that no Message needs a missing key. It sends nothing, shows no secrets, and exits with 1 if
 something that is turned on doesn't work.
 
-The running API also runs these checks by itself, 30 seconds after it starts and then every 5 minutes,
-and checks that Hub answers on `APP_ORIGIN`. It logs each result as `feature.checked`, with a short
-reason when a check fails. It signs in to the email server at most every 30 minutes while that works.
-A failed check doesn't change `/api/health`, so it can't stop a deployment.
+CSK Ops reads feature checks on demand and inspects aggregate managed-file counts or requests a
+bounded bucket inventory. The read routes require a Hub-issued service token for this deployment's
+exact `APP_ORIGIN` and `api:csk-hub.diagnostics.read`. Register that resource and grant the scope
+to the dedicated Ops service client in the target Hub's **Admin → Clients**. The endpoints never
+authenticate with browser cookies or return file contents or names. A read token cannot run maintenance commands.
+Feature checks include the public origin and use the [shared check policies](https://github.com/chalmers-choir/csk-shared/tree/main/packages/maintenance),
+including a cooldown after failed SMTP verification. Ops receives each result's original observation time
+and reuse duration. A failed check does not change `/api/health`, so it cannot stop a deployment.
+Hub does not schedule feature checks itself.
 
 ## Clean up retired files
 
@@ -58,6 +63,14 @@ bun cli.ts storage cleanup --yes
 
 The command only removes due files and reports successful and failed deletions. In a checkout,
 use `bun run ops storage cleanup --yes` against a private local Garage bucket.
+
+Ops can discover this command with the existing diagnostics scope. Running it in Ops
+requires a separate grant of `api:csk-hub.maintenance.storage-cleanup.run` on the
+exact deployed Hub API resource, with explicit operator confirmation in Ops. Hub checks
+the actual service identity and the requested version, records the service and separately
+asserted GitHub operator in its audit log, and returns only counts. A timed-out operation
+has an uncertain outcome; do not automatically retry it. The CLI remains available for
+emergencies.
 
 ## Check and apply migrations
 

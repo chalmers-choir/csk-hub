@@ -1,8 +1,8 @@
-import { APIError, createAuthMiddleware } from "better-auth/api"
 import { drizzleAdapter } from "@better-auth/drizzle-adapter/relations-v2"
 import { app } from "@csk-hub/shared/core/config/app"
 import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import { type BetterAuthOptions, betterAuth } from "better-auth"
+import { APIError, createAuthMiddleware } from "better-auth/api"
 import type { Database } from "@/core/db"
 import * as schema from "@/core/db/schema/auth"
 import type { AuthMailer } from "@/core/email"
@@ -18,8 +18,6 @@ export type AuthSettings = {
   requireEmailVerification?: boolean
   /** Lets OIDC clients register plain-HTTP loopback callbacks, for local development only. */
   allowLocalCallbacks?: boolean
-  /** The choir website's origin, the audience of tokens that call it. Unset, Hub issues none. */
-  websiteOrigin?: string
   /** Tests only: a fixed secret. Hosts leave it unset so Better Auth reads BETTER_AUTH_SECRET. */
   secret?: string
   /** Tests only: Better Auth skips origin checks under NODE_ENV=test unless this re-enables them. */
@@ -61,45 +59,55 @@ export function createAuth({
   baseURL,
   requireEmailVerification = true,
   allowLocalCallbacks = false,
-  websiteOrigin,
   secret,
   advanced,
   mailer
 }: AuthSettings) {
   return betterAuth({
     appName: app.name,
-    hooks: {
-      before: createAuthMiddleware(async ({ body, path }) => {
-        if (
-          ["/update-user", "/admin/update-user", "/admin/create-user"].includes(path ?? "") &&
-          body &&
-          (Object.hasOwn(body, "image") || (body.data && Object.hasOwn(body.data, "image")))
-        )
-          throw new APIError("BAD_REQUEST", { message: "Use the profile picture editor" })
-      })
-    },
-    databaseHooks: {
-      user: {
-        update: {
-          before: async (data) => {
-            if (data.image !== undefined) throw new APIError("BAD_REQUEST")
-          }
-        },
-        create: {
-          before: async (data) => {
-            if (data.image != null) throw new APIError("BAD_REQUEST")
-          }
-        }
-      }
-    },
     baseURL,
     ...(secret ? { secret } : {}),
     advanced: { ...hostOnlyCookies(baseURL), ...advanced },
     logger: { log: logBetterAuth },
     onAPIError: { errorURL: ROUTES.signInError },
-    // The Hub owns erasure so the account and all of its dependent records change together. Members sign
-    // in with a password or a passkey; the Hub itself sends the only sign-in links, as invitations.
-    disabledPaths: ["/token", "/admin/remove-user", "/sign-in/email-otp", "/sign-in/magic-link", ...oauthDisabledPaths],
+    // Native Admin methods remain available to Hub's authorized server commands, not the browser.
+    disabledPaths: [
+      "/admin/create-user",
+      "/admin/update-user",
+      "/admin/get-user",
+      "/admin/list-users",
+      "/admin/set-role",
+      "/admin/ban-user",
+      "/admin/unban-user",
+      "/admin/remove-user",
+      "/admin/set-user-password",
+      "/admin/impersonate-user",
+      "/admin/stop-impersonating",
+      "/admin/list-user-sessions",
+      "/admin/revoke-user-session",
+      "/admin/revoke-user-sessions",
+      "/admin/has-permission",
+      // Email codes prove address ownership only. Password recovery uses the standard reset link.
+      "/sign-in/email-otp",
+      "/email-otp/request-password-reset",
+      "/forget-password/email-otp",
+      "/email-otp/reset-password",
+      "/email-otp/check-verification-otp",
+      // Only Hub's invitation command sends magic links; only OAuth issues access tokens.
+      "/sign-in/magic-link",
+      "/token",
+      ...oauthDisabledPaths
+    ],
+    hooks: {
+      before: createAuthMiddleware(async ({ path, body }) => {
+        if (path === "/update-user" && body && typeof body === "object" && ("name" in body || "image" in body)) {
+          throw new APIError("FORBIDDEN", { message: "Only username updates are supported here." })
+        }
+        if (path === "/email-otp/send-verification-otp" && body?.type !== "email-verification") {
+          throw new APIError("BAD_REQUEST", { message: "Only email verification codes are supported." })
+        }
+      })
+    },
     database: drizzleAdapter(database, {
       provider: "pg",
       schema
@@ -121,7 +129,7 @@ export function createAuth({
         maxAge: 300
       }
     },
-    plugins: [...createAuthPlugins(database, allowLocalCallbacks, mailer, websiteOrigin)]
+    plugins: [...createAuthPlugins(database, allowLocalCallbacks, mailer)]
   } satisfies BetterAuthOptions)
 }
 

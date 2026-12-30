@@ -77,7 +77,7 @@ describeWithDatabase("createHost with a database", database, (t) => {
     const email = `${crypto.randomUUID()}@example.test`
     await host.auth.api.createUser({ body: { email, password: "host-test-password", name: "Singer" } })
 
-    await host.auth.api.sendVerificationOTP({ body: { email, type: "sign-in" } })
+    await host.auth.api.sendVerificationOTP({ body: { email, type: "email-verification" } })
 
     expect(sent).toEqual([{ kind: "sendVerificationOtp", to: email, locale: "sv", otp: expect.any(String) }])
   })

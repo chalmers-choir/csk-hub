@@ -1,12 +1,15 @@
+import { checkReuseMs, createCheckRunner } from "@chalmers-choir/maintenance/checks"
 import type { Storage } from "@chalmers-choir/storage"
 import { createConfiguredAuth } from "@/core/auth"
 import type { Env } from "@/core/config/env"
 import { createStorage } from "@/core/config/storage"
 import { createDb } from "@/core/db"
 import { type AuthMailer, authMailer } from "@/core/email"
+import { runtimeFeatureChecks } from "@/core/feature-checks"
 import { type ApiHost, createRequestResolver } from "@/core/http"
 import { type ConnectActivityBroker, connectActivityBroker } from "@/core/realtime/broker"
 import type { ActivityDeliveryDeps } from "@/core/realtime/delivery-access"
+import { createOpsReceiver } from "@/core/ops/receiver"
 import { createFileStorage } from "@/core/storage"
 import { conversationActivityPolicy } from "@/features/messaging/activity"
 
@@ -44,11 +47,16 @@ export function createHost<D extends Delivery>(
     shutdown,
     connectBroker = brokerFromEnv(env.REDIS_URL),
     mailer = authMailer,
-    storage = createStorage(env)
+    storage = createStorage(env.runtime)
   }: HostOptions<D>
 ) {
   const database = createDb(env.DATABASE_URL)
   const files = createFileStorage(database, storage)
+  const checks = createCheckRunner([
+    ...runtimeFeatureChecks(env),
+    { feature: "storage", run: () => files.check(), reuseMs: checkReuseMs }
+  ])
+  const ops = createOpsReceiver(env.runtime, checks, files)
   const auth = createConfiguredAuth(database, mailer, env)
   const delivery = connectBroker
     ? startDelivery({ database, policy: conversationActivityPolicy, connectBroker })
@@ -56,6 +64,7 @@ export function createHost<D extends Delivery>(
   const host: ApiHost = {
     auth,
     storage: files,
+    ops,
     database,
     // Writes must come from the public origin browsers use; Hub's own servers send it too.
     publicOrigin: new URL(env.APP_ORIGIN).origin,

@@ -1,5 +1,12 @@
 import { afterAll, expect, test } from "bun:test"
 import { memoryStorage, storage } from "@chalmers-choir/storage"
+import {
+  getConversation,
+  getCurrentCapabilities,
+  getMemberProfile,
+  listMembers,
+  startConversation
+} from "@csk-hub/api-client"
 import { createApiHarness } from "@test/api"
 import { createTestDatabase, describeWithDatabase } from "@test/database"
 import { eq, isNotNull, isNull, sql } from "drizzle-orm"
@@ -33,13 +40,15 @@ describeWithDatabase("Profile pictures", database, (t) => {
     ).toString("base64")
     const endpoint = "/api/v1/me/avatar"
     const upload = () => hub.request(endpoint, { cookie, body: { image } })
-    const current = async () => (await t.db.select().from(user).where(eq(user.id, member.id)))[0].image
+    const current = async () =>
+      (await t.db.select().from(memberAvatar).where(eq(memberAvatar.userId, member.id)))[0]?.fileId ?? null
     expect((await hub.request(endpoint, { body: { image } })).status).toBe(401)
     expect((await hub.request(endpoint, { cookie, body: { image: "AAAA" } })).status).toBe(400)
     expect((await hub.request(endpoint, { cookie, body: { image, owner: viewer.member.id } })).status).toBe(400)
     expect((await hub.request(endpoint, { cookie, body: { image: "A".repeat(1048576) } })).status).toBe(413)
     expect((await upload()).status).toBe(204)
-    const path = (await current()) as string
+    const fileId = (await current()) as string
+    const path = `/api/v1/members/${member.id}/avatar/${fileId}`
     expect((await hub.request(path)).status).toBe(401)
     const read = () => hub.request(path, { cookie: viewer.cookie })
     const response = await read()
@@ -49,9 +58,8 @@ describeWithDatabase("Profile pictures", database, (t) => {
     const meta = await sharp(await response.arrayBuffer()).metadata()
     expect(meta).toMatchObject({ width: 512, height: 512, format: "webp" })
     expect(meta.exif).toBeUndefined()
-    const [attachment] = await t.db.select().from(memberAvatar).where(eq(memberAvatar.userId, member.id))
     // PostgreSQL prevents retirement while the current attachment references the live file.
-    await expect(t.db.transaction((tx) => files.retire(tx, attachment.fileId))).rejects.toThrow()
+    await expect(t.db.transaction((tx) => files.retire(tx, fileId))).rejects.toThrow()
     expect((await read()).status).toBe(200)
     await hub.setAccount(member.id, { banned: true })
     expect((await read()).status).toBe(404)
@@ -63,8 +71,11 @@ describeWithDatabase("Profile pictures", database, (t) => {
     }
     expect((await upload()).status).toBe(503)
     objects.write = write
-    expect(await current()).toBe(path)
+    expect(await current()).toBe(fileId)
     expect((await upload()).status).toBe(204)
+    const replacement = await current()
+    expect(replacement).not.toBeNull()
+    expect(replacement).not.toBe(fileId)
     expect((await read()).status).toBe(404)
     expect((await hub.request(endpoint, { cookie, method: "DELETE" })).status).toBe(204)
     expect(await current()).toBeNull()
@@ -81,7 +92,8 @@ describeWithDatabase("Profile pictures", database, (t) => {
       .webp()
       .toBuffer()
     await changeAvatar(t.db, files, member.id, bytes)
-    const picture = async () => (await t.db.select().from(user).where(eq(user.id, member.id)))[0].image
+    const picture = async () =>
+      (await t.db.select().from(memberAvatar).where(eq(memberAvatar.userId, member.id)))[0]?.fileId ?? null
     const old = await picture()
     const racing = {
       ...objects,
@@ -132,30 +144,61 @@ describeWithDatabase("Profile pictures", database, (t) => {
     expect(orphaned.length).toBeGreaterThan(0)
     expect(orphaned.every((row) => row.deleteAfter !== null)).toBe(true)
   })
-  test("generic account updates cannot change a picture", async () => {
-    const { cookie, member } = await hub.signedIn({ role: "admin" })
-    for (const image of [null, "https://example.org/avatar"]) {
-      expect(
-        (await hub.request("/api/v1/users", { cookie, body: { name: "Invite", email: "invite@example.test", image } }))
-          .status
-      ).toBe(400)
-      expect(
-        (
-          await hub.request("/api/v1/users/import", {
-            cookie,
-            body: { users: [{ name: "Invite", email: "invite@example.test", row: 1, image }] }
-          })
-        ).status
-      ).toBe(400)
-      for (const [route, body] of [
-        ["update-user", { image }],
-        ["admin/update-user", { userId: member.id, data: { image } }],
-        ["admin/create-user", { email: "new@example.test", name: "Test", data: { image } }]
-      ] as const) {
-        expect((await hub.request(`/api/auth/${route}`, { cookie, body })).status).toBe(400)
-      }
+  test("member projections use only the attached file, not the auth image", async () => {
+    const { member, cookie } = await hub.signedIn({ name: "Avatar owner" })
+    const viewer = await hub.signedIn()
+    const ownerClient = hub.client(cookie)
+    const viewerClient = hub.client(viewer.cookie)
+    const started = await startConversation({
+      client: viewerClient,
+      body: { memberIds: [member.id], text: "Hej!", idempotencyKey: crypto.randomUUID() }
+    })
+    expect(started.response?.status).toBe(200)
+    const conversationId = started.data?.conversationId ?? ""
+
+    async function expectProjectedImage(path: string | null) {
+      const profile = await getMemberProfile({ client: viewerClient, path: { memberId: member.id } })
+      expect(profile.data?.profile.image).toBe(path)
+      const directory = await listMembers({ client: viewerClient, query: { query: member.name } })
+      expect(directory.data?.items.find((item) => item.id === member.id)?.image).toBe(path)
+      expect((await getCurrentCapabilities({ client: ownerClient })).data?.user.image).toBe(path)
+      expect((await getConversation({ client: viewerClient, path: { conversationId } })).data?.otherMemberImage).toBe(
+        path
+      )
     }
-    expect((await hub.request("/api/auth/update-user", { cookie, body: { name: "New name" } })).status).toBe(200)
+
+    // Even a pre-existing Better Auth image is not used for any Hub member projection or written back.
+    const authImage = "https://example.org/legacy.png"
+    await t.db.update(user).set({ image: authImage }).where(eq(user.id, member.id))
+    await expectProjectedImage(null)
+    const image = (
+      await sharp({ create: { width: 30, height: 30, channels: 3, background: "red" } })
+        .png()
+        .toBuffer()
+    ).toString("base64")
+    const endpoint = "/api/v1/me/avatar"
+    expect((await hub.request(endpoint, { cookie, body: { image } })).status).toBe(204)
+    const [attachment] = await t.db.select().from(memberAvatar).where(eq(memberAvatar.userId, member.id))
+    await expectProjectedImage(`/api/v1/members/${member.id}/avatar/${attachment.fileId}`)
+    expect((await t.db.select().from(user).where(eq(user.id, member.id)))[0].image).toBe(authImage)
+    await hub.setAccount(member.id, { banned: true })
+    expect(
+      (await getConversation({ client: viewerClient, path: { conversationId } })).data?.otherMemberImage
+    ).toBeNull()
+    await hub.setAccount(member.id, { banned: false })
+    expect((await hub.request(endpoint, { cookie, method: "DELETE" })).status).toBe(204)
+    await expectProjectedImage(null)
+    expect((await t.db.select().from(user).where(eq(user.id, member.id)))[0].image).toBe(authImage)
+  })
+  test("user invitations cannot specify a picture", async () => {
+    const { cookie } = await hub.signedIn({ role: "admin" })
+    for (const image of [null, "https://example.org/avatar"]) {
+      const invite = { name: "Invite", email: "invite@example.test", image }
+      expect((await hub.request("/api/v1/users", { cookie, body: invite })).status).toBe(400)
+      expect(
+        (await hub.request("/api/v1/users/import", { cookie, body: { users: [{ ...invite, row: 1 }] } })).status
+      ).toBe(400)
+    }
   })
 })
 

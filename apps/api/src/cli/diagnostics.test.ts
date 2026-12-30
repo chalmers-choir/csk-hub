@@ -23,7 +23,13 @@ afterAll(() => {
 async function diagnose(environment: Record<string, string>) {
   const { code, output } = await runCli(
     ["diagnostics"],
-    { ...cliEnvironment.auth, DATABASE_URL: "postgresql://hub:hunter2@127.0.0.1:1/hub", REDIS_URL: "", ...environment },
+    {
+      ...cliEnvironment.auth,
+      APP_ORIGIN: "http://localhost:3000",
+      DATABASE_URL: "postgresql://hub:hunter2@127.0.0.1:1/hub",
+      REDIS_URL: "",
+      ...environment
+    },
     { entry: ["src/cli/index.ts"] }
   )
   for (const secret of secrets) expect(output).not.toContain(secret)

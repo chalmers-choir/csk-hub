@@ -1,0 +1,44 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "3b2723bf-5d95-4704-8079-e957631fba26",
+  "prevIds": [
+    "ffe9eb4a-062e-4e3c-8c1c-8913ae1d6b59"
+  ],
+  "footprints": [
+    {
+      "statementType": "recreate_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "oauth_client_resource"
+      ],
+      "writes": [
+        "s|fk|public.oauth_client_resource.oauth_client_resource_dn2L1gs9Dolm_fkey",
+        "n|fk|public.oauth_client_resource.oauth_client_resource_dn2L1gs9Dolm_fkey",
+        "e|fk|public.oauth_client_resource.oauth_client_resource_dn2L1gs9Dolm_fkey",
+        "n|con|public.oauth_client_resource.oauth_client_resource_dn2L1gs9Dolm_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.oauth_client_resource",
+        "n|sch|public",
+        "n|tbl|public.oauth_resource",
+        "n|sch|public",
+        "n|col|public.oauth_client_resource.resource_id",
+        "n|col|public.oauth_resource.identifier",
+        "e|uniqueness|public.oauth_resource.identifier"
+      ],
+      "sqlHash": "fd304d64eda8306c"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"oauth_client_resource\",\"oauth_client_resource_dn2L1gs9Dolm_fkey\"]",
+      "set": {
+        "onUpdate": "NO ACTION"
+      }
+    }
+  ]
+}

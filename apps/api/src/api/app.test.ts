@@ -103,6 +103,9 @@ describe("API assembly", () => {
     }
     const undocumented = Object.values(contract.paths)
       .flatMap((operations) => Object.values(operations))
+      // The Ops write is manually registered and reads a bounded stream after verifying its
+      // machine scope. Its shared remote-command rejection contract is not the Hono hook.
+      .filter((operation) => operation.operationId !== "runOpsStorageCleanup")
       .filter((operation) => operation.requestBody || operation.parameters?.some((p) => p.in === "query"))
       .filter(
         (operation) =>
@@ -113,6 +116,13 @@ describe("API assembly", () => {
       .map((operation) => operation.operationId)
 
     expect(undocumented).toEqual([])
+    expect(
+      contract.paths["/api/ops/maintenance/storage-cleanup"]?.post?.responses["400"]?.content?.["application/json"]
+        ?.schema
+    ).toMatchObject({
+      properties: { code: { enum: expect.arrayContaining(["invalid-request"]) } },
+      required: ["code"]
+    })
   })
 
   test("documents the shared body limit on application writes and realtime acknowledgements", () => {

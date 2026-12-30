@@ -2,8 +2,10 @@ import { locales } from "@csk-hub/shared/core/i18n/locales"
 import { createRoute, z } from "@hono/zod-openapi"
 import { eq } from "drizzle-orm"
 import { user } from "@/core/db/schema/auth"
+import { memberAvatar } from "@/core/db/schema/member-avatar"
 import { createRouter, errorResponses, jsonResponse, requireMember, unauthenticated } from "@/core/http"
 import { getUserPreferences } from "@/core/preferences"
+import { memberAvatarUrl } from "@/features/members/avatar/projection"
 
 const CurrentActorSchema = z
   .object({
@@ -70,8 +72,9 @@ export const currentActorRouter = createRouter()
   .openapi(getCurrentCapabilitiesRoute, async (c) => {
     const { actor, authorization } = c.var
     const [profile] = await c.var.services.database
-      .select({ id: user.id, name: user.name, image: user.image })
+      .select({ id: user.id, name: user.name, image: memberAvatarUrl })
       .from(user)
+      .leftJoin(memberAvatar, eq(user.id, memberAvatar.userId))
       .where(eq(user.id, actor.userId))
     if (!profile) return unauthenticated(c)
     const { locale } = await getUserPreferences(c.var.services.database, actor.userId)

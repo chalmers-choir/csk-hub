@@ -83,13 +83,13 @@ when refreshing authority after a 401 or an account-status event.
   `mountRoutes(router, realtime)`, which mounts the realtime router and then `applicationRoutes`.
   That order is the order of paths in `openapi.json`.
 - `app.ts`: `createApi(host)` first applies the shared `requestLogger` to every
-  request, then mounts Better Auth, applies the request middleware from `core/http/middleware`
+  request, then mounts the public health and machine-only Ops diagnostic routes and Better Auth, applies the request middleware from `core/http/middleware`
   (`bindRequest`, `noStore`, `limitBody`, `requireHubOriginForWrites` and
   `requireHubOriginForStream`), calls `mountRoutes`, and answers unknown paths and errors.
 - `domain-errors.ts`: `domainErrors`, the answers to domain errors that services throw (see
   "Route implementation").
 - `contract.ts`: `getApiContract()`, built by `mountRoutes` on a bare router (no host), so it
-  documents exactly the routes `createApi` serves. It also documents
+  documents exactly the routes `createApi` serves, including the machine-only Ops routes. It also documents
   the answers the middleware adds to writes (403 and 413).
 - `host.ts`: `createHost(env, …)` builds the `ApiHost` once: the database, Better Auth, session
   resolution and outbox delivery.
@@ -132,8 +132,10 @@ Better Auth owns sign-in, session cookies, origin and CSRF checks, passkeys, two
 links, its admin endpoints and OIDC. The API mounts its handler at `/api/auth/*` and serves the
 OIDC discovery documents. Hosts use the same `createAuth(settings)` without framework-specific
 cookie plugins. Members sign in with a password, followed by their second factor if they turned it on, or
-with a passkey. Email codes and links are not a way to sign in, except the invitation link the Hub sends.
-Use the Better Auth client and its `/api/auth/reference` for these endpoints.
+with a passkey. Email codes only verify addresses, password recovery uses a reset link, and invitation
+links are only for Users who have not set their first password. Native Admin HTTP endpoints are
+disabled: Hub uses Better Auth’s server-side methods inside its own authorized administration commands.
+Use the Better Auth client and its `/api/auth/reference` for the remaining endpoints.
 See the [auth boundary decision](../adr/0009-better-auth-stays-outside-the-api-contract.md) and the
 [OIDC integration guide](../../apps/api/src/core/auth/oauth/README.md).
 

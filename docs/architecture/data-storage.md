@@ -88,10 +88,10 @@ Operators can also run it from the maintenance console to remove files after the
 
 ### Profile pictures
 
-The `member_avatar` table binds a Member to a live file. Hub stores the versioned same-origin
-path in the User's image field for Better Auth and directory reads. Only active Hub accounts
-can read a current image, and impersonated sessions cannot change it. OIDC clients receive
-no private file URL.
+The `member_avatar` table binds a Member to a live file. Hub derives a versioned same-origin
+path from this reference when reading member data; Better Auth's image field is not used. Only
+active Hub accounts can read a current image, and impersonated sessions cannot change it. OIDC
+clients receive no private file URL.
 
 The transaction locks the User, changes the reference and retires the previous file.
 Erasure detaches the file and schedules its removal in the same transaction. The editor crops

@@ -3,6 +3,7 @@ import { GroupType } from "@csk-hub/shared/core/org-structure"
 import { and, asc, count, eq, ilike, isNull, ne, or } from "drizzle-orm"
 import type { Database } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
+import { memberAvatar } from "@/core/db/schema/member-avatar"
 import {
   cskToday,
   listEffectiveChoirAffiliationsOfUsersAt,
@@ -10,6 +11,7 @@ import {
 } from "@/features/org-structure"
 import { listVoiceCapabilities } from "@/features/voice"
 import { buildAffiliations } from "./affiliations"
+import { memberAvatarUrl } from "./avatar/projection"
 
 export const DIRECTORY_PAGE_SIZE = 24
 const activeUser = () => or(eq(user.banned, false), isNull(user.banned))
@@ -44,10 +46,11 @@ export async function getMemberProfile(
       banned: user.banned,
       name: user.name,
       username: user.username,
-      image: user.image,
+      image: memberAvatarUrl,
       email: user.email
     })
     .from(user)
+    .leftJoin(memberAvatar, eq(user.id, memberAvatar.userId))
     .where(and(eq(user.id, memberId), activeUser()))
     .limit(1)
   if (!member) return null
@@ -82,8 +85,9 @@ export async function listMemberDirectory(
   const requestedPage = options.page ?? 1
   const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? Math.min(requestedPage, totalPages) : 1
   const members = await database
-    .select({ id: user.id, name: user.name, username: user.username, image: user.image })
+    .select({ id: user.id, name: user.name, username: user.username, image: memberAvatarUrl })
     .from(user)
+    .leftJoin(memberAvatar, eq(user.id, memberAvatar.userId))
     .where(filter)
     .orderBy(asc(user.name), asc(user.username), asc(user.id))
     .limit(DIRECTORY_PAGE_SIZE)

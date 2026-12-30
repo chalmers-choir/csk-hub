@@ -7,6 +7,7 @@ export const fakeRemoteUrl = "postgresql://operator:hunter2@db.invalid:5432/csk_
 
 export const cliEnvironment = {
   auth: {
+    NODE_ENV: "development",
     ENVIRONMENT: "development",
     APP_ORIGIN: "http://hub.test",
     BETTER_AUTH_SECRET: "cli-disposable-test-secret-0123456789abcdef",

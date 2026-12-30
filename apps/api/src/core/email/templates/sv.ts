@@ -28,24 +28,10 @@ export const sv: EmailTemplates = {
     english: `You have been invited to ${app.name}, the digital hub for Chalmers Sångkör. Open “Aktivera ditt konto” above to choose a password and activate your account. The link works for seven days.`,
     notes: ["Om du inte väntade dig det här mejlet kan du bortse från det."]
   }),
-  signInOtp: ({ otp }) => ({
-    subject: `Din inloggningskod till ${app.name}`,
-    heading: "Din inloggningskod",
-    paragraphs: [`Ange koden för att logga in i ${app.name}. Den fungerar i fem minuter.`],
-    code: otp,
-    notes: [unrequestedCode]
-  }),
   emailVerificationOtp: ({ otp }) => ({
     subject: `Verifiera din e-postadress i ${app.name}`,
     heading: "Din verifieringskod",
     paragraphs: [`Ange koden i ${app.name} för att verifiera din e-postadress. Den fungerar i fem minuter.`],
-    code: otp,
-    notes: [unrequestedCode]
-  }),
-  forgetPasswordOtp: ({ otp }) => ({
-    subject: `Din kod för att återställa lösenordet till ${app.name}`,
-    heading: "Återställ ditt lösenord",
-    paragraphs: ["Ange koden för att välja ett nytt lösenord. Den fungerar i fem minuter."],
     code: otp,
     notes: [unrequestedCode]
   })

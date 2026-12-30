@@ -1,9 +1,9 @@
 import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import { ADMIN_ROLE, parseRoles } from "@csk-hub/shared/shared/roles"
-import { eq, sql } from "drizzle-orm"
+import { and, eq, exists, isNotNull, sql } from "drizzle-orm"
 import type { Auth } from "@/core/auth/create-auth"
 import type { Db } from "@/core/db/client"
-import { user } from "@/core/db/schema/auth"
+import { account, user } from "@/core/db/schema/auth"
 
 type AdminCommand = {
   auth: Auth
@@ -50,7 +50,7 @@ export async function bootstrapAdmin({
   const refusal = refusalFor(existing)
   if (refusal) return { kind: "refused", reason: refusal }
 
-  if (!existing.emailVerified) {
+  if (!existing.hasPassword) {
     await sendActivation(auth, existing.email, existing.name)
     return { kind: "activation-resent" }
   }
@@ -74,7 +74,7 @@ export async function recoverAdmin({ auth, database, email }: AdminCommand): Pro
   return { kind: "recovery-sent" }
 }
 
-type Account = { email: string; name: string; role: string | null; banned: boolean | null; emailVerified: boolean }
+type Account = { email: string; name: string; role: string | null; banned: boolean | null; hasPassword: boolean }
 
 async function findAccount(database: Db, email: string): Promise<Account | undefined> {
   const [row] = await database
@@ -83,11 +83,16 @@ async function findAccount(database: Db, email: string): Promise<Account | undef
       name: user.name,
       role: user.role,
       banned: user.banned,
-      emailVerified: user.emailVerified
+      hasPassword: exists(
+        database
+          .select({ id: account.id })
+          .from(account)
+          .where(and(eq(account.userId, user.id), eq(account.providerId, "credential"), isNotNull(account.password)))
+      )
     })
     .from(user)
     .where(eq(sql`lower(${user.email})`, email.toLowerCase()))
-  return row
+  return row && { ...row, hasPassword: Boolean(row.hasPassword) }
 }
 
 function refusalFor(account: Account): AdminRefusal | undefined {

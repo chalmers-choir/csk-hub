@@ -13,8 +13,8 @@ const clientId = z.string().min(1)
  * and API scopes (`api:` entries) are checked against separate lists, so each kind of scope is
  * rejected on the wrong side.
  */
-export function createClientCommandSchema(catalogue: OAuthCatalogue) {
-  const loginScopes = [...standardLoginScopes, ...catalogue.userScopes.map((entry) => entry.scope)]
+export function createClientCommandSchema(catalogue: OAuthCatalogue, dynamic = false) {
+  const loginScopes: readonly string[] = [...standardLoginScopes, ...catalogue.userScopes.map((entry) => entry.scope)]
   const apiScopes = catalogue.apiScopes.map((entry) => entry.scope)
   const oneOf = (allowed: readonly string[]) => z.string().refine((value) => allowed.includes(value), "invalid-scope")
 
@@ -22,9 +22,15 @@ export function createClientCommandSchema(catalogue: OAuthCatalogue) {
     name: z.string().trim().min(1).max(200),
     signIn: z.boolean(),
     redirectUrls: z.array(z.url()).max(20),
-    scopes: z.array(oneOf(loginScopes)),
+    scopes: z.array(
+      dynamic
+        ? z
+            .string()
+            .refine((scope) => loginScopes.includes(scope) || /^user:(member|admin)\.[a-zA-Z0-9:._-]+$/.test(scope))
+        : oneOf(loginScopes)
+    ),
     claimGroups: z.array(z.enum(claimGroupIds)),
-    clientCredentialsScopes: z.array(oneOf(apiScopes))
+    clientCredentialsScopes: z.array(dynamic ? z.string().regex(/^api:[a-zA-Z0-9:._-]+$/) : oneOf(apiScopes)).max(100)
   })
 
   return z
@@ -39,6 +45,12 @@ export function createClientCommandSchema(catalogue: OAuthCatalogue) {
       if (command.signIn && command.redirectUrls.length === 0) {
         ctx.addIssue({ code: "custom", path: ["redirectUrls"], message: "redirect-urls-required" })
       }
+      if (command.signIn && command.clientCredentialsScopes.length > 0) {
+        ctx.addIssue({ code: "custom", path: ["clientCredentialsScopes"], message: "separate-client-required" })
+      }
+      if (!command.signIn && command.redirectUrls.length > 0) {
+        ctx.addIssue({ code: "custom", path: ["redirectUrls"], message: "redirect-urls-require-sign-in" })
+      }
       if (!command.signIn && command.scopes.length > 0) {
         ctx.addIssue({ code: "custom", path: ["scopes"], message: "login-scopes-require-sign-in" })
       }
@@ -51,5 +63,5 @@ export function createClientCommandSchema(catalogue: OAuthCatalogue) {
     })
 }
 
-export const oidcClientCommand = createClientCommandSchema(oauthCatalogue)
+export const oidcClientCommand = createClientCommandSchema(oauthCatalogue, true)
 export type ClientCommand = z.infer<typeof oidcClientCommand>

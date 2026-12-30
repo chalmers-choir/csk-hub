@@ -1,6 +1,7 @@
 import { MessagingAccessError } from "@csk-hub/shared/features/messaging/model/messaging-error"
 import { and, asc, desc, eq, isNull, lt } from "drizzle-orm"
 import { user } from "@/core/db/schema/auth"
+import { memberAvatar } from "@/core/db/schema/member-avatar"
 import {
   conversation,
   directConversation,
@@ -8,6 +9,7 @@ import {
   groupMembership,
   message
 } from "@/core/db/schema/messaging"
+import { memberAvatarUrl } from "@/features/members/avatar/projection"
 import { groupHistoryVisibility } from "../../group-conversations/access"
 import type { MessagingContext } from "../../model/context"
 import { canReceiveDirectMessages, getDirectCounterpartId } from "../../model/direct-conversation"
@@ -35,8 +37,9 @@ async function getDirectConversationPage(
 
   const [otherMember] = otherMemberId
     ? await database
-        .select({ name: user.name, image: user.image, banned: user.banned })
+        .select({ name: user.name, image: memberAvatarUrl, banned: user.banned })
         .from(user)
+        .leftJoin(memberAvatar, eq(user.id, memberAvatar.userId))
         .where(eq(user.id, otherMemberId))
         .limit(1)
     : []
