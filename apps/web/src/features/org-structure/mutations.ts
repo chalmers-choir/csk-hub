@@ -48,7 +48,7 @@ import { membersQueryKey } from "@/features/members/queries"
 import type { CommandError } from "@/shared/forms/command-state"
 import { optionalText } from "@/shared/forms/values"
 import { organisationQueryKey } from "./queries"
-import type { GroupCommandError } from "./ui/command-state"
+import type { GroupCommandError } from "./command-state"
 
 /**
  * A write that sends a dialog's typed values through the API and

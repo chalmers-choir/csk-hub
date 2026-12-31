@@ -18,7 +18,7 @@ mock.module("@/core/i18n/translations", () => ({
 
 // Imported after the mock above, so the toolbar picks up the stand-in translations.
 const { createDocumentSchema, richText } = await import("@csk-hub/shared/features/rich-text/document")
-const { RichTextEditor } = await import("./rich-text-editor")
+const { RichTextEditor } = await import("./RichTextEditor")
 
 const schema = createDocumentSchema([richText.headings([2, 3]), richText.emphasis])
 

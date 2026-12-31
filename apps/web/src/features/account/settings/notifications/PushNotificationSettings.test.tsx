@@ -51,7 +51,7 @@ if (process.env.CSK_PUSH_SETTINGS_TEST_FILE !== import.meta.path) {
     unsubscribeUserFromPush: mock(),
     sendPushNotificationTest: mock()
   }))
-  const { PushNotificationSettings } = await import("./push-notification-settings")
+  const { PushNotificationSettings } = await import("./PushNotificationSettings")
   let root: Root
   let container: HTMLDivElement
 

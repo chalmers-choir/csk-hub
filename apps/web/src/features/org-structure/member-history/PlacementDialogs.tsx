@@ -2,14 +2,10 @@ import type { ChoirPlacementRecord, HistoryChoirPlacement, MemberHistory } from 
 import { useSelector } from "@tanstack/react-form"
 import { Plus, X } from "lucide-react"
 import { useTranslations } from "@/core/i18n/translations"
-import { withFieldGroup } from "@/shared/forms/form"
+import { withFieldGroup } from "@/shared/forms/Form"
 import { Button } from "@/shared/ui/base/button"
-import {
-  correctChoirPlacementMutation,
-  deleteChoirPlacementMutation,
-  recordChoirPlacementMutation
-} from "../../mutations"
-import { GroupCommandDialog } from "../group-command-dialog"
+import { correctChoirPlacementMutation, deleteChoirPlacementMutation, recordChoirPlacementMutation } from "../mutations"
+import { GroupCommandDialog } from "../GroupCommandDialog"
 import { DeleteRecord } from "./DeleteRecord"
 import { choirDivisions, type DialogState, lastDayOf } from "./history-options"
 

@@ -5,7 +5,7 @@ import type { CommandError } from "@/shared/forms/command-state"
 import { Button } from "@/shared/ui/base/button"
 import { toast } from "@/shared/ui/base/toast"
 import type { GroupCommandError } from "../command-state"
-import { useCommandErrorMessage } from "../group-command-dialog"
+import { useCommandErrorMessage } from "../GroupCommandDialog"
 import { FieldError } from "@/shared/ui/base/field"
 
 /**

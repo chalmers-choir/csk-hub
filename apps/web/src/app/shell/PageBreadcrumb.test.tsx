@@ -14,7 +14,7 @@ import { createRoot, type Root } from "react-dom/client"
 import { I18nProvider } from "@/core/i18n/I18nProvider"
 import { getMessages } from "@/core/i18n/messages"
 import { PageBreadcrumb } from "./PageBreadcrumb"
-import { namedPage } from "./breadcrumbs"
+import { namedPage } from "@/core/navigation/breadcrumbs"
 
 registerDom()
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true

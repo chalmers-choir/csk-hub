@@ -2,7 +2,7 @@ import type { ReactNode } from "react"
 import { PublicPage } from "@/app/PublicPage"
 import { useSession } from "@/core/auth/session"
 import { useSaveLocalePreference } from "@/core/i18n/locale-preference"
-import { LocaleSwitcher } from "@/core/i18n/locale-switcher"
+import { LocaleSwitcher } from "@/core/i18n/LocaleSwitcher"
 import { BackToHome } from "@/core/navigation/BackToHome"
 
 /** Public information stays at the same URL, but members read it inside the app shell. */

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react"
 import { useTranslations } from "@/core/i18n/translations"
-import { AccountSettings } from "./account-settings"
-import { AccountSettingsSkeleton } from "./account-settings-skeleton"
+import { AccountSettings } from "./AccountSettings"
+import { AccountSettingsSkeleton } from "./AccountSettingsSkeleton"
 
 function SettingsPage({ children }: { children: ReactNode }) {
   const t = useTranslations("AccountSettings")

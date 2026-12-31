@@ -1,4 +1,4 @@
-import type { DestinationId } from "./destinations"
+import type { DestinationId } from "@/core/navigation/destinations"
 
 /**
  * The unread count each destination shows beside its link, from the features' cached reads. The

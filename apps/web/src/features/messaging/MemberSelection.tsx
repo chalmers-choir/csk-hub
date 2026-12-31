@@ -1,7 +1,7 @@
 import { XIcon } from "lucide-react"
 import { useTranslations } from "@/core/i18n/translations"
 import { Button } from "@/shared/ui/base/button"
-import { MemberCombobox } from "./inbox/member-combobox"
+import { MemberCombobox } from "./inbox/MemberCombobox"
 
 export type SelectedMember = { id: string; name: string }
 

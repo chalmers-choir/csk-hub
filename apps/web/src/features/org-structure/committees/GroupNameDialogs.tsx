@@ -2,8 +2,8 @@ import { NAME_MAX_LENGTH } from "@csk-hub/shared/features/org-structure/limits"
 import type { ReactElement } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { Button } from "@/shared/ui/base/button"
-import { archiveGroupMutation, createOtherGroupMutation, renameGroupMutation } from "../../mutations"
-import { GroupCommandDialog } from "../group-command-dialog"
+import { archiveGroupMutation, createOtherGroupMutation, renameGroupMutation } from "../mutations"
+import { GroupCommandDialog } from "../GroupCommandDialog"
 
 export function CreateOtherGroupDialog({ trigger }: { trigger: ReactElement }) {
   const t = useTranslations("OrgAdmin.committees")

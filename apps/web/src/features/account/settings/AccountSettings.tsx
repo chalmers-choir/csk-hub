@@ -1,5 +1,5 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
-import { AccountSettingsTabs } from "./account-settings-tabs"
+import { AccountSettingsTabs } from "./AccountSettingsTabs"
 import { PushNotificationSettings } from "./notifications"
 import { LanguageSettings, ProfileSettings } from "./profile"
 import { accountSessionQuery } from "./queries"

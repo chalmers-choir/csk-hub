@@ -10,7 +10,7 @@ import { useOptimistic, useTransition } from "react"
 import { useLocale, useTranslations } from "use-intl"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/base/select"
 import { useLocaleControl } from "./I18nProvider"
-import { LocaleFlag } from "./locale-flag"
+import { LocaleFlag } from "./LocaleFlag"
 
 export interface LocaleSwitcherProps {
   id?: string

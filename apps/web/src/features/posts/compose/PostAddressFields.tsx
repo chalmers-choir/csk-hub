@@ -5,8 +5,8 @@ import { PencilIcon } from "lucide-react"
 import { AnimatePresence, motion } from "motion/react"
 import { useId, useRef, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
-import { useValidationMessage } from "@/core/i18n/validation-errors"
-import { SelectField } from "@/shared/forms/fields"
+import { useValidationMessage } from "@/core/i18n/ValidationErrors"
+import { SelectField } from "@/shared/forms/Fields"
 import { Button, buttonVariants } from "@/shared/ui/base/button"
 import {
   Dialog,

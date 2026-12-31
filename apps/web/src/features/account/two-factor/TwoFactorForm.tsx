@@ -1,5 +1,5 @@
 import { useTranslations } from "@/core/i18n/translations"
-import { InputField } from "@/shared/forms/fields"
+import { InputField } from "@/shared/forms/Fields"
 import { Alert, AlertDescription } from "@/shared/ui/base/alert"
 import { Button } from "@/shared/ui/base/button"
 import { Checkbox } from "@/shared/ui/base/checkbox"

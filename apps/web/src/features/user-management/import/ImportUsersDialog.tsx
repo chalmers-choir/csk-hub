@@ -8,8 +8,8 @@ import { normalizedEmailSchema } from "@csk-hub/shared/shared/schemas"
 import { useMutation } from "@tanstack/react-query"
 import { useRef, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
-import { useValidationMessage } from "@/core/i18n/validation-errors"
-import { InputField } from "@/shared/forms/fields"
+import { useValidationMessage } from "@/core/i18n/ValidationErrors"
+import { InputField } from "@/shared/forms/Fields"
 import { Button } from "@/shared/ui/base/button"
 import {
   Dialog,

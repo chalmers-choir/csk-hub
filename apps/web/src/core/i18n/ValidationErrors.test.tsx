@@ -4,11 +4,11 @@ import { normalizedEmailSchema, passwordSchema, validationMessageIds } from "@cs
 import type { ComponentProps } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { z } from "zod"
-import { InputField } from "@/shared/forms/fields"
+import { InputField } from "@/shared/forms/Fields"
 import { IntlProvider } from "./I18nProvider"
 import { LocalizedFormProvider } from "./LocalizedFormProvider"
 import { getMessages } from "./messages"
-import { useValidationMessage } from "./validation-errors"
+import { useValidationMessage } from "./ValidationErrors"
 
 type ValidationInput = Parameters<ReturnType<typeof useValidationMessage>>[0]
 

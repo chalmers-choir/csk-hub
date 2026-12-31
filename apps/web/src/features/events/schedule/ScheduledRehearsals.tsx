@@ -12,7 +12,7 @@ import {
   deleteEventMutation,
   publishRehearsalDraftsMutation,
   setEventLocationMutation
-} from "../../mutations"
+} from "../mutations"
 import { EventCommandDialog } from "../EventCommandDialog"
 import { useEventErrorMessage } from "../errors"
 import { StatusBadge } from "../StatusBadge"

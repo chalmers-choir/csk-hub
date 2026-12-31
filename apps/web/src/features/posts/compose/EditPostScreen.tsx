@@ -1,7 +1,7 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { linkOptions, useNavigate } from "@tanstack/react-router"
 import { useTranslations } from "@/core/i18n/translations"
-import { ContentPage } from "@/shared/layouts/content-page"
+import { ContentPage } from "@/shared/layouts/ContentPage"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { discardDraftMutation, editPublishedPostMutation, saveDraftMutation } from "../mutations"
 import { PostTime } from "../PostTime"

@@ -1,10 +1,10 @@
 import type { LocationInput } from "@csk-hub/api-client"
 import { SHORT_TEXT_MAX_LENGTH, URL_MAX_LENGTH } from "@csk-hub/shared/features/events/limits"
 import { useTranslations } from "@/core/i18n/translations"
-import { withFieldGroup } from "@/shared/forms/form"
+import { withFieldGroup } from "@/shared/forms/Form"
 import { Button } from "@/shared/ui/base/button"
-import { archiveLocationMutation, createLocationMutation, updateLocationMutation } from "../../mutations"
-import type { LocationRow } from "../../queries"
+import { archiveLocationMutation, createLocationMutation, updateLocationMutation } from "../mutations"
+import type { LocationRow } from "../queries"
 import { EventCommandDialog } from "../EventCommandDialog"
 
 const LOCATION = { name: "name", address: "address", mapUrl: "mapUrl" } as const

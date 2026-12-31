@@ -1,4 +1,4 @@
-import { ConversationScreen } from "./screen"
+import { ConversationScreen } from "./ConversationScreen"
 
 /**
  * `/messages/$conversationId`. Keyed by the Conversation, so switching to another one mounts a fresh screen: its

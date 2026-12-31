@@ -5,7 +5,7 @@ import { useMutation } from "@tanstack/react-query"
 import { MoreHorizontalIcon } from "lucide-react"
 import { useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
-import { useAppForm } from "@/shared/forms/form"
+import { useAppForm } from "@/shared/forms/Form"
 import { Button } from "@/shared/ui/base/button"
 import { Checkbox } from "@/shared/ui/base/checkbox"
 import {

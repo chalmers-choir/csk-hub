@@ -12,11 +12,11 @@ import {
 import { yearLabel } from "@csk-hub/shared/features/org-structure/roster"
 import { useSelector } from "@tanstack/react-form"
 import { useTranslations } from "@/core/i18n/translations"
-import { SelectField } from "@/shared/forms/fields"
-import { withFieldGroup } from "@/shared/forms/form"
-import { useGroupLabel } from "../../group-label"
-import { correctTenureMutation, deleteAppointmentMutation, recordTenureMutation } from "../../mutations"
-import { GroupCommandDialog } from "../group-command-dialog"
+import { SelectField } from "@/shared/forms/Fields"
+import { withFieldGroup } from "@/shared/forms/Form"
+import { useGroupLabel } from "../group-label"
+import { correctTenureMutation, deleteAppointmentMutation, recordTenureMutation } from "../mutations"
+import { GroupCommandDialog } from "../GroupCommandDialog"
 import { DeleteRecord } from "./DeleteRecord"
 import {
   contextKind,

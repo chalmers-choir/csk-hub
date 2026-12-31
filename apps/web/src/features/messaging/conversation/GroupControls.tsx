@@ -10,8 +10,8 @@ import {
   DialogTitle,
   DialogTrigger
 } from "@/shared/ui/base/dialog"
-import { GroupCommandForm } from "./group-command-form"
-import { LeaveGroupDialog } from "./leave-group-dialog"
+import { GroupCommandForm } from "./GroupCommandForm"
+import { LeaveGroupDialog } from "./LeaveGroupDialog"
 
 export function GroupControls({
   conversationId,

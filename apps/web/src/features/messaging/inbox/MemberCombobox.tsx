@@ -12,7 +12,7 @@ import {
   ComboboxItem,
   ComboboxList
 } from "@/shared/ui/base/combobox"
-import { recipientSearchQuery } from "../../queries"
+import { recipientSearchQuery } from "../queries"
 
 type Member = { id: string; name: string; username: string | null }
 

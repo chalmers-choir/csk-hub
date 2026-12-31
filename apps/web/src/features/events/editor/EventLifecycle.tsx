@@ -3,8 +3,8 @@ import { Ban, Trash2 } from "lucide-react"
 import { useNavigate } from "@tanstack/react-router"
 import { useTranslations } from "@/core/i18n/translations"
 import { Button } from "@/shared/ui/base/button"
-import { changeEventStatusMutation, deleteEventMutation } from "../../mutations"
-import type { EventEditor } from "../../queries"
+import { changeEventStatusMutation, deleteEventMutation } from "../mutations"
+import type { EventEditor } from "../queries"
 import { EventCommandDialog } from "../EventCommandDialog"
 
 const STATUS_CHANGE: Record<EventStatus, Partial<Record<EventStatus, "publish" | "cancel" | "reinstate">>> = {

@@ -3,7 +3,7 @@ import { useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { Button } from "@/shared/ui/base/button"
 import { ConfirmDialog } from "@/shared/ui/ConfirmDialog"
-import { leaveGroupMutation } from "../../mutations"
+import { leaveGroupMutation } from "../mutations"
 
 export function LeaveGroupDialog({ conversationId }: { conversationId: string }) {
   const t = useTranslations("Messages")

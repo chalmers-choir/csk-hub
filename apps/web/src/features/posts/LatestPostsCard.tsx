@@ -1,8 +1,8 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { useTranslations } from "@/core/i18n/translations"
-import { OverviewCard, OverviewList, overviewLinkClassName, overviewRowClassName } from "@/shared/layouts/overview-card"
-import { PostByline } from "./post-byline"
+import { OverviewCard, OverviewList, overviewLinkClassName, overviewRowClassName } from "@/shared/layouts/OverviewCard"
+import { PostByline } from "./PostByline"
 import { latestPostsQuery } from "./queries"
 
 export function LatestPostsCard() {

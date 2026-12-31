@@ -14,7 +14,7 @@ import {
 } from "@/shared/ui/base/dialog"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/base/table"
-import { eventResponsesQuery, type EventResponsesView } from "../../queries"
+import { eventResponsesQuery, type EventResponsesView } from "../queries"
 
 /** Answers are read independently of the Event editor. */
 export function EventResponsesDialog({ eventId, secondary }: { eventId: string; secondary: boolean }) {

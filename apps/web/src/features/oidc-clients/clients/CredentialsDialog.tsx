@@ -1,7 +1,7 @@
 import type { OidcClientUpdate } from "@csk-hub/api-client"
 import { useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
-import { InputField } from "@/shared/forms/fields"
+import { InputField } from "@/shared/forms/Fields"
 import { Button } from "@/shared/ui/base/button"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/shared/ui/base/dialog"
 

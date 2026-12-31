@@ -1,7 +1,7 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { useTranslations } from "@/core/i18n/translations"
 import { Skeleton } from "@/shared/ui/base/skeleton"
-import { choirsRosterQuery } from "../../queries"
+import { choirsRosterQuery } from "../queries"
 import { ChoirsBoard } from "./ChoirsBoard"
 
 export function ChoirsScreen() {

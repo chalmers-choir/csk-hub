@@ -3,8 +3,8 @@ import { useTranslations } from "@/core/i18n/translations"
 import { AvatarEditor, EditProfileForm } from "@/features/members"
 import { profileEditorQuery } from "@/features/members/queries"
 import { Card, CardContent } from "@/shared/ui/base/card"
-import { EmailVerification } from "./email-verification"
-import { UsernameSetting } from "./username-setting"
+import { EmailVerification } from "./EmailVerification"
+import { UsernameSetting } from "./UsernameSetting"
 
 export function ProfileSettings({
   member

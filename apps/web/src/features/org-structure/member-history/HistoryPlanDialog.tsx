@@ -28,8 +28,8 @@ import {
 import { Field, FieldError, FieldLabel } from "@/shared/ui/base/field"
 import { Textarea } from "@/shared/ui/base/textarea"
 import { toast } from "@/shared/ui/base/toast"
-import { applyHistoryPlanMutation, checkHistoryPlanMutation } from "../../mutations"
-import { useCommandErrorMessage } from "../group-command-dialog"
+import { applyHistoryPlanMutation, checkHistoryPlanMutation } from "../mutations"
+import { useCommandErrorMessage } from "../GroupCommandDialog"
 import { useShortDate } from "../positions/SlotRow"
 import { lastDayOf } from "./history-options"
 

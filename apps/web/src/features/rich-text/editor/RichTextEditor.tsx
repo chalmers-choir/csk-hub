@@ -5,7 +5,7 @@ import { type RefObject, useId, useRef } from "react"
 import { cn } from "@/shared/utils"
 import { RichTextProse } from "../prose"
 import { editingAffordances } from "./editing-affordances"
-import { RichTextToolbar } from "./rich-text-toolbar"
+import { RichTextToolbar } from "./RichTextToolbar"
 
 type EditorProps = {
   schema: DocumentSchema

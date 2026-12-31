@@ -1,5 +1,5 @@
 import { useTranslations } from "@/core/i18n/translations"
-import type { EventCommandError } from "@/features/events/ui/command-state"
+import type { EventCommandError } from "@/features/events/command-state"
 import { CommandDialog, type CommandDialogProps } from "@/shared/forms/CommandDialog"
 import { useEventErrorMessage } from "./errors"
 

@@ -1,7 +1,7 @@
 import { markConversationRead } from "@csk-hub/api-client"
 import { useQueryClient } from "@tanstack/react-query"
 import { useEffect } from "react"
-import { refreshConversationSummaries } from "../../queries"
+import { refreshConversationSummaries } from "../queries"
 
 export function ReadMarker({
   conversationId,

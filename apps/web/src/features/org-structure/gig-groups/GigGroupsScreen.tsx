@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router"
 import { useTranslations } from "@/core/i18n/translations"
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/base/card"
 import { Skeleton } from "@/shared/ui/base/skeleton"
-import { gigGroupsQuery } from "../../queries"
+import { gigGroupsQuery } from "../queries"
 import { CreateGigGroupDialog } from "./CreateGigGroupDialog"
 import { Balance } from "./LineUp"
 

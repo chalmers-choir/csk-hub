@@ -3,7 +3,7 @@ import { createDocumentSchema, type RichTextDocument, richText } from "@csk-hub/
 import { getSchema } from "@tiptap/core"
 import { Node } from "@tiptap/pm/model"
 import { renderToStaticMarkup } from "react-dom/server"
-import { renderRichText } from "./rich-text-content"
+import { renderRichText } from "./RichTextContent"
 import {
   blockquote,
   bold,

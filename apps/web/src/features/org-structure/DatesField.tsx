@@ -1,6 +1,6 @@
 import type { IsoDate } from "@csk-hub/shared/core/dates"
 import { useTranslations } from "@/core/i18n/translations"
-import { withFieldGroup } from "@/shared/forms/form"
+import { withFieldGroup } from "@/shared/forms/Form"
 
 type Dates = { startDate: string; lastDay?: string }
 

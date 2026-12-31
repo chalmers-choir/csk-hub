@@ -35,7 +35,9 @@ declare module "@tanstack/react-router" {
   }
 }
 
-const SignedInShell = lazy(() => import("@/app/SignedInShell").then((module) => ({ default: module.SignedInShell })))
+const SignedInShell = lazy(() =>
+  import("@/app/shell/SignedInShell").then((module) => ({ default: module.SignedInShell }))
+)
 
 function Root() {
   return (

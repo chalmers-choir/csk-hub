@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import type { RichTextDocument } from "@csk-hub/shared/features/rich-text/document"
 import { renderToStaticMarkup } from "react-dom/server"
-import { renderRichText } from "./rich-text-content"
+import { renderRichText } from "./RichTextContent"
 import {
   blockquote,
   bold,

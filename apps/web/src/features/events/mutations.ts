@@ -33,8 +33,8 @@ import type { ApiResult } from "@/core/api-client/result"
 import type { CommandError } from "@/shared/forms/command-state"
 import { optionalText } from "@/shared/forms/values"
 import { eventsQueryKey } from "./queries"
-import type { EventCommandError } from "./ui/command-state"
-import { eventBody } from "./ui/editor/form-input"
+import type { EventCommandError } from "./command-state"
+import { eventBody } from "./editor/form-input"
 
 export const recordAttendanceMutation = eventMutation(
   ({ eventId, input }: { eventId: string; input: EventAttendanceInput }) =>

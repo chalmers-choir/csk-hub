@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { recordAttendanceMutation } from "../mutations"
 import { eventAttendanceQuery, eventResponsesQuery, type EventPage, type EventAttendanceRoster } from "../queries"
-import { useEventErrorMessage } from "../ui/errors"
+import { useEventErrorMessage } from "../errors"
 import { differingResponse } from "./attendance-response"
 import { FieldError } from "@/shared/ui/base/field"
 

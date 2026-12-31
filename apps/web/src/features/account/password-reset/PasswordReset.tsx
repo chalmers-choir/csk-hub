@@ -4,8 +4,8 @@ import { useSessionChanged } from "@/core/auth/session-sync"
 import { useTranslations } from "@/core/i18n/translations"
 import { getPostLoginPath, twoFactorPath } from "@/core/navigation/navigation-utils"
 import { Alert, AlertDescription } from "@/shared/ui/base/alert"
-import { PasswordResetForm } from "./password-reset-form"
-import { PasswordResetRequestForm } from "./password-reset-request-form"
+import { PasswordResetForm } from "./PasswordResetForm"
+import { PasswordResetRequestForm } from "./PasswordResetRequestForm"
 import type { PasswordResetCompletion } from "./service"
 
 export function PasswordResetRequest() {

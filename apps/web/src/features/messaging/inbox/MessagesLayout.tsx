@@ -6,10 +6,10 @@ import { Reveal } from "@/shared/ui/Reveal"
 import { Badge } from "@/shared/ui/base/badge"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { cn } from "@/shared/utils"
-import { inboxQuery } from "../../queries"
+import { inboxQuery } from "../queries"
 import { formatMessageSentAt, messageAge } from "../message-timestamp"
-import { ConversationScreenSkeleton } from "../conversation/screen"
-import { StartConversationDialog } from "./start-conversation-dialog"
+import { ConversationScreenSkeleton } from "../conversation/ConversationScreen"
+import { StartConversationDialog } from "./StartConversationDialog"
 
 /**
  * From `md` up the inbox and the open conversation sit side by side, filling the height under the header, each pane

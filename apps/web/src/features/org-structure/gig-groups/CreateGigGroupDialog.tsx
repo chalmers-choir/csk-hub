@@ -1,8 +1,8 @@
 import { NAME_MAX_LENGTH } from "@csk-hub/shared/features/org-structure/limits"
 import { useTranslations } from "@/core/i18n/translations"
 import { Button } from "@/shared/ui/base/button"
-import { createGigGroupMutation } from "../../mutations"
-import { GroupCommandDialog } from "../group-command-dialog"
+import { createGigGroupMutation } from "../mutations"
+import { GroupCommandDialog } from "../GroupCommandDialog"
 
 export function CreateGigGroupDialog() {
   const t = useTranslations("OrgAdmin.gigGroups")

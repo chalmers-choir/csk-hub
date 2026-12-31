@@ -1,2 +1,2 @@
-export { LoginForm } from "./login-form"
+export { LoginForm } from "./LoginForm"
 export { SignInError } from "./SignInError"

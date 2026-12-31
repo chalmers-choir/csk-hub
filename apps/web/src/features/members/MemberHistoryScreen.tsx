@@ -7,7 +7,7 @@ import { useTranslations } from "@/core/i18n/translations"
 import { MemberCv, MemberHistoryPanel, MemberHistorySkeleton } from "@/features/org-structure"
 import { Button } from "@/shared/ui/base/button"
 import { Skeleton } from "@/shared/ui/base/skeleton"
-import { MemberAvatar } from "@/shared/ui/member-avatar"
+import { MemberAvatar } from "@/shared/ui/MemberAvatar"
 import { memberProfileQuery } from "./queries"
 
 /** A member's history as a CV every member may read; Admins correct it in place. */

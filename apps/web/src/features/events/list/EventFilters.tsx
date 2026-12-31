@@ -13,8 +13,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger
 } from "@/shared/ui/base/dropdown-menu"
-import { CalendarPeriodToggle } from "../../calendar/CalendarPeriodToggle"
-import type { EventListFilters } from "../../queries"
+import { CalendarPeriodToggle } from "../calendar/CalendarPeriodToggle"
+import type { EventListFilters } from "../queries"
 
 /** Filters live in the address, so a filtered list can be linked and reloaded. */
 function filterSearch({ when, scope, status, type }: EventListFilters) {

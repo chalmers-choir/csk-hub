@@ -3,8 +3,8 @@ import { Suspense } from "react"
 import { isActiveRoute } from "@/core/navigation/navigation-utils"
 import { buttonVariants } from "@/shared/ui/base/button"
 import { cn } from "@/shared/utils"
-import type { DestinationId } from "./destinations"
-import type { AppPath } from "./navigation-utils"
+import type { DestinationId } from "@/core/navigation/destinations"
+import type { AppPath } from "@/core/navigation/navigation-utils"
 
 export type NavLinkItem = { id: DestinationId; href: AppPath; label: string; badge?: React.ReactNode }
 

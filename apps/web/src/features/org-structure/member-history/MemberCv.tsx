@@ -4,8 +4,8 @@ import { currentOrganisationYear, positionCodeKey } from "@csk-hub/shared/core/o
 import { yearLabel } from "@csk-hub/shared/features/org-structure/roster"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
-import { useGroupLabel } from "../../group-label"
-import { memberHistoryQuery } from "../../queries"
+import { useGroupLabel } from "../group-label"
+import { memberHistoryQuery } from "../queries"
 import { useShortDate } from "../positions/SlotRow"
 import { lastDayOf } from "./history-options"
 

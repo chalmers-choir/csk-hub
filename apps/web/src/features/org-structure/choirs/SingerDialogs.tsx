@@ -10,10 +10,10 @@ import { contains, VOICE_DIVISIONS, type VoiceDivision } from "@csk-hub/shared/f
 import { useSelector } from "@tanstack/react-form"
 import type { ReactElement } from "react"
 import { useTranslations } from "@/core/i18n/translations"
-import { withForm } from "@/shared/forms/form"
+import { withForm } from "@/shared/forms/Form"
 import { Button } from "@/shared/ui/base/button"
-import { changeVoiceMutation, leaveChoirMutation, placeSingerMutation } from "../../mutations"
-import { GroupCommandDialog } from "../group-command-dialog"
+import { changeVoiceMutation, leaveChoirMutation, placeSingerMutation } from "../mutations"
+import { GroupCommandDialog } from "../GroupCommandDialog"
 import { Notice } from "../positions/PositionDialogs"
 
 function voiceOptions(choir: ChoirStructure) {

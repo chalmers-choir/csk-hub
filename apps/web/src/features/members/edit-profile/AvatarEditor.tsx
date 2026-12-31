@@ -7,7 +7,7 @@ import { reloadSession } from "@/core/auth/session"
 import { useTranslations } from "@/core/i18n/translations"
 import { Button } from "@/shared/ui/base/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/ui/base/dialog"
-import { MemberAvatar } from "@/shared/ui/member-avatar"
+import { MemberAvatar } from "@/shared/ui/MemberAvatar"
 import { memberProfileQuery } from "../queries"
 
 import { center, moveCrop, type Point } from "./crop"

@@ -5,7 +5,7 @@ import { Button } from "@/shared/ui/base/button"
 import { Card } from "@/shared/ui/base/card"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/ui/base/collapsible"
 import { EventSettingsListSkeleton } from "../EventSettingsListSkeleton"
-import { type AbsenceReasonRow, absenceReasonsQuery } from "../../queries"
+import { type AbsenceReasonRow, absenceReasonsQuery } from "../queries"
 import {
   ArchiveAbsenceReasonDialog,
   CreateAbsenceReasonDialog,

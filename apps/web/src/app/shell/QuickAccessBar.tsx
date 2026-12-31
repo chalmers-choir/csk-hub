@@ -4,7 +4,7 @@ import { type MouseEvent, type PointerEvent, type RefObject, Suspense, useEffect
 import { useTranslations } from "@/core/i18n/translations"
 import { isActiveRoute } from "@/core/navigation/navigation-utils"
 import { cn } from "@/shared/utils"
-import { DESTINATIONS, MENUS, visibleDestinations } from "./destinations"
+import { DESTINATIONS, MENUS, visibleDestinations } from "@/core/navigation/destinations"
 import { PointerLight, usePointerLight } from "./PointerLight"
 import { slotIndexAt } from "./quick-access"
 import { UnreadBadge } from "./UnreadBadge"

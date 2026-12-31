@@ -2,7 +2,7 @@ import { expect, test } from "bun:test"
 import { renderToStaticMarkup } from "react-dom/server"
 import { EventCalendarListSkeleton } from "./calendar/EventCalendarList"
 import { NextEventCardSkeleton } from "./calendar/NextEvents"
-import { FormSkeleton } from "./ui/editor/NewEventScreen"
+import { FormSkeleton } from "./editor/NewEventScreen"
 
 test("event calendar placeholders reserve the same day column without exposing controls", () => {
   for (const managed of [false, true]) {

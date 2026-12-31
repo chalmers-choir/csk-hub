@@ -6,7 +6,7 @@ import { useNavigate } from "@tanstack/react-router"
 import { PlusIcon, XIcon } from "lucide-react"
 import { type ReactNode, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
-import { useAppForm } from "@/shared/forms/form"
+import { useAppForm } from "@/shared/forms/Form"
 import { Button } from "@/shared/ui/base/button"
 import {
   Dialog,
@@ -19,9 +19,9 @@ import {
 } from "@/shared/ui/base/dialog"
 import { Input } from "@/shared/ui/base/input"
 import { Textarea } from "@/shared/ui/base/textarea"
-import { startConversationMutation } from "../../mutations"
+import { startConversationMutation } from "../mutations"
 import { createMessageIdempotencyKey } from "../composer/idempotency-key"
-import { MemberSelection, type SelectedMember } from "../member-selection"
+import { MemberSelection, type SelectedMember } from "../MemberSelection"
 import { FieldError } from "@/shared/ui/base/field"
 
 export function StartConversationDialog({

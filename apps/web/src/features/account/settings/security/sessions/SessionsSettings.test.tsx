@@ -38,7 +38,7 @@ if (process.env.CSK_SESSIONS_TEST_FILE !== import.meta.path) {
     useTranslations: () => translate,
     useFormatter: () => ({ dateTime: () => "date" })
   }))
-  const { SessionsSettings } = await import("./sessions-settings")
+  const { SessionsSettings } = await import("./SessionsSettings")
   let container: HTMLDivElement
   let root: ReturnType<typeof createRoot>
 

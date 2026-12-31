@@ -6,6 +6,18 @@ work underneath, see the [frontend architecture](../architecture/frontend.md).
 `bun run dev` serves the app on port 3000 and the API on 3101. Everything the shell composes is in
 `apps/web/src/app`; `routes/` has one file per page.
 
+## Where things live
+
+| Folder in `apps/web/src` | Holds | May import |
+| --- | --- | --- |
+| `shared/ui` | The design language: theme, motion and `base/`, the shadcn components as they ship. | Nothing of Hub's |
+| `shared/forms`, `shared/layouts`, `shared/hooks` | Forms, page layouts and hooks that know no feature. | `shared` |
+| `core` | The API client, session, translations, theme choice and typed navigation. | `shared` |
+| `features/<name>` | One capability: its queries and mutations, and a folder per screen or subject. | `core`, `shared`, other features' `index.ts` or `queries.ts` |
+| `app` | What puts it together: the router, `routes/`, and `shell/` with the bars and menus around every page. | Everything |
+
+To change how Hub looks, start in `shared/ui`. To change how it moves between pages, start in `app/shell`.
+
 ## Adding a page
 
 1. **Queries.** Put the page's query options in the feature's `queries.ts`, for example
@@ -213,7 +225,7 @@ and the other command forms show.
 
 ### Forms
 
-Forms use TanStack Form, through `useAppForm` from `shared/forms/form.tsx`. Its `defaultValues`
+Forms use TanStack Form, through `useAppForm` from `shared/forms/Form.tsx`. Its `defaultValues`
 type the form, and `onSubmit` hands the typed `value` to the mutation, so the SDK's body types
 reach every field. A renamed field fails to compile instead of failing with `VALIDATION_FAILED`.
 Don't read a submitted `FormData`.

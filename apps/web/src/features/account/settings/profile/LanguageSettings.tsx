@@ -1,4 +1,4 @@
-import { LocaleSwitcher } from "@/core/i18n/locale-switcher"
+import { LocaleSwitcher } from "@/core/i18n/LocaleSwitcher"
 import { useTranslations } from "@/core/i18n/translations"
 import { Alert, AlertDescription } from "@/shared/ui/base/alert"
 import { Card, CardContent } from "@/shared/ui/base/card"

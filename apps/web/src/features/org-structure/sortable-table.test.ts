@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { sortRows } from "./sortable-table"
+import { sortRows } from "./SortableTable"
 
 type Row = { name: string; voice: string | null }
 

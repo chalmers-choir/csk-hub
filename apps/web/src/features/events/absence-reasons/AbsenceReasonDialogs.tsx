@@ -1,10 +1,10 @@
 import type { AbsenceReasonInput } from "@csk-hub/api-client"
 import { SHORT_TEXT_MAX_LENGTH } from "@csk-hub/shared/features/events/limits"
 import { useTranslations } from "@/core/i18n/translations"
-import { withFieldGroup } from "@/shared/forms/form"
+import { withFieldGroup } from "@/shared/forms/Form"
 import { Button } from "@/shared/ui/base/button"
-import { archiveAbsenceReasonMutation, createAbsenceReasonMutation, renameAbsenceReasonMutation } from "../../mutations"
-import type { AbsenceReasonRow } from "../../queries"
+import { archiveAbsenceReasonMutation, createAbsenceReasonMutation, renameAbsenceReasonMutation } from "../mutations"
+import type { AbsenceReasonRow } from "../queries"
 import { EventCommandDialog } from "../EventCommandDialog"
 
 const LabelField = withFieldGroup({

@@ -17,8 +17,8 @@ mock.module("@/core/i18n/translations", () => ({
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 const { createDocumentSchema, richText } = await import("@csk-hub/shared/features/rich-text/document")
-const { RichTextEditor } = await import("./rich-text-editor")
-const { RichTextToolbar } = await import("./rich-text-toolbar")
+const { RichTextEditor } = await import("./RichTextEditor")
+const { RichTextToolbar } = await import("./RichTextToolbar")
 
 const schema = createDocumentSchema([richText.headings([2, 3]), richText.emphasis])
 

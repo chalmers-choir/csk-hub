@@ -1,7 +1,7 @@
 import { useSelector } from "@tanstack/react-form"
 import { useMutation } from "@tanstack/react-query"
 import { useTranslations } from "@/core/i18n/translations"
-import { useAppForm } from "@/shared/forms/form"
+import { useAppForm } from "@/shared/forms/Form"
 import { Alert, AlertDescription } from "@/shared/ui/base/alert"
 import { Button } from "@/shared/ui/base/button"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/shared/ui/base/dialog"

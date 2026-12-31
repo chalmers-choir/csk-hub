@@ -38,7 +38,7 @@ mock.module("@/shared/ui/base/dialog", () => ({
   DialogTrigger: () => null,
   DialogClose: () => null
 }))
-mock.module("../member-selection", () => ({
+mock.module("../MemberSelection", () => ({
   MemberSelection: ({ value }: { value: { id: string; name: string }[] }) => (
     <>
       {value.map((member) => (
@@ -47,7 +47,7 @@ mock.module("../member-selection", () => ({
     </>
   )
 }))
-const { StartConversationDialog: Dialog } = await import("./start-conversation-dialog")
+const { StartConversationDialog: Dialog } = await import("./StartConversationDialog")
 const { QueryClient, QueryClientProvider } = await import("@tanstack/react-query")
 
 function StartConversationDialog(props: Parameters<typeof Dialog>[0]) {

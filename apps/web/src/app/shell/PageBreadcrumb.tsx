@@ -12,7 +12,7 @@ import {
 } from "@/shared/ui/base/breadcrumb"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { cn } from "@/shared/utils"
-import { type CrumbLayout, type LiveCrumb, pageBreadcrumb } from "./breadcrumbs"
+import { type CrumbLayout, type LiveCrumb, pageBreadcrumb } from "@/core/navigation/breadcrumbs"
 
 const columns: Record<CrumbLayout, string> = {
   wide: "max-w-7xl sm:px-6 lg:px-8 pb-6",

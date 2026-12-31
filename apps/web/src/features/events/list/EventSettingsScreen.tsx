@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router"
 import { ChevronRight, ListChecks, MapPin } from "lucide-react"
 import { useTranslations } from "@/core/i18n/translations"
-import { ContentPage } from "@/shared/layouts/content-page"
+import { ContentPage } from "@/shared/layouts/ContentPage"
 import { Card, CardContent } from "@/shared/ui/base/card"
 
 export function EventSettingsScreen() {

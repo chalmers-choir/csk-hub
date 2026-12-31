@@ -6,7 +6,7 @@ import { Button } from "@/shared/ui/base/button"
 import { Card } from "@/shared/ui/base/card"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/ui/base/collapsible"
 import { EventSettingsListSkeleton } from "../EventSettingsListSkeleton"
-import { type LocationRow, locationsQuery } from "../../queries"
+import { type LocationRow, locationsQuery } from "../queries"
 import { ArchiveLocationDialog, CreateLocationDialog, EditLocationDialog } from "./LocationDialogs"
 
 /** Archived venues stay on their Events but are not offered for new ones. */

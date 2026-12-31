@@ -1,4 +1,4 @@
-import { MemberAvatar } from "@/shared/ui/member-avatar"
+import { MemberAvatar } from "@/shared/ui/MemberAvatar"
 import { Link } from "@tanstack/react-router"
 import { LogOutIcon, SettingsIcon, UserRoundIcon } from "lucide-react"
 import { motion } from "motion/react"
@@ -7,9 +7,9 @@ import { useSessionChanged } from "@/core/auth/session-sync"
 import { useTranslations } from "@/core/i18n/translations"
 import { ThemeButtons } from "@/core/theme/ThemeButtons"
 import { toast } from "@/shared/ui/base/toast"
-import { logout } from "./logout"
+import { logout } from "@/core/navigation/logout"
 import { MorphMenu, reveal } from "./MorphMenu"
-import { loginPath } from "./navigation-utils"
+import { loginPath } from "@/core/navigation/navigation-utils"
 import { springs } from "@/shared/ui/motion"
 
 type AccountUser = { name: string; image?: string | null }

@@ -1,1 +1,1 @@
-export { PushNotificationSettings } from "./push-notification-settings"
+export { PushNotificationSettings } from "./PushNotificationSettings"

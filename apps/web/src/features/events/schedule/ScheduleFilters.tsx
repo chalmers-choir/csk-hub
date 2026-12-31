@@ -1,8 +1,8 @@
 import { Link, useNavigate } from "@tanstack/react-router"
 import { useTranslations } from "@/core/i18n/translations"
-import { SelectField } from "@/shared/forms/fields"
+import { SelectField } from "@/shared/forms/Fields"
 import { buttonVariants } from "@/shared/ui/base/button"
-import type { ScheduleFilters as Filters } from "../../queries"
+import type { ScheduleFilters as Filters } from "../queries"
 
 /** Filters live in the address, so a filtered schedule can be linked and reloaded. */
 function filterSearch(filters: Filters) {
