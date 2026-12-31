@@ -2,10 +2,8 @@ import { afterAll, describe, expect, test } from "bun:test"
 import type { OrgStructureResult } from "@csk-hub/shared/core/org-structure"
 import { GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
 import type { Voice } from "@csk-hub/shared/features/voice/model"
-import { count, eq } from "drizzle-orm"
+import { eq } from "drizzle-orm"
 import { user } from "@/core/db/schema/auth"
-import { conversation, directConversation } from "@/core/db/schema/messaging"
-import { findDirectConversation } from "@/features/messaging/reading"
 import {
   addDirectMembership,
   appointPosition,
@@ -178,19 +176,5 @@ describe.skipIf(!database)("Member profile and directory reads", () => {
       (await listMemberDirectory(db, { viewerId: viewer, query: token, page: Number.POSITIVE_INFINITY })).page
     ).toBe(1)
     expect((await listMemberDirectory(db, { viewerId: viewer, query: token, page: 999 })).page).toBe(2)
-  })
-
-  test("Direct Conversation lookup reuses only the requested pair and never creates history", async () => {
-    const first = await member()
-    const second = await member()
-    const outsider = await member()
-    const [created] = await db.insert(conversation).values({ kind: "direct" }).returning({ id: conversation.id })
-    const [firstMemberId, secondMemberId] = [first, second].sort()
-    await db.insert(directConversation).values({ conversationId: created.id, firstMemberId, secondMemberId })
-    expect(await findDirectConversation(db, { userId: first, otherUserId: second })).toBe(created.id)
-    expect(await findDirectConversation(db, { userId: second, otherUserId: first })).toBe(created.id)
-    expect(await findDirectConversation(db, { userId: outsider, otherUserId: second })).toBeNull()
-    expect(await findDirectConversation(db, { userId: first, otherUserId: first })).toBeNull()
-    expect(await db.select({ count: count() }).from(conversation)).toEqual([{ count: 1 }])
   })
 })

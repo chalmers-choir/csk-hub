@@ -2,12 +2,12 @@ import { afterAll, expect, test } from "bun:test"
 import { GroupType } from "@csk-hub/shared/core/org-structure"
 import { group } from "@/core/db/schema/org-structure"
 import { post, postTarget } from "@/core/db/schema/posts"
-import { createTestDatabase } from "./database"
+import { createTestDatabase } from "@test/database"
 
 const database = await createTestDatabase()
 afterAll(() => database?.drop())
 
-test.skipIf(!database)("freshly migrated databases enforce Post target constraints", async () => {
+test.skipIf(!database)("a Target names a Group, a Voice family or both, and only once per Post", async () => {
   if (!database) throw new Error("Missing test database")
   const { db } = database
   const [target] = await db

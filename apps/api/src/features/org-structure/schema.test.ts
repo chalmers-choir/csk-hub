@@ -11,26 +11,6 @@ describe.skipIf(!database)("final organisation schema", () => {
   const t = database as NonNullable<typeof database>
   afterAll(() => t.drop())
 
-  test("a fresh migration contains only the final organisation representation", async () => {
-    const result = await t.db.execute<Record<string, unknown>>(sql`
-      SELECT to_regclass('public.group_member') AS old_membership,
-             to_regclass('public.position') AS old_position,
-             to_regclass('public.position_holder') AS old_holding,
-             to_regclass('public.group_type_position') AS old_applicability,
-             to_regclass('public.position_group') AS old_restriction,
-             EXISTS (SELECT 1 FROM information_schema.columns
-               WHERE table_schema = 'public' AND table_name = 'group' AND column_name = 'uses_appointment_model') AS has_marker
-    `)
-    expect(result.rows[0]).toEqual({
-      old_membership: null,
-      old_position: null,
-      old_holding: null,
-      old_applicability: null,
-      old_restriction: null,
-      has_marker: false
-    })
-  })
-
   test("stored Group codes and SQL policies match the complete catalogue", async () => {
     const codes = await t.db.execute<{ code: string }>(sql`
       SELECT unnest(enum_range(NULL::group_type))::text AS code

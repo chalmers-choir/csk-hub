@@ -157,6 +157,12 @@ describeWithDatabase("Conversations and Messages over HTTP", database, (t) => {
       body: { text: "Different", idempotencyKey }
     })
 
+    const elsewhere = await startConversation({
+      client: sender.client,
+      body: { memberIds: [(await h.createMember()).id], text: "Once", idempotencyKey }
+    })
+    expect(elsewhere.error).toEqual({ code: "IDEMPOTENCY_KEY_REUSED" })
+
     expect(first.data).toMatchObject({ conversationId, sequence: 2, created: true })
     expect(retry.data).toEqual({ ...first.data, created: false } as typeof retry.data)
     expect(h.delivery.scheduled).toBe(scheduled + 1)
@@ -254,6 +260,9 @@ describeWithDatabase("Conversations and Messages over HTTP", database, (t) => {
       body: { text: "Before", idempotencyKey: crypto.randomUUID() }
     })
 
+    const farewell = { text: "Bye", idempotencyKey: crypto.randomUUID() }
+    await sendMessage({ client: leaver.client, path: { conversationId }, body: farewell })
+
     expect((await leaveGroupConversation({ client: leaver.client, path: { conversationId } })).data).toEqual({
       conversationId
     })
@@ -263,9 +272,12 @@ describeWithDatabase("Conversations and Messages over HTTP", database, (t) => {
       body: { text: "After", idempotencyKey: crypto.randomUUID() }
     })
 
+    const retried = await sendMessage({ client: leaver.client, path: { conversationId }, body: farewell })
+    expect(retried.response?.status).toBe(403)
+
     const page = await getConversation({ client: leaver.client, path: { conversationId } })
     expect(page.data).toMatchObject({ kind: "group", otherMemberName: "Basses", canSend: false, members: [] })
-    expect(page.data?.messages.map((item) => item.text)).toEqual(["Before"])
+    expect(page.data?.messages.map((item) => item.text)).toEqual(["Before", "Bye"])
     const blocked = await sendMessage({
       client: leaver.client,
       path: { conversationId },
@@ -291,6 +303,11 @@ describeWithDatabase("Conversations and Messages over HTTP", database, (t) => {
     expect(page.data?.messages.map((item) => item.text)).toEqual(["Still here"])
     expect(sent.response?.status).toBe(409)
     expect(sent.error).toEqual({ code: "CONVERSATION_RECIPIENT_INACTIVE" })
+    const started = await startConversation({
+      client: (await signedIn()).client,
+      body: { memberIds: [recipient.member.id], text: "Hello?", idempotencyKey: crypto.randomUUID() }
+    })
+    expect(started.error).toEqual({ code: "RECIPIENT_INACTIVE" })
     expect((await listConversations({ client: recipient.client })).response?.status).toBe(401)
   })
 
