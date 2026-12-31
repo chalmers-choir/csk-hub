@@ -8,6 +8,8 @@ import { RichTextEditor } from "@/features/rich-text"
 import type { CommandError } from "@/shared/forms/command-state"
 import { useAppForm } from "@/shared/forms/form"
 import { Alert, AlertAction, AlertDescription } from "@/shared/ui/base/alert"
+import { Card, CardContent } from "@/shared/ui/base/card"
+import { Skeleton } from "@/shared/ui/base/skeleton"
 import { Button, buttonVariants } from "@/shared/ui/base/button"
 import { Field, FieldError, FieldGroup, FieldTitle } from "@/shared/ui/base/field"
 import { LeaveUnsavedFormDialog } from "@/shared/ui/LeaveUnsavedFormDialog"
@@ -142,63 +144,72 @@ export function PostForm({
                 </AlertAction>
               </Alert>
             ) : null}
-            <FieldGroup>
-              <form.Subscribe
-                selector={({ values }) => [values.publisherGroupId, values.audienceAll, values.targets] as const}
+            <Card size="sm">
+              <CardContent>
+                <FieldGroup className="gap-4">
+                  <form.Subscribe
+                    selector={({ values }) => [values.publisherGroupId, values.audienceAll, values.targets] as const}
+                  >
+                    {([publisherGroupId, audienceAll, targets]) => (
+                      <PostAddressFields
+                        value={{ publisherGroupId, audienceAll, targets }}
+                        options={options}
+                        identityFixed={initial?.identityFixed ?? false}
+                        onChange={(address) => {
+                          form.setFieldValue("publisherGroupId", address.publisherGroupId)
+                          form.setFieldValue("audienceAll", address.audienceAll)
+                          form.setFieldValue("targets", address.targets)
+                          unsaved.changeAddress(address)
+                        }}
+                        targetErrors={failure?.details.targetErrors}
+                        audienceInvalid={failure?.details.audienceRequired === true}
+                      />
+                    )}
+                  </form.Subscribe>
+                  <form.AppField name="title" listeners={{ onChange: ({ value }) => unsaved.changeTitle(value) }}>
+                    {(field) => (
+                      <field.InputField
+                        label={t("titleLabel")}
+                        type="text"
+                        maxLength={POST_TITLE_MAX_LENGTH}
+                        required
+                      />
+                    )}
+                  </form.AppField>
+                  <form.Field name="body">
+                    {(field) => (
+                      <Field className="min-h-48">
+                        <FieldTitle id={POST_BODY_LABEL_ID}>{t("bodyLabel")}</FieldTitle>
+                        <RichTextEditor
+                          onChange={(body) => {
+                            field.handleChange(body)
+                            unsaved.changeBody(body)
+                          }}
+                          schema={postDocument}
+                          name="body"
+                          defaultValue={field.state.value}
+                          labelledBy={POST_BODY_LABEL_ID}
+                          placeholder={t("bodyPlaceholder")}
+                        />
+                      </Field>
+                    )}
+                  </form.Field>
+                </FieldGroup>
+              </CardContent>
+            </Card>
+            <FieldError>{failure ? t(failure.kind) : undefined}</FieldError>
+            {failure?.kind === "editConflict" ? (
+              <Link
+                to="/news/$postId/edit"
+                params={{ postId: storage.slot }}
+                target="_blank"
+                rel="noopener"
+                className={buttonVariants({ variant: "outline" })}
               >
-                {([publisherGroupId, audienceAll, targets]) => (
-                  <PostAddressFields
-                    value={{ publisherGroupId, audienceAll, targets }}
-                    options={options}
-                    identityFixed={initial?.identityFixed ?? false}
-                    onChange={(address) => {
-                      form.setFieldValue("publisherGroupId", address.publisherGroupId)
-                      form.setFieldValue("audienceAll", address.audienceAll)
-                      form.setFieldValue("targets", address.targets)
-                      unsaved.changeAddress(address)
-                    }}
-                    targetErrors={failure?.details.targetErrors}
-                    audienceInvalid={failure?.details.audienceRequired === true}
-                  />
-                )}
-              </form.Subscribe>
-              <form.AppField name="title" listeners={{ onChange: ({ value }) => unsaved.changeTitle(value) }}>
-                {(field) => (
-                  <field.InputField label={t("titleLabel")} type="text" maxLength={POST_TITLE_MAX_LENGTH} required />
-                )}
-              </form.AppField>
-              <form.Field name="body">
-                {(field) => (
-                  <Field className="min-h-64">
-                    <FieldTitle id={POST_BODY_LABEL_ID}>{t("bodyLabel")}</FieldTitle>
-                    <RichTextEditor
-                      onChange={(body) => {
-                        field.handleChange(body)
-                        unsaved.changeBody(body)
-                      }}
-                      schema={postDocument}
-                      name="body"
-                      defaultValue={field.state.value}
-                      labelledBy={POST_BODY_LABEL_ID}
-                      placeholder={t("bodyPlaceholder")}
-                    />
-                  </Field>
-                )}
-              </form.Field>
-              <FieldError>{failure ? t(failure.kind) : undefined}</FieldError>
-              {failure?.kind === "editConflict" ? (
-                <Link
-                  to="/news/$postId/edit"
-                  params={{ postId: storage.slot }}
-                  target="_blank"
-                  rel="noopener"
-                  className={buttonVariants({ variant: "outline" })}
-                >
-                  {t("openLatest")}
-                </Link>
-              ) : null}
-            </FieldGroup>
-            <div className="flex flex-wrap items-center gap-3">
+                {t("openLatest")}
+              </Link>
+            ) : null}
+            <div className="flex flex-wrap items-center justify-end gap-2 border-t pt-3">
               <SubmitButtons stage={stage} canPublish={canPublish} pending={pending} pendingIntent={pendingIntent} />
               <Link {...cancel} className={buttonVariants({ variant: "ghost" })}>
                 {common("cancel")}
@@ -238,7 +249,7 @@ function PostEditor({
         const submitter = (event.nativeEvent as SubmitEvent).submitter
         void form.handleSubmit({ publish: submitter?.getAttribute("value") === "publish" })
       }}
-      className="flex flex-col gap-6"
+      className="flex flex-col gap-4"
     >
       {children(form)}
     </form>
@@ -281,5 +292,29 @@ function SubmitButtons({
         </Button>
       ) : null}
     </>
+  )
+}
+
+export function PostFormSkeleton() {
+  return (
+    <div className="flex flex-col gap-4" aria-hidden="true">
+      <Card size="sm">
+        <CardContent className="flex flex-col gap-4">
+          <Skeleton className="h-14 w-full" />
+          <div className="flex flex-col gap-2">
+            <Skeleton className="h-4 w-20" />
+            <Skeleton className="h-9 w-full" />
+          </div>
+          <div className="flex flex-col gap-2">
+            <Skeleton className="h-4 w-20" />
+            <Skeleton className="h-48 w-full" />
+          </div>
+        </CardContent>
+      </Card>
+      <div className="flex justify-end gap-2 border-t pt-3">
+        <Skeleton className="h-9 w-24 rounded-full" />
+        <Skeleton className="h-9 w-20 rounded-full" />
+      </div>
+    </div>
   )
 }

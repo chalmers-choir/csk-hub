@@ -7,7 +7,7 @@ test("leaving a Post with unsaved changes asks first, and the changes wait for t
   users
 }) => {
   await signIn(page, await users.create("Unsaved Author", { role: "admin" }))
-  await page.goto("/news/new")
+  await page.goto("/news/new?publisher=personal")
   const title = page.getByLabel("Title", { exact: true })
   await title.fill("Half-written news")
   await mark(page)
@@ -18,7 +18,7 @@ test("leaving a Post with unsaved changes asks first, and the changes wait for t
   await members.click()
   await leaving.getByRole("button", { name: "Stay" }).click()
   await expect(leaving).toBeHidden()
-  await expect(page).toHaveURL(/\/news\/new$/)
+  await expect(page).toHaveURL(/\/news\/new\?publisher=personal$/)
   await expect(title).toHaveValue("Half-written news")
 
   await members.click()

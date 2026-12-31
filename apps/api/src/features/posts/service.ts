@@ -1,3 +1,4 @@
+import { avatarFileId } from "@csk-hub/shared/shared/avatar-url"
 import type { RichTextDocument } from "@csk-hub/shared/features/rich-text/document"
 import { and, desc, eq, inArray, isNull, type SQL, sql } from "drizzle-orm"
 import { alias, type SelectedFields } from "drizzle-orm/pg-core"
@@ -22,6 +23,7 @@ export type NewsFeedEntry = {
   id: string
   title: string
   authorName: string | null
+  authorImage: string | null
   showAuthor: boolean
   audienceAll: boolean
   /** Only audience targets matched by the current reader; management alone adds no chip. */
@@ -64,6 +66,8 @@ const publishedPostColumns = {
   title: post.title,
   body: post.body,
   authorName: user.name,
+  authorImage: user.image,
+  authorBanned: user.banned,
   lastEditorName: editor.name,
   lastEditorRecorded: post.lastEditorRecorded,
   publishedAt: post.publishedAt,
@@ -76,7 +80,10 @@ const publishedPostColumns = {
 }
 
 type PublishedRow = PostAttributes &
-  Omit<NewsFeedEntry, "showAuthor" | "targets" | "publisher" | "publishedAt" | "body"> & { publishedAt: Date | null }
+  Omit<NewsFeedEntry, "showAuthor" | "targets" | "publisher" | "publishedAt" | "body"> & {
+    publishedAt: Date | null
+    authorBanned: boolean | null
+  }
 
 /** Call in the same read-only transaction as the Post rows and relationship facts, so the targets agree with both. */
 async function publishedReadModels<Row extends PublishedRow>(
@@ -108,6 +115,7 @@ async function publishedReadModels<Row extends PublishedRow>(
     const showEditor = showAuthor && row.publisherGroupId !== null
     const {
       authorId: _authorId,
+      authorBanned: _authorBanned,
       publisherGroupId: _publisherGroupId,
       firstPublishedAt: _firstPublishedAt,
       discardedAt: _discardedAt,
@@ -120,6 +128,14 @@ async function publishedReadModels<Row extends PublishedRow>(
         showAuthor,
         publisher: row.publisherGroupId ? (labels.get(row.publisherGroupId) ?? null) : null,
         authorName: showAuthor ? row.authorName : null,
+        authorImage:
+          showAuthor &&
+          !row.publisherGroupId &&
+          row.authorId &&
+          !row.authorBanned &&
+          avatarFileId(row.authorImage, row.authorId)
+            ? row.authorImage
+            : null,
         lastEditorName: showEditor ? row.lastEditorName : null,
         lastEditorRecorded: showEditor && row.lastEditorRecorded,
         targets: audience

@@ -30,6 +30,10 @@ const PublishedPostFields = {
     .string()
     .nullable()
     .openapi({ description: "Null when the reader may not see who wrote a Group Post, or after Erasure." }),
+  authorImage: z
+    .string()
+    .nullable()
+    .openapi({ description: "A managed avatar URL for a personal Post by an active member; null for Group Posts." }),
   showAuthor: z.boolean(),
   publisher: NullableGroupLabelSchema.openapi({ description: "The publishing Group; null for a personal Post." }),
   audienceAll: z.boolean(),
@@ -77,6 +81,7 @@ function publishedFields(entry: Omit<NewsFeedEntry, "body" | "targets">) {
     id: entry.id,
     title: entry.title,
     authorName: entry.authorName,
+    authorImage: entry.authorImage,
     showAuthor: entry.showAuthor,
     publisher: entry.publisher,
     audienceAll: entry.audienceAll,

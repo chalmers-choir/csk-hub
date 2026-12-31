@@ -2802,6 +2802,11 @@
             "nullable": true,
             "description": "Null when the reader may not see who wrote a Group Post, or after Erasure."
           },
+          "authorImage": {
+            "type": "string",
+            "nullable": true,
+            "description": "A managed avatar URL for a personal Post by an active member; null for Group Posts."
+          },
           "showAuthor": {
             "type": "boolean"
           },
@@ -2906,6 +2911,7 @@
           "id",
           "title",
           "authorName",
+          "authorImage",
           "showAuthor",
           "publisher",
           "audienceAll",
@@ -2970,6 +2976,11 @@
                   "type": "string",
                   "nullable": true,
                   "description": "Null when the reader may not see who wrote a Group Post, or after Erasure."
+                },
+                "authorImage": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "A managed avatar URL for a personal Post by an active member; null for Group Posts."
                 },
                 "showAuthor": {
                   "type": "boolean"
@@ -3065,6 +3076,7 @@
                 "id",
                 "title",
                 "authorName",
+                "authorImage",
                 "showAuthor",
                 "publisher",
                 "audienceAll",

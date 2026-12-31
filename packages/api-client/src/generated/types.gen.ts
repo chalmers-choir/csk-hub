@@ -737,6 +737,10 @@ export type NewsFeedEntry = {
      * Null when the reader may not see who wrote a Group Post, or after Erasure.
      */
     authorName: string | null;
+    /**
+     * A managed avatar URL for a personal Post by an active member; null for Group Posts.
+     */
+    authorImage: string | null;
     showAuthor: boolean;
     /**
      * The publishing Group; null for a personal Post.
@@ -787,6 +791,10 @@ export type LatestPosts = {
          * Null when the reader may not see who wrote a Group Post, or after Erasure.
          */
         authorName: string | null;
+        /**
+         * A managed avatar URL for a personal Post by an active member; null for Group Posts.
+         */
+        authorImage: string | null;
         showAuthor: boolean;
         /**
          * The publishing Group; null for a personal Post.

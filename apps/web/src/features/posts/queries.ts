@@ -11,7 +11,7 @@ import { infiniteQueryOptions, type QueryClient, queryOptions, useQuery, useQuer
 import { useEffect } from "react"
 import { z } from "zod"
 import { read } from "@/core/api-client/result"
-import { firstSearchParam } from "@/core/navigation/search"
+import { firstSearchParam, searchParam } from "@/core/navigation/search"
 
 /** Every Posts read, so a Posts change refreshes them together. */
 export const postsQueryKey = ["posts"] as const
@@ -28,6 +28,8 @@ function published<T extends { publishedAt: string; editedAt: string | null }>(e
 }
 
 /** The News page's address: `?query=` holds the feed's search words, trimmed, and is left out when empty. */
+export const newPostSearch = z.object({ publisher: searchParam(z.union([z.uuid(), z.literal("personal")])) })
+
 export const newsSearch = z.object({
   query: firstSearchParam(z.string().transform((query) => query.trim().slice(0, 200) || undefined))
 })
