@@ -1,5 +1,5 @@
 import { type Browser, expect, type Page, test } from "@playwright/test"
-import { fixtures, mark, marker, primaryNavigation, signIn, sql } from "./support"
+import { fixtures, holdBack, mark, marker, primaryNavigation, signIn, skeletons, sql } from "./support"
 
 const { author, listener, admin, tenor } = fixtures
 
@@ -244,4 +244,45 @@ test("scrolling the last post into view loads the next page automatically", asyn
   await expect(listening.getByText(`${keyword} 21`, { exact: true })).toHaveCount(0)
   await last.scrollIntoViewIfNeeded()
   await expect(listening.getByText(`${keyword} 21`, { exact: true })).toBeVisible()
+})
+
+test("a Post opens from the feed before its own read answers, which then brings the controls or refuses it", async () => {
+  const title = `Opens at once ${run}`
+  const text = `All of the text ${run}`
+  const body = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text }] }] }
+  const inserted = await sql(
+    `insert into post (title, body, author_id, audience_all, published_at, first_published_at)
+     values ($1, $2::jsonb, $3, true, now(), now()) returning id`,
+    [title, JSON.stringify(body), author.id]
+  )
+  const id = inserted.rows[0].id
+  const readPath = `/api/v1/posts/${id}`
+  const post = writing.getByRole("article")
+  const edit = writing.getByRole("main").getByRole("link", { name: "Edit" })
+
+  await writing.goto(`/news?query=${encodeURIComponent(title)}`)
+  const answer = await holdBack(writing, readPath)
+  const markedRead = writing.waitForRequest((request) => new URL(request.url()).pathname === `${readPath}/read`)
+  await writing.getByRole("link", { name: new RegExp(title) }).click()
+  await expect(post.getByRole("heading", { level: 1, name: title })).toBeVisible()
+  await expect(post.getByText(text)).toBeVisible()
+  await expect(skeletons(writing)).toHaveCount(0)
+  await expect(writing).toHaveTitle(new RegExp(title))
+  await expect(edit).toHaveCount(0)
+  await markedRead
+  // The feed is gone, not kept hidden behind the Post.
+  await expect(writing.getByText(text)).toHaveCount(1)
+  answer()
+  await expect(edit).toBeVisible()
+  await expect(post.getByText(text)).toBeVisible()
+
+  // A feed that still lists a Post the reader may no longer see ends on the same page as its address does.
+  await writing.goto(`/news?query=${encodeURIComponent(title)}`)
+  await writing.route(
+    (url) => url.pathname === readPath,
+    (route) => route.fulfill({ status: 404, json: { code: "NOT_FOUND" } })
+  )
+  await writing.getByRole("link", { name: new RegExp(title) }).click()
+  await expect(writing.getByRole("heading", { name: "Page not found" })).toBeVisible()
+  await expect(post).toHaveCount(0)
 })

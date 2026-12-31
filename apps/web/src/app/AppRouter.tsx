@@ -45,6 +45,8 @@ export function createAppRouter(queryClient: QueryClient, { history, t }: { hist
     defaultPreload: "intent",
     defaultPreloadStaleTime: 0,
     defaultPendingMs: 150,
+    // Long enough not to flicker; the default holds back a page that is ready for half a second.
+    defaultPendingMinMs: 200,
     defaultPendingComponent: PendingScreen,
     defaultErrorComponent: RouteError,
     defaultNotFoundComponent: NotFoundScreen,

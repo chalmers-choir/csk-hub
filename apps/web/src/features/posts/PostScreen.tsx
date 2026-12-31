@@ -1,5 +1,6 @@
-import { useSuspenseQuery } from "@tanstack/react-query"
+import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query"
 import { Link, useNavigate } from "@tanstack/react-router"
+import type { ReactNode } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { RichTextContent } from "@/features/rich-text/view"
 import { ContentPage } from "@/shared/layouts/ContentPage"
@@ -11,7 +12,7 @@ import { ConfirmPostCommand } from "./compose/ConfirmPostCommand"
 import { unpublishPostMutation } from "./mutations"
 import { PostAudience, useNamedTargets } from "./PostAudience"
 import { PostByline } from "./PostByline"
-import { postQuery } from "./queries"
+import { type NewsFeedItem, postFromFeed, postQuery } from "./queries"
 import { PostReadMarker } from "./unread/PostReadMarker"
 
 function PostControls({
@@ -62,50 +63,79 @@ function PostControls({
   )
 }
 
+/** A Post as the reader sees it. `controls` is left out until the reader's permissions are known. */
+function PostArticle({ post, controls }: { post: Omit<NewsFeedItem, "unread">; controls?: ReactNode }) {
+  const namedTargets = useNamedTargets()
+  return (
+    <article className="flex flex-col gap-4">
+      <header className="flex flex-col gap-2 border-b pb-3">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <p className="min-w-0 text-xs text-muted-foreground">
+            <PostByline {...post} />
+          </p>
+          <PostAudience audienceAll={post.audienceAll} targets={namedTargets(post.targets)} className="min-w-0" />
+        </div>
+        <h1 className="font-heading text-xl font-semibold break-words">{post.title}</h1>
+      </header>
+      {controls}
+      <RichTextContent document={post.body} className="[&.rich-text]:text-sm" />
+    </article>
+  )
+}
+
 export function PostScreen({ postId }: { postId: string }) {
   const { data: post } = useSuspenseQuery(postQuery(postId))
-  const namedTargets = useNamedTargets()
+  const canChange = post.permissions.edit || post.permissions.recall
 
   return (
     <ContentPage>
       <PostReadMarker postId={post.id} />
-      <article className="flex flex-col gap-4">
-        <header className="flex flex-col gap-2 border-b pb-3">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <p className="min-w-0 text-xs text-muted-foreground">
-              <PostByline {...post} />
-            </p>
-            <PostAudience audienceAll={post.audienceAll} targets={namedTargets(post.targets)} className="min-w-0" />
-          </div>
-          <h1 className="font-heading text-xl font-semibold break-words">{post.title}</h1>
-        </header>
-        {post.revision !== null && (post.permissions.edit || post.permissions.recall) ? (
-          <div className="flex justify-end">
-            <PostControls postId={post.id} revision={post.revision} permissions={post.permissions} />
-          </div>
-        ) : null}
-        <RichTextContent document={post.body} className="[&.rich-text]:text-sm" />
-      </article>
+      <PostArticle
+        post={post}
+        controls={
+          post.revision !== null && canChange ? (
+            <div className="flex justify-end">
+              <PostControls postId={post.id} revision={post.revision} permissions={post.permissions} />
+            </div>
+          ) : null
+        }
+      />
     </ContentPage>
   )
 }
 
-export function PostScreenSkeleton() {
+/** Shows the Post itself when a News feed has already loaded it. */
+export function PostScreenSkeleton({ postId }: { postId: string }) {
+  const known = postFromFeed(useQueryClient(), postId)
+  if (!known)
+    return (
+      <ContentPage busy>
+        <PostArticleSkeleton />
+      </ContentPage>
+    )
   return (
     <ContentPage busy>
-      <div className="flex flex-col gap-4">
-        <div className="flex items-center gap-2">
-          <Skeleton className="size-6 rounded-full" />
-          <Skeleton className="h-4 w-40" />
-          <Skeleton className="h-5 w-16 rounded-full" />
-        </div>
-        <Skeleton className="h-7 w-2/3" />
-        <div className="flex flex-col gap-2">
-          <Skeleton className="h-4 w-full" />
-          <Skeleton className="h-4 w-full" />
-          <Skeleton className="h-4 w-3/4" />
-        </div>
-      </div>
+      {/* The whole text is on screen, so a reader who leaves before the page's own read answers has read it. */}
+      <PostReadMarker postId={postId} />
+      <PostArticle post={known} />
     </ContentPage>
+  )
+}
+
+function PostArticleSkeleton() {
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex items-center gap-2">
+        <Skeleton className="size-6 rounded-full" />
+        <Skeleton className="h-4 w-40" />
+        <Skeleton className="h-5 w-16 rounded-full" />
+      </div>
+      <Skeleton className="h-7 w-2/3" />
+      <div className="flex flex-col gap-2">
+        <Skeleton className="h-4 w-full" />
+        <Skeleton className="h-4 w-full" />
+        <Skeleton className="h-4 w-3/4" />
+      </div>
+    </div>
   )
 }

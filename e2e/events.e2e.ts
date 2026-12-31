@@ -1,5 +1,5 @@
 import { type Browser, expect, type Page, type Response, test } from "@playwright/test"
-import { fixtures, primaryNavigation, signIn, sql } from "./support"
+import { fixtures, holdBack, primaryNavigation, signIn, skeletons, sql } from "./support"
 
 const { organiser, singer, admin, conductor } = fixtures
 const realtime = Boolean(process.env.REDIS_URL || process.env.E2E_STACK)
@@ -165,6 +165,23 @@ test("an organiser creates and publishes an Event, and only its audience sees it
   await expect(administering).toHaveURL(/scope=all/)
   await allEvents.click()
   await expect(administering.getByRole("link", { name: new RegExp(title) })).toHaveCount(0)
+})
+
+test("an Event opens from the calendar with its title, time and place, and its RSVP follows", async () => {
+  const pagePath = managementPath.replace("/manage", "")
+  const main = singing.getByRole("main")
+  const yes = main.getByRole("button", { name: "Yes", exact: true })
+
+  await singing.goto("/events")
+  const answer = await holdBack(singing, `/api/v1${pagePath}`)
+  await singing.locator(`a[href="${pagePath}"]`).click()
+  await expect(singing.getByRole("heading", { level: 1, name: title })).toBeVisible()
+  await expect(main.getByText("Main entrance", { exact: true })).toBeVisible()
+  await expect(skeletons(singing).first()).toBeVisible()
+  await expect(yes).toHaveCount(0)
+  answer()
+  await expect(yes).toBeVisible()
+  await expect(skeletons(singing)).toHaveCount(0)
 })
 
 test("a member answers No with an Absence reason, which only they and the organisers see", async () => {

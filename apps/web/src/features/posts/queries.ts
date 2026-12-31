@@ -8,7 +8,14 @@ import {
   listOwnDrafts,
   type NewsFeedPage
 } from "@csk-hub/api-client"
-import { infiniteQueryOptions, type QueryClient, queryOptions, useQuery, useQueryClient } from "@tanstack/react-query"
+import {
+  type InfiniteData,
+  infiniteQueryOptions,
+  type QueryClient,
+  queryOptions,
+  useQuery,
+  useQueryClient
+} from "@tanstack/react-query"
 import { useEffect } from "react"
 import { z } from "zod"
 import { read } from "@/core/api-client/result"
@@ -49,6 +56,15 @@ export function newsFeedQuery(query: string, scope: "personal" | "all" = "person
     },
     getNextPageParam: (page) => page.nextCursor ?? undefined
   })
+}
+
+/** A Post as a News feed already loaded it: all its page shows, except what the reader may do with it. */
+export function postFromFeed(queryClient: QueryClient, postId: string) {
+  return queryClient
+    .getQueriesData<InfiniteData<{ items: NewsFeedItem[] }>>({ queryKey: newsFeedQueryKey })
+    .flatMap(([, feed]) => feed?.pages ?? [])
+    .flatMap((page) => page.items)
+    .find((post) => post.id === postId)
 }
 
 export const ownDraftsQuery = queryOptions({
