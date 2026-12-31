@@ -31,7 +31,10 @@ export function MemberCombobox({
   const [settledQuery] = useDebouncedValue(query, { wait: 250 })
   const isSettled = query !== "" && query === settledQuery
   const search = useQuery({ ...recipientSearchQuery(query), enabled: isSettled, retry: false })
-  const members = (search.data ?? []).filter((member) => !excludedIds.includes(member.id))
+  const isSearching = !isSettled || search.isFetching || search.isPending
+  // An earlier answer may be out of date, so offer nobody until the new one is there.
+  const found = isSearching || search.isError ? [] : search.data
+  const members = found.filter((member) => !excludedIds.includes(member.id))
 
   return (
     <Combobox
@@ -60,7 +63,7 @@ export function MemberCombobox({
           <ComboboxEmpty>
             {query === "" ? (
               t("typeToSearch")
-            ) : search.isPending || search.isFetching ? (
+            ) : isSearching ? (
               <LoaderCircle className="size-4 animate-spin" aria-label={t("searching")} />
             ) : search.isError ? (
               <div className="flex flex-col items-center gap-2">
