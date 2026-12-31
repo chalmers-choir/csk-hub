@@ -1,4 +1,3 @@
-import { Link } from "@tanstack/react-router"
 import { useSession } from "@/core/auth/session"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
 import { ComingUpCard, NextEventCard } from "@/features/events"
@@ -6,12 +5,12 @@ import { LatestPostsCard } from "@/features/posts"
 import { ContentPage } from "@/shared/layouts/content-page"
 import { OverviewCardSkeleton } from "@/shared/layouts/overview-card"
 import { Skeleton } from "@/shared/ui/base/skeleton"
+import { HomeShortcuts } from "./HomeShortcuts"
 import { useWhatsNew } from "./WhatsNew"
 
 const WIDE = "md:col-span-2"
 
 export function HomeScreen() {
-  const info = useTranslations("Public.info")
   const whatsNew = useWhatsNew()
 
   return (
@@ -23,15 +22,7 @@ export function HomeScreen() {
         <ComingUpCard />
         <LatestPostsCard />
       </div>
-      <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
-        <Link to="/privacy" className="underline underline-offset-4">
-          {info("privacyTitle")}
-        </Link>
-        <Link to="/support" className="underline underline-offset-4">
-          {info("supportTitle")}
-        </Link>
-        {whatsNew.link}
-      </div>
+      <HomeShortcuts />
       {whatsNew.dialog}
     </ContentPage>
   )

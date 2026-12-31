@@ -2,6 +2,11 @@
   "HomePage": {
     "greeting": "Hej {name}",
     "greetingAnonymous": "Välkommen",
+    "shortcuts": {
+      "label": "Genvägar",
+      "klokkylen": "Klokkylen",
+      "utantill": "Utantill"
+    },
     "events": {
       "title": "Härnäst",
       "seeAll": "Alla evenemang",
