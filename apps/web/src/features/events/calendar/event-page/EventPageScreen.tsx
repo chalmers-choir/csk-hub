@@ -4,13 +4,11 @@ import { Pencil } from "lucide-react"
 import { useTranslations } from "@/core/i18n/translations"
 import { RichTextContent } from "@/features/rich-text/view"
 import { ContentPage } from "@/shared/layouts/ContentPage"
-import { Badge } from "@/shared/ui/base/badge"
 import { buttonVariants } from "@/shared/ui/base/button"
 import { type EventPage, eventPageQuery } from "../../queries"
 import { EventResponsesDialog } from "../../responses/EventResponses"
-import { StatusBadge } from "../../StatusBadge"
 import { AttendanceDialog, AttendanceRow } from "../Attendance"
-import { EventKind } from "../EventKind"
+import { EventHeader } from "./EventHeader"
 import { EventLogistics } from "./EventLogistics"
 import { EventPeople } from "./EventPeople"
 import { PracticalDetails } from "./PracticalDetails"
@@ -28,20 +26,10 @@ export function EventPageScreen({ eventId }: { eventId: string }) {
   return (
     <ContentPage>
       <article className="flex flex-col gap-5">
-        <header className="flex flex-col gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="outline">
-              <EventKind type={page.type} rehearsalKind={page.rehearsalKind} />
-            </Badge>
-            {page.status === "Cancelled" ? <StatusBadge status={page.status} /> : null}
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-            <h1 className="min-w-0 flex-1 basis-48 font-heading text-3xl font-semibold leading-tight break-words sm:text-4xl">
-              <span className={page.status === "Cancelled" ? "text-muted-foreground line-through" : undefined}>
-                {page.title}
-              </span>
-            </h1>
-            {page.permissions.manage ? (
+        <EventHeader
+          event={page}
+          action={
+            page.permissions.manage ? (
               <Link
                 to="/events/manage/$eventId"
                 params={{ eventId: page.id }}
@@ -50,10 +38,10 @@ export function EventPageScreen({ eventId }: { eventId: string }) {
                 <Pencil aria-hidden="true" />
                 {t("edit")}
               </Link>
-            ) : null}
-          </div>
-        </header>
-        <EventLogistics page={page} />
+            ) : null
+          }
+        />
+        <EventLogistics event={page} place={page.locationText ?? page.location?.name ?? null} arrival={page} />
         {page.attendance && (page.attendance.own || page.attendance.canSelfReport) ? (
           <AttendanceRow eventId={page.id} attendance={page.attendance} />
         ) : page.responses ? (

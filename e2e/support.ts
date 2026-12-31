@@ -80,3 +80,16 @@ export function mark(page: Page) {
 export function marker(page: Page) {
   return page.evaluate(() => (window as unknown as { journeyMarker?: string }).journeyMarker)
 }
+
+/** Holds back the API's answers for `path` until the returned function is called. */
+export async function holdBack(page: Page, path: string) {
+  const released = Promise.withResolvers<void>()
+  await page.route(
+    (url) => url.pathname === path,
+    async (route) => {
+      await released.promise
+      await route.continue()
+    }
+  )
+  return released.resolve
+}

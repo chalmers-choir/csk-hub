@@ -108,10 +108,19 @@ Queries default to `staleTime: 0`, a 30-minute `gcTime` and no refetch on focus.
 renders its cached data at once and refreshes it in the background; the loading state shows only
 when nothing is cached. Links (TanStack Router's `Link`) load the destination's code and data on
 hover, focus or touch. After the first signed-in page renders, the shell also warms the main
-entry pages one at a time during idle time, without opening individual records or Admin pages.
+entry pages a few at a time during idle time, and the code of the pages for a single Post, Event, member
+and Conversation, without reading individual records or Admin pages.
 It skips hidden, offline and data-saving browsers. Real-time events invalidate the queries they affect: add a
 feature's query keys to `affectedReads` in `realtime-reads.ts` for the event kinds that change them
 (see [real-time delivery](realtime.md)).
+
+A Post or Event opened from a list doesn't wait for its own read. When the News feed or the calendar already
+holds it, its route calls `startLoading` instead of `load`, so the page opens at once. The screen suspends on the
+read inside the route's own `Suspense`, whose fallback shows what the list knew: the whole Post, or the Event's title,
+time and place.
+What the reader may do, such as editing or answering, appears with the page's own read. Look the record up in the
+feature's `queries.ts` (`postFromFeed`, `eventFromCalendar`) and never put it in the cache as the page's own data,
+which would claim permissions the list doesn't know.
 
 A paged collection is an `infiniteQueryOptions` read in the feature's `queries.ts`. The screen
 reads it with `useSuspenseInfiniteQuery` and loads more in place with `fetchNextPage`, not through

@@ -26,7 +26,8 @@ const columns: Record<CrumbLayout, string> = {
 
 function LiveLabel({ query }: { query: LiveCrumb }) {
   // The screen's loader/query owns fetching. Observe only its cached, refreshed value.
-  const { data } = useQuery({ ...query, queryFn: skipToken })
+  const { queryKey, select, knownTitle } = query
+  const { data = knownTitle } = useQuery({ queryKey, select, queryFn: skipToken })
   return data ?? <Skeleton className="h-4 w-32" />
 }
 

@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test"
 import { QueryClient } from "@tanstack/react-query"
-import { latestPostsQueryFromCache, newsFeedQuery } from "./queries"
+import { latestPostsQueryFromCache, newsFeedQuery, postFromFeed } from "./queries"
 
 const feed = newsFeedQuery("")
 const entry = (id: string, unread: boolean) => ({
@@ -49,4 +49,17 @@ test("Home uses only the newest unread posts from an unsearched personal feed", 
 
   cache([entry("read", false)], "more")
   expect(latestPostsQueryFromCache(client).initialData()).toEqual([])
+})
+
+test("a Post is found on any loaded page of any News feed", () => {
+  const client = new QueryClient()
+  expect(postFromFeed(client, "older")).toBeUndefined()
+  const page = (id: string) => ({ items: [entry(id, false)], nextCursor: null, permissions: { create: true } })
+  client.setQueryData(feed.queryKey, { pageParams: [undefined], pages: [page("newest")] })
+  client.setQueryData(newsFeedQuery("concert", "all").queryKey, {
+    pageParams: [undefined, "more"],
+    pages: [page("newest"), page("older")]
+  })
+  expect(postFromFeed(client, "older")?.title).toBe("older")
+  expect(postFromFeed(client, "unknown")).toBeUndefined()
 })

@@ -17,6 +17,16 @@ const entryPages = [
   "/changelog"
 ] as const
 
+// Only the code, so that a tap on a list entry waits for no more than its data.
+const recordPages = [
+  "/_app/messages/$conversationId",
+  "/_app/news/$postId/",
+  "/_app/events/$eventId",
+  "/_app/members/$memberId/"
+] as const
+
+const PRELOADS_AT_ONCE = 3
+
 function scheduleIdleWork(run: () => void) {
   if (window.requestIdleCallback) {
     const handle = window.requestIdleCallback(run)
@@ -40,7 +50,7 @@ function connectionAllowsPreloading() {
 }
 
 /** Warm the main navigation once per signed-in shell, after the first page renders. Let the router
- * load its own code and data, one destination at a time, without delaying a foreground navigation.
+ * load its own code and data, a few destinations at a time, without delaying a foreground navigation.
  */
 export function useWarmNavigation() {
   const router = useRouter()
@@ -49,9 +59,16 @@ export function useWarmNavigation() {
     const queryClient = router.options.context.queryClient
     const readSessionScope = () => sessionScope(queryClient.getQueryData<BrowserSession | null>(sessionQuery.queryKey))
     const initialScope = readSessionScope()
-    const remainingPages = [...entryPages]
+    const remainingPreloads = [
+      ...entryPages.map((to) => async () => {
+        if (router.state.location.pathname !== to) await router.preloadRoute({ to, search: {} })
+      }),
+      ...recordPages.map((id) => async () => {
+        await router.loadRouteChunk(router.routesById[id])
+      })
+    ]
     let disposed = false
-    let preloading = false
+    let running = 0
     let cancelScheduledWork: (() => void) | undefined
 
     const canPreload = () =>
@@ -62,45 +79,39 @@ export function useWarmNavigation() {
       router.state.resolvedLocation !== undefined &&
       connectionAllowsPreloading()
 
-    function preloadNextPage() {
+    function startPreloads() {
       cancelScheduledWork = undefined
-      if (!canPreload()) return
-
-      const to = remainingPages.shift()
-      if (to === undefined) return
-      if (router.state.location.pathname === to) {
-        scheduleNextPage()
-        return
+      while (running < PRELOADS_AT_ONCE && canPreload()) {
+        const preload = remainingPreloads.shift()
+        if (!preload) return
+        running++
+        void preload()
+          // A speculative failure must not prevent normal navigation or the remaining preloads.
+          .catch(() => {})
+          .finally(() => {
+            running--
+            schedulePreloads()
+          })
       }
-
-      preloading = true
-      void router
-        .preloadRoute({ to, search: {} })
-        // A speculative failure must not prevent normal navigation or the remaining preloads.
-        .catch(() => {})
-        .finally(() => {
-          preloading = false
-          scheduleNextPage()
-        })
     }
 
-    function scheduleNextPage() {
-      if (cancelScheduledWork || preloading || remainingPages.length === 0 || !canPreload()) return
-      cancelScheduledWork = scheduleIdleWork(preloadNextPage)
+    function schedulePreloads() {
+      if (cancelScheduledWork || running >= PRELOADS_AT_ONCE || remainingPreloads.length === 0 || !canPreload()) return
+      cancelScheduledWork = scheduleIdleWork(startPreloads)
     }
 
     // Pause while foreground navigation or network conditions prevent preloading.
-    const unsubscribe = router.subscribe("onResolved", scheduleNextPage)
-    document.addEventListener("visibilitychange", scheduleNextPage)
-    window.addEventListener("online", scheduleNextPage)
-    scheduleNextPage()
+    const unsubscribe = router.subscribe("onResolved", schedulePreloads)
+    document.addEventListener("visibilitychange", schedulePreloads)
+    window.addEventListener("online", schedulePreloads)
+    schedulePreloads()
 
     return () => {
       disposed = true
       cancelScheduledWork?.()
       unsubscribe()
-      document.removeEventListener("visibilitychange", scheduleNextPage)
-      window.removeEventListener("online", scheduleNextPage)
+      document.removeEventListener("visibilitychange", schedulePreloads)
+      window.removeEventListener("online", schedulePreloads)
     }
   }, [router])
 }

@@ -13,7 +13,7 @@ import {
 import type { EventFormValues } from "@csk-hub/shared/features/events/form-values"
 import { EVENT_STATUSES, EVENT_TYPES, type EventStatus, type EventType } from "@csk-hub/shared/features/events/model"
 import type { RichTextDocument } from "@csk-hub/shared/features/rich-text/document"
-import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query"
+import { type InfiniteData, infiniteQueryOptions, type QueryClient, queryOptions } from "@tanstack/react-query"
 import { z } from "zod"
 import { type QueryData, read } from "@/core/api-client/result"
 import { firstSearchParam, searchParam } from "@/core/navigation/search"
@@ -30,6 +30,7 @@ function dateOrNull(value: string | null) {
 
 /** Every Events read, so an Events change refreshes them together. */
 export const eventsQueryKey = ["events"] as const
+const calendarQueryKey = [...eventsQueryKey, "calendar"] as const
 
 /** The chosen organising context survives a reload of the new Event form. */
 export const newEventSearch = z.object({ organiser: searchParam(z.union([z.uuid(), z.literal("unassigned")])) })
@@ -62,9 +63,11 @@ async function readCalendar(query: {
   }
 }
 
+type CalendarPage = Awaited<ReturnType<typeof readCalendar>>
+
 export const memberEventsQuery = (when: CalendarPeriod, type?: EventType, scope: "personal" | "all" = "personal") =>
   infiniteQueryOptions({
-    queryKey: [...eventsQueryKey, "calendar", scope, when, type],
+    queryKey: [...calendarQueryKey, scope, when, type],
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam }) => readCalendar({ when, type, limit: 20, cursor: pageParam, scope }),
     getNextPageParam: (page) => page.nextCursor ?? undefined
@@ -77,6 +80,16 @@ export const upcomingEventsQuery = queryOptions({
 })
 
 export type UpcomingEvent = QueryData<typeof upcomingEventsQuery>["events"][number]
+
+/** An Event as Home or the calendar already loaded it: its title, status, time and place. */
+export function eventFromCalendar(queryClient: QueryClient, eventId: string) {
+  const home = queryClient.getQueryData(upcomingEventsQuery.queryKey)
+  const calendars = queryClient.getQueriesData<InfiniteData<CalendarPage>>({ queryKey: calendarQueryKey })
+  const pages = [...(home ? [home] : []), ...calendars.flatMap(([, calendar]) => calendar?.pages ?? [])]
+  return pages
+    .flatMap(({ events, pendingAttendance }) => [...events, ...pendingAttendance])
+    .find((event) => event.id === eventId)
+}
 
 export function eventPageQuery(eventId: string) {
   return queryOptions({

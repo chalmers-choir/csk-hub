@@ -9,17 +9,24 @@ export type Crumb = { label: CrumbLabel; to: NonNullable<LinkOptions["to"]> }
 
 export type CrumbLayout = "wide" | "reading" | "readingTight" | "editor" | "schedule" | "settings" | "clients"
 
-export type LiveCrumb = { queryKey: QueryKey; select: (data: unknown) => string }
+export type LiveCrumb = {
+  queryKey: QueryKey
+  select: (data: unknown) => string
+  /** The name to show until the query has data. */
+  knownTitle?: string
+}
 
+/** `knownTitle` names the page while its own read is still under way, as a list it was opened from can. */
 export function namedPage<T>(
   client: QueryClient,
   queryKey: DataTag<QueryKey, T, unknown>,
-  select: (data: T) => string
+  select: (data: T) => string,
+  knownTitle?: string
 ) {
   const data = client.getQueryData(queryKey)
   return {
-    title: data === undefined ? undefined : select(data),
-    crumbQuery: { queryKey, select: (value: unknown) => select(value as T) } satisfies LiveCrumb
+    title: data === undefined ? knownTitle : select(data),
+    crumbQuery: { queryKey, select: (value: unknown) => select(value as T), knownTitle } satisfies LiveCrumb
   }
 }
 

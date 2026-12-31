@@ -53,6 +53,14 @@ export async function load(
   }
 }
 
+/**
+ * Starts a page's read without holding the page back, for a page whose loading state already shows
+ * what a list knew. The screen waits for the same read, and its error replaces the page.
+ */
+export function startLoading(context: RouterContext, query: Loadable) {
+  context.queryClient.query({ ...query, staleTime: "static" }).catch(() => {})
+}
+
 /** A page gate on the caller's capabilities. It only hides the page; every API operation checks again. */
 export async function requireCapability(
   context: RouterContext,
