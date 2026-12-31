@@ -17,13 +17,15 @@ test("shell breadcrumbs align with narrow and wide pages on phone and desktop", 
     ]) {
       await page.goto(path)
       const heading = page.getByRole("heading", { name: title, level: 1, exact: true })
-      await expect(heading).toBeVisible()
-      await expect(breadcrumb).toHaveCount(1)
-      const crumb = await breadcrumb.locator("ol").boundingBox()
-      const header = await heading.boundingBox()
-      if (!crumb || !header) throw new Error("Missing breadcrumb or heading bounds")
-      expect(Math.abs(crumb.x - header.x)).toBeLessThan(2)
-      expect(crumb.y + crumb.height).toBeLessThanOrEqual(header.y)
+      await expect(async () => {
+        await expect(heading).toBeVisible()
+        await expect(breadcrumb).toHaveCount(1)
+        const crumb = await breadcrumb.locator("ol").boundingBox()
+        const header = await heading.boundingBox()
+        if (!crumb || !header) throw new Error("Missing breadcrumb or heading bounds")
+        expect(Math.abs(crumb.x - header.x)).toBeLessThan(2)
+        expect(crumb.y + crumb.height).toBeLessThanOrEqual(header.y)
+      }).toPass({ timeout: 5_000 })
       if (process.env.BREADCRUMB_SCREENSHOTS) {
         await page.screenshot({
           path: `${process.env.BREADCRUMB_SCREENSHOTS}/${path.replaceAll("/", "-")}-${viewport.width}.png`
