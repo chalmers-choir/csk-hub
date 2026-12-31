@@ -1,5 +1,5 @@
 import type { IsoDate } from "@csk-hub/shared/core/dates"
-import { GroupType, POSITION_DEFINITIONS, sectionName } from "@csk-hub/shared/core/org-structure"
+import { GroupType, POSITION_DEFINITIONS, singerLabel } from "@csk-hub/shared/core/org-structure"
 import type { DependentAppointment, Person, SingerPlacement } from "@csk-hub/shared/features/org-structure/model"
 import { compareVoices, isVoiceDivision } from "@csk-hub/shared/features/voice/model"
 import { and, asc, desc, eq, inArray, isNull, or } from "drizzle-orm"
@@ -86,7 +86,7 @@ async function listPlacements(database: Database, date: IsoDate) {
           {
             ...row,
             choirName: row.choirName ?? "",
-            sectionName: sectionName(row.choirName, sectionVoice),
+            singsAs: singerLabel(row.choirName ?? "", voice),
             divided: isVoiceDivision(sectionVoice),
             voice
           }

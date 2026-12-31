@@ -16,6 +16,11 @@ export function sectionName(
   return `${choirName}${sectionVoice}`
 }
 
+/** What a singer goes by: their Choir and own division, KKB2, also when the Section is all of KKB. */
+export function singerLabel(choirName: string, voice: Exclude<(typeof VOICES)[number], "S" | "A" | "T" | "B">) {
+  return `${choirName}${voice}`
+}
+
 /** The name a Group is stored with or, for a Section, the one its Choir and Voice give it. */
 export function groupName(
   group: { type: GroupType; name: string | null },

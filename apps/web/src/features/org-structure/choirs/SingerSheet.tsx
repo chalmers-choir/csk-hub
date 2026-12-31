@@ -42,23 +42,15 @@ export function SingerSheet({
                 return (
                   <section key={membership.id} className="flex flex-col gap-3 rounded-2xl border p-4">
                     <div>
-                      <h3 className="font-medium">{choir.name}</h3>
+                      <h3 className="font-medium">{placement?.singsAs ?? choir.name}</h3>
                       <p className="text-sm text-muted-foreground">
                         {placement
-                          ? t("placedIn", {
-                              voice: placement.voice,
-                              section: placement.sectionName,
-                              date: date(membership.since)
-                            })
+                          ? t("inChoirSince", { date: date(membership.since) })
                           : t("withoutSectionSince", { date: date(membership.since) })}
                       </p>
                       {planned.map((next) => (
                         <p key={next.membershipId} className="text-sm text-muted-foreground">
-                          {t("plannedChange", {
-                            voice: next.voice,
-                            section: next.sectionName,
-                            date: date(next.startDate)
-                          })}
+                          {t("plannedChange", { singsAs: next.singsAs, date: date(next.startDate) })}
                         </p>
                       ))}
                     </div>

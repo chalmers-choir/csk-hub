@@ -150,13 +150,11 @@ const postGroupColumns = {
 }
 
 function lockGroups(tx: Transaction, filter: SQL | undefined) {
-  return (
-    tx
-      .select(postGroupColumns)
-      .from(group)
-      .where(filter)
-      // Choir archival locks its Choir before updating Sections; preserve that order here.
-      .orderBy(sql`case when ${group.type} = ${GroupType.Choir} then 0 else 1 end`, asc(group.id))
-      .for("share")
-  )
+  return tx
+    .select(postGroupColumns)
+    .from(group)
+    .where(filter)
+    // Choir archival locks its Choir before updating Sections; preserve that order here.
+    .orderBy(sql`case when ${group.type} = ${GroupType.Choir} then 0 else 1 end`, asc(group.id))
+    .for("share")
 }

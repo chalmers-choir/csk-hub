@@ -1168,16 +1168,16 @@
                 "name": {
                   "type": "string"
                 },
-                "section": {
+                "singsAs": {
                   "type": "string",
                   "nullable": true,
-                  "description": "The member's current Section in this Choir."
+                  "description": "The Choir and the member's own Voice, such as KKB2."
                 }
               },
               "required": [
                 "id",
                 "name",
-                "section"
+                "singsAs"
               ]
             }
           }
@@ -5787,8 +5787,9 @@
           "sectionId": {
             "type": "string"
           },
-          "sectionName": {
-            "type": "string"
+          "singsAs": {
+            "type": "string",
+            "description": "The Choir and their own Voice, such as KKB2."
           },
           "voice": {
             "type": "string",
@@ -5825,7 +5826,7 @@
           "choirName",
           "divided",
           "sectionId",
-          "sectionName",
+          "singsAs",
           "voice",
           "choirSince",
           "startDate",

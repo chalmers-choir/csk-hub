@@ -114,7 +114,7 @@ export async function listMemberDirectory(
       image: avatarFileId(member.image, member.id) ? member.image : null,
       choirs: choirs
         .filter(({ userId }) => userId === member.id)
-        .map(({ id, name, section }) => ({ id, name, section }))
+        .map(({ id, name, singsAs }) => ({ id, name, singsAs }))
     }))
   }
 }

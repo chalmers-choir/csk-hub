@@ -30,7 +30,7 @@ export const SingerPlacementSchema = z
     choirName: z.string(),
     divided: z.boolean().openapi({ description: "Whether the Section sings a division (MK, DK) or a family (KK)." }),
     sectionId: z.string(),
-    sectionName: z.string(),
+    singsAs: z.string().openapi({ description: "The Choir and their own Voice, such as KKB2." }),
     voice: VoiceDivisionSchema,
     choirSince: day().openapi({ description: "When they joined the Choir; a Voice change does not restart it." }),
     startDate: day(),

@@ -261,6 +261,31 @@ test("Home uses a complete cached News feed on its first visit", async ({ page }
   await expect(skeletons(page)).toHaveCount(0)
 })
 
+test("Admin navigation cards are usable before attention counts arrive", async ({ page }) => {
+  await signIn(page, admin)
+  const overviewRead = Promise.withResolvers<void>()
+  const requested = Promise.withResolvers<void>()
+  await page.route(
+    (url) => url.pathname === "/api/v1/admin/overview",
+    async (route) => {
+      requested.resolve()
+      await overviewRead.promise
+      await route.fulfill({ json: { attention: { unplaced: 2, board: 0, choirPositions: 0, committees: 0 } } })
+    }
+  )
+  try {
+    await page.goto("/admin")
+    await requested.promise
+    const main = page.getByRole("main")
+    await expect(main.getByRole("link", { name: "Choirs and voices", exact: true })).toBeVisible()
+    await expect(main.getByRole("link", { name: "Members", exact: true })).toBeVisible()
+    await expect(skeletons(page)).toHaveCount(0)
+  } finally {
+    overviewRead.resolve()
+  }
+  await expect(page.getByRole("main").getByRole("link", { name: "Choirs and voices 2 unplaced" })).toBeVisible()
+})
+
 test("an Admin returning to the member list sees cached Users while a fresh read runs", async ({ page }) => {
   await signIn(page, admin)
   await page.goto("/admin")
