@@ -1,5 +1,5 @@
 import { type Browser, expect, type Page, type Response, test } from "@playwright/test"
-import { fixtures, holdBack, primaryNavigation, signIn, skeletons, sql } from "./support"
+import { addSection, fixtures, holdBack, primaryNavigation, signIn, skeletons, sql } from "./support"
 
 const { organiser, singer, admin, conductor } = fixtures
 const realtime = Boolean(process.env.REDIS_URL || process.env.E2E_STACK)
@@ -33,9 +33,7 @@ test.beforeAll(async ({ browser }) => {
   const choir = await sql(`insert into "group" (name, type) values ($1, 'choir') returning id`, [choirName])
   const choirId = choir.rows[0].id
   await sql(`insert into choir (group_id) values ($1)`, [choirId])
-  const section = await sql(`insert into "group" (type, choir_id) values ('section', $1) returning id`, [choirId])
-  const sectionId = section.rows[0].id
-  await sql(`insert into section (group_id, voice) values ($1, 'B')`, [sectionId])
+  const sectionId = await addSection(choirId, "B")
   const gig = await sql(`insert into "group" (name, type) values ($1, 'gig-group') returning id`, [gigName])
   const gigId = gig.rows[0].id
   await sql(
