@@ -148,6 +148,10 @@
             "label": "Live delivery broker",
             "body": "Where Redis is enabled, the stream for the account may still hold delivery IDs under a key derived from the account ID. The stream expires 24 hours after its last write."
           },
+          "profilePictures": {
+            "label": "Profile picture files",
+            "body": "The account’s image URL is cleared and its managed WebP file is marked for removal in the same database transaction as account erasure. The old URL no longer provides access. The file and its storage record can remain until the storage retention period has elapsed and cleanup has succeeded."
+          },
           "copies": {
             "label": "Content, logs, backups and external copies",
             "body": "Text and context can still identify someone in retained posts, messages, event descriptions or group names. Account erasure also leaves copies in operational logs, backups, email, delivered push notifications, connected services and browser or device storage to their own handling. This includes tokens or data already issued to another service. Contact us about removal of specific information."
@@ -169,6 +173,11 @@
         "title": "Choir membership and roles",
         "body": "We record current and past memberships in choirs, sections and other groups, including their start and end dates, voice part where applicable, and role appointments, their dates and their organisational year. The Hub also stores which voice parts you can sing and your saved language preference. You can update some details yourself. Choir administrators and people authorised to manage groups record or update others.",
         "details": "Our legitimate interest under Article 6(1)(f) is to maintain member and role records, allocate access and plan choir activities. Signed-in members can see profile and choir information made available in the directory. Your email address is hidden from other members’ profile views and is available to authorised account administrators."
+      },
+      "profilePictures": {
+        "title": "Profile pictures",
+        "body": "Adding a profile picture is optional. You choose and crop the image yourself. Hub stores the cropped image as a WebP file without the original image metadata in private file storage, linked to your account. We use it to help members recognise one another. Active, signed-in Hub members can see your picture; it is not public.",
+        "details": "A connected service may receive your profile picture address when you sign in, but the address alone does not grant access to the image. Services with explicit permission to read member pictures can retrieve the current picture of any active member. You can replace or remove your picture at any time in your profile. When your account is deactivated the picture remains stored but is no longer available in Hub. Replacing or removing the picture, or erasing your account, withdraws access to the old file and schedules it for deletion after the storage retention period. Copies already received by other services or held in backups are handled separately."
       },
       "content": {
         "title": "Posts and conversations",
