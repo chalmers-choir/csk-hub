@@ -3,7 +3,6 @@ import { useSuspenseQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { Plus } from "lucide-react"
 import { useTranslations } from "@/core/i18n/translations"
-import { PageBreadcrumb } from "@/core/navigation/PageBreadcrumb"
 import { useGroupLabel } from "@/features/org-structure/group-label"
 import { ContentPage } from "@/shared/layouts/content-page"
 import { buttonVariants } from "@/shared/ui/base/button"
@@ -45,7 +44,6 @@ function EventsHeader({ canCreate, loading = false }: { canCreate: boolean; load
   const t = useTranslations("Events.list")
   return (
     <div className="flex flex-col gap-2">
-      <PageBreadcrumb />
       <div className="flex min-h-8 flex-wrap items-center justify-between gap-2">
         <h1 className="font-heading text-2xl font-semibold">{t("mine")}</h1>
         {loading ? (

@@ -15,7 +15,7 @@ work underneath, see the [frontend architecture](../architecture/frontend.md).
    importing a feature's `queries` module from outside it.
 2. **Screen.** Export the screen (and optionally a skeleton for its first load) from the feature's
    `index.ts`. Read the data with `useSuspenseQuery(sameQuery)`. Take required path parameters as
-   props. Start the main column with `PageBreadcrumb` for pages below a section; see
+   props. The signed-in shell renders the breadcrumb; see
    [Titles and breadcrumbs](#titles-and-breadcrumbs).
 3. **Route.** Add a file under `routes/` whose path is the page's URL, such as
    `routes/_app/news/$postId/index.tsx`, and run `bun run --cwd apps/web routes` (or `bun typecheck`) to add it to `routeTree.gen.ts`.
@@ -90,18 +90,20 @@ loader: async ({ context, location, params }) => {
 head: ({ match, loaderData }) => pageTitle(match, loaderData?.title),
 ```
 
-The breadcrumb follows the route tree. A route names its place with `staticData: { crumb }`, a key
-of `Navigation.routes`; `PageBreadcrumb` links every matched route with a crumb, from the top
-section down (`breadcrumbTrail` in `core/navigation/breadcrumbs.ts`). Put a section's crumb in its
-folder's `route.tsx`, so every page below it shows it. A page named by its data passes its label to
-`PageBreadcrumb` as `current`; without it, the last crumb is the current page. When a page's
-breadcrumb should not follow its address, give the route `crumbParents`, the crumbs above it.
-The shared new/edit Event pages under `/admin/events` sit under My Events, while Event settings and its
-Locations and Absence reasons sit under Admin. The rehearsal schedule sits directly under Events.
-A Group's history returns its crumbs from its loader, as the Group's type decides which page manages it. `route-meta.test.ts` checks the
-trails and titles, and fails when a page below a section has no crumb of its own and isn't named by
-its data, since its breadcrumb would show the section as the current page. A page that shows no
-breadcrumb goes in that test's `withoutBreadcrumb` list instead.
+The breadcrumb follows the route tree and is rendered once by the signed-in shell, including while
+pages are loading. A route names its place with `staticData: { crumb }`, a key of
+`Navigation.routes`; put a section's crumb in its layout `route.tsx`. Pages below the section show
+the trail automatically. Pages without their own crumb, such as a conversation with back navigation,
+keep their existing navigation. For pages named by their data, set `namedCrumb: true` and return
+`namedPage(context.queryClient, query.queryKey, data => data.title)` from the authorized loader.
+This uses the same cached query as the screen, so the breadcrumb follows a refreshed title without
+fetching again. The pending breadcrumb shows a placeholder. The tab title still uses the loader snapshot.
+
+Set `crumbLayout` on a page when its column differs from the wide Admin layout; the shell uses that
+width and spacing, while the screen and its skeleton keep their normal content column. Keep controls
+in the page header, not in the breadcrumb. Use `crumbParents` when the trail differs from the address
+(for example shared event editors under Admin). `route-meta.test.ts` checks trails, titles and
+which pages show breadcrumbs.
 
 ## Links, navigation and search
 

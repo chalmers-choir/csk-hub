@@ -6,6 +6,7 @@ import { eventListFilters, eventListSearch, managedEventsQuery } from "@/feature
 
 /** The Events the caller organises; the API answers with only those. */
 export const Route = createFileRoute("/_app/events/manage/")({
+  staticData: { crumbLayout: "readingTight" },
   validateSearch: eventListSearch,
   loaderDeps: ({ search }) => ({ filters: eventListFilters({ ...search, when: undefined }) }),
   loader: ({ context, location, deps: { filters } }) =>

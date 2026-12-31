@@ -3,7 +3,6 @@ import { Link } from "@tanstack/react-router"
 import { Plus } from "lucide-react"
 import type { ReactNode } from "react"
 import { useTranslations } from "@/core/i18n/translations"
-import { PageBreadcrumb } from "@/core/navigation/PageBreadcrumb"
 import { ContentPage } from "@/shared/layouts/content-page"
 import { Button, buttonVariants } from "@/shared/ui/base/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/base/card"
@@ -89,7 +88,6 @@ export function NewsScreen({ query, scope = "personal" }: { query: string; scope
 
   return (
     <ContentPage>
-      {scope === "all" ? <PageBreadcrumb /> : null}
       <NewsHeader scope={scope}>
         {scope === "personal" && canPublish ? (
           <div className="flex items-center gap-2">
@@ -215,7 +213,6 @@ export function NewsScreen({ query, scope = "personal" }: { query: string; scope
 export function NewsScreenSkeleton({ scope = "personal" }: { scope?: "personal" | "all" } = {}) {
   return (
     <ContentPage busy>
-      {scope === "all" ? <PageBreadcrumb /> : null}
       <NewsHeader scope={scope}>
         <Skeleton className="size-8 rounded-full" />
       </NewsHeader>

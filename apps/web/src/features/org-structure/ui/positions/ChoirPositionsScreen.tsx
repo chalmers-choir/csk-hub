@@ -2,7 +2,6 @@ import { GroupType, positionCodeKey } from "@csk-hub/shared/core/org-structure"
 import { yearLabel } from "@csk-hub/shared/features/org-structure/roster"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { useTranslations } from "@/core/i18n/translations"
-import { PageBreadcrumb } from "@/core/navigation/PageBreadcrumb"
 import { boardLink } from "@/features/org-structure/ui/command-state"
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/base/card"
 import { Skeleton } from "@/shared/ui/base/skeleton"
@@ -26,7 +25,6 @@ export function ChoirPositionsScreen() {
   return (
     <PeopleProvider people={people} today={today}>
       <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8">
-        <PageBreadcrumb />
         <div>
           <h1 className="font-heading text-2xl font-semibold">{t("choirPositions.title")}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{t("choirPositions.description")}</p>
@@ -96,7 +94,6 @@ export function ChoirPositionsScreenSkeleton() {
   const t = useTranslations("OrgAdmin.choirPositions")
   return (
     <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8" aria-busy="true">
-      <PageBreadcrumb />
       <h1 className="font-heading text-2xl font-semibold">{t("title")}</h1>
       <div className="grid gap-4 lg:grid-cols-3">
         {Array.from({ length: 3 }, (_, index) => (

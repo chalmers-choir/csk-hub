@@ -1,7 +1,6 @@
 import { Link } from "@tanstack/react-router"
 import { ChevronRight, ListChecks, MapPin } from "lucide-react"
 import { useTranslations } from "@/core/i18n/translations"
-import { PageBreadcrumb } from "@/core/navigation/PageBreadcrumb"
 import { ContentPage } from "@/shared/layouts/content-page"
 import { Card, CardContent } from "@/shared/ui/base/card"
 
@@ -18,7 +17,6 @@ export function EventSettingsScreen() {
   ] as const
   return (
     <ContentPage>
-      <PageBreadcrumb />
       <div>
         <h1 className="font-heading text-2xl font-semibold">{t("title")}</h1>
         <p className="mt-1 text-sm text-muted-foreground">{t("description")}</p>

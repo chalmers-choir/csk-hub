@@ -15,7 +15,6 @@ import {
 } from "lucide-react"
 import type { ReactNode } from "react"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
-import { PageBreadcrumb } from "@/core/navigation/PageBreadcrumb"
 import { useGroupLabel } from "@/features/org-structure/group-label"
 import { RichTextContent } from "@/features/rich-text/view"
 import { ContentPage } from "@/shared/layouts/content-page"
@@ -41,7 +40,6 @@ export function EventPageScreen({ eventId }: { eventId: string }) {
 
   return (
     <ContentPage>
-      <PageBreadcrumb current={page.title} />
       <article className="flex flex-col gap-5">
         <header className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center gap-2">
@@ -361,7 +359,6 @@ function useAudienceDescription(targets: EventPage["targets"]) {
 export function EventPageScreenSkeleton() {
   return (
     <ContentPage busy>
-      <PageBreadcrumb current={<Skeleton className="h-4 w-32" />} />
       <div className="flex flex-col gap-5" aria-hidden="true">
         <div className="flex flex-col gap-3">
           <Skeleton className="h-5 w-24 rounded-full" />
