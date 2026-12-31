@@ -37,7 +37,7 @@ export function UpcomingEventsFilter({ type, types }: { type: EventType | undefi
           }
         >
           {options.map(({ value, label }) => (
-            <DropdownMenuRadioItem key={value} value={value}>
+            <DropdownMenuRadioItem key={value} value={value} closeOnClick>
               {label}
             </DropdownMenuRadioItem>
           ))}
