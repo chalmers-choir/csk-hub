@@ -1,50 +1,12 @@
 import { PositionCode } from "@csk-hub/shared/core/org-structure"
-import { VOICE_DIVISIONS, type VoiceDivision } from "@csk-hub/shared/features/voice/model"
 import { createRoute, z } from "@hono/zod-openapi"
 import type { Database } from "@/core/db"
-import {
-  createRouter,
-  errorResponses,
-  jsonBody,
-  jsonResponse,
-  notFound,
-  requireMember,
-  unauthenticated,
-  validationFailure
-} from "@/core/http"
-import { findDirectConversation } from "@/features/messaging/reading"
+import { createRouter, errorResponses, jsonResponse, notFound, requireMember } from "@/core/http"
 import { getMemberHistory, MemberHistorySchema } from "@/features/member-history"
+import { findDirectConversation } from "@/features/messaging/reading"
 import { type GroupLabelParts, GroupLabelSchema, listGroupLabelParts } from "@/features/org-structure"
-import { getOwnVoiceCapabilities, saveOwnVoiceCapabilities } from "../edit-profile/service"
-import { DIRECTORY_PAGE_SIZE, getMemberProfile, listMemberDirectory } from "../service"
-
-const VoiceDivisionSchema = z.enum(VOICE_DIVISIONS as [VoiceDivision, ...VoiceDivision[]])
-
-const DirectoryMemberSchema = z
-  .object({
-    id: z.string(),
-    name: z.string(),
-    username: z.string().nullable(),
-    image: z.string().nullable(),
-    choirs: z.array(
-      z.object({
-        id: z.string(),
-        name: z.string(),
-        section: z.string().nullable().openapi({ description: "The member's current Section in this Choir." })
-      })
-    )
-  })
-  .openapi("DirectoryMember")
-
-const MemberDirectorySchema = z
-  .object({
-    query: z.string().openapi({ description: "The trimmed search that was applied." }),
-    page: z.number().int().openapi({ description: "The page served, clamped to the last page." }),
-    totalPages: z.number().int(),
-    total: z.number().int(),
-    items: z.array(DirectoryMemberSchema)
-  })
-  .openapi("MemberDirectory")
+import type { getMemberProfile } from "../service"
+import { memberFacts, memberPath, VoiceDivisionSchema } from "./context"
 
 const LabelledGroupSchema = z.object({ groupId: z.string(), label: GroupLabelSchema })
 
@@ -54,6 +16,7 @@ const MemberGroupFields = LabelledGroupSchema.extend({
   voice: VoiceDivisionSchema.nullable().openapi({ description: "The singer's assigned Voice in this Section." }),
   positions: z.array(z.object({ id: z.string(), positionCode: z.enum(PositionCode).nullable(), name: z.string() }))
 })
+
 const MemberGroupSchema = MemberGroupFields.openapi("MemberGroup")
 
 const MemberProfileSchema = z
@@ -98,31 +61,6 @@ const MemberProfileViewSchema = z
   })
   .openapi("MemberProfileView")
 
-const ProfileEditorSchema = z.object({ voices: z.array(VoiceDivisionSchema) }).openapi("ProfileEditor")
-
-const memberPath = z.object({ memberId: z.string() })
-
-const listMembersRoute = createRoute({
-  method: "get",
-  middleware: requireMember,
-  path: "/members",
-  operationId: "listMembers",
-  summary: "Other active members, searched by name or username.",
-  description: `Numbered pages of ${DIRECTORY_PAGE_SIZE}, ordered by name, because the directory shows page numbers and a member count.`,
-  tags: ["members"],
-  request: {
-    query: z.object({
-      query: z.string().max(200).optional(),
-      page: z.coerce.number().int().optional().openapi({ type: "integer" })
-    })
-  },
-  responses: {
-    200: jsonResponse("One directory page.", MemberDirectorySchema),
-    400: errorResponses[400],
-    401: errorResponses[401]
-  }
-})
-
 const getMemberProfileRoute = createRoute({
   method: "get",
   middleware: requireMember,
@@ -149,42 +87,6 @@ const getMemberHistoryRoute = createRoute({
   responses: {
     200: jsonResponse("The history.", MemberHistorySchema),
     401: errorResponses[401],
-    404: errorResponses[404]
-  }
-})
-
-const getProfileEditorRoute = createRoute({
-  method: "get",
-  middleware: requireMember,
-  path: "/members/{memberId}/profile",
-  operationId: "getProfileEditor",
-  summary: "The editable profile details of a member whose profile the caller may edit: only their own.",
-  tags: ["members"],
-  request: { params: memberPath },
-  responses: {
-    200: jsonResponse("The editable details.", ProfileEditorSchema),
-    401: errorResponses[401],
-    403: errorResponses[403],
-    404: errorResponses[404]
-  }
-})
-
-const updateProfileRoute = createRoute({
-  method: "put",
-  middleware: requireMember,
-  path: "/members/{memberId}/profile",
-  operationId: "updateProfile",
-  summary: "Replaces the voices a member can sing. Only the member themself may.",
-  tags: ["members"],
-  request: {
-    params: memberPath,
-    ...jsonBody(z.object({ voices: z.array(VoiceDivisionSchema).max(VOICE_DIVISIONS.length) }).openapi("ProfileUpdate"))
-  },
-  responses: {
-    200: jsonResponse("The saved details.", ProfileEditorSchema),
-    400: errorResponses[400],
-    401: errorResponses[401],
-    403: errorResponses[403],
     404: errorResponses[404]
   }
 })
@@ -220,21 +122,8 @@ async function presentProfile(database: Database, profile: Profile) {
   }
 }
 
-/** Facts for the `member.*` policies, or null when the member is unknown or inactive. */
-async function memberFacts(database: Database, viewerId: string, memberId: string) {
-  const profile = await getMemberProfile(database, { viewerId, memberId })
-  return profile ? { profile, context: { member: { id: profile.id, banned: profile.banned } } } : null
-}
-
-/** Member directory, profiles, their history and own-profile editing, mounted under `/api/v1`. */
-export const membersRouter = createRouter()
-  .openapi(listMembersRoute, async (c) => {
-    const { members, ...page } = await listMemberDirectory(c.var.services.database, {
-      viewerId: c.var.actor.userId,
-      ...c.req.valid("query")
-    })
-    return c.json({ ...page, items: members }, 200)
-  })
+/** A member as other members see them: their profile and their history. */
+export const profileRouter = createRouter()
   .openapi(getMemberProfileRoute, async (c) => {
     const { authorization, actor } = c.var
     const { memberId } = c.req.valid("param")
@@ -265,28 +154,4 @@ export const membersRouter = createRouter()
     if (!facts || !authorization.can({ action: "member.read", context: facts.context })) return notFound(c)
     const history = await getMemberHistory(c.var.services.database, memberId)
     return history ? c.json(history, 200) : notFound(c)
-  })
-  .openapi(getProfileEditorRoute, async (c) => {
-    const { authorization, actor } = c.var
-    const facts = await memberFacts(c.var.services.database, actor.userId, c.req.valid("param").memberId)
-    if (!facts) return notFound(c)
-    authorization.requirePermission({ action: "member.editProfile", context: facts.context })
-    return c.json({ voices: await getOwnVoiceCapabilities(c.var.services.database, actor.userId) }, 200)
-  })
-  .openapi(updateProfileRoute, async (c) => {
-    const { authorization, actor } = c.var
-    const facts = await memberFacts(c.var.services.database, actor.userId, c.req.valid("param").memberId)
-    if (!facts) return notFound(c)
-    authorization.requirePermission({ action: "member.editProfile", context: facts.context })
-    const result = await saveOwnVoiceCapabilities(
-      {
-        database: c.var.services.database,
-        actor,
-        authorize: async (request) => authorization.requirePermission(request)
-      },
-      c.req.valid("json").voices
-    )
-    if (result.status === "success") return c.json({ voices: result.voices }, 200)
-    if (result.status === "error" && result.error === "inactive-user") return unauthenticated(c)
-    return validationFailure(c, [{ path: ["voices"], code: "invalid_value" }])
   })
