@@ -7,7 +7,7 @@ import { Button } from "@/shared/ui/base/button"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { RecordDialog, type RecordTarget, useShortDate } from "@/features/org-structure"
 import { memberHistoryQuery } from "@/features/org-structure/queries"
-import { HistoryPlanDialog } from "./HistoryPlanDialog"
+import { HistoryPlanDialog } from "./history-plan/HistoryPlanDialog"
 import { Placements } from "./Placements"
 import { Years } from "./Years"
 
