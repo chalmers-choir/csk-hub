@@ -551,7 +551,20 @@ describe("Group Post access end to end", () => {
       expect((await reads.getPublishedPost(dependencies(userId), mixed))?.targets).toEqual(expected)
       expect((await wholeFeed(dependencies(userId).withAccess)).find((p) => p.id === mixed)?.targets).toEqual(expected)
     }
-    expect((await reads.getPublishedPost(dependencies(alice), mixed))?.targets).toEqual([])
+    for (const manager of [alice, admin]) {
+      for (const result of [
+        await reads.getPublishedPost(dependencies(manager), mixed),
+        (await wholeFeed(dependencies(manager).withAccess)).find((p) => p.id === mixed)
+      ]) {
+        expect(result?.targets).toHaveLength(2)
+        expect(result?.targets).toEqual(
+          expect.arrayContaining([
+            { group: null, voiceFamily: "B" },
+            { group: named("KK"), voiceFamily: "S" }
+          ])
+        )
+      }
+    }
     expect((await reads.getEditablePost(dependencies(alice), mixed))?.targets).toHaveLength(2)
     expect((await reads.getEditablePost(dependencies(alice), csk))?.targets).toEqual([
       { groupId: null, voiceFamily: "B" }
@@ -718,7 +731,7 @@ describe("Group Post access end to end", () => {
           authorName: visible ? creator : null,
           lastEditorName: visible ? creator : null,
           audienceAll: false,
-          targets: userId === reader ? [{ group: named("KK"), voiceFamily: null }] : []
+          targets: [{ group: named("KK"), voiceFamily: null }]
         })
         expect(result).not.toHaveProperty("authorId")
       }
@@ -732,7 +745,7 @@ describe("Group Post access end to end", () => {
     })
   })
 
-  test("audience chips include only current matching Groups, while editor targeting remains complete", async () => {
+  test("audience chips match ordinary readers and show the complete audience to managers", async () => {
     const reader = await member()
     await membership(reader, kk)
     await membership(reader, gigGroup)
@@ -750,7 +763,19 @@ describe("Group Post access end to end", () => {
         ])
       )
     }
-    expect((await reads.getPublishedPost(dependencies(admin), id))?.targets).toEqual([])
+    for (const result of [
+      await reads.getPublishedPost(dependencies(admin), id),
+      (await wholeFeed(dependencies(admin).withAccess)).find((p) => p.id === id)
+    ]) {
+      expect(result?.targets).toHaveLength(3)
+      expect(result?.targets).toEqual(
+        expect.arrayContaining([
+          { group: named("KK"), voiceFamily: null },
+          { group: named("MK"), voiceFamily: null },
+          { group: named("CSK group"), voiceFamily: null }
+        ])
+      )
+    }
     expect((await reads.getEditablePost(dependencies(admin), id))?.targets).toHaveLength(3)
     await db
       .update(directMembership)
