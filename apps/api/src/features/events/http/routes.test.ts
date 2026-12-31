@@ -178,7 +178,7 @@ describeWithDatabase("Events over HTTP", database, (t) => {
     expect((await h.request("/api/v1/events")).status).toBe(401)
   })
 
-  test("Admin visibility does not confer RSVP eligibility", async () => {
+  test("Admin visibility does not confer audience membership or RSVP eligibility", async () => {
     const choir = await t.choir()
     const otherChoir = await t.choir()
     const admin = await h.signedIn({ role: "admin" })
@@ -198,9 +198,9 @@ describeWithDatabase("Events over HTTP", database, (t) => {
       id: string
       response: unknown
     }[]
-    expect(calendar.find(({ id }) => id === targeted)).toMatchObject({ response: null })
+    expect(calendar.find(({ id }) => id === targeted)).toMatchObject({ inAudience: false, response: null })
     for (const id of [ownChoir, everyone]) {
-      expect(calendar.find((item) => item.id === id)).toMatchObject({ response: { answer: null } })
+      expect(calendar.find((item) => item.id === id)).toMatchObject({ inAudience: true, response: { answer: null } })
       expect(await json(await h.request(`/api/v1/events/${id}`, { cookie: admin.cookie }))).toMatchObject({
         permissions: { manage: true, respond: true }
       })

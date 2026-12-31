@@ -1205,6 +1205,10 @@ export type UpcomingEvent = {
      * Name of the single whole choir targeted by a Rehearsal, otherwise null.
      */
     rehearsalChoir: string | null;
+    /**
+     * Whether the Event actually targets the caller, independent of management visibility.
+     */
+    inAudience: boolean;
     status: 'Published' | 'Cancelled';
     startsAt: string;
     endsAt: string;

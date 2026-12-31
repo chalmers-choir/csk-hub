@@ -4520,6 +4520,10 @@
             "nullable": true,
             "description": "Name of the single whole choir targeted by a Rehearsal, otherwise null."
           },
+          "inAudience": {
+            "type": "boolean",
+            "description": "Whether the Event actually targets the caller, independent of management visibility."
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -4576,6 +4580,7 @@
           "type",
           "rehearsalKind",
           "rehearsalChoir",
+          "inAudience",
           "status",
           "startsAt",
           "endsAt",

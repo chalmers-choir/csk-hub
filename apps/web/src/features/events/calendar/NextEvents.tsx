@@ -14,14 +14,18 @@ const COMING_UP = 4
 
 function useUpcomingForHome() {
   const { events } = useSuspenseQuery(upcomingEventsQuery).data
-  return { events, today: stockholmDate(new Date()) }
+  const next = events.find((event) => event.inAudience)
+  return {
+    next,
+    later: events.filter(({ id }) => id !== next?.id).slice(0, COMING_UP),
+    today: stockholmDate(new Date())
+  }
 }
 
 export function NextEventCard({ className }: { className?: string }) {
-  const { events, today } = useUpcomingForHome()
+  const { next, today } = useUpcomingForHome()
   const t = useTranslations("HomePage.events")
   const format = useFormatter()
-  const next = events[0]
   if (!next) {
     return (
       <OverviewCard
@@ -83,9 +87,8 @@ export function NextEventCard({ className }: { className?: string }) {
 }
 
 export function ComingUpCard() {
-  const { events, today } = useUpcomingForHome()
+  const { later, today } = useUpcomingForHome()
   const t = useTranslations("HomePage.events")
-  const later = events.slice(1, 1 + COMING_UP)
 
   return (
     <OverviewCard

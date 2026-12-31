@@ -125,6 +125,11 @@ test("an organiser creates and publishes an Event, and only its audience sees it
   await expect(singing.getByRole("heading", { name: "Good to know" })).toBeVisible()
   await expect(singing.getByText("Kavaj", { exact: true })).toBeVisible()
 
+  // The admin can inspect the gig, but it is not the admin's next personal Event.
+  await administering.goto("/")
+  await expect(administering.getByText("Nothing coming up for you right now.")).toBeVisible()
+  await expect(administering.getByRole("link", { name: new RegExp(title) })).toBeVisible()
+
   // Admins start with their own Events, but may explicitly switch to every Event.
   await administering.goto("/events/manage")
   const allEvents = administering.getByRole("button", { name: "All events" })

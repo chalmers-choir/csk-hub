@@ -35,6 +35,9 @@ const UpcomingEventSchema = z
       .string()
       .nullable()
       .openapi({ description: "Name of the single whole choir targeted by a Rehearsal, otherwise null." }),
+    inAudience: z
+      .boolean()
+      .openapi({ description: "Whether the Event actually targets the caller, independent of management visibility." }),
     status: z.enum(["Published", "Cancelled"]),
     startsAt: instant(),
     endsAt: instant(),

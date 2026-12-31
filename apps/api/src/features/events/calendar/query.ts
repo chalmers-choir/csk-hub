@@ -49,6 +49,8 @@ export type UpcomingEvent = {
   rehearsalKind: RehearsalKind | null
   /** The choir name only when a rehearsal targets exactly one whole choir. */
   rehearsalChoir: string | null
+  /** True when the Event actually targets this User, separate from management visibility. */
+  inAudience: boolean
   status: Extract<EventStatus, "Published" | "Cancelled">
   startsAt: Date
   endsAt: Date
@@ -125,6 +127,7 @@ export async function listUpcomingEventsForUser(
     )
       return []
     const kind = row.type === "Rehearsal" ? rehearsalKind({ seriesId: row.seriesId, targets: eventTargets }) : null
+    const isInAudience = inAudience(memberships, { startsAt: row.startsAt, targets: eventTargets }, now)
     return [
       {
         id: row.id,
@@ -133,15 +136,14 @@ export async function listUpcomingEventsForUser(
         rehearsalKind: kind,
         rehearsalChoir:
           kind === "ChoirRehearsal" || kind === "ExtraRehearsal" ? (eventTargets[0]?.group?.name ?? null) : null,
+        inAudience: isInAudience,
         status: row.status as UpcomingEvent["status"],
         startsAt: row.startsAt,
         endsAt: row.endsAt,
         allDay: row.allDay,
         location: row.locationText ?? row.locationName,
         response:
-          row.status === "Published" &&
-          collectsResponses(row.participationMode) &&
-          inAudience(memberships, { startsAt: row.startsAt, targets: eventTargets }, now)
+          row.status === "Published" && collectsResponses(row.participationMode) && isInAudience
             ? { answer: row.answer, respondBy: row.respondBy }
             : null
       }

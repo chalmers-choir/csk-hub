@@ -229,7 +229,8 @@ describe.skipIf(!database)("calendar reads", () => {
       const outsider = await listUpcomingEventsForUser(t.db, users.Sara as string, NOW)
       expect(outsider.events.some(({ id }) => id === ids.extra)).toBe(false)
       const admin = await listUpcomingEventsForUser(t.db, users.Admin as string, NOW, true)
-      expect(admin.events.find(({ id }) => id === ids.extra)?.rehearsalChoir).toBe("KK")
+      expect(admin.events.find(({ id }) => id === ids.extra)).toMatchObject({ rehearsalChoir: "KK", inAudience: false })
+      expect(admin.events.find(({ id }) => id === ids.korMote)).toMatchObject({ inAudience: true })
     })
   })
 
