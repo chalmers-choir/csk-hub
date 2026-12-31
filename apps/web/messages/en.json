@@ -413,6 +413,8 @@
     "formerMember": "Former member",
     "bylineSeparator": "·",
     "unread": "Unread",
+    "unreadPosts": "Unread",
+    "readPosts": "Read",
     "searchLabel": "Search posts",
     "searchPlaceholder": "Search titles and text",
     "search": "Search",

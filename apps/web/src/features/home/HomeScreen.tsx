@@ -14,8 +14,6 @@ import { Skeleton } from "@/shared/ui/base/skeleton"
 import { HomeShortcuts } from "./HomeShortcuts"
 import { useWhatsNew } from "./WhatsNew"
 
-const WIDE = "md:col-span-2"
-
 export function HomeScreen() {
   const whatsNew = useWhatsNew()
 
@@ -23,9 +21,9 @@ export function HomeScreen() {
     <ContentPage>
       <Greeting />
       {whatsNew.banner}
-      <div className="grid gap-4 md:grid-cols-2">
-        <NextEventCard className={WIDE} />
-        <PendingAttendanceCard className={WIDE} />
+      <div className="grid gap-4">
+        <NextEventCard />
+        <PendingAttendanceCard />
         <ComingUpCard />
         <LatestPostsCard />
       </div>
@@ -51,8 +49,8 @@ export function HomeScreenSkeleton() {
   return (
     <ContentPage busy>
       <Skeleton className="h-8 w-48" />
-      <div className="grid gap-4 md:grid-cols-2">
-        <NextEventCardSkeleton className={WIDE} />
+      <div className="grid gap-4">
+        <NextEventCardSkeleton />
         <ComingUpCardSkeleton />
         <OverviewCardSkeleton />
       </div>

@@ -413,6 +413,8 @@
     "formerMember": "Tidigare medlem",
     "bylineSeparator": "·",
     "unread": "Oläst",
+    "unreadPosts": "Olästa",
+    "readPosts": "Läst",
     "searchLabel": "Sök inlägg",
     "searchPlaceholder": "Sök i rubriker och text",
     "search": "Sök",

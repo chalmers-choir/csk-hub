@@ -168,27 +168,34 @@ function selectPublishedCandidates<Columns extends SelectedFields>(
 export const NEWS_FEED_PAGE_SIZE = 20
 
 /** Where a feed page starts: just after this Post in feed order. */
-export type NewsFeedCursor = { publishedAt: string; id: string }
+export type NewsFeedCursor = { publishedAt: string; id: string; unread: boolean; asOf: string }
 
-const cursorSchema = z.object({ publishedAt: z.iso.datetime({ precision: 6 }), id: z.uuid() })
+const cursorSchema = z.tuple([
+  z.iso.datetime({ precision: 6 }),
+  z.uuid(),
+  z.boolean(),
+  z.iso.datetime({ precision: 6 })
+])
 
 /** Null when the value is not a cursor this module issued. */
 export function decodeNewsFeedCursor(value: string): NewsFeedCursor | null {
   try {
-    const [publishedAt, id] = JSON.parse(Buffer.from(value, "base64url").toString("utf8"))
-    const parsed = cursorSchema.safeParse({ publishedAt, id })
-    return parsed.success ? parsed.data : null
+    const parsed = cursorSchema.safeParse(JSON.parse(Buffer.from(value, "base64url").toString("utf8")))
+    if (!parsed.success) return null
+    const [publishedAt, id, unread, asOf] = parsed.data
+    return { publishedAt, id, unread, asOf }
   } catch {
     return null
   }
 }
 
-function encodeNewsFeedCursor({ publishedAt, id }: NewsFeedCursor) {
-  return Buffer.from(JSON.stringify([publishedAt, id])).toString("base64url")
+function encodeNewsFeedCursor({ publishedAt, id, unread, asOf }: NewsFeedCursor) {
+  return Buffer.from(JSON.stringify([publishedAt, id, unread, asOf])).toString("base64url")
 }
 
 /**
- * One page of the Posts this reader can see, newest first, and no drafts; with `query`, only
+ * One page of the Posts this reader can see, unread first in the personal feed, then newest first
+ * within each group, and no drafts; with `query`, only
  * those whose title or body match it. Visibility is filtered in SQL, before the limit, so Posts
  * the reader cannot see take up no room on a page.
  */
@@ -200,7 +207,7 @@ export async function listNewsFeed(
     limit = NEWS_FEED_PAGE_SIZE,
     scope = "personal"
   }: { query?: string; after?: NewsFeedCursor | null; limit?: number; scope?: "personal" | "all" } = {}
-): Promise<{ entries: NewsFeedEntry[]; nextCursor: string | null }> {
+): Promise<{ entries: (NewsFeedEntry & { unread: boolean })[]; nextCursor: string | null }> {
   const filters: SQL[] = []
   if (query) {
     // The query is the reader's own words in web-search syntax, so it is bound, never spliced in.
@@ -210,29 +217,43 @@ export async function listNewsFeed(
     filters.push(sql`(to_tsvector('swedish', ${post.title}) || ${post.bodySearch}) @@ ${terms}`)
   }
   // Microseconds, not a JavaScript Date, so Posts published within one millisecond keep their order.
-  if (after)
-    filters.push(sql`(${post.publishedAt}, ${post.id}) < (${after.publishedAt}::timestamptz, ${after.id}::uuid)`)
   const cursor = sql<string>`to_char(${post.publishedAt} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`
   return withAccess(
     async (access, tx) => {
       const { actor, relationships } = await getPostReadScope(tx, access)
       if (scope === "all") access.requirePermission({ action: "admin.access" })
       const reader = scope === "all" ? actor : { ...actor, isAdmin: false }
+      // Freeze unread classification for the lifetime of a personal pagination chain. A read made
+      // between pages cannot move a row across the cursor. Invalidating the feed starts fresh at page one.
+      const instant = scope === "personal" && after ? sql`${after.asOf}::timestamptz` : sql`now()`
+      const asOf = sql<string>`to_char(${instant} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`
+      const unread = sql<boolean>`coalesce(${and(publishedPostAudience(tx, actor, relationships), unreadBy(tx, actor.userId, instant))}, false)`
+      if (after) {
+        const chronological = sql`(${post.publishedAt}, ${post.id}) < (${after.publishedAt}::timestamptz, ${after.id}::uuid)`
+        filters.push(
+          scope === "all"
+            ? chronological
+            : sql`(${unread}, ${post.publishedAt}, ${post.id}) < (${after.unread}::boolean, ${after.publishedAt}::timestamptz, ${after.id}::uuid)`
+        )
+      }
       const rows = await selectPublishedCandidates(
         tx,
-        { ...publishedPostColumns, cursor },
+        { ...publishedPostColumns, cursor, unread, asOf },
         and(publishedPostVisibility(tx, reader, relationships), ...filters)
       )
         // The id breaks ties, so a Post never shows twice or goes missing across pages.
-        .orderBy(desc(post.publishedAt), desc(post.id))
+        .orderBy(...(scope === "personal" ? [desc(unread)] : []), desc(post.publishedAt), desc(post.id))
         // One row past the page tells whether there is more, without counting the table.
         .limit(limit + 1)
       const page = rows.slice(0, limit)
       const last = page.at(-1)
       const entries = await publishedReadModels(page, tx, access, relationships)
       return {
-        entries: entries.map(({ cursor: _cursor, ...entry }) => entry),
-        nextCursor: rows.length > limit && last ? encodeNewsFeedCursor({ publishedAt: last.cursor, id: last.id }) : null
+        entries: entries.map(({ cursor: _cursor, asOf: _asOf, ...entry }) => entry),
+        nextCursor:
+          rows.length > limit && last
+            ? encodeNewsFeedCursor({ publishedAt: last.cursor, id: last.id, unread: last.unread, asOf: last.asOf })
+            : null
       }
     },
     database,
