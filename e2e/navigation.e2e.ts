@@ -183,9 +183,10 @@ test("switching accounts in another tab refreshes the session and cached profile
   const signedIn = Promise.withResolvers<void>()
   const profileRead = Promise.withResolvers<void>()
   // This tab's reads wait for the new session: the event stream refreshes them all when it connects,
-  // and one sent while nobody is signed in would send the tab to the sign-in page.
+  // and one sent while nobody is signed in would send the tab to the sign-in page. Preloading the
+  // settings page reads the session as well.
   await page.route(
-    (url) => url.pathname.startsWith("/api/v1/"),
+    (url) => url.pathname.startsWith("/api/v1/") || url.pathname === "/api/auth/get-session",
     async (route) => {
       await signedIn.promise
       if (new URL(route.request().url()).pathname === `/api/v1/members/${alto.id}`) await profileRead.promise
