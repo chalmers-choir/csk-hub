@@ -315,9 +315,6 @@
     }
   },
   "Common": {
-    "loadMore": "Load more",
-    "loadingMore": "Loading more…",
-    "retryLoadMore": "Try again",
     "cancel": "Cancel",
     "save": "Save",
     "delete": "Delete",
@@ -337,6 +334,9 @@
     }
   },
   "Ui": {
+    "loadMore": "Load more",
+    "loadingMore": "Loading more…",
+    "retryLoadMore": "Try again",
     "close": "Close",
     "closeToast": "Close toast",
     "more": "More",
@@ -953,7 +953,6 @@
     "horizontal": "Horizontal position",
     "vertical": "Vertical position",
     "pictureFailed": "Could not change your picture. Try a JPEG, PNG or WebP under 20 MB.",
-    "selfReported": "Self-reported",
     "saveProfile": "Save profile",
     "savingProfile": "Saving…",
     "profileSaved": "Your profile has been saved.",
@@ -1364,6 +1363,7 @@
       "responseCount": "{count, plural, =0 {Not given in any answer} one {Given in # answer} other {Given in # answers}}"
     },
     "calendar": {
+      "otherAudience": "Other audience",
       "title": "Upcoming Events",
       "description": "What is coming up for you in the CSK calendar.",
       "allDay": "All day",

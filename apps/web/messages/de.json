@@ -315,9 +315,6 @@
     }
   },
   "Common": {
-    "loadMore": "Mehr laden",
-    "loadingMore": "Weitere Einträge werden geladen…",
-    "retryLoadMore": "Erneut versuchen",
     "cancel": "Abbrechen",
     "save": "Speichern",
     "delete": "Löschen",
@@ -337,6 +334,9 @@
     }
   },
   "Ui": {
+    "loadMore": "Mehr laden",
+    "loadingMore": "Weitere Einträge werden geladen…",
+    "retryLoadMore": "Erneut versuchen",
     "close": "Schließen",
     "closeToast": "Benachrichtigung schließen",
     "more": "Mehr",
@@ -953,7 +953,6 @@
     "horizontal": "Horizontale Position",
     "vertical": "Vertikale Position",
     "pictureFailed": "Bild konnte nicht geändert werden. Versuche eine JPEG-, PNG- oder WebP-Datei unter 20 MB.",
-    "selfReported": "Selbst angegeben",
     "saveProfile": "Profil speichern",
     "savingProfile": "Wird gespeichert…",
     "profileSaved": "Dein Profil wurde gespeichert.",
@@ -1364,6 +1363,7 @@
       "responseCount": "{count, plural, =0 {In keiner Antwort angegeben} one {In # Antwort angegeben} other {In # Antworten angegeben}}"
     },
     "calendar": {
+      "otherAudience": "Andere Zielgruppe",
       "title": "Kommende Veranstaltungen",
       "description": "Was im CSK-Kalender für dich ansteht.",
       "allDay": "Ganztägig",

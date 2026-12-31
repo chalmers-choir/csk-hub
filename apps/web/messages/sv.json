@@ -315,9 +315,6 @@
     }
   },
   "Common": {
-    "loadMore": "Visa fler",
-    "loadingMore": "Laddar fler…",
-    "retryLoadMore": "Försök igen",
     "cancel": "Avbryt",
     "save": "Spara",
     "delete": "Ta bort",
@@ -337,6 +334,9 @@
     }
   },
   "Ui": {
+    "loadMore": "Visa fler",
+    "loadingMore": "Laddar fler…",
+    "retryLoadMore": "Försök igen",
     "close": "Stäng",
     "closeToast": "Stäng avisering",
     "more": "Mer",
@@ -953,7 +953,6 @@
     "horizontal": "Vågrät position",
     "vertical": "Lodrät position",
     "pictureFailed": "Det gick inte att ändra bilden. Prova en JPEG-, PNG- eller WebP-bild under 20 MB.",
-    "selfReported": "Självrapporterat",
     "saveProfile": "Spara profil",
     "savingProfile": "Sparar…",
     "profileSaved": "Din profil har sparats.",
@@ -1364,6 +1363,7 @@
       "responseCount": "{count, plural, =0 {Inte angiven i något svar} one {Angiven i # svar} other {Angiven i # svar}}"
     },
     "calendar": {
+      "otherAudience": "Annan målgrupp",
       "title": "Kommande evenemang",
       "description": "Det som väntar dig i CSK:s kalender.",
       "allDay": "Heldag",

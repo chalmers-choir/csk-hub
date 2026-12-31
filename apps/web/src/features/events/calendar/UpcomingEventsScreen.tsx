@@ -8,9 +8,9 @@ import { ContentPage } from "@/shared/layouts/content-page"
 import { buttonVariants } from "@/shared/ui/base/button"
 import { Empty, EmptyHeader, EmptyTitle } from "@/shared/ui/base/empty"
 import { Skeleton } from "@/shared/ui/base/skeleton"
-import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/base/toggle-group"
 import { InfiniteListEnd } from "@/shared/ui/InfiniteListEnd"
 import { memberEventsQuery } from "../queries"
+import { CalendarPeriodToggle } from "./CalendarPeriodToggle"
 import { EventCalendarList, EventCalendarListSkeleton } from "./EventCalendarList"
 import { UpcomingEventEntry } from "./UpcomingEventEntry"
 import { UpcomingEventsFilter } from "./UpcomingEventsFilter"
@@ -70,24 +70,15 @@ export function UpcomingEventsScreen({
           </div>
         }
       />
-      <ToggleGroup
-        aria-label={list("when")}
-        variant="outline"
-        spacing={0}
-        size="sm"
-        value={[when]}
-        onValueChange={(values) => {
-          const period = values[0]
-          if (period === "recent" || period === "upcoming")
-            void navigate({
-              to: ".",
-              search: (previous) => ({ ...previous, when: period === "recent" ? "recent" : undefined })
-            })
-        }}
-      >
-        <ToggleGroupItem value="upcoming">{attendance("upcoming")}</ToggleGroupItem>
-        <ToggleGroupItem value="recent">{attendance("recent")}</ToggleGroupItem>
-      </ToggleGroup>
+      <CalendarPeriodToggle
+        previous={when === "recent"}
+        onChange={(previous) =>
+          void navigate({
+            to: ".",
+            search: (search) => ({ ...search, when: previous ? "recent" : undefined })
+          })
+        }
+      />
 
       {pending.length > 0 ? (
         <section className="flex flex-col gap-2.5" aria-labelledby="pending-attendance">

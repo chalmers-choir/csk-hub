@@ -1,6 +1,9 @@
 import { createContext, type ReactNode, useContext } from "react"
 
 export type UiLabels = {
+  loadMore: string
+  loadingMore: string
+  retryLoadMore: string
   close: string
   closeToast: string
   sidebarTitle: string
@@ -15,6 +18,9 @@ export type UiLabels = {
 }
 
 const englishLabels: UiLabels = {
+  loadMore: "Load more",
+  loadingMore: "Loading more…",
+  retryLoadMore: "Try again",
   close: "Close",
   closeToast: "Close toast",
   sidebarTitle: "Sidebar",

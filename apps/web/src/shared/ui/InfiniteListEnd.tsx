@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react"
-import { useTranslations } from "@/core/i18n/translations"
+import { useUiLabels } from "@/shared/ui/UiLabelsProvider"
 import { Button } from "@/shared/ui/base/button"
 
 const LOAD_AHEAD = 300
@@ -26,7 +26,7 @@ export function InfiniteListEnd({
   isFetchNextPageError: boolean
   fetchNextPage: (options: { cancelRefetch: boolean }) => Promise<unknown>
 }) {
-  const t = useTranslations("Common")
+  const labels = useUiLabels()
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const element = ref.current
@@ -71,7 +71,7 @@ export function InfiniteListEnd({
   return (
     <div ref={ref} className="flex justify-center py-2" role="status">
       {isFetchingNextPage ? (
-        <span className="text-sm text-muted-foreground">{t("loadingMore")}</span>
+        <span className="text-sm text-muted-foreground">{labels.loadingMore}</span>
       ) : (
         <Button
           size="sm"
@@ -79,7 +79,7 @@ export function InfiniteListEnd({
           disabled={isFetching}
           onClick={() => void fetchNextPage({ cancelRefetch: false })}
         >
-          {t(isFetchNextPageError ? "retryLoadMore" : "loadMore")}
+          {isFetchNextPageError ? labels.retryLoadMore : labels.loadMore}
         </Button>
       )}
     </div>

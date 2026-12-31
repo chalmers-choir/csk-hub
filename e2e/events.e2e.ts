@@ -142,14 +142,15 @@ test("an organiser creates and publishes an Event, and only its audience sees it
   await administering.goto("/")
   await expect(administering.getByText("Nothing coming up for you right now.")).toBeVisible()
   await expect(administering.getByRole("link", { name: new RegExp(title) })).toBeVisible()
+  await expect(administering.getByRole("link", { name: new RegExp(title) })).toContainText("Other audience")
 
   // Admins start with their own Events, but may explicitly switch to every Event.
   await administering.goto("/events/manage")
-  const allEvents = administering.getByRole("button", { name: "All events" })
-  await expect(allEvents).toHaveAttribute("aria-pressed", "false")
+  const allEvents = administering.getByRole("switch", { name: "All events" })
+  await expect(allEvents).toHaveAttribute("aria-checked", "false")
   await expect(administering.getByRole("link", { name: new RegExp(title) })).toHaveCount(0)
   await allEvents.click()
-  await expect(allEvents).toHaveAttribute("aria-pressed", "true")
+  await expect(allEvents).toHaveAttribute("aria-checked", "true")
   await expect(administering.getByRole("link", { name: new RegExp(title) })).toBeVisible()
   await expect(administering).toHaveURL(/scope=all/)
   await allEvents.click()
@@ -284,8 +285,12 @@ test("a member who organises nothing is refused Event management", async () => {
     await expect(singing.getByRole("heading", { level: 1, name: "Page not found" })).toBeVisible()
   }
   await singing.goto("/events/manage")
+  await expect(singing.getByRole("button", { name: "Upcoming", exact: true })).toHaveAttribute("aria-pressed", "true")
+  await singing.getByRole("button", { name: "Previous", exact: true }).click()
+  await expect(singing.getByRole("button", { name: "Previous", exact: true })).toHaveAttribute("aria-pressed", "true")
+  await singing.getByRole("button", { name: "Upcoming", exact: true }).click()
   await expect(singing.getByText("No upcoming Events match.")).toBeVisible()
-  await expect(singing.getByRole("button", { name: "All events" })).toHaveCount(0)
+  await expect(singing.getByRole("switch", { name: "All events" })).toHaveCount(0)
   await expect(singing.getByRole("link", { name: "New Event" })).toHaveCount(0)
   await singing.goto("/admin")
   await expect(singing.getByRole("heading", { level: 1, name: "No access" })).toBeVisible()
@@ -297,6 +302,11 @@ test("a member who organises nothing is refused Event management", async () => {
 
 test("a member finds recent events and records actual attendance; a manager can correct it", async () => {
   const title = `Attendance concert ${run}`
+  await singing.goto("/me")
+  await expect(singing.getByRole("region", { name: "Range" }).getByText("B1: can sing", { exact: true })).toBeVisible()
+  await expect(
+    singing.getByRole("region", { name: "Range" }).getByText("B2: not reported", { exact: true })
+  ).toBeVisible()
   const result = await sql(
     `insert into event (title, type, status, participation_mode, starts_at, ends_at)
      values ($1, 'Concert', 'Published', 'ResponseRequiredStrict', now() - interval '3 hours', now() - interval '1 hour') returning id`,
