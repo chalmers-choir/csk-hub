@@ -9,6 +9,7 @@ import {
   placeSinger,
   startMembership
 } from "@/features/org-structure"
+import { eventAttendance } from "@/core/db/schema/events"
 import { createEvent, type EventInput } from "../events"
 import { changeEventStatus } from "../lifecycle"
 import { respondToEvent } from "../responses"
@@ -232,6 +233,60 @@ describe.skipIf(!database)("calendar reads", () => {
       expect(admin.events.find(({ id }) => id === ids.extra)).toMatchObject({ rehearsalChoir: "KK", inAudience: false })
       expect(admin.events.find(({ id }) => id === ids.korMote)).toMatchObject({ inAudience: true })
     })
+  })
+
+  test("only recently ended required events with missing attendance and historical audience membership prompt a report", async () => {
+    const userId = await t.user("Recently joined")
+    const oldMember = await t.user("Long-time member")
+    const choirId = groups.KK as string
+    ok(await placeSinger(t.db, { userId, choirId, voice: "B1", startDate: "2026-10-16" }))
+    ok(await placeSinger(t.db, { userId: oldMember, choirId, voice: "S2", startDate: "2026-09-01" }))
+    const past = (
+      title: string,
+      date: string,
+      mode: EventInput["participationMode"] = "ResponseRequiredStrict",
+      status: "Published" | "Cancelled" = "Published"
+    ) =>
+      event(
+        {
+          title,
+          type: "Rehearsal",
+          participationMode: mode,
+          targets: [{ groupId: choirId, voiceFamily: null }],
+          schedule: { allDay: false, startsAt: at(`${date}T18:00`), endsAt: at(`${date}T21:00`) }
+        },
+        status
+      )
+    const beforeJoining = await past("Before joining", "2026-10-15")
+    const afterJoining = await past("After joining", "2026-10-17")
+    const optional = await past("Optional attendance", "2026-10-17", "ResponseRequired")
+    const cancelled = await past("Cancelled rehearsal", "2026-10-17", "ResponseRequiredStrict", "Cancelled")
+    const expired = await past("Old rehearsal", "2026-10-10")
+    const pending = async (member: string, isAdmin = false) =>
+      (await listUpcomingEventsForUser(t.db, member, NOW, isAdmin)).pendingAttendance.map(({ id }) => id)
+    expect(await pending(userId)).toEqual([afterJoining])
+    expect(await pending(userId, true)).toEqual([afterJoining])
+    expect(await pending(oldMember)).toContain(beforeJoining)
+    expect(await pending(oldMember)).toContain(afterJoining)
+    for (const id of [optional, cancelled, expired]) expect(await pending(oldMember)).not.toContain(id)
+    expect(await pending(users.Admin as string, true)).not.toContain(afterJoining)
+    // An RSVP never constitutes actual attendance.
+    expectSuccess(
+      await respondToEvent(t.db, {
+        eventId: afterJoining,
+        userId,
+        response: { answer: "Yes" },
+        now: at("2026-10-17T10:00")
+      })
+    )
+    expect(await pending(userId)).toEqual([afterJoining])
+    await t.db.insert(eventAttendance).values({ eventId: afterJoining, userId, status: "Present", recordedBy: userId })
+    expect(await pending(userId)).toEqual([])
+    await t.db
+      .insert(eventAttendance)
+      .values({ eventId: beforeJoining, userId: oldMember, status: "Excused", recordedBy: users.Admin as string })
+    expect(await pending(oldMember)).not.toContain(beforeJoining)
+    expect((await listUpcomingEventsForUser(t.db, userId, NOW)).events.map(({ id }) => id)).not.toContain(afterJoining)
   })
 
   describe("getEventPage", () => {

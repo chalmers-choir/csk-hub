@@ -1222,6 +1222,10 @@ export type EventAttendanceInput = {
  */
 export type UpcomingEvents = {
     items: Array<UpcomingEvent>;
+    /**
+     * Recently ended Events with required attendance not yet recorded for the caller.
+     */
+    pendingAttendance: Array<UpcomingEvent>;
     permissions: EventManagementCapabilities;
 };
 

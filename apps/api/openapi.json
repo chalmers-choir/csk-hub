@@ -4627,12 +4627,20 @@
               "$ref": "#/components/schemas/UpcomingEvent"
             }
           },
+          "pendingAttendance": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UpcomingEvent"
+            },
+            "description": "Recently ended Events with required attendance not yet recorded for the caller."
+          },
           "permissions": {
             "$ref": "#/components/schemas/EventManagementCapabilities"
           }
         },
         "required": [
           "items",
+          "pendingAttendance",
           "permissions"
         ],
         "description": "Soonest first; an Event stays upcoming until it has ended."

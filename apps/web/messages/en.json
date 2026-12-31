@@ -1094,6 +1094,8 @@
   },
   "Events": {
     "attendance": {
+      "reportPending": "Report attendance",
+      "pending": "Attendance not reported",
       "title": "Attendance",
       "question": "Were you there?",
       "yes": "Yes",

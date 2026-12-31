@@ -33,13 +33,16 @@ export function UpcomingEventsScreen({
   when?: "upcoming" | "recent"
 }) {
   const {
-    data: { events: upcoming, permissions }
+    data: { events: upcoming, pendingAttendance, permissions }
   } = useSuspenseQuery(memberEventsQuery(when))
   const t = useTranslations("Events.calendar")
   const list = useTranslations("Events.list")
   const attendance = useTranslations("Events.attendance")
-  const types = EVENT_TYPES.filter((value) => value === type || upcoming.some((event) => event.type === value))
+  const types = EVENT_TYPES.filter(
+    (value) => value === type || [...upcoming, ...pendingAttendance].some((event) => event.type === value)
+  )
   const events = type ? upcoming.filter((event) => event.type === type) : upcoming
+  const pending = type ? pendingAttendance.filter((event) => event.type === type) : pendingAttendance
   const now = new Date()
 
   return (
@@ -75,6 +78,17 @@ export function UpcomingEventsScreen({
         }
       />
 
+      {pending.length > 0 ? (
+        <section className="flex flex-col gap-2.5" aria-labelledby="pending-attendance">
+          <h2 id="pending-attendance" className="font-heading text-lg font-semibold">
+            {attendance("reportPending")}
+          </h2>
+          <EventCalendarList
+            events={pending}
+            renderEvent={(event) => <UpcomingEventEntry event={event} now={now} pendingAttendance />}
+          />
+        </section>
+      ) : null}
       {events.length === 0 ? (
         <Empty>
           <EmptyHeader>

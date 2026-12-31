@@ -1094,6 +1094,8 @@
   },
   "Events": {
     "attendance": {
+      "reportPending": "Rapportera närvaro",
+      "pending": "Närvaro inte rapporterad",
       "title": "Närvaro",
       "question": "Var du där?",
       "yes": "Ja",

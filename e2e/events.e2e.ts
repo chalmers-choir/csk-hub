@@ -299,13 +299,17 @@ test("a member finds recent events and records actual attendance; a manager can 
   const title = `Attendance concert ${run}`
   const result = await sql(
     `insert into event (title, type, status, participation_mode, starts_at, ends_at)
-     values ($1, 'Concert', 'Published', 'ResponseRequired', now() - interval '3 hours', now() - interval '1 hour') returning id`,
+     values ($1, 'Concert', 'Published', 'ResponseRequiredStrict', now() - interval '3 hours', now() - interval '1 hour') returning id`,
     [title]
   )
   const eventId = result.rows[0].id
   const choir = await sql(`select id from "group" where name = $1`, [choirName])
   await sql(`insert into event_target (event_id, group_id) values ($1, $2)`, [eventId, choir.rows[0].id])
   await singing.goto("/events")
+  const pending = singing.getByRole("region", { name: "Report attendance" })
+  await expect(
+    pending.getByRole("link", { name: new RegExp(title) }).getByRole("img", { name: "Attendance not reported" })
+  ).toBeVisible()
   await singing.getByRole("link", { name: "Recent", exact: true }).click()
   await singing.getByRole("link", { name: new RegExp(title) }).click()
   await expect(singing.getByText("Were you there?", { exact: true })).toBeVisible()
@@ -321,4 +325,6 @@ test("a member finds recent events and records actual attendance; a manager can 
   await singing.reload()
   await expect(singing.getByText("Recorded by staff", { exact: true })).toBeVisible()
   await expect(singing.getByRole("button", { name: "Yes", exact: true })).toHaveCount(0)
+  await singing.goto("/events")
+  await expect(singing.getByRole("link", { name: new RegExp(title) })).toHaveCount(0)
 })

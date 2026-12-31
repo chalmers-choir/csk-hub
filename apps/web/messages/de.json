@@ -1094,6 +1094,8 @@
   },
   "Events": {
     "attendance": {
+      "reportPending": "Anwesenheit melden",
+      "pending": "Anwesenheit nicht gemeldet",
       "title": "Anwesenheit",
       "question": "Warst du da?",
       "yes": "Ja",

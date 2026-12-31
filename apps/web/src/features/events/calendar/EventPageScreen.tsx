@@ -27,7 +27,7 @@ import { type EventPage, eventPageQuery } from "../queries"
 import { EventResponsesDialog } from "../ui/responses/EventResponses"
 import { StatusBadge } from "../ui/StatusBadge"
 import { eventDays } from "./days"
-import { AttendanceRow } from "./Attendance"
+import { AttendanceDialog, AttendanceRow } from "./Attendance"
 import { EventKind } from "./EventKind"
 import { ResponseBar } from "./ResponseBar"
 
@@ -41,22 +41,7 @@ export function EventPageScreen({ eventId }: { eventId: string }) {
 
   return (
     <ContentPage>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        {/* Lets a long title truncate instead of pushing the edit link off the row. */}
-        <div className="min-w-0">
-          <PageBreadcrumb current={page.title} />
-        </div>
-        {page.permissions.manage ? (
-          <Link
-            to="/events/manage/$eventId"
-            params={{ eventId: page.id }}
-            className={buttonVariants({ variant: "outline", size: "sm" })}
-          >
-            <Pencil aria-hidden="true" />
-            {t("edit")}
-          </Link>
-        ) : null}
-      </div>
+      <PageBreadcrumb current={page.title} />
       <article className="flex flex-col gap-5">
         <header className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center gap-2">
@@ -65,15 +50,34 @@ export function EventPageScreen({ eventId }: { eventId: string }) {
             </Badge>
             {page.status === "Cancelled" ? <StatusBadge status={page.status} /> : null}
           </div>
-          <h1 className="font-heading text-3xl font-semibold leading-tight break-words sm:text-4xl">
-            <span className={page.status === "Cancelled" ? "text-muted-foreground line-through" : undefined}>
-              {page.title}
-            </span>
-          </h1>
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <h1 className="min-w-0 flex-1 basis-48 font-heading text-3xl font-semibold leading-tight break-words sm:text-4xl">
+              <span className={page.status === "Cancelled" ? "text-muted-foreground line-through" : undefined}>
+                {page.title}
+              </span>
+            </h1>
+            {page.permissions.manage || page.permissions.viewResponses || page.attendance?.canManage ? (
+              <div className="flex flex-wrap items-center gap-2">
+                {page.permissions.viewResponses ? <EventResponsesDialog eventId={page.id} /> : null}
+                {page.attendance?.canManage ? <AttendanceDialog eventId={page.id} /> : null}
+                {page.permissions.manage ? (
+                  <Link
+                    to="/events/manage/$eventId"
+                    params={{ eventId: page.id }}
+                    className={buttonVariants({ variant: "outline", size: "sm" })}
+                  >
+                    <Pencil aria-hidden="true" />
+                    {t("edit")}
+                  </Link>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
         </header>
         <EventLogistics page={page} />
-        {page.attendance ? <AttendanceRow eventId={page.id} attendance={page.attendance} /> : null}
-        {page.responses && !page.attendance ? (
+        {page.attendance && (page.attendance.own || page.attendance.canSelfReport) ? (
+          <AttendanceRow eventId={page.id} attendance={page.attendance} />
+        ) : page.responses ? (
           <ResponseRow eventId={page.id} canRespond={page.permissions.respond} responses={page.responses} />
         ) : null}
         {page.description ? (
@@ -86,13 +90,7 @@ export function EventPageScreen({ eventId }: { eventId: string }) {
         ) : null}
         {page.details.length > 0 || page.costInfo ? <PracticalDetails page={page} /> : null}
         <EventPeople page={page} />
-        {page.responses?.summary || page.permissions.viewResponses ? (
-          <ResponseSummary
-            eventId={page.id}
-            canViewResponses={page.permissions.viewResponses}
-            summary={page.responses?.summary ?? null}
-          />
-        ) : null}
+        {page.responses?.summary ? <ResponseSummary summary={page.responses.summary} /> : null}
       </article>
     </ContentPage>
   )
@@ -272,33 +270,21 @@ function ResponseRow({
   )
 }
 
-/** Attending members only; managers can open the separate response view. */
-function ResponseSummary({
-  eventId,
-  canViewResponses,
-  summary
-}: {
-  eventId: string
-  canViewResponses: boolean
-  summary: PageResponses["summary"] | null
-}) {
+/** Attending members only; managers open Responses separately in the page actions. */
+function ResponseSummary({ summary }: { summary: PageResponses["summary"] }) {
   const t = useTranslations("Events.respond")
-
   return (
     <Card size="sm">
-      <CardHeader className="flex flex-wrap items-center justify-between gap-2">
-        <CardTitle>{summary ? `${t("title")} (${summary.attending.length})` : t("title")}</CardTitle>
-        {canViewResponses ? <EventResponsesDialog eventId={eventId} /> : null}
+      <CardHeader>
+        <CardTitle>{`${t("title")} (${summary.attending.length})`}</CardTitle>
       </CardHeader>
-      {summary ? (
-        <CardContent>
-          {summary.attending.length ? (
-            <AttendingMembers summary={summary} />
-          ) : (
-            <p className="text-sm text-muted-foreground">{t("nobody")}</p>
-          )}
-        </CardContent>
-      ) : null}
+      <CardContent>
+        {summary.attending.length ? (
+          <AttendingMembers summary={summary} />
+        ) : (
+          <p className="text-sm text-muted-foreground">{t("nobody")}</p>
+        )}
+      </CardContent>
     </Card>
   )
 }

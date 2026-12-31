@@ -11,7 +11,7 @@ import {
 } from "@csk-hub/shared/features/events/model"
 import type { RichTextDocument } from "@csk-hub/shared/features/rich-text/document"
 import type { Voice, VoiceFamily } from "@csk-hub/shared/features/voice/model"
-import { and, asc, desc, eq, gt, inArray, lte, ne } from "drizzle-orm"
+import { and, asc, desc, eq, gt, inArray, isNull, lte, ne, or } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
 import { z } from "zod"
 import { evaluatePermission } from "@/core/authz/policy-registry"
@@ -19,6 +19,7 @@ import type { Database } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import {
   event,
+  eventAttendance,
   eventDetail,
   eventResponse,
   eventTarget,
@@ -64,7 +65,7 @@ export type UpcomingEvent = {
   response: { answer: RsvpAnswer | null; respondBy: Date | null } | null
 }
 
-export type UpcomingEvents = { events: UpcomingEvent[] }
+export type UpcomingEvents = { events: UpcomingEvent[]; pendingAttendance: UpcomingEvent[] }
 
 /**
  * The Events a User is in the Audience of that have not ended by `now`, ongoing ones included,
@@ -78,6 +79,10 @@ export async function listUpcomingEventsForUser(
   isAdmin = false,
   when: "upcoming" | "recent" = "upcoming"
 ): Promise<UpcomingEvents> {
+  const recentEnd = and(
+    lte(event.endsAt, now),
+    gt(event.endsAt, new Date(now.getTime() - SELF_ATTENDANCE_DAYS * 24 * 60 * 60 * 1000))
+  )
   const rows = await database
     .select({
       id: event.id,
@@ -93,20 +98,27 @@ export async function listUpcomingEventsForUser(
       locationName: location.name,
       participationMode: event.participationMode,
       respondBy: event.respondBy,
-      answer: eventResponse.answer
+      answer: eventResponse.answer,
+      attendanceId: eventAttendance.id
     })
     .from(event)
     .leftJoin(location, eq(location.id, event.locationId))
     .leftJoin(eventResponse, and(eq(eventResponse.eventId, event.id), eq(eventResponse.userId, userId)))
+    .leftJoin(eventAttendance, and(eq(eventAttendance.eventId, event.id), eq(eventAttendance.userId, userId)))
     .where(
       and(
         ne(event.status, "Draft"),
         when === "recent"
-          ? and(
-              lte(event.endsAt, now),
-              gt(event.endsAt, new Date(now.getTime() - SELF_ATTENDANCE_DAYS * 24 * 60 * 60 * 1000))
+          ? recentEnd
+          : or(
+              gt(event.endsAt, now),
+              and(
+                recentEnd,
+                eq(event.status, "Published"),
+                eq(event.participationMode, "ResponseRequiredStrict"),
+                isNull(eventAttendance.id)
+              )
             )
-          : gt(event.endsAt, now)
       )
     )
     .orderBy(when === "recent" ? desc(event.startsAt) : asc(event.startsAt), asc(event.title), asc(event.id))
@@ -122,6 +134,7 @@ export async function listUpcomingEventsForUser(
   const memberships = await listMembershipsOfUser(database, { userId: userId, from: earliest })
 
   const facts = await getGroupAuthorizationFacts(database, userId)
+  const pendingAttendance: UpcomingEvent[] = []
   const events = rows.flatMap((row) => {
     const eventTargets = targets.get(row.id) ?? []
     if (
@@ -142,28 +155,42 @@ export async function listUpcomingEventsForUser(
       return []
     const kind = row.type === "Rehearsal" ? rehearsalKind({ seriesId: row.seriesId, targets: eventTargets }) : null
     const isInAudience = inAudience(memberships, { startsAt: row.startsAt, targets: eventTargets }, now)
-    return [
-      {
-        id: row.id,
-        title: row.title,
-        type: row.type,
-        rehearsalKind: kind,
-        rehearsalChoir:
-          kind === "ChoirRehearsal" || kind === "ExtraRehearsal" ? (eventTargets[0]?.group?.name ?? null) : null,
-        inAudience: isInAudience,
-        status: row.status as UpcomingEvent["status"],
-        startsAt: row.startsAt,
-        endsAt: row.endsAt,
-        allDay: row.allDay,
-        location: row.locationText ?? row.locationName,
-        response:
-          when === "upcoming" && row.status === "Published" && collectsResponses(row.participationMode) && isInAudience
-            ? { answer: row.answer, respondBy: row.respondBy }
-            : null
+    const item: UpcomingEvent = {
+      id: row.id,
+      title: row.title,
+      type: row.type,
+      rehearsalKind: kind,
+      rehearsalChoir:
+        kind === "ChoirRehearsal" || kind === "ExtraRehearsal" ? (eventTargets[0]?.group?.name ?? null) : null,
+      inAudience: isInAudience,
+      status: row.status as UpcomingEvent["status"],
+      startsAt: row.startsAt,
+      endsAt: row.endsAt,
+      allDay: row.allDay,
+      location: row.locationText ?? row.locationName,
+      response:
+        when === "upcoming" &&
+        row.endsAt > now &&
+        row.status === "Published" &&
+        collectsResponses(row.participationMode) &&
+        isInAudience
+          ? { answer: row.answer, respondBy: row.respondBy }
+          : null
+    }
+    // Keep past prompts separate from future events. Managers' extra visibility never grants a self-report.
+    if (when === "upcoming" && row.endsAt <= now) {
+      if (
+        row.participationMode === "ResponseRequiredStrict" &&
+        row.attendanceId === null &&
+        canSelfReportAttendance({ ...row, targets: eventTargets }, memberships, userId, null, now)
+      ) {
+        pendingAttendance.push(item)
       }
-    ]
+      return []
+    }
+    return [item]
   })
-  return { events }
+  return { events, pendingAttendance }
 }
 
 /** Admins may open any Event that is not a Draft. */

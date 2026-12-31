@@ -46,11 +46,13 @@ export const memberEventsQuery = (when: "upcoming" | "recent" = "upcoming") =>
     queryKey: [...eventsQueryKey, when],
     queryFn: async () => {
       const upcoming = await read(listUpcomingEvents({ query: { when } }))
+      const parse = (item: (typeof upcoming.items)[number]) => ({
+        ...dated(item),
+        response: item.response && { answer: item.response.answer, respondBy: dateOrNull(item.response.respondBy) }
+      })
       return {
-        events: upcoming.items.map((item) => ({
-          ...dated(item),
-          response: item.response && { answer: item.response.answer, respondBy: dateOrNull(item.response.respondBy) }
-        })),
+        events: upcoming.items.map(parse),
+        pendingAttendance: (upcoming.pendingAttendance ?? []).map(parse),
         permissions: upcoming.permissions
       }
     }

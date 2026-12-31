@@ -120,7 +120,8 @@ Registration tables and constraints exist; the Attendance workflow uses the exis
   cancellation. Members can report Present or Absent for seven days after the event ends; once
   another authorized person records or corrects attendance, the member cannot overwrite it. Staff may
   record from the start. Only events collecting participation offer attendance; an RSVP never creates
-  an attendance record. A missing record means unknown.
+  an attendance record. A missing record means unknown. The upcoming calendar separately prompts
+  the member for missing required attendance during the self-report window, using the event-date audience.
 - A question that has answers, and an option someone chose, can't be deleted. The check that an answer and
   its question belong to the same Event runs only when the answer is written, so a workflow that moves
   either between Events must keep that true itself.

@@ -18,7 +18,7 @@ export function AttendanceRow({ eventId, attendance }: { eventId: string; attend
   const errorMessage = useEventErrorMessage()
   const save = useMutation(recordAttendanceMutation)
   const current = attendance.own?.status ?? null
-  // Managers outside the audience see only the roster button, not a self-report prompt.
+  // The page renders this only for the viewer’s own attendance. Management is a separate title action.
   return (
     <section className="rounded-3xl border border-primary/20 bg-primary/5 px-4 py-4 text-sm space-y-3">
       {(attendance.canSelfReport || attendance.own) && (
@@ -64,12 +64,11 @@ export function AttendanceRow({ eventId, attendance }: { eventId: string; attend
           {errorMessage(save.error.kind)}
         </p>
       ) : null}
-      {attendance.canManage ? <AttendanceDialog eventId={eventId} /> : null}
     </section>
   )
 }
 
-function AttendanceDialog({ eventId }: { eventId: string }) {
+export function AttendanceDialog({ eventId }: { eventId: string }) {
   const t = useTranslations("Events.attendance")
   const [open, setOpen] = useState(false)
   const query = useQuery({ ...eventAttendanceQuery(eventId), enabled: open })

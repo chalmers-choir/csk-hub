@@ -9,9 +9,18 @@ import { responseDeadlineState } from "./days"
 import { useEventTime } from "./event-time"
 import { EventKind } from "./EventKind"
 
-export function UpcomingEventEntry({ event, now }: { event: UpcomingEvent; now: Date }) {
+export function UpcomingEventEntry({
+  event,
+  now,
+  pendingAttendance = false
+}: {
+  event: UpcomingEvent
+  now: Date
+  pendingAttendance?: boolean
+}) {
   const { time, until } = useEventTime(event)
   const cancelled = event.status === "Cancelled"
+  const attendance = useTranslations("Events.attendance")
 
   return (
     <Link
@@ -22,6 +31,14 @@ export function UpcomingEventEntry({ event, now }: { event: UpcomingEvent; now: 
     >
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+          {pendingAttendance ? (
+            <span
+              role="img"
+              aria-label={attendance("pending")}
+              title={attendance("pending")}
+              className="size-2.5 shrink-0 rounded-full bg-primary"
+            />
+          ) : null}
           <span
             className={cn(
               "min-w-0 font-medium leading-snug break-words",

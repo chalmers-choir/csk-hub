@@ -56,7 +56,13 @@ const UpcomingEventSchema = z
   .openapi("UpcomingEvent")
 
 const UpcomingEventsSchema = z
-  .object({ items: z.array(UpcomingEventSchema), permissions: ManagementCapabilitiesSchema })
+  .object({
+    items: z.array(UpcomingEventSchema),
+    pendingAttendance: z
+      .array(UpcomingEventSchema)
+      .openapi({ description: "Recently ended Events with required attendance not yet recorded for the caller." }),
+    permissions: ManagementCapabilitiesSchema
+  })
   .openapi("UpcomingEvents", { description: "Soonest first; an Event stays upcoming until it has ended." })
 
 const EventPageSchema = z
@@ -187,18 +193,20 @@ export const calendarRouter = $(
   createRouter({ invalidParams: notFound })
     .openapi(listUpcomingEventsRoute, async (c) => {
       const access = eventsAccess(c.var.services.database, c.var.actor)
-      const [{ events }, capabilities] = await Promise.all([
+      const [{ events, pendingAttendance }, capabilities] = await Promise.all([
         listCurrentUpcomingEvents(access, new Date(), c.req.valid("query").when),
         getEventManagementCapabilities(access)
       ])
+      const serialize = (item: (typeof events)[number]) => ({
+        ...item,
+        startsAt: iso(item.startsAt),
+        endsAt: iso(item.endsAt),
+        response: item.response && { answer: item.response.answer, respondBy: isoOrNull(item.response.respondBy) }
+      })
       return c.json(
         {
-          items: events.map((item) => ({
-            ...item,
-            startsAt: iso(item.startsAt),
-            endsAt: iso(item.endsAt),
-            response: item.response && { answer: item.response.answer, respondBy: isoOrNull(item.response.respondBy) }
-          })),
+          items: events.map(serialize),
+          pendingAttendance: pendingAttendance.map(serialize),
           permissions: permissionsOf(capabilities)
         },
         200
