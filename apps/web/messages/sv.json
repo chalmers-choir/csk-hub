@@ -925,7 +925,6 @@
     "loadingMoreMembers": "Laddar fler medlemmar…",
     "retryLoadingMembers": "Försök ladda medlemmar igen",
     "directoryTitle": "Medlemmar",
-    "directoryDescription": "Möt människorna som utgör CSK.",
     "searchLabel": "Hitta en medlem",
     "searchPlaceholder": "Sök på namn eller användarnamn",
     "search": "Sök",
@@ -992,7 +991,6 @@
       "section": "Stämma",
       "gig": "Giggrupp"
     },
-    "association": "CSK",
     "canSing": "Kan sjunga",
     "committee": "Kommitté",
     "committees": "Kommittéer"

@@ -925,7 +925,6 @@
     "loadingMoreMembers": "Loading more members…",
     "retryLoadingMembers": "Retry loading members",
     "directoryTitle": "Members",
-    "directoryDescription": "Meet the people who make up CSK.",
     "searchLabel": "Find a member",
     "searchPlaceholder": "Search name or username",
     "search": "Search",
@@ -992,7 +991,6 @@
       "section": "Section",
       "gig": "Gig group"
     },
-    "association": "CSK",
     "canSing": "Can sing",
     "committee": "Committee",
     "committees": "Committees"

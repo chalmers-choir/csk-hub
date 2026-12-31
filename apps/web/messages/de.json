@@ -925,7 +925,6 @@
     "loadingMoreMembers": "Weitere Mitglieder werden geladen…",
     "retryLoadingMembers": "Mitglieder erneut laden",
     "directoryTitle": "Mitglieder",
-    "directoryDescription": "Lerne die Menschen kennen, die CSK ausmachen.",
     "searchLabel": "Mitglied finden",
     "searchPlaceholder": "Nach Name oder Benutzername suchen",
     "search": "Suchen",
@@ -992,7 +991,6 @@
       "section": "Stimme",
       "gig": "Giggruppe"
     },
-    "association": "CSK",
     "canSing": "Kann singen",
     "committee": "Ausschuss",
     "committees": "Ausschüsse"
