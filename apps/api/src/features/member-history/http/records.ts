@@ -1,5 +1,5 @@
 import { createRoute, z } from "@hono/zod-openapi"
-import { commandResponses, createRouter, jsonBody, type MemberEnv } from "@/core/http"
+import { commandResponses, createRouter, jsonBody, requireMember } from "@/core/http"
 import {
   appointPosition,
   correctAppointment,
@@ -10,6 +10,7 @@ import {
 import {
   day,
   dayAfter,
+  organisationManager,
   organisationViolations,
   organisationYear,
   PositionCodeSchema,
@@ -39,6 +40,7 @@ const tenureFields = {
 
 const correctMembershipRoute = createRoute({
   method: "put",
+  middleware: [requireMember, organisationManager] as const,
   path: "/organisation/memberships/{membershipId}",
   operationId: "correctMembership",
   summary: "Corrects a mistaken membership record, keeping its identity.",
@@ -53,6 +55,7 @@ const correctMembershipRoute = createRoute({
 
 const recordAppointmentRoute = createRoute({
   method: "post",
+  middleware: [requireMember, organisationManager] as const,
   path: "/organisation/appointments",
   operationId: "recordAppointment",
   summary: "Records a tenure of a Position, only where nobody else is recorded.",
@@ -64,6 +67,7 @@ const recordAppointmentRoute = createRoute({
 
 const correctAppointmentRoute = createRoute({
   method: "put",
+  middleware: [requireMember, organisationManager] as const,
   path: "/organisation/appointments/{appointmentId}",
   operationId: "correctAppointment",
   summary: "Corrects a mistaken tenure, keeping its identity.",
@@ -78,6 +82,7 @@ const correctAppointmentRoute = createRoute({
 
 const deleteMembershipRoute = createRoute({
   method: "delete",
+  middleware: [requireMember, organisationManager] as const,
   path: "/organisation/memberships/{membershipId}",
   operationId: "deleteMembership",
   summary: "Deletes a mistaken Membership, as if it never existed.",
@@ -88,6 +93,7 @@ const deleteMembershipRoute = createRoute({
 
 const deleteAppointmentRoute = createRoute({
   method: "delete",
+  middleware: [requireMember, organisationManager] as const,
   path: "/organisation/appointments/{appointmentId}",
   operationId: "deleteAppointment",
   summary: "Deletes a mistaken tenure, as if it never existed.",
@@ -97,7 +103,7 @@ const deleteAppointmentRoute = createRoute({
 })
 
 /** Memberships and tenures one at a time, from a member's history or a roster: recorded, corrected or deleted. */
-export const recordsRouter = createRouter<MemberEnv>()
+export const recordsRouter = createRouter()
   .openapi(correctMembershipRoute, async (c) => {
     const { membershipId } = c.req.valid("param")
     const { lastDay, ...input } = c.req.valid("json")

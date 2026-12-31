@@ -1,5 +1,5 @@
 import { createRoute, z } from "@hono/zod-openapi"
-import { commandResponses, createRouter, jsonBody, type MemberEnv } from "@/core/http"
+import { commandResponses, createRouter, jsonBody, requireMember } from "@/core/http"
 import {
   correctChoirPlacement,
   deleteChoirPlacement,
@@ -10,6 +10,7 @@ import {
   day,
   dayAfter,
   GroupTypeSchema,
+  organisationManager,
   organisationViolations,
   organisationYear,
   runCommand,
@@ -32,6 +33,7 @@ const placementFields = {
 
 const recordChoirPlacementRoute = createRoute({
   method: "post",
+  middleware: [requireMember, organisationManager] as const,
   path: "/organisation/members/{userId}/choir-placements",
   operationId: "recordChoirPlacement",
   summary: "Records a past, current or planned period in a Choir, with the Voices sung during it.",
@@ -42,6 +44,7 @@ const recordChoirPlacementRoute = createRoute({
 
 const correctChoirPlacementRoute = createRoute({
   method: "put",
+  middleware: [requireMember, organisationManager] as const,
   path: "/organisation/choir-placements/{membershipId}",
   operationId: "correctChoirPlacement",
   summary: "Corrects a mistaken Choir placement and its Voices.",
@@ -52,6 +55,7 @@ const correctChoirPlacementRoute = createRoute({
 
 const deleteChoirPlacementRoute = createRoute({
   method: "delete",
+  middleware: [requireMember, organisationManager] as const,
   path: "/organisation/choir-placements/{membershipId}",
   operationId: "deleteChoirPlacement",
   summary: "Deletes a mistaken Choir placement and its Voices, as if it never existed.",
@@ -62,6 +66,7 @@ const deleteChoirPlacementRoute = createRoute({
 
 const recordMemberMembershipRoute = createRoute({
   method: "post",
+  middleware: [requireMember, organisationManager] as const,
   path: "/organisation/members/{userId}/memberships",
   operationId: "recordMemberMembership",
   summary: "Records a Membership of a Group, or of a type's annual Group in a year, set up if need be.",
@@ -103,7 +108,7 @@ function placement({
 }
 
 /** What only one person's history offers: Choir placements with their Voices, and Memberships of earlier years. */
-export const memberRecordsRouter = createRouter<MemberEnv>()
+export const memberRecordsRouter = createRouter()
   .openapi(recordChoirPlacementRoute, async (c) => {
     const { userId } = c.req.valid("param")
     const input = placement(c.req.valid("json"))

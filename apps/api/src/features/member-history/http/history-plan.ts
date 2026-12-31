@@ -7,11 +7,11 @@ import {
   errorResponses,
   jsonBody,
   jsonResponse,
-  type MemberEnv,
-  notFound
+  notFound,
+  requireMember
 } from "@/core/http"
 import { applyHistoryPlan, checkHistoryPlan } from "@/features/org-structure"
-import { organisationViolations, runCommand, userId } from "@/features/org-structure/http"
+import { organisationManager, organisationViolations, runCommand, userId } from "@/features/org-structure/http"
 
 const memberParams = z.object({ userId })
 // A copy, as a shared schema that loaded before `@hono/zod-openapi` has no `openapi` method.
@@ -20,6 +20,7 @@ const planEntries = z.array(planEntry).min(1).max(HISTORY_PLAN_MAX_ENTRIES)
 
 const checkHistoryPlanRoute = createRoute({
   method: "post",
+  middleware: [requireMember, organisationManager] as const,
   path: "/organisation/members/{userId}/history-plan/check",
   operationId: "checkHistoryPlan",
   summary: "Says what adding a plan's periods to a person's history would do. Saves nothing.",
@@ -54,6 +55,7 @@ const checkHistoryPlanRoute = createRoute({
 
 const applyHistoryPlanRoute = createRoute({
   method: "post",
+  middleware: [requireMember, organisationManager] as const,
   path: "/organisation/members/{userId}/history-plan",
   operationId: "applyHistoryPlan",
   summary: "Adds a checked plan's periods to a person's history: all of them, or none.",
@@ -67,7 +69,7 @@ const applyHistoryPlanRoute = createRoute({
 })
 
 /** Adding many records at once from a plan written outside the Hub: checked first, then approved. */
-export const historyPlanRouter = createRouter<MemberEnv>()
+export const historyPlanRouter = createRouter()
   .openapi(checkHistoryPlanRoute, async (c) => {
     const { userId } = c.req.valid("param")
     const { entries } = c.req.valid("json")
