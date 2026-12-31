@@ -57,8 +57,11 @@ describe("Group Post access end to end", () => {
     }
   }
   /** Every page: the tests share one database, so a Post may sit beyond the first. */
-  async function wholeFeed(withAccess: ReturnType<typeof dependencies>["withAccess"]) {
-    return (await reads.listNewsFeed({ database: db, withAccess }, { limit: 1_000 })).entries
+  async function wholeFeed(
+    withAccess: ReturnType<typeof dependencies>["withAccess"],
+    scope: "personal" | "all" = "personal"
+  ) {
+    return (await reads.listNewsFeed({ database: db, withAccess }, { limit: 1_000, scope })).entries
   }
   async function membership(userId: string, groupId: string) {
     await db
@@ -452,6 +455,9 @@ describe("Group Post access end to end", () => {
       const actor = { userId: id, isAdmin: id === admin }
       const relationships = await getPostAuthorizationFacts(db, id)
       const feed = new Set((await wholeFeed(dependencies(id).withAccess)).map((p) => p.id))
+      const allFeed = actor.isAdmin
+        ? new Set((await wholeFeed(dependencies(id).withAccess, "all")).map((p) => p.id))
+        : feed
       for (const postId of ids) {
         const targets = await db
           .select({ groupId: postTarget.groupId, voiceFamily: postTarget.voiceFamily })
@@ -461,7 +467,15 @@ describe("Group Post access end to end", () => {
           action: "post.read",
           context: { post: await resource(postId), relationships, targets }
         })
-        expect(feed.has(postId)).toBe(allowed)
+        const personalAllowed = evaluatePermission(
+          { ...actor, isAdmin: false },
+          {
+            action: "post.read",
+            context: { post: await resource(postId), relationships, targets }
+          }
+        )
+        expect(feed.has(postId)).toBe(personalAllowed)
+        expect(allFeed.has(postId)).toBe(allowed)
         expect((await reads.getPublishedPost(dependencies(id), postId)) !== null).toBe(allowed)
       }
     }
@@ -554,7 +568,9 @@ describe("Group Post access end to end", () => {
     for (const manager of [alice, admin]) {
       for (const result of [
         await reads.getPublishedPost(dependencies(manager), mixed),
-        (await wholeFeed(dependencies(manager).withAccess)).find((p) => p.id === mixed)
+        (await wholeFeed(dependencies(manager).withAccess, manager === admin ? "all" : "personal")).find(
+          (p) => p.id === mixed
+        )
       ]) {
         expect(result?.targets).toHaveLength(2)
         expect(result?.targets).toEqual(
@@ -723,7 +739,9 @@ describe("Group Post access end to end", () => {
     for (const userId of [reader, creator, representative, admin]) {
       const visible = userId !== reader
       const detail = await reads.getPublishedPost(dependencies(userId), id)
-      const preview = (await wholeFeed(dependencies(userId).withAccess)).find((p) => p.id === id)
+      const preview = (await wholeFeed(dependencies(userId).withAccess, userId === admin ? "all" : "personal")).find(
+        (p) => p.id === id
+      )
       for (const result of [detail, preview]) {
         expect(result).toMatchObject({
           publisher: expect.objectContaining({ type: GroupType.Board, organisationYear }),
@@ -765,7 +783,7 @@ describe("Group Post access end to end", () => {
     }
     for (const result of [
       await reads.getPublishedPost(dependencies(admin), id),
-      (await wholeFeed(dependencies(admin).withAccess)).find((p) => p.id === id)
+      (await wholeFeed(dependencies(admin).withAccess, "all")).find((p) => p.id === id)
     ]) {
       expect(result?.targets).toHaveLength(3)
       expect(result?.targets).toEqual(

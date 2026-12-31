@@ -16,6 +16,7 @@ import {
   getPostReadScope,
   POST_READ,
   type PostAccess,
+  publishedPostAudience,
   publishedPostVisibility
 } from "./access"
 import { unreadBy } from "./unread/predicate"
@@ -193,7 +194,12 @@ function encodeNewsFeedCursor({ publishedAt, id }: NewsFeedCursor) {
  */
 export async function listNewsFeed(
   { database, withAccess }: PostAccess,
-  { query, after, limit = NEWS_FEED_PAGE_SIZE }: { query?: string; after?: NewsFeedCursor | null; limit?: number } = {}
+  {
+    query,
+    after,
+    limit = NEWS_FEED_PAGE_SIZE,
+    scope = "personal"
+  }: { query?: string; after?: NewsFeedCursor | null; limit?: number; scope?: "personal" | "all" } = {}
 ): Promise<{ entries: NewsFeedEntry[]; nextCursor: string | null }> {
   const filters: SQL[] = []
   if (query) {
@@ -210,10 +216,12 @@ export async function listNewsFeed(
   return withAccess(
     async (access, tx) => {
       const { actor, relationships } = await getPostReadScope(tx, access)
+      if (scope === "all") access.requirePermission({ action: "admin.access" })
+      const reader = scope === "all" ? actor : { ...actor, isAdmin: false }
       const rows = await selectPublishedCandidates(
         tx,
         { ...publishedPostColumns, cursor },
-        and(publishedPostVisibility(tx, actor, relationships), ...filters)
+        and(publishedPostVisibility(tx, reader, relationships), ...filters)
       )
         // The id breaks ties, so a Post never shows twice or goes missing across pages.
         .orderBy(desc(post.publishedAt), desc(post.id))
@@ -245,7 +253,9 @@ export async function listLatestPosts(
       const rows = await selectPublishedCandidates(
         tx,
         columns,
-        and(publishedPostVisibility(tx, actor, relationships), unreadOnly ? unreadBy(tx, actor.userId) : undefined)
+        unreadOnly
+          ? and(publishedPostAudience(tx, actor, relationships), unreadBy(tx, actor.userId))
+          : publishedPostVisibility(tx, { ...actor, isAdmin: false }, relationships)
       )
         .orderBy(desc(post.publishedAt), desc(post.id))
         .limit(count)

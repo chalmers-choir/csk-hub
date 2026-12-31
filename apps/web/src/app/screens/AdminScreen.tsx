@@ -1,7 +1,20 @@
 import { app } from "@csk-hub/shared/core/config/app"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { Link, type LinkOptions, useRouteContext } from "@tanstack/react-router"
-import { Bell, CalendarRange, Contact, KeyRound, Landmark, Mic, Music, Settings2, User, Users } from "lucide-react"
+import {
+  Bell,
+  CalendarDays,
+  CalendarRange,
+  Contact,
+  KeyRound,
+  Landmark,
+  Mic,
+  Music,
+  Newspaper,
+  Settings2,
+  User,
+  Users
+} from "lucide-react"
 import type { ReactNode } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { adminOverviewQuery } from "@/features/org-structure/queries"
@@ -92,7 +105,12 @@ function useAdminSections(): AdminSection[] {
     {
       id: "hub",
       title: app.name,
-      resources: [rehearsal, { to: "/admin/events", title: t("eventSettings"), icon: Settings2 }]
+      resources: [
+        { to: "/admin/all-events", title: t("allEvents"), icon: CalendarDays },
+        { to: "/admin/all-posts", title: t("allPosts"), icon: Newspaper },
+        rehearsal,
+        { to: "/admin/events", title: t("eventSettings"), icon: Settings2 }
+      ]
     },
     {
       id: "advanced",

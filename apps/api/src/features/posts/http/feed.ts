@@ -109,13 +109,15 @@ const listNewsFeedRoute = createRoute({
   request: {
     query: CursorQuerySchema.extend({
       limit: z.coerce.number().int().min(1).max(100).default(NEWS_FEED_PAGE_SIZE),
-      query: z.string().trim().max(200).optional()
+      query: z.string().trim().max(200).optional(),
+      scope: z.enum(["personal", "all"]).default("personal")
     })
   },
   responses: {
     200: jsonResponse("The page.", NewsFeedSchema),
     400: errorResponses[400],
-    401: errorResponses[401]
+    401: errorResponses[401],
+    403: errorResponses[403]
   }
 })
 
@@ -155,11 +157,11 @@ const getPostRoute = createRoute({
 export const postFeedRouter = createRouter()
   .openapi(listNewsFeedRoute, async (c) => {
     const { authorization, actor } = c.var
-    const { cursor, limit, query } = c.req.valid("query")
+    const { cursor, limit, query, scope } = c.req.valid("query")
     const after = cursor ? decodeNewsFeedCursor(cursor) : null
     if (cursor && !after) return validationFailure(c, [{ path: ["cursor"], code: "invalid_value" }])
     const [page, unread] = await Promise.all([
-      listNewsFeed(postAccess(c.var.services.database, actor), { query: query || undefined, after, limit }),
+      listNewsFeed(postAccess(c.var.services.database, actor), { query: query || undefined, after, limit, scope }),
       listUnreadPostIds(c.var.services.database, actor.userId)
     ])
     return c.json(

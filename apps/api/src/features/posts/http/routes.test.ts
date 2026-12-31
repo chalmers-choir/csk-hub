@@ -163,18 +163,39 @@ describeWithDatabase("Posts and the News feed over HTTP", database, (t) => {
     await appointing(chair.member.id, PositionCode.Chair)
     await appointing(secretary.member.id, PositionCode.Secretary)
     const word = uniqueWord()
+    const beforeAdmin = (await getPostUnread({ client: admin.client })).data?.count
+    const beforeChair = (await getPostUnread({ client: chair.client })).data?.count
     const { id } = await write(chair, word, { publisherGroupId: board, targets: [...toKk, ...audience(mk)] })
 
     const names = (targets: { group: { name?: string | null } | null }[] | undefined) =>
       targets?.map(({ group }) => group?.name).sort()
-    for (const manager of [chair, secretary, admin]) {
+    for (const manager of [chair, secretary]) {
       const feed = await listNewsFeed({ client: manager.client, query: { query: word } })
       expect(names(feed.data?.items[0]?.targets)).toEqual(["KK", "MK"])
+      expect(feed.data?.items[0]?.unread).toBe(false)
       expect(names((await getPost({ client: manager.client, path: { postId: id } })).data?.targets)).toEqual([
         "KK",
         "MK"
       ])
     }
+    expect(await feedIds(admin, word)).toEqual([])
+    const all = await listNewsFeed({ client: admin.client, query: { query: word, scope: "all" } })
+    expect(all.data?.items).toEqual([expect.objectContaining({ id, unread: false })])
+    expect(names(all.data?.items[0]?.targets)).toEqual(["KK", "MK"])
+    expect(names((await getPost({ client: admin.client, path: { postId: id } })).data?.targets)).toEqual(["KK", "MK"])
+    expect((await listNewsFeed({ client: outsider.client, query: { scope: "all" } })).response?.status).toBe(403)
+    expect((await getPostUnread({ client: admin.client })).data?.count).toBe(beforeAdmin)
+    expect((await getPostUnread({ client: chair.client })).data?.count).toBe(beforeChair)
+    for (const reader of [admin, chair]) {
+      expect((await markPostRead({ client: reader.client, path: { postId: id } })).data).toEqual({ changed: false })
+      expect(
+        (await listLatestPosts({ client: reader.client, query: { limit: 20, unread: "true" } })).data?.items
+      ).not.toContainEqual(expect.objectContaining({ id }))
+    }
+    await joining(admin.member.id, kk)
+    expect((await listNewsFeed({ client: admin.client, query: { query: word } })).data?.items).toEqual([
+      expect.objectContaining({ id, unread: true })
+    ])
     expect(
       names((await listNewsFeed({ client: singer.client, query: { query: word } })).data?.items[0]?.targets)
     ).toEqual(["KK"])

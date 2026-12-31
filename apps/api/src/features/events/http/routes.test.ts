@@ -194,7 +194,12 @@ describeWithDatabase("Events over HTTP", database, (t) => {
       targets: [{ groupId: otherChoir, voiceFamily: null }]
     })
     const everyone = await stored({ type: "Gig", participationMode: "ResponseRequired" })
-    const calendar = (await json(await h.request("/api/v1/events", { cookie: admin.cookie }))).items as {
+    const personal = (await json(await h.request("/api/v1/events", { cookie: admin.cookie }))).items as { id: string }[]
+    expect(personal.map(({ id }) => id)).not.toContain(targeted)
+    expect(personal.map(({ id }) => id)).toEqual(expect.arrayContaining([ownChoir, everyone]))
+    const outsider = await h.signedIn()
+    expect((await h.request("/api/v1/events?scope=all", { cookie: outsider.cookie })).status).toBe(403)
+    const calendar = (await json(await h.request("/api/v1/events?scope=all", { cookie: admin.cookie }))).items as {
       id: string
       response: unknown
     }[]

@@ -36,12 +36,12 @@ export const newsSearch = z.object({
 })
 
 /** The News feed, newest first, a page at a time; with `query`, only matching Posts. */
-export function newsFeedQuery(query: string) {
+export function newsFeedQuery(query: string, scope: "personal" | "all" = "personal") {
   return infiniteQueryOptions({
-    queryKey: [...newsFeedQueryKey, query],
+    queryKey: [...newsFeedQueryKey, scope, query],
     initialPageParam: undefined as string | undefined,
     queryFn: async ({ pageParam }) => {
-      const page = await read(listNewsFeed({ query: { query: query || undefined, cursor: pageParam } }))
+      const page = await read(listNewsFeed({ query: { query: query || undefined, cursor: pageParam, scope } }))
       return { ...page, items: page.items.map(published) }
     },
     getNextPageParam: (page) => page.nextCursor ?? undefined

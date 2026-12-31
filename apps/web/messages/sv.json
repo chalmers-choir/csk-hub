@@ -3,6 +3,7 @@
     "greeting": "Hej {name}",
     "greetingAnonymous": "Välkommen",
     "shortcuts": {
+      "ops": "CSK Ops",
       "label": "Genvägar",
       "klokkylen": "Klokkylen",
       "utantill": "Utantill"
@@ -383,6 +384,8 @@
       "adminUsers": "Medlemmar",
       "adminNotifications": "Notiser",
       "adminGigGroups": "Giggrupper",
+      "adminAllEvents": "Alla evenemang",
+      "adminAllPosts": "Alla inlägg",
       "adminEvents": "Evenemangsinställningar",
       "adminEventsNew": "Nytt evenemang",
       "adminEventLocations": "Platser",
@@ -493,6 +496,8 @@
     "system": "System"
   },
   "Admin": {
+    "allEvents": "Alla evenemang",
+    "allPosts": "Alla inlägg",
     "title": "Administratör",
     "members": "Medlemmar",
     "notifications": "Notiser",

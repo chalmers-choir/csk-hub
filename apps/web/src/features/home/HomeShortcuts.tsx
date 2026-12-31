@@ -1,14 +1,17 @@
 import { applicationOrigin } from "@chalmers-choir/runtime"
 import { Link } from "@tanstack/react-router"
 import {
+  ActivityIcon,
   BeerIcon,
   BookOpenIcon,
   CircleHelpIcon,
   type LucideIcon,
   NewspaperIcon,
   ShieldCheckIcon,
+  ShieldIcon,
   UsersIcon
 } from "lucide-react"
+import { useCapabilities } from "@/core/api-client/capabilities"
 import { useEnvironment } from "@/core/api-client/environment"
 import { useTranslations } from "@/core/i18n/translations"
 import { buttonVariants } from "@/shared/ui/base/button"
@@ -30,6 +33,8 @@ function ShortcutContent({ icon: Icon, label }: { icon: LucideIcon; label: strin
 
 export function HomeShortcuts() {
   const environment = useEnvironment()
+  const capabilities = useCapabilities()
+  const showAdmin = capabilities?.permissions.admin || capabilities?.permissions.scheduleRehearsals
   const t = useTranslations()
   const showApps = environment === "development" || environment === "staging" || environment === "production"
 
@@ -38,6 +43,19 @@ export function HomeShortcuts() {
       <Link to="/members" className={shortcutClassName}>
         <ShortcutContent icon={UsersIcon} label={t("Navigation.members")} />
       </Link>
+      {showAdmin ? (
+        <Link to="/admin" className={shortcutClassName}>
+          <ShortcutContent icon={ShieldIcon} label={t("Navigation.admin")} />
+        </Link>
+      ) : null}
+      {capabilities?.permissions.admin && showApps ? (
+        <a
+          href={applicationOrigin("csk-ops", environment === "development" ? "staging" : environment)}
+          className={shortcutClassName}
+        >
+          <ShortcutContent icon={ActivityIcon} label={t("HomePage.shortcuts.ops")} />
+        </a>
+      ) : null}
       {showApps ? (
         <>
           <a href={applicationOrigin("klokkylen", environment)} className={shortcutClassName}>

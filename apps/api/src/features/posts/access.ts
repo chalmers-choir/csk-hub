@@ -55,12 +55,8 @@ export function managedPostGroupIds(actor: AuthorizationActor, relationships: Po
   return relationships.groups.filter((g) => canRepresentPostGroup(actor, g, relationships)).map((g) => g.id)
 }
 
-/** SQL equivalent of post.read for published content; shared by every collection and unread query. */
-export function publishedPostVisibility(
-  database: Database,
-  actor: AuthorizationActor,
-  relationships: PostRelationships
-) {
+/** The actual audience, independently of authorship or management authority. */
+export function publishedPostAudience(database: Database, actor: AuthorizationActor, relationships: PostRelationships) {
   const memberIds = currentPostMemberships(actor, relationships).map((m) => m.groupId)
   const voiceMatches = VOICE_FAMILIES.map((voiceFamily) => {
     const scopes = relationships.groups
@@ -75,24 +71,39 @@ export function publishedPostVisibility(
   return and(
     isNotNull(post.publishedAt),
     isNull(post.discardedAt),
+    or(
+      post.audienceAll,
+      exists(
+        database
+          .select({ id: postTarget.postId })
+          .from(postTarget)
+          .where(
+            and(
+              eq(postTarget.postId, post.id),
+              or(isNull(postTarget.groupId), inArray(postTarget.groupId, memberIds)),
+              or(isNull(postTarget.voiceFamily), ...voiceMatches)
+            )
+          )
+      )
+    )
+  )
+}
+
+/** SQL equivalent of post.read for published content; authors and managers retain their access. */
+export function publishedPostVisibility(
+  database: Database,
+  actor: AuthorizationActor,
+  relationships: PostRelationships
+) {
+  return and(
+    isNotNull(post.publishedAt),
+    isNull(post.discardedAt),
     actor.isAdmin
       ? sql`true`
       : or(
-          post.audienceAll,
           and(isNull(post.publisherGroupId), eq(post.authorId, actor.userId)),
           inArray(post.publisherGroupId, managedPostGroupIds(actor, relationships)),
-          exists(
-            database
-              .select({ id: postTarget.postId })
-              .from(postTarget)
-              .where(
-                and(
-                  eq(postTarget.postId, post.id),
-                  or(isNull(postTarget.groupId), inArray(postTarget.groupId, memberIds)),
-                  or(isNull(postTarget.voiceFamily), ...voiceMatches)
-                )
-              )
-          )
+          publishedPostAudience(database, actor, relationships)
         )
   )
 }

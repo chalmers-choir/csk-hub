@@ -3332,6 +3332,7 @@ export type ListNewsFeedData = {
         cursor?: string;
         limit?: number;
         query?: string;
+        scope?: 'personal' | 'all';
     };
     url: '/api/v1/posts';
 };
@@ -3345,6 +3346,10 @@ export type ListNewsFeedErrors = {
      * No active signed-in User.
      */
     401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
 };
 
 export type ListNewsFeedError = ListNewsFeedErrors[keyof ListNewsFeedErrors];
@@ -3871,6 +3876,7 @@ export type ListUpcomingEventsData = {
         limit?: number;
         when?: 'upcoming' | 'recent';
         type?: 'Rehearsal' | 'Gig' | 'Concert' | 'Social' | 'Rephelg' | 'Körmöte' | 'Booking' | 'Meeting' | 'Other';
+        scope?: 'personal' | 'all';
     };
     url: '/api/v1/events';
 };
@@ -3884,6 +3890,10 @@ export type ListUpcomingEventsErrors = {
      * No active signed-in User.
      */
     401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
 };
 
 export type ListUpcomingEventsError = ListUpcomingEventsErrors[keyof ListUpcomingEventsErrors];
