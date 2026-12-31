@@ -1,5 +1,6 @@
 import type { MemberHistory } from "@csk-hub/api-client"
-import { cskToday, currentOrganisationYear, type IsoDate, positionCodeKey } from "@csk-hub/shared/core/org-structure"
+import { type IsoDate, stockholmToday } from "@csk-hub/shared/core/dates"
+import { currentOrganisationYear, positionCodeKey } from "@csk-hub/shared/core/org-structure"
 import { yearLabel } from "@csk-hub/shared/features/org-structure/roster"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
@@ -90,7 +91,7 @@ function useCvRows(history: MemberHistory): Row[] {
   const groupLabel = useGroupLabel()
   const shortDate = useShortDate()
   const duration = useDuration()
-  const today = cskToday()
+  const today = stockholmToday()
   const isCurrent = (start: IsoDate, end: IsoDate | null) => start <= today && (end === null || end > today)
   // Records without a year say when they began; a finished one says how long it lasted, a current one has its tag.
   const when = (year: number | null, start: IsoDate) => (year === null ? shortDate(start) : "")

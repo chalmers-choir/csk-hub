@@ -1,6 +1,6 @@
 import { afterAll, expect, test } from "bun:test"
+import { addDays, stockholmToday } from "@csk-hub/shared/core/dates"
 import { PositionCode } from "@csk-hub/shared/core/org-structure"
-import { addDays, stockholmDate } from "@csk-hub/shared/features/events/model"
 import { createApiHarness } from "@test/api"
 import { describeWithDatabase } from "@test/database"
 import { eq, inArray } from "drizzle-orm"
@@ -15,7 +15,7 @@ const env = getEnv()
 
 const database = await createEventsTestDatabase()
 
-const today = stockholmDate(new Date())
+const today = stockholmToday()
 // A whole week ahead, so every weekday has a date in range.
 const firstDay = addDays(today, 7)
 const lastDay = addDays(today, 27)

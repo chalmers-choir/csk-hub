@@ -1,5 +1,6 @@
 import type { GroupLabel, MemberProfile, MemberProfileView } from "@csk-hub/api-client"
-import { COMMITTEE_TYPES, cskToday } from "@csk-hub/shared/core/org-structure"
+import { stockholmToday } from "@csk-hub/shared/core/dates"
+import { COMMITTEE_TYPES } from "@csk-hub/shared/core/org-structure"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import {
@@ -213,7 +214,7 @@ function Tenure({ memberId }: { memberId: string }) {
   const t = useTranslations("MemberProfiles")
   const duration = useDuration()
   const monthYear = useMonthYear()
-  const today = cskToday()
+  const today = stockholmToday()
   const ends = history.placements.map(({ endDate }) => endDate ?? today).sort()
   const first = history.joinedAt
   const singing = history.placements.some(({ endDate }) => endDate === null || endDate > today)

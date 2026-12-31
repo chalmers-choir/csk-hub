@@ -1,13 +1,12 @@
+import { type IsoDate, periodsCoverPeriod, stockholmToday } from "@csk-hub/shared/core/dates"
 import {
   GROUP_POLICIES,
   GroupType,
   hasExplicitGroupName,
-  type IsoDate,
   isAllowedOrganisationYear,
   organisationYearPeriod,
   POSITION_DEFINITIONS,
   PositionCode,
-  periodsCoverPeriod,
   sectionName
 } from "@csk-hub/shared/core/org-structure"
 import { and, asc, desc, eq, gt, gte, inArray, isNull, lt, lte, or, sql } from "drizzle-orm"
@@ -17,7 +16,6 @@ import { user } from "@/core/db/schema/auth"
 import { directMembership, group, positionAppointment, section } from "@/core/db/schema/org-structure"
 import { appointmentMemberships } from "./appointment-memberships"
 import { validateUserParticipation } from "./direct-membership"
-import { cskToday } from "./effective-reads"
 import { requireGroup } from "./lookup"
 import { lockPositions, lockUser, RuleViolation, requireDate, runOrgStructureCommand } from "./operation"
 
@@ -120,7 +118,7 @@ export function createOrganisationGroup(
     type: Exclude<GroupType, typeof GroupType.Choir | typeof GroupType.Section>
     organisationYear?: number
   },
-  today: IsoDate = cskToday()
+  today: IsoDate = stockholmToday()
 ) {
   return runOrgStructureCommand(database, async (tx) => {
     const policy = GROUP_POLICIES[input.type]
@@ -164,7 +162,7 @@ export function appointPosition(
     startDate: IsoDate
     endDate?: IsoDate | null
   },
-  today: IsoDate = cskToday()
+  today: IsoDate = stockholmToday()
 ) {
   return runOrgStructureCommand(database, async (tx) => {
     await lockUser(tx, input.userId)
@@ -260,7 +258,7 @@ export async function replaceAppointmentHolder(
     endDate?: IsoDate | null
     replaces?: string
   },
-  today: IsoDate = cskToday()
+  today: IsoDate = stockholmToday()
 ) {
   let predecessorChanged = false
   async function replace(tx: Transaction) {
@@ -386,7 +384,7 @@ export function correctAnnualAppointment(
     const endDate = requireDate(input.endDate)
     if (startDate < bounds.startDate || endDate > bounds.endDate || endDate <= startDate)
       throw new RuleViolation("period-conflict")
-    const historical = endDate <= cskToday()
+    const historical = endDate <= stockholmToday()
     if (!context.active && !historical) throw new RuleViolation("group-archived")
     if (
       definition.prerequisite &&
@@ -439,7 +437,7 @@ export function correctFluidAppointment(
     const startDate = requireDate(input.startDate)
     const endDate = input.endDate === null ? null : requireDate(input.endDate)
     if (endDate !== null && endDate <= startDate) throw new RuleViolation("period-conflict")
-    const historical = endDate !== null && endDate <= cskToday()
+    const historical = endDate !== null && endDate <= stockholmToday()
     if (!context.active && !historical) throw new RuleViolation("group-archived")
     await resolveGrantGroups(tx, definition, context, undefined, historical)
     await tx
@@ -597,7 +595,7 @@ export async function listEffectiveMembersAt(database: Database, groupId: string
 }
 
 export function listEffectiveMembersCurrent(database: Database, groupId: string) {
-  const date = cskToday()
+  const date = stockholmToday()
   return listEffectiveMembersAt(database, groupId, date)
 }
 

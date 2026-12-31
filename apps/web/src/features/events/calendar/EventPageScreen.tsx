@@ -1,4 +1,5 @@
-import { byPresentValue, stockholmDate, stockholmInstant } from "@csk-hub/shared/features/events/model"
+import { stockholmDate, stockholmInstant } from "@csk-hub/shared/core/dates"
+import { byPresentValue } from "@csk-hub/shared/features/events/model"
 import { compareVoices } from "@csk-hub/shared/features/voice/model"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"

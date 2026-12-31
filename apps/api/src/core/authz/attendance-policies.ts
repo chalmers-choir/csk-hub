@@ -1,5 +1,6 @@
-import { GroupType, periodIncludes, PositionCode } from "@csk-hub/shared/core/org-structure"
-import { collectsParticipation, stockholmDate } from "@csk-hub/shared/features/events/model"
+import { periodIncludes, stockholmDate } from "@csk-hub/shared/core/dates"
+import { GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
+import { collectsParticipation } from "@csk-hub/shared/features/events/model"
 import type { AudienceTarget } from "./audience-target"
 import { holdsCurrentPosition } from "./current-positions"
 import { type AudienceMembership, inAudience } from "./event-audience"

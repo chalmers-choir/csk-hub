@@ -14,8 +14,8 @@ import {
   saveDraft,
   unpublishPost
 } from "@csk-hub/api-client"
+import { stockholmToday } from "@csk-hub/shared/core/dates"
 import {
-  cskToday,
   currentOrganisationYear,
   GroupType,
   organisationYearPeriod,
@@ -30,7 +30,7 @@ import { createTestDatabase, describeWithDatabase } from "@test/database"
 import { choir, directMembership, group, positionAppointment } from "@/core/db/schema/org-structure"
 
 const database = await createTestDatabase()
-const today = cskToday()
+const today = stockholmToday()
 const organisationYear = currentOrganisationYear(today)
 
 const body = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Rehearsal moved" }] }] }

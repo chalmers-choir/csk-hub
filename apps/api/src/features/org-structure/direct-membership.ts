@@ -1,12 +1,10 @@
+import { type IsoDate, periodIncludes, periodsCoverPeriod, stockholmToday } from "@csk-hub/shared/core/dates"
 import {
   GROUP_POLICIES,
   GroupType,
-  type IsoDate,
   organisationYearPeriod,
-  periodIncludes,
   POSITION_DEFINITIONS,
   type PositionCode,
-  periodsCoverPeriod,
   sectionName
 } from "@csk-hub/shared/core/org-structure"
 import {
@@ -23,7 +21,6 @@ import { user } from "@/core/db/schema/auth"
 import { directMembership, group, positionAppointment, section } from "@/core/db/schema/org-structure"
 import { voiceCapability } from "@/core/db/schema/voice"
 import { appointmentMemberships } from "./appointment-memberships"
-import { cskToday } from "./effective-reads"
 import { requireGroup } from "./lookup"
 import { lockUser, RuleViolation, requireDate, runOrgStructureCommand } from "./operation"
 
@@ -151,7 +148,7 @@ export function changeDirectMembership(
     voice?: VoiceDivision | null
     endAppointments?: boolean
   },
-  today: IsoDate = cskToday()
+  today: IsoDate = stockholmToday()
 ) {
   return runOrgStructureCommand(database, async (tx) => {
     const current = await membershipForEdit(tx, input.membershipId)
@@ -198,7 +195,7 @@ export function changeDirectMembership(
 export function removeDirectMembership(
   database: Database,
   input: { membershipId: string; date: IsoDate; endAppointments?: boolean },
-  today: IsoDate = cskToday()
+  today: IsoDate = stockholmToday()
 ) {
   return runOrgStructureCommand(database, async (tx) => {
     const current = await membershipForEdit(tx, input.membershipId)
@@ -312,7 +309,7 @@ export async function membershipValues(tx: Transaction, input: MembershipInput) 
   if (policy.lifetime === "annual" && !bounds) throw new RuleViolation("annual-group-needs-year")
   const endDate = input.endDate === undefined ? (bounds?.endDate ?? null) : input.endDate
   if (endDate !== null) requireDate(endDate)
-  if (!target.active && (endDate === null || endDate > cskToday())) throw new RuleViolation("group-archived")
+  if (!target.active && (endDate === null || endDate > stockholmToday())) throw new RuleViolation("group-archived")
   if (
     (endDate !== null && endDate <= startDate) ||
     (bounds && (startDate < bounds.startDate || endDate === null || endDate > bounds.endDate))
@@ -335,7 +332,8 @@ async function ensurePlacementChoir(tx: Transaction, input: typeof directMembers
   const target = await requireGroup(tx, input.groupId)
   if (target.type !== GroupType.Section || !target.choirId) return
   const owner = await requireGroup(tx, target.choirId)
-  if (!owner.active && (input.endDate == null || input.endDate > cskToday())) throw new RuleViolation("group-archived")
+  if (!owner.active && (input.endDate == null || input.endDate > stockholmToday()))
+    throw new RuleViolation("group-archived")
   const direct = await tx
     .select()
     .from(directMembership)

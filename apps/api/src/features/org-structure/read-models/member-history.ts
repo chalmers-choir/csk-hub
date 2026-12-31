@@ -1,4 +1,5 @@
-import { GROUP_POLICIES, GroupType, type IsoDate } from "@csk-hub/shared/core/org-structure"
+import type { IsoDate } from "@csk-hub/shared/core/dates"
+import { GROUP_POLICIES, GroupType } from "@csk-hub/shared/core/org-structure"
 import type { MemberHistory } from "@csk-hub/shared/features/org-structure/model"
 import type { VoiceDivision, VoiceFamily } from "@csk-hub/shared/features/voice/model"
 import { and, asc, desc, eq, isNull, notInArray } from "drizzle-orm"

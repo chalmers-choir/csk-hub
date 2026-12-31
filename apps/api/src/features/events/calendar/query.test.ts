@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
+import { stockholmInstant } from "@csk-hub/shared/core/dates"
 import type { OrgStructureResult } from "@csk-hub/shared/core/org-structure"
 import { GroupType } from "@csk-hub/shared/core/org-structure"
-import { stockholmInstant } from "@csk-hub/shared/features/events/model"
 import {
   createChoir,
   createOrganisationGroup,

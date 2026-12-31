@@ -24,7 +24,6 @@ export {
   listDirectMembershipsOfUser
 } from "./direct-membership"
 export {
-  cskToday,
   listEffectiveChoirAffiliationsOfUsersAt,
   listEffectiveGroupsOfUserAt,
   listEffectiveParticipationOfUserAt,

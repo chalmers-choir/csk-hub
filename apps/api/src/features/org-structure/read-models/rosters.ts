@@ -1,10 +1,5 @@
-import {
-  COMMITTEE_TYPES,
-  cskToday,
-  currentOrganisationYear,
-  GroupType,
-  type IsoDate
-} from "@csk-hub/shared/core/org-structure"
+import { type IsoDate, stockholmToday } from "@csk-hub/shared/core/dates"
+import { COMMITTEE_TYPES, currentOrganisationYear, GroupType } from "@csk-hub/shared/core/org-structure"
 import type { CommitteeGaps, HelperNotices } from "@csk-hub/shared/features/org-structure/model"
 import {
   isUnplaced,
@@ -55,7 +50,7 @@ function helperCommittees(slots: PositionSlot[], committees: Committee[]): Helpe
   )
 }
 
-export async function loadBoard(db: Database, requestedYear?: string, today: IsoDate = cskToday()) {
+export async function loadBoard(db: Database, requestedYear?: string, today: IsoDate = stockholmToday()) {
   const context = await screenContext(db, today, requestedYear)
   const [slots, committees] = await Promise.all([
     listPositionSlots(db, context.year, context.today),
@@ -65,7 +60,7 @@ export async function loadBoard(db: Database, requestedYear?: string, today: Iso
   return { ...context, slots: board, helpers: helperCommittees(board, committees) }
 }
 
-export async function loadChoirPositions(db: Database, today: IsoDate = cskToday()) {
+export async function loadChoirPositions(db: Database, today: IsoDate = stockholmToday()) {
   const context = await screenContext(db, today)
   const [choirs, slots, nextSlots, committees, nextCommittees] = await Promise.all([
     listChoirs(db),
@@ -102,7 +97,7 @@ function committeeGaps(
   }
 }
 
-export async function loadCommittees(db: Database, requestedYear?: string, today: IsoDate = cskToday()) {
+export async function loadCommittees(db: Database, requestedYear?: string, today: IsoDate = stockholmToday()) {
   const context = await screenContext(db, today, requestedYear)
   const [committees, slots, choirs] = await Promise.all([
     listCommittees(db, context.year, context.today),
@@ -121,7 +116,7 @@ export async function loadCommittees(db: Database, requestedYear?: string, today
   }
 }
 
-export async function loadChoirs(db: Database, today: IsoDate = cskToday()) {
+export async function loadChoirs(db: Database, today: IsoDate = stockholmToday()) {
   const [choirs, people, dependents] = await Promise.all([
     listChoirs(db),
     listPeople(db, today),
@@ -130,17 +125,17 @@ export async function loadChoirs(db: Database, today: IsoDate = cskToday()) {
   return { today, choirs, people, dependents }
 }
 
-export async function loadGigGroups(db: Database, today: IsoDate = cskToday()) {
+export async function loadGigGroups(db: Database, today: IsoDate = stockholmToday()) {
   return listGigGroups(db, today)
 }
 
-export async function loadGigGroup(db: Database, groupId: string, today: IsoDate = cskToday()) {
+export async function loadGigGroup(db: Database, groupId: string, today: IsoDate = stockholmToday()) {
   const [gigGroup, people] = await Promise.all([getGigGroup(db, groupId, today), listPeople(db, today)])
   return gigGroup ? { gigGroup, people, today } : null
 }
 
 /** What needs attention this year, for the Admin overview. */
-export async function getOrgAttention(db: Database, today: IsoDate = cskToday()) {
+export async function getOrgAttention(db: Database, today: IsoDate = stockholmToday()) {
   const year = currentOrganisationYear(today)
   const [slots, committees, choirs, people] = await Promise.all([
     listPositionSlots(db, year, today),

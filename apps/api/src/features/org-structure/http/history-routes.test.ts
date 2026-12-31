@@ -1,11 +1,10 @@
 import { afterAll, expect, test } from "bun:test"
+import { addDays, stockholmToday } from "@csk-hub/shared/core/dates"
 import {
-  cskToday,
   currentOrganisationYear,
   GroupType,
   organisationYearPeriod,
-  PositionCode,
-  shiftDate
+  PositionCode
 } from "@csk-hub/shared/core/org-structure"
 import { createApiHarness } from "@test/api"
 import { describeWithDatabase } from "@test/database"
@@ -17,7 +16,7 @@ import { createOrgStructureTestDatabase, expectSuccess } from "../test-support"
 
 const database = await createOrgStructureTestDatabase()
 
-const today = cskToday()
+const today = stockholmToday()
 const thisYear = currentOrganisationYear(today)
 /** A finished year, so its records are history whenever the tests run. */
 const pastYear = thisYear - 2
@@ -95,7 +94,7 @@ describeWithDatabase("Recording and correcting history over HTTP", database, (t)
     expect((await correct("2020-01-01", "2020-06-30")).status).toBe(204)
     const corrected = { groupId: destination, voice: "B1", startDate: "2020-01-01", endDate: "2020-07-01" }
     expect(await listDirectMemberships(t.db, destination)).toMatchObject([corrected])
-    await expectViolation(await correct(shiftDate(today, 30), shiftDate(today, 60)), "GROUP_ARCHIVED")
+    await expectViolation(await correct(addDays(today, 30), addDays(today, 60)), "GROUP_ARCHIVED")
     expect(await listDirectMemberships(t.db, destination)).toMatchObject([corrected])
   })
 

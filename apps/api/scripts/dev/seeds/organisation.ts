@@ -1,9 +1,8 @@
+import { type IsoDate, stockholmToday } from "@csk-hub/shared/core/dates"
 import {
   COMMITTEE_TYPES,
-  cskToday,
   currentOrganisationYear,
   GroupType,
-  type IsoDate,
   type OrgStructureResult,
   organisationYearPeriod,
   PositionCode
@@ -44,7 +43,7 @@ type Period = { startDate: IsoDate; endDate: IsoDate }
 type Singer = Awaited<ReturnType<typeof availableSingers>>[number]
 
 /** They need a history before the other singers are placed, or they would be placed as well. */
-export async function giveFormerMembersTheirHistory(database: SeedDatabase, today = cskToday()) {
+export async function giveFormerMembersTheirHistory(database: SeedDatabase, today = stockholmToday()) {
   const { startDate: endDate } = organisationYearPeriod(currentOrganisationYear(today))
   for (const [index, voice] of (["S1", "T1"] as const).entries()) {
     const member = FORMER_MEMBERS[index as 0 | 1]
@@ -67,7 +66,7 @@ export async function giveFormerMembersTheirHistory(database: SeedDatabase, toda
  * Fills what is vacant: a Position or committee that already has someone is left alone, and nobody gets a
  * second responsibility in the same year.
  */
-export async function seedOrganisation(database: SeedDatabase, today = cskToday()) {
+export async function seedOrganisation(database: SeedDatabase, today = stockholmToday()) {
   const current = currentOrganisationYear(today)
   let added = 0
   for (let year = current - EARLIER_YEARS; year <= current; year++) {

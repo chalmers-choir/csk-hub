@@ -1,4 +1,4 @@
-import { stockholmInstant } from "@csk-hub/shared/features/events/model"
+import { stockholmInstant } from "@csk-hub/shared/core/dates"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
 import { eventDays } from "./days"
 

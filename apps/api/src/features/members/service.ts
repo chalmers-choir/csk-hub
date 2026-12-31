@@ -1,14 +1,10 @@
+import { type IsoDate, stockholmToday } from "@csk-hub/shared/core/dates"
 import { avatarFileId } from "@csk-hub/shared/shared/avatar-url"
-import type { IsoDate } from "@csk-hub/shared/core/org-structure"
 import { GroupType } from "@csk-hub/shared/core/org-structure"
 import { and, asc, count, eq, ilike, isNull, ne, or } from "drizzle-orm"
 import type { Database } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
-import {
-  cskToday,
-  listEffectiveChoirAffiliationsOfUsersAt,
-  listEffectiveParticipationOfUserAt
-} from "@/features/org-structure"
+import { listEffectiveChoirAffiliationsOfUsersAt, listEffectiveParticipationOfUserAt } from "@/features/org-structure"
 import { listVoiceCapabilities } from "@/features/voice"
 import { buildAffiliations } from "./affiliations"
 
@@ -36,7 +32,7 @@ export async function requireActiveViewer(database: Database, viewerId: string, 
 /** Reads the current database state and returns email only to the profile's owner. */
 export async function getMemberProfile(
   database: Database,
-  { viewerId, memberId, date = cskToday() }: { viewerId: string; memberId: string; date?: IsoDate }
+  { viewerId, memberId, date = stockholmToday() }: { viewerId: string; memberId: string; date?: IsoDate }
 ) {
   await requireActiveViewer(database, viewerId)
   const [member] = await database
@@ -91,7 +87,7 @@ export async function listMemberDirectory(
     .limit(DIRECTORY_PAGE_SIZE)
     .offset((page - 1) * DIRECTORY_PAGE_SIZE)
   const ids = members.map((member) => member.id)
-  const memberships = await listEffectiveChoirAffiliationsOfUsersAt(database, { userIds: ids, date: cskToday() })
+  const memberships = await listEffectiveChoirAffiliationsOfUsersAt(database, { userIds: ids, date: stockholmToday() })
   return {
     query,
     page,

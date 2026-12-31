@@ -1,5 +1,6 @@
 import type { GroupMembersInput } from "@csk-hub/api-client"
-import { GROUP_POLICIES, organisationYearPeriod, shiftDate } from "@csk-hub/shared/core/org-structure"
+import { addDays } from "@csk-hub/shared/core/dates"
+import { GROUP_POLICIES, organisationYearPeriod } from "@csk-hub/shared/core/org-structure"
 import type { Committee, PositionSlot, RosterMember } from "@csk-hub/shared/features/org-structure/model"
 import { defaultStart, singsFamily } from "@csk-hub/shared/features/org-structure/roster"
 import type { VoiceFamily } from "@csk-hub/shared/features/voice/model"
@@ -85,7 +86,7 @@ export function AddMembersDialog({
             form={form}
             fields={DATES}
             min={bounds?.startDate}
-            max={bounds ? shiftDate(bounds.endDate, -1) : undefined}
+            max={bounds ? addDays(bounds.endDate, -1) : undefined}
           />
         </>
       )}
@@ -118,7 +119,7 @@ export function RemoveMemberDialog({ member, name }: { member: RosterMember; nam
               <field.DateField
                 label={t("lastDay")}
                 min={member.startDate}
-                max={member.endDate ? shiftDate(member.endDate, -1) : undefined}
+                max={member.endDate ? addDays(member.endDate, -1) : undefined}
                 required
               />
             )}

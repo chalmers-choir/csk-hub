@@ -1,10 +1,10 @@
+import { stockholmToday } from "@csk-hub/shared/core/dates"
 import { COMMITTEE_TYPES, GroupType } from "@csk-hub/shared/core/org-structure"
 import { NAME_MAX_LENGTH } from "@csk-hub/shared/features/org-structure/limits"
 import { createRoute, z } from "@hono/zod-openapi"
 import { commandResponses, errorResponses, jsonBody, jsonResponse, notFound } from "@/core/http"
 import { createOrganisationGroup } from "../appointments"
 import { removeDirectMembership } from "../direct-membership"
-import { cskToday } from "../effective-reads"
 import { loadCommittees, loadGigGroup, loadGigGroups } from "../read-models/rosters"
 import { archiveGroup, renameGroup } from "../structure"
 import { addGroupMembers, refillGigGroup } from "../year-commands"
@@ -303,7 +303,7 @@ export const groupsRouter = createOrganisationRouter()
     const { membershipId } = c.req.valid("param")
     const { lastDay } = c.req.valid("json")
     return runCommand(c, (database) =>
-      removeDirectMembership(database, { membershipId, date: lastDay ? dayAfter(lastDay) : cskToday() })
+      removeDirectMembership(database, { membershipId, date: lastDay ? dayAfter(lastDay) : stockholmToday() })
     )
   })
   .openapi(createOtherGroupRoute, async (c) => {

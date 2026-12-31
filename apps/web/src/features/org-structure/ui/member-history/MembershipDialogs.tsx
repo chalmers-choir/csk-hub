@@ -1,11 +1,10 @@
 import type { MemberHistory, MemberMembershipRecord } from "@csk-hub/api-client"
+import { addDays, type IsoDate } from "@csk-hub/shared/core/dates"
 import {
   currentOrganisationYear,
   GroupType,
   groupTypeKey,
-  type IsoDate,
-  organisationYearPeriod,
-  shiftDate
+  organisationYearPeriod
 } from "@csk-hub/shared/core/org-structure"
 import { yearLabel } from "@csk-hub/shared/features/org-structure/roster"
 import { VOICE_DIVISIONS, VOICE_FAMILIES } from "@csk-hub/shared/features/voice/model"
@@ -248,7 +247,7 @@ const MembershipDates = withFieldGroup({
   render: function Render({ group, year }) {
     const t = useTranslations("OrgAdmin.memberHistory")
     const bounds = year === undefined ? null : organisationYearPeriod(year)
-    const lastDay = bounds ? shiftDate(bounds.endDate, -1) : undefined
+    const lastDay = bounds ? addDays(bounds.endDate, -1) : undefined
     return (
       <div className="grid gap-4 sm:grid-cols-2">
         <group.AppField name="startDate">

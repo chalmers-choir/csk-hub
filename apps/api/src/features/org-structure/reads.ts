@@ -1,4 +1,5 @@
-import { currentOrganisationYear, GroupType, type IsoDate, type PositionCode } from "@csk-hub/shared/core/org-structure"
+import { type IsoDate, stockholmToday } from "@csk-hub/shared/core/dates"
+import { currentOrganisationYear, GroupType, type PositionCode } from "@csk-hub/shared/core/org-structure"
 import { divisionsOf, type VoiceFamily } from "@csk-hub/shared/features/voice/model"
 import { type AnyColumn, and, asc, eq, gt, inArray, isNull, lte, or, type SQL, type SQLWrapper, sql } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
@@ -7,15 +8,11 @@ import { user } from "@/core/db/schema/auth"
 import { directMembership, group, positionAppointment, section } from "@/core/db/schema/org-structure"
 import { appointmentMemberships } from "./appointment-memberships"
 import { listEffectiveMembersAt } from "./appointments"
-import {
-  cskToday,
-  listEffectiveChoirAffiliationsOfUsersAt,
-  listEffectiveParticipationOfUserAt
-} from "./effective-reads"
+import { listEffectiveChoirAffiliationsOfUsersAt, listEffectiveParticipationOfUserAt } from "./effective-reads"
 import { lockUser } from "./operation"
 
 export function listCurrentGroupMembers(database: Database, groupId: string) {
-  const date = cskToday()
+  const date = stockholmToday()
   return listEffectiveMembersAt(database, groupId, date).then((members) =>
     members
       .flatMap((member) => {
@@ -29,7 +26,7 @@ export function listCurrentGroupMembers(database: Database, groupId: string) {
   )
 }
 
-export async function listCurrentGroupsOfUser(database: Database, userId: string, date = cskToday()) {
+export async function listCurrentGroupsOfUser(database: Database, userId: string, date = stockholmToday()) {
   return (await listEffectiveParticipationOfUserAt(database, { userId, date })).groups.map(
     ({ groupId, name, type, choirId, active, startDate, voice, sectionVoice, choirName }) => ({
       groupId,
@@ -46,7 +43,7 @@ export async function listCurrentGroupsOfUser(database: Database, userId: string
 }
 
 /** Callers choose archive visibility. */
-export async function listCurrentPositionsOfUser(database: Database, userId: string, date = cskToday()) {
+export async function listCurrentPositionsOfUser(database: Database, userId: string, date = stockholmToday()) {
   return (await listEffectiveParticipationOfUserAt(database, { userId, date })).positions
     .flatMap((item) =>
       item.affiliationGroups.map((entry) => ({ groupId: entry.id, positionId: item.id, name: item.name }))
@@ -55,7 +52,11 @@ export async function listCurrentPositionsOfUser(database: Database, userId: str
 }
 
 /** Excludes archived Groups. */
-export async function listCurrentChoirAffiliationsOfUsers(database: Database, userIds: string[], date = cskToday()) {
+export async function listCurrentChoirAffiliationsOfUsers(
+  database: Database,
+  userIds: string[],
+  date = stockholmToday()
+) {
   return listEffectiveChoirAffiliationsOfUsersAt(database, { userIds, date })
 }
 
@@ -142,7 +143,7 @@ export async function getCurrentPositionHolder(
   database: Database,
   groupId: string,
   positionCode: PositionCode,
-  date = cskToday()
+  date = stockholmToday()
 ) {
   const [holder] = await database
     .select({ userId: positionAppointment.userId, startDate: positionAppointment.startDate })
@@ -166,7 +167,7 @@ export async function listChoirMembersByVoiceFamily(
   database: Database,
   choirId: string,
   family: VoiceFamily,
-  date = cskToday()
+  date = stockholmToday()
 ) {
   const voices = [family, ...divisionsOf(family)]
   const rows = await database
@@ -242,7 +243,7 @@ export async function getPostAuthorizationFacts(database: Database, userId: stri
 
 /** Current facts for Post refresh recipients, read together in one statement inside the Post write. */
 export async function getPostRefreshFacts(database: Database) {
-  const today = cskToday()
+  const today = stockholmToday()
   const users = database
     .select({ id: user.id, role: user.role })
     .from(user)
@@ -328,7 +329,7 @@ export async function lockCurrentGroupAuthorizationFacts(
 }
 
 async function getPostRelationshipFacts(database: Database, userId: string) {
-  const today = cskToday()
+  const today = stockholmToday()
   const positionAppointments = await listPositionAppointments(database, userId)
   const memberships = (await listMembershipsOfUser(database, { userId, from: today })).map((membership) => ({
     ...membership,

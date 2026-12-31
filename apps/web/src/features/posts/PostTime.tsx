@@ -1,17 +1,16 @@
+import { timeZone } from "@csk-hub/shared/core/i18n/time-zone"
 import { useLocale } from "@/core/i18n/I18nProvider"
-
-const CHOIR_TIME_ZONE = "Europe/Stockholm"
 
 /** In the choir's own time zone and the reader's locale. */
 export function PostTime({ date, withTime, className }: { date: Date; withTime?: boolean; className?: string }) {
   const locale = useLocale()
-  const year = new Intl.DateTimeFormat("en", { year: "numeric", timeZone: CHOIR_TIME_ZONE })
+  const year = new Intl.DateTimeFormat("en", { year: "numeric", timeZone })
   const format = new Intl.DateTimeFormat(locale, {
     day: "numeric",
     month: "short",
     ...(year.format(date) !== year.format(new Date()) ? { year: "numeric" } : {}),
     ...(withTime ? { hour: "2-digit", minute: "2-digit" } : {}),
-    timeZone: CHOIR_TIME_ZONE
+    timeZone
   })
   return (
     <time
@@ -19,7 +18,7 @@ export function PostTime({ date, withTime, className }: { date: Date; withTime?:
       title={new Intl.DateTimeFormat(locale, {
         dateStyle: "full",
         timeStyle: "short",
-        timeZone: CHOIR_TIME_ZONE
+        timeZone
       }).format(date)}
       className={className}
     >

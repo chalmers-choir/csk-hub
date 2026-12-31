@@ -1,10 +1,9 @@
+import { addDays, type IsoDate } from "../../core/dates"
 import {
   type GroupType,
-  type IsoDate,
   organisationYearPeriod,
   POSITION_DEFINITIONS,
-  type PositionCode,
-  shiftDate
+  type PositionCode
 } from "../../core/org-structure"
 import { familyOf, VOICE_FAMILIES, type VoiceDivision, type VoiceFamily } from "../voice/model"
 
@@ -36,7 +35,7 @@ export function defaultStart(year: number | null, today: IsoDate): IsoDate {
   if (year === null) return today
   const { startDate, endDate } = organisationYearPeriod(year)
   if (today < startDate) return startDate
-  return today < endDate ? today : shiftDate(endDate, -1)
+  return today < endDate ? today : addDays(endDate, -1)
 }
 
 /** Who holds a Position now and who is planned to. A finished year has no current holder. */

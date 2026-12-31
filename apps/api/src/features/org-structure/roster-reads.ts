@@ -1,14 +1,13 @@
+import { addDays, type IsoDate } from "@csk-hub/shared/core/dates"
 import {
   COMMITTEE_TYPES,
   currentOrganisationYear,
   GROUP_POLICIES,
   GroupType,
-  type IsoDate,
   organisationYearPeriod,
   POSITION_DEFINITIONS,
   PositionCode,
-  sectionName,
-  shiftDate
+  sectionName
 } from "@csk-hub/shared/core/org-structure"
 import type {
   ChoirStructure,
@@ -247,7 +246,7 @@ export async function listCommittees(database: Database, year: number, today: Is
   const members = await listRosterMembers(
     database,
     groups.map(({ id }) => id),
-    finished ? shiftDate(yearEnd, -1) : today
+    finished ? addDays(yearEnd, -1) : today
   )
   const ofGroup = (id: string | null, annual: boolean) =>
     members.filter(

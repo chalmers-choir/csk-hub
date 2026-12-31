@@ -1,6 +1,7 @@
+import type { IsoDate } from "../dates"
 import type { VOICES } from "../../shared/enum-values"
 
-import type { GroupType, IsoDate, PositionCode } from "./index"
+import type { GroupType, PositionCode } from "./index"
 
 type Voice = (typeof VOICES)[number]
 type VoiceDivision = Exclude<Voice, "S" | "A" | "T" | "B">

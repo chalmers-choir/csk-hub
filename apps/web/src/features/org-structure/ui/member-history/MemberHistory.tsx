@@ -1,12 +1,6 @@
 import type { HistoryChoirPlacement, MemberHistory } from "@csk-hub/api-client"
-import {
-  cskToday,
-  currentOrganisationYear,
-  GROUP_POLICIES,
-  GroupType,
-  type IsoDate,
-  positionCodeKey
-} from "@csk-hub/shared/core/org-structure"
+import { type IsoDate, stockholmToday } from "@csk-hub/shared/core/dates"
+import { currentOrganisationYear, GROUP_POLICIES, GroupType, positionCodeKey } from "@csk-hub/shared/core/org-structure"
 import { yearLabel } from "@csk-hub/shared/features/org-structure/roster"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { Award, ChevronRight, type LucideIcon, Music2, Plus, Users } from "lucide-react"
@@ -43,7 +37,7 @@ type Target = { mode: "record"; kind?: Kind; year?: number } | { mode: "correct"
 export function MemberHistoryPanel({ memberId }: { memberId: string }) {
   const { data: history } = useSuspenseQuery(memberHistoryQuery(memberId))
   const t = useTranslations("OrgAdmin.memberHistory")
-  const today = cskToday()
+  const today = stockholmToday()
   const shortDate = useShortDate()
   const cv = useTranslations("MemberCv")
   // The target outlives a close, so the dialog keeps its content while it animates out.

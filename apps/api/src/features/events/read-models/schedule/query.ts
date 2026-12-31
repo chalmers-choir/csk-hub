@@ -1,5 +1,5 @@
+import { addDays, type IsoDate, stockholmDate, stockholmInstant } from "@csk-hub/shared/core/dates"
 import { GroupType } from "@csk-hub/shared/core/org-structure"
-import { addDays, type IsoDate, stockholmDate, stockholmInstant } from "@csk-hub/shared/features/events/model"
 import { and, asc, desc, eq, gt, inArray, isNull, lt, lte, ne, or, sql } from "drizzle-orm"
 import type { Database } from "@/core/db"
 import { event, eventSeries, eventTarget, location } from "@/core/db/schema/events"

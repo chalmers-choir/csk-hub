@@ -1,13 +1,12 @@
 import type { MemberHistory } from "@csk-hub/api-client"
+import { addDays, type IsoDate } from "@csk-hub/shared/core/dates"
 import {
   currentOrganisationYear,
   GROUP_POLICIES,
   GroupType,
-  type IsoDate,
   organisationYearPeriod,
   POSITION_DEFINITIONS,
-  type PositionCode,
-  shiftDate
+  type PositionCode
 } from "@csk-hub/shared/core/org-structure"
 import { divisionsOf, isVoiceDivision, type VoiceDivision } from "@csk-hub/shared/features/voice/model"
 
@@ -26,12 +25,12 @@ export function recordableYears(today: IsoDate) {
 /** A year's first and last days, as a form holds them. */
 export function yearDates(year: number) {
   const { startDate, endDate } = organisationYearPeriod(year)
-  return { startDate, lastDay: shiftDate(endDate, -1) }
+  return { startDate, lastDay: addDays(endDate, -1) }
 }
 
 /** The inclusive last day a form shows for an exclusive end. */
 export function lastDayOf(endDate: IsoDate | null) {
-  return endDate ? shiftDate(endDate, -1) : ""
+  return endDate ? addDays(endDate, -1) : ""
 }
 
 export function isAnnual(code: PositionCode) {

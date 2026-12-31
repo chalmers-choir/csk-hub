@@ -1,8 +1,8 @@
+import { type IsoDate, stockholmToday } from "@csk-hub/shared/core/dates"
 import {
   currentOrganisationYear,
   GROUP_POLICIES,
   GroupType,
-  type IsoDate,
   type OrgStructureResult,
   POSITION_DEFINITIONS,
   type PositionCode
@@ -13,7 +13,6 @@ import type { Database, Transaction } from "@/core/db"
 import { directMembership, group, positionAppointment } from "@/core/db/schema/org-structure"
 import { replaceAppointmentHolder } from "./appointments"
 import { addDirectMembership, changeDirectMembership, removeDirectMembership } from "./direct-membership"
-import { cskToday } from "./effective-reads"
 import { prepareOrganisationYear } from "./group-management"
 import { requireGroup } from "./lookup"
 import { RuleViolation, requireDate, runOrgStructureCommand } from "./operation"
@@ -35,7 +34,7 @@ export function fillPosition(
     endDate?: IsoDate
     replaces?: string
   },
-  today: IsoDate = cskToday()
+  today: IsoDate = stockholmToday()
 ) {
   return runOrgStructureCommand(database, async (tx) => {
     const startDate = requireDate(input.startDate)
@@ -87,7 +86,7 @@ export function addGroupMembers(
     startDate: IsoDate
     endDate?: IsoDate
   },
-  today: IsoDate = cskToday()
+  today: IsoDate = stockholmToday()
 ) {
   return runOrgStructureCommand(database, async (tx) => {
     let groupId: string
@@ -127,7 +126,7 @@ export function refillGigGroup(
     voices: { membershipId: string; voice: VoiceDivision }[]
     join: { userId: string; voice: VoiceDivision }[]
   },
-  today: IsoDate = cskToday()
+  today: IsoDate = stockholmToday()
 ) {
   return runOrgStructureCommand(database, async (tx) => {
     const target = await requireGroup(tx, input.groupId)

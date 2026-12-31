@@ -1,3 +1,4 @@
+import { stockholmDate } from "@csk-hub/shared/core/dates"
 import {
   byPresentValue,
   collectsResponses,
@@ -6,8 +7,7 @@ import {
   type ParticipationMode,
   type RehearsalKind,
   type RsvpAnswer,
-  rehearsalKind,
-  stockholmDate
+  rehearsalKind
 } from "@csk-hub/shared/features/events/model"
 import type { RichTextDocument } from "@csk-hub/shared/features/rich-text/document"
 import type { Voice, VoiceFamily } from "@csk-hub/shared/features/voice/model"

@@ -1,14 +1,13 @@
 import type { MemberHistory, TenureRecord } from "@csk-hub/api-client"
+import { addDays, type IsoDate } from "@csk-hub/shared/core/dates"
 import {
   currentOrganisationYear,
   groupTypeKey,
-  type IsoDate,
   organisationYearPeriod,
   POSITION_DEFINITIONS,
   PositionCode,
   positionCodeKey,
-  sectionName,
-  shiftDate
+  sectionName
 } from "@csk-hub/shared/core/org-structure"
 import { yearLabel } from "@csk-hub/shared/features/org-structure/roster"
 import { useSelector } from "@tanstack/react-form"
@@ -163,7 +162,7 @@ const TenureFields = withFieldGroup({
     const options = contexts(code)
     const { grants, prerequisite } = POSITION_DEFINITIONS[code]
     const bounds = year === undefined ? null : organisationYearPeriod(year)
-    const yearEnd = bounds ? shiftDate(bounds.endDate, -1) : undefined
+    const yearEnd = bounds ? addDays(bounds.endDate, -1) : undefined
 
     const changeYear = (next: number) => {
       group.setFieldValue("organisationYear", next)

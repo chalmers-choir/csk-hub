@@ -1,4 +1,5 @@
-import { type IsoDate, WEEKDAYS, type Weekday } from "@csk-hub/shared/features/events/model"
+import type { IsoDate } from "@csk-hub/shared/core/dates"
+import { WEEKDAYS, type Weekday } from "@csk-hub/shared/features/events/model"
 import { useMutation } from "@tanstack/react-query"
 import { Plus } from "lucide-react"
 import { AnimatePresence, motion } from "motion/react"

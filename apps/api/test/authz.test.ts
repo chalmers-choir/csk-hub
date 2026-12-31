@@ -1,5 +1,6 @@
 import { afterAll, describe, expect, test } from "bun:test"
-import { cskToday, GroupType, PositionCode, shiftDate } from "@csk-hub/shared/core/org-structure"
+import { addDays, stockholmToday } from "@csk-hub/shared/core/dates"
+import { GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
 import { eq, sql } from "drizzle-orm"
 import { AuthorizationDeniedError, createAuthorization } from "@/core/authz/authorization"
 import type { AuthorizationSession, PermissionContext, PermissionRequest } from "@/core/authz/model"
@@ -163,9 +164,9 @@ describe.skipIf(!database)("authorization server enforcement", () => {
   test("supplied relationship periods agree with organisational reads for future dates and archived Groups", async () => {
     const holder = await actor()
     const [g] = await t.db.insert(group).values({ name: crypto.randomUUID(), type: GroupType.GigGroup }).returning()
-    const today = cskToday()
-    const tomorrow = shiftDate(today, 1)
-    const yesterday = shiftDate(today, -1)
+    const today = stockholmToday()
+    const tomorrow = addDays(today, 1)
+    const yesterday = addDays(today, -1)
     await t.db
       .insert(directMembership)
       .values({ userId: holder.id, groupId: g.id, startDate: "2999-01-01", voice: "B1" })

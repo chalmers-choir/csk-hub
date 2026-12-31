@@ -1,5 +1,5 @@
+import { stockholmDate } from "@csk-hub/shared/core/dates"
 import { GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
-import { stockholmDate } from "@csk-hub/shared/features/events/model"
 import { and, eq, sql } from "drizzle-orm"
 import type { AuthorizationActor } from "@/core/authz"
 import { acceptsAttendance, hasAttendance } from "@/core/authz/attendance-policies"

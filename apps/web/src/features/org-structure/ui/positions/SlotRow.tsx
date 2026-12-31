@@ -1,4 +1,5 @@
-import { type GroupType, positionCodeKey, shiftDate } from "@csk-hub/shared/core/org-structure"
+import { addDays } from "@csk-hub/shared/core/dates"
+import { type GroupType, positionCodeKey } from "@csk-hub/shared/core/org-structure"
 import type { PositionSlot, SlotHolder } from "@csk-hub/shared/features/org-structure/model"
 import { holdersByStatus, yearPhase } from "@csk-hub/shared/features/org-structure/roster"
 import { Link, type LinkOptions } from "@tanstack/react-router"
@@ -139,7 +140,7 @@ function PastHolders({ holders }: { holders: SlotHolder[] }) {
           <span className="text-xs text-muted-foreground">
             {t("period", {
               start: date(holder.startDate),
-              end: holder.endDate ? date(shiftDate(holder.endDate, -1)) : ""
+              end: holder.endDate ? date(addDays(holder.endDate, -1)) : ""
             })}
           </span>
           <CorrectHolder holder={holder} />

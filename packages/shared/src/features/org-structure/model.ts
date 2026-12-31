@@ -1,4 +1,5 @@
-import type { CommitteeType, GroupLabelInput, GroupType, IsoDate, PositionCode } from "../../core/org-structure"
+import type { IsoDate } from "../../core/dates"
+import type { CommitteeType, GroupLabelInput, GroupType, PositionCode } from "../../core/org-structure"
 import type { Voice, VoiceDivision, VoiceFamily } from "../voice/model"
 import type { Placement } from "./roster"
 

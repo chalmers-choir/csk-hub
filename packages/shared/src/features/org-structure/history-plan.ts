@@ -1,13 +1,12 @@
 import { z } from "zod"
+import { addDays, type IsoDate } from "../../core/dates"
 import {
   COMMITTEE_TYPES,
   type CommitteeType,
   GROUP_POLICIES,
-  type IsoDate,
   organisationYearPeriod,
   POSITION_DEFINITIONS,
-  PositionCode,
-  shiftDate
+  PositionCode
 } from "../../core/org-structure"
 import { VOICE_DIVISIONS, VOICE_FAMILIES, type VoiceDivision } from "../voice/model"
 
@@ -119,7 +118,7 @@ export function historyPlanPeriod(entry: HistoryPlanEntry): { startDate: IsoDate
   const bounds = "year" in entry && entry.year !== undefined ? organisationYearPeriod(entry.year) : null
   const startDate = entry.startDate ?? bounds?.startDate
   if (startDate === undefined) throw new Error("A history plan entry has neither a year nor a first day.")
-  return { startDate, endDate: entry.lastDay ? shiftDate(entry.lastDay, 1) : (bounds?.endDate ?? null) }
+  return { startDate, endDate: entry.lastDay ? addDays(entry.lastDay, 1) : (bounds?.endDate ?? null) }
 }
 
 export type HistoryPlanProblem = { path: string; message: string }

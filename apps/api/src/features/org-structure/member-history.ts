@@ -1,7 +1,7 @@
+import type { IsoDate } from "@csk-hub/shared/core/dates"
 import {
   GROUP_POLICIES,
   GroupType,
-  type IsoDate,
   type OrgStructureResult,
   POSITION_DEFINITIONS,
   type PositionCode

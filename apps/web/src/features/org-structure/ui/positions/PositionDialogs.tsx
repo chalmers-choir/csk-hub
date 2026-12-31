@@ -1,11 +1,11 @@
 import type { PositionFill } from "@csk-hub/api-client"
+import { addDays } from "@csk-hub/shared/core/dates"
 import {
   type GroupType,
   groupTypeKey,
   organisationYearPeriod,
   PositionCode,
-  positionCodeKey,
-  shiftDate
+  positionCodeKey
 } from "@csk-hub/shared/core/org-structure"
 import type { Person, PositionSlot, SlotHolder } from "@csk-hub/shared/features/org-structure/model"
 import { defaultStart, holdersByStatus, yearLabel } from "@csk-hub/shared/features/org-structure/roster"
@@ -94,7 +94,7 @@ export function FillPositionDialog({
             form={form}
             fields={DATES}
             min={bounds?.startDate}
-            max={bounds ? shiftDate(bounds.endDate, -1) : undefined}
+            max={bounds ? addDays(bounds.endDate, -1) : undefined}
           />
         </>
       )}
@@ -170,7 +170,7 @@ export function VacatePositionDialog({ slot, holder }: { slot: PositionSlot; hol
               <field.DateField
                 label={t("lastDay")}
                 min={holder.startDate}
-                max={holder.endDate ? shiftDate(holder.endDate, -1) : undefined}
+                max={holder.endDate ? addDays(holder.endDate, -1) : undefined}
                 required
               />
             )}

@@ -1,4 +1,4 @@
-import { type IsoDate, stockholmDate } from "@csk-hub/shared/features/events/model"
+import { type IsoDate, stockholmDate } from "@csk-hub/shared/core/dates"
 
 /**
  * The first and last Stockholm calendar days an Event covers. An Event that ends at midnight,

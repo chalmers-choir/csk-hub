@@ -1,4 +1,5 @@
-import type { IsoDate, OrgStructureResult, OrgStructureViolation } from "@csk-hub/shared/core/org-structure"
+import { type IsoDate, isIsoDate } from "@csk-hub/shared/core/dates"
+import type { OrgStructureResult, OrgStructureViolation } from "@csk-hub/shared/core/org-structure"
 import { sql } from "drizzle-orm"
 import type { Database, Transaction } from "@/core/db"
 
@@ -82,11 +83,7 @@ export async function lockPositions(tx: Transaction, positions: { contextGroupId
   for (const key of [...new Set(keys)].sort()) await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${key}))`)
 }
 
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
-
 export function requireDate(value: IsoDate): IsoDate {
-  if (!ISO_DATE.test(value) || Number.isNaN(Date.parse(`${value}T00:00:00Z`))) throw new RuleViolation("invalid-date")
-  // Date.parse accepts 2026-02-31 by rolling it over; a round trip catches that.
-  if (new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) !== value) throw new RuleViolation("invalid-date")
+  if (!isIsoDate(value)) throw new RuleViolation("invalid-date")
   return value
 }

@@ -1,4 +1,5 @@
-import { cskToday, currentOrganisationYear, PositionCode } from "@csk-hub/shared/core/org-structure"
+import { stockholmToday } from "@csk-hub/shared/core/dates"
+import { currentOrganisationYear, PositionCode } from "@csk-hub/shared/core/org-structure"
 import { hasAdminRole } from "@csk-hub/shared/shared/roles"
 import { and, eq, gt, inArray, isNull, lte, or } from "drizzle-orm"
 import type { Database } from "@/core/db"
@@ -14,7 +15,7 @@ export async function bookieAccessRoles(database: Database, userId: string): Pro
   if (!actor || actor.banned) return []
   if (hasAdminRole(actor.role)) return ["organizer"]
 
-  const today = cskToday()
+  const today = stockholmToday()
   const [appointment] = await database
     .select({ id: positionAppointment.id })
     .from(positionAppointment)

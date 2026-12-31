@@ -1,11 +1,10 @@
 import { afterAll, expect, test } from "bun:test"
+import { addDays, stockholmToday } from "@csk-hub/shared/core/dates"
 import {
-  cskToday,
   currentOrganisationYear,
   GroupType,
   organisationYearPeriod,
-  PositionCode,
-  shiftDate
+  PositionCode
 } from "@csk-hub/shared/core/org-structure"
 import { createApiHarness } from "@test/api"
 import { describeWithDatabase } from "@test/database"
@@ -19,7 +18,7 @@ import { createOrgStructureTestDatabase, expectSuccess } from "../test-support"
 
 const database = await createOrgStructureTestDatabase()
 
-const today = cskToday()
+const today = stockholmToday()
 const thisYear = currentOrganisationYear(today)
 
 describeWithDatabase("Committees and Other Groups over HTTP", database, (t) => {
@@ -78,12 +77,12 @@ describeWithDatabase("Committees and Other Groups over HTTP", database, (t) => {
     const membershipId = team.members.find(({ userId }) => userId === first)?.membershipId
     expect((await post(`/memberships/${membershipId}/remove`, { lastDay: today })).status).toBe(204)
     const memberships = await listDirectMemberships(t.db, team.groupId)
-    expect(memberships.find(({ id }) => id === membershipId)).toMatchObject({ endDate: shiftDate(today, 1) })
+    expect(memberships.find(({ id }) => id === membershipId)).toMatchObject({ endDate: addDays(today, 1) })
   })
 
   test("a member who has not begun is removed without a trace", async () => {
     const userId = await t.user()
-    const startDate = shiftDate(today, 5)
+    const startDate = addDays(today, 5)
     const year = currentOrganisationYear(startDate)
     const added = await post("/group-members", {
       type: GroupType.Archives,
@@ -164,7 +163,7 @@ describeWithDatabase("Committees and Other Groups over HTTP", database, (t) => {
       post(`/gig-groups/${groupId}/refill`, { date: today, leave: [], voices: [], join: [], ...body })
 
     const [leaver, joiner] = [await t.singer("S1", "S2"), await t.singer("A1")]
-    const started = shiftDate(today, -30)
+    const started = addDays(today, -30)
     const joined = await refill({
       date: started,
       join: [
@@ -191,7 +190,7 @@ describeWithDatabase("Committees and Other Groups over HTTP", database, (t) => {
     expect((await refill({ leave: [membershipId] })).status).toBe(204)
     expect(await listDirectMembersAt(t.db, groupId, today)).toMatchObject([{ userId: joiner, voice: "A1" }])
     // Departure keeps the history.
-    expect(await listDirectMembersAt(t.db, groupId, shiftDate(today, -1))).toHaveLength(2)
+    expect(await listDirectMembersAt(t.db, groupId, addDays(today, -1))).toHaveLength(2)
     expect((await refill({ join: [{ userId: "someone", voice: "B" }] })).status).toBe(400)
 
     const list = await h.request("/api/v1/organisation/gig-groups", { cookie })
@@ -228,9 +227,9 @@ describeWithDatabase("Committees and Other Groups over HTTP", database, (t) => {
     expect((await rename("Renamed from HTTP")).status).toBe(204)
 
     const userId = await t.user()
-    expect(
-      (await post("/group-members", { groupId, userIds: [userId], startDate: shiftDate(today, -30) })).status
-    ).toBe(204)
+    expect((await post("/group-members", { groupId, userIds: [userId], startDate: addDays(today, -30) })).status).toBe(
+      204
+    )
     expect((await post(`/groups/${groupId}/archive`)).status).toBe(204)
     await expectViolation(await post(`/groups/${groupId}/archive`), "GROUP_ARCHIVED")
     await expectViolation(await post(`/groups/${await t.groupId("KKB")}/archive`), "SECTION_ARCHIVED_WITH_CHOIR")

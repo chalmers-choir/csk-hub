@@ -1,10 +1,10 @@
+import { stockholmToday } from "@csk-hub/shared/core/dates"
 import { PositionCode } from "@csk-hub/shared/core/org-structure"
 import { eq, sql } from "drizzle-orm"
 import { positionAppointment } from "@/core/db/schema/org-structure"
 import { createRoute, z } from "@hono/zod-openapi"
 import { commandResponses, errorResponses, jsonBody, jsonResponse, requireMember } from "@/core/http"
 import { cancelPreparedAppointment, endAppointment } from "../appointments"
-import { cskToday } from "../effective-reads"
 import { changeVoice, endMembership, placeSinger } from "../membership"
 import { getOrgAttention, loadBoard, loadChoirPositions, loadChoirs } from "../read-models/rosters"
 import { fillPosition } from "../year-commands"
@@ -338,7 +338,7 @@ export const gigPositionsRouter = createOrganisationRouter()
         (database) =>
           lastDay
             ? endAppointment(database, { appointmentId, endDate: dayAfter(lastDay) })
-            : cancelPreparedAppointment(database, { appointmentId, today: cskToday() }),
+            : cancelPreparedAppointment(database, { appointmentId, today: stockholmToday() }),
         tx
       )
     })

@@ -1,10 +1,6 @@
+import { stockholmDate } from "@csk-hub/shared/core/dates"
 import { PositionCode } from "@csk-hub/shared/core/org-structure"
-import {
-  collectsResponses,
-  type ParticipationMode,
-  type RsvpAnswer,
-  stockholmDate
-} from "@csk-hub/shared/features/events/model"
+import { collectsResponses, type ParticipationMode, type RsvpAnswer } from "@csk-hub/shared/features/events/model"
 import { and, asc, eq, gt, inArray, isNull, lte, or } from "drizzle-orm"
 import type { Database } from "@/core/db"
 import {

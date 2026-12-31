@@ -1,9 +1,8 @@
+import { type IsoDate, stockholmToday } from "@csk-hub/shared/core/dates"
 import {
-  cskToday,
   type EffectiveGroup,
   type EffectivePosition,
   GroupType,
-  type IsoDate,
   type PositionCode,
   sectionName
 } from "@csk-hub/shared/core/org-structure"
@@ -14,8 +13,6 @@ import type { Database } from "@/core/db"
 import { directMembership, group, positionAppointment, section } from "@/core/db/schema/org-structure"
 import { appointmentMemberships } from "./appointment-memberships"
 import { requireDate } from "./operation"
-
-export { cskToday } from "@csk-hub/shared/core/org-structure"
 
 /** One interpretation of a person's direct and appointment-granted participation on a date. */
 export async function listEffectiveParticipationOfUserAt(
@@ -253,7 +250,7 @@ export async function listEffectiveChoirAffiliationsOfUsersAt(
 }
 
 export function listEffectiveParticipationOfUserCurrent(database: Database, userId: string) {
-  return listEffectiveParticipationOfUserAt(database, { userId, date: cskToday() })
+  return listEffectiveParticipationOfUserAt(database, { userId, date: stockholmToday() })
 }
 
 /** Compatibility export for callers that only need the Group rows. */

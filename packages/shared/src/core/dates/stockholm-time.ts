@@ -1,15 +1,12 @@
-import { timeZone } from "../../../core/i18n/time-zone"
+import { timeZone } from "../i18n/time-zone"
+import { type IsoDate, isIsoDate, isRealDate } from "./calendar-date"
 
 // Events are stored as instants and shown in the choirs' own time zone. A form speaks in
 // wall-clock values in that zone; these convert between the two, across daylight saving.
 
-/** A calendar date, `YYYY-MM-DD`. */
-export type IsoDate = string
-
 /** A wall-clock time in Europe/Stockholm, `YYYY-MM-DDTHH:mm`, as a `datetime-local` input gives it. */
 export type LocalDateTime = string
 
-const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/
 const LOCAL_DATE_TIME = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/
 
 const wallClock = new Intl.DateTimeFormat("en-US", {
@@ -55,16 +52,6 @@ function fromWallClock(year: number, month: number, day: number, hour: number, m
   return exists ? instant : null
 }
 
-function isRealDate(year: number, month: number, day: number) {
-  const date = new Date(Date.UTC(year, month - 1, day))
-  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
-}
-
-export function isIsoDate(value: string): value is IsoDate {
-  const match = ISO_DATE.exec(value)
-  return match !== null && isRealDate(Number(match[1]), Number(match[2]), Number(match[3]))
-}
-
 export function isLocalDateTime(value: string): value is LocalDateTime {
   const match = LOCAL_DATE_TIME.exec(value)
   return (
@@ -99,12 +86,12 @@ export function stockholmDate(instant: Date): IsoDate {
   return `${year}-${pad(month)}-${pad(day)}`
 }
 
+/** Today where the choirs are, whatever time zone the server or browser is in. */
+export function stockholmToday(): IsoDate {
+  return stockholmDate(new Date())
+}
+
 export function stockholmLocalDateTime(instant: Date): LocalDateTime {
   const { year, month, day, hour, minute } = wallClockParts(instant)
   return `${year}-${pad(month)}-${pad(day)}T${pad(hour)}:${pad(minute)}`
-}
-
-export function addDays(date: IsoDate, days: number): IsoDate {
-  const [year, month, day] = date.split("-").map(Number) as [number, number, number]
-  return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10)
 }

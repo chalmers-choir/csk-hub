@@ -1,4 +1,5 @@
-import { GROUP_POLICIES, GroupType, type IsoDate, shiftDate } from "@csk-hub/shared/core/org-structure"
+import { addDays, type IsoDate, stockholmToday } from "@csk-hub/shared/core/dates"
+import { GROUP_POLICIES, GroupType } from "@csk-hub/shared/core/org-structure"
 import { contains, familyOf, type VoiceDivision } from "@csk-hub/shared/features/voice/model"
 import { and, eq, gt, gte, inArray, isNull, lte, or } from "drizzle-orm"
 import type { Database, Transaction } from "@/core/db"
@@ -9,7 +10,6 @@ import {
   endUncoveredAppointments,
   validateUserParticipation
 } from "./direct-membership"
-import { cskToday } from "./effective-reads"
 import { lockUser, RuleViolation, requireDate, runOrgStructureCommand } from "./operation"
 
 type StartMembershipInput = { userId: string; groupId: string; startDate: IsoDate; voice?: VoiceDivision }
@@ -84,7 +84,7 @@ type ChangeVoiceInput = {
 /** Changes Voice from the requested date while preserving Choir membership. A Voice in another Section
  * ends that Section's Stämförälder appointment with `endAppointments`, and is refused without it.
  */
-export function changeVoice(database: Database, input: ChangeVoiceInput, today: IsoDate = cskToday()) {
+export function changeVoice(database: Database, input: ChangeVoiceInput, today: IsoDate = stockholmToday()) {
   return runOrgStructureCommand(database, async (tx) => {
     const date = requireDate(input.date)
     await lockUser(tx, input.userId)
@@ -142,7 +142,7 @@ type EndMembershipInput = {
  * With `endAppointments`, the Choir's later planned periods are dropped and appointments that lose
  * their prerequisite end as well; without it they refuse the departure.
  */
-export function endMembership(database: Database, input: EndMembershipInput, today: IsoDate = cskToday()) {
+export function endMembership(database: Database, input: EndMembershipInput, today: IsoDate = stockholmToday()) {
   return runOrgStructureCommand(database, async (tx) => {
     const endDate = requireDate(input.endDate)
     await lockUser(tx, input.userId)
@@ -168,7 +168,7 @@ export function endMembership(database: Database, input: EndMembershipInput, tod
         throw new RuleViolation("period-conflict")
     }
     const isChoir = target.type === GroupType.Choir
-    const membershipDate = isChoir ? shiftDate(endDate, -1) : endDate
+    const membershipDate = isChoir ? addDays(endDate, -1) : endDate
     const currentPeriods = await tx
       .select({ id: directMembership.id, startDate: directMembership.startDate, endDate: directMembership.endDate })
       .from(directMembership)

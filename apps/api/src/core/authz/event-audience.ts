@@ -1,5 +1,5 @@
-import { type GroupType, type IsoDate, periodIncludes } from "@csk-hub/shared/core/org-structure"
-import { stockholmDate } from "@csk-hub/shared/features/events/model"
+import { type IsoDate, periodIncludes, stockholmDate } from "@csk-hub/shared/core/dates"
+import { type GroupType } from "@csk-hub/shared/core/org-structure"
 import { type AudienceTarget, matchesTarget, type VoiceDivision } from "./audience-target"
 
 // Computed from Targets and dated Memberships as of the Event's start date, never stored. Pure so

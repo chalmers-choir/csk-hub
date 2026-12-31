@@ -1,11 +1,10 @@
 import { afterAll, expect, test } from "bun:test"
+import { addDays, stockholmToday } from "@csk-hub/shared/core/dates"
 import {
-  cskToday,
   currentOrganisationYear,
   GroupType,
   organisationYearPeriod,
-  PositionCode,
-  shiftDate
+  PositionCode
 } from "@csk-hub/shared/core/org-structure"
 import { createApiHarness } from "@test/api"
 import { describeWithDatabase } from "@test/database"
@@ -15,7 +14,7 @@ import { createOrgStructureTestDatabase, expectSuccess } from "../test-support"
 
 const database = await createOrgStructureTestDatabase()
 
-const today = cskToday()
+const today = stockholmToday()
 const thisYear = currentOrganisationYear(today)
 
 describeWithDatabase("Organisation admin over HTTP", database, (t) => {
@@ -119,8 +118,8 @@ describeWithDatabase("Organisation admin over HTTP", database, (t) => {
     const userId = await t.user()
     const choirId = await t.groupId("MK")
     const sectionId = await t.groupId("MKB1")
-    const lastDay = shiftDate(today, 10)
-    const endDate = shiftDate(lastDay, 1)
+    const lastDay = addDays(today, 10)
+    const endDate = addDays(lastDay, 1)
     expectSuccess(
       await addDirectMembership(t.db, { userId, groupId: sectionId, voice: "B1", startDate: today, endDate })
     )
@@ -174,7 +173,7 @@ describeWithDatabase("Organisation admin over HTTP", database, (t) => {
     expect(begun.status).toBe(409)
     expect(await begun.json()).toEqual({ code: "PERIOD_CONFLICT" })
     expect((await end(held.id, { lastDay: today })).status).toBe(204)
-    expect(await listAppointmentsOfUser(t.db, first)).toMatchObject([{ endDate: shiftDate(today, 1) }])
+    expect(await listAppointmentsOfUser(t.db, first)).toMatchObject([{ endDate: addDays(today, 1) }])
 
     const board = await h.request(`/api/v1/organisation/board?year=${thisYear}`, { cookie })
     expect(board.status).toBe(200)
@@ -189,7 +188,7 @@ describeWithDatabase("Organisation admin over HTTP", database, (t) => {
     expect(read.years).toEqual(expect.arrayContaining([thisYear, nextYear]))
     expect(read.slots).toHaveLength(8)
     expect(read.slots.find(({ positionCode }) => positionCode === PositionCode.Treasurer)?.holders).toMatchObject([
-      { userId: first, endDate: shiftDate(today, 1) }
+      { userId: first, endDate: addDays(today, 1) }
     ])
   })
 

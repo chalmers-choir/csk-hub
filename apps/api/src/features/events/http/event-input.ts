@@ -1,3 +1,4 @@
+import { isIsoDate, isLocalDateTime, stockholmInstant } from "@csk-hub/shared/core/dates"
 import {
   DETAIL_LABEL_MAX_LENGTH,
   LONG_TEXT_MAX_LENGTH,
@@ -7,11 +8,8 @@ import {
 import {
   EVENT_TYPES,
   type EventType,
-  isIsoDate,
-  isLocalDateTime,
   PARTICIPATION_MODES,
-  type ParticipationMode,
-  stockholmInstant
+  type ParticipationMode
 } from "@csk-hub/shared/features/events/model"
 import { VOICE_FAMILIES } from "@csk-hub/shared/features/voice/model"
 import { z } from "@hono/zod-openapi"

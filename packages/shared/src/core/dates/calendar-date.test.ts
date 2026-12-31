@@ -1,32 +1,10 @@
 import { describe, expect, test } from "bun:test"
-import {
-  annualAppointmentDefaults,
-  currentOrganisationYear,
-  isAllowedOrganisationYear,
-  periodIncludes,
-  periodsCoverPeriod
-} from "./dates"
+import { addDays, periodIncludes, periodsCoverPeriod } from "./index"
 
-describe("organisation date helpers", () => {
-  test("annual appointment defaults use an available current year and bound its final day", () => {
-    expect(annualAppointmentDefaults([2027, 2026], "2026-10-21")).toEqual({
-      year: 2026,
-      startDate: "2026-10-21",
-      lastDay: "2027-06-30",
-      min: "2026-07-01",
-      max: "2027-06-30"
-    })
-    expect(annualAppointmentDefaults([2027, 2026], "2027-02-01")).toMatchObject({
-      year: 2026,
-      startDate: "2027-02-01",
-      lastDay: "2027-06-30"
-    })
-    expect(annualAppointmentDefaults([2027, 2026], "2026-06-30")).toMatchObject({
-      year: 2026,
-      startDate: "2026-07-01",
-      min: "2026-07-01",
-      max: "2027-06-30"
-    })
+describe("calendar dates", () => {
+  test("adds days across a month and a year", () => {
+    expect(addDays("2026-12-31", 1)).toBe("2027-01-01")
+    expect(addDays("2026-03-01", -1)).toBe("2026-02-28")
   })
 
   test("a period includes its first day but not its end date", () => {
@@ -78,12 +56,4 @@ describe("organisation date helpers", () => {
       })
     ).toBe(true)
   })
-})
-
-test("annual preparation bounds follow the July boundary and allow historical backfilling", () => {
-  expect(currentOrganisationYear("2027-06-30")).toBe(2026)
-  expect(currentOrganisationYear("2027-07-01")).toBe(2027)
-  expect(isAllowedOrganisationYear(2028, "2027-06-30")).toBe(false)
-  expect(isAllowedOrganisationYear(2028, "2027-07-01")).toBe(true)
-  expect(isAllowedOrganisationYear(2025, "2027-07-01")).toBe(true)
 })

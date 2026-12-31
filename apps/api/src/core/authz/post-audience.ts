@@ -1,4 +1,4 @@
-import { periodIncludes } from "@csk-hub/shared/core/org-structure"
+import { periodIncludes } from "@csk-hub/shared/core/dates"
 import { matchesTarget } from "./audience-target"
 import type { AuthorizationActor, PostAudienceTarget, PostRelationships } from "./model"
 

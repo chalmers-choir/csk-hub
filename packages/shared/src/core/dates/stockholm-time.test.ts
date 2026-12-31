@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { addDays, isIsoDate, stockholmDate, stockholmInstant, stockholmLocalDateTime } from "./stockholm-time"
+import { isIsoDate, stockholmDate, stockholmInstant, stockholmLocalDateTime } from "./index"
 
 describe("Stockholm time", () => {
   test("reads a wall-clock time in winter and in summer", () => {
@@ -38,10 +38,5 @@ describe("Stockholm time", () => {
     expect(stockholmDate(instant)).toBe("2026-12-26")
     expect(stockholmLocalDateTime(instant)).toBe("2026-12-26T00:30")
     expect(stockholmInstant(stockholmLocalDateTime(instant))?.toISOString()).toBe(instant.toISOString())
-  })
-
-  test("adds days across a month and a year", () => {
-    expect(addDays("2026-12-31", 1)).toBe("2027-01-01")
-    expect(addDays("2026-03-01", -1)).toBe("2026-02-28")
   })
 })

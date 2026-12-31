@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test"
-import { cskToday, GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
+import { stockholmToday } from "@csk-hub/shared/core/dates"
+import { GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
 import type {
   AuthorizationActor,
   PermissionContext,
@@ -24,7 +25,7 @@ const groups: PostGroupAttributes[] = [
 ]
 function relationships(actor = alice, memberships = ["KK", "csk-group"], holdings = ["csk-group"]): PostRelationships {
   return {
-    today: cskToday(),
+    today: stockholmToday(),
     groups,
     memberships: memberships.map((groupId) => ({
       userId: actor.userId,
@@ -251,7 +252,7 @@ describe("Post Group/Voice-family audiences", () => {
     expect(
       read([{ groupId: null, voiceFamily: "B" }], {
         ...facts,
-        memberships: facts.memberships.map((m) => ({ ...m, endDate: cskToday() }))
+        memberships: facts.memberships.map((m) => ({ ...m, endDate: stockholmToday() }))
       })
     ).toBe(false)
     expect(
@@ -337,7 +338,7 @@ describe("Board audience selection", () => {
     for (const changed of [
       { ...facts, groups: facts.groups.map((g) => (g.id === publisherGroupId ? { ...g, active: false } : g)) },
       { ...facts, positionAppointments: [] },
-      { ...facts, positionAppointments: facts.positionAppointments.map((p) => ({ ...p, endDate: cskToday() })) }
+      { ...facts, positionAppointments: facts.positionAppointments.map((p) => ({ ...p, endDate: stockholmToday() })) }
     ])
       expect(address({ publisherGroupId, targets }, { relationships: changed })).toBe(false)
     expect(

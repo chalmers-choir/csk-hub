@@ -1,4 +1,4 @@
-import { cskToday } from "@csk-hub/shared/core/org-structure"
+import { stockholmToday } from "@csk-hub/shared/core/dates"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { Suspense, useState } from "react"
 import { useCapabilities } from "@/core/api-client/capabilities"
@@ -52,7 +52,7 @@ export function CorrectRecord({ userId, record, name }: { userId: string; record
 
 function LoadedRecord({ userId, record, ...dialog }: { userId: string; record: RecordRef } & DialogState) {
   const { data: history } = useSuspenseQuery(memberHistoryQuery(userId))
-  const today = cskToday()
+  const today = stockholmToday()
   switch (record.kind) {
     case "appointment": {
       const appointment = history.appointments.find(({ id }) => id === record.id)

@@ -1,14 +1,6 @@
 import { GroupType } from "./identifiers"
 
-export {
-  annualAppointmentDefaults,
-  cskToday,
-  currentOrganisationYear,
-  isAllowedOrganisationYear,
-  periodIncludes,
-  periodsCoverPeriod,
-  shiftDate
-} from "./dates"
+export { annualAppointmentDefaults, currentOrganisationYear, isAllowedOrganisationYear } from "./organisation-year"
 export type { EffectiveGroup, EffectivePosition } from "./effective"
 export { GroupType, PositionCode } from "./identifiers"
 export { ORG_STRUCTURE_VIOLATIONS, type OrgStructureResult, type OrgStructureViolation } from "./result"
@@ -23,8 +15,6 @@ const ELECTED_POST_GROUP_TYPES: readonly GroupType[] = [GroupType.Board]
 export function holdsElectedPosts(type: GroupType) {
   return ELECTED_POST_GROUP_TYPES.includes(type)
 }
-
-export type IsoDate = string
 
 export {
   COMMITTEE_TYPES,

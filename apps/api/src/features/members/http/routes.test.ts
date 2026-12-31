@@ -1,7 +1,7 @@
 import { afterAll, expect, test } from "bun:test"
 import { getMemberHistory, getMemberProfile, getProfileEditor, listMembers, updateProfile } from "@csk-hub/api-client"
+import { stockholmToday } from "@csk-hub/shared/core/dates"
 import {
-  cskToday,
   currentOrganisationYear,
   GroupType,
   type OrgStructureResult,
@@ -243,7 +243,7 @@ describeWithDatabase("Member directory and profiles over HTTP", database, (t) =>
         startDate: "2024-08-20"
       })
     )
-    const year = currentOrganisationYear(cskToday())
+    const year = currentOrganisationYear(stockholmToday())
     const board = success(
       await createOrganisationGroup(
         t.db,

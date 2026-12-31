@@ -1,9 +1,5 @@
-import {
-  collectsResponses,
-  type ParticipationMode,
-  type RsvpAnswer,
-  stockholmDate
-} from "@csk-hub/shared/features/events/model"
+import { stockholmDate } from "@csk-hub/shared/core/dates"
+import { collectsResponses, type ParticipationMode, type RsvpAnswer } from "@csk-hub/shared/features/events/model"
 import type { VoiceFamily } from "@csk-hub/shared/features/voice/model"
 import { and, asc, eq, isNull, or } from "drizzle-orm"
 import type { AudienceTarget } from "@/core/authz/audience-target"

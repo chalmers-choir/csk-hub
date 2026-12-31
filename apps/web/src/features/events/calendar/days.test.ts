@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { stockholmInstant } from "@csk-hub/shared/features/events/model"
+import { stockholmInstant } from "@csk-hub/shared/core/dates"
 import { eventDays, groupByDay, happensOn, responseDeadlineState } from "./days"
 
 const at = (value: string) => stockholmInstant(value) as Date

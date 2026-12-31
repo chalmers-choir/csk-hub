@@ -1,4 +1,5 @@
-import { GroupType, type OrgStructureResult, PositionCode, shiftDate } from "@csk-hub/shared/core/org-structure"
+import { addDays } from "@csk-hub/shared/core/dates"
+import { GroupType, type OrgStructureResult, PositionCode } from "@csk-hub/shared/core/org-structure"
 import { z } from "@hono/zod-openapi"
 import type { Context } from "hono"
 import { createMiddleware } from "hono/factory"
@@ -106,5 +107,5 @@ export async function runCommand(
 
 /** Admin forms name the inclusive last day; the module stores the day after as the exclusive end. */
 export function dayAfter(lastDay: string) {
-  return shiftDate(lastDay, 1)
+  return addDays(lastDay, 1)
 }

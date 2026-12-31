@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
+import { stockholmToday } from "@csk-hub/shared/core/dates"
 import {
-  cskToday,
   currentOrganisationYear,
   GroupType,
   organisationYearPeriod,
@@ -24,7 +24,7 @@ import { createTestDatabase } from "./database"
 
 const env = getEnv()
 
-const today = cskToday()
+const today = stockholmToday()
 const organisationYear = currentOrganisationYear(today)
 const boardPeriod = organisationYearPeriod(organisationYear)
 const database = await createTestDatabase()

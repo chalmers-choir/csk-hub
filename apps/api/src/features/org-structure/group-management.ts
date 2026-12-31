@@ -1,8 +1,8 @@
+import { type IsoDate, stockholmToday } from "@csk-hub/shared/core/dates"
 import {
   GROUP_POLICIES,
   GroupType,
   hasExplicitGroupName,
-  type IsoDate,
   isAllowedOrganisationYear,
   organisationYearPeriod
 } from "@csk-hub/shared/core/org-structure"
@@ -11,11 +11,10 @@ import type { Database } from "@/core/db"
 import { directMembership, group, positionAppointment } from "@/core/db/schema/org-structure"
 import { appointmentMemberships } from "./appointment-memberships"
 import { createOrganisationGroup } from "./appointments"
-import { cskToday } from "./effective-reads"
 import { RuleViolation, requireDate, runOrgStructureCommand } from "./operation"
 
 /** Prepares the required annual set, reusing concrete identities; never copies participation. */
-export function prepareOrganisationYear(database: Database, year: number, today: IsoDate = cskToday()) {
+export function prepareOrganisationYear(database: Database, year: number, today: IsoDate = stockholmToday()) {
   return runOrgStructureCommand(database, async (tx) => {
     if (!Number.isInteger(year) || year < 1000 || year > 9998) throw new RuleViolation("period-conflict")
     if (!isAllowedOrganisationYear(year, requireDate(today))) throw new RuleViolation("organisation-year-too-far-ahead")
@@ -76,7 +75,7 @@ export function updateOrganisationGroup(
     type: GroupType
     organisationYear?: number | null
   },
-  today: IsoDate = cskToday()
+  today: IsoDate = stockholmToday()
 ) {
   return runOrgStructureCommand(database, async (tx) => {
     const [current] = await tx.select().from(group).where(eq(group.id, input.groupId)).for("update")

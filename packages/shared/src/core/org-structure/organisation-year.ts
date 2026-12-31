@@ -1,0 +1,29 @@
+import { addDays, type IsoDate } from "../dates"
+import { organisationYearPeriod } from "./catalogue"
+
+export function annualAppointmentDefaults(availableYears: readonly number[], today: IsoDate) {
+  const year = currentOrganisationYear(today)
+  const nextPreparedYear = availableYears
+    .filter((availableYear) => availableYear > year)
+    .sort((left, right) => left - right)[0]
+  const selectedYear = availableYears.includes(year) ? year : (nextPreparedYear ?? availableYears[0])
+  if (selectedYear === undefined) return null
+  const period = organisationYearPeriod(selectedYear)
+  return {
+    year: selectedYear,
+    startDate: today >= period.startDate && today < period.endDate ? today : period.startDate,
+    lastDay: addDays(period.endDate, -1),
+    min: period.startDate,
+    max: addDays(period.endDate, -1)
+  }
+}
+
+/** Organisational years run July to June. */
+export function currentOrganisationYear(today: IsoDate) {
+  return Number(today.slice(0, 4)) - (today.slice(5) < "07-01" ? 1 : 0)
+}
+
+/** Historical backfilling is allowed; future preparation stops at the following year. */
+export function isAllowedOrganisationYear(year: number, today: IsoDate) {
+  return Number.isInteger(year) && year >= 1000 && year <= Math.min(9998, currentOrganisationYear(today) + 1)
+}

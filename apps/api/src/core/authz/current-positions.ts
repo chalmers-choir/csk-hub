@@ -1,4 +1,5 @@
-import { cskToday, periodIncludes, type PositionCode } from "@csk-hub/shared/core/org-structure"
+import { periodIncludes, stockholmToday } from "@csk-hub/shared/core/dates"
+import { type PositionCode } from "@csk-hub/shared/core/org-structure"
 import type { AuthorizationActor, GroupAttributes, OrganisationFacts, PositionAppointmentAttributes } from "./model"
 
 type CurrentPosition = { positionCode: PositionCode; group: GroupAttributes }
@@ -8,7 +9,7 @@ export function currentPositions(
   actor: AuthorizationActor,
   { groups, positionAppointments }: OrganisationFacts
 ): CurrentPosition[] {
-  const today = cskToday()
+  const today = stockholmToday()
 
   return positionAppointments
     .filter((appointment) => appointment.userId === actor.userId && periodIncludes(appointment, today))
@@ -23,7 +24,7 @@ export function holdsCurrentPosition(
   actor: AuthorizationActor,
   positionAppointments: readonly PositionAppointmentAttributes[],
   groupId: string,
-  today = cskToday()
+  today = stockholmToday()
 ): boolean {
   return positionAppointments.some(
     (appointment) =>
