@@ -1,8 +1,11 @@
 import { EVENT_TYPES, type EventType, stockholmInstant } from "@csk-hub/shared/features/events/model"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
+import { CalendarRange, ListChecks, Plus } from "lucide-react"
+import type { ReactNode } from "react"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
 import { ContentPage } from "@/shared/layouts/content-page"
+import { buttonVariants } from "@/shared/ui/base/button"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/shared/ui/base/empty"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { cn } from "@/shared/utils"
@@ -12,13 +15,16 @@ import { eventDays, groupByDay } from "./days"
 import { EventKind } from "./EventKind"
 import { UpcomingEventsFilter } from "./UpcomingEventsFilter"
 
-function UpcomingEventsHeader() {
+function UpcomingEventsHeader({ actions }: { actions?: ReactNode }) {
   const t = useTranslations("Events.calendar")
 
   return (
-    <div>
-      <h1 className="font-heading text-2xl font-semibold">{t("title")}</h1>
-      <p className="mt-1 text-sm text-muted-foreground">{t("description")}</p>
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 className="font-heading text-2xl font-semibold">{t("title")}</h1>
+        <p className="mt-1 text-sm text-muted-foreground">{t("description")}</p>
+      </div>
+      {actions}
     </div>
   )
 }
@@ -29,7 +35,7 @@ export function UpcomingEventsScreen({ type }: { type: EventType | undefined }) 
     data: { events: upcoming, permissions }
   } = useSuspenseQuery(upcomingEventsQuery)
   const t = useTranslations("Events.calendar")
-  const routes = useTranslations("Navigation.routes")
+  const list = useTranslations("Events.list")
   const format = useFormatter()
   // Only the types the User has coming up are worth offering, plus the one already chosen.
   const types = EVENT_TYPES.filter((value) => value === type || upcoming.some((event) => event.type === value))
@@ -41,12 +47,34 @@ export function UpcomingEventsScreen({ type }: { type: EventType | undefined }) 
 
   return (
     <ContentPage>
-      <UpcomingEventsHeader />
-      {permissions.create || permissions.scheduleRehearsals ? (
-        <Link to="/events/manage" className="text-sm underline">
-          {routes("eventsManage")}
-        </Link>
-      ) : null}
+      <UpcomingEventsHeader
+        actions={
+          permissions.create || permissions.scheduleRehearsals ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <Link to="/events/manage" className={buttonVariants({ variant: "outline" })}>
+                <ListChecks aria-hidden="true" />
+                {list("mine")}
+              </Link>
+              {permissions.scheduleRehearsals ? (
+                <Link to="/events/manage/rehearsals" className={buttonVariants({ variant: "outline" })}>
+                  <CalendarRange aria-hidden="true" />
+                  {list("rehearsalSchedule")}
+                </Link>
+              ) : null}
+              {permissions.create ? (
+                <Link
+                  to="/events/manage/new"
+                  aria-label={list("new")}
+                  title={list("new")}
+                  className={buttonVariants({ size: "icon" })}
+                >
+                  <Plus aria-hidden="true" />
+                </Link>
+              ) : null}
+            </div>
+          ) : null
+        }
+      />
       {types.length > 1 || type ? <UpcomingEventsFilter type={type} types={types} /> : null}
       {months.length === 0 ? (
         <Empty>

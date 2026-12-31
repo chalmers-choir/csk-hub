@@ -29,6 +29,9 @@ function dateOrNull(value: string | null) {
 /** Every Events read, so an Events change refreshes them together. */
 export const eventsQueryKey = ["events"] as const
 
+/** The chosen organising context survives a reload of the new Event form. */
+export const newEventSearch = z.object({ organiser: searchParam(z.union([z.uuid(), z.literal("unassigned")])) })
+
 /** The Events page's address: `?type=` shows only Events of that type. */
 export const upcomingEventsSearch = z.object({ type: firstSearchParam(z.enum(EVENT_TYPES)) })
 

@@ -5,7 +5,7 @@ import { RehearsalScheduleScreen, RehearsalScheduleScreenSkeleton } from "@/feat
 import { rehearsalScheduleQuery, scheduleFilters, scheduleSearch } from "@/features/events/queries"
 
 export const Route = createFileRoute("/_app/events/manage/rehearsals")({
-  staticData: { crumb: "eventsRehearsals" },
+  staticData: { crumbParents: [{ label: "events", to: "/events" }], crumb: "eventsRehearsals" },
   validateSearch: scheduleSearch,
   loaderDeps: ({ search }) => ({ filters: scheduleFilters(search) }),
   loader: ({ context, location, deps: { filters } }) => load(context, location, rehearsalScheduleQuery(filters)),

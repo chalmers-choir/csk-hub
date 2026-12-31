@@ -17,8 +17,8 @@ import { VOICE_FAMILIES } from "@csk-hub/shared/features/voice/model"
 import { useSelector } from "@tanstack/react-form"
 import { type UseMutationOptions, useMutation } from "@tanstack/react-query"
 import { Link, type LinkOptions } from "@tanstack/react-router"
-import { ArrowDown, ArrowUp, Plus, X } from "lucide-react"
-import { type ReactNode, useId, useRef, useState } from "react"
+import { ArrowDown, ArrowUp, CalendarDays, ChevronDown, MapPin, Plus, SlidersHorizontal, Users, X } from "lucide-react"
+import { type ReactNode, useEffect, useId, useRef, useState } from "react"
 import { useUserUnsavedForm } from "@/core/auth/use-user-unsaved-form"
 import { useTranslations } from "@/core/i18n/translations"
 import type { EventCommandError } from "@/features/events/ui/command-state"
@@ -30,7 +30,7 @@ import { DateField, DateTimeField } from "@/shared/forms/fields"
 import { useAppForm, withForm } from "@/shared/forms/form"
 import { Alert, AlertAction, AlertDescription } from "@/shared/ui/base/alert"
 import { Button, buttonVariants } from "@/shared/ui/base/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/base/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/base/card"
 import { Field, FieldError, FieldGroup, FieldLabel, FieldTitle } from "@/shared/ui/base/field"
 import { Switch } from "@/shared/ui/base/switch"
 import { toast } from "@/shared/ui/base/toast"
@@ -117,9 +117,9 @@ export function EventForm<Saved>({
           })
         }}
       >
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-3 border-t pt-4">
           <FieldError>{errorFor("form")}</FieldError>
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center justify-end gap-3">
             <Button type="submit" disabled={pending}>
               {pending ? t("saving") : submitLabel}
             </Button>
@@ -166,7 +166,7 @@ function EventEditor({
         event.preventDefault()
         void form.handleSubmit()
       }}
-      className="flex flex-col gap-6"
+      className="flex flex-col gap-4"
     >
       {notice}
       <EventFields form={form} options={options} errorFor={errorFor} />
@@ -186,6 +186,7 @@ const EventFields = withForm({
     const types = useTranslations("Events.types")
     const modes = useTranslations("Events.modes")
     const type = useSelector(form.store, (state) => state.values.type)
+    const organiserGroupId = useSelector(form.store, (state) => state.values.organiserGroupId)
     const mode = useSelector(form.store, (state) => state.values.participationMode)
     const allDay = useSelector(form.store, (state) => state.values.allDay)
     const startDay = useSelector(form.store, (state) =>
@@ -211,14 +212,48 @@ const EventFields = withForm({
     const organiserGroups = groups.filter(({ id }) => options.organiserGroupIds.includes(id))
     const invalid = (field: EventFormField) => ({ invalid: Boolean(errorFor(field)), error: errorFor(field) })
 
+    const advancedRef = useRef<HTMLDetailsElement>(null)
+    const [advancedInitiallyOpen] = useState(() => {
+      const v = form.state.values
+      return Boolean(
+        v.callTime ||
+        v.respondBy ||
+        v.leaderUserId ||
+        v.responsibleUserId ||
+        v.contactName ||
+        v.contactDetails ||
+        v.costInfo ||
+        v.details.length
+      )
+    })
+    const advancedError =
+      errorFor("callTime") ||
+      errorFor("respondBy") ||
+      errorFor("organiserGroup") ||
+      errorFor("extension") ||
+      errorFor("details")
+    useEffect(() => {
+      if (advancedError && advancedRef.current) advancedRef.current.open = true
+    }, [advancedError])
+
     return (
       <>
-        <Card>
+        <Card size="sm">
           <CardHeader>
             <CardTitle>{t("aboutTitle")}</CardTitle>
+            <p className="text-sm text-muted-foreground">
+              {t("organisingAs", {
+                name: organiserGroups.find(({ id }) => id === organiserGroupId)?.name ?? t("noOrganiserGroup")
+              })}
+            </p>
           </CardHeader>
-          <CardContent>
-            <FieldGroup>
+          <CardContent className="flex flex-col gap-4">
+            <div className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+              <form.AppField name="title">
+                {(field) => (
+                  <field.InputField label={t("title")} maxLength={TITLE_MAX_LENGTH} required {...invalid("title")} />
+                )}
+              </form.AppField>
               {/* Choosing the type sets its default mode, which the Admin may then override. */}
               <form.AppField
                 name="type"
@@ -234,11 +269,110 @@ const EventFields = withForm({
                   />
                 )}
               </form.AppField>
-              <form.AppField name="title">
-                {(field) => (
-                  <field.InputField label={t("title")} maxLength={TITLE_MAX_LENGTH} required {...invalid("title")} />
-                )}
-              </form.AppField>
+            </div>
+            <section className="flex flex-col gap-3 border-t pt-4" aria-labelledby="event-when-title">
+              <h3 id="event-when-title" className="flex items-center gap-2 text-sm font-semibold">
+                <CalendarDays aria-hidden="true" className="size-4 text-muted-foreground" />
+                {t("whenTitle")}
+              </h3>
+              <FieldGroup className="gap-3">
+                <form.Field name="allDay">
+                  {(field) => (
+                    <Field orientation="horizontal">
+                      <Switch id="event-all-day" checked={field.state.value} onCheckedChange={field.handleChange} />
+                      <FieldLabel htmlFor="event-all-day">{t("allDay")}</FieldLabel>
+                    </Field>
+                  )}
+                </form.Field>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {allDay ? (
+                    <>
+                      {/* The last day follows the first and keeps the Event's length. */}
+                      <form.Field name="firstDay">
+                        {(field) => (
+                          <DateField
+                            label={t("firstDay")}
+                            value={field.state.value}
+                            onValueChange={(value) => {
+                              const lastDay = followStart(field.state.value, value, form.getFieldValue("lastDay"), 0)
+                              field.handleChange(value)
+                              form.setFieldValue("lastDay", lastDay)
+                            }}
+                            required
+                          />
+                        )}
+                      </form.Field>
+                      <form.AppField name="lastDay">
+                        {(field) => (
+                          <field.DateField label={t("lastDay")} min={startDay} required {...invalid("schedule")} />
+                        )}
+                      </form.AppField>
+                    </>
+                  ) : (
+                    <>
+                      {/* The end follows the start and keeps the Event's length; a first start gets the default length. */}
+                      <form.Field name="startsAt">
+                        {(field) => (
+                          <DateTimeField
+                            label={t("startsAt")}
+                            value={field.state.value}
+                            onValueChange={(value) => {
+                              const endsAt = followStart(
+                                field.state.value,
+                                value,
+                                form.getFieldValue("endsAt"),
+                                DEFAULT_LENGTH_MINUTES
+                              )
+                              field.handleChange(value)
+                              form.setFieldValue("endsAt", endsAt)
+                            }}
+                            required
+                          />
+                        )}
+                      </form.Field>
+                      <form.AppField name="endsAt">
+                        {(field) => (
+                          <field.DateTimeField label={t("endsAt")} min={startDay} required {...invalid("schedule")} />
+                        )}
+                      </form.AppField>
+                    </>
+                  )}
+                </div>
+              </FieldGroup>
+            </section>
+            <section className="flex flex-col gap-3 border-t pt-4" aria-labelledby="event-where-title">
+              <h3 id="event-where-title" className="flex items-center gap-2 text-sm font-semibold">
+                <MapPin aria-hidden="true" className="size-4 text-muted-foreground" />
+                {t("whereTitle")}
+              </h3>
+              <FieldGroup className="gap-3">
+                <form.AppField name="locationId">
+                  {(field) => (
+                    <field.SelectField
+                      label={t("location")}
+                      options={[
+                        { value: "", label: t("noLocation") },
+                        ...options.locations.map((location) => ({
+                          value: location.id,
+                          label: location.active ? location.name : t("archivedOption", { name: location.name })
+                        }))
+                      ]}
+                      {...invalid("location")}
+                    />
+                  )}
+                </form.AppField>
+                <form.AppField name="locationText">
+                  {(field) => (
+                    <field.InputField
+                      label={t("locationText")}
+                      description={t("locationTextDescription")}
+                      maxLength={SHORT_TEXT_MAX_LENGTH}
+                    />
+                  )}
+                </form.AppField>
+              </FieldGroup>
+            </section>
+            <section className="border-t pt-4">
               <form.Field name="description">
                 {(field) => (
                   <Field data-invalid={Boolean(errorFor("description"))}>
@@ -255,98 +389,20 @@ const EventFields = withForm({
                   </Field>
                 )}
               </form.Field>
-            </FieldGroup>
+            </section>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card size="sm">
           <CardHeader>
-            <CardTitle>{t("whenTitle")}</CardTitle>
+            <CardTitle className="flex items-center gap-2">
+              <Users aria-hidden="true" className="size-4 text-muted-foreground" />
+              {t("audienceAndParticipation")}
+            </CardTitle>
           </CardHeader>
-          <CardContent>
-            <FieldGroup>
-              <form.Field name="allDay">
-                {(field) => (
-                  <Field orientation="horizontal">
-                    <Switch id="event-all-day" checked={field.state.value} onCheckedChange={field.handleChange} />
-                    <FieldLabel htmlFor="event-all-day">{t("allDay")}</FieldLabel>
-                  </Field>
-                )}
-              </form.Field>
-              <div className="grid gap-4 sm:grid-cols-2">
-                {allDay ? (
-                  <>
-                    {/* The last day follows the first and keeps the Event's length. */}
-                    <form.Field name="firstDay">
-                      {(field) => (
-                        <DateField
-                          label={t("firstDay")}
-                          value={field.state.value}
-                          onValueChange={(value) => {
-                            const lastDay = followStart(field.state.value, value, form.getFieldValue("lastDay"), 0)
-                            field.handleChange(value)
-                            form.setFieldValue("lastDay", lastDay)
-                          }}
-                          required
-                        />
-                      )}
-                    </form.Field>
-                    <form.AppField name="lastDay">
-                      {(field) => (
-                        <field.DateField label={t("lastDay")} min={startDay} required {...invalid("schedule")} />
-                      )}
-                    </form.AppField>
-                  </>
-                ) : (
-                  <>
-                    {/* The end follows the start and keeps the Event's length; a first start gets the default length. */}
-                    <form.Field name="startsAt">
-                      {(field) => (
-                        <DateTimeField
-                          label={t("startsAt")}
-                          value={field.state.value}
-                          onValueChange={(value) => {
-                            const endsAt = followStart(
-                              field.state.value,
-                              value,
-                              form.getFieldValue("endsAt"),
-                              DEFAULT_LENGTH_MINUTES
-                            )
-                            field.handleChange(value)
-                            form.setFieldValue("endsAt", endsAt)
-                          }}
-                          required
-                        />
-                      )}
-                    </form.Field>
-                    <form.AppField name="endsAt">
-                      {(field) => (
-                        <field.DateTimeField label={t("endsAt")} min={startDay} required {...invalid("schedule")} />
-                      )}
-                    </form.AppField>
-                  </>
-                )}
-              </div>
-              <form.AppField name="callTime">
-                {(field) => (
-                  <field.DateTimeField
-                    label={t("callTime")}
-                    description={t("callTimeDescription")}
-                    defaultMonth={startDay}
-                    {...invalid("callTime")}
-                  />
-                )}
-              </form.AppField>
-            </FieldGroup>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("participationTitle")}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <FieldGroup>
+          <CardContent className="flex flex-col gap-4">
+            <TargetRows form={form} groupOptions={groupOptions(t("anyGroup"))} error={errorFor("targets")} />
+            <div className="border-t pt-4">
               <form.AppField name="participationMode">
                 {(field) => (
                   <field.SelectField
@@ -358,6 +414,56 @@ const EventFields = withForm({
                   />
                 )}
               </form.AppField>
+            </div>
+          </CardContent>
+        </Card>
+
+        <details
+          ref={advancedRef}
+          open={advancedInitiallyOpen}
+          onInvalidCapture={() => {
+            if (advancedRef.current) advancedRef.current.open = true
+          }}
+          className="group rounded-3xl border bg-card"
+        >
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-3xl px-4 py-3 focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+            <div className="flex min-w-0 items-center gap-3">
+              <SlidersHorizontal aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
+              <div className="min-w-0">
+                <span className="block font-heading font-medium">{t("advancedTitle")}</span>
+                <span className="block text-xs text-muted-foreground">{t("advancedDescription")}</span>
+              </div>
+            </div>
+            <ChevronDown
+              aria-hidden="true"
+              className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
+            />
+          </summary>
+          <div className="flex flex-col gap-4 border-t px-4 py-4">
+            <form.AppField name="organiserGroupId">
+              {(field) => (
+                <field.SelectField
+                  label={t("organiserGroup")}
+                  description={t("organiserDescription")}
+                  options={[
+                    { value: "", label: t("noOrganiserGroup") },
+                    ...organiserGroups.map((group) => ({ value: group.id, label: group.name }))
+                  ]}
+                  {...invalid("organiserGroup")}
+                />
+              )}
+            </form.AppField>
+            <div className="grid gap-3 border-t pt-4 sm:grid-cols-2">
+              <form.AppField name="callTime">
+                {(field) => (
+                  <field.DateTimeField
+                    label={t("callTime")}
+                    description={t("callTimeDescription")}
+                    defaultMonth={startDay}
+                    {...invalid("callTime")}
+                  />
+                )}
+              </form.AppField>
               {collectsParticipation(mode) ? (
                 <form.AppField name="respondBy">
                   {(field) => (
@@ -365,118 +471,68 @@ const EventFields = withForm({
                   )}
                 </form.AppField>
               ) : null}
-            </FieldGroup>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("whereTitle")}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <FieldGroup>
-              <form.AppField name="locationId">
-                {(field) => (
-                  <field.SelectField
-                    label={t("location")}
-                    options={[
-                      { value: "", label: t("noLocation") },
-                      ...options.locations.map((location) => ({
-                        value: location.id,
-                        label: location.active ? location.name : t("archivedOption", { name: location.name })
-                      }))
-                    ]}
-                    {...invalid("location")}
-                  />
-                )}
-              </form.AppField>
-              <form.AppField name="locationText">
-                {(field) => (
-                  <field.InputField
-                    label={t("locationText")}
-                    description={t("locationTextDescription")}
-                    maxLength={SHORT_TEXT_MAX_LENGTH}
-                  />
-                )}
-              </form.AppField>
-            </FieldGroup>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("organiserTitle")}</CardTitle>
-            <CardDescription>{t("organiserDescription")}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <FieldGroup>
-              <form.AppField name="organiserGroupId">
-                {(field) => (
-                  <field.SelectField
-                    label={t("organiserGroup")}
-                    options={[
-                      { value: "", label: t("noOrganiserGroup") },
-                      ...organiserGroups.map((group) => ({ value: group.id, label: group.name }))
-                    ]}
-                    {...invalid("organiserGroup")}
-                  />
-                )}
-              </form.AppField>
-              {type === "Rehearsal" ? (
-                <form.AppField name="leaderUserId">
-                  {(field) => (
-                    <field.SelectField
-                      label={t("leader")}
-                      description={t("leaderDescription")}
-                      options={userOptions(t("noLeader"))}
-                      {...invalid("extension")}
-                    />
-                  )}
-                </form.AppField>
-              ) : null}
-              {type === "Gig" ? (
-                <>
-                  <form.AppField name="responsibleUserId">
-                    {(field) => (
-                      <field.SelectField
-                        label={t("responsible")}
-                        description={t("responsibleDescription")}
-                        options={userOptions(t("noResponsible"))}
-                        {...invalid("extension")}
-                      />
-                    )}
-                  </form.AppField>
-                  <form.AppField name="contactName">
-                    {(field) => <field.InputField label={t("contactName")} maxLength={SHORT_TEXT_MAX_LENGTH} />}
-                  </form.AppField>
-                  <form.AppField name="contactDetails">
-                    {(field) => (
-                      <field.TextareaField
-                        label={t("contactDetails")}
-                        description={t("contactDetailsDescription")}
-                        maxLength={LONG_TEXT_MAX_LENGTH}
-                      />
-                    )}
-                  </form.AppField>
-                </>
-              ) : null}
-              {type === "Social" ? (
-                <form.AppField name="costInfo">
-                  {(field) => (
-                    <field.InputField
-                      label={t("costInfo")}
-                      description={t("costInfoDescription")}
-                      maxLength={LONG_TEXT_MAX_LENGTH}
-                    />
-                  )}
-                </form.AppField>
-              ) : null}
-            </FieldGroup>
-          </CardContent>
-        </Card>
-
-        <TargetRows form={form} groupOptions={groupOptions(t("anyGroup"))} error={errorFor("targets")} />
-        <DetailRows form={form} error={errorFor("details")} />
+            </div>
+            {type === "Rehearsal" || type === "Gig" || type === "Social" ? (
+              <section className="flex flex-col gap-3 border-t pt-4">
+                <h3 className="text-sm font-semibold">{t("organiserTitle")}</h3>
+                <FieldGroup className="gap-3">
+                  {type === "Rehearsal" ? (
+                    <form.AppField name="leaderUserId">
+                      {(field) => (
+                        <field.SelectField
+                          label={t("leader")}
+                          description={t("leaderDescription")}
+                          options={userOptions(t("noLeader"))}
+                          {...invalid("extension")}
+                        />
+                      )}
+                    </form.AppField>
+                  ) : null}
+                  {type === "Gig" ? (
+                    <>
+                      <form.AppField name="responsibleUserId">
+                        {(field) => (
+                          <field.SelectField
+                            label={t("responsible")}
+                            description={t("responsibleDescription")}
+                            options={userOptions(t("noResponsible"))}
+                            {...invalid("extension")}
+                          />
+                        )}
+                      </form.AppField>
+                      <form.AppField name="contactName">
+                        {(field) => <field.InputField label={t("contactName")} maxLength={SHORT_TEXT_MAX_LENGTH} />}
+                      </form.AppField>
+                      <form.AppField name="contactDetails">
+                        {(field) => (
+                          <field.TextareaField
+                            label={t("contactDetails")}
+                            description={t("contactDetailsDescription")}
+                            maxLength={LONG_TEXT_MAX_LENGTH}
+                          />
+                        )}
+                      </form.AppField>
+                    </>
+                  ) : null}
+                  {type === "Social" ? (
+                    <form.AppField name="costInfo">
+                      {(field) => (
+                        <field.InputField
+                          label={t("costInfo")}
+                          description={t("costInfoDescription")}
+                          maxLength={LONG_TEXT_MAX_LENGTH}
+                        />
+                      )}
+                    </form.AppField>
+                  ) : null}
+                </FieldGroup>
+              </section>
+            ) : null}
+            <div className="border-t pt-4">
+              <DetailRows form={form} error={errorFor("details")} />
+            </div>
+          </div>
+        </details>
       </>
     )
   }
@@ -515,17 +571,22 @@ const TargetRows = withForm({
     ]
 
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("targetsTitle")}</CardTitle>
-          <CardDescription>{t("targetsDescription")}</CardDescription>
-        </CardHeader>
+      <section className="flex flex-col gap-2">
+        <div>
+          <h3 className="text-sm font-semibold">{t("targetsTitle")}</h3>
+          <p className="text-sm text-muted-foreground">{t("targetsDescription")}</p>
+        </div>
         <form.Field name="targets" mode="array">
           {(targets) => (
-            <CardContent className="flex flex-col gap-4">
-              {targets.state.value.length === 0 ? <p className="text-sm font-medium">{t("everyoneInCsk")}</p> : null}
+            <div className="flex flex-col gap-3">
+              {targets.state.value.length === 0 ? (
+                <p className="rounded-xl bg-muted/60 px-3 py-2 text-sm font-medium">{t("everyoneInCsk")}</p>
+              ) : null}
               {targets.state.value.map((_, index) => (
-                <div key={rows.keys[index]} className="grid items-end gap-3 sm:grid-cols-[1fr_10rem_auto]">
+                <div
+                  key={rows.keys[index]}
+                  className="grid items-end gap-2 rounded-2xl border p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,10rem)_auto]"
+                >
                   <form.AppField name={`targets[${index}].groupId`}>
                     {(field) => (
                       <field.SelectField label={t("targetGroup", { number: index + 1 })} options={groupOptions} />
@@ -563,10 +624,10 @@ const TargetRows = withForm({
                   {t("addTarget")}
                 </Button>
               </div>
-            </CardContent>
+            </div>
           )}
         </form.Field>
-      </Card>
+      </section>
     )
   }
 })
@@ -579,16 +640,19 @@ const DetailRows = withForm({
     const rows = useRowKeys(form.getFieldValue("details").length)
 
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("detailsTitle")}</CardTitle>
-          <CardDescription>{t("detailsDescription")}</CardDescription>
-        </CardHeader>
+      <section className="flex flex-col gap-2">
+        <div>
+          <h3 className="text-sm font-semibold">{t("detailsTitle")}</h3>
+          <p className="text-sm text-muted-foreground">{t("detailsDescription")}</p>
+        </div>
         <form.Field name="details" mode="array">
           {(details) => (
-            <CardContent className="flex flex-col gap-4">
+            <div className="flex flex-col gap-3">
               {details.state.value.map((_, index) => (
-                <div key={rows.keys[index]} className="grid items-end gap-3 sm:grid-cols-[12rem_1fr_auto]">
+                <div
+                  key={rows.keys[index]}
+                  className="grid items-end gap-2 rounded-2xl border p-3 sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)_auto]"
+                >
                   <form.AppField name={`details[${index}].label`}>
                     {(field) => (
                       <field.InputField
@@ -666,10 +730,10 @@ const DetailRows = withForm({
                   {t("addDetail")}
                 </Button>
               </div>
-            </CardContent>
+            </div>
           )}
         </form.Field>
-      </Card>
+      </section>
     )
   }
 })

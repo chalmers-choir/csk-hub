@@ -2,7 +2,6 @@ import { type EventStatus, statusChangesFrom } from "@csk-hub/shared/features/ev
 import { useNavigate } from "@tanstack/react-router"
 import { useTranslations } from "@/core/i18n/translations"
 import { Button } from "@/shared/ui/base/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/base/card"
 import { changeEventStatusMutation, deleteEventMutation } from "../../mutations"
 import type { EventEditor } from "../../queries"
 import { EventCommandDialog } from "../EventCommandDialog"
@@ -29,12 +28,9 @@ export function EventLifecycle({
   const recorded = impact.responses + impact.registrations + impact.attendance
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t("title")}</CardTitle>
-        <CardDescription>{t(`${status}Description`)}</CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-wrap gap-2">
+    <section className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border bg-card p-4">
+      <p className="min-w-0 flex-1 text-sm text-muted-foreground">{t(`${status}Description`)}</p>
+      <div className="flex flex-wrap items-center gap-2">
         {statusChangesFrom(status).map((next) => {
           const change = STATUS_CHANGE[status][next]
           if (!change) return null
@@ -79,7 +75,7 @@ export function EventLifecycle({
           successMessage={t("deleteDone")}
           destructive
         />
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   )
 }

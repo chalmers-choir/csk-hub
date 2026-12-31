@@ -367,12 +367,12 @@
       "adminUsers": "Mitglieder",
       "adminNotifications": "Benachrichtigungen",
       "adminGigGroups": "Gig-Ensembles",
-      "adminEvents": "Veranstaltungen",
+      "adminEvents": "Veranstaltungseinstellungen",
       "adminEventsNew": "Neue Veranstaltung",
       "adminEventLocations": "Orte",
       "adminAbsenceReasons": "Abwesenheitsgründe",
       "eventsNew": "Neue Veranstaltung",
-      "eventsManage": "Veranstaltungen verwalten",
+      "eventsManage": "Meine Veranstaltungen",
       "adminOidcClients": "OIDC-Clients",
       "eventsRehearsals": "Probenplan",
       "adminChoirs": "Chöre und Stimmen",
@@ -510,7 +510,11 @@
     "sections": {
       "organisation": "Organisation",
       "advanced": "Erweitert"
-    }
+    },
+    "rehearsalSchedule": "Probenplan",
+    "rehearsalScheduleDescription": "Probenserien planen und Proben für die Chöre veröffentlichen.",
+    "eventSettings": "Veranstaltungseinstellungen",
+    "eventSettingsDescription": "Orte und Abwesenheitsgründe verwalten."
   },
   "Members": {
     "details": "Mitgliedsdaten",
@@ -1238,7 +1242,11 @@
       "removeDetail": "Detail {number} entfernen",
       "addDetail": "Detail hinzufügen",
       "unsavedRestored": "Deine nicht gespeicherten Änderungen von vorhin wurden wiederhergestellt.",
-      "discardUnsaved": "Änderungen verwerfen"
+      "discardUnsaved": "Änderungen verwerfen",
+      "audienceAndParticipation": "Zielgruppe und Teilnahme",
+      "advancedTitle": "Erweiterte Einstellungen",
+      "advancedDescription": "Treffzeit, Rückmeldefrist, Kontakte und praktische Hinweise",
+      "organisingAs": "Organisieren als: {name}"
     },
     "lifecycle": {
       "title": "Status",
@@ -1267,10 +1275,16 @@
     "newPage": {
       "title": "Neue Veranstaltung",
       "description": "Die Veranstaltung wird als Entwurf gespeichert. Veröffentliche sie auf ihrer Seite, wenn sie fertig ist.",
-      "submit": "Entwurf speichern"
+      "submit": "Entwurf speichern",
+      "organiseAs": "Organisieren als:",
+      "organiseAsDescription": "Wähle die für die Veranstaltung verantwortliche Gruppe. Die Zielgruppe wird separat ausgewählt.",
+      "noOrganisers": "Keine Veranstaltergruppe verfügbar."
     },
     "editPage": {
-      "submit": "Änderungen speichern"
+      "submit": "Änderungen speichern",
+      "view": "Veranstaltung ansehen",
+      "sections": "Veranstaltungsverwaltung",
+      "details": "Veranstaltung bearbeiten"
     },
     "list": {
       "title": "Veranstaltungen",
@@ -1293,7 +1307,8 @@
       "voiceInCsk": "{voice} in CSK",
       "audience": "Für {audience}",
       "organisedBy": "Ausgerichtet von {group}",
-      "rehearsalSchedule": "Probenplan"
+      "rehearsalSchedule": "Probenplan",
+      "mine": "Meine Veranstaltungen"
     },
     "locations": {
       "title": "Orte",
@@ -1375,7 +1390,12 @@
         "leader": "Geleitet von",
         "responsible": "Verantwortlich",
         "cost": "Kosten",
-        "edit": "Veranstaltung bearbeiten"
+        "edit": "Veranstaltung bearbeiten",
+        "about": "Über die Veranstaltung",
+        "people": "Verantwortliche und Teilnehmende",
+        "practical": "Gut zu wissen",
+        "noPlace": "Ort noch nicht angegeben",
+        "arriveAt": "Treffpunkt um {time}"
       }
     },
     "respond": {
@@ -1473,6 +1493,14 @@
         "explanation": "{count, plural, one {# Probe in dieser Liste, die ein Entwurf ist, wird} other {# Proben in dieser Liste, die Entwürfe sind, werden}} für ihren Chor sichtbar, der dann antworten kann. Veröffentlichte Proben können später abgesagt werden, werden aber nie wieder Entwürfe.",
         "done": "Die Entwürfe wurden veröffentlicht."
       }
+    },
+    "settings": {
+      "title": "Veranstaltungseinstellungen",
+      "description": "Gemeinsame Orte und Abwesenheitsgründe für Veranstaltungen verwalten.",
+      "locations": "Orte",
+      "locationsDescription": "Gespeicherte Proberäume, Konzertorte und andere Orte.",
+      "absenceReasons": "Abwesenheitsgründe",
+      "absenceReasonsDescription": "Gründe, die Mitglieder bei einer Absage auswählen können."
     }
   },
   "Realtime": {

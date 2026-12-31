@@ -1,7 +1,7 @@
 import { addDays, byPresentValue, stockholmDate, stockholmInstant } from "@csk-hub/shared/features/events/model"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { CalendarPlus, CalendarRange, ListChecks, MapPin } from "lucide-react"
+import { Plus } from "lucide-react"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
 import { PageBreadcrumb } from "@/core/navigation/PageBreadcrumb"
 import { useGroupLabel } from "@/features/org-structure/group-label"
@@ -14,7 +14,7 @@ import { type EventListFilters, type ManagedEvent, managedEventsQuery } from "..
 import { StatusBadge } from "../StatusBadge"
 import { EventFilters } from "./EventFilters"
 
-/** The Events the viewer may manage, filtered by the address. Also the Admin pages' list. */
+/** The Events the viewer may manage, filtered by the address. */
 export function EventsScreen({ filters }: { filters: EventListFilters }) {
   const {
     data: { items, permissions }
@@ -23,7 +23,7 @@ export function EventsScreen({ filters }: { filters: EventListFilters }) {
 
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8">
-      <EventsHeader permissions={permissions} />
+      <EventsHeader canCreate={permissions.create} />
       <EventFilters filters={filters} />
       {items.length === 0 ? (
         <p className="text-sm text-muted-foreground">
@@ -40,42 +40,20 @@ export function EventsScreen({ filters }: { filters: EventListFilters }) {
   )
 }
 
-function EventsHeader({
-  permissions
-}: {
-  permissions: { create: boolean; administer: boolean; scheduleRehearsals: boolean }
-}) {
+function EventsHeader({ canCreate }: { canCreate: boolean }) {
   const t = useTranslations("Events")
   return (
     <div className="flex flex-col gap-2">
       <PageBreadcrumb />
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="font-heading text-2xl font-semibold">{t("list.title")}</h1>
+          <h1 className="font-heading text-2xl font-semibold">{t("list.mine")}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{t("list.description")}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {permissions.scheduleRehearsals ? (
-            <Link to="/events/manage/rehearsals" className={buttonVariants({ variant: "outline" })}>
-              <CalendarRange aria-hidden="true" />
-              {t("list.rehearsalSchedule")}
-            </Link>
-          ) : null}
-          {permissions.administer ? (
-            <Link to="/admin/events/locations" className={buttonVariants({ variant: "outline" })}>
-              <MapPin aria-hidden="true" />
-              {t("list.locations")}
-            </Link>
-          ) : null}
-          {permissions.administer ? (
-            <Link to="/admin/events/absence-reasons" className={buttonVariants({ variant: "outline" })}>
-              <ListChecks aria-hidden="true" />
-              {t("list.absenceReasons")}
-            </Link>
-          ) : null}
-          {permissions.create ? (
+          {canCreate ? (
             <Link to="/events/manage/new" className={buttonVariants()}>
-              <CalendarPlus aria-hidden="true" />
+              <Plus aria-hidden="true" />
               {t("list.new")}
             </Link>
           ) : null}

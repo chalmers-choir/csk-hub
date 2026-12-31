@@ -9,7 +9,7 @@ export const Route = createFileRoute("/_app/events/manage/")({
   validateSearch: eventListSearch,
   loaderDeps: ({ search }) => ({ filters: eventListFilters(search) }),
   loader: ({ context, location, deps: { filters } }) => load(context, location, managedEventsQuery(filters)),
-  head: ({ match }) => pageTitle(match, match.context.t("Events.list.title")),
+  head: ({ match }) => pageTitle(match, match.context.t("Events.list.mine")),
   pendingComponent: EventsScreenSkeleton,
   component: EventsRoute
 })
