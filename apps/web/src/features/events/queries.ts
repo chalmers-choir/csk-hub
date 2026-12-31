@@ -154,7 +154,7 @@ export function eventEditorQuery(eventId: string) {
         values: {
           ...editor.values,
           description: editor.values.description as RichTextDocument | null
-        } as EventFormValues
+        } satisfies EventFormValues
       }
     }
   })

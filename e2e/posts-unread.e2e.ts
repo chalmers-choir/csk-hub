@@ -1,19 +1,42 @@
 import { expect, test } from "@playwright/test"
 import { fixtures, signIn, sql } from "./support"
 
+let targetGroupId: string | undefined
+
+test.afterEach(async () => {
+  // A fixture must not change another worker's badge or leave its own worker's later journeys unread.
+  if (!targetGroupId) return
+  await sql("delete from post where id in (select post_id from post_target where group_id = $1)", [targetGroupId])
+  await sql("delete from direct_membership where group_id = $1", [targetGroupId])
+  await sql("delete from choir where group_id = $1", [targetGroupId])
+  await sql('delete from "group" where id = $1', [targetGroupId])
+  targetGroupId = undefined
+})
+
 test("the personal feed pages unread posts first and moves a read post into chronological order", async ({ page }) => {
   const keyword = `unreadpaging${Date.now().toString(36)}`
   const { listener, author } = fixtures
+  // The runner allocates a different listener to every parallel worker. Target just this
+  // worker's dedicated group rather than all CSK, so other News journeys remain isolated.
+  const group = await sql(`insert into "group" (name, type) values ($1, 'choir') returning id`, [keyword])
+  targetGroupId = group.rows[0].id
+  await sql("insert into choir (group_id) values ($1)", [targetGroupId])
+  await sql("insert into direct_membership (user_id, group_id, start_date) values ($1, $2, '2020-01-01')", [
+    listener.id,
+    targetGroupId
+  ])
   const body = {
     type: "doc",
     content: [{ type: "paragraph", content: [{ type: "text", text: "A pagination fixture." }] }]
   }
   const inserted = await sql(
     `insert into post (title, body, author_id, audience_all, published_at, first_published_at)
-     select $1 || ' ' || number, $2::jsonb, $3, true, now() - number * interval '1 second', now() - number * interval '1 second'
+     select $1 || ' ' || number, $2::jsonb, $3, false, now() - number * interval '1 second', now() - number * interval '1 second'
      from generate_series(1, 23) as number returning id, title`,
     [keyword, JSON.stringify(body), author.id]
   )
+  for (const { id } of inserted.rows)
+    await sql("insert into post_target (post_id, group_id) values ($1, $2)", [id, targetGroupId])
   const newest = inserted.rows.find((row) => row.title === `${keyword} 1`)
   await sql("insert into post_read (post_id, user_id) values ($1, $2)", [newest.id, listener.id])
   await page.setViewportSize({ width: 390, height: 844 })

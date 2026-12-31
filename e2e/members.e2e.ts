@@ -7,9 +7,12 @@ const { alto, tenor, admin } = fixtures
 test("a member searches the directory and opens another member's profile", async ({ page }) => {
   await signIn(page, alto)
   await primaryNavigation(page).getByRole("link", { name: "Members", exact: true }).click()
+  const heading = page.getByRole("heading", { level: 1 })
+  await expect(heading).toHaveText(/^Members \([\d,]+\)$/)
 
   await page.getByLabel("Find a member").fill("nobody-by-this-name")
   await expect(page.getByText("No members match your search.")).toBeVisible()
+  await expect(heading).toHaveText("Members (0)")
   await page.getByLabel("Find a member").clear()
   await expect(page).toHaveURL(/\/members$/)
 
@@ -115,9 +118,25 @@ test("the directory loads another batch when scrolling", async ({ page }) => {
     await route.fulfill({ json: { query: "", page: batch, totalPages: 2, total: 25, items } })
   })
   await page.goto("/members")
+  const heading = page.getByRole("heading", { level: 1, name: "Members (25)" })
+  await expect(heading).toBeVisible()
+  await expect(page.getByText("25 members", { exact: true })).toHaveCount(0)
   await expect(page.getByText("Directory singer 01")).toBeVisible()
+  const toggle = page.getByRole("button", { name: "Tiles" })
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 844 })
+    const titleBounds = await heading.boundingBox()
+    const toggleBounds = await toggle.boundingBox()
+    const searchBounds = await page.getByLabel("Find a member").boundingBox()
+    if (!titleBounds || !toggleBounds || !searchBounds) throw new Error("Missing directory header")
+    expect(toggleBounds.x).toBeGreaterThan(titleBounds.x + titleBounds.width)
+    expect(toggleBounds.y).toBeLessThan(searchBounds.y)
+    if (width > 1000) expect(searchBounds.width).toBeLessThanOrEqual(768)
+  }
+  await page.setViewportSize({ width: 390, height: 844 })
   await page.getByText("Directory singer 24").scrollIntoViewIfNeeded()
   await expect(page.getByText("Directory singer 25")).toBeVisible()
+  await expect(heading).toBeVisible()
 })
 
 test("a member crops and removes their profile picture on a phone-sized screen", async ({ page, browser }) => {

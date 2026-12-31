@@ -1,3 +1,4 @@
+import type { EventForm } from "@csk-hub/api-client"
 import type { EventFormValues } from "@csk-hub/shared/features/events/form-values"
 import { collectsParticipation } from "@csk-hub/shared/features/events/model"
 import { optionalText } from "@/shared/forms/values"
@@ -30,7 +31,7 @@ export const EMPTY_EVENT_FORM: Omit<EventFormValues, "type" | "participationMode
  * is left out, as is a blank one. Rules the API enforces, such as a blank title or an end before
  * the start, are left to it, so its violation can name the field.
  */
-export function eventBody(values: EventFormValues) {
+export function eventBody(values: EventFormValues): EventForm {
   const { type, allDay } = values
   const shown = (value: string, when: boolean) => (when ? optionalText(value) : undefined)
   return {

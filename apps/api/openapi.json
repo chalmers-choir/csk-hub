@@ -3865,7 +3865,23 @@
                   "type": "string"
                 },
                 "voiceFamily": {
-                  "type": "string"
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "S",
+                        "A",
+                        "T",
+                        "B"
+                      ]
+                    },
+                    {
+                      "type": "string",
+                      "enum": [
+                        ""
+                      ]
+                    }
+                  ]
                 }
               },
               "required": [

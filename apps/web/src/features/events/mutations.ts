@@ -9,7 +9,6 @@ import {
   createRehearsalSeries,
   deleteEvent,
   type EventAttendanceInput,
-  type EventForm as EventFormBody,
   type EventResponseInput,
   type EventStatusChange,
   type LocationInput,
@@ -67,14 +66,10 @@ function eventMutation<Input, T>(send: (input: Input) => Promise<ApiResult<T>>) 
   })
 }
 
-export const createEventMutation = eventMutation((values: EventFormValues) =>
-  createEvent({ body: eventBody(values) as EventFormBody })
-)
+export const createEventMutation = eventMutation((values: EventFormValues) => createEvent({ body: eventBody(values) }))
 
 export function updateEventMutation(eventId: string) {
-  return eventMutation((values: EventFormValues) =>
-    updateEvent({ path: { eventId }, body: eventBody(values) as EventFormBody })
-  )
+  return eventMutation((values: EventFormValues) => updateEvent({ path: { eventId }, body: eventBody(values) }))
 }
 
 export const changeEventStatusMutation = eventMutation(({ eventId, status }: { eventId: string } & EventStatusChange) =>

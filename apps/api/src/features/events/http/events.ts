@@ -32,6 +32,7 @@ import {
   NullableEventDocumentSchema,
   ParticipationModeSchema,
   TargetSchema,
+  VoiceFamilySchema,
   violations,
   whenQuery
 } from "./schemas"
@@ -88,7 +89,7 @@ const FormValuesSchema = z
     contactName: z.string(),
     contactDetails: z.string(),
     costInfo: z.string(),
-    targets: z.array(z.object({ groupId: z.string(), voiceFamily: z.string() })),
+    targets: z.array(z.object({ groupId: z.string(), voiceFamily: VoiceFamilySchema.or(z.literal("")) })),
     details: z.array(z.object({ label: z.string(), value: z.string() }))
   })
   .openapi("EventFormValues", {
