@@ -1,14 +1,12 @@
 import { timeZone } from "@csk-hub/shared/core/i18n/time-zone"
-import type { GroupType } from "@csk-hub/shared/core/org-structure"
+import { GroupType, periodIncludes } from "@csk-hub/shared/core/org-structure"
 import type { voice } from "@/core/db/schema/voice"
 
 type VoiceDivision = Exclude<(typeof voice.enumValues)[number], VoiceFamily>
 type VoiceFamily = Extract<(typeof voice.enumValues)[number], "S" | "A" | "T" | "B">
 type IsoDate = string
-const eventDay = new Intl.DateTimeFormat("sv-SE", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" })
-function eventMembershipDate(instant: Date): string {
-  return eventDay.format(instant)
-}
+
+const stockholmDay = new Intl.DateTimeFormat("sv-SE", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" })
 
 // Computed from Targets and dated Memberships as of the Event's start date, never stored. Pure so
 // every Target shape can be tested without a database. Positions and permission roles play no part.
@@ -35,48 +33,47 @@ export type AudienceTarget = {
 export type AudienceEvent = { startsAt: Date; targets: readonly AudienceTarget[] }
 
 /**
- * When now is supplied, Memberships whose end has passed stop granting future Event access.
- * At or after startsAt, historical Memberships apply, including for multi-day Events.
- * Omitting now computes the audience at Event start without the future-view gate.
+ * Whether a User with these Memberships is in the Event's Audience. An Event without Targets is for every User,
+ * and one with several is for whoever matches any of them.
  *
- * Whether a User with these Memberships is in the Event's Audience. Only Memberships active on
- * the Event's start date in Europe/Stockholm count. No Targets means every User, Membership or
- * not. Several Targets are OR'ed; inside one, the group and the Voice family
- * are AND'ed, and the Voice family is matched through a Section Membership within the group's
- * scope: a Choir's own Sections, the Section itself, or every Section for any other group.
+ * Memberships count on the day the Event starts, in Stockholm time. Pass `now` when deciding who may see the Event:
+ * until it starts, a Membership that has already ended then gives no access. From the start on it does again, so
+ * someone who took part keeps their access after leaving.
  */
 export function inAudience(memberships: readonly AudienceMembership[], event: AudienceEvent, now?: Date): boolean {
   if (event.targets.length === 0) return true
-  const day = eventMembershipDate(event.startsAt)
-  const active = memberships.filter(
-    (membership) =>
-      isActiveOn(membership, day) &&
-      (!now || event.startsAt <= now || membership.endDate === null || membership.endDate > eventMembershipDate(now))
-  )
-  return event.targets.some((target) => matches(target, active))
+
+  const eventDay = stockholmDay.format(event.startsAt)
+  let counting = memberships.filter((membership) => periodIncludes(membership, eventDay))
+
+  if (now && now < event.startsAt) {
+    const today = stockholmDay.format(now)
+    counting = counting.filter(({ endDate }) => endDate === null || endDate > today)
+  }
+
+  return event.targets.some((target) => matchesTarget(target, counting))
 }
 
-function isActiveOn(membership: AudienceMembership, day: IsoDate) {
-  return membership.startDate <= day && (membership.endDate === null || membership.endDate > day)
+/** The Group and the Voice family must both match when a Target names both. */
+function matchesTarget(target: AudienceTarget, memberships: readonly AudienceMembership[]): boolean {
+  const isInGroup = target.groupId === null || memberships.some(({ groupId }) => groupId === target.groupId)
+  const singsVoice =
+    target.voiceFamily === null || memberships.some((membership) => singsTargetVoice(membership, target))
+
+  return isInGroup && singsVoice
 }
 
-function matches(target: AudienceTarget, active: readonly AudienceMembership[]) {
-  const groupOk = target.groupId === null || active.some(({ groupId }) => groupId === target.groupId)
-  const voiceOk =
-    target.voiceFamily === null ||
-    active.some(
-      (membership) =>
-        membership.groupType === "section" &&
-        membership.voice !== null &&
-        membership.voice.slice(0, 1) === target.voiceFamily &&
-        inScope(membership, target)
-    )
-  return groupOk && voiceOk
+function singsTargetVoice(membership: AudienceMembership, target: AudienceTarget): boolean {
+  if (membership.groupType !== GroupType.Section) return false
+
+  const singsVoiceFamily = membership.voice?.slice(0, 1) === target.voiceFamily
+  return singsVoiceFamily && isSectionWithin(membership, target)
 }
 
-function inScope(sectionMembership: AudienceMembership, target: AudienceTarget) {
+/** A Choir covers its own Sections, and a Section only itself. Any other Group takes singers from every Section. */
+function isSectionWithin(section: AudienceMembership, target: AudienceTarget): boolean {
   if (target.groupId === null) return true
-  if (target.groupType === "choir") return sectionMembership.choirId === target.groupId
-  if (target.groupType === "section") return sectionMembership.groupId === target.groupId
+  if (target.groupType === GroupType.Choir) return section.choirId === target.groupId
+  if (target.groupType === GroupType.Section) return section.groupId === target.groupId
   return true
 }

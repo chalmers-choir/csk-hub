@@ -3,6 +3,7 @@ import {
   GroupType,
   type IsoDate,
   organisationYearPeriod,
+  periodIncludes,
   POSITION_DEFINITIONS,
   type PositionCode,
   periodsCoverPeriod,
@@ -105,9 +106,7 @@ export async function listDirectMembershipsOfUser(database: Database, userId: st
 /** Direct participation at an inclusive calendar date; never interprets a null end as current by itself. */
 export async function listDirectMembersAt(database: Database, groupId: string, date: IsoDate) {
   requireDate(date)
-  return (await listDirectMemberships(database, groupId)).filter(
-    (row) => row.startDate <= date && (row.endDate === null || date < row.endDate)
-  )
+  return (await listDirectMemberships(database, groupId)).filter((row) => periodIncludes(row, date))
 }
 
 /** Explicit correction of mistaken dates/placement, retaining the record's identity.

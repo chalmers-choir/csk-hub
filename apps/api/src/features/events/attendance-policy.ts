@@ -7,7 +7,7 @@ import {
   type ParticipationMode
 } from "@csk-hub/shared/features/events/model"
 import type { AuthorizationActor, PositionAppointmentAttributes } from "@/core/authz/model"
-import { holdsCurrentPosition } from "@/core/authz/group-policies"
+import { holdsCurrentPosition } from "@/core/authz/current-positions"
 import type { AudienceMembership, AudienceTarget } from "./audience"
 import { inAudience } from "./audience"
 

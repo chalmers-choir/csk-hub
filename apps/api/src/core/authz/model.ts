@@ -38,13 +38,14 @@ type GroupWorkContext = GroupContext &
   Readonly<{
     positionAppointments: readonly PositionAppointmentAttributes[]
   }>
-/** Every Group's type and state, so a policy can tell which appointments and Targets name the Board or a Choir. */
-type GroupCatalogueContext = Readonly<{ groups: readonly GroupAttributes[] }>
-type RehearsalScheduleContext = GroupCatalogueContext &
-  Readonly<{ positionAppointments: readonly PositionAppointmentAttributes[] }>
+/** Every Group with the actor's appointments, so a policy can tell which of them are on the Board or in a Choir. */
+export type OrganisationFacts = Readonly<{
+  groups: readonly GroupAttributes[]
+  positionAppointments: readonly PositionAppointmentAttributes[]
+}>
 export type EventAttributes = Readonly<Pick<typeof event.$inferSelect, "id" | "organiserGroupId" | "type" | "seriesId">>
 type EventContext = GroupWorkContext &
-  GroupCatalogueContext &
+  OrganisationFacts &
   Readonly<{ event: EventAttributes | null; targets: readonly AudienceTarget[] }>
 /** What an update would make the Event, for checking that a scheduling grant still applies. */
 export type ProposedEventAttributes = Readonly<{
@@ -68,6 +69,7 @@ type MemberContext = Readonly<{ member: MemberAttributes | null }>
  */
 export type PermissionContext = {
   "app.access": undefined
+
   "post.create": undefined
   "post.read": PostContext
   "post.readAttribution": PostContext
@@ -76,16 +78,17 @@ export type PermissionContext = {
   "post.unpublish": PostContext
   "post.discard": PostContext
   "post.address": PostContext & Readonly<{ proposed: PostAddress; publishing: boolean }>
+
   "group.publishPost": GroupWorkContext & Readonly<{ today?: string }>
   "group.manageContent": GroupWorkContext
   "group.manageEvents": GroupWorkContext
   "group.manageMemberships": GroupContext
   "group.managePositions": GroupContext
+
   "member.read": MemberContext
   "member.readEmail": MemberContext
   "member.editProfile": MemberContext
-  "oidcClient.manage": undefined
-  "admin.access": undefined
+
   "event.create": GroupWorkContext
   "event.read": EventContext
   "event.view": EventViewContext
@@ -94,10 +97,14 @@ export type PermissionContext = {
   "event.changeStatus": EventContext
   "event.delete": EventContext
   "event.administer": undefined
-  "event.scheduleRehearsals": RehearsalScheduleContext & Readonly<{ choirGroupId?: string }>
+  "event.scheduleRehearsals": OrganisationFacts & Readonly<{ choirGroupId?: string }>
+
   "org.manage": undefined
-  "org.manageGigGroups": RehearsalScheduleContext
+  "org.manageGigGroups": OrganisationFacts
+
+  "admin.access": undefined
   "user.administer": undefined
+  "oidcClient.manage": undefined
   "notification.broadcast": undefined
 }
 

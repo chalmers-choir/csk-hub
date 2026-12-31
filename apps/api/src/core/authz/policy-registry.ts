@@ -10,6 +10,7 @@ import type {
   PermissionContext,
   PermissionRequest
 } from "./model"
+import { organisationPolicies } from "./organisation-policies"
 import { postPolicies } from "./post-policies"
 
 // Register each policy family here. This complete map requires a policy for every declared action.
@@ -19,6 +20,7 @@ const policies: AuthorizationPolicies = {
   ...groupPolicies,
   ...eventPolicies,
   ...memberPolicies,
+  ...organisationPolicies,
   ...adminPolicies
 }
 

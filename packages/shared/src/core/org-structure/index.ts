@@ -5,6 +5,7 @@ export {
   cskToday,
   currentOrganisationYear,
   isAllowedOrganisationYear,
+  periodIncludes,
   periodsCoverPeriod,
   shiftDate
 } from "./dates"

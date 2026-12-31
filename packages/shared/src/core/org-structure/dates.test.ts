@@ -3,6 +3,7 @@ import {
   annualAppointmentDefaults,
   currentOrganisationYear,
   isAllowedOrganisationYear,
+  periodIncludes,
   periodsCoverPeriod
 } from "./dates"
 
@@ -26,6 +27,16 @@ describe("organisation date helpers", () => {
       min: "2026-07-01",
       max: "2027-06-30"
     })
+  })
+
+  test("a period includes its first day but not its end date", () => {
+    const period = { startDate: "2026-07-01", endDate: "2027-07-01" }
+
+    expect(periodIncludes(period, "2026-06-30")).toBe(false)
+    expect(periodIncludes(period, "2026-07-01")).toBe(true)
+    expect(periodIncludes(period, "2027-06-30")).toBe(true)
+    expect(periodIncludes(period, "2027-07-01")).toBe(false)
+    expect(periodIncludes({ ...period, endDate: null }, "2099-01-01")).toBe(true)
   })
 
   test("coverage ignores expired prefixes and honors exact exclusive boundaries", () => {

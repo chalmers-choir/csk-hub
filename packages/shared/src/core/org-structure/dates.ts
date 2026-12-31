@@ -9,6 +9,11 @@ export function shiftDate(date: IsoDate, days: number): IsoDate {
   return value.toISOString().slice(0, 10)
 }
 
+/** Whether a date falls within a period. The end date is exclusive, and null means the period has no end. */
+export function periodIncludes(period: { startDate: IsoDate; endDate: IsoDate | null }, date: IsoDate) {
+  return period.startDate <= date && (period.endDate === null || period.endDate > date)
+}
+
 /** Whether adjacent and overlapping periods cover every date in a requested interval. */
 export function periodsCoverPeriod(
   periods: readonly { startDate: IsoDate; endDate: IsoDate | null }[],

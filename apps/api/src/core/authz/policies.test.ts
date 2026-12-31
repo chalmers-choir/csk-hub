@@ -297,6 +297,49 @@ describe("Board scheduling of Choirs' Series Rehearsals", () => {
   })
 })
 
+describe("A Dirigent and their own Choir's rehearsals", () => {
+  const choir: GroupAttributes = { id: "choir", type: GroupType.Choir, active: true }
+  const otherChoir: GroupAttributes = { ...choir, id: "other-choir" }
+  const conducting: PositionAppointmentAttributes = {
+    ...holding,
+    contextGroupId: choir.id,
+    positionCode: PositionCode.Conductor
+  }
+  const organisation = { groups: [choir, otherChoir], positionAppointments: [conducting] }
+
+  const canSchedule = (choirGroupId: string | undefined, facts = organisation) =>
+    evaluatePermission(owner, { action: "event.scheduleRehearsals", context: { ...facts, choirGroupId } })
+
+  test("they schedule for their own active Choir and no other", () => {
+    expect(canSchedule(choir.id)).toBe(true)
+    expect(canSchedule(otherChoir.id)).toBe(false)
+    expect(canSchedule(undefined)).toBe(false)
+    expect(canSchedule(choir.id, { ...organisation, groups: [{ ...choir, active: false }] })).toBe(false)
+  })
+
+  test("another Position in the Choir gives no such right", () => {
+    const librarian = { ...conducting, positionCode: PositionCode.MusicLibrarian }
+    expect(canSchedule(choir.id, { ...organisation, positionAppointments: [librarian] })).toBe(false)
+  })
+
+  test("they manage a Series Rehearsal only when their Choir also organises it", () => {
+    const canManage = (organiserGroupId: string | null) =>
+      evaluatePermission(owner, {
+        action: "event.changeStatus",
+        context: {
+          ...organisation,
+          group: null,
+          event: { id: "rehearsal", organiserGroupId, type: "Rehearsal", seriesId: "series" },
+          targets: [{ groupId: choir.id, groupType: GroupType.Choir, voiceFamily: null }]
+        }
+      })
+
+    expect(canManage(choir.id)).toBe(true)
+    expect(canManage(otherChoir.id)).toBe(false)
+    expect(canManage(null)).toBe(false)
+  })
+})
+
 describe("member and administrative policies", () => {
   const member = { id: owner.userId, banned: false }
 
