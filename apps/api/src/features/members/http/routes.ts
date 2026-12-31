@@ -197,41 +197,30 @@ const updateProfileRoute = createRoute({
 type Profile = NonNullable<Awaited<ReturnType<typeof getMemberProfile>>>
 
 async function presentProfile(database: Database, profile: Profile) {
-  const ids = new Set<string>()
-  for (const choir of profile.choirs) {
-    ids.add(choir.groupId)
-    if (choir.section) ids.add(choir.section.groupId)
-  }
-  for (const group of profile.groups) ids.add(group.groupId)
-  for (const position of profile.positions) {
-    ids.add(position.contextGroupId)
-    for (const group of position.groups) ids.add(group.id)
-  }
-  const labels = await listGroupLabelParts(database, [...ids])
+  const { banned: _, choirs, groups, positions, ...person } = profile
+  const labels = await listGroupLabelParts(database, [
+    ...choirs.flatMap(({ groupId, section }) => (section ? [groupId, section.groupId] : [groupId])),
+    ...groups.map(({ groupId }) => groupId),
+    ...positions.flatMap(({ contextGroupId, groupIds }) => [contextGroupId, ...groupIds])
+  ])
   const labelled = (groupId: string) => ({ groupId, label: labels.get(groupId) as GroupLabelParts })
-  const group = (item: Profile["groups"][number]) => ({
-    ...labelled(item.groupId),
-    active: item.active,
-    startDate: item.startDate,
-    voice: item.voice,
-    positions: item.positions.map(({ id, positionCode, name }) => ({ id, positionCode, name }))
+  const group = ({ groupId, startDate, voice, positions }: Profile["groups"][number]) => ({
+    ...labelled(groupId),
+    active: true,
+    startDate,
+    voice,
+    positions: positions.map(({ id, positionCode }) => ({ id, positionCode, name: positionCode }))
   })
   return {
-    id: profile.id,
-    name: profile.name,
-    username: profile.username,
-    image: profile.image,
-    email: profile.email,
-    isOwn: profile.isOwn,
-    capabilities: profile.capabilities,
-    choirs: profile.choirs.map((choir) => ({ ...group(choir), section: choir.section ? group(choir.section) : null })),
-    groups: profile.groups.map(group),
-    positions: profile.positions.map((position) => ({
-      id: position.id,
-      positionCode: position.positionCode,
-      name: position.name,
-      context: labelled(position.contextGroupId),
-      groups: position.groups.map((item) => labelled(item.id))
+    ...person,
+    choirs: choirs.map((choir) => ({ ...group(choir), section: choir.section ? group(choir.section) : null })),
+    groups: groups.map(group),
+    positions: positions.map(({ id, positionCode, contextGroupId, groupIds }) => ({
+      id,
+      positionCode,
+      name: positionCode,
+      context: labelled(contextGroupId),
+      groups: groupIds.map(labelled)
     }))
   }
 }

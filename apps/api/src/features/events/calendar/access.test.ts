@@ -3,7 +3,7 @@ import { describeWithDatabase } from "@test/database"
 import { eq } from "drizzle-orm"
 import { AuthorizationDeniedError, createAuthorization } from "@/core/authz/authorization"
 import { user } from "@/core/db/schema/auth"
-import { endMembership, startMembership } from "@/features/org-structure"
+import { addDirectMembership, removeDirectMembership } from "@/features/org-structure"
 import { setVoiceCapabilities } from "@/features/voice"
 import type { EventsAccess } from "../access"
 import { createEvent } from "../events"
@@ -30,9 +30,8 @@ describeWithDatabase("protected Event calendar", database, (t) => {
     viewer = await t.user()
     await setVoiceCapabilities(t.db, { userId: viewer, voices: ["B1"] })
     const groupId = await t.group("gig-group")
-    expect(
-      (await startMembership(t.db, { userId: viewer, groupId, voice: "B1", startDate: "2020-01-01" })).success
-    ).toBe(true)
+    const joined = await addDirectMembership(t.db, { userId: viewer, groupId, voice: "B1", startDate: "2020-01-01" })
+    if (!joined.success) throw new Error(joined.error)
     const stored = expectSuccess(
       await createEvent(t.db, {
         ...eventInput({
@@ -50,7 +49,9 @@ describeWithDatabase("protected Event calendar", database, (t) => {
     const before = new Date("2026-09-30")
     expect(await getCurrentEventPage(stored.id, before)).toMatchObject({ id: stored.id })
     expect((await listCurrentUpcomingEvents(before)).events.map(({ id }) => id)).toContain(stored.id)
-    expect((await endMembership(t.db, { userId: viewer, groupId, endDate: "2026-10-02" })).success).toBe(true)
+    expect(await removeDirectMembership(t.db, { membershipId: joined.data.id, date: "2026-10-02" })).toMatchObject({
+      success: true
+    })
     expect(await getCurrentEventPage(stored.id, before)).toMatchObject({ id: stored.id })
     expect((await listCurrentUpcomingEvents(before)).events.map(({ id }) => id)).toContain(stored.id)
     expect(await getCurrentEventPage(stored.id, new Date("2026-10-01T16:00Z"))).toMatchObject({ id: stored.id })

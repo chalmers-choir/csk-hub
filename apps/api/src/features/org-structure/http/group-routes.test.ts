@@ -12,8 +12,7 @@ import { and, eq } from "drizzle-orm"
 import { group, positionAppointment } from "@/core/db/schema/org-structure"
 import { voiceCapability } from "@/core/db/schema/voice"
 import { addDirectMembership } from "../direct-membership"
-import { fillPosition } from "../year-commands"
-import { listDirectMembersAt, listDirectMemberships } from "../direct-membership"
+import { fillPosition } from "../roster-commands"
 import { createOrgStructureTestDatabase, expectSuccess } from "../test-support"
 
 const database = await createOrgStructureTestDatabase()
@@ -76,7 +75,7 @@ describeWithDatabase("Committees and Other Groups over HTTP", database, (t) => {
     // A membership that has begun ends after its inclusive last day.
     const membershipId = team.members.find(({ userId }) => userId === first)?.membershipId
     expect((await post(`/memberships/${membershipId}/remove`, { lastDay: today })).status).toBe(204)
-    const memberships = await listDirectMemberships(t.db, team.groupId)
+    const memberships = await t.membershipsIn(team.groupId)
     expect(memberships.find(({ id }) => id === membershipId)).toMatchObject({ endDate: addDays(today, 1) })
   })
 
@@ -96,9 +95,9 @@ describeWithDatabase("Committees and Other Groups over HTTP", database, (t) => {
       .from(group)
       .where(and(eq(group.type, GroupType.Archives), eq(group.organisationYear, year)))
     if (!archives) throw new Error("Expected the year's Archives.")
-    const [membership] = await listDirectMemberships(t.db, archives.id)
+    const [membership] = await t.membershipsIn(archives.id)
     expect((await post(`/memberships/${membership?.id}/remove`)).status).toBe(204)
-    expect(await listDirectMemberships(t.db, archives.id)).toEqual([])
+    expect(await t.membershipsIn(archives.id)).toEqual([])
   })
 
   test("a request must name its target, a year too far ahead is refused and a Board takes no members", async () => {
@@ -188,9 +187,9 @@ describeWithDatabase("Committees and Other Groups over HTTP", database, (t) => {
     )
     expect((await read()).gigGroup.members).toHaveLength(2)
     expect((await refill({ leave: [membershipId] })).status).toBe(204)
-    expect(await listDirectMembersAt(t.db, groupId, today)).toMatchObject([{ userId: joiner, voice: "A1" }])
+    expect(await t.membersOn(groupId, today)).toMatchObject([{ userId: joiner, voice: "A1" }])
     // Departure keeps the history.
-    expect(await listDirectMembersAt(t.db, groupId, addDays(today, -1))).toHaveLength(2)
+    expect(await t.membersOn(groupId, addDays(today, -1))).toHaveLength(2)
     expect((await refill({ join: [{ userId: "someone", voice: "B" }] })).status).toBe(400)
 
     const list = await h.request("/api/v1/organisation/gig-groups", { cookie })
@@ -235,7 +234,7 @@ describeWithDatabase("Committees and Other Groups over HTTP", database, (t) => {
     await expectViolation(await post(`/groups/${await t.groupId("KKB")}/archive`), "SECTION_ARCHIVED_WITH_CHOIR")
     const [archived] = await t.db.select().from(group).where(eq(group.id, groupId))
     expect(archived).toMatchObject({ name: "Renamed from HTTP", active: false })
-    expect(await listDirectMemberships(t.db, groupId)).toMatchObject([{ userId, endDate: null }])
+    expect(await t.membershipsIn(groupId)).toMatchObject([{ userId, endDate: null }])
     expect((await readCommittees()).committees.some((committee) => committee.groupId === groupId)).toBe(false)
   })
 

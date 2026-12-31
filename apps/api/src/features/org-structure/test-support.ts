@@ -1,12 +1,21 @@
-import { GroupType, type OrgStructureResult, sectionName } from "@csk-hub/shared/core/org-structure"
+import {
+  GroupType,
+  type OrgStructureResult,
+  type OrgStructureViolation,
+  sectionName
+} from "@csk-hub/shared/core/org-structure"
 import type { Voice, VoiceDivision } from "@csk-hub/shared/features/voice/model"
-import { and, eq } from "drizzle-orm"
+import { and, asc, eq } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
 import { user } from "@/core/db/schema/auth"
-import { group, section } from "@/core/db/schema/org-structure"
+import { directMembership, group, section } from "@/core/db/schema/org-structure"
 import { voiceCapability } from "@/core/db/schema/voice"
 import { createTestDatabase, type TestDatabase } from "../../../test/database"
-import { createChoir } from "./structure"
+import { createChoir, createOrganisationGroup, prepareOrganisationYear } from "./group-management"
+import { listMembershipsOnDate } from "./read-models/dated-memberships"
+
+/** Late enough that a test may set up any year. */
+const FAR_AHEAD = "4000-10-22"
 
 const STRUCTURE: {
   choirs: { name: string; sections: { voice: Voice }[] }[]
@@ -54,6 +63,42 @@ function fixture({ db, drop, url }: TestDatabase) {
       return userId
     },
 
+    /** The Group of a type in a year, set up together with the rest of that year. */
+    async annualGroup(type: GroupType, year: number) {
+      const groups = expectSuccess(await prepareOrganisationYear(db, year, FAR_AHEAD))
+      const prepared = groups.find((annual) => annual.type === type)
+      if (!prepared) throw new Error(`${type} is not an annual Group.`)
+      return prepared.id
+    },
+
+    async ongoingGroup(type: GroupType) {
+      return expectSuccess(await createOrganisationGroup(db, { type, name: uniqueName(type) })).id
+    },
+
+    /** Everyone in a Group on a date, whether as a stored member or through a Position. */
+    async membersOn(groupId: string, date: string) {
+      const memberships = await listMembershipsOnDate(db, { date, groupIds: [groupId] })
+      return memberships.filter((membership) => membership.groupId === groupId)
+    },
+
+    /** Someone's stored Memberships of any period, oldest first. */
+    async membershipsOf(userId: string) {
+      return db
+        .select()
+        .from(directMembership)
+        .where(eq(directMembership.userId, userId))
+        .orderBy(asc(directMembership.startDate))
+    },
+
+    /** The stored Memberships of a Group, of any period, oldest first. */
+    async membershipsIn(groupId: string) {
+      return db
+        .select()
+        .from(directMembership)
+        .where(eq(directMembership.groupId, groupId))
+        .orderBy(asc(directMembership.startDate))
+    },
+
     /** A singleton Group identity, independent of its localized label. */
     async groupIdOfType(type: GroupType) {
       const [row] = await db
@@ -88,6 +133,10 @@ export type OrgStructureTestDatabase = ReturnType<typeof fixture>
 export function expectSuccess<T>(result: OrgStructureResult<T>): T {
   if (!result.success) throw new Error(`Expected success, got violation "${result.error}".`)
   return result.data
+}
+
+export function refusal(error: OrgStructureViolation) {
+  return { success: false, error } as const
 }
 
 /** Unique, so tests never collide. */

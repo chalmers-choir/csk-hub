@@ -1,7 +1,11 @@
 import { GroupType } from "./identifiers"
 
-export { annualAppointmentDefaults, currentOrganisationYear, isAllowedOrganisationYear } from "./organisation-year"
-export type { EffectiveGroup, EffectivePosition } from "./effective"
+export {
+  annualAppointmentDefaults,
+  currentOrganisationYear,
+  isAllowedOrganisationYear,
+  isOrganisationYear
+} from "./organisation-year"
 export { GroupType, PositionCode } from "./identifiers"
 export { ORG_STRUCTURE_VIOLATIONS, type OrgStructureResult, type OrgStructureViolation } from "./result"
 
@@ -23,5 +27,5 @@ export {
   organisationYearPeriod,
   POSITION_DEFINITIONS
 } from "./catalogue"
-export { EXPLICIT_GROUP_NAME_TYPES, hasExplicitGroupName, sectionName } from "./group-names"
+export { EXPLICIT_GROUP_NAME_TYPES, groupName, hasExplicitGroupName, sectionName } from "./group-names"
 export { formatGroupLabel, type GroupLabelInput, groupTypeKey, positionCodeKey } from "./labels"

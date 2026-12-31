@@ -23,7 +23,12 @@ export function currentOrganisationYear(today: IsoDate) {
   return Number(today.slice(0, 4)) - (today.slice(5) < "07-01" ? 1 : 0)
 }
 
-/** Historical backfilling is allowed; future preparation stops at the following year. */
+/** A year is named by its first July, in four digits, and so is the July that ends it. */
+export function isOrganisationYear(year: number) {
+  return Number.isInteger(year) && year >= 1000 && year <= 9998
+}
+
+/** Any past year can be recorded, but only one coming year at a time can be prepared. */
 export function isAllowedOrganisationYear(year: number, today: IsoDate) {
-  return Number.isInteger(year) && year >= 1000 && year <= Math.min(9998, currentOrganisationYear(today) + 1)
+  return isOrganisationYear(year) && year <= currentOrganisationYear(today) + 1
 }

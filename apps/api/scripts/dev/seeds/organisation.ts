@@ -8,7 +8,8 @@ import {
   PositionCode
 } from "@csk-hub/shared/core/org-structure"
 import type { VoiceDivision, VoiceFamily } from "@csk-hub/shared/features/voice/model"
-import { and, asc, eq, gt, inArray, isNull, lt, lte, notInArray, or } from "drizzle-orm"
+import { and, asc, eq, inArray, isNull, lte, notInArray, or } from "drizzle-orm"
+import { overlapping } from "@/core/db/periods"
 import { alias } from "drizzle-orm/pg-core"
 import { user } from "@/core/db/schema/auth"
 import { directMembership, group, positionAppointment, section } from "@/core/db/schema/org-structure"
@@ -225,19 +226,13 @@ async function availableSingers(database: SeedDatabase, { startDate, endDate }: 
     .where(
       and(
         notInArray(group.type, [GroupType.Choir, GroupType.Section]),
-        lt(directMembership.startDate, endDate),
-        or(isNull(directMembership.endDate), gt(directMembership.endDate, startDate))
+        overlapping(directMembership, { startDate, endDate })
       )
     )
   const holders = await database
     .select({ userId: positionAppointment.userId })
     .from(positionAppointment)
-    .where(
-      and(
-        lt(positionAppointment.startDate, endDate),
-        or(isNull(positionAppointment.endDate), gt(positionAppointment.endDate, startDate))
-      )
-    )
+    .where(overlapping(positionAppointment, { startDate, endDate }))
   const busy = new Set([...helpers, ...holders].map(({ userId }) => userId))
   return singers.filter(({ userId }) => !busy.has(userId))
 }
@@ -255,8 +250,7 @@ async function isHeld(database: SeedDatabase, code: PositionCode, contextGroupId
       and(
         eq(positionAppointment.positionCode, code),
         eq(positionAppointment.contextGroupId, contextGroupId),
-        lt(positionAppointment.startDate, period.endDate),
-        or(isNull(positionAppointment.endDate), gt(positionAppointment.endDate, period.startDate))
+        overlapping(positionAppointment, period)
       )
     )
     .limit(1)

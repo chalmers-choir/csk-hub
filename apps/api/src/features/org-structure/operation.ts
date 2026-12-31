@@ -62,12 +62,24 @@ export async function runOrgStructureCommand<T>(
   }
 }
 
+/** Runs another command inside this one, turning its refusal back into a rollback of both. */
+export async function nested<T>(command: Promise<OrgStructureResult<T>>): Promise<T> {
+  const result = await command
+  if (!result.success) throw new RuleViolation(result.error)
+  return result.data
+}
+
 /**
  * Serializes commands that change one user's Memberships or Positions, so check-then-write rules
  * such as "one Section per Choir" hold under concurrent requests.
  */
 export async function lockUser(tx: Transaction, userId: string) {
   await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`org-structure:user:${userId}`}))`)
+}
+
+/** Locks several Users in a fixed order, so that two commands cannot wait for each other. */
+export async function lockUsers(tx: Transaction, userIds: string[]) {
+  for (const userId of [...new Set(userIds)].sort()) await lockUser(tx, userId)
 }
 
 /**

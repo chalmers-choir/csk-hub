@@ -1,17 +1,11 @@
 import { afterAll, expect, test } from "bun:test"
 import { addDays, stockholmToday } from "@csk-hub/shared/core/dates"
-import {
-  currentOrganisationYear,
-  GroupType,
-  organisationYearPeriod,
-  PositionCode
-} from "@csk-hub/shared/core/org-structure"
+import { currentOrganisationYear, GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
 import { createApiHarness } from "@test/api"
 import { describeWithDatabase } from "@test/database"
-import { listAppointmentsForGroup, listAppointmentsOfUser } from "../appointments"
-import { addDirectMembership, endDirectMembership, listDirectMemberships } from "../direct-membership"
-import { listOrganisationGroups, prepareOrganisationYear } from "../group-management"
-import { archiveGroup, createChoir } from "../structure"
+import { addDirectMembership } from "../direct-membership"
+import { archiveGroup, createChoir } from "../group-management"
+import { listAppointmentsOfUser } from "../read-models/user-records"
 import { createOrgStructureTestDatabase, expectSuccess } from "../test-support"
 
 const database = await createOrgStructureTestDatabase()
@@ -39,16 +33,9 @@ describeWithDatabase("Recording and correcting history over HTTP", database, (t)
     expect(response.status).toBe(409)
     expect(await response.json()).toEqual({ code })
   }
-  async function groupOfYear(type: GroupType, year: number) {
-    expectSuccess(await prepareOrganisationYear(t.db, year))
-    const groups = await listOrganisationGroups(t.db, organisationYearPeriod(year).startDate)
-    const found = groups.find((row) => row.type === type && row.organisationYear === year)
-    if (!found) throw new Error(`Expected the ${type} of ${year}.`)
-    return found.id
-  }
 
   test("a membership is corrected with inclusive dates; a refused correction changes nothing", async () => {
-    const archives = await groupOfYear(GroupType.Archives, pastYear)
+    const archives = await t.annualGroup(GroupType.Archives, pastYear)
     const userId = await t.user("Archivist")
     expectSuccess(
       await addDirectMembership(t.db, {
@@ -58,12 +45,12 @@ describeWithDatabase("Recording and correcting history over HTTP", database, (t)
         endDate: inPast("07-01", 1)
       })
     )
-    const [membership] = await listDirectMemberships(t.db, archives)
+    const [membership] = await t.membershipsIn(archives)
     const correct = (startDate: string, lastDay: string) =>
       send("PUT", `/memberships/${membership?.id}`, { groupId: archives, startDate, lastDay })
     expect((await correct(inPast("10-01"), inPast("05-31", 1))).status).toBe(204)
     await expectViolation(await correct(inPast("10-01"), inPast("07-01", 1)), "PERIOD_CONFLICT")
-    expect(await listDirectMemberships(t.db, archives)).toMatchObject([
+    expect(await t.membershipsIn(archives)).toMatchObject([
       { id: membership?.id, startDate: inPast("10-01"), endDate: inPast("06-01", 1) }
     ])
   })
@@ -93,13 +80,13 @@ describeWithDatabase("Recording and correcting history over HTTP", database, (t)
       send("PUT", `/memberships/${membership.id}`, { groupId: destination, startDate, lastDay, voice: "B1" })
     expect((await correct("2020-01-01", "2020-06-30")).status).toBe(204)
     const corrected = { groupId: destination, voice: "B1", startDate: "2020-01-01", endDate: "2020-07-01" }
-    expect(await listDirectMemberships(t.db, destination)).toMatchObject([corrected])
+    expect(await t.membershipsIn(destination)).toMatchObject([corrected])
     await expectViolation(await correct(addDays(today, 30), addDays(today, 60)), "GROUP_ARCHIVED")
-    expect(await listDirectMemberships(t.db, destination)).toMatchObject([corrected])
+    expect(await t.membershipsIn(destination)).toMatchObject([corrected])
   })
 
   test("annual tenures are recorded and corrected within their year, without replacing anyone", async () => {
-    const board = await groupOfYear(GroupType.Board, pastYear)
+    const board = await t.annualGroup(GroupType.Board, pastYear)
     const [first, next] = [await t.user(), await t.user()]
     const tenure = {
       positionCode: PositionCode.Chair,
@@ -144,7 +131,7 @@ describeWithDatabase("Recording and correcting history over HTTP", database, (t)
         })
       ).status
     ).toBe(204)
-    const [appointment] = await listAppointmentsForGroup(t.db, choir)
+    const [appointment] = await listAppointmentsOfUser(t.db, userId)
     expect(appointment).toMatchObject({ positionCode: PositionCode.Conductor, endDate: null })
     const correct = (body: Record<string, unknown>) =>
       send("PUT", `/appointments/${appointment?.id}`, {
@@ -155,24 +142,15 @@ describeWithDatabase("Recording and correcting history over HTTP", database, (t)
         ...body
       })
     expect((await correct({})).status).toBe(204)
-    const librarian = { userId, positionCode: PositionCode.MusicLibrarian, startDate: inPast("07-01"), endDate: null }
-    expect(await listAppointmentsForGroup(t.db, choir)).toMatchObject([librarian])
+    const librarian = { positionCode: PositionCode.MusicLibrarian, startDate: inPast("07-01"), endDate: null }
+    expect(await listAppointmentsOfUser(t.db, userId)).toMatchObject([librarian])
     await expectViolation(
       await correct({ positionCode: PositionCode.Conductor, contextGroupId: otherChoir }),
       "MEMBERSHIP_DEPENDENCY"
     )
-    expect(await listAppointmentsForGroup(t.db, choir)).toMatchObject([librarian])
+    expect(await listAppointmentsOfUser(t.db, userId)).toMatchObject([librarian])
 
-    const [member] = await listDirectMemberships(t.db, choir).then((rows) =>
-      rows.filter((row) => row.userId === userId)
-    )
-    expect(await endDirectMembership(t.db, { membershipId: member?.id as string, endDate: inPast("08-01") })).toEqual({
-      success: false,
-      error: "membership-dependency"
-    })
     expect((await correct({ lastDay: inPast("12-31") })).status).toBe(204)
-    expect(await listDirectMemberships(t.db, choir)).toContainEqual(
-      expect.objectContaining({ id: member?.id, endDate: null })
-    )
+    expect(await t.membershipsOf(userId)).toMatchObject([{ groupId: choir, startDate: inPast("01-01"), endDate: null }])
   })
 })

@@ -6,7 +6,6 @@ import { AuthorizationDeniedError, createAuthorization } from "@/core/authz/auth
 import type { AuthorizationSession, PermissionContext, PermissionRequest } from "@/core/authz/model"
 import { user } from "@/core/db/schema/auth"
 import { directMembership, group, positionAppointment } from "@/core/db/schema/org-structure"
-import { listCurrentGroupsOfUser, listCurrentPositionsOfUser } from "@/features/org-structure"
 import { createTestDatabase } from "./database"
 
 const database = await createTestDatabase()
@@ -177,7 +176,7 @@ describe.skipIf(!database)("authorization server enforcement", () => {
       startDate: "2999-01-01"
     })
 
-    async function check(expectedCurrent: boolean, expectedAllowed: boolean) {
+    async function expectAllowed(allowed: boolean) {
       const [resource] = await t.db.select().from(group).where(eq(group.id, g.id))
       const context: PermissionContext["group.manageContent"] = {
         group: resource,
@@ -186,28 +185,24 @@ describe.skipIf(!database)("authorization server enforcement", () => {
           .from(positionAppointment)
           .where(eq(positionAppointment.userId, holder.id))
       }
-      expect((await listCurrentGroupsOfUser(t.db, holder.id)).some((row) => row.groupId === g.id)).toBe(expectedCurrent)
-      expect((await listCurrentPositionsOfUser(t.db, holder.id)).some((row) => row.groupId === g.id)).toBe(
-        expectedCurrent
-      )
-      expect(await holder.access.can({ action: "group.manageContent", context })).toBe(expectedAllowed)
+      expect(await holder.access.can({ action: "group.manageContent", context })).toBe(allowed)
     }
 
-    await check(false, false)
+    await expectAllowed(false)
     await t.db.update(directMembership).set({ startDate: yesterday }).where(eq(directMembership.userId, holder.id))
     await t.db
       .update(positionAppointment)
       .set({ startDate: yesterday })
       .where(eq(positionAppointment.userId, holder.id))
-    await check(true, true)
+    await expectAllowed(true)
     await t.db.update(group).set({ active: false }).where(eq(group.id, g.id))
-    await check(true, false)
+    await expectAllowed(false)
     await t.db.update(group).set({ active: true }).where(eq(group.id, g.id))
     await t.db.update(directMembership).set({ endDate: tomorrow }).where(eq(directMembership.userId, holder.id))
     await t.db.update(positionAppointment).set({ endDate: tomorrow }).where(eq(positionAppointment.userId, holder.id))
-    await check(true, true)
+    await expectAllowed(true)
     await t.db.update(directMembership).set({ endDate: today }).where(eq(directMembership.userId, holder.id))
     await t.db.update(positionAppointment).set({ endDate: today }).where(eq(positionAppointment.userId, holder.id))
-    await check(false, false)
+    await expectAllowed(false)
   })
 })

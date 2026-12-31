@@ -1,0 +1,146 @@
+import { type IsoDate, stockholmToday } from "@csk-hub/shared/core/dates"
+import { currentOrganisationYear, GroupType } from "@csk-hub/shared/core/org-structure"
+import { and, asc, eq, inArray, isNull, or, type SQL, type SQLWrapper, sql } from "drizzle-orm"
+import { alias } from "drizzle-orm/pg-core"
+import type { Database, Transaction } from "@/core/db"
+import { activeOn } from "@/core/db/periods"
+import { user } from "@/core/db/schema/auth"
+import { group, positionAppointment } from "@/core/db/schema/org-structure"
+import { lockUser } from "../operation"
+import { listMembershipsOfUser, membershipQuery } from "./dated-memberships"
+
+/*
+ * The organisational facts that the policies in core/authz decide on. Nothing here decides
+ * anything. The locking variants keep the facts true until the transaction ends: they lock the User
+ * as every org-structure command does, and then the Groups. Call them before locking an Event or Post.
+ */
+
+/** Every Group, and the appointments of one User, or of everyone without `userId`. */
+export async function getGroupAuthorizationFacts(database: Database, userId?: string) {
+  const groups = await database.select({ id: group.id, type: group.type, active: group.active }).from(group)
+  return { groups, positionAppointments: await listAppointments(database, userId) }
+}
+
+export async function lockGroupAuthorizationFacts(
+  tx: Transaction,
+  { userId, groupIds }: { userId: string; groupIds: string[] }
+) {
+  await lockUser(tx, userId)
+  if (groupIds.length > 0) await lockGroups(tx, inArray(group.id, groupIds))
+  return getGroupAuthorizationFacts(tx, userId)
+}
+
+/** What decides which Posts someone may read, and as whom they may publish. */
+export async function getPostAuthorizationFacts(database: Database, userId: string) {
+  const relationships = await postRelationships(database, userId)
+  const groups = await database.select(postGroupColumns).from(group)
+  return { ...relationships, groups: postGroupsOn(groups, relationships.today) }
+}
+
+/** The same facts for a write, limited to the Groups the User belongs to or the Post is about to name. */
+export async function lockCurrentGroupAuthorizationFacts(
+  tx: Transaction,
+  { userId, selectedGroupIds }: { userId: string; selectedGroupIds: string[] }
+) {
+  await lockUser(tx, userId)
+  const relationships = await postRelationships(tx, userId)
+  const { today, memberships, positionAppointments } = relationships
+  const begun = memberships.filter(({ startDate }) => startDate <= today)
+  const ids = [
+    ...begun.map(({ groupId }) => groupId),
+    ...positionAppointments.map(({ contextGroupId }) => contextGroupId),
+    ...selectedGroupIds
+  ]
+  if (ids.length === 0) return { groups: [], ...relationships }
+
+  const ownSection = alias(group, "selected_section")
+  const choirsOfSections = tx
+    .select({ id: ownSection.choirId })
+    .from(ownSection)
+    .where(and(inArray(ownSection.id, ids), eq(ownSection.type, GroupType.Section)))
+  const groups = await lockGroups(tx, or(inArray(group.id, ids), inArray(group.id, choirsOfSections)))
+  return { ...relationships, groups: postGroupsOn(groups, today) }
+}
+
+/** Everyone's facts of today, read in one statement so that a Post write sees them all at one moment. */
+export async function getPostRefreshFacts(database: Database) {
+  const today = stockholmToday()
+  const users = database
+    .select({ id: user.id, role: user.role })
+    .from(user)
+    .where(or(eq(user.banned, false), isNull(user.banned)))
+  const groups = database.select(postGroupColumns).from(group)
+  const memberships = membershipQuery(database, { within: (period) => activeOn(period, today) })
+  const appointments = database
+    .select({
+      userId: positionAppointment.userId,
+      contextGroupId: positionAppointment.contextGroupId,
+      positionCode: positionAppointment.positionCode,
+      startDate: positionAppointment.startDate,
+      endDate: positionAppointment.endDate
+    })
+    .from(positionAppointment)
+    .where(activeOn(positionAppointment, today))
+  const [snapshot] = await database
+    .select({
+      users: asJson<Awaited<typeof users>>(users, sql`"id", "role"`),
+      groups: asJson<Awaited<typeof groups>>(groups, sql`"id", "type", "active", "choirId", "organisationYear"`),
+      memberships: asJson<Awaited<typeof memberships>>(
+        memberships,
+        sql`"userId", "groupId", "groupType", "choirId", "voice", "startDate", "endDate"`
+      ),
+      positionAppointments: asJson<Awaited<typeof appointments>>(
+        appointments,
+        sql`"userId", "contextGroupId", "positionCode", "startDate", "endDate"`
+      )
+    })
+    .from(sql`(values (1)) as snapshot`)
+  return { ...snapshot, today, groups: postGroupsOn(snapshot.groups, today) }
+}
+
+function asJson<Rows>(query: SQLWrapper, columns: SQL) {
+  return sql<Rows>`(select coalesce(jsonb_agg(facts), '[]'::jsonb) from (${query}) as facts(${columns}))`
+}
+
+async function postRelationships(database: Database, userId: string) {
+  const today = stockholmToday()
+  const positionAppointments = await listAppointments(database, userId)
+  const memberships = await listMembershipsOfUser(database, { userId, from: today })
+  return { today, memberships: memberships.map((membership) => ({ ...membership, userId })), positionAppointments }
+}
+
+function listAppointments(database: Database, userId?: string) {
+  return database
+    .select()
+    .from(positionAppointment)
+    .where(userId === undefined ? undefined : eq(positionAppointment.userId, userId))
+}
+
+const postGroupColumns = {
+  id: group.id,
+  type: group.type,
+  active: group.active,
+  choirId: group.choirId,
+  organisationYear: group.organisationYear
+}
+
+/** For Posts, an annual Group is active only during its year. */
+function postGroupsOn(groups: Pick<typeof group.$inferSelect, keyof typeof postGroupColumns>[], date: IsoDate) {
+  const currentYear = currentOrganisationYear(date)
+  return groups.map(({ organisationYear, ...group }) => ({
+    ...group,
+    active: group.active && (organisationYear === null || organisationYear === currentYear)
+  }))
+}
+
+function lockGroups(tx: Transaction, filter: SQL | undefined) {
+  return (
+    tx
+      .select(postGroupColumns)
+      .from(group)
+      .where(filter)
+      // Choir archival locks its Choir before updating Sections; preserve that order here.
+      .orderBy(sql`case when ${group.type} = ${GroupType.Choir} then 0 else 1 end`, asc(group.id))
+      .for("share")
+  )
+}

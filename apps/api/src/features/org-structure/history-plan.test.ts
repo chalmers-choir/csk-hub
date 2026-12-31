@@ -3,11 +3,11 @@ import { GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
 import type { HistoryPlanEntry } from "@csk-hub/shared/features/org-structure/history-plan"
 import { eq } from "drizzle-orm"
 import { group } from "@/core/db/schema/org-structure"
-import { createOrganisationGroup } from "./appointments"
+import { appointPosition } from "./appointments"
+import { recordMembership } from "./direct-membership"
+import { archiveGroup, createOrganisationGroup } from "./group-management"
 import { applyHistoryPlan, checkHistoryPlan } from "./history-plan"
-import { recordMembership, recordTenure } from "./member-history"
 import { getMemberHistory } from "./read-models/member-history"
-import { archiveGroup } from "./structure"
 import { createOrgStructureTestDatabase, expectSuccess, uniqueName } from "./test-support"
 
 const source = "Annual meeting, §9"
@@ -85,7 +85,7 @@ describe.skipIf(!database)("a history plan", () => {
   test("refuses what a rule forbids, while the rest can still be added", async () => {
     const holder = await t.user()
     const chair = { positionCode: PositionCode.Chair, organisationYear: 1973 }
-    expectSuccess(await recordTenure(t.db, { ...chair, userId: holder, startDate: "1973-07-01" }))
+    expectSuccess(await appointPosition(t.db, { ...chair, userId: holder, startDate: "1973-07-01" }))
     const userId = await t.user()
     const chaired: HistoryPlanEntry = { kind: "position", position: "ordforande", year: 1973, source }
     expect(

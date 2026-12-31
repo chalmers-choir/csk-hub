@@ -1,8 +1,9 @@
 import { stockholmDate } from "@csk-hub/shared/core/dates"
 import { PositionCode } from "@csk-hub/shared/core/org-structure"
 import { collectsResponses, type ParticipationMode, type RsvpAnswer } from "@csk-hub/shared/features/events/model"
-import { and, asc, eq, gt, inArray, isNull, lte, or } from "drizzle-orm"
+import { and, asc, eq, inArray } from "drizzle-orm"
 import type { Database } from "@/core/db"
+import { activeOn } from "@/core/db/periods"
 import {
   absenceReason,
   event,
@@ -92,13 +93,7 @@ async function recordAttendance(
   const parents = await database
     .select({ sectionId: positionAppointment.contextGroupId, userId: positionAppointment.userId })
     .from(positionAppointment)
-    .where(
-      and(
-        eq(positionAppointment.positionCode, PositionCode.SectionParent),
-        lte(positionAppointment.startDate, date),
-        or(isNull(positionAppointment.endDate), gt(positionAppointment.endDate, date))
-      )
-    )
+    .where(and(eq(positionAppointment.positionCode, PositionCode.SectionParent), activeOn(positionAppointment, date)))
   const parentOf = new Map(parents.map(({ sectionId, userId }) => [sectionId, userId]))
   const recorderOf = new Map(
     memberships

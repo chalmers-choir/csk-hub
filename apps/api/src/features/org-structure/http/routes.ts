@@ -1,13 +1,12 @@
 import { stockholmToday } from "@csk-hub/shared/core/dates"
 import { PositionCode } from "@csk-hub/shared/core/org-structure"
-import { eq, sql } from "drizzle-orm"
-import { positionAppointment } from "@/core/db/schema/org-structure"
 import { createRoute, z } from "@hono/zod-openapi"
 import { commandResponses, errorResponses, jsonBody, jsonResponse, requireMember } from "@/core/http"
 import { cancelPreparedAppointment, endAppointment } from "../appointments"
-import { changeVoice, endMembership, placeSinger } from "../membership"
-import { getOrgAttention, loadBoard, loadChoirPositions, loadChoirs } from "../read-models/rosters"
-import { fillPosition } from "../year-commands"
+import { lockAppointment } from "../lookup"
+import { getOrgAttention, loadBoard, loadChoirPositions, loadChoirs } from "../read-models/admin-pages"
+import { fillPosition } from "../roster-commands"
+import { changeVoice, leaveChoir, placeSinger } from "../singers"
 import {
   createOrganisationRouter,
   dayAfter,
@@ -294,9 +293,9 @@ export const organisationRouter = createOrganisationRouter()
     const { choirId, userId } = c.req.valid("param")
     const { lastDay, endAppointments } = c.req.valid("json")
     return runCommand(c, (database) =>
-      endMembership(database, {
+      leaveChoir(database, {
         userId,
-        groupId: choirId,
+        choirId,
         endDate: dayAfter(lastDay),
         endAppointments: endAppointments === true
       })
@@ -323,12 +322,7 @@ export const gigPositionsRouter = createOrganisationRouter()
     const { lastDay } = c.req.valid("json")
     return withGigManagement(c, async (tx, scope) => {
       if (!scope.access.can({ action: "org.manage" })) {
-        // History corrections use this lock before moving an appointment to a different position or group.
-        await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`org-structure:appointment:${appointmentId}`}))`)
-        const [appointment] = await tx
-          .select()
-          .from(positionAppointment)
-          .where(eq(positionAppointment.id, appointmentId))
+        const appointment = await lockAppointment(tx, appointmentId)
         if (appointment?.positionCode !== PositionCode.GigLeader)
           scope.access.requirePermission({ action: "org.manage" })
         scope.requireGigGroup(appointment?.contextGroupId)

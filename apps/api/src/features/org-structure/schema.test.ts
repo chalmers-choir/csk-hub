@@ -2,7 +2,7 @@ import { afterAll, describe, expect, test } from "bun:test"
 import { GROUP_POLICIES, GroupType, POSITION_DEFINITIONS, PositionCode } from "@csk-hub/shared/core/org-structure"
 import { sql } from "drizzle-orm"
 import { directMembership, group, positionAppointment } from "@/core/db/schema/org-structure"
-import { createOrganisationGroup } from "./appointments"
+import { createOrganisationGroup } from "./group-management"
 import { createOrgStructureTestDatabase, expectSuccess } from "./test-support"
 
 const database = await createOrgStructureTestDatabase()
@@ -108,6 +108,21 @@ describe.skipIf(!database)("final organisation schema", () => {
     ).rejects.toMatchObject({ cause: { constraint: "direct_membership_voice_check" } })
   })
 
+  test("an annual Group's members leave with its year, and a Position-only Group stores none", async () => {
+    const archives = await t.annualGroup(GroupType.Archives, 2035)
+    const board = await t.annualGroup(GroupType.Board, 2035)
+    const userId = await t.user()
+    await expect(
+      t.db.insert(directMembership).values({ userId, groupId: archives, startDate: "2035-07-01" }).execute()
+    ).rejects.toMatchObject({ cause: { constraint: "direct_membership_annual_check" } })
+    await expect(
+      t.db
+        .insert(directMembership)
+        .values({ userId, groupId: board, startDate: "2035-07-01", endDate: "2036-07-01" })
+        .execute()
+    ).rejects.toMatchObject({ cause: { constraint: "direct_membership_policy_check" } })
+  })
+
   test("appointments reject unknown Position codes and annual dates outside their Group year", async () => {
     const boardId = expectSuccess(
       await createOrganisationGroup(
@@ -143,6 +158,16 @@ describe.skipIf(!database)("final organisation schema", () => {
         })
         .execute()
     ).rejects.toMatchObject({ cause: { constraint: "position_appointment_annual_check" } })
+  })
+
+  test("a Section cannot be given a name of its own", async () => {
+    await expect(
+      t.db
+        .update(group)
+        .set({ name: "Custom basses" })
+        .where(sql`id = ${await t.groupId("MKB1")}`)
+        .execute()
+    ).rejects.toMatchObject({ cause: { constraint: "group_name_policy_check" } })
   })
 
   test("known Group types require their fixed scope and annual identity", async () => {

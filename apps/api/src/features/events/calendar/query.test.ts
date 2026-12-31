@@ -3,11 +3,11 @@ import { stockholmInstant } from "@csk-hub/shared/core/dates"
 import type { OrgStructureResult } from "@csk-hub/shared/core/org-structure"
 import { GroupType } from "@csk-hub/shared/core/org-structure"
 import {
+  addDirectMembership,
   createChoir,
   createOrganisationGroup,
-  endMembership,
-  placeSinger,
-  startMembership
+  leaveChoir,
+  placeSinger
 } from "@/features/org-structure"
 import { eventAttendance } from "@/core/db/schema/events"
 import { createEvent, type EventInput } from "../events"
@@ -66,7 +66,7 @@ describe.skipIf(!database)("calendar reads", () => {
     ok(await place("Maja", "KK", "S2"))
     ok(await place("Erik", "MK", "B2"))
     ok(
-      await startMembership(t.db, {
+      await addDirectMembership(t.db, {
         userId: users.Erik as string,
         groupId: groups.Alumnikväll as string,
         voice: "B2",
@@ -74,9 +74,7 @@ describe.skipIf(!database)("calendar reads", () => {
       })
     )
     ok(await place("Lucas", "KK", "B1", "2023-08-20"))
-    ok(
-      await endMembership(t.db, { userId: users.Lucas as string, groupId: groups.KK as string, endDate: "2026-10-16" })
-    )
+    ok(await leaveChoir(t.db, { userId: users.Lucas as string, choirId: groups.KK as string, endDate: "2026-10-16" }))
     ok(await place("Sara", "MK", "T1", "2026-11-01"))
   })
 

@@ -2,15 +2,10 @@ import { ORG_STRUCTURE_VIOLATIONS } from "@csk-hub/shared/core/org-structure"
 import { HISTORY_PLAN_MAX_ENTRIES, historyPlanEntrySchema } from "@csk-hub/shared/features/org-structure/history-plan"
 import { createRoute, z } from "@hono/zod-openapi"
 import { commandResponses, errorResponses, jsonBody, jsonResponse, notFound } from "@/core/http"
+import { deleteAppointment } from "../appointments"
+import { correctChoirPlacement, deleteChoirPlacement, recordChoirPlacement } from "../choir-placements"
+import { deleteDirectMembership, recordMembership } from "../direct-membership"
 import { applyHistoryPlan, checkHistoryPlan } from "../history-plan"
-import {
-  correctChoirPlacement,
-  deleteAppointment,
-  deleteChoirPlacement,
-  deleteDirectMembership,
-  recordChoirPlacement,
-  recordMembership
-} from "../member-history"
 import { GroupLabelSchema } from "./group-label"
 import { createOrganisationRouter, dayAfter, organisationYear, runCommand, userId } from "./organisation"
 import {

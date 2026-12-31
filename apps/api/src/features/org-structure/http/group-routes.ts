@@ -3,11 +3,10 @@ import { COMMITTEE_TYPES, GroupType } from "@csk-hub/shared/core/org-structure"
 import { NAME_MAX_LENGTH } from "@csk-hub/shared/features/org-structure/limits"
 import { createRoute, z } from "@hono/zod-openapi"
 import { commandResponses, errorResponses, jsonBody, jsonResponse, notFound } from "@/core/http"
-import { createOrganisationGroup } from "../appointments"
 import { removeDirectMembership } from "../direct-membership"
-import { loadCommittees, loadGigGroup, loadGigGroups } from "../read-models/rosters"
-import { archiveGroup, renameGroup } from "../structure"
-import { addGroupMembers, refillGigGroup } from "../year-commands"
+import { archiveGroup, createOrganisationGroup, renameGroup } from "../group-management"
+import { loadCommittees, loadGigGroup, loadGigGroups } from "../read-models/admin-pages"
+import { addGroupMembers, refillGigGroup } from "../roster-commands"
 import {
   createOrganisationRouter,
   dayAfter,
@@ -289,7 +288,9 @@ export const groupsRouter = createOrganisationRouter()
     const { groupId, type, organisationYear, userIds, voiceFamily, startDate, lastDay } = c.req.valid("json")
     // The schema requires one of the two ways to name the Group.
     const target =
-      type !== undefined && organisationYear !== undefined ? { type, organisationYear } : { groupId: groupId as string }
+      type !== undefined && organisationYear !== undefined
+        ? { groupType: type, organisationYear }
+        : { groupId: groupId as string }
     return runCommand(c, (database) =>
       addGroupMembers(database, {
         target,

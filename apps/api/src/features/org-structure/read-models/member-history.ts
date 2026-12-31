@@ -1,15 +1,13 @@
-import type { IsoDate } from "@csk-hub/shared/core/dates"
 import { GROUP_POLICIES, GroupType } from "@csk-hub/shared/core/org-structure"
 import type { MemberHistory } from "@csk-hub/shared/features/org-structure/model"
-import type { VoiceDivision, VoiceFamily } from "@csk-hub/shared/features/voice/model"
+import type { VoiceDivision } from "@csk-hub/shared/features/voice/model"
 import { and, asc, desc, eq, isNull, notInArray } from "drizzle-orm"
 import type { Database } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import { memberDetails, memberJoinedAt } from "@/core/db/schema/member-details"
 import { group, section } from "@/core/db/schema/org-structure"
-import { listAppointmentsOfUser } from "../appointments"
-import { listDirectMembershipsOfUser } from "../direct-membership"
-import { type GroupLabelParts, listGroupLabelParts } from "./group-labels"
+import { type GroupLabelParts, listGroupLabelParts } from "./groups"
+import { listAppointmentsOfUser, listDirectMembershipsOfUser } from "./user-records"
 
 /** The Groups without a year that a person joins directly, rather than through a placement or Position. */
 const JOINABLE_TYPES = (Object.keys(GROUP_POLICIES) as GroupType[]).filter(
@@ -49,7 +47,7 @@ export async function getMemberHistory(db: Database, userId: string): Promise<Me
   ])
   const choirIds = new Set(choirs.map(({ id }) => id))
   const sectionIds = new Set(sections.map(({ id }) => id))
-  const groups = joinable.filter(({ type }) => JOINABLE_TYPES.includes(type as GroupType))
+  const groups = joinable.filter(({ type }) => JOINABLE_TYPES.includes(type))
   const others = memberships.filter(({ groupId }) => !choirIds.has(groupId) && !sectionIds.has(groupId))
 
   const labels = await listGroupLabelParts(db, [
@@ -67,8 +65,8 @@ export async function getMemberHistory(db: Database, userId: string): Promise<Me
     .map((placement) => ({
       membershipId: placement.id,
       choirId: placement.groupId,
-      startDate: placement.startDate as IsoDate,
-      endDate: placement.endDate as IsoDate | null,
+      startDate: placement.startDate,
+      endDate: placement.endDate,
       voices: memberships
         .filter(
           (row) =>
@@ -80,14 +78,14 @@ export async function getMemberHistory(db: Database, userId: string): Promise<Me
         .map((row) => ({
           sectionId: row.groupId,
           voice: row.voice as VoiceDivision,
-          startDate: row.startDate as IsoDate,
-          endDate: row.endDate as IsoDate | null
+          startDate: row.startDate,
+          endDate: row.endDate
         }))
     }))
 
   return {
     person: { id: person.id, name: person.name },
-    joinedAt: person.joinedAt as IsoDate,
+    joinedAt: person.joinedAt,
     placements,
     appointments: appointments.map((appointment) => ({
       id: appointment.id,
@@ -104,10 +102,10 @@ export async function getMemberHistory(db: Database, userId: string): Promise<Me
       label: label(membership.groupId),
       type: membership.groupType,
       organisationYear: label(membership.groupId).organisationYear,
-      voice: membership.voice as VoiceDivision | null,
-      voiceFamily: membership.voiceFamily as VoiceFamily | null,
-      startDate: membership.startDate as IsoDate,
-      endDate: membership.endDate as IsoDate | null
+      voice: membership.voice,
+      voiceFamily: membership.voiceFamily,
+      startDate: membership.startDate,
+      endDate: membership.endDate
     })),
     choirs: choirs.map((choir) => ({
       id: choir.id,
@@ -117,6 +115,6 @@ export async function getMemberHistory(db: Database, userId: string): Promise<Me
         .filter(({ choirId }) => choirId === choir.id)
         .map(({ id, voice, active }) => ({ id, voice, active }))
     })),
-    groups: groups.map(({ id, type, active }) => ({ id, label: label(id), type: type as GroupType, active }))
+    groups: groups.map(({ id, type, active }) => ({ id, label: label(id), type: type, active }))
   }
 }

@@ -4,9 +4,7 @@ import type { Voice } from "@csk-hub/shared/features/voice/model"
 import { and, eq, inArray, or, sql } from "drizzle-orm"
 import type { Database } from "@/core/db"
 import { group, section } from "@/core/db/schema/org-structure"
-import { createOrganisationGroup } from "../appointments"
-import { prepareOrganisationYear } from "../group-management"
-import { createChoir, insertSection } from "../structure"
+import { createChoir, createOrganisationGroup, insertSection, prepareOrganisationYear } from "../group-management"
 
 const CHOIRS: { name: string; voices: Voice[] }[] = [
   { name: "MK", voices: ["T1", "T2", "B1", "B2"] },

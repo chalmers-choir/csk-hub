@@ -3,19 +3,16 @@ import { GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
 import { slotsGranting } from "@csk-hub/shared/features/org-structure/roster"
 import { eq } from "drizzle-orm"
 import { user } from "@/core/db/schema/auth"
-import { createOrganisationGroup } from "./appointments"
-import { addDirectMembership } from "./direct-membership"
-import { placeSinger } from "./membership"
-import {
-  getGigGroup,
-  listChoirs,
-  listCommittees,
-  listOrganisationYears,
-  listPeople,
-  listPositionSlots
-} from "./roster-reads"
-import { createOrgStructureTestDatabase, expectSuccess } from "./test-support"
-import { addGroupMembers, fillPosition } from "./year-commands"
+import { addDirectMembership } from "../../direct-membership"
+import { createOrganisationGroup } from "../../group-management"
+import { addGroupMembers, fillPosition } from "../../roster-commands"
+import { placeSinger } from "../../singers"
+import { createOrgStructureTestDatabase, expectSuccess } from "../../test-support"
+import { listChoirs } from "./choirs"
+import { listCommittees, listOrganisationYears } from "./committees"
+import { getGigGroup } from "./gig-groups"
+import { listPeople } from "./people"
+import { listPositionSlots } from "./positions"
 
 const database = await createOrgStructureTestDatabase()
 
@@ -41,7 +38,7 @@ describe.skipIf(!database)("rosters and Positions by year", () => {
       await addGroupMembers(
         t.db,
         {
-          target: { type: GroupType.NominationCommittee, organisationYear: 2060 },
+          target: { groupType: GroupType.NominationCommittee, organisationYear: 2060 },
           members: [{ userId: singer }, { userId: inactive }],
           startDate: "2060-07-01"
         },

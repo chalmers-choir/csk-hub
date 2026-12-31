@@ -8,8 +8,10 @@ import {
 } from "@csk-hub/shared/core/org-structure"
 import { createApiHarness } from "@test/api"
 import { describeWithDatabase } from "@test/database"
-import { appointPosition, createOrganisationGroup, listAppointmentsOfUser } from "../appointments"
-import { addDirectMembership, listDirectMembersAt } from "../direct-membership"
+import { appointPosition } from "../appointments"
+import { addDirectMembership } from "../direct-membership"
+import { createOrganisationGroup } from "../group-management"
+import { listAppointmentsOfUser } from "../read-models/user-records"
 import { createOrgStructureTestDatabase, expectSuccess } from "../test-support"
 
 const database = await createOrgStructureTestDatabase()
@@ -78,7 +80,7 @@ describeWithDatabase("Organisation admin over HTTP", database, (t) => {
         body: { userId: user, voice, startDate: "2024-08-01" }
       })
     expect((await place(userId, "B2", choirId)).status).toBe(204)
-    expect(await listDirectMembersAt(t.db, sectionId, "2024-09-01")).toMatchObject([{ userId, voice: "B2" }])
+    expect(await t.membersOn(sectionId, "2024-09-01")).toMatchObject([{ userId, voice: "B2" }])
     const refused = await place(await t.user(), "S1", await t.groupId("MK"))
     expect(refused.status).toBe(409)
     expect(await refused.json()).toEqual({ code: "VOICE_NOT_SUNG_IN_CHOIR" })
@@ -90,7 +92,7 @@ describeWithDatabase("Organisation admin over HTTP", database, (t) => {
       body: { voice: "B1", startDate: "2025-01-01" }
     })
     expect(voice.status).toBe(204)
-    expect(await listDirectMembersAt(t.db, sectionId, "2025-01-02")).toMatchObject([{ userId, voice: "B1" }])
+    expect(await t.membersOn(sectionId, "2025-01-02")).toMatchObject([{ userId, voice: "B1" }])
 
     expectSuccess(await createOrganisationGroup(t.db, { type: GroupType.ParentsMeeting }))
     expectSuccess(
@@ -107,9 +109,9 @@ describeWithDatabase("Organisation admin over HTTP", database, (t) => {
     expect(kept.status).toBe(409)
     expect(await kept.json()).toEqual({ code: "MEMBERSHIP_DEPENDENCY" })
     expect((await leave({ lastDay: "2025-06-01", endAppointments: true })).status).toBe(204)
-    expect(await listDirectMembersAt(t.db, choirId, "2025-06-01")).toMatchObject([{ userId }])
-    expect(await listDirectMembersAt(t.db, choirId, "2025-06-02")).toEqual([])
-    expect(await listDirectMembersAt(t.db, sectionId, "2025-06-02")).toEqual([])
+    expect(await t.membersOn(choirId, "2025-06-01")).toMatchObject([{ userId }])
+    expect(await t.membersOn(choirId, "2025-06-02")).toEqual([])
+    expect(await t.membersOn(sectionId, "2025-06-02")).toEqual([])
     expect(await listAppointmentsOfUser(t.db, userId)).toMatchObject([{ endDate: "2025-06-02" }])
   })
 
@@ -129,8 +131,8 @@ describeWithDatabase("Organisation admin over HTTP", database, (t) => {
     })
     expect(response.status).toBe(204)
     for (const groupId of [choirId, sectionId]) {
-      expect(await listDirectMembersAt(t.db, groupId, lastDay)).toContainEqual(expect.objectContaining({ userId }))
-      expect(await listDirectMembersAt(t.db, groupId, endDate)).not.toContainEqual(expect.objectContaining({ userId }))
+      expect(await t.membersOn(groupId, lastDay)).toContainEqual(expect.objectContaining({ userId }))
+      expect(await t.membersOn(groupId, endDate)).not.toContainEqual(expect.objectContaining({ userId }))
     }
   })
 

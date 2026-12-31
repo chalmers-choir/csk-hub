@@ -1,6 +1,12 @@
 import { type IsoDate, stockholmToday } from "@csk-hub/shared/core/dates"
 import { COMMITTEE_TYPES, currentOrganisationYear, GroupType } from "@csk-hub/shared/core/org-structure"
-import type { CommitteeGaps, HelperNotices } from "@csk-hub/shared/features/org-structure/model"
+import type {
+  ChoirStructure,
+  Committee,
+  CommitteeGaps,
+  HelperNotices,
+  PositionSlot
+} from "@csk-hub/shared/features/org-structure/model"
 import {
   isUnplaced,
   isVacant,
@@ -10,20 +16,11 @@ import {
   slotsGranting
 } from "@csk-hub/shared/features/org-structure/roster"
 import type { Database } from "@/core/db"
-import {
-  type ChoirStructure,
-  type Committee,
-  getGigGroup,
-  isYearSetUp,
-  listChoirs,
-  listCommittees,
-  listDependentAppointments,
-  listGigGroups,
-  listOrganisationYears,
-  listPeople,
-  listPositionSlots,
-  type PositionSlot
-} from "../roster-reads"
+import { listChoirs } from "./roster/choirs"
+import { isYearSetUp, listCommittees, listOrganisationYears } from "./roster/committees"
+import { getGigGroup, listGigGroups } from "./roster/gig-groups"
+import { listDependentAppointments, listPeople } from "./roster/people"
+import { listPositionSlots } from "./roster/positions"
 
 /*
  * The Admin pages' reads. They check no permission: the HTTP routes establish the `org.manage`

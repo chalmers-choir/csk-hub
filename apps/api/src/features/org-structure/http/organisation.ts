@@ -6,7 +6,7 @@ import { defineMiddleware } from "hono/handler"
 import { authorizationForValidatedUser } from "@/core/authz/authorization"
 import type { RequestAuthorization } from "@/core/authz"
 import type { Database, Transaction } from "@/core/db"
-import { getGroupAuthorizationFacts, lockGroupAuthorizationFacts } from "../reads"
+import { getGroupAuthorizationFacts, lockGroupAuthorizationFacts } from "../read-models/authorization-facts"
 import { createRouter, domainError, errorResponses, type MemberEnv } from "@/core/http"
 
 /*

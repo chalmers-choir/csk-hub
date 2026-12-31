@@ -1,7 +1,7 @@
 import { createRoute, z } from "@hono/zod-openapi"
 import { commandResponses, jsonBody } from "@/core/http"
+import { appointPosition, correctAppointment } from "../appointments"
 import { correctDirectMembership } from "../direct-membership"
-import { correctTenure, recordTenure } from "../member-history"
 import { createOrganisationRouter, dayAfter, organisationYear, runCommand, userId } from "./organisation"
 import { day, organisationViolations, PositionCodeSchema, VoiceDivisionSchema, VoiceFamilySchema } from "./schemas"
 
@@ -76,13 +76,13 @@ export const historyRouter = createOrganisationRouter()
   .openapi(recordAppointmentRoute, async (c) => {
     const { lastDay, ...input } = c.req.valid("json")
     return runCommand(c, (database) =>
-      recordTenure(database, { ...input, endDate: lastDay ? dayAfter(lastDay) : undefined })
+      appointPosition(database, { ...input, endDate: lastDay ? dayAfter(lastDay) : undefined })
     )
   })
   .openapi(correctAppointmentRoute, async (c) => {
     const { appointmentId } = c.req.valid("param")
     const { lastDay, ...input } = c.req.valid("json")
     return runCommand(c, (database) =>
-      correctTenure(database, { ...input, appointmentId, endDate: lastDay ? dayAfter(lastDay) : null })
+      correctAppointment(database, { ...input, appointmentId, endDate: lastDay ? dayAfter(lastDay) : null })
     )
   })

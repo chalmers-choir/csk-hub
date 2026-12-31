@@ -2,7 +2,7 @@ import { afterAll, expect, test } from "bun:test"
 import { GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
 import { createApiHarness } from "@test/api"
 import { describeWithDatabase } from "@test/database"
-import { createOrganisationGroup } from "../appointments"
+import { createOrganisationGroup } from "../group-management"
 import { createOrgStructureTestDatabase, expectSuccess } from "../test-support"
 
 const database = await createOrgStructureTestDatabase()

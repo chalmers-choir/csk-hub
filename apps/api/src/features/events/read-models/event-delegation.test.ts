@@ -2,11 +2,11 @@ import { afterAll, expect, test } from "bun:test"
 import { describeWithDatabase } from "@test/database"
 import { eq, sql } from "drizzle-orm"
 import { AuthorizationDeniedError, createAuthorization } from "@/core/authz/authorization"
-import type { Transaction } from "@/core/db"
+import type { Database, Transaction } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import { event } from "@/core/db/schema/events"
 import { directMembership, positionAppointment } from "@/core/db/schema/org-structure"
-import { archiveGroup, endAppointment, endMembership } from "@/features/org-structure"
+import { archiveGroup, endAppointment, removeDirectMembership } from "@/features/org-structure"
 import { type EventsAccess, withEventPermission } from "../access"
 import { createEvent } from "../events"
 import { changeEventStatus } from "../lifecycle"
@@ -28,6 +28,11 @@ describeWithDatabase("Event delegation at protected reads and writes", database,
       database: t.db,
       readSession: async () => (viewer ? { user: { id: viewer } } : null)
     }).forCurrentRequest
+  }
+
+  async function leave(database: Database, userId: string) {
+    const [membership] = await t.db.select().from(directMembership).where(eq(directMembership.userId, userId))
+    return removeDirectMembership(database, { membershipId: membership?.id as string, date: "2026-11-16" })
   }
 
   test("anonymous reads fail without route guards", async () => {
@@ -122,7 +127,7 @@ describeWithDatabase("Event delegation at protected reads and writes", database,
     await withEventPermission(access, { action: "event.update", eventId: stored.id }, async () => {
       for (const operation of [
         (tx: Transaction) => endAppointment(tx, { appointmentId: positionId, endDate: "2026-11-16" }),
-        (tx: Transaction) => endMembership(tx, { userId: holder, groupId: organiser, endDate: "2026-11-16" }),
+        (tx: Transaction) => leave(tx, holder),
         (tx: Transaction) => archiveGroup(tx, organiser),
         (tx: Transaction) => tx.update(event).set({ organiserGroupId: null }).where(eq(event.id, stored.id))
       ]) {
@@ -152,13 +157,13 @@ describeWithDatabase("Event delegation at protected reads and writes", database,
     await t.db.update(positionAppointment).set({ endDate: "2026-11-16" }).where(eq(positionAppointment.userId, holder))
     expect(await getEventEditor(access, stored.id)).toBeNull()
     await t.db.update(positionAppointment).set({ endDate: null }).where(eq(positionAppointment.userId, holder))
-    expect(await endMembership(t.db, { userId: holder, groupId: organiser, endDate: "2026-11-16" })).toMatchObject({
+    expect(await leave(t.db, holder)).toMatchObject({
       success: false,
       error: "membership-dependency"
     })
     expect(await getEventEditor(access, stored.id)).toMatchObject({ id: stored.id })
     await t.db.update(positionAppointment).set({ endDate: "2026-11-16" }).where(eq(positionAppointment.userId, holder))
-    expect(await endMembership(t.db, { userId: holder, groupId: organiser, endDate: "2026-11-16" })).toMatchObject({
+    expect(await leave(t.db, holder)).toMatchObject({
       success: true
     })
     expect(await getEventEditor(access, stored.id)).toBeNull()
