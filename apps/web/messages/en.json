@@ -497,25 +497,15 @@
   },
   "Admin": {
     "title": "Admin",
-    "description": "Manage CSK Hub resources.",
     "members": "Members",
-    "membersDescription": "View and manage Hub members.",
     "notifications": "Notifications",
-    "notificationsDescription": "Send push notifications to members.",
     "choirs": "Choirs and voices",
-    "choirsDescription": "Place singers in Choirs and Sections, and see the balance across CSK.",
     "gigGroups": "Gig groups",
-    "gigGroupsDescription": "Line-ups for paid performances, and their balance.",
     "events": "Events",
-    "eventsDescription": "Create Events in the CSK calendar, publish, cancel and delete them, and keep the Locations.",
     "oidcClients": "OIDC clients",
-    "oidcClientsDescription": "Manage trusted applications that offer Sign in with CSK Hub.",
     "board": "Board",
-    "boardDescription": "The Board's Positions, now and next year.",
     "choirPositions": "Choir Positions",
-    "choirPositionsDescription": "Each Choir's own Positions, and the Section parents.",
     "committees": "Committees",
-    "committeesDescription": "Committees and other groups, with their Helpers and members.",
     "attention": {
       "vacant": "{count} vacant",
       "missing": "{count} missing",
@@ -526,9 +516,7 @@
       "advanced": "Advanced"
     },
     "rehearsalSchedule": "Rehearsal schedule",
-    "rehearsalScheduleDescription": "Plan rehearsal series and publish rehearsals for the choirs.",
-    "eventSettings": "Event settings",
-    "eventSettingsDescription": "Manage locations and absence reasons."
+    "eventSettings": "Event settings"
   },
   "Members": {
     "details": "Member details",
