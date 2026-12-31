@@ -1,26 +1,18 @@
-import { POST_TITLE_MAX_LENGTH } from "@csk-hub/shared/features/posts/compose/schemas"
-import { postDocument } from "@csk-hub/shared/features/posts/post-document"
 import { type UseMutationOptions, useMutation } from "@tanstack/react-query"
 import { Link, type LinkOptions, useNavigate } from "@tanstack/react-router"
 import { type ReactNode, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
-import { RichTextEditor } from "@/features/rich-text"
 import type { CommandError } from "@/shared/forms/command-state"
-import { useAppForm } from "@/shared/forms/Form"
 import { Alert, AlertAction, AlertDescription } from "@/shared/ui/base/alert"
-import { Card, CardContent } from "@/shared/ui/base/card"
-import { Skeleton } from "@/shared/ui/base/skeleton"
 import { Button, buttonVariants } from "@/shared/ui/base/button"
-import { Field, FieldError, FieldGroup, FieldTitle } from "@/shared/ui/base/field"
+import { FieldError } from "@/shared/ui/base/field"
 import { LeaveUnsavedFormDialog } from "@/shared/ui/LeaveUnsavedFormDialog"
 import type { PostCommandError, PostFormFailure, PostFormValues, PostSave } from "../mutations"
 import { ConfirmPostCommand } from "./ConfirmPostCommand"
-import { PostAddressFields } from "./PostAddressFields"
+import { PostEditor, PostFields } from "./PostEditor"
 import type { PostComposeOptions } from "./post-address"
-import type { UnsavedPost } from "./use-unsaved-post"
-import { useUnsavedPost } from "./use-unsaved-post"
-
-const POST_BODY_LABEL_ID = "post-body-label"
+import { type PostStage, SubmitButtons } from "./SubmitButtons"
+import { type UnsavedPost, useUnsavedPost } from "./use-unsaved-post"
 
 type Saved = { id: string; revision: number }
 
@@ -31,8 +23,7 @@ type PostFormProps = {
    * have left. Without a way out it answers nothing, and the editor stays open on the saved draft.
    */
   onSaved: (saved: Saved, publish: boolean) => Promise<void> | undefined
-  /** A draft can be saved or published; a published Post can only be saved as it is. */
-  stage: "draft" | "published" | "recalled"
+  stage: PostStage
   canPublish?: boolean
   initial?: UnsavedPost & { revision?: number; identityFixed?: boolean }
   header?: ReactNode
@@ -76,6 +67,7 @@ export function PostForm({
   })
   const failure = mutation.error
   const pending = mutation.isPending || leaving
+  const showsRestored = unsaved.restored !== null && mutation.status !== "error" && mutation.status !== "success"
   const pendingIntent = pending ? (mutation.variables?.publish ? "publish" : "draft") : undefined
 
   function save(values: PostFormValues, publish: boolean) {
@@ -134,69 +126,14 @@ export function PostForm({
       >
         {(form) => (
           <>
-            {unsaved.restored && mutation.status !== "error" && mutation.status !== "success" ? (
-              <Alert>
-                <AlertDescription>{t("unsavedRestored")}</AlertDescription>
-                <AlertAction>
-                  <Button type="button" variant="outline" size="sm" onClick={unsaved.discard}>
-                    {t("discardUnsaved")}
-                  </Button>
-                </AlertAction>
-              </Alert>
-            ) : null}
-            <Card size="sm">
-              <CardContent>
-                <FieldGroup className="gap-4">
-                  <form.Subscribe
-                    selector={({ values }) => [values.publisherGroupId, values.audienceAll, values.targets] as const}
-                  >
-                    {([publisherGroupId, audienceAll, targets]) => (
-                      <PostAddressFields
-                        value={{ publisherGroupId, audienceAll, targets }}
-                        options={options}
-                        identityFixed={initial?.identityFixed ?? false}
-                        onChange={(address) => {
-                          form.setFieldValue("publisherGroupId", address.publisherGroupId)
-                          form.setFieldValue("audienceAll", address.audienceAll)
-                          form.setFieldValue("targets", address.targets)
-                          unsaved.changeAddress(address)
-                        }}
-                        targetErrors={failure?.details.targetErrors}
-                        audienceInvalid={failure?.details.audienceRequired === true}
-                      />
-                    )}
-                  </form.Subscribe>
-                  <form.AppField name="title" listeners={{ onChange: ({ value }) => unsaved.changeTitle(value) }}>
-                    {(field) => (
-                      <field.InputField
-                        label={t("titleLabel")}
-                        type="text"
-                        maxLength={POST_TITLE_MAX_LENGTH}
-                        required
-                      />
-                    )}
-                  </form.AppField>
-                  <form.Field name="body">
-                    {(field) => (
-                      <Field className="min-h-48">
-                        <FieldTitle id={POST_BODY_LABEL_ID}>{t("bodyLabel")}</FieldTitle>
-                        <RichTextEditor
-                          onChange={(body) => {
-                            field.handleChange(body)
-                            unsaved.changeBody(body)
-                          }}
-                          schema={postDocument}
-                          name="body"
-                          defaultValue={field.state.value}
-                          labelledBy={POST_BODY_LABEL_ID}
-                          placeholder={t("bodyPlaceholder")}
-                        />
-                      </Field>
-                    )}
-                  </form.Field>
-                </FieldGroup>
-              </CardContent>
-            </Card>
+            {showsRestored ? <RestoredNotice onDiscard={unsaved.discard} /> : null}
+            <PostFields
+              form={form}
+              options={options}
+              identityFixed={initial?.identityFixed ?? false}
+              unsaved={unsaved}
+              failure={failure}
+            />
             <FieldError>{failure ? t(failure.kind) : undefined}</FieldError>
             {failure?.kind === "editConflict" ? (
               <Link
@@ -223,98 +160,17 @@ export function PostForm({
   )
 }
 
-function usePostForm(startFrom: PostFormValues, onSave: (values: PostFormValues, publish: boolean) => void) {
-  return useAppForm({
-    defaultValues: startFrom,
-    onSubmitMeta: { publish: false },
-    onSubmit: ({ value, meta }) => onSave(value, meta.publish)
-  })
-}
-
-function PostEditor({
-  startFrom,
-  onSave,
-  children
-}: {
-  startFrom: PostFormValues
-  onSave: (values: PostFormValues, publish: boolean) => void
-  children: (form: ReturnType<typeof usePostForm>) => ReactNode
-}) {
-  const form = usePostForm(startFrom, onSave)
-  return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault()
-        // Pressing Enter in the title submits through the first button, which keeps a draft.
-        const submitter = (event.nativeEvent as SubmitEvent).submitter
-        void form.handleSubmit({ publish: submitter?.getAttribute("value") === "publish" })
-      }}
-      className="flex flex-col gap-4"
-    >
-      {children(form)}
-    </form>
-  )
-}
-
-/**
- * Pressing Enter in the title submits through the first button, so for a draft that is
- * Save draft: publishing only ever happens from the Publish button itself.
- */
-function SubmitButtons({
-  stage,
-  canPublish,
-  pending,
-  pendingIntent
-}: {
-  stage: PostFormProps["stage"]
-  canPublish: boolean
-  pending: boolean
-  pendingIntent: "draft" | "publish" | undefined
-}) {
+function RestoredNotice({ onDiscard }: { onDiscard: () => void }) {
   const t = useTranslations("Posts")
 
-  if (stage === "published") {
-    return (
-      <Button type="submit" disabled={pending}>
-        {pending ? t("savingChanges") : t("saveChanges")}
-      </Button>
-    )
-  }
-
   return (
-    <>
-      <Button type="submit" name="intent" value="draft" variant="outline" disabled={pending}>
-        {pendingIntent === "draft" ? t("savingDraft") : t(stage === "recalled" ? "saveRecalled" : "saveDraft")}
-      </Button>
-      {canPublish ? (
-        <Button type="submit" name="intent" value="publish" disabled={pending}>
-          {pendingIntent === "publish" ? t("publishing") : t("publish")}
+    <Alert>
+      <AlertDescription>{t("unsavedRestored")}</AlertDescription>
+      <AlertAction>
+        <Button type="button" variant="outline" size="sm" onClick={onDiscard}>
+          {t("discardUnsaved")}
         </Button>
-      ) : null}
-    </>
-  )
-}
-
-export function PostFormSkeleton() {
-  return (
-    <div className="flex flex-col gap-4" aria-hidden="true">
-      <Card size="sm">
-        <CardContent className="flex flex-col gap-4">
-          <Skeleton className="h-14 w-full" />
-          <div className="flex flex-col gap-2">
-            <Skeleton className="h-4 w-20" />
-            <Skeleton className="h-9 w-full" />
-          </div>
-          <div className="flex flex-col gap-2">
-            <Skeleton className="h-4 w-20" />
-            <Skeleton className="h-48 w-full" />
-          </div>
-        </CardContent>
-      </Card>
-      <div className="flex justify-end gap-2 border-t pt-3">
-        <Skeleton className="h-9 w-24 rounded-full" />
-        <Skeleton className="h-9 w-20 rounded-full" />
-      </div>
-    </div>
+      </AlertAction>
+    </Alert>
   )
 }

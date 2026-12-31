@@ -1,67 +1,66 @@
 import type { IsoDate } from "@csk-hub/shared/core/dates"
-import { type Weekday, WEEKDAYS } from "@csk-hub/shared/features/events/model"
 import { useMutation } from "@tanstack/react-query"
-import { useId, useState } from "react"
-import { useFormatter, useTranslations } from "@/core/i18n/translations"
-import { DateField, InputField, SelectField } from "@/shared/forms/Fields"
+import { useState } from "react"
+import { useTranslations } from "@/core/i18n/translations"
+import { InputField } from "@/shared/forms/Fields"
 import { Button } from "@/shared/ui/base/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/base/card"
-import { Field, FieldError, FieldLabel } from "@/shared/ui/base/field"
-import { TimeInput } from "@/shared/ui/base/time-input"
+import { FieldError } from "@/shared/ui/base/field"
 import { toast } from "@/shared/ui/base/toast"
 import type { EventCommandError } from "../command-state"
 import { useEventErrorMessage } from "../errors"
 import { createRehearsalSeriesMutation, previewRehearsalSeriesMutation } from "../mutations"
-import { noon, type PreviewDate, PreviewDates } from "./PreviewDates"
+import { type PreviewDate, PreviewDates } from "./PreviewDates"
+import { type GeneratorProps, SeriesFields, type SeriesPlan } from "./SeriesFields"
 
-type Choice = { id: string; name: string }
-
-export type GeneratorProps = {
-  choirs: Choice[]
-  locations: (Choice & { active: boolean })[]
-  today: IsoDate
-}
+/** The dates are worked out from these, so changing one makes a preview outdated. */
+const DATES_COME_FROM = ["choirGroupId", "weekday", "firstDay", "lastDay"] as const
 
 export function SeriesForm({ choirs, locations, today, onCreated }: GeneratorProps & { onCreated: () => void }) {
   const t = useTranslations("Events.schedule.generator")
-  const format = useFormatter()
   const errorMessage = useEventErrorMessage()
   const previewSeries = useMutation(previewRehearsalSeriesMutation)
   const createSeries = useMutation(createRehearsalSeriesMutation)
   const pending = previewSeries.isPending || createSeries.isPending
 
-  const [choirGroupId, setChoirGroupId] = useState("")
-  const [weekday, setWeekday] = useState<Weekday>(1)
-  const [firstDay, setFirstDay] = useState("")
-  const [lastDay, setLastDay] = useState("")
-  const [startTime, setStartTime] = useState("18:00")
-  const [endTime, setEndTime] = useState("21:00")
-  const [locationId, setLocationId] = useState("")
-  const [title, setTitle] = useState(t("defaultTitle"))
+  const [plan, setPlan] = useState<SeriesPlan>({
+    choirGroupId: "",
+    weekday: 1,
+    firstDay: "",
+    lastDay: "",
+    startTime: "18:00",
+    endTime: "21:00",
+    locationId: "",
+    title: t("defaultTitle")
+  })
   const [seriesName, setSeriesName] = useState<string | null>(null)
   const [preview, setPreview] = useState<PreviewDate[] | null>(null)
   const [ticked, setTicked] = useState<Set<IsoDate>>(new Set())
   const [error, setError] = useState<EventCommandError | null>(null)
 
-  const termDate = firstDay || today
+  const termDate = plan.firstDay || today
   const defaultName = t("seriesNameDefault", {
-    choir: choirs.find(({ id }) => id === choirGroupId)?.name ?? "",
+    choir: choirs.find(({ id }) => id === plan.choirGroupId)?.name ?? "",
     term: Number(termDate.slice(5, 7)) >= 7 ? "autumn" : "spring",
     year: termDate.slice(0, 4)
   })
   // The name follows the Choir and term until it is edited by hand.
   const name = seriesName ?? defaultName
 
-  // Changing what the dates come from discards a preview of the old ones.
-  const reset =
-    <T,>(set: (value: T) => void) =>
-    (value: T) => {
-      set(value)
+  function change(values: Partial<SeriesPlan>) {
+    setPlan((current) => ({ ...current, ...values }))
+
+    // A preview of the old dates no longer holds.
+    if (DATES_COME_FROM.some((field) => field in values)) {
       setPreview(null)
       setError(null)
     }
+  }
+
+  const canPreview = plan.choirGroupId && plan.firstDay && plan.lastDay
 
   function showPreview() {
+    const { choirGroupId, weekday, firstDay, lastDay } = plan
     setError(null)
     previewSeries.mutate(
       { choirGroupId, weekday, firstDay, lastDay },
@@ -76,6 +75,7 @@ export function SeriesForm({ choirs, locations, today, onCreated }: GeneratorPro
   }
 
   function create() {
+    const { choirGroupId, title, startTime, endTime, locationId } = plan
     setError(null)
     createSeries.mutate(
       { name, choirGroupId, title, dates: [...ticked], startTime, endTime, locationId: locationId || null },
@@ -103,65 +103,14 @@ export function SeriesForm({ choirs, locations, today, onCreated }: GeneratorPro
         <CardDescription>{t("intro")}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <SelectField
-            label={t("choir")}
-            name="choirGroupId"
-            value={choirGroupId}
-            onValueChange={reset(setChoirGroupId)}
-            options={[
-              { value: "", label: t("chooseChoir") },
-              ...choirs.map(({ id, name: choir }) => ({ value: id, label: choir }))
-            ]}
+        <SeriesFields choirs={choirs} locations={locations} today={today} plan={plan} onChange={change}>
+          <InputField
+            label={t("seriesName")}
+            name="seriesName"
+            value={name}
+            onChange={(event) => setSeriesName(event.target.value)}
           />
-          <SelectField
-            label={t("weekday")}
-            name="weekday"
-            value={String(weekday)}
-            onValueChange={(day) => reset(setWeekday)(Number(day) as Weekday)}
-            options={WEEKDAYS.map((day) => ({
-              value: String(day),
-              // 2026-11-23 is a Monday, so day 1 to 7 name Monday to Sunday.
-              label: format.dateTime(noon(`2026-11-${22 + day}`), { weekday: "long" })
-            }))}
-          />
-          <DateField
-            label={t("firstDay")}
-            name="firstDay"
-            value={firstDay}
-            onValueChange={reset(setFirstDay)}
-            min={today}
-          />
-          <DateField
-            label={t("lastDay")}
-            name="lastDay"
-            value={lastDay}
-            onValueChange={reset(setLastDay)}
-            min={firstDay || today}
-            defaultMonth={firstDay || undefined}
-          />
-          <TimeField label={t("startTime")} value={startTime} onValueChange={setStartTime} />
-          <TimeField label={t("endTime")} value={endTime} onValueChange={setEndTime} />
-          <SelectField
-            label={t("location")}
-            name="locationId"
-            value={locationId}
-            onValueChange={setLocationId}
-            options={[
-              { value: "", label: t("noLocation") },
-              ...locations.filter(({ active }) => active).map(({ id, name: place }) => ({ value: id, label: place }))
-            ]}
-          />
-          <InputField label={t("eventTitle")} name="title" value={title} onChange={(e) => setTitle(e.target.value)} />
-          <div className="sm:col-span-2">
-            <InputField
-              label={t("seriesName")}
-              name="seriesName"
-              value={name}
-              onChange={(e) => setSeriesName(e.target.value)}
-            />
-          </div>
-        </div>
+        </SeriesFields>
 
         {preview ? <PreviewDates dates={preview} ticked={ticked} onToggle={toggle} /> : null}
 
@@ -178,30 +127,12 @@ export function SeriesForm({ choirs, locations, today, onCreated }: GeneratorPro
               </Button>
             </>
           ) : (
-            <Button type="button" onClick={showPreview} disabled={pending || !choirGroupId || !firstDay || !lastDay}>
+            <Button type="button" onClick={showPreview} disabled={pending || !canPreview}>
               {pending ? t("previewing") : t("preview")}
             </Button>
           )}
         </div>
       </CardContent>
     </Card>
-  )
-}
-
-function TimeField({
-  label,
-  value,
-  onValueChange
-}: {
-  label: string
-  value: string
-  onValueChange: (value: string) => void
-}) {
-  const id = useId()
-  return (
-    <Field>
-      <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <TimeInput id={id} value={value} onValueChange={onValueChange} />
-    </Field>
   )
 }

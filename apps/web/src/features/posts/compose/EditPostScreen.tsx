@@ -6,7 +6,8 @@ import { Skeleton } from "@/shared/ui/base/skeleton"
 import { discardDraftMutation, editPublishedPostMutation, saveDraftMutation } from "../mutations"
 import { PostTime } from "../PostTime"
 import { editablePostQuery } from "../queries"
-import { PostForm, PostFormSkeleton } from "./PostForm"
+import { PostForm } from "./PostForm"
+import { PostFormSkeleton } from "./PostFormSkeleton"
 import { useComposeOptions } from "./post-address"
 
 /** Someone else's draft, and a Post the reader may not change, look like no Post at all. */

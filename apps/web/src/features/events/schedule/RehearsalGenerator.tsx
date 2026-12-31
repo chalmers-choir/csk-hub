@@ -4,7 +4,8 @@ import { useId, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { Button } from "@/shared/ui/base/button"
 import { springs } from "@/shared/ui/motion"
-import { type GeneratorProps, SeriesForm } from "./SeriesForm"
+import type { GeneratorProps } from "./SeriesFields"
+import { SeriesForm } from "./SeriesForm"
 
 export function RehearsalGenerator(props: GeneratorProps) {
   const t = useTranslations("Events.schedule.generator")

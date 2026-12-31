@@ -6,7 +6,8 @@ import { Button } from "@/shared/ui/base/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/ui/base/dialog"
 import { createPostMutation } from "../mutations"
 import { composeOptionsQuery } from "../queries"
-import { PostForm, PostFormSkeleton } from "./PostForm"
+import { PostForm } from "./PostForm"
+import { PostFormSkeleton } from "./PostFormSkeleton"
 import { useComposeOptions } from "./post-address"
 
 function ComposeHeader() {
