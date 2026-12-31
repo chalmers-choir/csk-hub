@@ -305,6 +305,11 @@ test("a member finds recent events and records actual attendance; a manager can 
   const eventId = result.rows[0].id
   const choir = await sql(`select id from "group" where name = $1`, [choirName])
   await sql(`insert into event_target (event_id, group_id) values ($1, $2)`, [eventId, choir.rows[0].id])
+  await sql(
+    `insert into event_response (event_id, user_id, answer, responded_at)
+     values ($1, $2, 'Yes', now() - interval '1 day')`,
+    [eventId, singer.id]
+  )
   const older = await sql(
     `insert into event (title, type, status, participation_mode, starts_at, ends_at)
      select $1 || n, 'Concert', 'Published', 'ResponseRequiredStrict',
@@ -354,8 +359,10 @@ test("a member finds recent events and records actual attendance; a manager can 
   await management.getByRole("button", { name: "Manage attendance", exact: true }).click()
   const row = administering.getByRole("dialog").getByRole("listitem").filter({ hasText: singer.name })
   await expect(row.getByText("Self-reported", { exact: true })).toBeVisible()
+  await expect(row.getByText("RSVP: Yes", { exact: true })).toHaveCount(0)
   await row.getByRole("button", { name: "Absent", exact: true }).click()
   await expect(row.getByRole("button", { name: "Absent", exact: true })).toHaveAttribute("aria-pressed", "true")
+  await expect(row.getByText("RSVP: Yes", { exact: true })).toBeVisible()
   await singing.reload()
   await expect(singing.getByText("Recorded by staff", { exact: true })).toBeVisible()
   await expect(singing.getByRole("button", { name: "Yes", exact: true })).toHaveCount(0)

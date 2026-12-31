@@ -108,7 +108,13 @@ function ParticipationActions({ page }: { page: EventPage }) {
         {page.permissions.viewResponses ? (
           <EventResponsesDialog eventId={page.id} secondary={canManageAttendance} />
         ) : null}
-        {canManageAttendance ? <AttendanceDialog eventId={page.id} readOnly={page.status === "Cancelled"} /> : null}
+        {canManageAttendance ? (
+          <AttendanceDialog
+            eventId={page.id}
+            readOnly={page.status === "Cancelled"}
+            canViewResponses={page.permissions.viewResponses}
+          />
+        ) : null}
       </div>
     </section>
   )

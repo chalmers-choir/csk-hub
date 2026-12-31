@@ -1094,6 +1094,7 @@
   },
   "Events": {
     "attendance": {
+      "responseMismatch": "Antwort: {answer}",
       "manageAttendance": "Anwesenheit verwalten",
       "viewAttendance": "Anwesenheit anzeigen",
       "reportPending": "Anwesenheit melden",
