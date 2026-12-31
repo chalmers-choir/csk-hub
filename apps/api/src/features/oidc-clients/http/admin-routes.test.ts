@@ -420,7 +420,7 @@ describeWithDatabase("OIDC client administration over HTTP", database, (t) => {
 
     // The original Better Auth foreign key refuses a direct identifier update while linked.
     await expect(
-      t.db.update(oauthResource).set({ identifier: newIdentifier }).where(eq(oauthResource.id, original.id))
+      t.db.update(oauthResource).set({ identifier: newIdentifier }).where(eq(oauthResource.id, original.id)).execute()
     ).rejects.toMatchObject({ cause: { code: "23503" } })
 
     // Force the last write to fail and verify that both the resource and its link are restored.
