@@ -1,19 +1,8 @@
-import type { HistoryChoirPlacement, MemberHistory } from "@csk-hub/api-client"
 import type { IsoDate } from "@csk-hub/shared/core/dates"
 import type { ReactNode } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { Badge } from "@/shared/ui/base/badge"
-import { useShortDate } from "../positions/SlotRow"
-import { lastDayOf } from "./history-options"
-
-type Appointment = MemberHistory["appointments"][number]
-
-type Membership = MemberHistory["memberships"][number]
-
-export type HistoryRecord =
-  | { kind: "placement"; placement: HistoryChoirPlacement }
-  | { kind: "appointment"; appointment: Appointment }
-  | { kind: "membership"; membership: Membership }
+import { lastDayOf, useShortDate } from "@/features/org-structure"
 
 export type Dated = { startDate: IsoDate; endDate: IsoDate | null }
 

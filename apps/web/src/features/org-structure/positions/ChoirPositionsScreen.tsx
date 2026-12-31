@@ -1,5 +1,4 @@
-import { GroupType, positionCodeKey } from "@csk-hub/shared/core/org-structure"
-import { yearLabel } from "@csk-hub/shared/features/org-structure/roster"
+import { GroupType, positionCodeKey, yearLabel } from "@csk-hub/shared/core/org-structure"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { useTranslations } from "@/core/i18n/translations"
 import { boardLink } from "../command-state"

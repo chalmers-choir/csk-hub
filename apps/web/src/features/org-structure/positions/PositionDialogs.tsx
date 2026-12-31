@@ -5,10 +5,11 @@ import {
   groupTypeKey,
   organisationYearPeriod,
   PositionCode,
-  positionCodeKey
+  positionCodeKey,
+  yearLabel
 } from "@csk-hub/shared/core/org-structure"
 import type { Person, PositionSlot, SlotHolder } from "@csk-hub/shared/features/org-structure/model"
-import { defaultStart, holdersByStatus, yearLabel } from "@csk-hub/shared/features/org-structure/roster"
+import { defaultStart, holdersByStatus } from "@csk-hub/shared/features/org-structure/roster"
 import { useSelector } from "@tanstack/react-form"
 import { UserMinusIcon } from "lucide-react"
 import type { ReactElement } from "react"

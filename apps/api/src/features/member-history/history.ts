@@ -1,13 +1,17 @@
 import { GROUP_POLICIES, GroupType } from "@csk-hub/shared/core/org-structure"
-import type { MemberHistory } from "@csk-hub/shared/features/org-structure/model"
 import type { VoiceDivision } from "@csk-hub/shared/features/voice/model"
 import { and, asc, desc, eq, isNull, notInArray } from "drizzle-orm"
 import type { Database } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import { memberDetails, memberJoinedAt } from "@/core/db/schema/member-details"
 import { group, section } from "@/core/db/schema/org-structure"
-import { type GroupLabelParts, listGroupLabelParts } from "./groups"
-import { listAppointmentsOfUser, listDirectMembershipsOfUser } from "./user-records"
+import {
+  type GroupLabelParts,
+  listAppointmentsOfUser,
+  listDirectMembershipsOfUser,
+  listGroupLabelParts
+} from "@/features/org-structure"
+import type { MemberHistory } from "./model"
 
 /** The Groups without a year that a person joins directly, rather than through a placement or Position. */
 const JOINABLE_TYPES = (Object.keys(GROUP_POLICIES) as GroupType[]).filter(

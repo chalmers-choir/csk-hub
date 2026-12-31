@@ -1,5 +1,6 @@
+import { yearLabel } from "@csk-hub/shared/core/org-structure"
 import type { CommitteeOverview } from "@csk-hub/shared/features/org-structure/model"
-import { yearLabel, yearPhase } from "@csk-hub/shared/features/org-structure/roster"
+import { yearPhase } from "@csk-hub/shared/features/org-structure/roster"
 import { Link } from "@tanstack/react-router"
 import { PlusIcon } from "lucide-react"
 import { useTranslations } from "@/core/i18n/translations"

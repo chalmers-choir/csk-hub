@@ -13,7 +13,7 @@ import { group, positionAppointment } from "@/core/db/schema/org-structure"
 import { voiceCapability } from "@/core/db/schema/voice"
 import { addDirectMembership } from "../direct-membership"
 import { fillPosition } from "../roster-commands"
-import { createOrgStructureTestDatabase, expectSuccess } from "../test-support"
+import { createOrgStructureTestDatabase, expectSuccess } from "@test/org-structure"
 
 const database = await createOrgStructureTestDatabase()
 

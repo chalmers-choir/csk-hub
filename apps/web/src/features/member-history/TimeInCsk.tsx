@@ -3,11 +3,11 @@ import { useSuspenseQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { ArrowRight } from "lucide-react"
 import { useTranslations } from "@/core/i18n/translations"
-import { useDuration, useMonthYear } from "@/features/org-structure"
 import { memberHistoryQuery } from "@/features/org-structure/queries"
+import { useDuration, useMonthYear } from "./MemberCv"
 
 /** When they joined CSK and for how long, as the way into their history. */
-export function Tenure({ memberId }: { memberId: string }) {
+export function TimeInCsk({ memberId }: { memberId: string }) {
   const { data: history } = useSuspenseQuery(memberHistoryQuery(memberId))
   const t = useTranslations("MemberProfiles")
   const duration = useDuration()

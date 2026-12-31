@@ -1,5 +1,12 @@
-export { appointPosition, correctAppointment, endAppointment } from "./appointments"
-export { addDirectMembership, correctDirectMembership, removeDirectMembership } from "./direct-membership"
+export { appointPosition, correctAppointment, deleteAppointment, endAppointment } from "./appointments"
+export { correctChoirPlacement, deleteChoirPlacement, recordChoirPlacement } from "./choir-placements"
+export {
+  addDirectMembership,
+  correctDirectMembership,
+  deleteDirectMembership,
+  recordMembership,
+  removeDirectMembership
+} from "./direct-membership"
 export {
   archiveGroup,
   createChoir,
@@ -7,8 +14,8 @@ export {
   prepareOrganisationYear,
   renameGroup
 } from "./group-management"
+export { applyHistoryPlan, checkHistoryPlan } from "./history-plan"
 export { GroupLabelSchema, NullableGroupLabelSchema } from "./http/group-label"
-export { MemberHistorySchema } from "./http/member-history-routes"
 export {
   getGroupAuthorizationFacts,
   getPostAuthorizationFacts,
@@ -24,6 +31,6 @@ export {
   listGroupNames,
   lockGroupForReference
 } from "./read-models/groups"
-export { getMemberHistory } from "./read-models/member-history"
 export { getParticipation, listChoirsOfUsers, type Participation } from "./read-models/participation"
+export { listAppointmentsOfUser, listDirectMembershipsOfUser } from "./read-models/user-records"
 export { changeVoice, leaveChoir, placeSinger } from "./singers"

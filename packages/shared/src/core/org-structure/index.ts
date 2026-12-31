@@ -4,7 +4,8 @@ export {
   annualAppointmentDefaults,
   currentOrganisationYear,
   isAllowedOrganisationYear,
-  isOrganisationYear
+  isOrganisationYear,
+  yearLabel
 } from "./organisation-year"
 export { GroupType, PositionCode } from "./identifiers"
 export { ORG_STRUCTURE_VIOLATIONS, type OrgStructureResult, type OrgStructureViolation } from "./result"

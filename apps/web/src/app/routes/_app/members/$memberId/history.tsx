@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { load } from "@/app/pages"
 import { pageTitle } from "@/core/navigation/page-title"
-import { MemberHistoryScreen, MemberHistoryScreenSkeleton } from "@/features/members"
+import { MemberHistoryScreen, MemberHistoryScreenSkeleton } from "@/features/member-history"
 import { memberProfileQuery } from "@/features/members/queries"
 import { memberHistoryQuery } from "@/features/org-structure/queries"
 

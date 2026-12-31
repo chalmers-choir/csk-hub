@@ -5,9 +5,10 @@ import { useTranslations } from "@/core/i18n/translations"
 import { withFieldGroup } from "@/shared/forms/Form"
 import { Button } from "@/shared/ui/base/button"
 import { correctChoirPlacementMutation, deleteChoirPlacementMutation, recordChoirPlacementMutation } from "../mutations"
+import { lastDayOf } from "../dates"
 import { GroupCommandDialog } from "../GroupCommandDialog"
 import { DeleteRecord } from "./DeleteRecord"
-import { choirDivisions, type DialogState, lastDayOf } from "./history-options"
+import { choirDivisions, type DialogState } from "./record-options"
 
 type Placement = Omit<ChoirPlacementRecord, "lastDay"> & { lastDay: string }
 

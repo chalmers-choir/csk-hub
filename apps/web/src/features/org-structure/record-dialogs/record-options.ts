@@ -10,7 +10,7 @@ import {
 } from "@csk-hub/shared/core/org-structure"
 import { divisionsOf, isVoiceDivision, type VoiceDivision } from "@csk-hub/shared/features/voice/model"
 
-/** A dialog the History tab opens and closes itself. */
+/** A dialog that the page around it opens and closes. */
 export type DialogState = { open: boolean; onOpenChange: (open: boolean) => void }
 
 /** CSK's earliest years, for backfilling: far enough back for anyone who gets an account. */
@@ -26,11 +26,6 @@ export function recordableYears(today: IsoDate) {
 export function yearDates(year: number) {
   const { startDate, endDate } = organisationYearPeriod(year)
   return { startDate, lastDay: addDays(endDate, -1) }
-}
-
-/** The inclusive last day a form shows for an exclusive end. */
-export function lastDayOf(endDate: IsoDate | null) {
-  return endDate ? addDays(endDate, -1) : ""
 }
 
 export function isAnnual(code: PositionCode) {

@@ -1,10 +1,10 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
+import { TimeInCsk } from "@/features/member-history"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { memberProfileQuery } from "../queries"
 import { CommitteeBanners, OtherGroups } from "./GroupLists"
 import { Identity } from "./Identity"
 import { PositionBanner } from "./PositionBanner"
-import { Tenure } from "./Tenure"
 import { VoiceRange } from "./VoiceRange"
 
 /** A member's profile; `/me` shows the caller's own through the same read. */
@@ -16,7 +16,7 @@ export function MemberProfileScreen({ memberId }: { memberId: string }) {
       <Identity data={data} />
       <PositionBanner positions={profile.positions} />
       <CommitteeBanners groups={profile.groups} />
-      <Tenure memberId={profile.id} />
+      <TimeInCsk memberId={profile.id} />
       <VoiceRange profile={profile} />
       <OtherGroups groups={profile.groups} />
     </main>

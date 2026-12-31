@@ -4,11 +4,12 @@ import { ArrowLeft, Check, PencilLine } from "lucide-react"
 import { Suspense, useState } from "react"
 import { useCapabilities } from "@/core/api-client/capabilities"
 import { useTranslations } from "@/core/i18n/translations"
-import { MemberCv, MemberHistoryPanel, MemberHistorySkeleton } from "@/features/org-structure"
+import { memberProfileQuery } from "@/features/members/queries"
 import { Button } from "@/shared/ui/base/button"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { MemberAvatar } from "@/shared/ui/MemberAvatar"
-import { memberProfileQuery } from "./queries"
+import { MemberCv } from "./MemberCv"
+import { MemberHistoryPanel, MemberHistorySkeleton } from "./MemberHistoryPanel"
 
 /** A member's history as a CV every member may read; Admins correct it in place. */
 export function MemberHistoryScreen({ memberId }: { memberId: string }) {

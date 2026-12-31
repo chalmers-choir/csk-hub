@@ -3,10 +3,8 @@ import { addDays, stockholmToday } from "@csk-hub/shared/core/dates"
 import { currentOrganisationYear, GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
 import { createApiHarness } from "@test/api"
 import { describeWithDatabase } from "@test/database"
-import { addDirectMembership } from "../direct-membership"
-import { archiveGroup, createChoir } from "../group-management"
-import { listAppointmentsOfUser } from "../read-models/user-records"
-import { createOrgStructureTestDatabase, expectSuccess } from "../test-support"
+import { addDirectMembership, archiveGroup, createChoir, listAppointmentsOfUser } from "@/features/org-structure"
+import { createOrgStructureTestDatabase, expectSuccess } from "@test/org-structure"
 
 const database = await createOrgStructureTestDatabase()
 

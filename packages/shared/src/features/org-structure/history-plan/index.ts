@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { addDays, type IsoDate } from "../../core/dates"
+import { addDays, type IsoDate } from "../../../core/dates"
 import {
   COMMITTEE_TYPES,
   type CommitteeType,
@@ -7,8 +7,8 @@ import {
   organisationYearPeriod,
   POSITION_DEFINITIONS,
   PositionCode
-} from "../../core/org-structure"
-import { VOICE_DIVISIONS, VOICE_FAMILIES, type VoiceDivision } from "../voice/model"
+} from "../../../core/org-structure"
+import { VOICE_DIVISIONS, VOICE_FAMILIES, type VoiceDivision } from "../../voice/model"
 
 /*
  * A plan for one person's history: periods to add, written outside the Hub, often by an AI

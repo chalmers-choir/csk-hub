@@ -137,19 +137,23 @@ belong on the pages above. Every member can read it; Admins edit it.
 
 ## Working in the code
 
-The feature is [`features/org-structure`](../../apps/api/src/features/org-structure) in the API. The
-catalogue and date rules that both apps use are in
+The feature is [`features/org-structure`](../../apps/api/src/features/org-structure) in the API. One
+person's side of it, reading and correcting their history, is
+[`features/member-history`](../../apps/api/src/features/member-history), which uses org-structure through its
+public entrypoints and never the other way round. The catalogue and date rules that both apps use are in
 [`core/org-structure`](../../packages/shared/src/core/org-structure) in the shared package, and the Voice
 types in [`features/voice/model`](../../packages/shared/src/features/voice/model).
 
-- **Write only through the feature's commands.** They lock per User and then per Position, and return a
-  typed violation when a rule refuses. Seeds are the deliberate exception and must keep the same rules.
+- **Write only through org-structure's commands**, from member history too. They lock per User and then per
+  Position, and return a typed violation when a rule refuses. Seeds are the deliberate exception and must
+  keep the same rules.
 - **Read who belongs with `listMembershipsOnDate` or `listMembershipsOfUser`.** They include the
   Memberships a Position grants, which are never stored. Permissions use `getGroupAuthorizationFacts`.
 - **Each file is one subject.** `singers.ts`, `appointments.ts`, `direct-membership.ts` and
   `group-management.ts` hold the commands, `roster-commands.ts` combines them for the Admin pages, and
-  `choir-placements.ts` and `history-plan.ts` correct history. `membership-rules.ts` and
-  `period-rules.ts` are the rules they share, and `read-models/` is every read.
+  `choir-placements.ts` and `history-plan.ts` hold the commands that member history offers, here because
+  they share the locks and rules of the others. `membership-rules.ts` and `period-rules.ts` are the rules
+  they share, and `read-models/` is every read.
 - **Permission is the route's job.** Commands and read models check none; a middleware on
   `/api/v1/organisation` requires `org.manage`.
 - **Adding a Group type or Position** starts in `identifiers.ts` and `catalogue.ts`, which the typecheck

@@ -1,13 +1,11 @@
 import type { MemberHistory } from "@csk-hub/api-client"
 import { type IsoDate, stockholmToday } from "@csk-hub/shared/core/dates"
-import { currentOrganisationYear, positionCodeKey } from "@csk-hub/shared/core/org-structure"
-import { yearLabel } from "@csk-hub/shared/features/org-structure/roster"
+import { currentOrganisationYear, positionCodeKey, yearLabel } from "@csk-hub/shared/core/org-structure"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
-import { useGroupLabel } from "../group-label"
-import { memberHistoryQuery } from "../queries"
-import { useShortDate } from "../positions/SlotRow"
-import { lastDayOf } from "./history-options"
+import { lastDayOf, useShortDate } from "@/features/org-structure"
+import { useGroupLabel } from "@/features/org-structure/group-label"
+import { memberHistoryQuery } from "@/features/org-structure/queries"
 
 type Kind = "joined" | "position" | "choir" | "group"
 

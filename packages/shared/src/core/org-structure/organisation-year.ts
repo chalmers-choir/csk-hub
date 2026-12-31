@@ -32,3 +32,8 @@ export function isOrganisationYear(year: number) {
 export function isAllowedOrganisationYear(year: number, today: IsoDate) {
   return isOrganisationYear(year) && year <= currentOrganisationYear(today) + 1
 }
+
+/** How people write a year, such as 26/27. */
+export function yearLabel(year: number) {
+  return `${String(year).slice(-2)}/${String(year + 1).slice(-2)}`
+}

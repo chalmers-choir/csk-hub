@@ -11,9 +11,9 @@ import { AlertCircleIcon, CheckIcon } from "lucide-react"
 import { useTranslations } from "@/core/i18n/translations"
 import { Badge } from "@/shared/ui/base/badge"
 import { cn } from "@/shared/utils"
-import { CorrectRecord } from "../member-history/CorrectRecord"
+import { CorrectRecord } from "../record-dialogs/CorrectRecord"
 import { usePeople } from "../PeopleContext"
-import { useShortDate } from "../positions/SlotRow"
+import { useShortDate } from "../dates"
 import { AddMembersDialog, RemoveMemberDialog } from "./MemberDialogs"
 
 /** Position holders are listed separately. */

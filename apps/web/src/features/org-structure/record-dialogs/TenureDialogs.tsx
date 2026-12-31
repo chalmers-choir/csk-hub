@@ -7,15 +7,16 @@ import {
   POSITION_DEFINITIONS,
   PositionCode,
   positionCodeKey,
-  sectionName
+  sectionName,
+  yearLabel
 } from "@csk-hub/shared/core/org-structure"
-import { yearLabel } from "@csk-hub/shared/features/org-structure/roster"
 import { useSelector } from "@tanstack/react-form"
 import { useTranslations } from "@/core/i18n/translations"
 import { SelectField } from "@/shared/forms/Fields"
 import { withFieldGroup } from "@/shared/forms/Form"
 import { useGroupLabel } from "../group-label"
 import { correctTenureMutation, deleteAppointmentMutation, recordTenureMutation } from "../mutations"
+import { lastDayOf } from "../dates"
 import { GroupCommandDialog } from "../GroupCommandDialog"
 import { DeleteRecord } from "./DeleteRecord"
 import {
@@ -23,11 +24,10 @@ import {
   type DialogState,
   gigGroupsSungIn,
   isAnnual,
-  lastDayOf,
   recordableYears,
   sectionsSungIn,
   yearDates
-} from "./history-options"
+} from "./record-options"
 
 type Appointment = MemberHistory["appointments"][number]
 type TenureValues = Omit<TenureRecord, "userId" | "lastDay"> & { lastDay: string }

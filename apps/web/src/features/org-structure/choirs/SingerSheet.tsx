@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
 import { Button } from "@/shared/ui/base/button"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/shared/ui/base/sheet"
-import { CorrectRecord } from "../member-history/CorrectRecord"
+import { CorrectRecord } from "../record-dialogs/CorrectRecord"
 import { ChangeVoiceDialog, LeaveChoirDialog, PlaceSingerDialog } from "./SingerDialogs"
 
 export function SingerSheet({

@@ -3,7 +3,7 @@ import { GROUP_POLICIES, GroupType, POSITION_DEFINITIONS, PositionCode } from "@
 import { sql } from "drizzle-orm"
 import { directMembership, group, positionAppointment } from "@/core/db/schema/org-structure"
 import { createOrganisationGroup } from "./group-management"
-import { createOrgStructureTestDatabase, expectSuccess } from "./test-support"
+import { createOrgStructureTestDatabase, expectSuccess } from "@test/org-structure"
 
 const database = await createOrgStructureTestDatabase()
 

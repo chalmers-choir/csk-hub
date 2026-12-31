@@ -1,14 +1,19 @@
 import type { MemberHistory } from "@csk-hub/api-client"
 import type { IsoDate } from "@csk-hub/shared/core/dates"
-import { currentOrganisationYear, GROUP_POLICIES, GroupType, positionCodeKey } from "@csk-hub/shared/core/org-structure"
-import { yearLabel } from "@csk-hub/shared/features/org-structure/roster"
+import {
+  currentOrganisationYear,
+  GROUP_POLICIES,
+  GroupType,
+  positionCodeKey,
+  yearLabel
+} from "@csk-hub/shared/core/org-structure"
 import { Award, type LucideIcon, Plus, Users } from "lucide-react"
 import { useTranslations } from "@/core/i18n/translations"
 import { Button } from "@/shared/ui/base/button"
 import { Card, CardContent } from "@/shared/ui/base/card"
-import { useGroupLabel } from "../group-label"
-import type { Target } from "./RecordDialog"
-import { type Dated, type HistoryRecord, Nothing, Period, Status } from "./RecordParts"
+import type { HistoryRecord, RecordTarget } from "@/features/org-structure"
+import { useGroupLabel } from "@/features/org-structure/group-label"
+import { type Dated, Nothing, Period, Status } from "./RecordParts"
 
 type Row = { key: string; year: number; startDate: IsoDate; record: HistoryRecord }
 
@@ -22,7 +27,7 @@ export function Years({
   history: MemberHistory
   today: IsoDate
   onAdd: (year: number) => void
-  onOpen: (target: Target) => void
+  onOpen: (target: RecordTarget) => void
 }) {
   const t = useTranslations("OrgAdmin.memberHistory")
   // A record without a year of its own, such as a gig group, belongs to the year it began in.

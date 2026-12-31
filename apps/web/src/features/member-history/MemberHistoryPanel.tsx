@@ -5,11 +5,10 @@ import { useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { Button } from "@/shared/ui/base/button"
 import { Skeleton } from "@/shared/ui/base/skeleton"
-import { useShortDate } from "../positions/SlotRow"
-import { memberHistoryQuery } from "../queries"
+import { RecordDialog, type RecordTarget, useShortDate } from "@/features/org-structure"
+import { memberHistoryQuery } from "@/features/org-structure/queries"
 import { HistoryPlanDialog } from "./HistoryPlanDialog"
 import { Placements } from "./Placements"
-import { type Target, TargetDialog } from "./RecordDialog"
 import { Years } from "./Years"
 
 /**
@@ -23,9 +22,9 @@ export function MemberHistoryPanel({ memberId }: { memberId: string }) {
   const shortDate = useShortDate()
   const cv = useTranslations("MemberCv")
   // The target outlives a close, so the dialog keeps its content while it animates out.
-  const [target, setTarget] = useState<Target | null>(null)
+  const [target, setTarget] = useState<RecordTarget | null>(null)
   const [open, setOpen] = useState(false)
-  const show = (next: Target) => {
+  const show = (next: RecordTarget) => {
     setTarget(next)
     setOpen(true)
   }
@@ -50,7 +49,7 @@ export function MemberHistoryPanel({ memberId }: { memberId: string }) {
       />
       <Years history={history} today={today} onAdd={(year) => show({ mode: "record", year })} onOpen={show} />
       {target ? (
-        <TargetDialog
+        <RecordDialog
           history={history}
           today={today}
           target={target}

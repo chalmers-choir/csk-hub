@@ -10,9 +10,9 @@ import {
   removeDirectMembership
 } from "./direct-membership"
 import { archiveGroup } from "./group-management"
-import { getMemberHistory } from "./read-models/member-history"
+import { listDirectMembershipsOfUser } from "./read-models/user-records"
 import { placeSinger } from "./singers"
-import { createOrgStructureTestDatabase, expectSuccess, refusal } from "./test-support"
+import { createOrgStructureTestDatabase, expectSuccess, refusal } from "@test/org-structure"
 
 const database = await createOrgStructureTestDatabase()
 
@@ -157,11 +157,11 @@ describe.skipIf(!database)("Memberships", () => {
     const userId = await t.user()
     const target = { groupType: GroupType.TourCommittee, organisationYear: 2010 }
     const { id } = expectSuccess(await recordMembership(t.db, { userId, target, startDate: "2010-07-01" }))
-    expect((await getMemberHistory(t.db, userId))?.memberships).toMatchObject([
-      { id, type: GroupType.TourCommittee, organisationYear: 2010, endDate: "2011-07-01" }
+    expect(await listDirectMembershipsOfUser(t.db, userId)).toMatchObject([
+      { id, groupType: GroupType.TourCommittee, startDate: "2010-07-01", endDate: "2011-07-01" }
     ])
     expectSuccess(await deleteDirectMembership(t.db, { membershipId: id }))
-    expect((await getMemberHistory(t.db, userId))?.memberships).toEqual([])
+    expect(await listDirectMembershipsOfUser(t.db, userId)).toEqual([])
   })
 
   test("an archived Group takes periods that are over, never an ongoing one", async () => {

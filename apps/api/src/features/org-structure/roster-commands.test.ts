@@ -8,7 +8,7 @@ import { createOrganisationGroup } from "./group-management"
 import { listAppointmentsOfUser } from "./read-models/user-records"
 import { addGroupMembers, fillPosition, refillGigGroup } from "./roster-commands"
 import { placeSinger } from "./singers"
-import { createOrgStructureTestDatabase, expectSuccess, refusal, uniqueName } from "./test-support"
+import { createOrgStructureTestDatabase, expectSuccess, refusal, uniqueName } from "@test/org-structure"
 
 const database = await createOrgStructureTestDatabase()
 afterAll(() => database?.drop())

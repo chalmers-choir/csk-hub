@@ -12,7 +12,7 @@ import {
   renameGroup
 } from "./group-management"
 import { listAppointmentsOfUser } from "./read-models/user-records"
-import { createOrgStructureTestDatabase, expectSuccess, refusal, uniqueName } from "./test-support"
+import { createOrgStructureTestDatabase, expectSuccess, refusal, uniqueName } from "@test/org-structure"
 
 const database = await createOrgStructureTestDatabase()
 

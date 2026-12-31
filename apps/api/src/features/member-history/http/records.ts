@@ -1,11 +1,23 @@
 import { createRoute, z } from "@hono/zod-openapi"
-import { commandResponses, jsonBody } from "@/core/http"
-import { appointPosition, correctAppointment } from "../appointments"
-import { correctDirectMembership } from "../direct-membership"
-import { createOrganisationRouter, dayAfter, organisationYear, runCommand, userId } from "./organisation"
-import { day, organisationViolations, PositionCodeSchema, VoiceDivisionSchema, VoiceFamilySchema } from "./schemas"
-
-/* Recording or correcting past, present and planned participation. */
+import { commandResponses, createRouter, jsonBody, type MemberEnv } from "@/core/http"
+import {
+  appointPosition,
+  correctAppointment,
+  correctDirectMembership,
+  deleteAppointment,
+  deleteDirectMembership
+} from "@/features/org-structure"
+import {
+  day,
+  dayAfter,
+  organisationViolations,
+  organisationYear,
+  PositionCodeSchema,
+  runCommand,
+  userId,
+  VoiceDivisionSchema,
+  VoiceFamilySchema
+} from "@/features/org-structure/http"
 
 const membershipFields = {
   startDate: day(),
@@ -64,8 +76,28 @@ const correctAppointmentRoute = createRoute({
   responses: { ...commandResponses("Corrected."), 409: organisationViolations }
 })
 
-/** Recording and correcting Memberships and appointments, from a member's history or a roster. */
-export const historyRouter = createOrganisationRouter()
+const deleteMembershipRoute = createRoute({
+  method: "delete",
+  path: "/organisation/memberships/{membershipId}",
+  operationId: "deleteMembership",
+  summary: "Deletes a mistaken Membership, as if it never existed.",
+  tags: ["org-structure"],
+  request: { params: z.object({ membershipId: z.uuid() }) },
+  responses: { ...commandResponses("Deleted."), 409: organisationViolations }
+})
+
+const deleteAppointmentRoute = createRoute({
+  method: "delete",
+  path: "/organisation/appointments/{appointmentId}",
+  operationId: "deleteAppointment",
+  summary: "Deletes a mistaken tenure, as if it never existed.",
+  tags: ["org-structure"],
+  request: { params: z.object({ appointmentId: z.uuid() }) },
+  responses: { ...commandResponses("Deleted."), 409: organisationViolations }
+})
+
+/** Memberships and tenures one at a time, from a member's history or a roster: recorded, corrected or deleted. */
+export const recordsRouter = createRouter<MemberEnv>()
   .openapi(correctMembershipRoute, async (c) => {
     const { membershipId } = c.req.valid("param")
     const { lastDay, ...input } = c.req.valid("json")
@@ -86,3 +118,9 @@ export const historyRouter = createOrganisationRouter()
       correctAppointment(database, { ...input, appointmentId, endDate: lastDay ? dayAfter(lastDay) : null })
     )
   })
+  .openapi(deleteMembershipRoute, async (c) =>
+    runCommand(c, (database) => deleteDirectMembership(database, c.req.valid("param")))
+  )
+  .openapi(deleteAppointmentRoute, async (c) =>
+    runCommand(c, (database) => deleteAppointment(database, c.req.valid("param")))
+  )

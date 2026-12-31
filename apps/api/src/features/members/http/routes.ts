@@ -13,13 +13,8 @@ import {
   validationFailure
 } from "@/core/http"
 import { findDirectConversation } from "@/features/messaging/reading"
-import {
-  type GroupLabelParts,
-  GroupLabelSchema,
-  getMemberHistory,
-  listGroupLabelParts,
-  MemberHistorySchema
-} from "@/features/org-structure"
+import { getMemberHistory, MemberHistorySchema } from "@/features/member-history"
+import { type GroupLabelParts, GroupLabelSchema, listGroupLabelParts } from "@/features/org-structure"
 import { getOwnVoiceCapabilities, saveOwnVoiceCapabilities } from "../edit-profile/service"
 import { DIRECTORY_PAGE_SIZE, getMemberProfile, listMemberDirectory } from "../service"
 

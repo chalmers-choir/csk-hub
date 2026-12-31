@@ -4,9 +4,9 @@ import {
   currentOrganisationYear,
   GroupType,
   groupTypeKey,
-  organisationYearPeriod
+  organisationYearPeriod,
+  yearLabel
 } from "@csk-hub/shared/core/org-structure"
-import { yearLabel } from "@csk-hub/shared/features/org-structure/roster"
 import { VOICE_DIVISIONS, VOICE_FAMILIES } from "@csk-hub/shared/features/voice/model"
 import { useSelector } from "@tanstack/react-form"
 import { useTranslations } from "@/core/i18n/translations"
@@ -14,9 +14,10 @@ import { SelectField } from "@/shared/forms/Fields"
 import { withFieldGroup, withForm } from "@/shared/forms/Form"
 import { useGroupLabel } from "../group-label"
 import { correctMembershipMutation, deleteMembershipMutation, recordMemberMembershipMutation } from "../mutations"
+import { lastDayOf } from "../dates"
 import { GroupCommandDialog } from "../GroupCommandDialog"
 import { DeleteRecord } from "./DeleteRecord"
-import { ANNUAL_COMMITTEES, type DialogState, lastDayOf, recordableYears, yearDates } from "./history-options"
+import { ANNUAL_COMMITTEES, type DialogState, recordableYears, yearDates } from "./record-options"
 
 type Membership = MemberHistory["memberships"][number]
 type MembershipValues = { userId: string } & Omit<MemberMembershipRecord, "lastDay"> & { lastDay: string }

@@ -1,6 +1,6 @@
 import type { IsoDate } from "@csk-hub/shared/core/dates"
-import { organisationYearPeriod } from "@csk-hub/shared/core/org-structure"
-import { yearLabel, yearPhase } from "@csk-hub/shared/features/org-structure/roster"
+import { organisationYearPeriod, yearLabel } from "@csk-hub/shared/core/org-structure"
+import { yearPhase } from "@csk-hub/shared/features/org-structure/roster"
 import { Link, type LinkOptions } from "@tanstack/react-router"
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"

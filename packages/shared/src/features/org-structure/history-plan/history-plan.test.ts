@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
-import { COMMITTEE_TYPES, PositionCode } from "../../core/org-structure"
-import { historyPlanPeriod, parseHistoryPlan } from "./history-plan"
+import { COMMITTEE_TYPES, PositionCode } from "../../../core/org-structure"
+import { historyPlanPeriod, parseHistoryPlan } from "."
 
 const source = "Annual meeting 2011, §9"
 
@@ -55,7 +55,7 @@ describe("a history plan", () => {
   })
 
   test("is described to the assistant with a valid example and every Position and committee", async () => {
-    const guide = await Bun.file(new URL("../../../../../docs/operations/member-history.md", import.meta.url)).text()
+    const guide = await Bun.file(new URL("../../../../../../docs/operations/member-history.md", import.meta.url)).text()
     const example = guide.match(/```json\n([\s\S]*?)```/)?.[1] ?? ""
     expect(parseHistoryPlan(example)).toMatchObject({ success: true })
     for (const code of [...Object.values(PositionCode), ...COMMITTEE_TYPES]) expect(guide).toContain(`\`${code}\``)

@@ -5,7 +5,7 @@ import { useTranslations } from "@/core/i18n/translations"
 import { Badge } from "@/shared/ui/base/badge"
 import { Button } from "@/shared/ui/base/button"
 import { Card, CardContent } from "@/shared/ui/base/card"
-import { useShortDate } from "../positions/SlotRow"
+import { useShortDate } from "@/features/org-structure"
 import { Nothing, Period, Status } from "./RecordParts"
 
 export function Placements({

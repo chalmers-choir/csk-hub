@@ -10,9 +10,13 @@ import { alias } from "drizzle-orm/pg-core"
 import { user } from "@/core/db/schema/auth"
 import { directMembership, group, section } from "@/core/db/schema/org-structure"
 import { voiceCapability } from "@/core/db/schema/voice"
-import { createTestDatabase, type TestDatabase } from "@test/database"
-import { createChoir, createOrganisationGroup, prepareOrganisationYear } from "./group-management"
-import { listMembershipsOnDate } from "./read-models/dated-memberships"
+import { createTestDatabase, type TestDatabase } from "./database"
+import {
+  createChoir,
+  createOrganisationGroup,
+  listMembershipsOnDate,
+  prepareOrganisationYear
+} from "@/features/org-structure"
 
 /** Late enough that a test may set up any year. */
 const FAR_AHEAD = "4000-10-22"

@@ -1,21 +1,30 @@
-import type { MemberHistory } from "@csk-hub/api-client"
+import { yearLabel } from "@csk-hub/shared/core/org-structure"
+import type { HistoryChoirPlacement, MemberHistory } from "@csk-hub/api-client"
 import type { IsoDate } from "@csk-hub/shared/core/dates"
-import { yearLabel } from "@csk-hub/shared/features/org-structure/roster"
 import { Award, type LucideIcon, Music2, Users } from "lucide-react"
 import { useTranslations } from "@/core/i18n/translations"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/ui/base/dialog"
-import type { DialogState } from "./history-options"
+import type { DialogState } from "./record-options"
 import { CorrectMembershipDialog, RecordCommitteeDialog, RecordGroupDialog } from "./MembershipDialogs"
 import { CorrectPlacementDialog, RecordPlacementDialog } from "./PlacementDialogs"
-import type { HistoryRecord } from "./RecordParts"
 import { CorrectTenureDialog, RecordTenureDialog } from "./TenureDialogs"
+
+type Appointment = MemberHistory["appointments"][number]
+
+type Membership = MemberHistory["memberships"][number]
+
+export type HistoryRecord =
+  | { kind: "placement"; placement: HistoryChoirPlacement }
+  | { kind: "appointment"; appointment: Appointment }
+  | { kind: "membership"; membership: Membership }
 
 type Kind = "placement" | "tenure" | "committee" | "group"
 
-/** What the tab's one dialog is for: a new record, perhaps of a known kind or year, or a correction. */
-export type Target = { mode: "record"; kind?: Kind; year?: number } | { mode: "correct"; record: HistoryRecord }
+/** What the dialog is for: a new record, perhaps of a known kind or year, or a correction. */
+export type RecordTarget = { mode: "record"; kind?: Kind; year?: number } | { mode: "correct"; record: HistoryRecord }
 
-export function TargetDialog({
+/** Records a new period in someone's history, or corrects one of its records. */
+export function RecordDialog({
   history,
   today,
   target,
@@ -24,7 +33,7 @@ export function TargetDialog({
 }: {
   history: MemberHistory
   today: IsoDate
-  target: Target
+  target: RecordTarget
   onPick: (kind: Kind) => void
 } & DialogState) {
   if (target.mode === "correct") {

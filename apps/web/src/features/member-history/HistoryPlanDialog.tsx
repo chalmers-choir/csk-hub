@@ -1,5 +1,5 @@
 import type { HistoryPlanCheck } from "@csk-hub/api-client"
-import { groupTypeKey, positionCodeKey } from "@csk-hub/shared/core/org-structure"
+import { groupTypeKey, positionCodeKey, yearLabel } from "@csk-hub/shared/core/org-structure"
 import {
   type HistoryPlan,
   type HistoryPlanEntry,
@@ -7,7 +7,6 @@ import {
   historyPlanPeriod,
   parseHistoryPlan
 } from "@csk-hub/shared/features/org-structure/history-plan"
-import { yearLabel } from "@csk-hub/shared/features/org-structure/roster"
 import { useMutation } from "@tanstack/react-query"
 import { ClipboardPaste } from "lucide-react"
 import { type ReactNode, useId, useState } from "react"
@@ -28,10 +27,8 @@ import {
 import { Field, FieldError, FieldLabel } from "@/shared/ui/base/field"
 import { Textarea } from "@/shared/ui/base/textarea"
 import { toast } from "@/shared/ui/base/toast"
-import { applyHistoryPlanMutation, checkHistoryPlanMutation } from "../mutations"
-import { useCommandErrorMessage } from "../GroupCommandDialog"
-import { useShortDate } from "../positions/SlotRow"
-import { lastDayOf } from "./history-options"
+import { lastDayOf, useCommandErrorMessage, useShortDate } from "@/features/org-structure"
+import { applyHistoryPlanMutation, checkHistoryPlanMutation } from "./mutations"
 
 type Person = { id: string; name: string }
 type Checked = { plan: HistoryPlan; check: HistoryPlanCheck }

@@ -15,11 +15,6 @@ export function tenureStatus({ startDate, endDate }: Tenure, today: IsoDate): Te
   return startDate > today ? "planned" : "current"
 }
 
-/** Such as 26/27. */
-export function yearLabel(year: number) {
-  return `${String(year).slice(-2)}/${String(year + 1).slice(-2)}`
-}
-
 /** The year to show: the one asked for when it can be stepped to, else the current one. */
 export function selectedYear(requested: string | undefined, years: number[], current: number) {
   const year = Number(requested)

@@ -4,7 +4,7 @@ import type { VoiceDivision } from "@csk-hub/shared/features/voice/model"
 import { appointPosition } from "./appointments"
 import { listAppointmentsOfUser } from "./read-models/user-records"
 import { changeVoice, leaveChoir, placeSinger } from "./singers"
-import { createOrgStructureTestDatabase, expectSuccess, refusal } from "./test-support"
+import { createOrgStructureTestDatabase, expectSuccess, refusal } from "@test/org-structure"
 
 const database = await createOrgStructureTestDatabase()
 

@@ -3,10 +3,11 @@ import { type GroupType, positionCodeKey } from "@csk-hub/shared/core/org-struct
 import type { PositionSlot, SlotHolder } from "@csk-hub/shared/features/org-structure/model"
 import { holdersByStatus, yearPhase } from "@csk-hub/shared/features/org-structure/roster"
 import { Link, type LinkOptions } from "@tanstack/react-router"
-import { useFormatter, useTranslations } from "@/core/i18n/translations"
+import { useTranslations } from "@/core/i18n/translations"
 import { Badge } from "@/shared/ui/base/badge"
 import { Button } from "@/shared/ui/base/button"
-import { CorrectRecord } from "../member-history/CorrectRecord"
+import { CorrectRecord } from "../record-dialogs/CorrectRecord"
+import { useShortDate } from "../dates"
 import { usePeople } from "../PeopleContext"
 import { FillPositionDialog, usePositionName, VacatePositionDialog } from "./PositionDialogs"
 
@@ -148,9 +149,4 @@ function PastHolders({ holders }: { holders: SlotHolder[] }) {
       ))}
     </ul>
   )
-}
-
-export function useShortDate() {
-  const format = useFormatter()
-  return (date: string) => format.dateTime(new Date(`${date}T12:00:00Z`), { dateStyle: "medium" })
 }

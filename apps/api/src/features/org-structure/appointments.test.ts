@@ -6,7 +6,7 @@ import { appointPosition, correctAppointment, endAppointment, replaceAppointment
 import { addDirectMembership, removeDirectMembership } from "./direct-membership"
 import { archiveGroup, createOrganisationGroup } from "./group-management"
 import { listAppointmentsOfUser } from "./read-models/user-records"
-import { createOrgStructureTestDatabase, expectSuccess, refusal } from "./test-support"
+import { createOrgStructureTestDatabase, expectSuccess, refusal } from "@test/org-structure"
 
 const database = await createOrgStructureTestDatabase()
 
