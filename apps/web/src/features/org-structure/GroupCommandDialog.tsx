@@ -1,5 +1,5 @@
 import { useTranslations } from "@/core/i18n/translations"
-import type { GroupCommandError } from "@/features/org-structure/command-state"
+import type { GroupCommandError } from "./command-state"
 import { CommandDialog, type CommandDialogProps } from "@/shared/forms/CommandDialog"
 
 type GroupCommandDialogProps<Values, Data> = Omit<

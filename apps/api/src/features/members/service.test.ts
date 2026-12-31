@@ -17,7 +17,7 @@ import {
   renameGroup
 } from "@/features/org-structure"
 import { setVoiceCapabilities } from "@/features/voice"
-import { createTestDatabase } from "../../../test/database"
+import { createTestDatabase } from "@test/database"
 import { DIRECTORY_PAGE_SIZE, getMemberProfile, InactiveViewerError, listMemberDirectory } from "./service"
 
 const database = await createTestDatabase()

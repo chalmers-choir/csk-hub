@@ -23,7 +23,7 @@ const { startDirectConversation } = await import("./start-direct-conversation")
 const messaging = {
   database: db,
   authorize: requirePermission
-} as unknown as import("@/features/messaging/model/context").MessagingContext
+} as unknown as import("../model/context").MessagingContext
 
 describe("startDirectConversation", () => {
   test("advances the sender's read cursor in the Message transaction", async () => {

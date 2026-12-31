@@ -11,7 +11,7 @@ import type { EventResult } from "@csk-hub/shared/features/events/model"
 import { eq } from "drizzle-orm"
 import { user } from "@/core/db/schema/auth"
 import { choir, directMembership, group, positionAppointment, section } from "@/core/db/schema/org-structure"
-import { createTestDatabase, type TestDatabase } from "../../../test/database"
+import { createTestDatabase, type TestDatabase } from "@test/database"
 import type { EventInput } from "./events"
 
 /**

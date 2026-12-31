@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm"
 import { createAuthorization } from "@/core/authz/authorization"
 import { user } from "@/core/db/schema/auth"
 import { listVoiceCapabilities, setVoiceCapabilities } from "@/features/voice"
-import { createTestDatabase } from "../../../../test/database"
+import { createTestDatabase } from "@test/database"
 import { getOwnVoiceCapabilities, saveOwnVoiceCapabilities as saveCapabilities } from "./service"
 
 const database = await createTestDatabase()

@@ -1,7 +1,7 @@
 import { type UseMutationOptions, useMutation } from "@tanstack/react-query"
 import { type ReactElement, type ReactNode, useState } from "react"
-import { type CommandError, commandState } from "@/shared/forms/command-state"
-import { type AppForm, useTypedForm } from "@/shared/forms/Form"
+import { type CommandError, commandState } from "./command-state"
+import { type AppForm, useTypedForm } from "./Form"
 import { Button } from "@/shared/ui/base/button"
 import {
   Dialog,

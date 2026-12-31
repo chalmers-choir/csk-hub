@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react"
-import { useUiLabels } from "@/shared/ui/UiLabelsProvider"
-import { Button } from "@/shared/ui/base/button"
+import { useUiLabels } from "./UiLabelsProvider"
+import { Button } from "./base/button"
 
 const LOAD_AHEAD = 300
 

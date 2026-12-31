@@ -20,7 +20,7 @@ const { sendMessage } = await import("./send-message")
 const messaging = {
   database: db,
   authorize: requirePermission
-} as unknown as import("@/features/messaging/model/context").MessagingContext
+} as unknown as import("../model/context").MessagingContext
 
 describe("sendMessage", () => {
   test("rejects a direct conversation whose counterpart is inactive", async () => {

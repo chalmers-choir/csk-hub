@@ -3,7 +3,7 @@ import { eq, sql } from "drizzle-orm"
 import { createAuthorization } from "@/core/authz/authorization"
 import { user } from "@/core/db/schema/auth"
 import { post } from "@/core/db/schema/posts"
-import { createTestDatabase, describeWithDatabase } from "../../../test/database"
+import { createTestDatabase, describeWithDatabase } from "@test/database"
 import { createPost, discardDraft, editPublishedPost, type PostContent, saveDraft, unpublishPost } from "./lifecycle"
 import * as reads from "./service"
 

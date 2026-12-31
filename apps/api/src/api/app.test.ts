@@ -9,7 +9,7 @@ import { createDb } from "@/core/db"
 import { createFileStorage } from "@/core/storage"
 import { type ApiHost, createRequestResolver } from "@/core/http"
 import { logger } from "@/core/logging"
-import { createTestMailer } from "../../test/mailer"
+import { createTestMailer } from "@test/mailer"
 import { createApi } from "./app"
 import { getApiContract } from "./contract"
 
@@ -64,7 +64,7 @@ describe("API assembly", () => {
         process.execPath,
         "--no-env-file",
         "-e",
-        `const { getApiContract } = await import("@/api/contract")
+        `const { getApiContract } = await import("./contract")
          const contract = getApiContract()
          console.log(contract.openapi, contract.paths["/api/v1/me"].get.operationId)`
       ],

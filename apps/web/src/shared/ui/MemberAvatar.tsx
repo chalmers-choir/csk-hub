@@ -1,5 +1,5 @@
 import { avatarFileId } from "@csk-hub/shared/shared/avatar-url"
-import { Avatar, AvatarFallback, AvatarImage } from "@/shared/ui/base/avatar"
+import { Avatar, AvatarFallback, AvatarImage } from "./base/avatar"
 import { cn } from "@/shared/utils"
 
 /** Decorative: shown beside the member's visible name. Failed images fall back to initials. */

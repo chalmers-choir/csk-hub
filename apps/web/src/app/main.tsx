@@ -1,6 +1,6 @@
 import "@fontsource-variable/inter"
 import "@fontsource-variable/geist-mono"
-import "./globals.css"
+import "@/app/globals.css"
 import { client } from "@csk-hub/api-client"
 import { defaultLocale } from "@csk-hub/shared/core/i18n/locales"
 import { timeZone } from "@csk-hub/shared/core/i18n/time-zone"

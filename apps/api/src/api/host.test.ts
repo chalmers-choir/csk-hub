@@ -4,8 +4,8 @@ import { getEnv } from "@/core/config/env"
 import { updateUserPreferences } from "@/core/preferences"
 import type { ActivityBroker } from "@/core/realtime/broker"
 import type { ActivityDeliveryDeps } from "@/core/realtime/delivery-access"
-import { createTestDatabase, describeWithDatabase } from "../../test/database"
-import { createTestMailer } from "../../test/mailer"
+import { createTestDatabase, describeWithDatabase } from "@test/database"
+import { createTestMailer } from "@test/mailer"
 import { createHost } from "./host"
 
 const env = getEnv()

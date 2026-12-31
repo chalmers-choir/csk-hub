@@ -34,7 +34,7 @@ const { addGroupConversationMembers, createGroupConversation, leaveGroupConversa
 const messaging = {
   database: db,
   authorize: requirePermission
-} as unknown as import("@/features/messaging/model/context").MessagingContext
+} as unknown as import("../model/context").MessagingContext
 
 describe.skipIf(!database)("Group creation idempotency", () => {
   const t = database as NonNullable<typeof database>

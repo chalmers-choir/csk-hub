@@ -10,7 +10,7 @@ import { alias } from "drizzle-orm/pg-core"
 import { user } from "@/core/db/schema/auth"
 import { directMembership, group, section } from "@/core/db/schema/org-structure"
 import { voiceCapability } from "@/core/db/schema/voice"
-import { createTestDatabase, type TestDatabase } from "../../../test/database"
+import { createTestDatabase, type TestDatabase } from "@test/database"
 import { createChoir, createOrganisationGroup, prepareOrganisationYear } from "./group-management"
 import { listMembershipsOnDate } from "./read-models/dated-memberships"
 

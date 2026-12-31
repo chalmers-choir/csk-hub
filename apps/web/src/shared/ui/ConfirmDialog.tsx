@@ -9,9 +9,9 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger
-} from "@/shared/ui/base/alert-dialog"
-import { FieldError } from "@/shared/ui/base/field"
-import { useUiLabels } from "@/shared/ui/UiLabelsProvider"
+} from "./base/alert-dialog"
+import { FieldError } from "./base/field"
+import { useUiLabels } from "./UiLabelsProvider"
 
 export type ConfirmDialogProps = {
   open: boolean

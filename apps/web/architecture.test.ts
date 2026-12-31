@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, test } from "bun:test"
 import { existsSync, readdirSync, readFileSync } from "node:fs"
-import { dirname, join, resolve, sep } from "node:path"
+import { dirname, join, relative, resolve, sep } from "node:path"
 import { projectFiles } from "archunit"
 
 // Paths are relative to this package, wherever the test runner started.
@@ -20,6 +20,29 @@ function specifiers(file: string): string[] {
   return [
     ...source.matchAll(/(?:\bfrom|\bimport|\bimport\(|\brequire\(|mock\.module\()\s*\(?\s*["']([^"'\n]+)["']/g)
   ].map(([, specifier]) => specifier as string)
+}
+
+/** The part of the app a source file belongs to, such as `features/events`, `core/auth` or `app`. */
+function areaOf(path: string) {
+  return path.split("/").slice(0, -1).slice(0, 2).join("/")
+}
+
+/** Imports that name a neighbour by alias, or climb out of their area with `../`. */
+function misplacedImports(file: string): string[] {
+  const from = relative("src", file)
+
+  return specifiers(file).filter((specifier) => {
+    const aliased = specifier.startsWith("@/")
+    if (!aliased && !specifier.startsWith(".")) return false
+
+    const target = aliased ? specifier.slice(2) : join(dirname(from), specifier)
+    // JSON such as the release notes lives outside the package, where no alias reaches.
+    if (target.startsWith("..")) return target.startsWith("../test/")
+
+    const isFolder = [".ts", ".tsx"].every((extension) => !existsSync(join(root, "src", target + extension)))
+    const sameArea = areaOf(from) === areaOf(isFolder ? `${target}/index` : target)
+    return aliased === sameArea
+  })
 }
 
 /** The feature a file belongs to, or null when it sits outside `src/features`. */
@@ -90,6 +113,16 @@ describe("web architecture rules", () => {
         })
         .map((specifier) => `${file} -> ${specifier}`)
     )
+
+    expect(violations).toEqual([])
+  })
+
+  // A relative import says "this is mine", an alias says "this comes from elsewhere", so a feature moves as a whole.
+  test("imports are relative inside a feature and aliased outside it", () => {
+    const violations = sourceFiles("src")
+      // shadcn writes its own components with aliases.
+      .filter((file) => !file.startsWith("src/shared/ui/base/") && file !== "src/app/routeTree.gen.ts")
+      .flatMap((file) => misplacedImports(file).map((specifier) => `${file} -> ${specifier}`))
 
     expect(violations).toEqual([])
   })

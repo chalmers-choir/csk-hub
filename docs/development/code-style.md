@@ -44,6 +44,13 @@ holds.
 
 These casing rules govern file and directory names; keep ordinary JavaScript/TypeScript variables and functions in camelCase and types in PascalCase.
 
+### Imports
+
+- Inside one feature, import relatively: `./EventForm`, `../queries`. The same holds inside any other area, such as `core/auth`, `shared/ui` or `app/shell`.
+- To another area, use the alias: `@/features/members`, `@/core/db`, `@/shared/ui/ConfirmDialog`. Test helpers are `@test/database`.
+
+So an alias always marks a dependency on something outside, and a feature can be moved without touching its own imports. A feature that needs `../../../` is nested too deep. The architecture tests check this in both apps. `packages/shared` has no alias and always imports relatively, and the components in `shared/ui/base` keep the aliases shadcn writes.
+
 ### Links, Writes And Forms In The Web App
 
 Follow the web app guide: [links, navigation and search](frontend.md#links-navigation-and-search),

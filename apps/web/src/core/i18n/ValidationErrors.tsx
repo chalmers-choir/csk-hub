@@ -1,5 +1,5 @@
 import { validationMessageIds } from "@csk-hub/shared/shared/schemas"
-import { useTranslations } from "@/core/i18n/translations"
+import { useTranslations } from "./translations"
 import type { ValidationFormatter } from "@/shared/forms/validation-messages"
 
 const messageIds = Object.values(validationMessageIds)

@@ -1,6 +1,6 @@
 import { app } from "@csk-hub/shared/core/config/app"
 import type { ReactNode } from "react"
-import { SavedLocale } from "@/app/SavedLocale"
+import { SavedLocale } from "./SavedLocale"
 import { sessionScope, useSession } from "@/core/auth/session"
 import { useSaveLocalePreference } from "@/core/i18n/locale-preference"
 import { LocaleSwitcher } from "@/core/i18n/LocaleSwitcher"

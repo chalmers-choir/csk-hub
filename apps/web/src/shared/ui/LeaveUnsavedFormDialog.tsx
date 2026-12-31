@@ -1,6 +1,6 @@
 import type { useUnsavedForm } from "@/shared/hooks/use-unsaved-form"
-import { ConfirmDialog } from "@/shared/ui/ConfirmDialog"
-import { useUiLabels } from "@/shared/ui/UiLabelsProvider"
+import { ConfirmDialog } from "./ConfirmDialog"
+import { useUiLabels } from "./UiLabelsProvider"
 
 type Leaving = ReturnType<typeof useUnsavedForm>["leaving"]
 

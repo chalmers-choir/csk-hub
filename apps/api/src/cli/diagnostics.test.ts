@@ -5,9 +5,9 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { createSecureContext, TLSSocket } from "node:tls"
 import * as webpush from "web-push"
-import { createTestDatabase, describeWithDatabase } from "../../test/database"
-import { conversation, message } from "../core/db/schema/messaging"
-import { encrypt, parseKeys } from "../core/encryption"
+import { createTestDatabase, describeWithDatabase } from "@test/database"
+import { conversation, message } from "@/core/db/schema/messaging"
+import { encrypt, parseKeys } from "@/core/encryption"
 import { cliEnvironment, runCli } from "./test-support"
 
 setDefaultTimeout(30_000)

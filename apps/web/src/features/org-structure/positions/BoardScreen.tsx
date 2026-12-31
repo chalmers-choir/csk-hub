@@ -3,7 +3,7 @@ import { isVacant, slotsGranting, yearPhase } from "@csk-hub/shared/features/org
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { useTranslations } from "@/core/i18n/translations"
-import { boardLink, committeeLink } from "@/features/org-structure/command-state"
+import { boardLink, committeeLink } from "../command-state"
 import { Card, CardContent } from "@/shared/ui/base/card"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { boardRosterQuery } from "../queries"

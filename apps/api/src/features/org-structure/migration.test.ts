@@ -8,7 +8,7 @@ import { migrate } from "drizzle-orm/node-postgres/migrator"
 import { user } from "@/core/db/schema/auth"
 import { group, section } from "@/core/db/schema/org-structure"
 import { post, postRead } from "@/core/db/schema/posts"
-import { createTestDatabase } from "../../../test/database"
+import { createTestDatabase } from "@test/database"
 import { bootstrapOrgStructure } from "./defaults"
 
 const folder = mkdtempSync(join(tmpdir(), "csk-before-organisation-redesign-"))

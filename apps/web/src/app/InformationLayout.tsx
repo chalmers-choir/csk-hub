@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { PublicPage } from "@/app/PublicPage"
+import { PublicPage } from "./PublicPage"
 import { useSession } from "@/core/auth/session"
 import { useSaveLocalePreference } from "@/core/i18n/locale-preference"
 import { LocaleSwitcher } from "@/core/i18n/LocaleSwitcher"
