@@ -236,7 +236,6 @@
     "login": {
       "pageTitle": "Anmelden",
       "title": "Anmelden",
-      "description": "Melde dich mit der E-Mail-Adresse und dem Passwort deines Chorkontos an",
       "identifier": "E-Mail oder Benutzername",
       "password": "Passwort",
       "rememberMe": "Angemeldet bleiben",

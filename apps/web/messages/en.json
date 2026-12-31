@@ -236,7 +236,6 @@
     "login": {
       "pageTitle": "Sign in",
       "title": "Sign in",
-      "description": "Use your choir account email and password",
       "identifier": "Email or username",
       "password": "Password",
       "rememberMe": "Keep me signed in",
