@@ -93,10 +93,17 @@ test("a page moves forward as it opens and back on return, but not to another se
     Object.assign(window, { moves })
   })
   const moves = () => page.evaluate(() => (window as Window & { moves?: string[] }).moves)
+  const forgetMoves = () => page.evaluate(() => (window as Window & { moves?: string[] }).moves?.splice(0))
 
   await signIn(page, alto)
   await page.goto(tenorsDirectory)
-  await profileLink(page).hover()
+  // Once opened, the profile's code and data are there, so no loading state shows however slow the machine is.
+  await profileLink(page).click()
+  await expect(profile(page)).toBeVisible()
+  await page.goBack()
+  await expect(directory(page)).toBeVisible()
+  await forgetMoves()
+
   await profileLink(page).click()
   await expect(profile(page)).toBeVisible()
   expect(await moves()).toEqual(["forward"])
