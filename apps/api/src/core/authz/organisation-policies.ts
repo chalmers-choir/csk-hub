@@ -8,7 +8,10 @@ export const organisationPolicies = {
   "org.manageGigGroups": canManageGigGroups
 } satisfies Pick<AuthorizationPolicies, `org.${string}` & keyof AuthorizationPolicies>
 
-/** The Board's Gigmästare and every Choir's own Gigmästare manage all gig groups. */
+/**
+ * The Board's Gigmästare and every Choir's own Gigmästare manage all gig groups: name, archive, line-up and
+ * Gigledare. Every other Position takes `org.manage`.
+ */
 function canManageGigGroups(actor: AuthorizationActor, organisation: OrganisationFacts): boolean {
   if (actor.isAdmin) return true
 

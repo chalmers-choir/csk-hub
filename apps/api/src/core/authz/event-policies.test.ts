@@ -20,7 +20,7 @@ const holding: PositionAppointmentAttributes = {
   positionCode: PositionCode.Chair,
   ...organisationYearPeriod(currentOrganisationYear(stockholmToday()))
 }
-const groupContext: PermissionContext["group.manageContent"] = {
+const groupContext: PermissionContext["group.manageEvents"] = {
   group,
   positionAppointments: [holding]
 }

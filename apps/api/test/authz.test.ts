@@ -178,14 +178,14 @@ describe.skipIf(!database)("authorization server enforcement", () => {
 
     async function expectAllowed(allowed: boolean) {
       const [resource] = await t.db.select().from(group).where(eq(group.id, g.id))
-      const context: PermissionContext["group.manageContent"] = {
+      const context: PermissionContext["group.manageEvents"] = {
         group: resource,
         positionAppointments: await t.db
           .select()
           .from(positionAppointment)
           .where(eq(positionAppointment.userId, holder.id))
       }
-      expect(await holder.access.can({ action: "group.manageContent", context })).toBe(allowed)
+      expect(await holder.access.can({ action: "group.manageEvents", context })).toBe(allowed)
     }
 
     await expectAllowed(false)

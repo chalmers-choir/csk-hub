@@ -26,7 +26,7 @@ const holding: PositionAppointmentAttributes = {
   positionCode: PositionCode.Chair,
   ...organisationYearPeriod(currentOrganisationYear(stockholmToday()))
 }
-const groupContext: PermissionContext["group.manageContent"] = {
+const groupContext: PermissionContext["group.manageEvents"] = {
   group,
   positionAppointments: [holding]
 }
@@ -71,15 +71,7 @@ test("every action denies without an active actor, and unknown runtime actions d
       action,
       context: { post }
     })),
-    ...(
-      [
-        "group.publishPost",
-        "group.manageContent",
-        "group.manageEvents",
-        "group.manageMemberships",
-        "group.managePositions"
-      ] as const
-    ).map((action) => ({ action, context: groupContext })),
+    ...(["group.publishPost", "group.manageEvents"] as const).map((action) => ({ action, context: groupContext })),
     ...(["member.read", "member.readEmail", "member.editProfile"] as const).map((action) => ({
       action,
       context: { member: { id: owner.userId, banned: false } }

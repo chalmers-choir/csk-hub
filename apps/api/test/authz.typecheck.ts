@@ -17,8 +17,7 @@ function checkInterface(
 ) {
   access.can({ action: "post.create" })
   access.requirePermission({ action: "post.update", context: { post } })
-  access.can({ action: "group.manageContent", context: { group, positionAppointments: [] } })
-  access.can({ action: "group.manageMemberships", context: { group } })
+  access.can({ action: "group.manageEvents", context: { group, positionAppointments: [] } })
   const organiser = { group, positionAppointments: [] }
   const event = { id: "event", organiserGroupId: group.id, type: "Gig" as const, seriesId: null }
   const instance = { ...organiser, groups: [group], targets: [], event }
@@ -44,9 +43,9 @@ function checkInterface(
   // @ts-expect-error Member facts cannot satisfy a Post action.
   access.can({ action: "post.update", context: { member: { id: "member", banned: false } } })
   // @ts-expect-error Group work requires relationship facts, even for a potential Admin actor.
-  access.can({ action: "group.manageContent", context: { group } })
+  access.can({ action: "group.manageEvents", context: { group } })
   // @ts-expect-error A permission boolean cannot substitute for resource and relationship facts.
-  access.can({ action: "group.manageContent", context: { group, canManage: true } })
+  access.can({ action: "group.manageEvents", context: { group, canManage: true } })
   // @ts-expect-error An actor cannot be supplied by the calling feature.
   access.can({ action: "post.create", actor: { userId: "forged", isAdmin: true } })
   // @ts-expect-error Context must remain correlated when the action itself is a union.

@@ -50,7 +50,7 @@ export const gigGroupManager = defineMiddleware<MemberEnv>(async (c, next) => {
   await next()
 })
 
-type GigScope = {
+export type GigScope = {
   access: RequestAuthorization
   requireGigGroup: (id: string | undefined) => void
 }

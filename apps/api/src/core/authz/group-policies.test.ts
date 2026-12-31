@@ -20,14 +20,14 @@ const holding: PositionAppointmentAttributes = {
   positionCode: PositionCode.Chair,
   ...organisationYearPeriod(currentOrganisationYear(stockholmToday()))
 }
-const groupContext: PermissionContext["group.manageContent"] = {
+const groupContext: PermissionContext["group.manageEvents"] = {
   group,
   positionAppointments: [holding]
 }
 
 describe("Group policies", () => {
   test("Board work needs a current appointment for this actor in this exact Group", () => {
-    for (const action of ["group.publishPost", "group.manageContent", "group.manageEvents"] as const) {
+    for (const action of ["group.publishPost", "group.manageEvents"] as const) {
       expect(evaluatePermission(owner, { action, context: groupContext })).toBe(true)
       expect(evaluatePermission(other, { action, context: groupContext })).toBe(false)
       expect(evaluatePermission(owner, { action, context: { ...groupContext, positionAppointments: [] } })).toBe(false)
@@ -43,28 +43,18 @@ describe("Group policies", () => {
     }
   })
 
-  test("Choir work and Membership/Position administration require explicit Admin authority", () => {
-    for (const action of ["group.publishPost", "group.manageContent", "group.manageEvents"] as const) {
+  test("only an Admin acts for a Choir, and not even an Admin publishes as one", () => {
+    for (const action of ["group.publishPost", "group.manageEvents"] as const) {
       const context = { ...groupContext, group: { ...group, type: GroupType.Choir } }
       expect(evaluatePermission(owner, { action, context })).toBe(false)
       expect(evaluatePermission(admin, { action, context })).toBe(action !== "group.publishPost")
       expect(evaluatePermission(admin, { action, context: { group, positionAppointments: [] } })).toBe(true)
     }
-    for (const action of ["group.manageMemberships", "group.managePositions"] as const) {
-      expect(evaluatePermission(owner, { action, context: { group } })).toBe(false)
-      expect(evaluatePermission(admin, { action, context: { group } })).toBe(true)
-    }
   })
 
   test("missing and archived Groups deny even Admin", () => {
     for (const resource of [null, { ...group, active: false }]) {
-      for (const action of [
-        "group.publishPost",
-        "group.manageContent",
-        "group.manageEvents",
-        "group.manageMemberships",
-        "group.managePositions"
-      ] as const) {
+      for (const action of ["group.publishPost", "group.manageEvents"] as const) {
         expect(evaluatePermission(admin, { action, context: { ...groupContext, group: resource } })).toBe(false)
       }
     }
@@ -79,14 +69,14 @@ describe("Group policies", () => {
     ]) {
       expect(
         evaluatePermission(owner, {
-          action: "group.manageContent",
+          action: "group.manageEvents",
           context: { ...groupContext, positionAppointments: [{ ...holding, ...dates }] }
         })
       ).toBe(false)
     }
     expect(
       evaluatePermission(owner, {
-        action: "group.manageContent",
+        action: "group.manageEvents",
         context: { ...groupContext, positionAppointments: [{ ...holding, startDate: today, endDate: tomorrow }] }
       })
     ).toBe(true)

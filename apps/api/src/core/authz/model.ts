@@ -34,11 +34,10 @@ type PostContext = Readonly<{
   relationships?: PostRelationships
   targets?: readonly PostAudienceTarget[]
 }>
-type GroupContext = Readonly<{ group: GroupAttributes | null }>
-type GroupWorkContext = GroupContext &
-  Readonly<{
-    positionAppointments: readonly PositionAppointmentAttributes[]
-  }>
+type GroupWorkContext = Readonly<{
+  group: GroupAttributes | null
+  positionAppointments: readonly PositionAppointmentAttributes[]
+}>
 /** Every Group with the actor's appointments, so a policy can tell which of them are on the Board or in a Choir. */
 export type OrganisationFacts = Readonly<{
   groups: readonly GroupAttributes[]
@@ -100,10 +99,7 @@ export type PermissionContext = {
   "post.address": PostContext & Readonly<{ proposed: PostAddress; publishing: boolean }>
 
   "group.publishPost": GroupWorkContext & Readonly<{ today?: string }>
-  "group.manageContent": GroupWorkContext
   "group.manageEvents": GroupWorkContext
-  "group.manageMemberships": GroupContext
-  "group.managePositions": GroupContext
 
   "member.read": MemberContext
   "member.readEmail": MemberContext

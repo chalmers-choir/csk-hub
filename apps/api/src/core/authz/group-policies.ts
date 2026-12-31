@@ -5,10 +5,7 @@ import type { AuthorizationActor, AuthorizationPolicies, PermissionContext } fro
 /** Group authority is not permission to act on arbitrary Post or Event instances. */
 export const groupPolicies = {
   "group.publishPost": canPublishPostAsGroup,
-  "group.manageContent": canRepresentGroup,
-  "group.manageEvents": canRepresentGroup,
-  "group.manageMemberships": canAdministerGroup,
-  "group.managePositions": canAdministerGroup
+  "group.manageEvents": canRepresentGroup
 } satisfies Pick<AuthorizationPolicies, `group.${string}` & keyof AuthorizationPolicies>
 
 /** Nobody publishes as a Choir, not even an Admin. */
@@ -27,11 +24,4 @@ function canRepresentGroup(
   if (group.type === GroupType.Choir) return false
 
   return holdsCurrentPosition(actor, positionAppointments, group.id, today)
-}
-
-function canAdministerGroup(
-  actor: AuthorizationActor,
-  { group }: PermissionContext["group.manageMemberships" | "group.managePositions"]
-): boolean {
-  return actor.isAdmin && group?.active === true
 }

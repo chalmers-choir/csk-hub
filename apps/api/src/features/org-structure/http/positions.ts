@@ -8,6 +8,7 @@ import { fillPosition } from "../roster-commands"
 import {
   createOrganisationRouter,
   dayAfter,
+  type GigScope,
   gigGroupManager,
   organisationYear,
   runCommand,
@@ -70,14 +71,22 @@ const endAppointmentRoute = createRoute({
   responses: { ...commandResponses("Ended."), 409: organisationViolations }
 })
 
-/** Filling and vacating Positions. A gig coordinator may only choose the Gigledare of a gig group. */
+/** A gig coordinator chooses only the Gigledare of a gig group. Any other Position takes the whole organisation. */
+function requirePositionAuthority(
+  scope: GigScope,
+  position: { positionCode: PositionCode; contextGroupId?: string; organisationYear?: number | null } | undefined
+) {
+  const isGigLeader = position?.positionCode === PositionCode.GigLeader && !position.organisationYear
+  if (!isGigLeader) scope.access.requirePermission({ action: "org.manage" })
+  scope.requireGigGroup(position?.contextGroupId)
+}
+
+/** Filling and vacating Positions. */
 export const positionsRouter = createOrganisationRouter()
   .openapi(fillPositionRoute, async (c) => {
     const { lastDay, ...input } = c.req.valid("json")
     return withGigManagement(c, (tx, scope) => {
-      if (input.positionCode !== PositionCode.GigLeader || input.organisationYear !== undefined)
-        scope.access.requirePermission({ action: "org.manage" })
-      scope.requireGigGroup(input.contextGroupId)
+      requirePositionAuthority(scope, input)
       return runCommand(
         c,
         (database) => fillPosition(database, { ...input, endDate: lastDay ? dayAfter(lastDay) : undefined }),
@@ -91,9 +100,7 @@ export const positionsRouter = createOrganisationRouter()
     return withGigManagement(c, async (tx, scope) => {
       if (!scope.access.can({ action: "org.manage" })) {
         const appointment = await lockAppointment(tx, appointmentId)
-        if (appointment?.positionCode !== PositionCode.GigLeader)
-          scope.access.requirePermission({ action: "org.manage" })
-        scope.requireGigGroup(appointment?.contextGroupId)
+        requirePositionAuthority(scope, appointment)
       }
       return runCommand(
         c,
