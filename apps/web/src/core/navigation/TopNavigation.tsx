@@ -9,11 +9,10 @@ import { DESTINATIONS } from "./destinations"
 import type { NavLinkItem } from "./NavLinks"
 import { PointerLight, usePointerLight } from "./PointerLight"
 import { usePendingIndex } from "./use-pending-index"
+import { springs } from "@/shared/ui/motion"
 
 /** How far the mark stays inside its link's ends, a little short of the name. */
 const MARK_INSET_PX = 24
-
-const spring = { type: "spring", bounce: 0.2, visualDuration: 0.3 } as const
 
 const resize = "motion-safe:duration-300 motion-safe:ease-out"
 
@@ -55,7 +54,7 @@ export function TopNavigation({ items }: { items: NavLinkItem[] }) {
               width: mark.width - 2 * MARK_INSET_PX,
               opacity: markedIndex === -1 ? 0 : 1
             }}
-            transition={reduceMotion ? { duration: 0 } : spring}
+            transition={reduceMotion ? { duration: 0 } : springs.glide}
             className="pointer-events-none absolute bottom-0.5 left-0 h-0.5 nav-mark"
           />
         ) : null}

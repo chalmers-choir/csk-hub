@@ -27,6 +27,7 @@ import { getMessageLayout, type MessageLayout } from "./timeline-layout"
 import { createMessageCalendarDayKey, formatMessageDay, formatMessageTime } from "./timestamp"
 import { useLoadOlderNearTop } from "./use-load-older-near-top"
 import { useVisibleViewport } from "./use-visible-viewport"
+import { FieldError } from "@/shared/ui/base/field"
 
 /**
  * Below `md` the conversation takes the whole visible screen, as a chat app does: `data-full-screen` hides the app's
@@ -147,9 +148,7 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
                 </Button>
               ) : null}
               {loadOlderFailed && !loadingOlder ? (
-                <p role="alert" className="mt-2 self-center text-center text-sm text-destructive">
-                  {t("loadOlderFailed")}
-                </p>
+                <FieldError className="mt-2 self-center text-center">{t("loadOlderFailed")}</FieldError>
               ) : null}
               {first ? <TimelineBreak item={first} layout={layout[0]} /> : null}
             </div>

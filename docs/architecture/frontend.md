@@ -69,6 +69,22 @@ follows the system setting while the choice is system and applies a choice made 
 Components read and change the choice with `useTheme()`. When you change what the choice means,
 change the script in `index.html` too; `e2e/theme.e2e.ts` checks the first paint.
 
+## Design language
+
+How the app looks and moves is decided in `shared/ui`, so that it can change without touching a screen:
+
+- `theme.css` holds the colours, corners, fonts and materials. A screen names a role, such as `text-success` or
+  `bg-muted`, never a shade such as `text-green-700`; an architecture test checks it.
+- `motion.ts` holds the springs and shared movements. `main.tsx` applies the visitor's reduced-motion setting to
+  everything built with Motion, so components don't.
+- `base/` holds shadcn's full set of controls, also those no screen uses yet. Change a control's look here rather than
+  overriding it where it is used.
+
+Wrap base controls in a component of their own when they share **behaviour**, not when they look alike.
+`ConfirmDialog` stays open while its action runs and shows what went wrong, and `CommandDialog` does the same for a
+form, so a screen can't forget it. Dialogs that only look similar stay separate: each new option such a wrapper needs
+for one caller is a sign that it should not be shared.
+
 ## Data and instant navigation
 
 Queries default to `staleTime: 0`, a 30-minute `gcTime` and no refetch on focus. A revisited page

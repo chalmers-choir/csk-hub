@@ -22,6 +22,7 @@ import { Textarea } from "@/shared/ui/base/textarea"
 import { startConversationMutation } from "../../mutations"
 import { createMessageIdempotencyKey } from "../composer/idempotency-key"
 import { MemberSelection, type SelectedMember } from "../member-selection"
+import { FieldError } from "@/shared/ui/base/field"
 
 export function StartConversationDialog({
   initialMember,
@@ -163,9 +164,9 @@ function StartConversationForm({
         </form.Field>
       ) : null}
       {start.error ? (
-        <p className="text-sm text-destructive" role="alert">
+        <FieldError>
           {t(start.error.kind === "unexpected" ? "startConversationFailed" : `errors.${start.error.kind}`)}
-        </p>
+        </FieldError>
       ) : null}
       <Button
         type="submit"

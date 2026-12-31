@@ -5,6 +5,7 @@ import { client } from "@csk-hub/api-client"
 import { defaultLocale } from "@csk-hub/shared/core/i18n/locales"
 import { timeZone } from "@csk-hub/shared/core/i18n/time-zone"
 import { QueryClientProvider } from "@tanstack/react-query"
+import { MotionConfig } from "motion/react"
 import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
 import { z } from "zod"
@@ -79,8 +80,10 @@ async function startApp() {
     <StrictMode>
       <QueryClientProvider client={queryClient}>
         <I18nProvider initial={{ locale, messages }}>
-          <AppRouterProvider router={router} sessionSync={sessionSync} />
-          <Toaster />
+          <MotionConfig reducedMotion="user">
+            <AppRouterProvider router={router} sessionSync={sessionSync} />
+            <Toaster />
+          </MotionConfig>
         </I18nProvider>
       </QueryClientProvider>
     </StrictMode>

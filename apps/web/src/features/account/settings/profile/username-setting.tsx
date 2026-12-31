@@ -82,7 +82,7 @@ function UsernameAvailabilityIndicator({
   return (
     <InputGroupAddon align="inline-end" aria-live="polite" aria-label={message}>
       {availability === "checking" ? <Loader2Icon className="animate-spin" aria-hidden="true" /> : null}
-      {availability === "available" ? <CircleCheckIcon className="text-green-600" aria-hidden="true" /> : null}
+      {availability === "available" ? <CircleCheckIcon className="text-success" aria-hidden="true" /> : null}
       {availability === "unavailable" ? <CircleXIcon className="text-destructive" aria-hidden="true" /> : null}
     </InputGroupAddon>
   )

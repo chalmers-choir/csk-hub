@@ -338,6 +338,7 @@
     "loadMore": "Load more",
     "loadingMore": "Loading more…",
     "retryLoadMore": "Try again",
+    "cancel": "Cancel",
     "close": "Close",
     "closeToast": "Close toast",
     "more": "More",
@@ -1547,7 +1548,6 @@
     "apiResources": "Can access these API resources",
     "apiWarning": "These scopes give the client access without any User's restrictions.",
     "noResources": "No resources are available yet.",
-    "accessRequired": "Allow sign-in or select at least one API resource.",
     "scopes": {
       "profile": "Basic profile",
       "email": "Email address"

@@ -8,8 +8,9 @@ import { useTranslations } from "@/core/i18n/translations"
 import { ThemeButtons } from "@/core/theme/ThemeButtons"
 import { toast } from "@/shared/ui/base/toast"
 import { logout } from "./logout"
-import { MorphMenu, reveal, spring } from "./MorphMenu"
+import { MorphMenu, reveal } from "./MorphMenu"
 import { loginPath } from "./navigation-utils"
+import { springs } from "@/shared/ui/motion"
 
 type AccountUser = { name: string; image?: string | null }
 
@@ -21,7 +22,7 @@ function UserAvatar({ user }: { user: AccountUser }) {
   return (
     <motion.span
       layoutId="account-avatar"
-      transition={spring}
+      transition={springs.morph}
       aria-hidden="true"
       className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted text-muted-foreground"
     >

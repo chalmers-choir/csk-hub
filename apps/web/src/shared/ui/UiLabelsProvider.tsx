@@ -4,6 +4,7 @@ export type UiLabels = {
   loadMore: string
   loadingMore: string
   retryLoadMore: string
+  cancel: string
   close: string
   closeToast: string
   sidebarTitle: string
@@ -21,6 +22,7 @@ const englishLabels: UiLabels = {
   loadMore: "Load more",
   loadingMore: "Loading more…",
   retryLoadMore: "Try again",
+  cancel: "Cancel",
   close: "Close",
   closeToast: "Close toast",
   sidebarTitle: "Sidebar",

@@ -1,4 +1,4 @@
-import { MotionConfig, motion } from "motion/react"
+import { motion } from "motion/react"
 import type { ReactNode } from "react"
 
 /**
@@ -14,7 +14,7 @@ export function Reveal({
   className?: string
 }) {
   return (
-    <MotionConfig reducedMotion="user">
+    <>
       <motion.div
         className={className}
         initial={{ opacity: 0, y: 8 }}
@@ -24,6 +24,6 @@ export function Reveal({
       >
         {children}
       </motion.div>
-    </MotionConfig>
+    </>
   )
 }

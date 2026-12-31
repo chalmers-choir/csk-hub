@@ -10,6 +10,7 @@ import { Textarea } from "@/shared/ui/base/textarea"
 import { sendMessageMutation } from "../../mutations"
 import { createMessageIdempotencyKey, nextMessageIdempotencyKey } from "../composer/idempotency-key"
 import { submitOnEnter } from "../composer/submit-on-enter"
+import { FieldError } from "@/shared/ui/base/field"
 
 export function MessageComposer({ conversationId, readOnly }: { conversationId: string; readOnly: boolean }) {
   const t = useTranslations("Messages")
@@ -85,11 +86,7 @@ export function MessageComposer({ conversationId, readOnly }: { conversationId: 
           <ArrowUpIcon aria-hidden="true" />
         </Button>
       </div>
-      {send.error ? (
-        <p className="text-sm text-destructive" role="alert">
-          {t(`errors.${send.error.kind}`)}
-        </p>
-      ) : null}
+      {send.error ? <FieldError>{t(`errors.${send.error.kind}`)}</FieldError> : null}
     </form>
   )
 }

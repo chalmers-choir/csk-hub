@@ -6,16 +6,6 @@ import { MoreHorizontalIcon } from "lucide-react"
 import { useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { useAppForm } from "@/shared/forms/form"
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle
-} from "@/shared/ui/base/alert-dialog"
 import { Button } from "@/shared/ui/base/button"
 import { Checkbox } from "@/shared/ui/base/checkbox"
 import {
@@ -26,20 +16,15 @@ import {
 } from "@/shared/ui/base/dropdown-menu"
 import { Input } from "@/shared/ui/base/input"
 import { toast } from "@/shared/ui/base/toast"
+import { ConfirmDialog } from "@/shared/ui/ConfirmDialog"
 import { type UserAction, userActionMutation } from "./mutations"
-
-const destructiveMenuItemClassName =
-  "!text-destructive hover:!bg-destructive/20 focus:!bg-destructive/20 data-highlighted:!bg-destructive/20 focus:!text-destructive"
-const activateButtonClassName =
-  "bg-yellow-400 text-yellow-950 hover:bg-yellow-300 dark:bg-yellow-500 dark:hover:bg-yellow-400"
 
 type DialogCopy = {
   title: string
   description: string
   submitLabel: string
-  submitVariant: "default" | "destructive"
+  tone: "default" | "warning" | "destructive"
   requiresConfirmation: boolean
-  submitClassName?: string
 }
 
 type UserActionConfig = DialogCopy & {
@@ -56,9 +41,8 @@ function getUserActionConfig(
       title: t("activate"),
       description: t("activateDescription", { appName: app.name }),
       submitLabel: t("activate"),
-      submitVariant: "default",
+      tone: "warning",
       requiresConfirmation: false,
-      submitClassName: activateButtonClassName,
       success: () => ({
         title: t("memberActivated"),
         description: t("memberCanSignIn", { memberName: userName })
@@ -68,7 +52,7 @@ function getUserActionConfig(
       title: t("deactivate"),
       description: t("deactivateDescription"),
       submitLabel: t("deactivate"),
-      submitVariant: "destructive",
+      tone: "destructive",
       requiresConfirmation: false,
       success: () => ({
         title: t("memberDeactivated"),
@@ -79,7 +63,7 @@ function getUserActionConfig(
       title: t("delete"),
       description: t("deleteDescription"),
       submitLabel: t("delete"),
-      submitVariant: "destructive",
+      tone: "destructive",
       requiresConfirmation: true,
       success: () => ({
         title: t("memberDeleted"),
@@ -90,7 +74,7 @@ function getUserActionConfig(
       title: t("sendInvitationTo"),
       description: t("sendInvitationDescription"),
       submitLabel: t("sendInvitation"),
-      submitVariant: "default",
+      tone: "default",
       requiresConfirmation: false,
       success: () => ({
         title: t("invitationSent"),
@@ -101,7 +85,7 @@ function getUserActionConfig(
       title: t("resetTwoFactorFor"),
       description: t("resetTwoFactorDescription"),
       submitLabel: t("resetTwoFactor"),
-      submitVariant: "destructive",
+      tone: "destructive",
       requiresConfirmation: false,
       success: () => ({
         title: t("twoFactorReset"),
@@ -112,7 +96,7 @@ function getUserActionConfig(
       title: t("manageRolesFor"),
       description: t("manageRolesDescription"),
       submitLabel: t("saveRoles"),
-      submitVariant: "default",
+      tone: "default",
       requiresConfirmation: false,
       success: () => ({
         title: t("roleUpdated"),
@@ -142,7 +126,6 @@ export function UserActions({
   role: string
 }) {
   const t = useTranslations("Members")
-  const common = useTranslations("Common")
   const userActionConfig = getUserActionConfig(t, userName, email)
   const userAction = useMutation(userActionMutation)
   const pending = userAction.isPending
@@ -175,7 +158,6 @@ export function UserActions({
   })
   const deleteConfirmation = useSelector(form.store, (state) => state.values.confirmation)
   const requiredDeleteConfirmation = `delete ${userName}`
-  const formId = `user-action-${userId}`
 
   function closeDialog() {
     setDialogAction(null)
@@ -186,13 +168,6 @@ export function UserActions({
 
   return (
     <>
-      <form
-        id={formId}
-        onSubmit={(event) => {
-          event.preventDefault()
-          void form.handleSubmit()
-        }}
-      />
       <DropdownMenu>
         <DropdownMenuTrigger
           render={
@@ -218,91 +193,74 @@ export function UserActions({
             <DropdownMenuItem onClick={() => setDialogAction("resetTwoFactor")}>{t("resetTwoFactor")}</DropdownMenuItem>
           ) : null}
           {inactive ? (
-            <DropdownMenuItem
-              className="text-yellow-700 focus:text-yellow-800 dark:text-yellow-400 dark:focus:text-yellow-300"
-              onClick={() => setDialogAction("activate")}
-            >
+            <DropdownMenuItem className="text-warning focus:text-warning" onClick={() => setDialogAction("activate")}>
               {t("activate")}
             </DropdownMenuItem>
           ) : (
-            <DropdownMenuItem className={destructiveMenuItemClassName} onClick={() => setDialogAction("deactivate")}>
+            <DropdownMenuItem variant="destructive" onClick={() => setDialogAction("deactivate")}>
               {t("deactivate")}
             </DropdownMenuItem>
           )}
           {inactive ? (
-            <DropdownMenuItem className={destructiveMenuItemClassName} onClick={() => setDialogAction("delete")}>
+            <DropdownMenuItem variant="destructive" onClick={() => setDialogAction("delete")}>
               {t("delete")}
             </DropdownMenuItem>
           ) : null}
         </DropdownMenuContent>
       </DropdownMenu>
-      <AlertDialog
+      <ConfirmDialog
         open={dialogAction !== null}
         onOpenChange={(open) => {
           if (!open) closeDialog()
         }}
+        title={t("dialogTitle", { action: dialogCopy.title, memberName: userName })}
+        description={dialogCopy.description}
+        confirmLabel={dialogCopy.submitLabel}
+        tone={dialogCopy.tone}
+        pending={pending}
+        confirmDisabled={dialogCopy.requiresConfirmation && deleteConfirmation !== requiredDeleteConfirmation}
+        onConfirm={() => void form.handleSubmit()}
       >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t("dialogTitle", { action: dialogCopy.title, memberName: userName })}</AlertDialogTitle>
-            <AlertDialogDescription>{dialogCopy.description}</AlertDialogDescription>
-          </AlertDialogHeader>
-          {dialogCopy.requiresConfirmation ? (
-            <div className="space-y-2">
-              <label htmlFor={`delete-confirmation-${userId}`} className="text-sm font-medium">
-                {t("typeToConfirm", { confirmation: requiredDeleteConfirmation })}
-              </label>
-              <form.Field name="confirmation">
+        {dialogCopy.requiresConfirmation ? (
+          <div className="space-y-2">
+            <label htmlFor={`delete-confirmation-${userId}`} className="text-sm font-medium">
+              {t("typeToConfirm", { confirmation: requiredDeleteConfirmation })}
+            </label>
+            <form.Field name="confirmation">
+              {(field) => (
+                <Input
+                  id={`delete-confirmation-${userId}`}
+                  name={field.name}
+                  value={field.state.value}
+                  onChange={(event) => field.handleChange(event.target.value)}
+                  placeholder={requiredDeleteConfirmation}
+                  autoComplete="off"
+                  spellCheck={false}
+                />
+              )}
+            </form.Field>
+          </div>
+        ) : null}
+        {dialogAction === "role" ? (
+          <div className="space-y-3">
+            <div className="flex items-center gap-3">
+              <form.Field name="admin">
                 {(field) => (
-                  <Input
-                    id={`delete-confirmation-${userId}`}
-                    name={field.name}
-                    form={formId}
-                    value={field.state.value}
-                    onChange={(event) => field.handleChange(event.target.value)}
-                    placeholder={requiredDeleteConfirmation}
-                    autoComplete="off"
-                    spellCheck={false}
+                  <Checkbox
+                    id={`admin-role-${userId}`}
+                    checked={field.state.value}
+                    onCheckedChange={field.handleChange}
                   />
                 )}
               </form.Field>
+              <label htmlFor={`admin-role-${userId}`} className="text-sm font-medium">
+                {t("admin")}
+                <span className="block text-muted-foreground text-xs font-normal">{t("adminDescription")}</span>
+              </label>
             </div>
-          ) : null}
-          {dialogAction === "role" ? (
-            <div className="space-y-3">
-              <div className="flex items-center gap-3">
-                <form.Field name="admin">
-                  {(field) => (
-                    <Checkbox
-                      id={`admin-role-${userId}`}
-                      checked={field.state.value}
-                      onCheckedChange={field.handleChange}
-                    />
-                  )}
-                </form.Field>
-                <label htmlFor={`admin-role-${userId}`} className="text-sm font-medium">
-                  {t("admin")}
-                  <span className="block text-muted-foreground text-xs font-normal">{t("adminDescription")}</span>
-                </label>
-              </div>
-            </div>
-          ) : null}
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={pending}>{common("cancel")}</AlertDialogCancel>
-            <AlertDialogAction
-              type="submit"
-              form={formId}
-              variant={dialogCopy.submitVariant}
-              disabled={
-                pending || (dialogCopy.requiresConfirmation && deleteConfirmation !== requiredDeleteConfirmation)
-              }
-              className={dialogCopy.submitClassName}
-            >
-              {dialogCopy.submitLabel}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+          </div>
+        ) : null}
+      </ConfirmDialog>
     </>
   )
 }

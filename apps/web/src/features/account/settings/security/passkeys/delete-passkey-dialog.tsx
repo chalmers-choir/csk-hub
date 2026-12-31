@@ -1,14 +1,5 @@
 import { useTranslations } from "@/core/i18n/translations"
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle
-} from "@/shared/ui/base/alert-dialog"
+import { ConfirmDialog } from "@/shared/ui/ConfirmDialog"
 
 export function DeletePasskeyDialog({
   passkeyId,
@@ -22,21 +13,19 @@ export function DeletePasskeyDialog({
   pending?: boolean
 }) {
   const t = useTranslations("AccountSettings")
-  const common = useTranslations("Common")
   return (
-    <AlertDialog open={Boolean(passkeyId)} onOpenChange={(open) => !open && !pending && onClose()}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{t("deletePasskeyTitle")}</AlertDialogTitle>
-          <AlertDialogDescription>{t("deletePasskeyDescription")}</AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={pending}>{common("cancel")}</AlertDialogCancel>
-          <AlertDialogAction variant="destructive" disabled={pending} onClick={() => passkeyId && onDelete(passkeyId)}>
-            {pending ? t("deletingPasskey") : t("deletePasskey")}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <ConfirmDialog
+      open={Boolean(passkeyId)}
+      onOpenChange={(open) => {
+        if (!open) onClose()
+      }}
+      title={t("deletePasskeyTitle")}
+      description={t("deletePasskeyDescription")}
+      confirmLabel={pending ? t("deletingPasskey") : t("deletePasskey")}
+      pending={pending}
+      onConfirm={() => {
+        if (passkeyId) onDelete(passkeyId)
+      }}
+    />
   )
 }

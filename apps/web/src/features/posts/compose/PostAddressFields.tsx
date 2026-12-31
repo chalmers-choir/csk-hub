@@ -2,7 +2,7 @@ import type { PostAudienceTarget } from "@csk-hub/api-client"
 import { VOICE_FAMILIES } from "@csk-hub/shared/features/voice/model"
 import { validationMessageIds } from "@csk-hub/shared/shared/schemas"
 import { PencilIcon } from "lucide-react"
-import { AnimatePresence, MotionConfig, motion } from "motion/react"
+import { AnimatePresence, motion } from "motion/react"
 import { useId, useRef, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { useValidationMessage } from "@/core/i18n/validation-errors"
@@ -22,6 +22,7 @@ import { RadioGroup, RadioGroupItem } from "@/shared/ui/base/radio-group"
 import { cn } from "@/shared/utils"
 import { PostAudience } from "../PostAudience"
 import type { PostAddress, PostComposeOptions } from "./post-address"
+import { blurIn, springs } from "@/shared/ui/motion"
 
 type TargetRow = PostAudienceTarget & { key: number }
 
@@ -33,14 +34,7 @@ type AddressOptions = {
 }
 
 const SUMMARY_TARGETS = 3
-// The navbar's spring, so the editor moves like the rest of the app.
-const spring = { type: "spring", bounce: 0.15, visualDuration: 0.25 } as const
-const blurIn = {
-  initial: { opacity: 0, filter: "blur(8px)" },
-  animate: { opacity: 1, filter: "blur(0px)" },
-  exit: { opacity: 0, filter: "blur(8px)" },
-  transition: spring
-}
+const contentSwap = { ...blurIn, transition: springs.morph }
 
 function isIncomplete(target: PostAudienceTarget | undefined) {
   return target !== undefined && target.groupId === null && target.voiceFamily === null
@@ -89,7 +83,7 @@ export function PostAddressFields({
       voiceFamily
     }))
   return (
-    <MotionConfig reducedMotion="user">
+    <>
       <Field data-invalid={Boolean(error)}>
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger
@@ -105,7 +99,7 @@ export function PostAddressFields({
             <AnimatePresence initial={false} mode="wait">
               <motion.span
                 key={JSON.stringify(address)}
-                {...blurIn}
+                {...contentSwap}
                 className="grid grid-cols-[auto_1fr] items-baseline gap-x-3 gap-y-1"
               >
                 <span className="text-muted-foreground">{t("publisherLabel")}</span>
@@ -145,7 +139,7 @@ export function PostAddressFields({
         </Dialog>
         <FieldError id={errorId}>{error}</FieldError>
       </Field>
-    </MotionConfig>
+    </>
   )
 }
 
@@ -220,7 +214,7 @@ function AddressEditor({
         </FieldSet>
         <AnimatePresence initial={false}>
           {audience === "targets" ? (
-            <motion.fieldset key="targets" {...blurIn} className="relative flex flex-col gap-3">
+            <motion.fieldset key="targets" {...contentSwap} className="relative flex flex-col gap-3">
               <legend className="mb-2 text-sm font-medium">{t("audienceTargets")}</legend>
               <AnimatePresence initial={false} mode="popLayout">
                 {rows.map((row, index) => {
@@ -234,7 +228,7 @@ function AddressEditor({
                     <motion.div
                       key={row.key}
                       layout
-                      {...blurIn}
+                      {...contentSwap}
                       role="group"
                       aria-describedby={invalid ? errorId : undefined}
                       className="flex flex-col gap-2"
@@ -291,7 +285,7 @@ function AddressEditor({
                   )
                 })}
               </AnimatePresence>
-              <motion.div layout transition={spring}>
+              <motion.div layout transition={springs.morph}>
                 <Button
                   type="button"
                   variant="outline"

@@ -338,6 +338,7 @@
     "loadMore": "Visa fler",
     "loadingMore": "Laddar fler…",
     "retryLoadMore": "Försök igen",
+    "cancel": "Avbryt",
     "close": "Stäng",
     "closeToast": "Stäng avisering",
     "more": "Mer",
@@ -1547,7 +1548,6 @@
     "apiResources": "Kan komma åt dessa API-resurser",
     "apiWarning": "Dessa scopes ger klienten åtkomst utan någon av användarens begränsningar.",
     "noResources": "Inga resurser finns tillgängliga ännu.",
-    "accessRequired": "Tillåt inloggning eller välj minst en API-resurs.",
     "scopes": {
       "profile": "Grundläggande profiluppgifter",
       "email": "E-postadress"

@@ -59,7 +59,7 @@ write `useMemo`, `useCallback` or `memo` by hand. Keep one only when a measured 
 or when the compiler skips the component (it bails out on code it can't compile, such as
 `try`/`finally`) and an effect depends on the value. Give each kept one a one-line comment that
 says why. Prefer fixing what makes the compiler skip a component over adding a memo. The
-generated components in `shared/ui/base` are left as generated.
+components in `shared/ui/base` come from shadcn and keep the memoization they came with.
 
 ### Database Migrations
 

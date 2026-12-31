@@ -11,6 +11,7 @@ import { recordAttendanceMutation } from "../mutations"
 import { eventAttendanceQuery, eventResponsesQuery, type EventPage, type EventAttendanceRoster } from "../queries"
 import { useEventErrorMessage } from "../ui/errors"
 import { differingResponse } from "./attendance-response"
+import { FieldError } from "@/shared/ui/base/field"
 
 type Attendance = NonNullable<EventPage["attendance"]>
 
@@ -60,11 +61,7 @@ export function AttendanceRow({ eventId, attendance }: { eventId: string; attend
           ) : null}
         </div>
       )}
-      {save.isError ? (
-        <p role="alert" className="text-destructive">
-          {errorMessage(save.error.kind)}
-        </p>
-      ) : null}
+      {save.isError ? <FieldError>{errorMessage(save.error.kind)}</FieldError> : null}
     </section>
   )
 }
@@ -174,7 +171,7 @@ function AttendanceMember({
           {member.status ? t(member.selfReported ? "selfReported" : "staffRecorded") : t("unknown")}
         </p>
         {responseMismatch ? (
-          <p className="flex items-center gap-1 text-xs font-medium text-amber-700 dark:text-amber-400">
+          <p className="flex items-center gap-1 text-xs font-medium text-warning">
             <CircleAlert className="size-3.5" aria-hidden="true" />
             {t("responseMismatch", { answer: answers(responseMismatch) })}
           </p>
@@ -195,11 +192,7 @@ function AttendanceMember({
           </Button>
         ))}
       </div>
-      {save.isError ? (
-        <p role="alert" className="text-destructive text-sm w-full">
-          {errorMessage(save.error.kind)}
-        </p>
-      ) : null}
+      {save.isError ? <FieldError className="w-full">{errorMessage(save.error.kind)}</FieldError> : null}
     </li>
   )
 }

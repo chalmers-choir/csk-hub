@@ -80,15 +80,9 @@ export function UserList({ users }: { users: UserListItem[] }) {
                       <div className="flex items-center gap-2">
                         <span>{user.email}</span>
                         {user.emailVerified ? (
-                          <CheckIcon
-                            className="size-4 text-green-600 dark:text-green-400"
-                            aria-label={t("emailVerified")}
-                          />
+                          <CheckIcon className="size-4 text-success" aria-label={t("emailVerified")} />
                         ) : (
-                          <TriangleAlertIcon
-                            className="size-4 text-yellow-600 dark:text-yellow-400"
-                            aria-label={t("emailNotVerified")}
-                          />
+                          <TriangleAlertIcon className="size-4 text-warning" aria-label={t("emailNotVerified")} />
                         )}
                       </div>
                     </TableCell>

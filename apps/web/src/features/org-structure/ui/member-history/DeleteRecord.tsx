@@ -6,6 +6,7 @@ import { Button } from "@/shared/ui/base/button"
 import { toast } from "@/shared/ui/base/toast"
 import type { GroupCommandError } from "../command-state"
 import { useCommandErrorMessage } from "../group-command-dialog"
+import { FieldError } from "@/shared/ui/base/field"
 
 /**
  * Deletes the record a correction dialog shows, as if it never happened. It asks once more first,
@@ -43,9 +44,7 @@ export function DeleteRecord<Values>({
         </Button>
       )}
       {mutation.error ? (
-        <p role="alert" className="max-w-60 text-right text-sm text-destructive">
-          {errorMessage(mutation.error.kind)}
-        </p>
+        <FieldError className="max-w-60 text-right">{errorMessage(mutation.error.kind)}</FieldError>
       ) : null}
     </div>
   )

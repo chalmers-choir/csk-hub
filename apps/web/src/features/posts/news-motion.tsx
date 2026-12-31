@@ -1,6 +1,6 @@
 import { useNavigate, useRouterState } from "@tanstack/react-router"
 import { LoaderCircle, Search } from "lucide-react"
-import { AnimatePresence, MotionConfig, motion } from "motion/react"
+import { AnimatePresence, motion } from "motion/react"
 import type { FormEvent, ReactNode } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { Button } from "@/shared/ui/base/button"
@@ -39,7 +39,7 @@ export function NewsSearchButton() {
   const pending = useRouterState({ select: (state) => state.status === "pending" })
   const t = useTranslations("Posts")
   return (
-    <MotionConfig reducedMotion="user">
+    <>
       <Button type="submit" disabled={pending} aria-busy={pending}>
         <span className="grid size-4 place-items-center" aria-hidden="true">
           <AnimatePresence initial={false} mode="popLayout">
@@ -50,6 +50,6 @@ export function NewsSearchButton() {
         </span>
         {t(pending ? "searching" : "search")}
       </Button>
-    </MotionConfig>
+    </>
   )
 }

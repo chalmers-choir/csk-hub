@@ -8,6 +8,7 @@ import { Button } from "@/shared/ui/base/button"
 import { Input } from "@/shared/ui/base/input"
 import { addGroupMembersMutation, renameGroupMutation } from "../../mutations"
 import { MemberSelection } from "../member-selection"
+import { FieldError } from "@/shared/ui/base/field"
 
 type Member = { id: string; name: string }
 const operationLabels = {
@@ -112,9 +113,9 @@ export function GroupCommandForm({
         </form.Field>
       ) : null}
       {command.error ? (
-        <p className="text-sm text-destructive" role="alert">
+        <FieldError>
           {t(command.error.kind === "unexpected" ? "groupUpdateFailed" : `errors.${command.error.kind}`)}
-        </p>
+        </FieldError>
       ) : null}
       {command.isSuccess ? (
         <p role="status" className="text-sm text-muted-foreground">

@@ -112,6 +112,16 @@ describe("web architecture rules", () => {
     ).toEqual([])
   })
 
+  // Keeps the design language in `shared/ui`: a screen names a role such as `text-success`, never a shade of its own.
+  test("screens take their colours from the theme", () => {
+    const shade = /\b(?:bg|text|border|ring|fill|stroke|from|via|to|shadow)-[a-z]+-(?:50|[1-9]00|950)\b/
+    const violations = sourceFiles("src")
+      .filter((file) => !file.startsWith("src/shared/ui/"))
+      .filter((file) => shade.test(readFileSync(join(root, file), "utf8")))
+
+    expect(violations).toEqual([])
+  })
+
   test("only core i18n imports the i18n library", () => {
     const violations = sourceFiles("src")
       .filter((file) => !file.startsWith("src/core/i18n/"))

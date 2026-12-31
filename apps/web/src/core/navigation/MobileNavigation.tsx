@@ -7,8 +7,9 @@ import { useTranslations } from "@/core/i18n/translations"
 import { isActiveRoute } from "@/core/navigation/navigation-utils"
 import { cn } from "@/shared/utils"
 import { DESTINATIONS } from "./destinations"
-import { MorphMenu, reveal, spring } from "./MorphMenu"
+import { MorphMenu, reveal } from "./MorphMenu"
 import type { NavLinkItem } from "./NavLinks"
+import { springs } from "@/shared/ui/motion"
 
 export interface MobileNavigationProps {
   items: NavLinkItem[]
@@ -63,7 +64,7 @@ export function MobileNavigation({ items, indicator }: MobileNavigationProps) {
                       opacity: 1,
                       x: 0,
                       filter: "blur(0px)",
-                      transition: { ...spring, delay: 0.1 + index * 0.04 }
+                      transition: { ...springs.morph, delay: 0.1 + index * 0.04 }
                     }}
                     exit={{ opacity: 0, filter: "blur(6px)", transition: { duration: 0.1 } }}
                   >

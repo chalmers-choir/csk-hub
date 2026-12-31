@@ -11,6 +11,7 @@ import { MemberAvatar } from "@/shared/ui/member-avatar"
 import { memberProfileQuery } from "../queries"
 
 import { center, moveCrop, type Point } from "./crop"
+import { FieldError } from "@/shared/ui/base/field"
 
 export function AvatarEditor({ memberId }: { memberId: string }) {
   const t = useTranslations("MemberProfiles")
@@ -149,11 +150,7 @@ export function AvatarEditor({ memberId }: { memberId: string }) {
           if (file) void select(file)
         }}
       />
-      {!source && (invalid || save.isError) ? (
-        <p className="mt-2 text-sm text-destructive" role="alert">
-          {t("pictureFailed")}
-        </p>
-      ) : null}
+      {!source && (invalid || save.isError) ? <FieldError className="mt-2">{t("pictureFailed")}</FieldError> : null}
       <Dialog
         open={source !== null}
         onOpenChange={(open) => {
@@ -221,11 +218,7 @@ export function AvatarEditor({ memberId }: { memberId: string }) {
                   </label>
                 ))}
               </details>
-              {invalid || save.isError ? (
-                <p className="text-sm text-destructive" role="alert">
-                  {t("pictureFailed")}
-                </p>
-              ) : null}
+              {invalid || save.isError ? <FieldError>{t("pictureFailed")}</FieldError> : null}
               <div className="flex justify-end gap-2 border-t pt-3">
                 <Button type="button" variant="outline" onClick={cancel}>
                   {t("cancelPicture")}

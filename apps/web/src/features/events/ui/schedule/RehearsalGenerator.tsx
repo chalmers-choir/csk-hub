@@ -1,7 +1,7 @@
 import { type IsoDate, WEEKDAYS, type Weekday } from "@csk-hub/shared/features/events/model"
 import { useMutation } from "@tanstack/react-query"
 import { Plus } from "lucide-react"
-import { AnimatePresence, MotionConfig, motion } from "motion/react"
+import { AnimatePresence, motion } from "motion/react"
 import { useId, useState } from "react"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
 import type { EventCommandError } from "@/features/events/ui/command-state"
@@ -10,11 +10,12 @@ import { Badge } from "@/shared/ui/base/badge"
 import { Button } from "@/shared/ui/base/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/base/card"
 import { Checkbox } from "@/shared/ui/base/checkbox"
-import { Field, FieldLabel } from "@/shared/ui/base/field"
+import { Field, FieldLabel, FieldError } from "@/shared/ui/base/field"
 import { TimeInput } from "@/shared/ui/base/time-input"
 import { toast } from "@/shared/ui/base/toast"
 import { createRehearsalSeriesMutation, previewRehearsalSeriesMutation } from "../../mutations"
 import { useEventErrorMessage } from "../errors"
+import { springs } from "@/shared/ui/motion"
 
 type Choice = { id: string; name: string }
 type PreviewDate = { date: IsoDate; taken: boolean }
@@ -30,14 +31,10 @@ type GeneratorProps = {
   today: IsoDate
 }
 
-const spring = { type: "spring", bounce: 0.2, duration: 0.45 } as const
-// No bounce on height: an overshoot past 0 springs back open a few pixels before the form is removed.
-const unfold = { type: "spring", bounce: 0, duration: 0.4 } as const
-
 const dateList = { shown: { transition: { staggerChildren: 0.03 } } } as const
 const dateItem = {
   hidden: { opacity: 0, y: 8, scale: 0.96 },
-  shown: { opacity: 1, y: 0, scale: 1, transition: spring }
+  shown: { opacity: 1, y: 0, scale: 1, transition: springs.settle }
 } as const
 
 export function RehearsalGenerator(props: GeneratorProps) {
@@ -47,7 +44,7 @@ export function RehearsalGenerator(props: GeneratorProps) {
   const formId = useId()
 
   return (
-    <MotionConfig reducedMotion="user">
+    <>
       <div className="flex flex-col">
         <div>
           <Button
@@ -57,7 +54,12 @@ export function RehearsalGenerator(props: GeneratorProps) {
             aria-controls={formId}
             onClick={() => setOpen(!open)}
           >
-            <motion.span aria-hidden="true" className="flex" animate={{ rotate: open ? 135 : 0 }} transition={spring}>
+            <motion.span
+              aria-hidden="true"
+              className="flex"
+              animate={{ rotate: open ? 135 : 0 }}
+              transition={springs.settle}
+            >
               <Plus />
             </motion.span>
             {open ? ui("close") : t("heading")}
@@ -73,7 +75,7 @@ export function RehearsalGenerator(props: GeneratorProps) {
               initial={{ height: 0, opacity: 0, filter: "blur(4px)" }}
               animate={{ height: "auto", opacity: 1, filter: "blur(0px)" }}
               exit={{ height: 0, opacity: 0, filter: "blur(4px)" }}
-              transition={unfold}
+              transition={springs.unfold}
             >
               {/* The padding replaces the gap under the button and leaves room for the Card's ring and shadow. */}
               <div className="p-3">
@@ -83,7 +85,7 @@ export function RehearsalGenerator(props: GeneratorProps) {
           ) : null}
         </AnimatePresence>
       </div>
-    </MotionConfig>
+    </>
   )
 }
 
@@ -246,11 +248,7 @@ function SeriesForm({ choirs, locations, today, onCreated }: GeneratorProps & { 
           </fieldset>
         ) : null}
 
-        {error ? (
-          <p role="alert" className="text-sm text-destructive">
-            {errorMessage(error)}
-          </p>
-        ) : null}
+        {error ? <FieldError>{errorMessage(error)}</FieldError> : null}
 
         <div className="flex flex-wrap gap-2">
           {preview ? (

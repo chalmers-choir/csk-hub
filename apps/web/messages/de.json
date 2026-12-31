@@ -338,6 +338,7 @@
     "loadMore": "Mehr laden",
     "loadingMore": "Weitere Einträge werden geladen…",
     "retryLoadMore": "Erneut versuchen",
+    "cancel": "Abbrechen",
     "close": "Schließen",
     "closeToast": "Benachrichtigung schließen",
     "more": "Mehr",
@@ -1547,7 +1548,6 @@
     "apiResources": "Darf auf diese API-Ressourcen zugreifen",
     "apiWarning": "Diese Scopes geben dem Client Zugriff ohne die Einschränkungen irgendeines Nutzers.",
     "noResources": "Noch keine Ressourcen verfügbar.",
-    "accessRequired": "Erlaube die Anmeldung oder wähle mindestens eine API-Ressource aus.",
     "scopes": {
       "profile": "Grundlegende Profilinformationen",
       "email": "E-Mail-Adresse"

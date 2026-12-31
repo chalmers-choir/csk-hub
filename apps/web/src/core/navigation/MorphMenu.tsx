@@ -1,16 +1,11 @@
-import { AnimatePresence, MotionConfig, motion } from "motion/react"
+import { AnimatePresence, motion } from "motion/react"
 import { type FocusEvent, type KeyboardEvent, type ReactNode, useState } from "react"
 import { cn } from "@/shared/utils"
+import { blurIn, springs } from "@/shared/ui/motion"
 
 // Adapted from motion.dev's Clerk user button: the button and the open panel share a layoutId so
 // Motion morphs one into the other.
-export const spring = { type: "spring", bounce: 0.15, visualDuration: 0.25 } as const
-
-export const reveal = {
-  initial: { opacity: 0, filter: "blur(8px)" },
-  animate: { opacity: 1, filter: "blur(0px)", transition: { delay: 0.15 } },
-  exit: { opacity: 0, filter: "blur(8px)" }
-}
+export const reveal = { ...blurIn, animate: { ...blurIn.animate, transition: { delay: 0.15 } } }
 
 // Module-level so React calls it once per mount, not on every render.
 function focusOnMount(element: HTMLElement | null) {
@@ -63,7 +58,7 @@ export function MorphMenu({
   }
 
   return (
-    <MotionConfig reducedMotion="user">
+    <>
       <div className="relative size-9">
         {open ? (
           // On small screens, a layer that catches taps and swipes outside the panel, so they close it rather than
@@ -83,7 +78,7 @@ export function MorphMenu({
               role="dialog"
               aria-label={panelLabel}
               layoutId={layoutId}
-              transition={spring}
+              transition={springs.morph}
               style={{ borderRadius: 24 }}
               ref={focusOnMount}
               tabIndex={-1}
@@ -101,7 +96,7 @@ export function MorphMenu({
               key="closed"
               type="button"
               layoutId={layoutId}
-              transition={spring}
+              transition={springs.morph}
               style={{ borderRadius: 999 }}
               ref={refocusButton ? focusOnMount : undefined}
               aria-label={buttonLabel}
@@ -118,6 +113,6 @@ export function MorphMenu({
           )}
         </AnimatePresence>
       </div>
-    </MotionConfig>
+    </>
   )
 }

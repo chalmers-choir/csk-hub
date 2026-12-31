@@ -182,11 +182,11 @@ export function ImportUsersDialog() {
                       const failure = report ? report.failed.find((item) => item.row === user.row) : undefined
                       const result = report
                         ? report.created.some((item) => item.row === user.row)
-                          ? { label: t("sent"), className: "text-green-700 dark:text-green-400" }
+                          ? { label: t("sent"), className: "text-success" }
                           : report.emailFailed.some((item) => item.row === user.row)
                             ? {
                                 label: t("createdInviteNotSent"),
-                                className: "text-yellow-600 dark:text-yellow-400"
+                                className: "text-warning"
                               }
                             : failure
                               ? {
@@ -221,7 +221,7 @@ export function ImportUsersDialog() {
                                   ? "text-destructive"
                                   : user.discarded
                                     ? "text-muted-foreground"
-                                    : "text-green-700 dark:text-green-400"
+                                    : "text-success"
                             }
                           >
                             {user.discarded

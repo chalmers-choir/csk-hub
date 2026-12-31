@@ -6,6 +6,7 @@ import { Button } from "@/shared/ui/base/button"
 import { Card, CardContent } from "@/shared/ui/base/card"
 import { Checkbox } from "@/shared/ui/base/checkbox"
 import { saveVoicesMutation } from "../mutations"
+import { FieldError } from "@/shared/ui/base/field"
 
 export function EditProfileForm({ memberId, initialVoices }: { memberId: string; initialVoices: VoiceDivision[] }) {
   const t = useTranslations("MemberProfiles")
@@ -51,11 +52,7 @@ export function EditProfileForm({ memberId, initialVoices }: { memberId: string;
             </div>
           </fieldset>
           <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
-            {save.error ? (
-              <p className="mr-auto text-sm text-destructive" role="alert">
-                {t(`editErrors.${save.error.kind}`)}
-              </p>
-            ) : null}
+            {save.error ? <FieldError className="mr-auto">{t(`editErrors.${save.error.kind}`)}</FieldError> : null}
             {save.isSuccess && !changed ? (
               <p className="mr-auto text-sm text-muted-foreground" role="status">
                 {t("profileSaved")}
