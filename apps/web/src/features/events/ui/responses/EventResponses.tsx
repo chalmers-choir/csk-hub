@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query"
+import { ListChecks } from "lucide-react"
 import { useState } from "react"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
 import { Badge } from "@/shared/ui/base/badge"
@@ -16,13 +17,16 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { eventResponsesQuery, type EventResponsesView } from "../../queries"
 
 /** Answers are read independently of the Event editor. */
-export function EventResponsesDialog({ eventId }: { eventId: string }) {
+export function EventResponsesDialog({ eventId, secondary }: { eventId: string; secondary: boolean }) {
   const t = useTranslations("Events.responses")
   const [open, setOpen] = useState(false)
   const query = useQuery({ ...eventResponsesQuery(eventId), enabled: open })
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button type="button" variant="outline" size="sm" />}>{t("title")}</DialogTrigger>
+      <DialogTrigger render={<Button type="button" variant={secondary ? "outline" : "default"} size="sm" />}>
+        <ListChecks aria-hidden="true" />
+        {t("viewResponses")}
+      </DialogTrigger>
       <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>{t("title")}</DialogTitle>

@@ -3,17 +3,25 @@ import { VOICES } from "@csk-hub/shared/shared/enum-values"
 import { $, createRoute, type RouteHandler, z } from "@hono/zod-openapi"
 import {
   createRouter,
+  CursorQuerySchema,
   errorResponses,
   instant,
   jsonResponse,
   type MemberEnv,
   notFound,
-  requireMember
+  requireMember,
+  validationFailure
 } from "@/core/http"
 import { NullableGroupLabelSchema } from "@/features/org-structure"
 import { getEventManagementCapabilities } from "../access"
-import { getCurrentEventPage, listCurrentUpcomingEvents } from "../calendar/query"
+import {
+  CALENDAR_PAGE_SIZE,
+  decodeCalendarCursor,
+  getCurrentEventPage,
+  listCurrentUpcomingEvents
+} from "../calendar/query"
 import { eventsAccess, iso, permissionsOf } from "./context"
+import { AttendanceStatusSchema } from "./attendance"
 import { AnswerSchema, OwnResponseSchema } from "./responses"
 import {
   EventTypeSchema,
@@ -55,7 +63,14 @@ const UpcomingEventSchema = z
   .openapi("UpcomingEvent")
 
 const UpcomingEventsSchema = z
-  .object({ items: z.array(UpcomingEventSchema), permissions: ManagementCapabilitiesSchema })
+  .object({
+    items: z.array(UpcomingEventSchema),
+    nextCursor: z.string().nullable(),
+    pendingAttendance: z
+      .array(UpcomingEventSchema)
+      .openapi({ description: "Recently ended Events with required attendance not yet recorded for the caller." }),
+    permissions: ManagementCapabilitiesSchema
+  })
   .openapi("UpcomingEvents", { description: "Soonest first; an Event stays upcoming until it has ended." })
 
 const EventPageSchema = z
@@ -85,6 +100,16 @@ const EventPageSchema = z
         respond: z.boolean().openapi({ description: "In the Audience of a Published Event that has not started." })
       })
       .openapi({ description: "UI hints; every operation checks again." }),
+    attendance: z
+      .object({
+        own: z.object({ status: AttendanceStatusSchema, selfReported: z.boolean() }).nullable(),
+        canSelfReport: z.boolean(),
+        canManage: z.boolean()
+      })
+      .nullable()
+      .openapi({
+        description: "Only the caller’s own actual attendance and their independently enforced permissions."
+      }),
     responses: z
       .object({
         mode: ParticipationModeSchema,
@@ -116,9 +141,20 @@ const listUpcomingEventsRoute = createRoute({
   middleware: requireMember,
   path: "/events",
   operationId: "listUpcomingEvents",
-  summary: "The caller's upcoming Events: Published and Cancelled ones in their Audience, never a Draft.",
+  summary: "The caller's upcoming or ended Events, never a Draft.",
+  request: {
+    query: CursorQuerySchema.extend({
+      when: z.enum(["upcoming", "recent"]).default("upcoming"),
+      type: EventTypeSchema.optional(),
+      limit: z.coerce.number().int().min(1).max(100).optional()
+    })
+  },
   tags: ["events"],
-  responses: { 200: jsonResponse("The caller's calendar.", UpcomingEventsSchema), 401: errorResponses[401] }
+  responses: {
+    200: jsonResponse("The caller's calendar.", UpcomingEventsSchema),
+    400: errorResponses[400],
+    401: errorResponses[401]
+  }
 })
 
 const getEventPageRoute = createRoute({
@@ -171,18 +207,28 @@ export const calendarRouter = $(
   createRouter({ invalidParams: notFound })
     .openapi(listUpcomingEventsRoute, async (c) => {
       const access = eventsAccess(c.var.services.database, c.var.actor)
-      const [{ events }, capabilities] = await Promise.all([
-        listCurrentUpcomingEvents(access, new Date()),
+      const { when, cursor, limit, type } = c.req.valid("query")
+      const after = cursor ? decodeCalendarCursor(cursor) : null
+      if (cursor && !after) return validationFailure(c, [{ path: ["cursor"], code: "invalid_value" }])
+      const [{ events, pendingAttendance, nextCursor }, capabilities] = await Promise.all([
+        listCurrentUpcomingEvents(access, new Date(), when, {
+          after,
+          type,
+          limit: limit ?? (when === "recent" || cursor ? CALENDAR_PAGE_SIZE : undefined)
+        }),
         getEventManagementCapabilities(access)
       ])
+      const serialize = (item: (typeof events)[number]) => ({
+        ...item,
+        startsAt: iso(item.startsAt),
+        endsAt: iso(item.endsAt),
+        response: item.response && { answer: item.response.answer, respondBy: isoOrNull(item.response.respondBy) }
+      })
       return c.json(
         {
-          items: events.map((item) => ({
-            ...item,
-            startsAt: iso(item.startsAt),
-            endsAt: iso(item.endsAt),
-            response: item.response && { answer: item.response.answer, respondBy: isoOrNull(item.response.respondBy) }
-          })),
+          items: events.map(serialize),
+          nextCursor,
+          pendingAttendance: pendingAttendance.map(serialize),
           permissions: permissionsOf(capabilities)
         },
         200

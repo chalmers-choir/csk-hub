@@ -1,8 +1,9 @@
 import { EVENT_STATUSES, EVENT_TYPES } from "@csk-hub/shared/features/events/model"
-import { Link, useNavigate } from "@tanstack/react-router"
+import { useNavigate } from "@tanstack/react-router"
 import { ListFilter } from "lucide-react"
 import { useTranslations } from "@/core/i18n/translations"
-import { Button, buttonVariants } from "@/shared/ui/base/button"
+import { Button } from "@/shared/ui/base/button"
+import { Switch } from "@/shared/ui/base/switch"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -12,6 +13,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger
 } from "@/shared/ui/base/dropdown-menu"
+import { CalendarPeriodToggle } from "../../calendar/CalendarPeriodToggle"
 import type { EventListFilters } from "../../queries"
 
 /** Filters live in the address, so a filtered list can be linked and reloaded. */
@@ -36,29 +38,21 @@ export function EventFilters({ filters, canSeeAll }: { filters: EventListFilters
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <nav aria-label={t("when")} className="flex gap-1">
-        {(["upcoming", "past"] as const).map((when) => (
-          <Link
-            key={when}
-            to="."
-            search={filterSearch({ ...filters, when })}
-            activeOptions={{ exact: true }}
-            className={buttonVariants({ variant: filters.when === when ? "secondary" : "ghost", size: "sm" })}
-          >
-            {t(when)}
-          </Link>
-        ))}
-      </nav>
+      <CalendarPeriodToggle
+        previous={filters.when === "past"}
+        onChange={(previous) => apply({ when: previous ? "past" : "upcoming" })}
+      />
       <div className="flex flex-wrap items-center gap-2">
         {canSeeAll ? (
-          <Button
-            size="sm"
-            variant={filters.scope === "all" ? "default" : "outline"}
-            aria-pressed={filters.scope === "all"}
-            onClick={() => apply({ scope: filters.scope === "all" ? "mine" : "all" })}
-          >
+          <label className="flex cursor-pointer items-center gap-2 text-sm font-medium" htmlFor="show-all-events">
             {t("allEvents")}
-          </Button>
+            <Switch
+              id="show-all-events"
+              aria-label={t("allEvents")}
+              checked={filters.scope === "all"}
+              onCheckedChange={(checked) => apply({ scope: checked ? "all" : "mine" })}
+            />
+          </label>
         ) : null}
         <DropdownMenu>
           <DropdownMenuTrigger

@@ -2,7 +2,7 @@ import { useDebouncedValue } from "@tanstack/react-pacer/debouncer"
 import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query"
 import { Link, useNavigate, useRouter } from "@tanstack/react-router"
 import { ChevronRight, LayoutGrid, List } from "lucide-react"
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { buttonVariants } from "@/shared/ui/base/button"
 import { Card, CardContent } from "@/shared/ui/base/card"
@@ -10,6 +10,8 @@ import { Input } from "@/shared/ui/base/input"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { choirColor } from "@/shared/ui/choir-colors"
 import { MemberAvatar } from "@/shared/ui/member-avatar"
+import { Reveal } from "@/shared/ui/Reveal"
+import { InfiniteListEnd } from "@/shared/ui/InfiniteListEnd"
 import { type DirectorySearch, directoryQuery } from "./queries"
 
 function DirectoryAvatar({
@@ -45,24 +47,19 @@ function DirectoryAvatar({
 export function MemberDirectoryScreen({ search }: { search: DirectorySearch }) {
   const [searchInput, setSearchInput] = useState(search.query)
   const [searchQuery] = useDebouncedValue(searchInput.trim(), { wait: 250 })
-  const { data, fetchNextPage, hasNextPage, isFetching, isFetchNextPageError, isPending, isError, refetch } =
-    useInfiniteQuery({ ...directoryQuery({ query: searchQuery, page: 1 }), placeholderData: keepPreviousData })
-  const members = data?.pages.flatMap((page) => page.items) ?? []
+  const {
+    data,
+    fetchNextPage,
+    hasNextPage,
+    isFetching,
+    isFetchingNextPage,
+    isFetchNextPageError,
+    isPending,
+    isError,
+    refetch
+  } = useInfiniteQuery({ ...directoryQuery({ query: searchQuery, page: 1 }), placeholderData: keepPreviousData })
+  const members = data?.pages.flatMap((page) => page.items.map((member, order) => ({ member, order }))) ?? []
   const total = data?.pages[0]?.total ?? 0
-  const loadMoreRef = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    const element = loadMoreRef.current
-    if (!element || !hasNextPage || isFetching || isFetchNextPageError) return
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) void fetchNextPage()
-      },
-      // `rootMargin` counts while the window scrolls, `scrollMargin` inside a scrolling pane (`PageScroller`).
-      { rootMargin: "300px", scrollMargin: "300px" }
-    )
-    observer.observe(element)
-    return () => observer.disconnect()
-  }, [fetchNextPage, hasNextPage, isFetching, isFetchNextPageError])
   const t = useTranslations("MemberProfiles")
   const [variant, setVariant] = useState<"A" | "B">("A")
   const navigate = useNavigate()
@@ -142,40 +139,42 @@ export function MemberDirectoryScreen({ search }: { search: DirectorySearch }) {
               : "grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4"
           }
         >
-          {members.map((member) => (
+          {members.map(({ member, order }) => (
             <li key={member.id}>
-              <Link
-                to="/members/$memberId"
-                params={{ memberId: member.id }}
-                className={
-                  variant === "A"
-                    ? "group flex items-center gap-4 py-2 outline-offset-4 hover:bg-muted/40 focus-visible:outline-2 focus-visible:outline-ring"
-                    : "group flex min-h-full flex-col items-start gap-3 rounded-xl border border-border p-4 outline-offset-4 hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring sm:aspect-square"
-                }
-              >
-                <DirectoryAvatar
-                  name={member.name}
-                  image={member.image}
-                  choirs={member.choirs.map((choir) => choir.name)}
-                  large={variant === "B"}
-                />
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                    <h2 className="font-heading text-lg font-semibold wrap-break-word">{member.name}</h2>
-                    <ul className="flex flex-wrap gap-x-2 text-sm text-muted-foreground">
-                      {member.choirs.map((choir) => (
-                        <li key={choir.id}>{choir.section || choir.name}</li>
-                      ))}
-                    </ul>
+              <Reveal order={order} className="h-full">
+                <Link
+                  to="/members/$memberId"
+                  params={{ memberId: member.id }}
+                  className={
+                    variant === "A"
+                      ? "group flex items-center gap-4 py-2 outline-offset-4 hover:bg-muted/40 focus-visible:outline-2 focus-visible:outline-ring"
+                      : "group flex min-h-full flex-col items-start gap-3 rounded-xl border border-border p-4 outline-offset-4 hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring sm:aspect-square"
+                  }
+                >
+                  <DirectoryAvatar
+                    name={member.name}
+                    image={member.image}
+                    choirs={member.choirs.map((choir) => choir.name)}
+                    large={variant === "B"}
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                      <h2 className="font-heading text-lg font-semibold wrap-break-word">{member.name}</h2>
+                      <ul className="flex flex-wrap gap-x-2 text-sm text-muted-foreground">
+                        {member.choirs.map((choir) => (
+                          <li key={choir.id}>{choir.section || choir.name}</li>
+                        ))}
+                      </ul>
+                    </div>
+                    {member.username ? (
+                      <p className="text-sm text-muted-foreground">{t("username", { username: member.username })}</p>
+                    ) : null}
                   </div>
-                  {member.username ? (
-                    <p className="text-sm text-muted-foreground">{t("username", { username: member.username })}</p>
+                  {variant !== "B" ? (
+                    <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                   ) : null}
-                </div>
-                {variant !== "B" ? (
-                  <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                ) : null}
-              </Link>
+                </Link>
+              </Reveal>
             </li>
           ))}
         </ul>
@@ -186,21 +185,14 @@ export function MemberDirectoryScreen({ search }: { search: DirectorySearch }) {
           </CardContent>
         </Card>
       )}
-      {hasNextPage ? (
-        <div ref={loadMoreRef} className="flex justify-center py-4" role="status">
-          {isFetchNextPageError ? (
-            <button
-              type="button"
-              className={buttonVariants({ variant: "outline" })}
-              onClick={() => void fetchNextPage()}
-            >
-              {t("retryLoadingMembers")}
-            </button>
-          ) : isFetching ? (
-            t("loadingMoreMembers")
-          ) : null}
-        </div>
-      ) : null}
+      <InfiniteListEnd
+        key={searchQuery}
+        hasNextPage={hasNextPage ?? false}
+        isFetching={isFetching}
+        isFetchingNextPage={isFetchingNextPage}
+        isFetchNextPageError={isFetchNextPageError}
+        fetchNextPage={fetchNextPage}
+      />
     </main>
   )
 }

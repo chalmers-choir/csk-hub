@@ -100,6 +100,7 @@ test("another member's profile has no edit control, the API refuses the edit, an
 })
 
 test("the directory loads another batch when scrolling", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
   await signIn(page, alto)
   await page.route("**/api/v1/members?*", async (route) => {
     const url = new URL(route.request().url())

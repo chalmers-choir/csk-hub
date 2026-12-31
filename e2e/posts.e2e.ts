@@ -224,6 +224,7 @@ test("scrolling the last post into view loads the next page automatically", asyn
   )
   for (const row of inserted.rows)
     await sql("insert into post_target (post_id, group_id) values ($1, $2)", [row.id, choir.rows[0].id])
+  await listening.setViewportSize({ width: 390, height: 844 })
   await listening.goto(`/news?query=${keyword}`)
   const last = listening.getByRole("listitem").filter({ hasText: `${keyword} 20` })
   await expect(last).toBeVisible()

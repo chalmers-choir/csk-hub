@@ -11,7 +11,7 @@ import {
 } from "@csk-hub/shared/features/events/model"
 import type { RichTextDocument } from "@csk-hub/shared/features/rich-text/document"
 import type { Voice, VoiceFamily } from "@csk-hub/shared/features/voice/model"
-import { and, asc, eq, gt, inArray, ne } from "drizzle-orm"
+import { and, asc, desc, eq, gt, inArray, isNull, lte, ne, or, sql, type SQL } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
 import { z } from "zod"
 import { evaluatePermission } from "@/core/authz/policy-registry"
@@ -19,6 +19,7 @@ import type { Database } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import {
   event,
+  eventAttendance,
   eventDetail,
   eventResponse,
   eventTarget,
@@ -36,6 +37,8 @@ import {
   lockGroupAuthorizationFacts
 } from "@/features/org-structure"
 import { type EventsAccess, eventGroupContext } from "../access"
+import { attendanceRoster, ownAttendance } from "../attendance"
+import { attendanceReadable, canSelfReportAttendance, SELF_ATTENDANCE_DAYS } from "../attendance-policy"
 import { type AudienceTarget, inAudience } from "../audience"
 import { listPickableAbsenceReasons, listResponses } from "../responses"
 
@@ -62,75 +65,115 @@ export type UpcomingEvent = {
   response: { answer: RsvpAnswer | null; respondBy: Date | null } | null
 }
 
-export type UpcomingEvents = { events: UpcomingEvent[] }
+export const CALENDAR_PAGE_SIZE = 20
+type CalendarPeriod = "upcoming" | "recent"
+const calendarCursorSchema = z.object({ startsAt: z.iso.datetime({ precision: 6 }), title: z.string(), id: z.uuid() })
+type CalendarCursor = z.infer<typeof calendarCursorSchema>
+type CalendarOptions = { limit?: number; after?: CalendarCursor | null; type?: EventType }
 
-/**
- * The Events a User is in the Audience of that have not ended by `now`, ongoing ones included,
- * soonest first. Only Published and Cancelled Events: a Draft never appears. The Audience is
- * computed from each Event's Targets and the User's Memberships on the Event's start date.
- */
+export function decodeCalendarCursor(value: string): CalendarCursor | null {
+  try {
+    const [startsAt, title, id] = JSON.parse(Buffer.from(value, "base64url").toString("utf8"))
+    const parsed = calendarCursorSchema.safeParse({ startsAt, title, id })
+    return parsed.success ? parsed.data : null
+  } catch {
+    return null
+  }
+}
+
+function encodeCalendarCursor({ startsAt, title, id }: CalendarCursor) {
+  return Buffer.from(JSON.stringify([startsAt, title, id])).toString("base64url")
+}
+
+function afterCalendarCursor(when: CalendarPeriod, after: CalendarCursor) {
+  const at = sql`${after.startsAt}::timestamptz`
+  return or(
+    when === "recent" ? sql`${event.startsAt} < ${at}` : sql`${event.startsAt} > ${at}`,
+    and(
+      sql`${event.startsAt} = ${at}`,
+      or(gt(event.title, after.title), and(eq(event.title, after.title), gt(event.id, after.id)))
+    )
+  )
+}
+
+export type UpcomingEvents = { events: UpcomingEvent[]; pendingAttendance: UpcomingEvent[]; nextCursor: string | null }
+
+/** Published and cancelled calendar events, with visibility evaluated at the event's start date. */
 export async function listUpcomingEventsForUser(
   database: Database,
   userId: string,
   now: Date,
-  isAdmin = false
+  isAdmin = false,
+  when: CalendarPeriod = "upcoming",
+  { limit, after, type }: CalendarOptions = {}
 ): Promise<UpcomingEvents> {
-  const rows = await database
-    .select({
-      id: event.id,
-      title: event.title,
-      type: event.type,
-      status: event.status,
-      startsAt: event.startsAt,
-      endsAt: event.endsAt,
-      allDay: event.allDay,
-      organiserGroupId: event.organiserGroupId,
-      seriesId: event.seriesId,
-      locationText: event.locationText,
-      locationName: location.name,
-      participationMode: event.participationMode,
-      respondBy: event.respondBy,
-      answer: eventResponse.answer
-    })
-    .from(event)
-    .leftJoin(location, eq(location.id, event.locationId))
-    .leftJoin(eventResponse, and(eq(eventResponse.eventId, event.id), eq(eventResponse.userId, userId)))
-    .where(and(ne(event.status, "Draft"), gt(event.endsAt, now)))
-    .orderBy(asc(event.startsAt), asc(event.title), asc(event.id))
-    .for("share", { of: event })
-
-  const today = stockholmDate(now)
-  // An ongoing Event counts the Memberships of the day it started.
-  const earliest = rows.reduce((from, row) => minDate(from, stockholmDate(row.startsAt)), today)
-  const targets = await targetsOf(
-    database,
-    rows.map(({ id }) => id)
-  )
-  const memberships = await listMembershipsOfUser(database, { userId: userId, from: earliest })
-
   const facts = await getGroupAuthorizationFacts(database, userId)
-  const events = rows.flatMap((row) => {
-    const eventTargets = targets.get(row.id) ?? []
-    if (
-      !evaluatePermission(
-        { userId, isAdmin },
-        {
-          action: "event.view",
-          context: {
-            ...eventGroupContext(facts, row.organiserGroupId),
-            event: row,
-            targets: eventTargets,
-            audienceMemberships: memberships,
-            now
-          }
-        }
+  const today = stockholmDate(now)
+
+  async function readCandidates(period: SQL | undefined, cursor: CalendarCursor | null | undefined, count?: number) {
+    const selection = database
+      .select({
+        id: event.id,
+        title: event.title,
+        type: event.type,
+        status: event.status,
+        startsAt: event.startsAt,
+        cursorDate: sql<string>`to_char(${event.startsAt} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`,
+        endsAt: event.endsAt,
+        allDay: event.allDay,
+        organiserGroupId: event.organiserGroupId,
+        seriesId: event.seriesId,
+        locationText: event.locationText,
+        locationName: location.name,
+        participationMode: event.participationMode,
+        respondBy: event.respondBy,
+        answer: eventResponse.answer,
+        attendanceId: eventAttendance.id
+      })
+      .from(event)
+      .leftJoin(location, eq(location.id, event.locationId))
+      .leftJoin(eventResponse, and(eq(eventResponse.eventId, event.id), eq(eventResponse.userId, userId)))
+      .leftJoin(eventAttendance, and(eq(eventAttendance.eventId, event.id), eq(eventAttendance.userId, userId)))
+      .where(
+        and(
+          ne(event.status, "Draft"),
+          type ? eq(event.type, type) : undefined,
+          period,
+          cursor ? afterCalendarCursor(when, cursor) : undefined
+        )
       )
+      .orderBy(when === "recent" ? desc(event.startsAt) : asc(event.startsAt), asc(event.title), asc(event.id))
+      .for("share", { of: event })
+    const rows = await (count === undefined ? selection : selection.limit(count))
+    if (rows.length === 0) return { rows, visible: [] }
+
+    const earliest = rows.reduce((from, row) => minDate(from, stockholmDate(row.startsAt)), today)
+    const targets = await targetsOf(
+      database,
+      rows.map(({ id }) => id)
     )
-      return []
-    const kind = row.type === "Rehearsal" ? rehearsalKind({ seriesId: row.seriesId, targets: eventTargets }) : null
-    const isInAudience = inAudience(memberships, { startsAt: row.startsAt, targets: eventTargets }, now)
-    return [
-      {
+    const memberships = await listMembershipsOfUser(database, { userId, from: earliest })
+    const visible = rows.flatMap((row) => {
+      const eventTargets = targets.get(row.id) ?? []
+      if (
+        !evaluatePermission(
+          { userId, isAdmin },
+          {
+            action: "event.view",
+            context: {
+              ...eventGroupContext(facts, row.organiserGroupId),
+              event: row,
+              targets: eventTargets,
+              audienceMemberships: memberships,
+              now
+            }
+          }
+        )
+      )
+        return []
+      const kind = row.type === "Rehearsal" ? rehearsalKind({ seriesId: row.seriesId, targets: eventTargets }) : null
+      const isInAudience = inAudience(memberships, { startsAt: row.startsAt, targets: eventTargets }, now)
+      const item: UpcomingEvent = {
         id: row.id,
         title: row.title,
         type: row.type,
@@ -144,13 +187,55 @@ export async function listUpcomingEventsForUser(
         allDay: row.allDay,
         location: row.locationText ?? row.locationName,
         response:
-          row.status === "Published" && collectsResponses(row.participationMode) && isInAudience
+          row.endsAt > now && row.status === "Published" && collectsResponses(row.participationMode) && isInAudience
             ? { answer: row.answer, respondBy: row.respondBy }
             : null
       }
-    ]
-  })
-  return { events }
+      const pending =
+        row.participationMode === "ResponseRequiredStrict" &&
+        row.attendanceId === null &&
+        canSelfReportAttendance({ ...row, targets: eventTargets }, memberships, userId, null, now)
+      return [{ item, pending, cursor: { startsAt: row.cursorDate, title: row.title, id: row.id } }]
+    })
+    return { rows, visible }
+  }
+
+  const period = when === "recent" ? lte(event.endsAt, now) : gt(event.endsAt, now)
+  // Scan bounded candidate batches, but only visible events count toward a page.
+  const page: Awaited<ReturnType<typeof readCandidates>>["visible"] = []
+  let cursor = after
+  const batchSize = limit === undefined ? undefined : Math.max(limit + 1, 50)
+  while (true) {
+    const { rows, visible } = await readCandidates(period, cursor, batchSize)
+    page.push(...visible)
+    if (batchSize === undefined || rows.length < batchSize || (limit !== undefined && page.length > limit)) break
+    const last = rows.at(-1)
+    if (!last) break
+    cursor = { startsAt: last.cursorDate, title: last.title, id: last.id }
+  }
+  const items = limit === undefined ? page : page.slice(0, limit)
+  const last = items.at(-1)
+  const nextCursor = limit !== undefined && page.length > limit && last ? encodeCalendarCursor(last.cursor) : null
+
+  // Pending attendance is limited by the self-report window, not by the calendar page size.
+  const pendingAttendance =
+    when === "upcoming" && !after
+      ? (
+          await readCandidates(
+            and(
+              lte(event.endsAt, now),
+              gt(event.endsAt, new Date(now.getTime() - SELF_ATTENDANCE_DAYS * 24 * 60 * 60 * 1000)),
+              eq(event.status, "Published"),
+              eq(event.participationMode, "ResponseRequiredStrict"),
+              isNull(eventAttendance.id)
+            ),
+            null
+          )
+        ).visible
+          .filter(({ pending }) => pending)
+          .map(({ item }) => item)
+      : []
+  return { events: items.map(({ item }) => item), pendingAttendance, nextCursor }
 }
 
 /** Admins may open any Event that is not a Draft. */
@@ -228,6 +313,12 @@ export async function getEventPage(
   }
   if (!evaluatePermission(viewer, { action: "event.view", context })) return null
   const canManage = evaluatePermission(viewer, { action: "event.read", context })
+  const attendanceEvent = { ...row, targets }
+  const own = attendanceReadable(attendanceEvent, now) ? await ownAttendance(database, row.id, viewer.userId) : null
+  const canSelfReport = canSelfReportAttendance(attendanceEvent, memberships, viewer.userId, own, now)
+  const canManageAttendance =
+    attendanceReadable(attendanceEvent, now) &&
+    (canManage || (await attendanceRoster(database, attendanceEvent, viewer, facts, false, now)) !== null)
 
   const details = await database
     .select({ label: eventDetail.label, value: eventDetail.value })
@@ -237,6 +328,14 @@ export async function getEventPage(
 
   return {
     canManage,
+    attendance:
+      own || canSelfReport || canManageAttendance
+        ? {
+            own: own ? { status: own.status, selfReported: own.recordedBy === viewer.userId } : null,
+            canSelfReport,
+            canManage: canManageAttendance
+          }
+        : null,
     canViewResponses:
       canManage &&
       (collectsResponses(row.participationMode) ||
@@ -374,12 +473,17 @@ function minDate(a: string, b: string) {
 }
 
 /** Protected calendar collection: derive fresh active identity instead of accepting browser claims. */
-export async function listCurrentUpcomingEvents({ database, authorize }: EventsAccess, now: Date) {
+export async function listCurrentUpcomingEvents(
+  { database, authorize }: EventsAccess,
+  now: Date,
+  when: CalendarPeriod = "upcoming",
+  options: CalendarOptions = {}
+) {
   return database.transaction(async (tx) => {
     const access = await authorize(tx)
     const actor = access.requirePermission({ action: "app.access" })
     await lockGroupAuthorizationFacts(tx, { userId: actor.userId, groupIds: [] })
-    return listUpcomingEventsForUser(tx, actor.userId, now, actor.isAdmin)
+    return listUpcomingEventsForUser(tx, actor.userId, now, actor.isAdmin, when, options)
   })
 }
 

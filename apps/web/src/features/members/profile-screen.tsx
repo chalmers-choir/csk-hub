@@ -248,17 +248,16 @@ const DIVISIONS: MemberProfile["capabilities"] = ["S1", "S2", "A1", "A2", "T1", 
 /** The Voices they can sing, high to low, with the Choir tagged under each Voice they sing there now. */
 function VoiceRange({ profile }: { profile: MemberProfile }) {
   const t = useTranslations("MemberProfiles")
-  const capable = new Set(profile.capabilities)
   const singing = new Map(
     profile.choirs.flatMap((choir) => (choir.section?.voice ? [[choir.section.voice, choir.label.name ?? ""]] : []))
   )
+  const capable = new Set([...profile.capabilities, ...singing.keys()])
   return (
     <section aria-labelledby="range-title">
       <div className="mb-3 flex items-baseline justify-between">
         <h2 id="range-title" className="font-heading text-lg font-semibold">
           {t("range")}
         </h2>
-        <span className="text-xs text-muted-foreground">{t("selfReported")}</span>
       </div>
       <ul className="flex items-stretch gap-1">
         {DIVISIONS.map((division) => {

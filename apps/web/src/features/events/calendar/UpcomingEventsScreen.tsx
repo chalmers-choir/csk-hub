@@ -1,6 +1,6 @@
 import { EVENT_TYPES, type EventType } from "@csk-hub/shared/features/events/model"
-import { useSuspenseQuery } from "@tanstack/react-query"
-import { Link } from "@tanstack/react-router"
+import { useSuspenseInfiniteQuery } from "@tanstack/react-query"
+import { Link, useNavigate } from "@tanstack/react-router"
 import { ListChecks, Plus } from "lucide-react"
 import type { ReactNode } from "react"
 import { useTranslations } from "@/core/i18n/translations"
@@ -8,7 +8,9 @@ import { ContentPage } from "@/shared/layouts/content-page"
 import { buttonVariants } from "@/shared/ui/base/button"
 import { Empty, EmptyHeader, EmptyTitle } from "@/shared/ui/base/empty"
 import { Skeleton } from "@/shared/ui/base/skeleton"
-import { upcomingEventsQuery } from "../queries"
+import { InfiniteListEnd } from "@/shared/ui/InfiniteListEnd"
+import { memberEventsQuery } from "../queries"
+import { CalendarPeriodToggle } from "./CalendarPeriodToggle"
 import { EventCalendarList, EventCalendarListSkeleton } from "./EventCalendarList"
 import { UpcomingEventEntry } from "./UpcomingEventEntry"
 import { UpcomingEventsFilter } from "./UpcomingEventsFilter"
@@ -25,14 +27,22 @@ function UpcomingEventsHeader({ actions }: { actions?: ReactNode }) {
 }
 
 /** The signed-in User's upcoming Events, by month and day in Europe/Stockholm, optionally of one type. */
-export function UpcomingEventsScreen({ type }: { type: EventType | undefined }) {
-  const {
-    data: { events: upcoming, permissions }
-  } = useSuspenseQuery(upcomingEventsQuery)
+export function UpcomingEventsScreen({
+  type,
+  when = "upcoming"
+}: {
+  type: EventType | undefined
+  when?: "upcoming" | "recent"
+}) {
+  const { data, hasNextPage, fetchNextPage, isFetching, isFetchingNextPage, isFetchNextPageError } =
+    useSuspenseInfiniteQuery(memberEventsQuery(when, type))
   const t = useTranslations("Events.calendar")
   const list = useTranslations("Events.list")
-  const types = EVENT_TYPES.filter((value) => value === type || upcoming.some((event) => event.type === value))
-  const events = type ? upcoming.filter((event) => event.type === type) : upcoming
+  const attendance = useTranslations("Events.attendance")
+  const navigate = useNavigate()
+  const first = data.pages[0]
+  const { permissions, pendingAttendance: pending } = first
+  const events = data.pages.flatMap((page) => page.events)
   const now = new Date()
 
   return (
@@ -46,7 +56,7 @@ export function UpcomingEventsScreen({ type }: { type: EventType | undefined }) 
                 {list("mine")}
               </Link>
             ) : null}
-            {types.length > 1 || type ? <UpcomingEventsFilter type={type} types={types} /> : null}
+            <UpcomingEventsFilter type={type} types={[...EVENT_TYPES]} />
             {permissions.create ? (
               <Link
                 to="/events/manage/new"
@@ -60,11 +70,33 @@ export function UpcomingEventsScreen({ type }: { type: EventType | undefined }) 
           </div>
         }
       />
+      <CalendarPeriodToggle
+        previous={when === "recent"}
+        onChange={(previous) =>
+          void navigate({
+            to: ".",
+            search: (search) => ({ ...search, when: previous ? "recent" : undefined })
+          })
+        }
+      />
 
+      {pending.length > 0 ? (
+        <section className="flex flex-col gap-2.5" aria-labelledby="pending-attendance">
+          <h2 id="pending-attendance" className="font-heading text-lg font-semibold">
+            {attendance("reportPending")}
+          </h2>
+          <EventCalendarList
+            events={pending}
+            renderEvent={(event) => <UpcomingEventEntry event={event} now={now} pendingAttendance />}
+          />
+        </section>
+      ) : null}
       {events.length === 0 ? (
         <Empty>
           <EmptyHeader>
-            <EmptyTitle>{t(type ? "noMatchTitle" : "emptyTitle")}</EmptyTitle>
+            <EmptyTitle>
+              {when === "recent" ? attendance("noRecent") : t(type ? "noMatchTitle" : "emptyTitle")}
+            </EmptyTitle>
           </EmptyHeader>
         </Empty>
       ) : (
@@ -74,6 +106,14 @@ export function UpcomingEventsScreen({ type }: { type: EventType | undefined }) 
           renderEvent={(event) => <UpcomingEventEntry event={event} now={now} />}
         />
       )}
+      <InfiniteListEnd
+        key={`${when}:${type ?? ""}`}
+        hasNextPage={hasNextPage}
+        isFetching={isFetching}
+        isFetchingNextPage={isFetchingNextPage}
+        isFetchNextPageError={isFetchNextPageError}
+        fetchNextPage={fetchNextPage}
+      />
     </ContentPage>
   )
 }
@@ -82,6 +122,10 @@ export function UpcomingEventsScreenSkeleton() {
   return (
     <ContentPage busy>
       <UpcomingEventsHeader actions={<Skeleton className="h-8 w-16 rounded-full" aria-hidden="true" />} />
+      <div className="flex gap-1" aria-hidden="true">
+        <Skeleton className="h-8 w-24 rounded-full" />
+        <Skeleton className="h-8 w-16 rounded-full" />
+      </div>
       <EventCalendarListSkeleton />
     </ContentPage>
   )

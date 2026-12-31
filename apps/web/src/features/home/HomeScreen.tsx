@@ -1,6 +1,12 @@
 import { useSession } from "@/core/auth/session"
 import { useTranslations } from "@/core/i18n/translations"
-import { ComingUpCard, ComingUpCardSkeleton, NextEventCard, NextEventCardSkeleton } from "@/features/events"
+import {
+  ComingUpCard,
+  ComingUpCardSkeleton,
+  NextEventCard,
+  NextEventCardSkeleton,
+  PendingAttendanceCard
+} from "@/features/events"
 import { LatestPostsCard } from "@/features/posts"
 import { ContentPage } from "@/shared/layouts/content-page"
 import { OverviewCardSkeleton } from "@/shared/layouts/overview-card"
@@ -19,6 +25,7 @@ export function HomeScreen() {
       {whatsNew.banner}
       <div className="grid gap-4 md:grid-cols-2">
         <NextEventCard className={WIDE} />
+        <PendingAttendanceCard className={WIDE} />
         <ComingUpCard />
         <LatestPostsCard />
       </div>

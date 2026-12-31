@@ -9,9 +9,19 @@ import { responseDeadlineState } from "./days"
 import { useEventTime } from "./event-time"
 import { EventKind } from "./EventKind"
 
-export function UpcomingEventEntry({ event, now }: { event: UpcomingEvent; now: Date }) {
+export function UpcomingEventEntry({
+  event,
+  now,
+  pendingAttendance = false
+}: {
+  event: UpcomingEvent
+  now: Date
+  pendingAttendance?: boolean
+}) {
   const { time, until } = useEventTime(event)
   const cancelled = event.status === "Cancelled"
+  const attendance = useTranslations("Events.attendance")
+  const t = useTranslations("Events.calendar")
 
   return (
     <Link
@@ -22,15 +32,25 @@ export function UpcomingEventEntry({ event, now }: { event: UpcomingEvent; now: 
     >
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+          {pendingAttendance ? (
+            <span
+              role="img"
+              aria-label={attendance("pending")}
+              title={attendance("pending")}
+              className="size-2.5 shrink-0 rounded-full bg-primary"
+            />
+          ) : null}
           <span
             className={cn(
               "min-w-0 font-medium leading-snug break-words",
+              !event.inAudience && "text-muted-foreground",
               cancelled && "text-muted-foreground line-through"
             )}
           >
             {event.title}
           </span>
           {cancelled ? <StatusBadge status={event.status} /> : null}
+          {!event.inAudience ? <span className="sr-only">{t("otherAudience")}</span> : null}
         </div>
         <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs text-muted-foreground sm:text-sm">
           <time dateTime={event.startsAt.toISOString()} className="font-medium text-foreground/80 tabular-nums">

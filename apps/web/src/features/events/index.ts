@@ -1,5 +1,11 @@
 export { EventPageScreen, EventPageScreenSkeleton } from "./calendar/EventPageScreen"
-export { ComingUpCard, ComingUpCardSkeleton, NextEventCard, NextEventCardSkeleton } from "./calendar/NextEvents"
+export {
+  ComingUpCard,
+  ComingUpCardSkeleton,
+  NextEventCard,
+  NextEventCardSkeleton,
+  PendingAttendanceCard
+} from "./calendar/NextEvents"
 export { UpcomingEventsScreen, UpcomingEventsScreenSkeleton } from "./calendar/UpcomingEventsScreen"
 export { AbsenceReasonsScreen, AbsenceReasonsScreenSkeleton } from "./ui/absence-reasons/AbsenceReasonsScreen"
 export { EventScreen, EventScreenSkeleton } from "./ui/editor/EventScreen"

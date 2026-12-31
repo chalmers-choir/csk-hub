@@ -66,7 +66,8 @@ The API logs which optional features are on when it starts.
   haven't answered the coming ones.
 - **Messages:** Direct and Group Conversations between the demo accounts, some unread.
 
-The app has no pages yet for Registrations and Attendance, so those are only in the database.
+Registration is only in the database for now. Recent events expose the attendance workflow; historical
+attendance remains accessible from their event pages.
 
 All accounts have the password `password`:
 

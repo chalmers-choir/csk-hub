@@ -14,6 +14,7 @@ import { EventCalendarList, EventCalendarListSkeleton } from "./EventCalendarLis
 import { UpcomingEventEntry } from "./UpcomingEventEntry"
 
 const COMING_UP = 4
+const PENDING_ATTENDANCE = 3
 
 function useUpcomingForHome() {
   const { events } = useSuspenseQuery(upcomingEventsQuery).data
@@ -86,6 +87,34 @@ export function NextEventCard({ className }: { className?: string }) {
         </Link>
       </CardContent>
     </Card>
+  )
+}
+
+export function PendingAttendanceCard({ className }: { className?: string }) {
+  const { pendingAttendance } = useSuspenseQuery(upcomingEventsQuery).data
+  const attendance = useTranslations("Events.attendance")
+  const t = useTranslations("HomePage.events")
+  const events = pendingAttendance.slice(-PENDING_ATTENDANCE).reverse()
+  const now = new Date()
+
+  if (events.length === 0) return null
+
+  return (
+    <section className={className} aria-label={attendance("reportPending")}>
+      <OverviewCard
+        title={attendance("reportPending")}
+        action={
+          <Link to="/events" className={overviewLinkClassName}>
+            {t("seeAll")}
+          </Link>
+        }
+      >
+        <EventCalendarList
+          events={events}
+          renderEvent={(event) => <UpcomingEventEntry event={event} now={now} pendingAttendance />}
+        />
+      </OverviewCard>
+    </section>
   )
 }
 

@@ -986,4 +986,54 @@ describeWithDatabase("Events over HTTP", database, (t) => {
       expect((await h.request(path, { cookie: member.cookie, body, method: "POST" })).status).toBe(403)
     }
   })
+  test("recent event self-report and staff attendance use the same protected record", async () => {
+    const choirId = await t.choir()
+    const singer = await h.signedIn()
+    const outsider = await h.signedIn()
+    const admin = await h.signedIn({ role: "admin" })
+    await joining(singer.member.id, choirId)
+    const eventId = await stored({
+      type: "Concert",
+      targets: [{ groupId: choirId, voiceFamily: null }],
+      participationMode: "ResponseRequired",
+      schedule: {
+        allDay: false,
+        startsAt: new Date(Date.now() - 3 * 3600_000),
+        endsAt: new Date(Date.now() - 3600_000)
+      }
+    })
+    const path = `/api/v1/events/${eventId}`
+    const ownPage = await json(await h.request(path, { cookie: singer.cookie }))
+    expect(ownPage.attendance).toEqual({ own: null, canSelfReport: true, canManage: false })
+    expect((await h.request("/api/v1/events?cursor=invalid", { cookie: singer.cookie })).status).toBe(400)
+    const recent = await json(
+      await h.request("/api/v1/events?when=recent&type=Concert&limit=20", { cookie: singer.cookie })
+    )
+    expect(recent.items).toEqual(expect.arrayContaining([expect.objectContaining({ id: eventId })]))
+    expect((await h.request(`${path}/attendance`, { cookie: singer.cookie })).status).toBe(404)
+    const record = (cookie: string, input: Record<string, unknown>) =>
+      h.request(`${path}/attendance`, { method: "POST", cookie, body: input })
+    expect((await record(outsider.cookie, { kind: "self", status: "Present" })).status).toBe(409)
+    expect((await record(singer.cookie, { kind: "self", status: "Present" })).status).toBe(204)
+    const roster = await json(await h.request(`${path}/attendance`, { cookie: admin.cookie }))
+    expect(roster.members).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ userId: singer.member.id, status: "Present", selfReported: true })
+      ])
+    )
+    expect(
+      (await record(admin.cookie, { kind: "management", subjectId: singer.member.id, status: "Absent" })).status
+    ).toBe(204)
+    expect((await record(singer.cookie, { kind: "self", status: "Present" })).status).toBe(409)
+    expect((await json(await h.request(path, { cookie: singer.cookie }))).attendance).toEqual({
+      own: { status: "Absent", selfReported: false },
+      canSelfReport: false,
+      canManage: false
+    })
+    expectSuccess(await changeEventStatus(t.db, { eventId, status: "Cancelled" }))
+    expect((await json(await h.request(`${path}/attendance`, { cookie: admin.cookie }))).canEdit).toBe(false)
+    expect(
+      (await record(admin.cookie, { kind: "management", subjectId: singer.member.id, status: "Present" })).status
+    ).toBe(409)
+  })
 })

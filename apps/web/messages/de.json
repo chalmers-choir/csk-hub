@@ -187,7 +187,7 @@
       "events": {
         "title": "Veranstaltungen und Anwesenheit",
         "body": "Bei Proben und anderen Veranstaltungen speichern wir Zu- und Absagen und deren Zeitpunkt, Kommentare, vorgegebene oder frei formulierte Abwesenheitsgründe, Anmeldungen und den Zeitpunkt ihres Widerrufs sowie Antworten auf Anmeldefragen. Wir speichern auch die erfasste Anwesenheit, wer sie wann erfasst hat und wer die Veranstaltung erstellt hat, leitet oder dafür verantwortlich ist.",
-        "details": "Unser berechtigtes Interesse nach Art. 6 Abs. 1 Buchst. f besteht darin, Veranstaltungen zu planen und durchzuführen und die Teilnahme zu dokumentieren. Du gibst deine Antworten und Anmeldedaten ein. Berechtigte Organisierende erfassen Anwesenheit und Zuständigkeiten. Mitglieder, die eine Veranstaltung sehen können, sehen die Zusagen, bei Chorproben nach Stimmlage gruppiert. Organisierende sehen alle Antworten und deren Zeitpunkt. Kommentare zu Zu- oder Absagen und Abwesenheitsgründe sehen nur du und die Administrierenden. Bei manchen Veranstaltungen ist eine Antwort für die Anmeldung oder ein Grund für die Absage erforderlich. Verwende möglichst einen allgemeinen Grund und vermeide sensible Angaben wie eine Diagnose im Freitext."
+        "details": "Unser berechtigtes Interesse nach Art. 6 Abs. 1 Buchst. f besteht darin, Veranstaltungen zu planen und durchzuführen und die Teilnahme zu dokumentieren. Du gibst deine Antworten und Anmeldedaten ein. Du kannst deine eigene Anwesenheit melden. Berechtigte Organisierende und Administrierende können die Anwesenheit erfassen und korrigieren, ebenso die Stimmverantwortlichen für Mitglieder ihrer Stimmgruppe bei Proben und Konzerten. Die Anwesenheit ist nur für dich und die zuständigen Personen sichtbar. Mitglieder, die eine Veranstaltung sehen können, sehen die Zusagen, bei Chorproben nach Stimmlage gruppiert. Organisierende sehen alle Antworten und deren Zeitpunkt. Kommentare zu Zu- oder Absagen und Abwesenheitsgründe sehen nur du und die Administrierenden. Bei manchen Veranstaltungen ist eine Antwort für die Anmeldung oder ein Grund für die Absage erforderlich. Verwende möglichst einen allgemeinen Grund und vermeide sensible Angaben wie eine Diagnose im Freitext."
       },
       "security": {
         "title": "Anmeldung, Sicherheit und Mitteilungen",
@@ -334,6 +334,9 @@
     }
   },
   "Ui": {
+    "loadMore": "Mehr laden",
+    "loadingMore": "Weitere Einträge werden geladen…",
+    "retryLoadMore": "Erneut versuchen",
     "close": "Schließen",
     "closeToast": "Benachrichtigung schließen",
     "more": "Mehr",
@@ -407,9 +410,6 @@
     "formerMember": "Ehemaliges Mitglied",
     "bylineSeparator": "·",
     "unread": "Ungelesen",
-    "loadMore": "Mehr laden",
-    "loadingMore": "Weitere Beiträge werden geladen…",
-    "retryLoadMore": "Erneut versuchen",
     "searchLabel": "Beiträge durchsuchen",
     "searchPlaceholder": "Titel und Text durchsuchen",
     "search": "Suchen",
@@ -953,7 +953,6 @@
     "horizontal": "Horizontale Position",
     "vertical": "Vertikale Position",
     "pictureFailed": "Bild konnte nicht geändert werden. Versuche eine JPEG-, PNG- oder WebP-Datei unter 20 MB.",
-    "selfReported": "Selbst angegeben",
     "saveProfile": "Profil speichern",
     "savingProfile": "Wird gespeichert…",
     "profileSaved": "Dein Profil wurde gespeichert.",
@@ -1093,6 +1092,30 @@
     }
   },
   "Events": {
+    "attendance": {
+      "responseMismatch": "Antwort: {answer}",
+      "manageAttendance": "Anwesenheit verwalten",
+      "viewAttendance": "Anwesenheit anzeigen",
+      "reportPending": "Anwesenheit melden",
+      "pending": "Anwesenheit nicht gemeldet",
+      "title": "Anwesenheit",
+      "question": "Warst du da?",
+      "yes": "Ja",
+      "no": "Nein",
+      "Present": "Anwesend",
+      "Absent": "Abwesend",
+      "Excused": "Entschuldigt",
+      "unknown": "Nicht erfasst",
+      "selfReported": "Selbst gemeldet",
+      "staffRecorded": "Von Verantwortlichen erfasst",
+      "recordedCount": "{recorded} von {total} erfasst",
+      "ungrouped": "Weitere",
+      "empty": "Keine Mitglieder",
+      "loadFailed": "Anwesenheit konnte nicht geladen werden.",
+      "recent": "Vergangene",
+      "upcoming": "Bevorstehende",
+      "noRecent": "Keine vergangenen Veranstaltungen"
+    },
     "working": "Wird ausgeführt…",
     "types": {
       "Rehearsal": "Probe",
@@ -1148,6 +1171,7 @@
       "not-in-audience": "Nur die Personen, für die diese Veranstaltung ist, können antworten.",
       "responses-closed": "Diese Veranstaltung nimmt keine Antworten an.",
       "event-started": "Die Veranstaltung hat begonnen, die Antwort kann nicht mehr geändert werden.",
+      "attendance-not-allowed": "Die Anwesenheit kann für diese Veranstaltung oder dieses Mitglied nicht geändert werden.",
       "maybe-not-allowed": "Diese Veranstaltung braucht ein Ja oder ein Nein.",
       "absence-reason-required": "Wähle einen Grund oder beschreibe ihn unter Anderes.",
       "absence-reason-conflict": "Gib einen Grund an: einen aus der Liste oder einen eigenen, nicht beides.",
@@ -1339,6 +1363,7 @@
       "responseCount": "{count, plural, =0 {In keiner Antwort angegeben} one {In # Antwort angegeben} other {In # Antworten angegeben}}"
     },
     "calendar": {
+      "otherAudience": "Andere Zielgruppe",
       "title": "Kommende Veranstaltungen",
       "description": "Was im CSK-Kalender für dich ansteht.",
       "allDay": "Ganztägig",
@@ -1365,6 +1390,7 @@
       "voiceInGroup": "{voices} in {group}",
       "voiceInCsk": "{voices} in CSK",
       "page": {
+        "manageParticipation": "Teilnahme verwalten",
         "when": "Wann",
         "callTime": "Treffpunkt",
         "where": "Wo",
@@ -1414,6 +1440,7 @@
       "changeAnswer": "Antwort ändern"
     },
     "responses": {
+      "viewResponses": "Antworten anzeigen",
       "voiceNotRecorded": "Stimmlage nicht erfasst",
       "title": "Antworten",
       "loading": "Antworten werden geladen…",

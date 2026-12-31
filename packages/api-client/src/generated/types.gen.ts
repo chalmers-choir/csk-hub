@@ -917,7 +917,7 @@ export type CreatedEvent = {
 };
 
 export type EventViolation = {
-    code: 'EVENT_NOT_FOUND' | 'TITLE_REQUIRED' | 'DESCRIPTION_INVALID' | 'INVALID_DATE' | 'ENDS_BEFORE_START' | 'CALL_TIME_AFTER_START' | 'RESPOND_BY_AFTER_START' | 'RESPOND_BY_WITHOUT_PARTICIPATION' | 'PARTICIPATION_MODE_LOCKED' | 'STATUS_CHANGE_NOT_ALLOWED' | 'LOCATION_NOT_FOUND' | 'LOCATION_ARCHIVED' | 'LOCATION_NAME_REQUIRED' | 'LOCATION_NAME_TAKEN' | 'INVALID_MAP_URL' | 'ORGANISER_GROUP_NOT_FOUND' | 'ORGANISER_GROUP_ARCHIVED' | 'TARGET_GROUP_NOT_FOUND' | 'TARGET_GROUP_ARCHIVED' | 'TARGET_EMPTY' | 'TARGET_DUPLICATE' | 'DETAIL_INCOMPLETE' | 'USER_NOT_FOUND' | 'NOT_IN_AUDIENCE' | 'RESPONSES_CLOSED' | 'EVENT_STARTED' | 'MAYBE_NOT_ALLOWED' | 'ABSENCE_REASON_REQUIRED' | 'ABSENCE_REASON_CONFLICT' | 'REASON_ONLY_WITH_NO' | 'ABSENCE_REASON_NOT_FOUND' | 'ABSENCE_REASON_ARCHIVED' | 'ABSENCE_REASON_LABEL_REQUIRED' | 'ABSENCE_REASON_LABEL_TAKEN' | 'LAST_DAY_BEFORE_FIRST' | 'DATE_IN_PAST' | 'NO_DATES' | 'TOO_MANY_DATES' | 'SERIES_NAME_REQUIRED' | 'NOT_A_CHOIR';
+    code: 'EVENT_NOT_FOUND' | 'TITLE_REQUIRED' | 'DESCRIPTION_INVALID' | 'INVALID_DATE' | 'ENDS_BEFORE_START' | 'CALL_TIME_AFTER_START' | 'RESPOND_BY_AFTER_START' | 'RESPOND_BY_WITHOUT_PARTICIPATION' | 'PARTICIPATION_MODE_LOCKED' | 'STATUS_CHANGE_NOT_ALLOWED' | 'LOCATION_NOT_FOUND' | 'LOCATION_ARCHIVED' | 'LOCATION_NAME_REQUIRED' | 'LOCATION_NAME_TAKEN' | 'INVALID_MAP_URL' | 'ORGANISER_GROUP_NOT_FOUND' | 'ORGANISER_GROUP_ARCHIVED' | 'TARGET_GROUP_NOT_FOUND' | 'TARGET_GROUP_ARCHIVED' | 'TARGET_EMPTY' | 'TARGET_DUPLICATE' | 'DETAIL_INCOMPLETE' | 'USER_NOT_FOUND' | 'NOT_IN_AUDIENCE' | 'RESPONSES_CLOSED' | 'EVENT_STARTED' | 'ATTENDANCE_NOT_ALLOWED' | 'MAYBE_NOT_ALLOWED' | 'ABSENCE_REASON_REQUIRED' | 'ABSENCE_REASON_CONFLICT' | 'REASON_ONLY_WITH_NO' | 'ABSENCE_REASON_NOT_FOUND' | 'ABSENCE_REASON_ARCHIVED' | 'ABSENCE_REASON_LABEL_REQUIRED' | 'ABSENCE_REASON_LABEL_TAKEN' | 'LAST_DAY_BEFORE_FIRST' | 'DATE_IN_PAST' | 'NO_DATES' | 'TOO_MANY_DATES' | 'SERIES_NAME_REQUIRED' | 'NOT_A_CHOIR';
 };
 
 /**
@@ -1196,11 +1196,37 @@ export type EventResponses = {
     }>;
 };
 
+export type EventAttendanceRoster = {
+    canEdit: boolean;
+    members: Array<{
+        userId: string;
+        name: string;
+        voice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
+        status: 'Present' | 'Absent' | 'Excused' | null;
+        recordedAt: string | null;
+        selfReported: boolean;
+    }>;
+};
+
+export type EventAttendanceInput = {
+    kind: 'self';
+    status: 'Present' | 'Absent';
+} | {
+    kind: 'management';
+    subjectId: string;
+    status: 'Present' | 'Absent' | 'Excused';
+};
+
 /**
  * Soonest first; an Event stays upcoming until it has ended.
  */
 export type UpcomingEvents = {
     items: Array<UpcomingEvent>;
+    nextCursor: string | null;
+    /**
+     * Recently ended Events with required attendance not yet recorded for the caller.
+     */
+    pendingAttendance: Array<UpcomingEvent>;
     permissions: EventManagementCapabilities;
 };
 
@@ -1306,6 +1332,17 @@ export type EventPage = {
          */
         respond: boolean;
     };
+    /**
+     * Only the caller’s own actual attendance and their independently enforced permissions.
+     */
+    attendance: {
+        own: {
+            status: 'Present' | 'Absent' | 'Excused';
+            selfReported: boolean;
+        } | null;
+        canSelfReport: boolean;
+        canManage: boolean;
+    } | null;
     /**
      * Null when the Event collects no Responses. Never carries others' comments or reasons.
      */
@@ -3826,11 +3863,23 @@ export type GetEventFormOptionsResponse = GetEventFormOptionsResponses[keyof Get
 export type ListUpcomingEventsData = {
     body?: never;
     path?: never;
-    query?: never;
+    query?: {
+        /**
+         * The `nextCursor` of the previous page.
+         */
+        cursor?: string;
+        limit?: number;
+        when?: 'upcoming' | 'recent';
+        type?: 'Rehearsal' | 'Gig' | 'Concert' | 'Social' | 'Rephelg' | 'Körmöte' | 'Booking' | 'Meeting' | 'Other';
+    };
     url: '/api/v1/events';
 };
 
 export type ListUpcomingEventsErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
     /**
      * No active signed-in User.
      */
@@ -4667,6 +4716,80 @@ export type GetEventResponsesResponses = {
 };
 
 export type GetEventResponsesResponse = GetEventResponsesResponses[keyof GetEventResponsesResponses];
+
+export type GetEventAttendanceData = {
+    body?: never;
+    path: {
+        eventId: string;
+    };
+    query?: never;
+    url: '/api/v1/events/{eventId}/attendance';
+};
+
+export type GetEventAttendanceErrors = {
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The resource does not exist or is not visible to the current User.
+     */
+    404: ApiError;
+};
+
+export type GetEventAttendanceError = GetEventAttendanceErrors[keyof GetEventAttendanceErrors];
+
+export type GetEventAttendanceResponses = {
+    /**
+     * Attendance records; null status means not recorded.
+     */
+    200: EventAttendanceRoster;
+};
+
+export type GetEventAttendanceResponse = GetEventAttendanceResponses[keyof GetEventAttendanceResponses];
+
+export type RecordEventAttendanceData = {
+    body: EventAttendanceInput;
+    path: {
+        eventId: string;
+    };
+    query?: never;
+    url: '/api/v1/events/{eventId}/attendance';
+};
+
+export type RecordEventAttendanceErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * An Events rule refused the operation; nothing was saved.
+     */
+    409: EventViolation;
+    /**
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
+     */
+    413: ApiError;
+};
+
+export type RecordEventAttendanceError = RecordEventAttendanceErrors[keyof RecordEventAttendanceErrors];
+
+export type RecordEventAttendanceResponses = {
+    /**
+     * Attendance recorded.
+     */
+    204: void;
+};
+
+export type RecordEventAttendanceResponse = RecordEventAttendanceResponses[keyof RecordEventAttendanceResponses];
 
 export type GetAdminOverviewData = {
     body?: never;

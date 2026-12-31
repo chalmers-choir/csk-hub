@@ -8,6 +8,7 @@ import {
   createLocation,
   createRehearsalSeries,
   deleteEvent,
+  type EventAttendanceInput,
   type EventForm as EventFormBody,
   type EventResponseInput,
   type EventStatusChange,
@@ -18,6 +19,7 @@ import {
   type RehearsalSeriesInput,
   type RehearsalSeriesPreview,
   type RehearsalSeriesPreviewInput,
+  recordEventAttendance,
   renameAbsenceReason,
   respondToEvent,
   setEventLocation,
@@ -34,6 +36,11 @@ import { optionalText } from "@/shared/forms/values"
 import { eventsQueryKey } from "./queries"
 import type { EventCommandError } from "./ui/command-state"
 import { eventBody } from "./ui/editor/form-input"
+
+export const recordAttendanceMutation = eventMutation(
+  ({ eventId, input }: { eventId: string; input: EventAttendanceInput }) =>
+    recordEventAttendance({ path: { eventId }, body: input })
+)
 
 /** The reason picker's value for the User's own words. */
 export const OTHER_REASON = "other"
