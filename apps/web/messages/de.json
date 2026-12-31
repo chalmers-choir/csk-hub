@@ -497,25 +497,15 @@
   },
   "Admin": {
     "title": "Verwaltung",
-    "description": "Verwalte CSK-Hub-Ressourcen.",
     "members": "Mitglieder",
-    "membersDescription": "Hub-Mitglieder ansehen und verwalten.",
     "notifications": "Benachrichtigungen",
-    "notificationsDescription": "Push-Benachrichtigungen an Mitglieder senden.",
     "choirs": "Chöre und Stimmen",
-    "choirsDescription": "Sänger in Chöre und Stimmgruppen einteilen und die Besetzung in ganz CSK sehen.",
     "gigGroups": "Gig-Ensembles",
-    "gigGroupsDescription": "Besetzungen für bezahlte Auftritte.",
     "events": "Veranstaltungen",
-    "eventsDescription": "Veranstaltungen im CSK-Kalender anlegen, veröffentlichen, absagen und löschen, und die Orte pflegen.",
     "oidcClients": "OIDC-Clients",
-    "oidcClientsDescription": "Vertrauenswürdige Anwendungen mit CSK-Hub-Anmeldung verwalten.",
     "board": "Vorstand",
-    "boardDescription": "Die Ämter des Vorstands, jetzt und im nächsten Jahr.",
     "choirPositions": "Chorämter",
-    "choirPositionsDescription": "Die eigenen Ämter der Chöre und die Stimmeltern.",
     "committees": "Ausschüsse",
-    "committeesDescription": "Ausschüsse und andere Gruppen mit ihren Helfern und Mitgliedern.",
     "attention": {
       "vacant": "{count} unbesetzt",
       "missing": "{count} fehlen",
@@ -526,9 +516,7 @@
       "advanced": "Erweitert"
     },
     "rehearsalSchedule": "Probenplan",
-    "rehearsalScheduleDescription": "Probenserien planen und Proben für die Chöre veröffentlichen.",
-    "eventSettings": "Veranstaltungseinstellungen",
-    "eventSettingsDescription": "Orte und Abwesenheitsgründe verwalten."
+    "eventSettings": "Veranstaltungseinstellungen"
   },
   "Members": {
     "details": "Mitgliedsdaten",

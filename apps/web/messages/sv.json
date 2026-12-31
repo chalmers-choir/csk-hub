@@ -497,25 +497,15 @@
   },
   "Admin": {
     "title": "Administratör",
-    "description": "Hantera resurser i CSK Hub.",
     "members": "Medlemmar",
-    "membersDescription": "Visa och hantera Hub-medlemmar.",
     "notifications": "Notiser",
-    "notificationsDescription": "Skicka pushnotiser till medlemmar.",
     "choirs": "Körer och stämmor",
-    "choirsDescription": "Placera sångare i körer och stämgrupper, och se balansen i hela CSK.",
     "gigGroups": "Giggrupper",
-    "gigGroupsDescription": "Uppställningar för betalda framträdanden, och deras balans.",
     "events": "Evenemang",
-    "eventsDescription": "Skapa evenemang i CSK:s kalender, publicera, ställ in och radera dem, och håll ordning på platserna.",
     "oidcClients": "OIDC-klienter",
-    "oidcClientsDescription": "Hantera betrodda applikationer som erbjuder inloggning med CSK Hub.",
     "board": "Styrelsen",
-    "boardDescription": "Styrelsens poster, nu och nästa år.",
     "choirPositions": "Körposter",
-    "choirPositionsDescription": "Körernas egna poster, och stämföräldrarna.",
     "committees": "Kommittéer",
-    "committeesDescription": "Kommittéer och andra grupper, med medhjälpare och medlemmar.",
     "attention": {
       "vacant": "{count, plural, one {# vakant} other {# vakanta}}",
       "missing": "{count, plural, one {# saknas} other {# saknas}}",
@@ -526,9 +516,7 @@
       "advanced": "Avancerat"
     },
     "rehearsalSchedule": "Repschema",
-    "rehearsalScheduleDescription": "Planera repserier och publicera repetitioner för körerna.",
-    "eventSettings": "Evenemangsinställningar",
-    "eventSettingsDescription": "Hantera platser och frånvaroorsaker."
+    "eventSettings": "Evenemangsinställningar"
   },
   "Members": {
     "details": "Medlemsuppgifter",
