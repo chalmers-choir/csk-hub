@@ -1,11 +1,11 @@
 import { minPasswordLength } from "@csk-hub/shared/shared/schemas"
-import { useForm, useSelector } from "@tanstack/react-form"
+import { useSelector } from "@tanstack/react-form"
 import { Link } from "@tanstack/react-router"
-import type { SubmitEvent } from "react"
-import { useRef, useState } from "react"
+import { useState } from "react"
 import type z from "zod"
 import { useTranslations } from "@/core/i18n/translations"
-import { InputField } from "@/shared/forms/fields"
+import { useAppForm } from "@/shared/forms/form"
+import { useSubmitOnce } from "@/shared/forms/use-submit-once"
 import { Alert, AlertDescription } from "@/shared/ui/base/alert"
 import { Button } from "@/shared/ui/base/button"
 import { FieldGroup } from "@/shared/ui/base/field"
@@ -23,7 +23,6 @@ export function PasswordResetForm({
 }) {
   const t = useTranslations("Public.passwordReset")
   const [formError, setFormError] = useState<string | null>(null)
-  const submissionInProgress = useRef(false)
 
   async function submitPasswordReset({ value }: { value: z.infer<typeof passwordResetSchema> }) {
     setFormError(null)
@@ -37,7 +36,7 @@ export function PasswordResetForm({
     onSuccess(result)
   }
 
-  const form = useForm({
+  const form = useAppForm({
     defaultValues: {
       email: initialEmail,
       password: "",
@@ -49,81 +48,35 @@ export function PasswordResetForm({
     onSubmit: submitPasswordReset
   })
   const isSubmitting = useSelector(form.store, (state) => state.isSubmitting)
-
-  async function handleFormSubmit(event: SubmitEvent) {
-    event.preventDefault()
-    if (submissionInProgress.current) return
-    submissionInProgress.current = true
-    try {
-      await form.handleSubmit()
-    } finally {
-      submissionInProgress.current = false
-    }
-  }
+  const submitOnce = useSubmitOnce(() => form.handleSubmit())
 
   return (
-    <form onSubmit={handleFormSubmit} noValidate aria-busy={isSubmitting} className="flex flex-col gap-4">
+    <form onSubmit={submitOnce} noValidate aria-busy={isSubmitting} className="flex flex-col gap-4">
       <FieldGroup>
-        <form.Field name="email">
-          {(field) => {
-            const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid
-
-            return (
-              <InputField
-                label={t("email")}
-                name={field.name}
-                type="email"
-                autoComplete="email"
-                value={field.state.value}
-                onBlur={field.handleBlur}
-                onChange={(event) => field.handleChange(event.target.value)}
-                invalid={isInvalid}
-                errors={isInvalid ? field.state.meta.errors : undefined}
-              />
-            )
-          }}
-        </form.Field>
-        <form.Field name="password">
-          {(field) => {
-            const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid
-
-            return (
-              <InputField
-                label={t("newPassword")}
-                name={field.name}
-                type="password"
-                autoComplete="new-password"
-                minLength={minPasswordLength}
-                value={field.state.value}
-                onBlur={field.handleBlur}
-                onChange={(event) => field.handleChange(event.target.value)}
-                invalid={isInvalid}
-                description={t("passwordHint", { count: minPasswordLength })}
-                errors={isInvalid ? field.state.meta.errors : undefined}
-              />
-            )
-          }}
-        </form.Field>
-        <form.Field name="confirmPassword">
-          {(field) => {
-            const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid
-
-            return (
-              <InputField
-                label={t("confirmNewPassword")}
-                name={field.name}
-                type="password"
-                autoComplete="new-password"
-                minLength={minPasswordLength}
-                value={field.state.value}
-                onBlur={field.handleBlur}
-                onChange={(event) => field.handleChange(event.target.value)}
-                invalid={isInvalid}
-                errors={isInvalid ? field.state.meta.errors : undefined}
-              />
-            )
-          }}
-        </form.Field>
+        <form.AppField name="email">
+          {(field) => <field.InputField label={t("email")} type="email" autoComplete="email" />}
+        </form.AppField>
+        <form.AppField name="password">
+          {(field) => (
+            <field.InputField
+              label={t("newPassword")}
+              type="password"
+              autoComplete="new-password"
+              minLength={minPasswordLength}
+              description={t("passwordHint", { count: minPasswordLength })}
+            />
+          )}
+        </form.AppField>
+        <form.AppField name="confirmPassword">
+          {(field) => (
+            <field.InputField
+              label={t("confirmNewPassword")}
+              type="password"
+              autoComplete="new-password"
+              minLength={minPasswordLength}
+            />
+          )}
+        </form.AppField>
       </FieldGroup>
       {formError && (
         <Alert variant="destructive">

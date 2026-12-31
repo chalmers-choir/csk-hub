@@ -1,4 +1,4 @@
-import { useForm, useSelector } from "@tanstack/react-form"
+import { useSelector } from "@tanstack/react-form"
 import { getRouteApi, Link, useLocation, useNavigate } from "@tanstack/react-router"
 import { useRef, useState } from "react"
 import type z from "zod"
@@ -6,7 +6,7 @@ import { withOAuthQuery } from "@/core/auth/oauth/continuation"
 import { useSessionChanged } from "@/core/auth/session-sync"
 import { useTranslations } from "@/core/i18n/translations"
 import { getPostLoginPath, twoFactorPath } from "@/core/navigation/navigation-utils"
-import { InputField } from "@/shared/forms/fields"
+import { useAppForm } from "@/shared/forms/form"
 import { Alert, AlertDescription } from "@/shared/ui/base/alert"
 import { Button } from "@/shared/ui/base/button"
 import { Checkbox } from "@/shared/ui/base/checkbox"
@@ -60,7 +60,7 @@ export function LoginForm() {
     await submitSignIn("password", () => signInWithIdentifier(value), value.identifier)
   }
 
-  const form = useForm({
+  const form = useAppForm({
     defaultValues: {
       identifier: "",
       password: "",
@@ -87,43 +87,21 @@ export function LoginForm() {
       className="flex flex-col gap-4"
     >
       <FieldGroup>
-        <form.Field name="identifier">
-          {(field) => {
-            const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid
-            return (
-              <InputField
-                label={t("identifier")}
-                name={field.name}
-                value={field.state.value}
-                onBlur={field.handleBlur}
-                onChange={(e) => field.handleChange(e.target.value)}
-                placeholder={t("identifier")}
-                autoComplete="username"
-                invalid={isInvalid}
-                errors={isInvalid ? field.state.meta.errors : undefined}
-              />
-            )
-          }}
-        </form.Field>
-        <form.Field name="password">
-          {(field) => {
-            const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid
-            return (
-              <InputField
-                label={t("password")}
-                name={field.name}
-                type="password"
-                value={field.state.value}
-                onBlur={field.handleBlur}
-                onChange={(e) => field.handleChange(e.target.value)}
-                placeholder={t("password")}
-                autoComplete="current-password"
-                invalid={isInvalid}
-                errors={isInvalid ? field.state.meta.errors : undefined}
-              />
-            )
-          }}
-        </form.Field>
+        <form.AppField name="identifier">
+          {(field) => (
+            <field.InputField label={t("identifier")} placeholder={t("identifier")} autoComplete="username" />
+          )}
+        </form.AppField>
+        <form.AppField name="password">
+          {(field) => (
+            <field.InputField
+              label={t("password")}
+              type="password"
+              placeholder={t("password")}
+              autoComplete="current-password"
+            />
+          )}
+        </form.AppField>
         <form.Field name="rememberMe">
           {(field) => {
             return (

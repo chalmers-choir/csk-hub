@@ -1,11 +1,12 @@
 import { minPasswordLength } from "@csk-hub/shared/shared/schemas"
-import { type AnyFieldApi, useForm, useSelector } from "@tanstack/react-form"
+import { useSelector } from "@tanstack/react-form"
 import { useQueryClient } from "@tanstack/react-query"
-import { useRef, useState } from "react"
+import { useState } from "react"
 import type z from "zod"
 import { authClient } from "@/core/auth/auth-client"
 import { useTranslations } from "@/core/i18n/translations"
-import { InputField } from "@/shared/forms/fields"
+import { useAppForm } from "@/shared/forms/form"
+import { useSubmitOnce } from "@/shared/forms/use-submit-once"
 import { Alert, AlertDescription } from "@/shared/ui/base/alert"
 import { Button } from "@/shared/ui/base/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/base/card"
@@ -18,7 +19,6 @@ export function PasswordSettings() {
   const t = useTranslations("AccountSettings")
   const queryClient = useQueryClient()
   const [message, setMessage] = useState<string | null>(null)
-  const submissionInProgress = useRef(false)
 
   async function onSubmit({ value }: { value: z.infer<typeof changePasswordSchema> }) {
     setMessage(null)
@@ -50,7 +50,7 @@ export function PasswordSettings() {
     setMessage(t("passwordChanged"))
   }
 
-  const form = useForm({
+  const form = useAppForm({
     defaultValues: {
       currentPassword: "",
       newPassword: "",
@@ -61,6 +61,7 @@ export function PasswordSettings() {
     },
     onSubmit
   })
+  const submitOnce = useSubmitOnce(() => form.handleSubmit())
   const isSubmitting = useSelector(form.store, (state) => state.isSubmitting)
 
   return (
@@ -70,44 +71,40 @@ export function PasswordSettings() {
         <CardDescription>{t("passwordDescription")}</CardDescription>
       </CardHeader>
       <CardContent>
-        <form
-          onSubmit={async (event) => {
-            event.preventDefault()
-            if (submissionInProgress.current) return
-            submissionInProgress.current = true
-            try {
-              await form.handleSubmit()
-            } finally {
-              submissionInProgress.current = false
-            }
-          }}
-          noValidate
-          aria-busy={isSubmitting}
-        >
+        <form onSubmit={submitOnce} noValidate aria-busy={isSubmitting}>
           <FieldGroup>
-            <form.Field name="currentPassword">
-              {(field) => <PasswordField field={field} label={t("currentPassword")} autoComplete="current-password" />}
-            </form.Field>
-            <form.Field name="newPassword">
+            <form.AppField name="currentPassword">
               {(field) => (
-                <PasswordField
-                  field={field}
+                <field.InputField
+                  type="password"
+                  required
+                  label={t("currentPassword")}
+                  autoComplete="current-password"
+                />
+              )}
+            </form.AppField>
+            <form.AppField name="newPassword">
+              {(field) => (
+                <field.InputField
+                  type="password"
+                  required
                   label={t("newPassword")}
                   autoComplete="new-password"
                   minLength={minPasswordLength}
                 />
               )}
-            </form.Field>
-            <form.Field name="confirmation">
+            </form.AppField>
+            <form.AppField name="confirmation">
               {(field) => (
-                <PasswordField
-                  field={field}
+                <field.InputField
+                  type="password"
+                  required
                   label={t("confirmNewPassword")}
                   autoComplete="new-password"
                   minLength={minPasswordLength}
                 />
               )}
-            </form.Field>
+            </form.AppField>
             <div className="flex items-center gap-3">
               <Button type="submit" disabled={isSubmitting}>
                 {isSubmitting ? t("changingPassword") : t("changePassword")}
@@ -122,35 +119,5 @@ export function PasswordSettings() {
         </form>
       </CardContent>
     </Card>
-  )
-}
-
-function PasswordField({
-  field,
-  label,
-  autoComplete,
-  minLength
-}: {
-  field: AnyFieldApi
-  label: string
-  autoComplete: "current-password" | "new-password"
-  minLength?: number
-}) {
-  const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid
-
-  return (
-    <InputField
-      label={label}
-      name={field.name}
-      type="password"
-      autoComplete={autoComplete}
-      minLength={minLength}
-      value={field.state.value}
-      onBlur={field.handleBlur}
-      onChange={(event) => field.handleChange(event.target.value)}
-      required
-      invalid={isInvalid}
-      errors={isInvalid ? field.state.meta.errors : undefined}
-    />
   )
 }

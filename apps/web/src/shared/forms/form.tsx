@@ -1,4 +1,4 @@
-import { createFormHook, createFormHookContexts } from "@tanstack/react-form"
+import { createFormHook, createFormHookContexts, useSelector } from "@tanstack/react-form"
 import { type ComponentProps, type ReactNode, useId } from "react"
 import { Field, FieldDescription, FieldLabel } from "@/shared/ui/base/field"
 import { Textarea } from "@/shared/ui/base/textarea"
@@ -9,13 +9,19 @@ export const { fieldContext, formContext, useFieldContext, useFormContext } = cr
 /** A field component's own props; the form field supplies its name, value and change handlers. */
 type Bound<Props> = Omit<Props, "name" | "value" | "defaultValue" | "onChange" | "onBlur" | "onValueChange">
 
-function BoundInputField(props: Bound<ComponentProps<typeof InputField>>) {
+/** Shows the form's validation errors once the field has been touched, which submitting does to every field. */
+function BoundInputField(props: Bound<Omit<ComponentProps<typeof InputField>, "invalid" | "errors">>) {
   const field = useFieldContext<string>()
+  const value = useSelector(field.store, (state) => state.value)
+  const isInvalid = useSelector(field.store, ({ meta }) => meta.isTouched && !meta.isValid)
+  const errors = useSelector(field.store, (state) => state.meta.errors)
   return (
     <InputField
       {...props}
+      invalid={isInvalid}
+      errors={isInvalid ? errors : undefined}
       name={field.name}
-      value={field.state.value}
+      value={value}
       onBlur={field.handleBlur}
       onChange={(event) => field.handleChange(event.target.value)}
     />
@@ -24,17 +30,20 @@ function BoundInputField(props: Bound<ComponentProps<typeof InputField>>) {
 
 function BoundSelectField(props: Bound<ComponentProps<typeof SelectField>>) {
   const field = useFieldContext<string>()
-  return <SelectField {...props} name={field.name} value={field.state.value} onValueChange={field.handleChange} />
+  const value = useSelector(field.store, (state) => state.value)
+  return <SelectField {...props} name={field.name} value={value} onValueChange={field.handleChange} />
 }
 
 function BoundDateField(props: Bound<ComponentProps<typeof DateField>>) {
   const field = useFieldContext<string>()
-  return <DateField {...props} name={field.name} value={field.state.value} onValueChange={field.handleChange} />
+  const value = useSelector(field.store, (state) => state.value)
+  return <DateField {...props} name={field.name} value={value} onValueChange={field.handleChange} />
 }
 
 function BoundDateTimeField(props: Bound<ComponentProps<typeof DateTimeField>>) {
   const field = useFieldContext<string>()
-  return <DateTimeField {...props} name={field.name} value={field.state.value} onValueChange={field.handleChange} />
+  const value = useSelector(field.store, (state) => state.value)
+  return <DateTimeField {...props} name={field.name} value={value} onValueChange={field.handleChange} />
 }
 
 /** A labelled `Textarea`. */
@@ -44,6 +53,7 @@ function BoundTextareaField({
   ...textareaProps
 }: Bound<ComponentProps<typeof Textarea>> & { label: ReactNode; description?: ReactNode }) {
   const field = useFieldContext<string>()
+  const value = useSelector(field.store, (state) => state.value)
   const id = useId()
   return (
     <Field>
@@ -52,7 +62,7 @@ function BoundTextareaField({
         id={id}
         {...textareaProps}
         name={field.name}
-        value={field.state.value}
+        value={value}
         onBlur={field.handleBlur}
         onChange={(event) => field.handleChange(event.target.value)}
       />
