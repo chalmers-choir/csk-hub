@@ -83,7 +83,7 @@ const getEventResponsesRoute = createRoute({
   middleware: requireMember,
   path: "/events/{eventId}/responses",
   operationId: "getEventResponses",
-  summary: "The responses for those managing the Event; private comments and reasons only for Admins.",
+  summary: "Every Response to an Event, with comments and reasons, for those who manage it.",
   tags: ["events"],
   request: { params: eventIdParams },
   responses: {

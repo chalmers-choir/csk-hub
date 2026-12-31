@@ -144,7 +144,7 @@ async function requireActiveReason(tx: Transaction, reasonId: string) {
 
 /**
  * Every Response to an Event, with its User's name and its preset reason's label, by name. Comments
- * and reasons are private to the User and the Admins: reads for the Audience and other managers must drop them.
+ * and reasons are for the User and those who manage the Event: reads for the Audience must drop them.
  */
 export function listResponses(database: Database, eventId: string) {
   return database
