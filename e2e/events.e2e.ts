@@ -1,7 +1,7 @@
 import { type Browser, expect, type Page, test } from "@playwright/test"
 import { fixtures, primaryNavigation, signIn, sql } from "./support"
 
-const { organiser, singer, admin, alto: conductor } = fixtures
+const { organiser, singer, admin, conductor } = fixtures
 const realtime = Boolean(process.env.REDIS_URL || process.env.E2E_STACK)
 
 // Sign-in is rate limited in the stack, so the journeys share each member's one signed-in page.

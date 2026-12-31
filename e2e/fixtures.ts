@@ -57,6 +57,8 @@ export type E2EFixtures = {
   organiser: E2EUser
   /** A member of the Events journeys' audience, who answers their Events. */
   singer: E2EUser
+  /** A conductor appointed only by the Events journeys. */
+  conductor: E2EUser
   /** A Hub OIDC client for the authorization-code flow, registered by `admin`. */
   oidcClient: { clientId: string; name: string }
 }
