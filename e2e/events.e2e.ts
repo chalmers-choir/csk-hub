@@ -1,4 +1,4 @@
-import { type Browser, expect, type Page, test } from "@playwright/test"
+import { type Browser, expect, type Page, type Response, test } from "@playwright/test"
 import { fixtures, primaryNavigation, signIn, sql } from "./support"
 
 const { organiser, singer, admin, conductor } = fixtures
@@ -336,14 +336,14 @@ test("a member finds recent events and records actual attendance; a manager can 
   await expect(widget.getByRole("link", { name: new RegExp(older.rows[3].title) })).toHaveCount(0)
   await widget.getByRole("link", { name: "All Events" }).click()
 
-  await expect(singing.getByRole("link", { name: "Upcoming", exact: true })).toHaveAttribute("aria-current", "page")
+  await expect(singing.getByRole("button", { name: "Upcoming", exact: true })).toHaveAttribute("aria-pressed", "true")
   const pending = singing.getByRole("region", { name: "Report attendance" })
   await expect(
     pending.getByRole("link", { name: new RegExp(title) }).getByRole("img", { name: "Attendance not reported" })
   ).toBeVisible()
-  await singing.getByRole("link", { name: "Recent", exact: true }).click()
-  await expect(singing.getByRole("link", { name: "Recent", exact: true })).toHaveAttribute("aria-current", "page")
-  await expect(singing.getByRole("link", { name: "Upcoming", exact: true })).not.toHaveAttribute("aria-current", "page")
+  await singing.getByRole("button", { name: "Previous", exact: true }).click()
+  await expect(singing.getByRole("button", { name: "Previous", exact: true })).toHaveAttribute("aria-pressed", "true")
+  await expect(singing.getByRole("button", { name: "Upcoming", exact: true })).toHaveAttribute("aria-pressed", "false")
   await singing.getByRole("link", { name: new RegExp(title) }).click()
   await expect(singing.getByText("Were you there?", { exact: true })).toBeVisible()
   await singing.getByRole("button", { name: "Yes", exact: true }).click()
@@ -371,4 +371,48 @@ test("a member finds recent events and records actual attendance; a manager can 
   await expect(widget.getByRole("img", { name: "Attendance not reported" })).toHaveCount(3)
   await widget.getByRole("link", { name: "All Events" }).click()
   await expect(singing.getByRole("link", { name: new RegExp(title) })).toHaveCount(0)
+})
+
+test("both calendar periods are prefetched and scroll through further pages with filters", async () => {
+  const choir = await sql(`select id from "group" where name = $1`, [choirName])
+  for (const [period, direction] of [
+    ["Future", 1],
+    ["Past", -1]
+  ] as const) {
+    const inserted = await sql(
+      `insert into event (title, type, status, participation_mode, starts_at, ends_at)
+       select $1 || ' ' || number, 'Meeting', 'Published', 'None',
+              now() + $2 * (number + 30) * interval '1 day',
+              now() + $2 * (number + 30) * interval '1 day' + interval '1 hour'
+       from generate_series(1, 21) number returning id`,
+      [`${period} calendar ${run}`, direction]
+    )
+    for (const row of inserted.rows)
+      await sql(`insert into event_target (event_id, group_id) values ($1, $2)`, [row.id, choir.rows[0].id])
+  }
+  await singing.setViewportSize({ width: 390, height: 844 })
+  const periods = new Set<string | null>()
+  const recordPeriod = (response: Response) => {
+    const url = new URL(response.url())
+    if (url.pathname === "/api/v1/events" && url.searchParams.get("type") === "Meeting" && response.ok())
+      periods.add(url.searchParams.get("when"))
+  }
+  singing.on("response", recordPeriod)
+  await singing.goto("/events?type=Meeting")
+  await expect(singing.getByRole("button", { name: "Upcoming", exact: true })).toHaveAttribute("aria-pressed", "true")
+  expect(periods).toEqual(new Set(["upcoming", "recent"]))
+  singing.off("response", recordPeriod)
+  await expect(singing.getByRole("button", { name: /^Type:/ })).toBeVisible()
+  await expect(singing.getByText(`Future calendar ${run} 21`, { exact: true })).toHaveCount(0)
+  await singing.getByText(`Future calendar ${run} 20`, { exact: true }).scrollIntoViewIfNeeded()
+  await expect(singing.getByText(`Future calendar ${run} 21`, { exact: true })).toBeVisible()
+
+  // The previous period was fetched before the first view appeared.
+  await singing.getByRole("button", { name: "Previous", exact: true }).click()
+  await expect(singing.getByRole("button", { name: "Previous", exact: true })).toHaveAttribute("aria-pressed", "true")
+  await expect(singing.getByRole("button", { name: /^Type:/ })).toBeVisible()
+  await expect(singing.getByText(`Past calendar ${run} 1`, { exact: true })).toBeVisible()
+  await expect(singing.getByText(`Past calendar ${run} 21`, { exact: true })).toHaveCount(0)
+  await singing.getByText(`Past calendar ${run} 20`, { exact: true }).scrollIntoViewIfNeeded()
+  await expect(singing.getByText(`Past calendar ${run} 21`, { exact: true })).toBeVisible()
 })

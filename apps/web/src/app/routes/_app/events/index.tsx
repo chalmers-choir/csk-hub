@@ -6,8 +6,9 @@ import { memberEventsQuery, upcomingEventsSearch } from "@/features/events/queri
 
 export const Route = createFileRoute("/_app/events/")({
   validateSearch: upcomingEventsSearch,
-  loaderDeps: ({ search }) => ({ when: search.when }),
-  loader: ({ context, location, deps }) => load(context, location, memberEventsQuery(deps.when)),
+  loaderDeps: ({ search }) => ({ type: search.type }),
+  loader: ({ context, location, deps }) =>
+    load(context, location, memberEventsQuery("upcoming", deps.type), memberEventsQuery("recent", deps.type)),
   head: ({ match }) => pageTitle(match, match.context.t("Navigation.routes.events")),
   pendingComponent: UpcomingEventsScreenSkeleton,
   component: UpcomingEventsRoute

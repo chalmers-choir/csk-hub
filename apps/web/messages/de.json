@@ -315,6 +315,9 @@
     }
   },
   "Common": {
+    "loadMore": "Mehr laden",
+    "loadingMore": "Weitere Einträge werden geladen…",
+    "retryLoadMore": "Erneut versuchen",
     "cancel": "Abbrechen",
     "save": "Speichern",
     "delete": "Löschen",
@@ -407,9 +410,6 @@
     "formerMember": "Ehemaliges Mitglied",
     "bylineSeparator": "·",
     "unread": "Ungelesen",
-    "loadMore": "Mehr laden",
-    "loadingMore": "Weitere Beiträge werden geladen…",
-    "retryLoadMore": "Erneut versuchen",
     "searchLabel": "Beiträge durchsuchen",
     "searchPlaceholder": "Titel und Text durchsuchen",
     "search": "Suchen",
@@ -1115,7 +1115,7 @@
       "loadFailed": "Anwesenheit konnte nicht geladen werden.",
       "recent": "Vergangene",
       "upcoming": "Bevorstehende",
-      "noRecent": "Keine kürzlichen Veranstaltungen"
+      "noRecent": "Keine vergangenen Veranstaltungen"
     },
     "working": "Wird ausgeführt…",
     "types": {

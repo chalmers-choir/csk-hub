@@ -1222,6 +1222,7 @@ export type EventAttendanceInput = {
  */
 export type UpcomingEvents = {
     items: Array<UpcomingEvent>;
+    nextCursor: string | null;
     /**
      * Recently ended Events with required attendance not yet recorded for the caller.
      */
@@ -3863,7 +3864,13 @@ export type ListUpcomingEventsData = {
     body?: never;
     path?: never;
     query?: {
+        /**
+         * The `nextCursor` of the previous page.
+         */
+        cursor?: string;
+        limit?: number;
         when?: 'upcoming' | 'recent';
+        type?: 'Rehearsal' | 'Gig' | 'Concert' | 'Social' | 'Rephelg' | 'Körmöte' | 'Booking' | 'Meeting' | 'Other';
     };
     url: '/api/v1/events';
 };

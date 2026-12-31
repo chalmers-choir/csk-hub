@@ -14,7 +14,7 @@ import { createEvent, type EventInput } from "../events"
 import { changeEventStatus } from "../lifecycle"
 import { respondToEvent } from "../responses"
 import { createEventsTestDatabase, expectSuccess } from "../test-support"
-import { getEventPage, listUpcomingEventsForUser } from "./query"
+import { decodeCalendarCursor, getEventPage, listUpcomingEventsForUser } from "./query"
 
 // The calendar reads against a real database. The groups and Memberships come from the
 // org-structure module's own commands, the Events from this module's, so both modules' rules hold.
@@ -233,6 +233,45 @@ describe.skipIf(!database)("calendar reads", () => {
       expect(admin.events.find(({ id }) => id === ids.extra)).toMatchObject({ rehearsalChoir: "KK", inAudience: false })
       expect(admin.events.find(({ id }) => id === ids.korMote)).toMatchObject({ inAudience: true })
     })
+  })
+
+  test("calendar pages preserve audience, filters, ties and older history in both directions", async () => {
+    const userId = await t.user("Calendar pagination member")
+    const choirId = groups.KK as string
+    ok(await placeSinger(t.db, { userId, choirId, voice: "B1", startDate: "2026-09-01" }))
+    for (const [when, day] of [
+      ["recent", "2026-09-10"],
+      ["upcoming", "2026-11-20"]
+    ] as const) {
+      const schedule = { allDay: false as const, startsAt: at(`${day}T18:00`), endsAt: at(`${day}T21:00`) }
+      const targets = [{ groupId: choirId, voiceFamily: null }]
+      const first = await event({ title: "Pagination A", type: "Concert", schedule, targets }, "Published")
+      const second = await event({ title: "Pagination B", type: "Concert", schedule, targets }, "Published")
+      await event(
+        {
+          title: "Pagination hidden",
+          type: "Concert",
+          schedule,
+          targets: [{ groupId: groups.MK as string, voiceFamily: null }]
+        },
+        "Published"
+      )
+      await event({ title: "Pagination draft", type: "Concert", schedule, targets }, "Draft")
+      await event({ title: "Pagination different type", type: "Meeting", schedule, targets }, "Published")
+      const page1 = await listUpcomingEventsForUser(t.db, userId, NOW, false, when, { type: "Concert", limit: 1 })
+      expect(page1.events.map(({ id }) => id)).toEqual([first])
+      expect(page1.nextCursor).not.toBeNull()
+      const after = decodeCalendarCursor(page1.nextCursor as string)
+      expect(after).not.toBeNull()
+      const page2 = await listUpcomingEventsForUser(t.db, userId, NOW, false, when, {
+        type: "Concert",
+        limit: 1,
+        after
+      })
+      expect(page2.events.map(({ id }) => id)).toEqual([second])
+      expect(page2.nextCursor).toBeNull()
+    }
+    expect(decodeCalendarCursor("not-a-cursor")).toBeNull()
   })
 
   test("only recently ended required events with missing attendance and historical audience membership prompt a report", async () => {

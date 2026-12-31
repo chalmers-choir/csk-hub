@@ -315,6 +315,9 @@
     }
   },
   "Common": {
+    "loadMore": "Load more",
+    "loadingMore": "Loading more…",
+    "retryLoadMore": "Try again",
     "cancel": "Cancel",
     "save": "Save",
     "delete": "Delete",
@@ -407,9 +410,6 @@
     "formerMember": "Former member",
     "bylineSeparator": "·",
     "unread": "Unread",
-    "loadMore": "Load more",
-    "loadingMore": "Loading more…",
-    "retryLoadMore": "Try again",
     "searchLabel": "Search posts",
     "searchPlaceholder": "Search titles and text",
     "search": "Search",
@@ -1113,9 +1113,9 @@
       "ungrouped": "Other",
       "empty": "No members",
       "loadFailed": "Could not load attendance.",
-      "recent": "Recent",
+      "recent": "Previous",
       "upcoming": "Upcoming",
-      "noRecent": "No recent events"
+      "noRecent": "No previous events"
     },
     "working": "Working…",
     "types": {

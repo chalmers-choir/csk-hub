@@ -315,6 +315,9 @@
     }
   },
   "Common": {
+    "loadMore": "Visa fler",
+    "loadingMore": "Laddar fler…",
+    "retryLoadMore": "Försök igen",
     "cancel": "Avbryt",
     "save": "Spara",
     "delete": "Ta bort",
@@ -407,9 +410,6 @@
     "formerMember": "Tidigare medlem",
     "bylineSeparator": "·",
     "unread": "Oläst",
-    "loadMore": "Visa fler",
-    "loadingMore": "Laddar fler…",
-    "retryLoadMore": "Försök igen",
     "searchLabel": "Sök inlägg",
     "searchPlaceholder": "Sök i rubriker och text",
     "search": "Sök",
@@ -1115,7 +1115,7 @@
       "loadFailed": "Kunde inte läsa in närvaron.",
       "recent": "Tidigare",
       "upcoming": "Kommande",
-      "noRecent": "Inga senaste evenemang"
+      "noRecent": "Inga tidigare evenemang"
     },
     "working": "Arbetar…",
     "types": {

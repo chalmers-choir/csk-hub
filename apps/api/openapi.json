@@ -4627,6 +4627,10 @@
               "$ref": "#/components/schemas/UpcomingEvent"
             }
           },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          },
           "pendingAttendance": {
             "type": "array",
             "items": {
@@ -4640,6 +4644,7 @@
         },
         "required": [
           "items",
+          "nextCursor",
           "pendingAttendance",
           "permissions"
         ],
@@ -11440,11 +11445,32 @@
       },
       "get": {
         "operationId": "listUpcomingEvents",
-        "summary": "The caller's upcoming or recently ended Events, never a Draft.",
+        "summary": "The caller's upcoming or ended Events, never a Draft.",
         "tags": [
           "events"
         ],
         "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The `nextCursor` of the previous page."
+            },
+            "required": false,
+            "description": "The `nextCursor` of the previous page.",
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          },
           {
             "schema": {
               "type": "string",
@@ -11456,6 +11482,25 @@
             },
             "required": false,
             "name": "when",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Rehearsal",
+                "Gig",
+                "Concert",
+                "Social",
+                "Rephelg",
+                "Körmöte",
+                "Booking",
+                "Meeting",
+                "Other"
+              ]
+            },
+            "required": false,
+            "name": "type",
             "in": "query"
           }
         ],

@@ -1,6 +1,6 @@
 import { EVENT_TYPES, type EventType } from "@csk-hub/shared/features/events/model"
-import { useSuspenseQuery } from "@tanstack/react-query"
-import { Link } from "@tanstack/react-router"
+import { useSuspenseInfiniteQuery } from "@tanstack/react-query"
+import { Link, useNavigate } from "@tanstack/react-router"
 import { ListChecks, Plus } from "lucide-react"
 import type { ReactNode } from "react"
 import { useTranslations } from "@/core/i18n/translations"
@@ -8,6 +8,8 @@ import { ContentPage } from "@/shared/layouts/content-page"
 import { buttonVariants } from "@/shared/ui/base/button"
 import { Empty, EmptyHeader, EmptyTitle } from "@/shared/ui/base/empty"
 import { Skeleton } from "@/shared/ui/base/skeleton"
+import { ToggleGroup, ToggleGroupItem } from "@/shared/ui/base/toggle-group"
+import { InfiniteListEnd } from "@/shared/ui/InfiniteListEnd"
 import { memberEventsQuery } from "../queries"
 import { EventCalendarList, EventCalendarListSkeleton } from "./EventCalendarList"
 import { UpcomingEventEntry } from "./UpcomingEventEntry"
@@ -32,17 +34,15 @@ export function UpcomingEventsScreen({
   type: EventType | undefined
   when?: "upcoming" | "recent"
 }) {
-  const {
-    data: { events: upcoming, pendingAttendance, permissions }
-  } = useSuspenseQuery(memberEventsQuery(when))
+  const { data, hasNextPage, fetchNextPage, isFetching, isFetchingNextPage, isFetchNextPageError } =
+    useSuspenseInfiniteQuery(memberEventsQuery(when, type))
   const t = useTranslations("Events.calendar")
   const list = useTranslations("Events.list")
   const attendance = useTranslations("Events.attendance")
-  const types = EVENT_TYPES.filter(
-    (value) => value === type || [...upcoming, ...pendingAttendance].some((event) => event.type === value)
-  )
-  const events = type ? upcoming.filter((event) => event.type === type) : upcoming
-  const pending = type ? pendingAttendance.filter((event) => event.type === type) : pendingAttendance
+  const navigate = useNavigate()
+  const first = data.pages[0]
+  const { permissions, pendingAttendance: pending } = first
+  const events = data.pages.flatMap((page) => page.events)
   const now = new Date()
 
   return (
@@ -56,7 +56,7 @@ export function UpcomingEventsScreen({
                 {list("mine")}
               </Link>
             ) : null}
-            {types.length > 1 || type ? <UpcomingEventsFilter type={type} types={types} /> : null}
+            <UpcomingEventsFilter type={type} types={[...EVENT_TYPES]} />
             {permissions.create ? (
               <Link
                 to="/events/manage/new"
@@ -70,20 +70,24 @@ export function UpcomingEventsScreen({
           </div>
         }
       />
-      <nav aria-label={list("when")} className="flex gap-1">
-        {(["upcoming", "recent"] as const).map((period) => (
-          <Link
-            key={period}
-            to="."
-            search={(previous) => ({ ...previous, when: period === "recent" ? "recent" : undefined })}
-            activeOptions={{ exact: true, explicitUndefined: true }}
-            aria-current={when === period ? "page" : undefined}
-            className={buttonVariants({ variant: when === period ? "secondary" : "ghost", size: "sm" })}
-          >
-            {attendance(period)}
-          </Link>
-        ))}
-      </nav>
+      <ToggleGroup
+        aria-label={list("when")}
+        variant="outline"
+        spacing={0}
+        size="sm"
+        value={[when]}
+        onValueChange={(values) => {
+          const period = values[0]
+          if (period === "recent" || period === "upcoming")
+            void navigate({
+              to: ".",
+              search: (previous) => ({ ...previous, when: period === "recent" ? "recent" : undefined })
+            })
+        }}
+      >
+        <ToggleGroupItem value="upcoming">{attendance("upcoming")}</ToggleGroupItem>
+        <ToggleGroupItem value="recent">{attendance("recent")}</ToggleGroupItem>
+      </ToggleGroup>
 
       {pending.length > 0 ? (
         <section className="flex flex-col gap-2.5" aria-labelledby="pending-attendance">
@@ -111,6 +115,14 @@ export function UpcomingEventsScreen({
           renderEvent={(event) => <UpcomingEventEntry event={event} now={now} />}
         />
       )}
+      <InfiniteListEnd
+        key={`${when}:${type ?? ""}`}
+        hasNextPage={hasNextPage}
+        isFetching={isFetching}
+        isFetchingNextPage={isFetchingNextPage}
+        isFetchNextPageError={isFetchNextPageError}
+        fetchNextPage={fetchNextPage}
+      />
     </ContentPage>
   )
 }

@@ -1,7 +1,7 @@
 import { useSuspenseInfiniteQuery, useSuspenseQuery } from "@tanstack/react-query"
 import { getRouteApi, Link } from "@tanstack/react-router"
 import { Plus } from "lucide-react"
-import { type ReactNode, useEffect, useRef } from "react"
+import type { ReactNode } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { ContentPage } from "@/shared/layouts/content-page"
 import { Button, buttonVariants } from "@/shared/ui/base/button"
@@ -12,6 +12,7 @@ import { Input } from "@/shared/ui/base/input"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { cn } from "@/shared/utils"
 import { Reveal } from "@/shared/ui/Reveal"
+import { InfiniteListEnd } from "@/shared/ui/InfiniteListEnd"
 import { NewsSearchButton, NewsSearchForm } from "./news-motion"
 import { PostAudience, useNamedTargets } from "./PostAudience"
 import { postPreview } from "./post-preview"
@@ -73,23 +74,6 @@ export function NewsScreen() {
   const query = newsRoute.useSearch().query ?? ""
   const { data, hasNextPage, fetchNextPage, isFetching, isFetchingNextPage, isFetchNextPageError } =
     useSuspenseInfiniteQuery(newsFeedQuery(query))
-  const loadMoreRef = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    const element = loadMoreRef.current
-    if (!element || !hasNextPage || isFetching || isFetchNextPageError || typeof IntersectionObserver === "undefined")
-      return
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          observer.disconnect()
-          void fetchNextPage({ cancelRefetch: false })
-        }
-      },
-      { rootMargin: "300px", scrollMargin: "300px" }
-    )
-    observer.observe(element)
-    return () => observer.disconnect()
-  }, [fetchNextPage, hasNextPage, isFetching, isFetchNextPageError, query])
   const namedTargets = useNamedTargets()
   const canPublish = data.pages[0]?.permissions.create ?? false
   // `order` restarts with each page, so a page loaded later staggers in from its own top.
@@ -196,23 +180,14 @@ export function NewsScreen() {
           ))}
         </ul>
       )}
-      {hasNextPage ? (
-        <div ref={loadMoreRef} className="flex justify-center py-2" role="status">
-          {isFetchingNextPage ? (
-            <span className="text-sm text-muted-foreground">{t("loadingMore")}</span>
-          ) : (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={isFetching}
-              onClick={() => void fetchNextPage({ cancelRefetch: false })}
-            >
-              {t(isFetchNextPageError ? "retryLoadMore" : "loadMore")}
-            </Button>
-          )}
-        </div>
-      ) : null}
+      <InfiniteListEnd
+        key={query}
+        hasNextPage={hasNextPage}
+        isFetching={isFetching}
+        isFetchingNextPage={isFetchingNextPage}
+        isFetchNextPageError={isFetchNextPageError}
+        fetchNextPage={fetchNextPage}
+      />
     </ContentPage>
   )
 }

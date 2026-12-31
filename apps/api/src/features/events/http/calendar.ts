@@ -3,16 +3,23 @@ import { VOICES } from "@csk-hub/shared/shared/enum-values"
 import { $, createRoute, type RouteHandler, z } from "@hono/zod-openapi"
 import {
   createRouter,
+  CursorQuerySchema,
   errorResponses,
   instant,
   jsonResponse,
   type MemberEnv,
   notFound,
-  requireMember
+  requireMember,
+  validationFailure
 } from "@/core/http"
 import { NullableGroupLabelSchema } from "@/features/org-structure"
 import { getEventManagementCapabilities } from "../access"
-import { getCurrentEventPage, listCurrentUpcomingEvents } from "../calendar/query"
+import {
+  CALENDAR_PAGE_SIZE,
+  decodeCalendarCursor,
+  getCurrentEventPage,
+  listCurrentUpcomingEvents
+} from "../calendar/query"
 import { eventsAccess, iso, permissionsOf } from "./context"
 import { AttendanceStatusSchema } from "./attendance"
 import { AnswerSchema, OwnResponseSchema } from "./responses"
@@ -58,6 +65,7 @@ const UpcomingEventSchema = z
 const UpcomingEventsSchema = z
   .object({
     items: z.array(UpcomingEventSchema),
+    nextCursor: z.string().nullable(),
     pendingAttendance: z
       .array(UpcomingEventSchema)
       .openapi({ description: "Recently ended Events with required attendance not yet recorded for the caller." }),
@@ -133,8 +141,14 @@ const listUpcomingEventsRoute = createRoute({
   middleware: requireMember,
   path: "/events",
   operationId: "listUpcomingEvents",
-  summary: "The caller's upcoming or recently ended Events, never a Draft.",
-  request: { query: z.object({ when: z.enum(["upcoming", "recent"]).default("upcoming") }) },
+  summary: "The caller's upcoming or ended Events, never a Draft.",
+  request: {
+    query: CursorQuerySchema.extend({
+      when: z.enum(["upcoming", "recent"]).default("upcoming"),
+      type: EventTypeSchema.optional(),
+      limit: z.coerce.number().int().min(1).max(100).optional()
+    })
+  },
   tags: ["events"],
   responses: {
     200: jsonResponse("The caller's calendar.", UpcomingEventsSchema),
@@ -193,8 +207,15 @@ export const calendarRouter = $(
   createRouter({ invalidParams: notFound })
     .openapi(listUpcomingEventsRoute, async (c) => {
       const access = eventsAccess(c.var.services.database, c.var.actor)
-      const [{ events, pendingAttendance }, capabilities] = await Promise.all([
-        listCurrentUpcomingEvents(access, new Date(), c.req.valid("query").when),
+      const { when, cursor, limit, type } = c.req.valid("query")
+      const after = cursor ? decodeCalendarCursor(cursor) : null
+      if (cursor && !after) return validationFailure(c, [{ path: ["cursor"], code: "invalid_value" }])
+      const [{ events, pendingAttendance, nextCursor }, capabilities] = await Promise.all([
+        listCurrentUpcomingEvents(access, new Date(), when, {
+          after,
+          type,
+          limit: limit ?? (when === "recent" || cursor ? CALENDAR_PAGE_SIZE : undefined)
+        }),
         getEventManagementCapabilities(access)
       ])
       const serialize = (item: (typeof events)[number]) => ({
@@ -206,6 +227,7 @@ export const calendarRouter = $(
       return c.json(
         {
           items: events.map(serialize),
+          nextCursor,
           pendingAttendance: pendingAttendance.map(serialize),
           permissions: permissionsOf(capabilities)
         },

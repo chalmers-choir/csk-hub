@@ -1005,7 +1005,10 @@ describeWithDatabase("Events over HTTP", database, (t) => {
     const path = `/api/v1/events/${eventId}`
     const ownPage = await json(await h.request(path, { cookie: singer.cookie }))
     expect(ownPage.attendance).toEqual({ own: null, canSelfReport: true, canManage: false })
-    const recent = await json(await h.request("/api/v1/events?when=recent", { cookie: singer.cookie }))
+    expect((await h.request("/api/v1/events?cursor=invalid", { cookie: singer.cookie })).status).toBe(400)
+    const recent = await json(
+      await h.request("/api/v1/events?when=recent&type=Concert&limit=20", { cookie: singer.cookie })
+    )
     expect(recent.items).toEqual(expect.arrayContaining([expect.objectContaining({ id: eventId })]))
     expect((await h.request(`${path}/attendance`, { cookie: singer.cookie })).status).toBe(404)
     const record = (cookie: string, input: Record<string, unknown>) =>

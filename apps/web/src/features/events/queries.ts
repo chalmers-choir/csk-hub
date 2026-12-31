@@ -13,7 +13,7 @@ import {
 import type { EventFormValues } from "@csk-hub/shared/features/events/form-values"
 import { EVENT_STATUSES, EVENT_TYPES, type EventStatus, type EventType } from "@csk-hub/shared/features/events/model"
 import type { RichTextDocument } from "@csk-hub/shared/features/rich-text/document"
-import { queryOptions } from "@tanstack/react-query"
+import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query"
 import { z } from "zod"
 import { type QueryData, read } from "@/core/api-client/result"
 import { firstSearchParam, searchParam } from "@/core/navigation/search"
@@ -40,25 +40,35 @@ export const upcomingEventsSearch = z.object({
   when: firstSearchParam(z.enum(["upcoming", "recent"]))
 })
 
-/** The caller's upcoming Events and their Events capabilities. */
-export const memberEventsQuery = (when: "upcoming" | "recent" = "upcoming") =>
-  queryOptions({
-    queryKey: [...eventsQueryKey, when],
-    queryFn: async () => {
-      const upcoming = await read(listUpcomingEvents({ query: { when } }))
-      const parse = (item: (typeof upcoming.items)[number]) => ({
-        ...dated(item),
-        response: item.response && { answer: item.response.answer, respondBy: dateOrNull(item.response.respondBy) }
-      })
-      return {
-        events: upcoming.items.map(parse),
-        pendingAttendance: (upcoming.pendingAttendance ?? []).map(parse),
-        permissions: upcoming.permissions
-      }
-    }
+type CalendarPeriod = "upcoming" | "recent"
+
+async function readCalendar(query: { when: CalendarPeriod; type?: EventType; limit?: number; cursor?: string }) {
+  const data = await read(listUpcomingEvents({ query }))
+  const parse = (item: (typeof data.items)[number]) => ({
+    ...dated(item),
+    response: item.response && { answer: item.response.answer, respondBy: dateOrNull(item.response.respondBy) }
+  })
+  return {
+    events: data.items.map(parse),
+    pendingAttendance: (data.pendingAttendance ?? []).map(parse),
+    permissions: data.permissions,
+    nextCursor: data.nextCursor
+  }
+}
+
+export const memberEventsQuery = (when: CalendarPeriod, type?: EventType) =>
+  infiniteQueryOptions({
+    queryKey: [...eventsQueryKey, "calendar", when, type],
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) => readCalendar({ when, type, limit: 20, cursor: pageParam }),
+    getNextPageParam: (page) => page.nextCursor ?? undefined
   })
 
-export const upcomingEventsQuery = memberEventsQuery()
+// Home's next personal event may be beyond the first page of an administrator's overall calendar.
+export const upcomingEventsQuery = queryOptions({
+  queryKey: [...eventsQueryKey, "upcoming"],
+  queryFn: () => readCalendar({ when: "upcoming" })
+})
 
 export type UpcomingEvent = QueryData<typeof upcomingEventsQuery>["events"][number]
 
