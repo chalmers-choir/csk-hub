@@ -130,7 +130,11 @@ const listUpcomingEventsRoute = createRoute({
   summary: "The caller's upcoming or recently ended Events, never a Draft.",
   request: { query: z.object({ when: z.enum(["upcoming", "recent"]).default("upcoming") }) },
   tags: ["events"],
-  responses: { 200: jsonResponse("The caller's calendar.", UpcomingEventsSchema), 401: errorResponses[401] }
+  responses: {
+    200: jsonResponse("The caller's calendar.", UpcomingEventsSchema),
+    400: errorResponses[400],
+    401: errorResponses[401]
+  }
 })
 
 const getEventPageRoute = createRoute({

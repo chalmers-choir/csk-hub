@@ -3866,6 +3866,10 @@ export type ListUpcomingEventsData = {
 
 export type ListUpcomingEventsErrors = {
     /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
      * No active signed-in User.
      */
     401: ApiError;
