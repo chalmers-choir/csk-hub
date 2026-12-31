@@ -1094,6 +1094,8 @@
   },
   "Events": {
     "attendance": {
+      "manageAttendance": "Manage attendance",
+      "viewAttendance": "View attendance",
       "reportPending": "Report attendance",
       "pending": "Attendance not reported",
       "title": "Attendance",
@@ -1387,6 +1389,7 @@
       "voiceInGroup": "{voices} in {group}",
       "voiceInCsk": "{voices} in CSK",
       "page": {
+        "manageParticipation": "Manage participation",
         "when": "When",
         "callTime": "Call time",
         "where": "Where",
@@ -1436,6 +1439,7 @@
       "changeAnswer": "Change your answer"
     },
     "responses": {
+      "viewResponses": "View responses",
       "voiceNotRecorded": "Voice not recorded",
       "title": "Responses",
       "loading": "Loading responses…",

@@ -1094,6 +1094,8 @@
   },
   "Events": {
     "attendance": {
+      "manageAttendance": "Anwesenheit verwalten",
+      "viewAttendance": "Anwesenheit anzeigen",
       "reportPending": "Anwesenheit melden",
       "pending": "Anwesenheit nicht gemeldet",
       "title": "Anwesenheit",
@@ -1387,6 +1389,7 @@
       "voiceInGroup": "{voices} in {group}",
       "voiceInCsk": "{voices} in CSK",
       "page": {
+        "manageParticipation": "Teilnahme verwalten",
         "when": "Wann",
         "callTime": "Treffpunkt",
         "where": "Wo",
@@ -1436,6 +1439,7 @@
       "changeAnswer": "Antwort ändern"
     },
     "responses": {
+      "viewResponses": "Antworten anzeigen",
       "voiceNotRecorded": "Stimmlage nicht erfasst",
       "title": "Antworten",
       "loading": "Antworten werden geladen…",

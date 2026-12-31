@@ -50,13 +50,6 @@ export function UpcomingEventsScreen({
       <UpcomingEventsHeader
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <Link
-              to="."
-              search={(previous) => ({ ...previous, when: when === "recent" ? undefined : "recent" })}
-              className={buttonVariants({ variant: when === "recent" ? "default" : "outline", size: "sm" })}
-            >
-              {when === "recent" ? attendance("upcoming") : attendance("recent")}
-            </Link>
             {permissions.create || permissions.administer ? (
               <Link to="/events/manage" className={buttonVariants({ variant: "outline", size: "sm" })}>
                 <ListChecks aria-hidden="true" />
@@ -77,6 +70,20 @@ export function UpcomingEventsScreen({
           </div>
         }
       />
+      <nav aria-label={list("when")} className="flex gap-1">
+        {(["upcoming", "recent"] as const).map((period) => (
+          <Link
+            key={period}
+            to="."
+            search={(previous) => ({ ...previous, when: period === "recent" ? "recent" : undefined })}
+            activeOptions={{ exact: true, explicitUndefined: true }}
+            aria-current={when === period ? "page" : undefined}
+            className={buttonVariants({ variant: when === period ? "secondary" : "ghost", size: "sm" })}
+          >
+            {attendance(period)}
+          </Link>
+        ))}
+      </nav>
 
       {pending.length > 0 ? (
         <section className="flex flex-col gap-2.5" aria-labelledby="pending-attendance">
@@ -112,6 +119,10 @@ export function UpcomingEventsScreenSkeleton() {
   return (
     <ContentPage busy>
       <UpcomingEventsHeader actions={<Skeleton className="h-8 w-16 rounded-full" aria-hidden="true" />} />
+      <div className="flex gap-1" aria-hidden="true">
+        <Skeleton className="h-8 w-24 rounded-full" />
+        <Skeleton className="h-8 w-16 rounded-full" />
+      </div>
       <EventCalendarListSkeleton />
     </ContentPage>
   )

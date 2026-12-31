@@ -1094,6 +1094,8 @@
   },
   "Events": {
     "attendance": {
+      "manageAttendance": "Hantera närvaro",
+      "viewAttendance": "Visa närvaro",
       "reportPending": "Rapportera närvaro",
       "pending": "Närvaro inte rapporterad",
       "title": "Närvaro",
@@ -1387,6 +1389,7 @@
       "voiceInGroup": "{voices} i {group}",
       "voiceInCsk": "{voices} i CSK",
       "page": {
+        "manageParticipation": "Hantera deltagande",
         "when": "När",
         "callTime": "Samling",
         "where": "Var",
@@ -1436,6 +1439,7 @@
       "changeAnswer": "Ändra ditt svar"
     },
     "responses": {
+      "viewResponses": "Visa svar",
       "voiceNotRecorded": "Stämma saknas",
       "title": "Svar",
       "loading": "Läser in svar…",

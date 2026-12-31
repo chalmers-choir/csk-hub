@@ -1,7 +1,7 @@
 import type { EventAttendanceInput } from "@csk-hub/api-client"
 import { compareVoices } from "@csk-hub/shared/features/voice/model"
 import { useMutation, useQuery } from "@tanstack/react-query"
-import { Check, X } from "lucide-react"
+import { Check, ClipboardCheck, X } from "lucide-react"
 import { useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { Button } from "@/shared/ui/base/button"
@@ -18,7 +18,7 @@ export function AttendanceRow({ eventId, attendance }: { eventId: string; attend
   const errorMessage = useEventErrorMessage()
   const save = useMutation(recordAttendanceMutation)
   const current = attendance.own?.status ?? null
-  // The page renders this only for the viewer’s own attendance. Management is a separate title action.
+  // The page renders this only for the viewer’s own attendance.
   return (
     <section className="rounded-3xl border border-primary/20 bg-primary/5 px-4 py-4 text-sm space-y-3">
       {(attendance.canSelfReport || attendance.own) && (
@@ -68,7 +68,7 @@ export function AttendanceRow({ eventId, attendance }: { eventId: string; attend
   )
 }
 
-export function AttendanceDialog({ eventId }: { eventId: string }) {
+export function AttendanceDialog({ eventId, readOnly }: { eventId: string; readOnly: boolean }) {
   const t = useTranslations("Events.attendance")
   const [open, setOpen] = useState(false)
   const query = useQuery({ ...eventAttendanceQuery(eventId), enabled: open })
@@ -78,7 +78,10 @@ export function AttendanceDialog({ eventId }: { eventId: string }) {
   )
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button variant="outline" size="sm" />}>{t("title")}</DialogTrigger>
+      <DialogTrigger render={<Button size="sm" />}>
+        <ClipboardCheck aria-hidden="true" />
+        {t(readOnly ? "viewAttendance" : "manageAttendance")}
+      </DialogTrigger>
       <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{t("title")}</DialogTitle>

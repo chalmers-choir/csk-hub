@@ -56,21 +56,15 @@ export function EventPageScreen({ eventId }: { eventId: string }) {
                 {page.title}
               </span>
             </h1>
-            {page.permissions.manage || page.permissions.viewResponses || page.attendance?.canManage ? (
-              <div className="flex flex-wrap items-center gap-2">
-                {page.permissions.viewResponses ? <EventResponsesDialog eventId={page.id} /> : null}
-                {page.attendance?.canManage ? <AttendanceDialog eventId={page.id} /> : null}
-                {page.permissions.manage ? (
-                  <Link
-                    to="/events/manage/$eventId"
-                    params={{ eventId: page.id }}
-                    className={buttonVariants({ variant: "outline", size: "sm" })}
-                  >
-                    <Pencil aria-hidden="true" />
-                    {t("edit")}
-                  </Link>
-                ) : null}
-              </div>
+            {page.permissions.manage ? (
+              <Link
+                to="/events/manage/$eventId"
+                params={{ eventId: page.id }}
+                className={buttonVariants({ variant: "outline", size: "sm" })}
+              >
+                <Pencil aria-hidden="true" />
+                {t("edit")}
+              </Link>
             ) : null}
           </div>
         </header>
@@ -80,6 +74,7 @@ export function EventPageScreen({ eventId }: { eventId: string }) {
         ) : page.responses ? (
           <ResponseRow eventId={page.id} canRespond={page.permissions.respond} responses={page.responses} />
         ) : null}
+        <ParticipationActions page={page} />
         {page.description ? (
           <section className="flex flex-col gap-2 px-1" aria-labelledby="event-description">
             <h2 id="event-description" className="font-heading text-lg font-semibold">
@@ -93,6 +88,29 @@ export function EventPageScreen({ eventId }: { eventId: string }) {
         {page.responses?.summary ? <ResponseSummary summary={page.responses.summary} /> : null}
       </article>
     </ContentPage>
+  )
+}
+
+function ParticipationActions({ page }: { page: EventPage }) {
+  const t = useTranslations("Events.calendar.page")
+  const canManageAttendance = page.attendance?.canManage === true
+  if (!page.permissions.viewResponses && !canManageAttendance) return null
+
+  return (
+    <section
+      aria-labelledby="event-participation-actions"
+      className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card px-4 py-3"
+    >
+      <h2 id="event-participation-actions" className="text-sm font-semibold">
+        {t("manageParticipation")}
+      </h2>
+      <div className="flex flex-wrap items-center gap-2">
+        {page.permissions.viewResponses ? (
+          <EventResponsesDialog eventId={page.id} secondary={canManageAttendance} />
+        ) : null}
+        {canManageAttendance ? <AttendanceDialog eventId={page.id} readOnly={page.status === "Cancelled"} /> : null}
+      </div>
+    </section>
   )
 }
 

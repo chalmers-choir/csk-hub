@@ -177,7 +177,7 @@ test("a member answers No with an Absence reason, which only they and the Admins
 
   // The Admin's page for the Event lists the reason with the Response.
   await administering.goto(managementPath.replace("/manage", ""))
-  await administering.getByRole("button", { name: "Responses", exact: true }).click()
+  await administering.getByRole("button", { name: "View responses", exact: true }).click()
   const responses = administering.getByRole("dialog", { name: "Responses" })
   await expect(responses.getByRole("row").filter({ hasText: "Singer Sixten" })).toContainText(reasonLabel)
   await expect(responses.getByRole("row").filter({ hasText: "Singer Sixten" })).toContainText("Back on Friday")
@@ -264,11 +264,11 @@ test("members see rehearsal attendees grouped by voice, the conductor sees a res
   await singing.goto(rehearsalPath)
   await singing.getByRole("button", { name: "Yes", exact: true }).click()
   await expect(singing.getByText("You're coming")).toBeVisible()
-  await expect(singing.getByRole("button", { name: "Responses", exact: true })).toHaveCount(0)
+  await expect(singing.getByRole("button", { name: "View responses", exact: true })).toHaveCount(0)
   const voiceGroup = singing.locator("section").filter({ has: singing.getByRole("heading", { name: "B1 (1)" }) })
   await expect(voiceGroup.getByRole("listitem").filter({ hasText: "Singer Sixten" })).toBeVisible()
   await conducting.goto(rehearsalPath)
-  await conducting.getByRole("button", { name: "Responses", exact: true }).click()
+  await conducting.getByRole("button", { name: "View responses", exact: true }).click()
   const responses = conducting.getByRole("dialog", { name: "Responses" })
   await expect(responses.getByRole("table").getByRole("row").filter({ hasText: "Singer Sixten" })).toContainText("Yes")
   await expect(responses.getByRole("heading", { name: "B1 (1)" })).toHaveCount(0)
@@ -305,19 +305,53 @@ test("a member finds recent events and records actual attendance; a manager can 
   const eventId = result.rows[0].id
   const choir = await sql(`select id from "group" where name = $1`, [choirName])
   await sql(`insert into event_target (event_id, group_id) values ($1, $2)`, [eventId, choir.rows[0].id])
-  await singing.goto("/events")
+  const older = await sql(
+    `insert into event (title, type, status, participation_mode, starts_at, ends_at)
+     select $1 || n, 'Concert', 'Published', 'ResponseRequiredStrict',
+            now() - (n + 3) * interval '1 hour', now() - (n + 2) * interval '1 hour'
+     from generate_series(1, 4) n returning id, title`,
+    [`Past attendance ${run} `]
+  )
+  older.rows.sort((a, b) => a.title.localeCompare(b.title))
+  for (const event of older.rows) {
+    await sql(`insert into event_target (event_id, group_id) values ($1, $2)`, [event.id, choir.rows[0].id])
+  }
+  // Staff-recorded events are not reminders, regardless of whether the member reported.
+  await sql(`insert into event_attendance (event_id, user_id, status, recorded_by) values ($1, $2, 'Present', $3)`, [
+    older.rows[0].id,
+    singer.id,
+    admin.id
+  ])
+
+  await singing.goto("/")
+  const widget = singing.getByRole("region", { name: "Report attendance" })
+  await expect(widget.getByRole("link", { name: new RegExp(title) })).toBeVisible()
+  await expect(widget.getByRole("img", { name: "Attendance not reported" })).toHaveCount(3)
+  await expect(widget.getByRole("link", { name: new RegExp(older.rows[0].title) })).toHaveCount(0)
+  await expect(widget.getByRole("link", { name: new RegExp(older.rows[3].title) })).toHaveCount(0)
+  await widget.getByRole("link", { name: "All Events" }).click()
+
+  await expect(singing.getByRole("link", { name: "Upcoming", exact: true })).toHaveAttribute("aria-current", "page")
   const pending = singing.getByRole("region", { name: "Report attendance" })
   await expect(
     pending.getByRole("link", { name: new RegExp(title) }).getByRole("img", { name: "Attendance not reported" })
   ).toBeVisible()
   await singing.getByRole("link", { name: "Recent", exact: true }).click()
+  await expect(singing.getByRole("link", { name: "Recent", exact: true })).toHaveAttribute("aria-current", "page")
+  await expect(singing.getByRole("link", { name: "Upcoming", exact: true })).not.toHaveAttribute("aria-current", "page")
   await singing.getByRole("link", { name: new RegExp(title) }).click()
   await expect(singing.getByText("Were you there?", { exact: true })).toBeVisible()
   await singing.getByRole("button", { name: "Yes", exact: true }).click()
   await expect(singing.getByRole("button", { name: "Yes", exact: true })).toHaveAttribute("aria-pressed", "true")
-  await expect(singing.getByRole("button", { name: "Attendance", exact: true })).toHaveCount(0)
+  await expect(singing.getByRole("region", { name: "Manage participation" })).toHaveCount(0)
+  await singing.goto("/")
+  await expect(widget.getByRole("link", { name: new RegExp(title) })).toHaveCount(0)
+  await expect(widget.getByRole("img", { name: "Attendance not reported" })).toHaveCount(3)
+  await singing.goto(`/events/${eventId}`)
   await administering.goto(`/events/${eventId}`)
-  await administering.getByRole("button", { name: "Attendance", exact: true }).click()
+  const management = administering.getByRole("region", { name: "Manage participation" })
+  await expect(management.getByRole("button", { name: "View responses", exact: true })).toBeVisible()
+  await management.getByRole("button", { name: "Manage attendance", exact: true }).click()
   const row = administering.getByRole("dialog").getByRole("listitem").filter({ hasText: singer.name })
   await expect(row.getByText("Self-reported", { exact: true })).toBeVisible()
   await row.getByRole("button", { name: "Absent", exact: true }).click()
@@ -325,6 +359,9 @@ test("a member finds recent events and records actual attendance; a manager can 
   await singing.reload()
   await expect(singing.getByText("Recorded by staff", { exact: true })).toBeVisible()
   await expect(singing.getByRole("button", { name: "Yes", exact: true })).toHaveCount(0)
-  await singing.goto("/events")
+  await singing.goto("/")
+  await expect(widget.getByRole("link", { name: new RegExp(title) })).toHaveCount(0)
+  await expect(widget.getByRole("img", { name: "Attendance not reported" })).toHaveCount(3)
+  await widget.getByRole("link", { name: "All Events" }).click()
   await expect(singing.getByRole("link", { name: new RegExp(title) })).toHaveCount(0)
 })
