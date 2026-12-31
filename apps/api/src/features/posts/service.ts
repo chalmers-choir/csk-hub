@@ -27,7 +27,7 @@ export type NewsFeedEntry = {
   authorImage: string | null
   showAuthor: boolean
   audienceAll: boolean
-  /** Only audience targets matched by the current reader; management alone adds no chip. */
+  /** Complete audience for Post managers; matching targets for other readers. */
   targets: { group: GroupLabelParts | null; voiceFamily: PostAudienceTarget["voiceFamily"] }[]
   publisher: GroupLabelParts | null
   lastEditorName: string | null
@@ -113,6 +113,7 @@ async function publishedReadModels<Row extends PublishedRow>(
     const context = { post: row, relationships, targets: audience }
     if (!access.can({ action: "post.read", context })) return []
     const showAuthor = access.can({ action: "post.readAttribution", context })
+    const showAllTargets = access.can({ action: "post.update", context })
     const showEditor = showAuthor && row.publisherGroupId !== null
     const {
       authorId: _authorId,
@@ -140,7 +141,10 @@ async function publishedReadModels<Row extends PublishedRow>(
         lastEditorName: showEditor ? row.lastEditorName : null,
         lastEditorRecorded: showEditor && row.lastEditorRecorded,
         targets: audience
-          .filter((target) => access.actor !== null && matchesPostTarget(access.actor, target, relationships))
+          .filter(
+            (target) =>
+              showAllTargets || (access.actor !== null && matchesPostTarget(access.actor, target, relationships))
+          )
           .map(({ groupId, voiceFamily }) => ({ group: groupId ? (labels.get(groupId) ?? null) : null, voiceFamily }))
       }
     ]

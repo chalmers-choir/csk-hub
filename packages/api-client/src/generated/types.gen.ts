@@ -717,7 +717,7 @@ export type NewsFeed = NewsFeedPage & {
 };
 
 /**
- * An audience target that matches the reader; null group is all CSK.
+ * An audience target visible to the reader; null group is all CSK.
  */
 export type PostReaderTarget = {
     group: {
@@ -764,7 +764,7 @@ export type NewsFeedEntry = {
      */
     editedAt: string | null;
     /**
-     * Only the targets the reader matches.
+     * All targets for Post managers; matching targets for other readers.
      */
     targets: Array<PostReaderTarget>;
     body: RichTextDocument;

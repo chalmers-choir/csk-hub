@@ -154,6 +154,43 @@ describeWithDatabase("Posts and the News feed over HTTP", database, (t) => {
     )
   })
 
+  test("Post managers see the complete audience while ordinary readers see only their matching targets", async () => {
+    const chair = await signedIn()
+    const secretary = await signedIn()
+    const admin = await signedIn({ role: "admin" })
+    const singer = await kkSinger()
+    const outsider = await signedIn()
+    await appointing(chair.member.id, PositionCode.Chair)
+    await appointing(secretary.member.id, PositionCode.Secretary)
+    const word = uniqueWord()
+    const { id } = await write(chair, word, { publisherGroupId: board, targets: [...toKk, ...audience(mk)] })
+
+    const names = (targets: { group: { name?: string | null } | null }[] | undefined) =>
+      targets?.map(({ group }) => group?.name).sort()
+    for (const manager of [chair, secretary, admin]) {
+      const feed = await listNewsFeed({ client: manager.client, query: { query: word } })
+      expect(names(feed.data?.items[0]?.targets)).toEqual(["KK", "MK"])
+      expect(names((await getPost({ client: manager.client, path: { postId: id } })).data?.targets)).toEqual([
+        "KK",
+        "MK"
+      ])
+    }
+    expect(
+      names((await listNewsFeed({ client: singer.client, query: { query: word } })).data?.items[0]?.targets)
+    ).toEqual(["KK"])
+    expect(names((await getPost({ client: singer.client, path: { postId: id } })).data?.targets)).toEqual(["KK"])
+    expect(await feedIds(outsider, word)).toEqual([])
+    await t.db.delete(positionAppointment).where(eq(positionAppointment.userId, chair.member.id))
+    await t.db.delete(positionAppointment).where(eq(positionAppointment.userId, secretary.member.id))
+
+    const personalAuthor = await kkSinger()
+    const personal = await write(personalAuthor, uniqueWord())
+    await t.db.delete(directMembership).where(eq(directMembership.userId, personalAuthor.member.id))
+    expect(
+      names((await getPost({ client: personalAuthor.client, path: { postId: personal.id } })).data?.targets)
+    ).toEqual(["KK"])
+  })
+
   test("the unread overview filters read posts before the limit and preserves audience access", async () => {
     const author = await kkSinger()
     const reader = await kkSinger()

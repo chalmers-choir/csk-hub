@@ -14,7 +14,7 @@ export function useNamedTargets() {
     targets.map(({ group, voiceFamily }) => ({ groupName: group ? groupLabel(group) : null, voiceFamily }))
 }
 
-/** Matching audience targets only; the API filters by the reader before sending these chips. */
+/** The API supplies the complete audience for Post managers and matching targets for other readers. */
 export function PostAudience({
   audienceAll,
   targets,

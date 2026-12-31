@@ -303,7 +303,9 @@ test("main tabs are warm before the first tap on a phone", async ({ page }) => {
     reads.filter(
       (path) =>
         /^\/api\/v1\/(conversations|posts|events|members)\//.test(path) &&
-        ![ownProfile, ownHistory, `${inbox}/unread`, `${news}/unread`, `${news}/latest`, `${news}/drafts`].includes(path)
+        ![ownProfile, ownHistory, `${inbox}/unread`, `${news}/unread`, `${news}/latest`, `${news}/drafts`].includes(
+          path
+        )
     )
   ).toEqual([])
   expect(reads.filter((path) => path.startsWith("/api/v1/admin") || path === "/api/v1/users")).toEqual([])

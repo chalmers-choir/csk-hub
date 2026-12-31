@@ -45,12 +45,14 @@ const PublishedPostFields = {
 
 const ReaderTargetSchema = z
   .object({ group: NullableGroupLabelSchema, voiceFamily: VoiceFamilySchema.nullable() })
-  .openapi("PostReaderTarget", { description: "An audience target that matches the reader; null group is all CSK." })
+  .openapi("PostReaderTarget", { description: "An audience target visible to the reader; null group is all CSK." })
 
 const NewsFeedEntrySchema = z
   .object({
     ...PublishedPostFields,
-    targets: z.array(ReaderTargetSchema).openapi({ description: "Only the targets the reader matches." }),
+    targets: z
+      .array(ReaderTargetSchema)
+      .openapi({ description: "All targets for Post managers; matching targets for other readers." }),
     body: RichTextDocumentSchema
   })
   .openapi("NewsFeedEntry")

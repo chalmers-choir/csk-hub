@@ -2786,7 +2786,7 @@
           "group",
           "voiceFamily"
         ],
-        "description": "An audience target that matches the reader; null group is all CSK."
+        "description": "An audience target visible to the reader; null group is all CSK."
       },
       "NewsFeedEntry": {
         "type": "object",
@@ -2901,7 +2901,7 @@
             "items": {
               "$ref": "#/components/schemas/PostReaderTarget"
             },
-            "description": "Only the targets the reader matches."
+            "description": "All targets for Post managers; matching targets for other readers."
           },
           "body": {
             "$ref": "#/components/schemas/RichTextDocument"
