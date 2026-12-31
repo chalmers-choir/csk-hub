@@ -1,4 +1,4 @@
-import { afterAll, describe, expect, test } from "bun:test"
+import { afterAll, describe, expect, spyOn, test } from "bun:test"
 import { createTestDatabase } from "@test/database"
 import { eq } from "drizzle-orm"
 import { user } from "@/core/db/schema/auth"
@@ -105,6 +105,29 @@ describe.skipIf(!database)("Group creation idempotency", () => {
     ).toHaveLength(0)
     await t.db.update(user).set({ banned: false }).where(eq(user.id, f.first))
     expect(await f.create()).toHaveProperty("conversationId")
+  })
+
+  test("a failure after the writes leaves nothing behind, and the same key can be used again", async () => {
+    const f = await fixture()
+    const transaction = t.db.transaction.bind(t.db)
+    using _ = spyOn(t.db, "transaction").mockImplementationOnce((work) =>
+      transaction(async (tx) => {
+        await work(tx)
+        throw new Error("Failed before commit")
+      })
+    )
+
+    await expect(f.create()).rejects.toThrow("Failed before commit")
+    expect(
+      await t.db.select().from(groupConversation).where(eq(groupConversation.createdByUserId, f.creator))
+    ).toHaveLength(0)
+    expect(await t.db.select().from(groupMembership).where(eq(groupMembership.userId, f.creator))).toHaveLength(0)
+    expect(
+      await t.db.select().from(conversationReadState).where(eq(conversationReadState.userId, f.creator))
+    ).toHaveLength(0)
+
+    const created = await f.create()
+    expect(await f.create()).toEqual(created)
   })
 
   test("the database rejects duplicate creator/key pairs even without the advisory lock", async () => {
