@@ -1,4 +1,5 @@
 import { REHEARSAL_KINDS } from "@csk-hub/shared/features/events/model"
+import { VOICES } from "@csk-hub/shared/shared/enum-values"
 import { $, createRoute, type RouteHandler, z } from "@hono/zod-openapi"
 import {
   createRouter,
@@ -94,10 +95,10 @@ const EventPageSchema = z
         }),
         summary: z
           .object({
-            attending: z.array(z.string())
+            groupByVoice: z.boolean(),
+            attending: z.array(z.object({ name: z.string(), voice: z.enum(VOICES).nullable() }))
           })
-          .nullable()
-          .openapi({ description: "Names of attending members; null on a Rehearsal for those who do not manage it." })
+          .openapi({ description: "Attending names and, for a whole-choir rehearsal, their voice on the event date." })
       })
       .nullable()
       .openapi({ description: "Null when the Event collects no Responses. Never carries others' comments or reasons." })

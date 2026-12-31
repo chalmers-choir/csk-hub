@@ -4357,10 +4357,6 @@
           "includesPrivateDetails": {
             "type": "boolean"
           },
-          "groupByVoice": {
-            "type": "boolean",
-            "description": "A whole-choir rehearsal; group responses by the voice in that choir."
-          },
           "counts": {
             "type": "object",
             "properties": {
@@ -4393,25 +4389,6 @@
                 "name": {
                   "type": "string",
                   "nullable": true
-                },
-                "voice": {
-                  "type": "string",
-                  "nullable": true,
-                  "enum": [
-                    "S",
-                    "A",
-                    "T",
-                    "B",
-                    "S1",
-                    "S2",
-                    "A1",
-                    "A2",
-                    "T1",
-                    "T2",
-                    "B1",
-                    "B2",
-                    null
-                  ]
                 },
                 "answer": {
                   "type": "string",
@@ -4448,7 +4425,6 @@
               "required": [
                 "userId",
                 "name",
-                "voice",
                 "answer",
                 "comment",
                 "absenceReasonId",
@@ -4469,38 +4445,17 @@
                 },
                 "name": {
                   "type": "string"
-                },
-                "voice": {
-                  "type": "string",
-                  "nullable": true,
-                  "enum": [
-                    "S",
-                    "A",
-                    "T",
-                    "B",
-                    "S1",
-                    "S2",
-                    "A1",
-                    "A2",
-                    "T1",
-                    "T2",
-                    "B1",
-                    "B2",
-                    null
-                  ]
                 }
               },
               "required": [
                 "id",
-                "name",
-                "voice"
+                "name"
               ]
             }
           }
         },
         "required": [
           "includesPrivateDetails",
-          "groupByVoice",
           "counts",
           "responses",
           "notAnswered"
@@ -5010,19 +4965,50 @@
               },
               "summary": {
                 "type": "object",
-                "nullable": true,
                 "properties": {
+                  "groupByVoice": {
+                    "type": "boolean"
+                  },
                   "attending": {
                     "type": "array",
                     "items": {
-                      "type": "string"
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "voice": {
+                          "type": "string",
+                          "nullable": true,
+                          "enum": [
+                            "S",
+                            "A",
+                            "T",
+                            "B",
+                            "S1",
+                            "S2",
+                            "A1",
+                            "A2",
+                            "T1",
+                            "T2",
+                            "B1",
+                            "B2",
+                            null
+                          ]
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "voice"
+                      ]
                     }
                   }
                 },
                 "required": [
+                  "groupByVoice",
                   "attending"
                 ],
-                "description": "Names of attending members; null on a Rehearsal for those who do not manage it."
+                "description": "Attending names and, for a whole-choir rehearsal, their voice on the event date."
               }
             },
             "required": [

@@ -162,6 +162,7 @@ try {
       listener: await seed("Listener Lars", "listener"),
       organiser: await seed("Organiser Olga", "organiser"),
       singer: await seed("Singer Sixten", "singer"),
+      conductor: await seed("Conductor Clara", "conductor"),
       oidcClient
     }
   }

@@ -371,7 +371,7 @@ describe.skipIf(!database)("calendar reads", () => {
       ).toBe(false)
     })
 
-    test("on a Rehearsal, only those who manage it see who is coming", async () => {
+    test("the Rehearsal audience sees attending names and voices", async () => {
       const rehearsalId = await event(
         {
           title: "KK rehearsal",
@@ -391,11 +391,14 @@ describe.skipIf(!database)("calendar reads", () => {
       )
 
       const singer = await getEventPage(t.db, rehearsalId, { userId: users.Olof as string, isAdmin: false }, NOW)
-      expect(singer?.responses).toMatchObject({ canRespond: true, summary: null })
-      expect(JSON.stringify(singer)).not.toContain("Maja")
+      expect(singer?.responses).toMatchObject({
+        canRespond: true,
+        summary: { groupByVoice: true, attending: [{ name: "Maja", voice: "S2" }] }
+      })
 
       const admin = await getEventPage(t.db, rehearsalId, { userId: users.Admin as string, isAdmin: true }, NOW)
-      expect(admin?.responses?.summary).toEqual({ attending: ["Maja"] })
+      expect(admin?.responses?.summary).toEqual({ groupByVoice: true, attending: [{ name: "Maja", voice: "S2" }] })
+      expect(await getEventPage(t.db, rehearsalId, { userId: users.Erik as string, isAdmin: false }, NOW)).toBeNull()
     })
 
     test("the list shows each User's own status, and none on Events that take no Responses", async () => {

@@ -407,7 +407,6 @@ const EventFields = withForm({
                 {(field) => (
                   <field.SelectField
                     label={t("participationMode")}
-                    description={modes(`${mode}Description`)}
                     options={PARTICIPATION_MODES.map((value) => ({ value, label: modes(value) }))}
                     required
                     {...invalid("participationMode")}
@@ -444,7 +443,6 @@ const EventFields = withForm({
               {(field) => (
                 <field.SelectField
                   label={t("organiserGroup")}
-                  description={t("organiserDescription")}
                   options={[
                     { value: "", label: t("noOrganiserGroup") },
                     ...organiserGroups.map((group) => ({ value: group.id, label: group.name }))
@@ -481,7 +479,6 @@ const EventFields = withForm({
                       {(field) => (
                         <field.SelectField
                           label={t("leader")}
-                          description={t("leaderDescription")}
                           options={userOptions(t("noLeader"))}
                           {...invalid("extension")}
                         />
@@ -643,7 +640,6 @@ const DetailRows = withForm({
       <section className="flex flex-col gap-2">
         <div>
           <h3 className="text-sm font-semibold">{t("detailsTitle")}</h3>
-          <p className="text-sm text-muted-foreground">{t("detailsDescription")}</p>
         </div>
         <form.Field name="details" mode="array">
           {(details) => (

@@ -1,5 +1,5 @@
 import { LONG_TEXT_MAX_LENGTH, SHORT_TEXT_MAX_LENGTH } from "@csk-hub/shared/features/events/limits"
-import { RSVP_ANSWER_VALUES, VOICES } from "@csk-hub/shared/shared/enum-values"
+import { RSVP_ANSWER_VALUES } from "@csk-hub/shared/shared/enum-values"
 import { createRoute, z } from "@hono/zod-openapi"
 import {
   createRouter,
@@ -31,15 +31,11 @@ export const OwnResponseSchema = z.object({
 export const EventResponsesSchema = z
   .object({
     includesPrivateDetails: z.boolean(),
-    groupByVoice: z
-      .boolean()
-      .openapi({ description: "A whole-choir rehearsal; group responses by the voice in that choir." }),
     counts: z.object({ Yes: z.int(), No: z.int(), Maybe: z.int() }),
     responses: z.array(
       z.object({
         userId: z.string().nullable().openapi({ description: "Null after Erasure." }),
         name: z.string().nullable(),
-        voice: z.enum(VOICES).nullable(),
         answer: AnswerSchema,
         comment: z.string().nullable(),
         absenceReasonId: z.string().nullable(),
@@ -49,7 +45,7 @@ export const EventResponsesSchema = z
         late: z.boolean()
       })
     ),
-    notAnswered: z.array(z.object({ id: z.string(), name: z.string(), voice: z.enum(VOICES).nullable() }))
+    notAnswered: z.array(z.object({ id: z.string(), name: z.string() }))
   })
   .openapi("EventResponses")
 

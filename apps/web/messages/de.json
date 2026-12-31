@@ -187,7 +187,7 @@
       "events": {
         "title": "Veranstaltungen und Anwesenheit",
         "body": "Bei Proben und anderen Veranstaltungen speichern wir Zu- und Absagen und deren Zeitpunkt, Kommentare, vorgegebene oder frei formulierte Abwesenheitsgründe, Anmeldungen und den Zeitpunkt ihres Widerrufs sowie Antworten auf Anmeldefragen. Wir speichern auch die erfasste Anwesenheit, wer sie wann erfasst hat und wer die Veranstaltung erstellt hat, leitet oder dafür verantwortlich ist.",
-        "details": "Unser berechtigtes Interesse nach Art. 6 Abs. 1 Buchst. f besteht darin, Veranstaltungen zu planen und durchzuführen und die Teilnahme zu dokumentieren. Du gibst deine Antworten und Anmeldedaten ein. Berechtigte Organisierende erfassen Anwesenheit und Zuständigkeiten. Kommentare zu Zu- oder Absagen und Abwesenheitsgründe sehen du und berechtigte Organisierende. Bei manchen Veranstaltungen ist eine Antwort für die Anmeldung oder ein Grund für die Absage erforderlich. Verwende möglichst einen allgemeinen Grund und vermeide sensible Angaben wie eine Diagnose im Freitext."
+        "details": "Unser berechtigtes Interesse nach Art. 6 Abs. 1 Buchst. f besteht darin, Veranstaltungen zu planen und durchzuführen und die Teilnahme zu dokumentieren. Du gibst deine Antworten und Anmeldedaten ein. Berechtigte Organisierende erfassen Anwesenheit und Zuständigkeiten. Mitglieder, die eine Veranstaltung sehen können, sehen die Zusagen, bei Chorproben nach Stimmlage gruppiert. Organisierende sehen alle Antworten und deren Zeitpunkt. Kommentare zu Zu- oder Absagen und Abwesenheitsgründe sehen nur du und die Administrierenden. Bei manchen Veranstaltungen ist eine Antwort für die Anmeldung oder ein Grund für die Absage erforderlich. Verwende möglichst einen allgemeinen Grund und vermeide sensible Angaben wie eine Diagnose im Freitext."
       },
       "security": {
         "title": "Anmeldung, Sicherheit und Mitteilungen",
@@ -1127,11 +1127,7 @@
       "None": "Nichts wird erfasst",
       "ResponseRequired": "Antwort erforderlich",
       "ResponseRequiredStrict": "Antwort erforderlich, Teilnahme erwartet",
-      "Registration": "Anmeldung",
-      "NoneDescription": "Die Veranstaltung erfasst vorab nichts, wie bei einer Raumbuchung.",
-      "ResponseRequiredDescription": "Das Publikum antwortet mit Ja, Nein oder Vielleicht.",
-      "ResponseRequiredStrictDescription": "Das Publikum antwortet mit Ja oder Nein und wird erwartet; ein Nein braucht einen Grund.",
-      "RegistrationDescription": "Wer kommen möchte, meldet sich an. Vom Publikum wird keine Teilnahme erwartet."
+      "Registration": "Anmeldung"
     },
     "answers": {
       "Yes": "Ja",
@@ -1210,11 +1206,9 @@
       "locationText": "Ort oder Detail",
       "locationTextDescription": "Ein Detail wie \"Raum 3\" oder ein einmaliger Ort. Wird statt des Ortsnamens angezeigt, wenn ausgefüllt.",
       "organiserTitle": "Verantwortung",
-      "organiserDescription": "Wer für die Veranstaltung verantwortlich ist. Das ist nicht ihr Publikum.",
-      "organiserGroup": "Verantwortliche Gruppe",
+      "organiserGroup": "Veranstalter",
       "noOrganiserGroup": "Keine verantwortliche Gruppe",
       "leader": "Leitung",
-      "leaderDescription": "Wer die Probe leitet, wenn nicht die übliche Dirigentin oder der übliche Dirigent.",
       "noLeader": "Die übliche Leitung",
       "responsible": "Verantwortlich",
       "responsibleDescription": "Die Person, die CSK für diesen Auftritt bestimmt hat.",
@@ -1225,7 +1219,7 @@
       "costInfo": "Kosten",
       "costInfoDescription": "Zum Beispiel \"200 kr inkl. Essen, 150 kr für neue Mitglieder\".",
       "targetsTitle": "Publikum",
-      "targetsDescription": "Jede Zielgruppe nennt eine Gruppe, eine Stimmlage oder beides. Die Veranstaltung ist für alle, auf die eine Zielgruppe zutrifft.",
+      "targetsDescription": "Für wen ist die Veranstaltung?",
       "everyoneInCsk": "Diese Veranstaltung ist für alle in CSK: jeden Benutzer, unabhängig von seinen Mitgliedschaften.",
       "anyGroup": "Jede Gruppe",
       "anyVoice": "Jede Stimmlage",
@@ -1234,7 +1228,6 @@
       "removeTarget": "Zielgruppe {number} entfernen",
       "addTarget": "Zielgruppe hinzufügen",
       "detailsTitle": "Details",
-      "detailsDescription": "Praktische Informationen, die in dieser Reihenfolge bei der Veranstaltung angezeigt werden.",
       "detailLabel": "Detail {number}: Bezeichnung",
       "detailLabelPlaceholder": "Kleiderordnung",
       "detailValue": "Wert",
@@ -1446,9 +1439,7 @@
       "comment": "Kommentar",
       "answeredAt": "Geantwortet",
       "erased": "Gelöschtes Mitglied",
-      "late": "Verspätet",
-      "notAnsweredTitle": "Nicht geantwortet ({count})",
-      "everyoneAnswered": "Alle haben geantwortet."
+      "late": "Verspätet"
     },
     "schedule": {
       "title": "Probenplan",

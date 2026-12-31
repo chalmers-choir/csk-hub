@@ -2,7 +2,7 @@ import { addDays, stockholmDate } from "@csk-hub/shared/features/events/model"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
-import { OverviewCard, OverviewList, overviewLinkClassName, overviewRowClassName } from "@/shared/layouts/overview-card"
+import { OverviewCard, overviewLinkClassName, overviewRowClassName } from "@/shared/layouts/overview-card"
 import { Card, CardContent } from "@/shared/ui/base/card"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { cn } from "@/shared/utils"
@@ -10,6 +10,8 @@ import { type UpcomingEvent, upcomingEventsQuery } from "../queries"
 import { StatusBadge } from "../ui/StatusBadge"
 import { happensOn } from "./days"
 import { EventKind } from "./EventKind"
+import { EventCalendarList, EventCalendarListSkeleton } from "./EventCalendarList"
+import { UpcomingEventEntry } from "./UpcomingEventEntry"
 
 const COMING_UP = 4
 
@@ -88,7 +90,8 @@ export function NextEventCard({ className }: { className?: string }) {
 }
 
 export function ComingUpCard() {
-  const { later, today } = useUpcomingForHome()
+  const { later } = useUpcomingForHome()
+  const now = new Date()
   const t = useTranslations("HomePage.events")
 
   return (
@@ -103,13 +106,7 @@ export function ComingUpCard() {
       {later.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t("comingUpEmpty")}</p>
       ) : (
-        <OverviewList>
-          {later.map((event) => (
-            <li key={event.id}>
-              <ComingUpRow event={event} today={happensOn(event, today)} />
-            </li>
-          ))}
-        </OverviewList>
+        <EventCalendarList events={later} renderEvent={(event) => <UpcomingEventEntry event={event} now={now} />} />
       )}
     </OverviewCard>
   )
@@ -134,54 +131,8 @@ export function ComingUpCardSkeleton() {
   const t = useTranslations("HomePage.events")
   return (
     <OverviewCard title={t("comingUp")} action={<Skeleton className="h-5 w-16" />}>
-      <div className="-mx-2 flex flex-col" aria-hidden="true">
-        {Array.from({ length: COMING_UP }, (_, index) => (
-          <div key={index} className="flex gap-3 px-2 py-2">
-            <div className="flex w-20 shrink-0 flex-col gap-1">
-              <Skeleton className="h-4 w-16" />
-              <Skeleton className="h-4 w-12" />
-            </div>
-            <div className="flex min-w-0 flex-1 flex-col gap-1">
-              <Skeleton className="h-5 w-3/4" />
-              <Skeleton className="h-4 w-1/2" />
-            </div>
-          </div>
-        ))}
-      </div>
+      <EventCalendarListSkeleton />
     </OverviewCard>
-  )
-}
-
-function ComingUpRow({ event, today }: { event: UpcomingEvent; today: boolean }) {
-  const t = useTranslations("HomePage.events")
-  const format = useFormatter()
-  const cancelled = event.status === "Cancelled"
-  const time = event.allDay ? t("allDay") : format.dateTime(event.startsAt, { timeStyle: "short" })
-  const day = today ? t("today") : format.dateTime(event.startsAt, { weekday: "short", day: "numeric", month: "short" })
-
-  return (
-    <Link to="/events/$eventId" params={{ eventId: event.id }} className={overviewRowClassName}>
-      <time
-        dateTime={event.startsAt.toISOString()}
-        className="flex w-20 shrink-0 flex-col text-sm tabular-nums text-muted-foreground"
-      >
-        <span className="font-medium text-foreground">{day}</span>
-        <span>{time}</span>
-      </time>
-      <div className="flex min-w-0 flex-col gap-0.5">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className={cn("font-medium break-words", cancelled && "text-muted-foreground line-through")}>
-            {event.title}
-          </span>
-          {cancelled ? <StatusBadge status={event.status} /> : null}
-        </div>
-        {cancelled && today ? (
-          <span className="text-sm font-medium text-destructive">{t("cancelledToday")}</span>
-        ) : (
-          <EventDetails event={event} />
-        )}
-      </div>
-    </Link>
   )
 }
 

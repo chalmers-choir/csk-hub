@@ -187,7 +187,7 @@
       "events": {
         "title": "Evenemang och närvaro",
         "body": "För repetitioner och andra evenemang sparar vi svar och svarstidpunkter, kommentarer, förvalda eller egna frånvaroorsaker, anmälningar och tidpunkter för återtagna anmälningar, samt svar på anmälningsfrågor. Vi sparar också registrerad närvaro, vem som registrerade den och när, samt uppgifter om vem som skapade evenemanget, är ledare eller är ansvarig.",
-        "details": "Vårt berättigade intresse enligt artikel 6.1 f är att planera och genomföra evenemang och dokumentera deltagande. Du lämnar dina egna svar och anmälningsuppgifter. Behöriga arrangörer registrerar närvaro och ansvariga. Svarskommentarer och frånvaroorsaker är tillgängliga för dig och behöriga arrangörer. Vissa evenemang kräver ett svar för att du ska kunna anmäla dig eller en frånvaroorsak om du tackar nej. Välj om möjligt en allmän orsak och undvik att lämna känsliga uppgifter, till exempel en diagnos, i fritext."
+        "details": "Vårt berättigade intresse enligt artikel 6.1 f är att planera och genomföra evenemang och dokumentera deltagande. Du lämnar dina egna svar och anmälningsuppgifter. Behöriga arrangörer registrerar närvaro och ansvariga. Medlemmar som kan se ett evenemang kan se vilka som har svarat ja, grupperat efter stämma vid körrepetitioner. Arrangörer kan se alla svar och svarstidpunkter. Svarskommentarer och frånvaroorsaker är endast tillgängliga för dig och administratörer. Vissa evenemang kräver ett svar för att du ska kunna anmäla dig eller en frånvaroorsak om du tackar nej. Välj om möjligt en allmän orsak och undvik att lämna känsliga uppgifter, till exempel en diagnos, i fritext."
       },
       "security": {
         "title": "Inloggning, säkerhet och notiser",
@@ -1127,11 +1127,7 @@
       "None": "Inget samlas in",
       "ResponseRequired": "Svar krävs",
       "ResponseRequiredStrict": "Svar krävs, närvaro förväntas",
-      "Registration": "Anmälan",
-      "NoneDescription": "Evenemanget samlar inte in något i förväg, som vid en rumsbokning.",
-      "ResponseRequiredDescription": "Målgruppen svarar Ja, Nej eller Kanske.",
-      "ResponseRequiredStrictDescription": "Målgruppen svarar Ja eller Nej och förväntas komma; ett Nej kräver en anledning.",
-      "RegistrationDescription": "Den som vill komma anmäler sig. Målgruppen förväntas inte komma."
+      "Registration": "Anmälan"
     },
     "answers": {
       "Yes": "Ja",
@@ -1210,11 +1206,9 @@
       "locationText": "Plats eller detalj",
       "locationTextDescription": "En detalj som \"sal 3\", eller en plats för just det här tillfället. Visas i stället för platsens namn när den är ifylld.",
       "organiserTitle": "Ansvar",
-      "organiserDescription": "Vem som ansvarar för evenemanget. Det är inte dess målgrupp.",
-      "organiserGroup": "Arrangörsgrupp",
+      "organiserGroup": "Arrangör",
       "noOrganiserGroup": "Ingen arrangörsgrupp",
       "leader": "Ledare",
-      "leaderDescription": "Vem som leder repetitionen, om inte den vanliga dirigenten.",
       "noLeader": "Den vanliga dirigenten",
       "responsible": "Ansvarig",
       "responsibleDescription": "Personen som CSK har utsett för det här giget.",
@@ -1225,7 +1219,7 @@
       "costInfo": "Kostnad",
       "costInfoDescription": "Till exempel \"200 kr inkl. mat, 150 kr för nya medlemmar\".",
       "targetsTitle": "Målgrupp",
-      "targetsDescription": "Varje målgrupp anger en grupp, en stämma eller båda. Evenemanget är för alla som någon målgrupp omfattar.",
+      "targetsDescription": "Vem är evenemanget för?",
       "everyoneInCsk": "Evenemanget är för alla i CSK: varje användare, oavsett medlemskap.",
       "anyGroup": "Vilken grupp som helst",
       "anyVoice": "Vilken stämma som helst",
@@ -1234,7 +1228,6 @@
       "removeTarget": "Ta bort målgrupp {number}",
       "addTarget": "Lägg till målgrupp",
       "detailsTitle": "Detaljer",
-      "detailsDescription": "Praktisk information som visas på evenemanget, i den här ordningen.",
       "detailLabel": "Detalj {number}: rubrik",
       "detailLabelPlaceholder": "Klädsel",
       "detailValue": "Värde",
@@ -1446,9 +1439,7 @@
       "comment": "Kommentar",
       "answeredAt": "Svarade",
       "erased": "Raderad medlem",
-      "late": "Sent",
-      "notAnsweredTitle": "Inte svarat ({count})",
-      "everyoneAnswered": "Alla har svarat."
+      "late": "Sent"
     },
     "schedule": {
       "title": "Repetitionsschema",
