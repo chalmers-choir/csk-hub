@@ -1,5 +1,5 @@
 import { useSession } from "@/core/auth/session"
-import { MemberProfileScreen } from "./MemberProfileScreen"
+import { MemberProfileScreen } from "./profile/MemberProfileScreen"
 
 /** `/members/$memberId`. */
 export function MemberProfilePage({ memberId }: { memberId: string }) {

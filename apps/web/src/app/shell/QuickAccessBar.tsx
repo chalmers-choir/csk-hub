@@ -1,15 +1,16 @@
 import { Link, useLocation, useNavigate } from "@tanstack/react-router"
 import { EllipsisIcon } from "lucide-react"
-import { type MouseEvent, type PointerEvent, type RefObject, Suspense, useEffect, useRef, useState } from "react"
+import { Suspense, useEffect, useRef } from "react"
 import { useTranslations } from "@/core/i18n/translations"
+import { DESTINATIONS, MENUS, visibleDestinations } from "@/core/navigation/destinations"
 import { isActiveRoute } from "@/core/navigation/navigation-utils"
 import { cn } from "@/shared/utils"
-import { DESTINATIONS, MENUS, visibleDestinations } from "@/core/navigation/destinations"
 import { PointerLight, usePointerLight } from "./PointerLight"
-import { slotIndexAt } from "./quick-access"
-import { UnreadBadge } from "./UnreadBadge"
 import type { UnreadSources } from "./unread-sources"
+import { UnreadBadge } from "./UnreadBadge"
 import { useCollapseOnScroll } from "./use-collapse-on-scroll"
+import { useDragToSelect } from "./use-drag-to-select"
+import { useIsMoving } from "./use-is-moving"
 import { usePendingIndex } from "./use-pending-index"
 
 /** The bar is the same for every User, so it leaves out what only Admins see. */
@@ -20,19 +21,28 @@ const SHORTCUTS = visibleDestinations(MENUS.quickAccess, { showAdmin: false }).m
 
 /** Expanded, the bar spans the screen less a small gap at each side, capped so it does not sprawl on small tablets. */
 const EXPANDED_WIDTH = "min(100vw - 1.5rem, 32rem)"
+
 const SLOT_REM = 3.5
+
 const COLLAPSED_WIDTH_REM = 2
+
 const COLLAPSED_HEIGHT_REM = 1.5
+
 const BAR_INSET_X = "calc(1rem + 2px)"
+
 const BAR_INSET_Y = "calc(0.5rem + 2px)"
+
 /** Explicit corner radii (half the height) let the bar's shape, and its focus ring, morph smoothly as it collapses. */
 const EXPANDED_RADIUS = `calc((${SLOT_REM}rem + ${BAR_INSET_Y}) / 2)`
+
 const COLLAPSED_RADIUS = `calc((${COLLAPSED_HEIGHT_REM}rem + ${BAR_INSET_Y}) / 2)`
 
 /** Sits low, just clear of the iPhone home indicator, like a native tab bar. */
 const BAR_BOTTOM = "max(env(safe-area-inset-bottom) - 0.75rem, 0.5rem)"
+
 /** How far the bar reaches up from the bottom edge; toasts read it to stay clear of the bar. */
 const BAR_OFFSET = `calc(${BAR_BOTTOM} + ${SLOT_REM}rem + ${BAR_INSET_Y})`
+
 const COLLAPSED_OFFSET = `calc(${BAR_BOTTOM} + ${COLLAPSED_HEIGHT_REM}rem + ${BAR_INSET_Y})`
 
 /**
@@ -42,13 +52,9 @@ const COLLAPSED_OFFSET = `calc(${BAR_BOTTOM} + ${COLLAPSED_HEIGHT_REM}rem + ${BA
  */
 const SPRING_BOUNCY =
   "linear(0, 0.062 3.3%, 0.215 6.7%, 0.411 10%, 0.615 13.3%, 0.799 16.7%, 0.95 20%, 1.059 23.3%, 1.126 26.7%, 1.158 30%, 1.161 33.3%, 1.145 36.7%, 1.116 40%, 1.083 43.3%, 1.051 46.7%, 1.023 50%, 1.001 53.3%, 0.986 56.7%, 0.977 60%, 0.974 63.3%, 0.974 66.7%, 0.978 70%, 0.983 73.3%, 0.988 76.7%, 0.994 80%, 0.998 83.3%, 1.001 86.7%, 1.003 90%, 1.004 93.3%, 1.004 96.7%, 1)"
+
 const SPRING_SOFT =
   "linear(0, 0.042 3.3%, 0.145 6.7%, 0.277 10%, 0.418 13.3%, 0.554 16.7%, 0.675 20%, 0.778 23.3%, 0.861 26.7%, 0.925 30%, 0.971 33.3%, 1.003 36.7%, 1.023 40%, 1.034 43.3%, 1.038 46.7%, 1.038 50%, 1.035 53.3%, 1.03 56.7%, 1.025 60%, 1.019 63.3%, 1.014 66.7%, 1.01 70%, 1.007 73.3%, 1.004 76.7%, 1.002 80%, 1 83.3%, 0.999 86.7%, 0.999 90%, 0.999 93.3%, 0.999 96.7%, 1)"
-
-/** How far a finger must travel along the bar before a press becomes a drag. */
-const DRAG_THRESHOLD_PX = 8
-/** How long after a drag or an opening press a stray click is still swallowed. */
-const CLICK_SWALLOW_MS = 350
 
 /**
  * The main sections along the bottom of small screens, styled like the header's links: names under icons floating over
@@ -227,112 +233,6 @@ function slotClass(highlighted: boolean) {
 
 function SlotLabel({ children }: { children: string }) {
   return <span className="max-w-full truncate px-1 font-medium text-[0.625rem] leading-tight">{children}</span>
-}
-
-/**
- * Lets a finger slide along the row of slots: past a small threshold the press becomes a drag that reports the slot
- * under the finger, and releasing selects it. A press that never moves stays an ordinary tap on the slot it hit.
- * A gesture may also begin off the row, on the collapsed bar, so one motion can expand the bar and pick a slot;
- * `swallowTap` then keeps a press that never moves from also tapping whichever slot the bar opened under it.
- * `pressed` is true while a finger (not a mouse) is down.
- */
-function useDragToSelect(rowRef: RefObject<HTMLElement | null>, slotCount: number, onSelect: (index: number) => void) {
-  const [dragIndex, setDragIndex] = useState<number | null>(null)
-  const [pressed, setPressed] = useState(false)
-  const stopGesture = useRef<(() => void) | null>(null)
-  const suppressClick = useRef(false)
-  const suppressTimer = useRef<number | undefined>(undefined)
-
-  useEffect(
-    () => () => {
-      stopGesture.current?.()
-      window.clearTimeout(suppressTimer.current)
-    },
-    []
-  )
-
-  /**
-   * Swallows the click the browser may still fire for a press that dragged or that opened the bar. iOS sends it a beat
-   * after the finger lifts, and may send it even after cancelling the touch, so it is held off until that click arrives
-   * or a short while has passed, rather than for a single tick.
-   */
-  const swallowNextClick = () => {
-    suppressClick.current = true
-    window.clearTimeout(suppressTimer.current)
-    suppressTimer.current = window.setTimeout(() => {
-      suppressClick.current = false
-    }, CLICK_SWALLOW_MS)
-  }
-
-  // Measured live, so a finger maps onto the slots as drawn even while the row is still scaling in.
-  const indexAt = (clientX: number) => {
-    const row = rowRef.current?.getBoundingClientRect()
-    return row ? slotIndexAt(clientX - row.left, row.width, slotCount) : null
-  }
-
-  const startGesture = (event: PointerEvent<HTMLElement>, { swallowTap = false } = {}) => {
-    // A second finger while one is already down is ignored.
-    if (event.button !== 0 || stopGesture.current) return
-    const { pointerId, clientX: startX } = event
-    let dragging = false
-    if (event.pointerType !== "mouse") setPressed(true)
-    // Armed from the start: the bar opening under the finger can make the browser cancel the touch.
-    if (swallowTap) swallowNextClick()
-
-    // Window listeners follow the pointer wherever it goes: from the collapsed bar onto the row, or off the bar.
-    const move = (moved: globalThis.PointerEvent) => {
-      if (moved.pointerId !== pointerId) return
-      if (!dragging && Math.abs(moved.clientX - startX) < DRAG_THRESHOLD_PX) return
-      dragging = true
-      setDragIndex(indexAt(moved.clientX))
-    }
-    const end = (ended: globalThis.PointerEvent) => {
-      if (ended.pointerId !== pointerId) return
-      stop()
-      if (!(dragging || swallowTap)) return
-      swallowNextClick()
-      const index = dragging && ended.type === "pointerup" ? indexAt(ended.clientX) : null
-      if (index !== null) onSelect(index)
-    }
-    const stop = () => {
-      window.removeEventListener("pointermove", move)
-      window.removeEventListener("pointerup", end)
-      window.removeEventListener("pointercancel", end)
-      stopGesture.current = null
-      setPressed(false)
-      setDragIndex(null)
-    }
-    window.addEventListener("pointermove", move)
-    window.addEventListener("pointerup", end)
-    window.addEventListener("pointercancel", end)
-    stopGesture.current = stop
-  }
-
-  const onClickCapture = (event: MouseEvent<HTMLElement>) => {
-    if (!suppressClick.current) return
-    suppressClick.current = false
-    event.preventDefault()
-    event.stopPropagation()
-  }
-
-  return { dragIndex, pressed, startGesture, onClickCapture }
-}
-
-/** True for a moment after `index` changes from one slot to another, while the mark slides across. */
-function useIsMoving(index: number, duration = 250) {
-  const [moving, setMoving] = useState(false)
-  const previous = useRef(index)
-
-  useEffect(() => {
-    const from = previous.current
-    previous.current = index
-    if (from === index || from === -1 || index === -1) return
-    setMoving(true)
-    const timer = window.setTimeout(() => setMoving(false), duration)
-    return () => window.clearTimeout(timer)
-  }, [index, duration])
-
-  return moving
 }
 
 /** Publishes the bar's height so fixed-position UI near the bottom edge, such as toasts, can sit above it. */

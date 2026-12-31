@@ -1,4 +1,5 @@
-export { EventPageScreen, EventPageScreenSkeleton } from "./calendar/EventPageScreen"
+export { EventPageScreen } from "./calendar/event-page/EventPageScreen"
+export { EventPageScreenSkeleton } from "./calendar/event-page/EventPageScreenSkeleton"
 export {
   ComingUpCard,
   ComingUpCardSkeleton,

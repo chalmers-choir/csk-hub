@@ -1,6 +1,7 @@
 export { EditPostScreen, EditPostScreenSkeleton } from "./compose/EditPostScreen"
 export { NewPostScreen, NewPostScreenSkeleton } from "./compose/NewPostScreen"
 export { LatestPostsCard } from "./LatestPostsCard"
-export { NewsScreen, NewsScreenSkeleton } from "./NewsScreen"
+export { NewsScreen } from "./NewsScreen"
+export { NewsScreenSkeleton } from "./NewsScreenSkeleton"
 export { PostByline } from "./PostByline"
 export { PostScreen, PostScreenSkeleton } from "./PostScreen"

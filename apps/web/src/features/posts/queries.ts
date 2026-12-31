@@ -5,7 +5,8 @@ import {
   getPostUnread,
   listLatestPosts,
   listNewsFeed,
-  listOwnDrafts
+  listOwnDrafts,
+  type NewsFeedPage
 } from "@csk-hub/api-client"
 import { infiniteQueryOptions, type QueryClient, queryOptions, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect } from "react"
@@ -28,12 +29,14 @@ function published<T extends { publishedAt: string; editedAt: string | null }>({
   }
 }
 
-/** The News page's address: `?query=` holds the feed's search words, trimmed, and is left out when empty. */
 export const newPostSearch = z.object({ publisher: searchParam(z.union([z.uuid(), z.literal("personal")])) })
 
+/** The News page's address: `?query=` holds the feed's search words, trimmed, and is left out when empty. */
 export const newsSearch = z.object({
   query: firstSearchParam(z.string().transform((query) => query.trim().slice(0, 200) || undefined))
 })
+
+export type NewsFeedItem = ReturnType<typeof published<NewsFeedPage["items"][number]>>
 
 /** The News feed, unread first for the personal feed, a page at a time; with `query`, only matching Posts. */
 export function newsFeedQuery(query: string, scope: "personal" | "all" = "personal") {

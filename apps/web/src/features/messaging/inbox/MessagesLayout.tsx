@@ -8,7 +8,7 @@ import { Skeleton } from "@/shared/ui/base/skeleton"
 import { cn } from "@/shared/utils"
 import { inboxQuery } from "../queries"
 import { formatMessageSentAt, messageAge } from "../message-timestamp"
-import { ConversationScreenSkeleton } from "../conversation/ConversationScreen"
+import { ConversationScreenSkeleton } from "../conversation/ConversationScreenSkeleton"
 import { StartConversationDialog } from "./StartConversationDialog"
 
 /**

@@ -3,6 +3,6 @@ export { CommitteesScreen, CommitteesScreenSkeleton } from "./committees/Committ
 export { GigGroupScreen, GigGroupScreenSkeleton } from "./gig-groups/GigGroupScreen"
 export { GigGroupsScreen, GigGroupsScreenSkeleton } from "./gig-groups/GigGroupsScreen"
 export { MemberCv, useDuration, useMonthYear } from "./member-history/MemberCv"
-export { MemberHistoryPanel, MemberHistorySkeleton } from "./member-history/MemberHistory"
+export { MemberHistoryPanel, MemberHistorySkeleton } from "./member-history/MemberHistoryPanel"
 export { BoardScreen, BoardScreenSkeleton } from "./positions/BoardScreen"
 export { ChoirPositionsScreen, ChoirPositionsScreenSkeleton } from "./positions/ChoirPositionsScreen"

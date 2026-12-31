@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/base/card"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { gigGroupsQuery } from "../queries"
 import { CreateGigGroupDialog } from "./CreateGigGroupDialog"
-import { Balance } from "./LineUp"
+import { Balance } from "./VoiceColumns"
 
 export function GigGroupsScreen() {
   const groups = useSuspenseQuery(gigGroupsQuery).data.gigGroups
