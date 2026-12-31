@@ -5,7 +5,7 @@ import { Badge } from "@/shared/ui/base/badge"
 import { Button } from "@/shared/ui/base/button"
 import { Card } from "@/shared/ui/base/card"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/shared/ui/base/collapsible"
-import { Skeleton } from "@/shared/ui/base/skeleton"
+import { EventSettingsListSkeleton } from "../EventSettingsListSkeleton"
 import { type AbsenceReasonRow, absenceReasonsQuery } from "../../queries"
 import {
   ArchiveAbsenceReasonDialog,
@@ -82,13 +82,5 @@ function ReasonList({ reasons }: { reasons: AbsenceReasonRow[] }) {
 
 export function AbsenceReasonsScreenSkeleton() {
   const t = useTranslations("Events.absenceReasons")
-  return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8" aria-busy="true">
-      <div className="flex flex-col gap-2">
-        <PageBreadcrumb />
-        <h1 className="font-heading text-2xl font-semibold">{t("title")}</h1>
-      </div>
-      <Skeleton className="h-40 w-full rounded-xl" />
-    </main>
-  )
+  return <EventSettingsListSkeleton title={t("title")} description={t("description")} />
 }

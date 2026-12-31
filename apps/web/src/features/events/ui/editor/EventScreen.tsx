@@ -61,9 +61,18 @@ export function EventScreenSkeleton() {
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8" aria-busy="true">
       <div className="flex flex-col gap-2">
         <PageBreadcrumb current={<Skeleton className="h-4 w-32" />} />
-        <Skeleton className="h-8 w-64" />
+        <div className="flex flex-wrap items-center gap-2" aria-hidden="true">
+          <Skeleton className="h-9 w-2/3 max-w-64" />
+          <Skeleton className="h-5 w-16 rounded-full" />
+        </div>
       </div>
-      <Skeleton className="h-16 w-full rounded-3xl" />
+      <div className="flex flex-wrap items-center justify-end gap-3 rounded-3xl border bg-card p-4" aria-hidden="true">
+        <Skeleton className="mr-auto h-4 w-2/5" />
+        <div className="flex gap-2">
+          <Skeleton className="h-9 w-20 rounded-full" />
+          <Skeleton className="h-9 w-16 rounded-full" />
+        </div>
+      </div>
       <FormSkeleton />
     </main>
   )

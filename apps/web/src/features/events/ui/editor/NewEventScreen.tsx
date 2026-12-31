@@ -7,6 +7,7 @@ import { useTranslations } from "@/core/i18n/translations"
 import { PageBreadcrumb } from "@/core/navigation/PageBreadcrumb"
 import { useGroupLabel } from "@/features/org-structure/group-label"
 import { Button } from "@/shared/ui/base/button"
+import { Card, CardContent, CardHeader } from "@/shared/ui/base/card"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/ui/base/dialog"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { createEventMutation } from "../../mutations"
@@ -93,18 +94,77 @@ export function NewEventScreenSkeleton() {
       <div className="flex flex-col gap-2">
         <PageBreadcrumb />
         <h1 className="font-heading text-3xl font-semibold">{t("newPage.title")}</h1>
+        <p className="text-sm text-muted-foreground">{t("newPage.description")}</p>
       </div>
-      <FormSkeleton />
+      <FormSkeleton creating />
     </main>
   )
 }
 
-export function FormSkeleton() {
+export function FormSkeleton({ creating = false }: { creating?: boolean }) {
   return (
-    <div className="flex flex-col gap-4">
-      <Skeleton className="h-72 w-full rounded-3xl" />
-      <Skeleton className="h-40 w-full rounded-3xl" />
-      <Skeleton className="h-16 w-full rounded-3xl" />
+    <div className="flex flex-col gap-4" aria-hidden="true">
+      <Card size="sm">
+        <CardHeader>
+          <Skeleton className="h-5 w-28" />
+          <Skeleton className="h-4 w-48 max-w-full" />
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          <div className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+            <FieldSkeleton />
+            <FieldSkeleton />
+          </div>
+          <div className="flex flex-col gap-3 border-t pt-4">
+            <Skeleton className="h-5 w-24" />
+            <Skeleton className="h-5 w-28" />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <FieldSkeleton />
+              <FieldSkeleton />
+            </div>
+          </div>
+          <div className="flex flex-col gap-3 border-t pt-4">
+            <Skeleton className="h-5 w-24" />
+            <FieldSkeleton />
+            <FieldSkeleton />
+          </div>
+          <div className="flex flex-col gap-2 border-t pt-4">
+            <Skeleton className="h-4 w-28" />
+            <Skeleton className="h-28 w-full" />
+          </div>
+        </CardContent>
+      </Card>
+      <Card size="sm">
+        <CardHeader>
+          <Skeleton className="h-5 w-48 max-w-full" />
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          <FieldSkeleton />
+          <div className="border-t pt-4">
+            <FieldSkeleton />
+          </div>
+        </CardContent>
+      </Card>
+      <div className="flex items-center gap-3 rounded-3xl border bg-card px-4 py-3">
+        <Skeleton className="size-5 shrink-0" />
+        <div className="flex flex-1 flex-col gap-1">
+          <Skeleton className="h-5 w-28" />
+          <Skeleton className="h-3.5 w-2/3" />
+        </div>
+        <Skeleton className="size-4 shrink-0" />
+      </div>
+      <div className="flex justify-end gap-3 border-t pt-4">
+        <Skeleton className="h-9 w-28 rounded-full" />
+        {creating ? <Skeleton className="h-9 w-16 rounded-full" /> : null}
+      </div>
+    </div>
+  )
+}
+
+function FieldSkeleton() {
+  return (
+    <div className="flex flex-col gap-2">
+      <Skeleton className="h-4 w-24 max-w-full" />
+      <Skeleton className="h-9 w-full rounded-2xl" />
     </div>
   )
 }

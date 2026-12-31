@@ -1446,6 +1446,7 @@
       "changeAnswer": "Change your answer"
     },
     "responses": {
+      "voiceNotRecorded": "Voice not recorded",
       "title": "Responses",
       "loading": "Loading responses…",
       "loadFailed": "Could not load responses.",

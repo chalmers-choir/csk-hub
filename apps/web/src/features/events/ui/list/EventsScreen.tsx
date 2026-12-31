@@ -41,14 +41,16 @@ export function EventsScreen({ filters }: { filters: EventListFilters }) {
   )
 }
 
-function EventsHeader({ canCreate }: { canCreate: boolean }) {
+function EventsHeader({ canCreate, loading = false }: { canCreate: boolean; loading?: boolean }) {
   const t = useTranslations("Events.list")
   return (
     <div className="flex flex-col gap-2">
       <PageBreadcrumb />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="font-heading text-2xl font-semibold">{t("mine")}</h1>
-        {canCreate ? (
+        {loading ? (
+          <Skeleton className="size-8 rounded-full" aria-hidden="true" />
+        ) : canCreate ? (
           <Link
             to="/events/manage/new"
             aria-label={t("new")}
@@ -125,9 +127,15 @@ function EventRow({ row }: { row: ManagedEvent }) {
 export function EventsScreenSkeleton() {
   return (
     <ContentPage busy>
-      <EventsHeader canCreate={false} />
-      <Skeleton className="h-8 w-full max-w-xs" />
-      <EventCalendarListSkeleton />
+      <EventsHeader canCreate={false} loading />
+      <div className="flex flex-wrap items-center justify-between gap-2" aria-hidden="true">
+        <div className="flex gap-1">
+          <Skeleton className="h-8 w-24 rounded-full" />
+          <Skeleton className="h-8 w-16 rounded-full" />
+        </div>
+        <Skeleton className="size-8 rounded-full" />
+      </div>
+      <EventCalendarListSkeleton managed />
     </ContentPage>
   )
 }

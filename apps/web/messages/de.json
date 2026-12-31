@@ -1446,6 +1446,7 @@
       "changeAnswer": "Antwort ändern"
     },
     "responses": {
+      "voiceNotRecorded": "Stimmlage nicht erfasst",
       "title": "Antworten",
       "loading": "Antworten werden geladen…",
       "loadFailed": "Antworten konnten nicht geladen werden.",

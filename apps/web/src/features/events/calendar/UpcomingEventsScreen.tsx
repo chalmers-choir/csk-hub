@@ -7,6 +7,7 @@ import { useFormatter, useTranslations } from "@/core/i18n/translations"
 import { ContentPage } from "@/shared/layouts/content-page"
 import { buttonVariants } from "@/shared/ui/base/button"
 import { Empty, EmptyHeader, EmptyTitle } from "@/shared/ui/base/empty"
+import { Skeleton } from "@/shared/ui/base/skeleton"
 import { choirColor } from "@/shared/ui/choir-colors"
 import { cn } from "@/shared/utils"
 import { type UpcomingEvent, upcomingEventsQuery } from "../queries"
@@ -192,7 +193,7 @@ function ResponseStatus({ response, now }: { response: NonNullable<UpcomingEvent
 export function UpcomingEventsScreenSkeleton() {
   return (
     <ContentPage busy>
-      <UpcomingEventsHeader />
+      <UpcomingEventsHeader actions={<Skeleton className="h-8 w-16 rounded-full" aria-hidden="true" />} />
       <EventCalendarListSkeleton />
     </ContentPage>
   )

@@ -1446,6 +1446,7 @@
       "changeAnswer": "Ändra ditt svar"
     },
     "responses": {
+      "voiceNotRecorded": "Stämma saknas",
       "title": "Svar",
       "loading": "Läser in svar…",
       "loadFailed": "Kunde inte läsa in svaren.",

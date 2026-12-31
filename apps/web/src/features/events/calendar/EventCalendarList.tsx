@@ -55,14 +55,31 @@ export function EventCalendarList<T extends { id: string; startsAt: Date }>({
   )
 }
 
-export function EventCalendarListSkeleton() {
+export function EventCalendarListSkeleton({ managed = false }: { managed?: boolean }) {
   return (
-    <div className="flex flex-col gap-2">
-      <Skeleton className="h-4 w-24" />
+    <div className="flex flex-col gap-2.5" aria-hidden="true">
+      <Skeleton className="h-5 w-24" />
       {Array.from({ length: 4 }, (_, index) => (
-        <div key={index} className="grid grid-cols-[2.6rem_minmax(0,1fr)] gap-2">
-          <Skeleton className="h-10 w-9 rounded-xl" />
-          <Skeleton className="h-14 w-full rounded-2xl" />
+        <div
+          key={index}
+          className="grid grid-cols-[2.6rem_minmax(0,1fr)] items-start gap-2 sm:grid-cols-[3.25rem_minmax(0,1fr)] sm:gap-3"
+        >
+          <div className="flex flex-col items-center gap-1 pt-2">
+            <Skeleton className="h-6 w-6" />
+            <Skeleton className="h-3 w-8" />
+          </div>
+          <div className="flex min-w-0 items-center gap-2 overflow-hidden rounded-2xl border bg-card px-3 py-2.5 sm:px-4 sm:py-3">
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+              <Skeleton className="h-5 w-3/5 max-w-44" />
+              <Skeleton className="h-3.5 w-4/5 max-w-52" />
+              {managed ? <Skeleton className="h-3.5 w-2/3 max-w-44" /> : null}
+            </div>
+            {managed ? (
+              <Skeleton className="h-5 w-16 shrink-0 rounded-full" />
+            ) : (
+              <Skeleton className="size-5 shrink-0" />
+            )}
+          </div>
         </div>
       ))}
     </div>
