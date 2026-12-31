@@ -80,6 +80,41 @@ test("revisiting a page while its API response is slow shows the cached page and
   await expect.poll(() => refreshes.count).toBeGreaterThan(0)
 })
 
+test("a page moves forward as it opens and back on return, but not to another section or from its loading state", async ({
+  page
+}) => {
+  await page.addInitScript(() => {
+    const moves: string[] = []
+    const start = document.startViewTransition.bind(document)
+    document.startViewTransition = (options) => {
+      if (typeof options === "object") moves.push(...(options?.types ?? []))
+      return start(options)
+    }
+    Object.assign(window, { moves })
+  })
+  const moves = () => page.evaluate(() => (window as Window & { moves?: string[] }).moves)
+
+  await signIn(page, alto)
+  await page.goto(tenorsDirectory)
+  await profileLink(page).hover()
+  await profileLink(page).click()
+  await expect(profile(page)).toBeVisible()
+  expect(await moves()).toEqual(["forward"])
+  await page.goBack()
+  await expect(directory(page)).toBeVisible()
+  expect(await moves()).toEqual(["forward", "back"])
+  await primaryNavigation(page).getByRole("link", { name: "Events" }).click()
+  await expect(page.getByRole("heading", { level: 1, name: "Events" })).toBeVisible()
+  expect(await moves()).toEqual(["forward", "back"])
+
+  await page.goto(tenorsDirectory)
+  await slowDown(page, `/api/v1/members/${tenor.id}`)
+  await profileLink(page).click()
+  await expect(skeletons(page).first()).toBeVisible()
+  await expect(profile(page)).toBeVisible({ timeout: 2 * SLOW_API_MS })
+  expect(await moves()).toEqual([])
+})
+
 test("a cached page switches to not found after its background refresh confirms it is gone", async ({ page }) => {
   await signIn(page, alto)
   await page.goto(tenorsDirectory)

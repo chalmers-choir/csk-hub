@@ -1,4 +1,5 @@
-import type { ReactNode } from "react"
+import { useMatches } from "@tanstack/react-router"
+import type { CSSProperties, ReactNode } from "react"
 
 const PAGE_SCROLLER_ID = "page"
 /** Finds the pane; the router scrolls it to the top on navigation and restores it on the way back. */
@@ -10,14 +11,27 @@ export const PAGE_SCROLLER = `[data-scroll-restoration-id="${PAGE_SCROLLER_ID}"]
  * the screen. From `md` up the pane takes no part in the layout and the window scrolls.
  */
 export function PageScroller({ children }: { children: ReactNode }) {
+  const names = usePageNames()
   return (
     <div
+      style={names as CSSProperties}
       data-scroll-restoration-id={PAGE_SCROLLER_ID}
       className="page-scroller flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto md:contents"
     >
       {children}
     </div>
   )
+}
+
+/** Names for the page and the screen shown, by which `globals.css` tells the old one from the new one as they move. */
+function usePageNames() {
+  const name = (routeId = "") => `page${routeId.replace(/\W+/g, "-")}`
+  return {
+    "--screen-name": useMatches({ select: (matches) => name(matches.at(-1)?.routeId) }),
+    "--page-name": useMatches({
+      select: (matches) => name(matches.findLast(({ staticData }) => !staticData.pane)?.routeId)
+    })
+  }
 }
 
 /** How far the page is scrolled, whichever of the two scrolls it. */

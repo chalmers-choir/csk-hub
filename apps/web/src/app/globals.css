@@ -2,6 +2,7 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "../shared/ui/theme.css";
+@import "../shared/ui/page-movement.css";
 
 /* The floating header's height from `md` up. Its spacer, the blur behind it and the page's scroll padding follow it. */
 :root {
@@ -87,6 +88,53 @@ html:has([data-app-shell]) {
   .page-scroller:has([data-full-screen])::after,
   body:has([data-full-screen]) [data-navigation] {
     display: none;
+  }
+}
+
+/*
+ * What moves with the page and what stays (`page-movement.css`). Named only while a page moves, since a name also cuts
+ * an element's backdrop blur off from the page behind it. `PageScroller` gives each page and each screen its own name,
+ * so the old one leaves from where it was. On phones the inbox and a conversation are separate screens; from `md` up
+ * they are one page, which stays. The breadcrumb stays too, where both pages have one.
+ */
+:root:active-view-transition-type(forward, back) {
+  [data-app-shell] main {
+    view-transition-name: var(--screen-name);
+    view-transition-class: moving-page;
+  }
+  [data-app-shell] [data-slot="breadcrumb"] {
+    view-transition-name: page-breadcrumb;
+    view-transition-class: moving-page;
+  }
+  [data-navigation] {
+    view-transition-name: app-header;
+    view-transition-class: still-bar;
+  }
+  /* Solid, so that a page moving under the header doesn't show through its links. */
+  [data-navigation]::before {
+    background: var(--background);
+    opacity: 1;
+  }
+  [data-quick-access] {
+    view-transition-name: quick-access;
+    view-transition-class: still-bar;
+  }
+}
+
+@media (width >= 48rem) {
+  :root:active-view-transition-type(forward, back) [data-app-shell] main {
+    view-transition-name: var(--page-name);
+  }
+}
+
+/* A full-screen conversation is fixed, which leaves its `main` empty. */
+@media (width < 48rem) {
+  :root:active-view-transition-type(forward, back) [data-app-shell] main:has([data-full-screen]) {
+    view-transition-name: none;
+  }
+  :root:active-view-transition-type(forward, back) [data-full-screen] {
+    view-transition-name: var(--screen-name);
+    view-transition-class: moving-page;
   }
 }
 

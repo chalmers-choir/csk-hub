@@ -115,6 +115,7 @@ function Bar({ pathname, unreadSources }: { pathname: string | null; unreadSourc
   return (
     // Not fixed: on small screens the window doesn't scroll (`PageScroller`), and iOS can misplace fixed elements.
     <div
+      data-quick-access=""
       className="pointer-events-none absolute inset-x-0 bottom-0 z-40 flex justify-center max-md:[body:has([data-full-screen])_&]:hidden md:hidden"
       style={{ paddingBottom: BAR_BOTTOM }}
     >

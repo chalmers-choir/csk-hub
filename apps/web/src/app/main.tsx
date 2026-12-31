@@ -21,6 +21,7 @@ import { watchTheme } from "@/core/theme/theme"
 import { Toaster } from "@/shared/ui/base/toast"
 import { AppRouterProvider, createAppRouter } from "./AppRouter"
 import { StartupFailure } from "./ErrorScreens"
+import { movePages } from "./page-movement"
 import { createQueryClient } from "./query-client"
 import { registerServiceWorker } from "./service-worker"
 import { trackPreloadErrors } from "./use-deployment-recovery"
@@ -74,6 +75,7 @@ async function startApp() {
   applyDocumentLocale(locale, messages)
 
   const router = createAppRouter(queryClient, { t: createTranslator({ locale, messages, timeZone }) })
+  movePages(router)
   const sessionSync = connectSessionSync({ queryClient, router, apiClient: client })
   import.meta.hot?.dispose(sessionSync.disconnect)
   registerServiceWorker()

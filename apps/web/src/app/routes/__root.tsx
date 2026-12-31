@@ -32,6 +32,8 @@ declare module "@tanstack/react-router" {
   interface StaticDataRouteOption {
     /** Layout only. The _app route owns the sign-in guard; optional pages also render publicly. */
     shell?: "required" | "optional"
+    /** Shown inside the page of the route above, which stays in place when this one opens. */
+    pane?: true
   }
 }
 
