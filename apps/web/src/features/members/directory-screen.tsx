@@ -4,6 +4,7 @@ import { Link, useNavigate, useRouter } from "@tanstack/react-router"
 import { ChevronRight, LayoutGrid, List } from "lucide-react"
 import { useEffect, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
+import { ContentPage } from "@/shared/layouts/content-page"
 import { buttonVariants } from "@/shared/ui/base/button"
 import { Card, CardContent } from "@/shared/ui/base/card"
 import { Input } from "@/shared/ui/base/input"
@@ -34,7 +35,9 @@ function DirectoryAvatar({
       <div className="rounded-full p-[3px]" style={{ background: gradient }}>
         <div
           className={
-            large ? "rounded-full bg-background p-1 [&_[data-slot=avatar]]:size-32" : "rounded-full bg-background p-0.5"
+            large
+              ? "rounded-full bg-background p-1 [&_[data-slot=avatar]]:size-24 sm:[&_[data-slot=avatar]]:size-32"
+              : "rounded-full bg-background p-0.5"
           }
         >
           <MemberAvatar name={name} image={image} large={large} />
@@ -59,7 +62,7 @@ export function MemberDirectoryScreen({ search }: { search: DirectorySearch }) {
     refetch
   } = useInfiniteQuery({ ...directoryQuery({ query: searchQuery, page: 1 }), placeholderData: keepPreviousData })
   const members = data?.pages.flatMap((page) => page.items.map((member, order) => ({ member, order }))) ?? []
-  const total = data?.pages[0]?.total ?? 0
+  const total = data?.pages[0]?.total
   const t = useTranslations("MemberProfiles")
   const [variant, setVariant] = useState<"A" | "B">("A")
   const navigate = useNavigate()
@@ -72,27 +75,12 @@ export function MemberDirectoryScreen({ search }: { search: DirectorySearch }) {
     }
   }, [searchQuery, search.query, navigate, router])
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-8 sm:px-6">
-      <h1 className="font-heading text-2xl font-semibold">{t("directoryTitle")}</h1>
-      <div>
-        <label htmlFor="member-search" className="sr-only">
-          {t("searchLabel")}
-        </label>
-        <Input
-          id="member-search"
-          name="query"
-          type="search"
-          maxLength={200}
-          value={searchInput}
-          onChange={(event) => setSearchInput(event.target.value)}
-          placeholder={t("searchPlaceholder")}
-        />
-      </div>
+    <ContentPage>
       <div className="flex items-center justify-between gap-4">
-        <p className="text-sm text-muted-foreground" role="status">
-          {t("memberCount", { count: total })}
-        </p>
-        <div className="flex rounded-lg border border-border p-1" role="group" aria-label={t("viewMode")}>
+        <h1 className="font-heading text-2xl font-semibold" aria-live="polite">
+          {total === undefined ? t("directoryTitle") : t("directoryTitleWithCount", { count: total })}
+        </h1>
+        <div className="flex shrink-0 rounded-lg border border-border p-1" role="group" aria-label={t("viewMode")}>
           <button
             type="button"
             aria-label={t("rosterView")}
@@ -123,6 +111,20 @@ export function MemberDirectoryScreen({ search }: { search: DirectorySearch }) {
           </button>
         </div>
       </div>
+      <div>
+        <label htmlFor="member-search" className="sr-only">
+          {t("searchLabel")}
+        </label>
+        <Input
+          id="member-search"
+          name="query"
+          type="search"
+          maxLength={200}
+          value={searchInput}
+          onChange={(event) => setSearchInput(event.target.value)}
+          placeholder={t("searchPlaceholder")}
+        />
+      </div>
       {isPending ? (
         <p role="status" className="text-sm text-muted-foreground">
           {t("loadingMoreMembers")}
@@ -134,9 +136,7 @@ export function MemberDirectoryScreen({ search }: { search: DirectorySearch }) {
       ) : members.length ? (
         <ul
           className={
-            variant === "A"
-              ? "divide-y divide-border border-y border-border"
-              : "grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4"
+            variant === "A" ? "divide-y divide-border border-y border-border" : "grid grid-cols-2 gap-3 sm:grid-cols-3"
           }
         >
           {members.map(({ member, order }) => (
@@ -148,7 +148,7 @@ export function MemberDirectoryScreen({ search }: { search: DirectorySearch }) {
                   className={
                     variant === "A"
                       ? "group flex items-center gap-4 py-2 outline-offset-4 hover:bg-muted/40 focus-visible:outline-2 focus-visible:outline-ring"
-                      : "group flex min-h-full flex-col items-start gap-3 rounded-xl border border-border p-4 outline-offset-4 hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring sm:aspect-square"
+                      : "group flex min-h-full flex-col items-start gap-3 rounded-xl border border-border p-3 outline-offset-4 hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring sm:aspect-square sm:p-4"
                   }
                 >
                   <DirectoryAvatar
@@ -193,19 +193,18 @@ export function MemberDirectoryScreen({ search }: { search: DirectorySearch }) {
         isFetchNextPageError={isFetchNextPageError}
         fetchNextPage={fetchNextPage}
       />
-    </main>
+    </ContentPage>
   )
 }
 
 export function MemberDirectorySkeleton() {
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-8 sm:px-6" aria-busy="true">
-      <Skeleton className="h-8 w-44" />
-      <Skeleton className="h-9 w-full" />
-      <div className="flex items-center justify-between">
-        <Skeleton className="h-5 w-24" />
-        <Skeleton className="h-10 w-18 rounded-lg" />
+    <ContentPage busy>
+      <div className="flex items-center justify-between gap-4">
+        <Skeleton className="h-8 w-44" />
+        <Skeleton className="h-[42px] w-[74px] shrink-0 rounded-lg" />
       </div>
+      <Skeleton className="h-9 w-full" />
       <div className="divide-y divide-border border-y border-border">
         {Array.from({ length: 8 }, (_, index) => (
           <div key={index} className="flex items-center gap-4 py-2">
@@ -218,6 +217,6 @@ export function MemberDirectorySkeleton() {
           </div>
         ))}
       </div>
-    </main>
+    </ContentPage>
   )
 }

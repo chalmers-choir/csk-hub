@@ -275,7 +275,20 @@ for (const [screen, width] of [
     await page.mouse.move(195, 250)
     await page.mouse.wheel(0, position)
     await expect.poll(scrollTop).toBe(position)
-    await page.mouse.click(195, 250)
+    // The directory column can be narrower on desktop. Click a visible member, not a fixed x coordinate.
+    const point = await page.locator('main a[href^="/members/"]').evaluateAll((links) => {
+      for (const link of links) {
+        const rect = link.getBoundingClientRect()
+        const top = Math.max(100, rect.top)
+        const bottom = Math.min(window.innerHeight - 70, rect.bottom)
+        if (bottom - top > 10 && rect.width > 10) {
+          return { x: rect.left + rect.width / 2, y: (top + bottom) / 2 }
+        }
+      }
+      return null
+    })
+    if (!point) throw new Error("No member link in the viewport")
+    await page.mouse.click(point.x, point.y)
     await expect(page).toHaveURL(/\/members\/.+$/)
     await expect(skeletons(page).first()).toBeVisible()
     await expect.poll(scrollTop).toBeLessThan(position)
