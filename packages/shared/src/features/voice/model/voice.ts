@@ -21,6 +21,10 @@ const DIVISIONS_OF_FAMILY: Record<VoiceFamily, VoiceDivision[]> = {
 
 export const VOICE_DIVISIONS: readonly VoiceDivision[] = Object.values(DIVISIONS_OF_FAMILY).flat()
 
+export function isVoiceFamily(voice: unknown): voice is VoiceFamily {
+  return typeof voice === "string" && VOICE_FAMILIES.some((family) => family === voice)
+}
+
 export function isVoiceDivision(voice: unknown): voice is VoiceDivision {
   return typeof voice === "string" && VOICE_DIVISIONS.some((division) => division === voice)
 }

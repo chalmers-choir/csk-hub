@@ -4,6 +4,7 @@ export {
   divisionsOf,
   familyOf,
   isVoiceDivision,
+  isVoiceFamily,
   VOICE_DIVISIONS,
   VOICE_FAMILIES,
   type Voice,

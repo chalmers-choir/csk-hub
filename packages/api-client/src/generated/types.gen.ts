@@ -1014,7 +1014,7 @@ export type EventFormValues = {
     costInfo: string;
     targets: Array<{
         groupId: string;
-        voiceFamily: string;
+        voiceFamily: 'S' | 'A' | 'T' | 'B' | '';
     }>;
     details: Array<{
         label: string;
