@@ -3,6 +3,7 @@
     "greeting": "Hi {name}",
     "greetingAnonymous": "Welcome",
     "shortcuts": {
+      "ops": "CSK Ops",
       "label": "Home shortcuts",
       "klokkylen": "Klokkylen",
       "utantill": "Utantill"
@@ -383,6 +384,8 @@
       "adminUsers": "Members",
       "adminNotifications": "Notifications",
       "adminGigGroups": "Gig groups",
+      "adminAllEvents": "All Events",
+      "adminAllPosts": "All Posts",
       "adminEvents": "Event settings",
       "adminEventsNew": "New Event",
       "adminEventLocations": "Locations",
@@ -493,6 +496,8 @@
     "system": "System"
   },
   "Admin": {
+    "allEvents": "All Events",
+    "allPosts": "All Posts",
     "title": "Admin",
     "members": "Members",
     "notifications": "Notifications",

@@ -141,8 +141,14 @@ test("an organiser creates and publishes an Event, and only its audience sees it
   // The admin can inspect the gig, but it is not the admin's next personal Event.
   await administering.goto("/")
   await expect(administering.getByText("Nothing coming up for you right now.")).toBeVisible()
+  await expect(administering.getByRole("link", { name: new RegExp(title) })).toHaveCount(0)
+  await administering.getByRole("main").getByRole("link", { name: "Admin", exact: true }).click()
+  await administering.getByRole("link", { name: "All Events", exact: true }).click()
+  await expect(administering.getByRole("heading", { level: 1, name: "All Events" })).toBeVisible()
   await expect(administering.getByRole("link", { name: new RegExp(title) })).toBeVisible()
   await expect(administering.getByRole("link", { name: new RegExp(title) })).toContainText("Other audience")
+  await singing.goto("/admin/all-events")
+  await expect(singing.getByRole("heading", { level: 1, name: "No access" })).toBeVisible()
 
   // Admins start with their own Events, but may explicitly switch to every Event.
   await administering.goto("/events/manage")

@@ -69,7 +69,7 @@ export const CALENDAR_PAGE_SIZE = 20
 type CalendarPeriod = "upcoming" | "recent"
 const calendarCursorSchema = z.object({ startsAt: z.iso.datetime({ precision: 6 }), title: z.string(), id: z.uuid() })
 type CalendarCursor = z.infer<typeof calendarCursorSchema>
-type CalendarOptions = { limit?: number; after?: CalendarCursor | null; type?: EventType }
+type CalendarOptions = { limit?: number; after?: CalendarCursor | null; type?: EventType; scope?: "personal" | "all" }
 
 export function decodeCalendarCursor(value: string): CalendarCursor | null {
   try {
@@ -105,7 +105,7 @@ export async function listUpcomingEventsForUser(
   now: Date,
   isAdmin = false,
   when: CalendarPeriod = "upcoming",
-  { limit, after, type }: CalendarOptions = {}
+  { limit, after, type, scope }: CalendarOptions = {}
 ): Promise<UpcomingEvents> {
   const facts = await getGroupAuthorizationFacts(database, userId)
   const today = stockholmDate(now)
@@ -219,7 +219,7 @@ export async function listUpcomingEventsForUser(
 
   // Pending attendance is limited by the self-report window, not by the calendar page size.
   const pendingAttendance =
-    when === "upcoming" && !after
+    when === "upcoming" && !after && scope !== "all"
       ? (
           await readCandidates(
             and(
@@ -482,8 +482,9 @@ export async function listCurrentUpcomingEvents(
   return database.transaction(async (tx) => {
     const access = await authorize(tx)
     const actor = access.requirePermission({ action: "app.access" })
+    if (options.scope === "all") access.requirePermission({ action: "admin.access" })
     await lockGroupAuthorizationFacts(tx, { userId: actor.userId, groupIds: [] })
-    return listUpcomingEventsForUser(tx, actor.userId, now, actor.isAdmin, when, options)
+    return listUpcomingEventsForUser(tx, actor.userId, now, options.scope === "all" && actor.isAdmin, when, options)
   })
 }
 

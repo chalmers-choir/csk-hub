@@ -134,6 +134,12 @@ recalling or discarding from an outdated screen is rejected rather than silently
 overwriting another editor. The form keeps the submitted content; open the latest version
 in a new tab to reconcile changes without losing the old text.
 
+The normal News feed uses the member's own readership and publishing relationships, without
+the Admin override. Admins can explicitly open All Posts for moderation. Unread counts,
+Home unread Posts and read markers use the actual current audience, not publishing or
+administrative authority. A moderation-only read is not a read marker; detail and editing
+authorization is unchanged.
+
 Existing read markers survive edits, recall and republication. A new audience Member is
 unread if they have no marker and the Post falls within the existing 30-day unread window.
 A new announcement should be a new Post.

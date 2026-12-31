@@ -134,6 +134,19 @@ test("a member publishes to a Choir; its singers see the Post unread, live, and 
   await expect(outside.getByText(title)).toHaveCount(0)
   await outside.goto(personalPost)
   await expect(outside.getByRole("heading", { name: "Page not found" })).toBeVisible()
+
+  await coEditing.goto("/news")
+  await expect(coEditing.getByText(title, { exact: true })).toHaveCount(0)
+  await coEditing.goto("/admin")
+  await coEditing.getByRole("link", { name: "All Posts", exact: true }).click()
+  await expect(coEditing.getByRole("heading", { name: "All Posts", exact: true, level: 1 })).toBeVisible()
+  const adminCard = coEditing.getByRole("listitem").filter({ hasText: title })
+  await expect(adminCard).toBeVisible()
+  await expect(adminCard.getByRole("img", { name: "Unread" })).toHaveCount(0)
+  await adminCard.getByRole("link").click()
+  await expect(coEditing.getByRole("heading", { name: title, exact: true, level: 1 })).toBeVisible()
+  await outside.goto("/admin/all-posts")
+  await expect(outside.getByRole("heading", { name: "No access" })).toBeVisible()
 })
 
 test("searching the feed finds a Post by a word in its text", async () => {

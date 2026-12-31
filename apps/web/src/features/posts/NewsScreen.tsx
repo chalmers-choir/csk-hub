@@ -1,8 +1,9 @@
 import { useSuspenseInfiniteQuery, useSuspenseQuery } from "@tanstack/react-query"
-import { getRouteApi, Link } from "@tanstack/react-router"
+import { Link } from "@tanstack/react-router"
 import { Plus } from "lucide-react"
 import type { ReactNode } from "react"
 import { useTranslations } from "@/core/i18n/translations"
+import { PageBreadcrumb } from "@/core/navigation/PageBreadcrumb"
 import { ContentPage } from "@/shared/layouts/content-page"
 import { Button, buttonVariants } from "@/shared/ui/base/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/base/card"
@@ -20,13 +21,13 @@ import { PostTime } from "./PostTime"
 import { PostByline } from "./post-byline"
 import { newsFeedQuery, ownDraftsQuery } from "./queries"
 
-const newsRoute = getRouteApi("/_app/news/")
-
-function NewsHeader({ children }: { children?: ReactNode }) {
-  const t = useTranslations("Posts")
+function NewsHeader({ children, scope = "personal" }: { children?: ReactNode; scope?: "personal" | "all" }) {
+  const t = useTranslations()
   return (
     <div className="flex min-h-8 flex-wrap items-center justify-between gap-2">
-      <h1 className="font-heading text-2xl font-semibold">{t("title")}</h1>
+      <h1 className="font-heading text-2xl font-semibold">
+        {t(scope === "all" ? "Navigation.routes.adminAllPosts" : "Posts.title")}
+      </h1>
       {children}
     </div>
   )
@@ -69,11 +70,10 @@ function OwnDrafts() {
   )
 }
 
-export function NewsScreen() {
+export function NewsScreen({ query, scope = "personal" }: { query: string; scope?: "personal" | "all" }) {
   const t = useTranslations("Posts")
-  const query = newsRoute.useSearch().query ?? ""
   const { data, hasNextPage, fetchNextPage, isFetching, isFetchingNextPage, isFetchNextPageError } =
-    useSuspenseInfiniteQuery(newsFeedQuery(query))
+    useSuspenseInfiniteQuery(newsFeedQuery(query, scope))
   const namedTargets = useNamedTargets()
   const canPublish = data.pages[0]?.permissions.create ?? false
   // `order` restarts with each page, so a page loaded later staggers in from its own top.
@@ -81,8 +81,9 @@ export function NewsScreen() {
 
   return (
     <ContentPage>
-      <NewsHeader>
-        {canPublish ? (
+      {scope === "all" ? <PageBreadcrumb /> : null}
+      <NewsHeader scope={scope}>
+        {scope === "personal" && canPublish ? (
           <div className="flex items-center gap-2">
             <OwnDrafts />
             <Link
@@ -97,7 +98,7 @@ export function NewsScreen() {
         ) : null}
       </NewsHeader>
 
-      <NewsSearchForm className="flex flex-wrap items-center gap-2">
+      <NewsSearchForm scope={scope} className="flex flex-wrap items-center gap-2">
         <div className="min-w-0 flex-1">
           <label htmlFor="news-search" className="sr-only">
             {t("searchLabel")}
@@ -114,7 +115,7 @@ export function NewsScreen() {
         </div>
         <NewsSearchButton />
         {query ? (
-          <Link to="/news" className={buttonVariants({ variant: "outline" })}>
+          <Link to={scope === "all" ? "/admin/all-posts" : "/news"} className={buttonVariants({ variant: "outline" })}>
             {t("clearSearch")}
           </Link>
         ) : null}
@@ -192,10 +193,11 @@ export function NewsScreen() {
   )
 }
 
-export function NewsScreenSkeleton() {
+export function NewsScreenSkeleton({ scope = "personal" }: { scope?: "personal" | "all" } = {}) {
   return (
     <ContentPage busy>
-      <NewsHeader>
+      {scope === "all" ? <PageBreadcrumb /> : null}
+      <NewsHeader scope={scope}>
         <Skeleton className="size-8 rounded-full" />
       </NewsHeader>
       <div className="flex flex-col gap-3">

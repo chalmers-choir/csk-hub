@@ -146,6 +146,7 @@ const listUpcomingEventsRoute = createRoute({
     query: CursorQuerySchema.extend({
       when: z.enum(["upcoming", "recent"]).default("upcoming"),
       type: EventTypeSchema.optional(),
+      scope: z.enum(["personal", "all"]).default("personal"),
       limit: z.coerce.number().int().min(1).max(100).optional()
     })
   },
@@ -153,7 +154,8 @@ const listUpcomingEventsRoute = createRoute({
   responses: {
     200: jsonResponse("The caller's calendar.", UpcomingEventsSchema),
     400: errorResponses[400],
-    401: errorResponses[401]
+    401: errorResponses[401],
+    403: errorResponses[403]
   }
 })
 
@@ -207,13 +209,14 @@ export const calendarRouter = $(
   createRouter({ invalidParams: notFound })
     .openapi(listUpcomingEventsRoute, async (c) => {
       const access = eventsAccess(c.var.services.database, c.var.actor)
-      const { when, cursor, limit, type } = c.req.valid("query")
+      const { when, cursor, limit, type, scope } = c.req.valid("query")
       const after = cursor ? decodeCalendarCursor(cursor) : null
       if (cursor && !after) return validationFailure(c, [{ path: ["cursor"], code: "invalid_value" }])
       const [{ events, pendingAttendance, nextCursor }, capabilities] = await Promise.all([
         listCurrentUpcomingEvents(access, new Date(), when, {
           after,
           type,
+          scope,
           limit: limit ?? (when === "recent" || cursor ? CALENDAR_PAGE_SIZE : undefined)
         }),
         getEventManagementCapabilities(access)

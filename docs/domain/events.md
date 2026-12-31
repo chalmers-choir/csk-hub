@@ -126,6 +126,11 @@ Registration tables and constraints exist; the Attendance workflow uses the exis
   its question belong to the same Event runs only when the answer is written, so a workflow that moves
   either between Events must keep that true itself.
 
+The normal calendar (including Home) uses the same audience and organising relationships for
+Admins as for other members. All Events in Admin includes every Published and Cancelled Event.
+The admin-only list does not create personal attendance reminders. Detail and management
+authorization is unchanged.
+
 ## Working in the code
 
 The feature is [`features/events`](../../apps/api/src/features/events) in the API, with the types and

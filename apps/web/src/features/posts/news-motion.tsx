@@ -13,12 +13,20 @@ const swap = {
 } as const
 
 /** Searching navigates to the feed with the query in the address, so a search can be bookmarked. */
-export function NewsSearchForm({ className, children }: { className?: string; children: ReactNode }) {
+export function NewsSearchForm({
+  className,
+  children,
+  scope = "personal"
+}: {
+  className?: string
+  children: ReactNode
+  scope?: "personal" | "all"
+}) {
   const navigate = useNavigate()
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const query = String(new FormData(event.currentTarget).get("query") ?? "").trim()
-    void navigate({ to: "/news", search: { query: query || undefined } })
+    void navigate({ to: scope === "all" ? "/admin/all-posts" : "/news", search: { query: query || undefined } })
   }
   return (
     <form role="search" onSubmit={submit} className={className}>

@@ -3,6 +3,7 @@
     "greeting": "Hallo {name}",
     "greetingAnonymous": "Willkommen",
     "shortcuts": {
+      "ops": "CSK Ops",
       "label": "Schnellzugriff",
       "klokkylen": "Klokkylen",
       "utantill": "Utantill"
@@ -383,6 +384,8 @@
       "adminUsers": "Mitglieder",
       "adminNotifications": "Benachrichtigungen",
       "adminGigGroups": "Gig-Ensembles",
+      "adminAllEvents": "Alle Veranstaltungen",
+      "adminAllPosts": "Alle Beiträge",
       "adminEvents": "Veranstaltungseinstellungen",
       "adminEventsNew": "Neue Veranstaltung",
       "adminEventLocations": "Orte",
@@ -493,6 +496,8 @@
     "system": "System"
   },
   "Admin": {
+    "allEvents": "Alle Veranstaltungen",
+    "allPosts": "Alle Beiträge",
     "title": "Verwaltung",
     "members": "Mitglieder",
     "notifications": "Benachrichtigungen",

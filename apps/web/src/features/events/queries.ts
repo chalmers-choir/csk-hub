@@ -42,7 +42,13 @@ export const upcomingEventsSearch = z.object({
 
 type CalendarPeriod = "upcoming" | "recent"
 
-async function readCalendar(query: { when: CalendarPeriod; type?: EventType; limit?: number; cursor?: string }) {
+async function readCalendar(query: {
+  when: CalendarPeriod
+  type?: EventType
+  limit?: number
+  cursor?: string
+  scope?: "personal" | "all"
+}) {
   const data = await read(listUpcomingEvents({ query }))
   const parse = (item: (typeof data.items)[number]) => ({
     ...dated(item),
@@ -56,11 +62,11 @@ async function readCalendar(query: { when: CalendarPeriod; type?: EventType; lim
   }
 }
 
-export const memberEventsQuery = (when: CalendarPeriod, type?: EventType) =>
+export const memberEventsQuery = (when: CalendarPeriod, type?: EventType, scope: "personal" | "all" = "personal") =>
   infiniteQueryOptions({
-    queryKey: [...eventsQueryKey, "calendar", when, type],
+    queryKey: [...eventsQueryKey, "calendar", scope, when, type],
     initialPageParam: undefined as string | undefined,
-    queryFn: ({ pageParam }) => readCalendar({ when, type, limit: 20, cursor: pageParam }),
+    queryFn: ({ pageParam }) => readCalendar({ when, type, limit: 20, cursor: pageParam, scope }),
     getNextPageParam: (page) => page.nextCursor ?? undefined
   })
 
