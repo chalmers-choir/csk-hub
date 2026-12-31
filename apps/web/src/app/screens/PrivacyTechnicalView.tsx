@@ -26,7 +26,13 @@ const inventory = {
     ["registration", "event_registration", "event_registration_answer", "event_registration_answer_choice"],
     ["attendance", "event_attendance"]
   ],
-  separate: [["verification", "verification"], ["outbox", "activity_delivery"], ["redis"], ["copies"]]
+  separate: [
+    ["verification", "verification"],
+    ["outbox", "activity_delivery"],
+    ["redis"],
+    ["profilePictures", "storage_file"],
+    ["copies"]
+  ]
 } as const
 
 export function PrivacyTechnicalView({ viewSwitcher }: { viewSwitcher: ReactNode }) {

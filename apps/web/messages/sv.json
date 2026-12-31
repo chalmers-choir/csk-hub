@@ -143,6 +143,10 @@
             "label": "Realtidsleverans",
             "body": "Om Redis används kan kontots ström fortfarande innehålla leverans-id:n under en nyckel som härletts från kontots id. Strömmen löper ut 24 timmar efter den senaste skrivningen."
           },
+          "profilePictures": {
+            "label": "Profilbildsfiler",
+            "body": "Kontots bildadress rensas och dess WebP-fil markeras för borttagning i samma databastransaktion som kontoraderingen. Den gamla adressen ger inte längre åtkomst. Bildfilen och dess lagringspost kan finnas kvar tills lagringstiden har löpt ut och filen har rensats bort."
+          },
           "copies": {
             "label": "Innehåll, loggar, säkerhetskopior och externa kopior",
             "body": "Text och sammanhang kan fortfarande identifiera en person i sparade inlägg, meddelanden, evenemangsbeskrivningar och gruppnamn. Loggar, säkerhetskopior, e-post, levererade pushaviseringar, anslutna tjänster samt data i webbläsare och på enheter hanteras separat. Det gäller även token och uppgifter som redan lämnats ut till en annan tjänst. Kontakta oss om du vill att en viss uppgift ska tas bort."
@@ -164,6 +168,11 @@
         "title": "Körmedlemskap och uppdrag",
         "body": "Vi registrerar nuvarande och tidigare medlemskap i körer, stämmor och andra grupper, inklusive start- och slutdatum och i förekommande fall stämtillhörighet. Vi sparar uppdrag, deras datum och verksamhetsår, vilka stämmor du kan sjunga och det språk du valt att spara. Vissa uppgifter kan du ändra själv. Andra uppgifter registreras eller uppdateras av körens administratörer och personer med behörighet att hantera grupper.",
         "details": "Vårt berättigade intresse enligt artikel 6.1 f är att hålla ordning på medlemskap och uppdrag, tilldela åtkomst och planera körens verksamhet. Inloggade medlemmar kan se de profil- och köruppgifter som visas i medlemsregistret. Din e-postadress döljs när andra medlemmar tittar på din profil och är tillgänglig för behöriga kontoadministratörer."
+      },
+      "profilePictures": {
+        "title": "Profilbilder",
+        "body": "Det är frivilligt att lägga till en profilbild. Du väljer och beskär bilden själv. Hub sparar den beskurna bilden som en WebP-fil utan bildens ursprungliga metadata i en privat fillagring, kopplad till ditt konto. Bilden hjälper medlemmarna att känna igen varandra. Aktiva, inloggade Hub-medlemmar kan se din bild; den är inte offentlig.",
+        "details": "En ansluten tjänst kan få adressen till din profilbild när du loggar in, men adressen ger inte i sig åtkomst till bilden. Tjänster med uttrycklig behörighet att läsa medlemsbilder kan hämta den aktuella profilbilden för varje aktiv medlem. Du kan när som helst byta eller ta bort bilden i din profil. Om ditt konto avaktiveras finns bilden kvar i lagringen men är inte längre tillgänglig i Hub. När du byter eller tar bort bilden, eller när ditt konto raderas, spärras åtkomsten till den gamla bildfilen och den tas bort vid lagringens rensning efter lagringstiden. Kopior som andra tjänster redan tagit emot eller som finns i säkerhetskopior hanteras separat."
       },
       "content": {
         "title": "Inlägg och konversationer",
