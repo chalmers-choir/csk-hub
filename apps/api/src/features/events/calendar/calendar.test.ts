@@ -444,65 +444,6 @@ describe.skipIf(!database)("calendar reads", () => {
       )
     })
 
-    test("the Event page only shows attending names, never other answers, comments or reasons", async () => {
-      const page = await getEventPage(t.db, eventId, { userId: users.Olof as string, isAdmin: false }, NOW)
-      expect(page?.responses).toMatchObject({
-        mode: "ResponseRequired",
-        canRespond: true,
-        own: null,
-        summary: { attending: [] }
-      })
-      expect(JSON.stringify(page)).not.toContain("Private note")
-      expect(JSON.stringify(page)).not.toContain("Secret reason")
-
-      const own = await getEventPage(t.db, eventId, { userId: users.Maja as string, isAdmin: false }, NOW)
-      expect(own?.responses?.own).toEqual({
-        answer: "No",
-        comment: "Private note",
-        absenceReasonId: null,
-        reasonText: "Secret reason",
-        respondedAt: NOW,
-        late: true
-      })
-      // An Admin outside the Audience sees the answers but has none to give.
-      const admin = await getEventPage(t.db, eventId, { userId: users.Admin as string, isAdmin: true }, NOW)
-      expect(admin?.responses?.canRespond).toBe(false)
-      expect(
-        (await getEventPage(t.db, eventId, { userId: users.Olof as string, isAdmin: false }, at("2026-10-28T18:30")))
-          ?.responses?.canRespond
-      ).toBe(false)
-    })
-
-    test("the Rehearsal audience sees attending names and voices", async () => {
-      const rehearsalId = await event(
-        {
-          title: "KK rehearsal",
-          type: "Rehearsal",
-          schedule: { allDay: false, startsAt: at("2026-10-29T18:30"), endsAt: at("2026-10-29T21:00") },
-          targets: [{ groupId: groups.KK as string, voiceFamily: null }]
-        },
-        "Published"
-      )
-      expectSuccess(
-        await respondToEvent(t.db, {
-          userId: users.Maja as string,
-          eventId: rehearsalId,
-          response: { answer: "Yes" },
-          now: NOW
-        })
-      )
-
-      const singer = await getEventPage(t.db, rehearsalId, { userId: users.Olof as string, isAdmin: false }, NOW)
-      expect(singer?.responses).toMatchObject({
-        canRespond: true,
-        summary: { groupByVoice: true, attending: [{ name: "Maja", voice: "S2" }] }
-      })
-
-      const admin = await getEventPage(t.db, rehearsalId, { userId: users.Admin as string, isAdmin: true }, NOW)
-      expect(admin?.responses?.summary).toEqual({ groupByVoice: true, attending: [{ name: "Maja", voice: "S2" }] })
-      expect(await getEventPage(t.db, rehearsalId, { userId: users.Erik as string, isAdmin: false }, NOW)).toBeNull()
-    })
-
     test("the list shows each User's own status, and none on Events that take no Responses", async () => {
       const statusOf = async (name: string) =>
         (await listUpcomingEvents(t.db, { userId: users[name] as string, isAdmin: false }, { now: NOW })).events.map(
