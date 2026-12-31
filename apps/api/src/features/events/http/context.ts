@@ -37,6 +37,10 @@ export function iso(date: Date) {
   return date.toISOString()
 }
 
+export function isoOrNull(date: Date | null) {
+  return date ? iso(date) : null
+}
+
 export function permissionsOf(capabilities: Awaited<ReturnType<typeof getEventManagementCapabilities>>) {
   return {
     create: capabilities.canCreate,
