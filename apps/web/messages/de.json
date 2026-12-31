@@ -2,6 +2,11 @@
   "HomePage": {
     "greeting": "Hallo {name}",
     "greetingAnonymous": "Willkommen",
+    "shortcuts": {
+      "label": "Schnellzugriff",
+      "klokkylen": "Klokkylen",
+      "utantill": "Utantill"
+    },
     "events": {
       "title": "Als Nächstes",
       "seeAll": "Alle Termine",
@@ -143,6 +148,10 @@
             "label": "Echtzeit-Zustellung",
             "body": "Wenn Redis aktiv ist, kann der Stream des Kontos weiterhin Zustell-IDs unter einem Schlüssel enthalten, der von der Konto-ID abgeleitet ist. Der Stream läuft 24 Stunden nach dem letzten Schreibvorgang ab."
           },
+          "profilePictures": {
+            "label": "Profilbilddateien",
+            "body": "Die Bildadresse des Kontos wird in derselben Datenbanktransaktion wie die Kontolöschung entfernt und die verwaltete WebP-Datei zur Löschung vorgemerkt. Über die alte Adresse ist das Bild nicht mehr abrufbar. Die Datei und ihr Speicherdatensatz können bis zum Ablauf der Speicherfrist und zur erfolgreichen Bereinigung erhalten bleiben."
+          },
           "copies": {
             "label": "Inhalte, Protokolle, Sicherungen und externe Kopien",
             "body": "Text und Kontext können eine Person in gespeicherten Beiträgen, Nachrichten, Veranstaltungsbeschreibungen und Gruppennamen weiterhin identifizierbar machen. Betriebsprotokolle, Sicherungskopien, E-Mails, zugestellte Push-Nachrichten sowie Daten bei verbundenen Diensten, im Browser und auf Geräten werden separat behandelt. Das gilt auch für Token und Daten, die bereits an einen anderen Dienst übermittelt wurden. Melde dich bei uns, wenn du bestimmte Angaben entfernen lassen möchtest."
@@ -164,6 +173,11 @@
         "title": "Chormitgliedschaft und Aufgaben",
         "body": "Wir erfassen aktuelle und frühere Mitgliedschaften in Chören, Stimmgruppen und anderen Gruppen mit Beginn, Ende und gegebenenfalls Stimmlage. Wir speichern auch Ämter mit ihren Zeiträumen und Vereinsjahren, die Stimmlagen, die du singen kannst, und deine gespeicherte Spracheinstellung. Manche Angaben kannst du selbst ändern. Andere tragen die Chorverwaltung und Personen mit der entsprechenden Gruppenberechtigung ein.",
         "details": "Unser berechtigtes Interesse nach Art. 6 Abs. 1 Buchst. f besteht darin, Mitgliedschaften und Ämter zu dokumentieren, Zugänge zu vergeben und Choraktivitäten zu planen. Angemeldete Mitglieder können die im Verzeichnis angezeigten Profil- und Chorinformationen sehen. Andere Mitglieder sehen deine E-Mail-Adresse in der Profilansicht nicht. Die berechtigte Kontoverwaltung kann sie einsehen."
+      },
+      "profilePictures": {
+        "title": "Profilbilder",
+        "body": "Ein Profilbild ist freiwillig. Du wählst das Bild selbst aus und schneidest es zu. Der Hub speichert das zugeschnittene Bild als WebP-Datei ohne die ursprünglichen Bildmetadaten in einem privaten Dateispeicher, verknüpft mit deinem Konto. Das Bild hilft Mitgliedern, einander zu erkennen. Aktive, angemeldete Hub-Mitglieder können dein Bild sehen; es ist nicht öffentlich.",
+        "details": "Ein verbundener Dienst kann bei der Anmeldung die Adresse deines Profilbilds erhalten. Die Adresse allein gewährt aber keinen Zugriff auf die Bilddatei. Dienste mit ausdrücklicher Berechtigung zum Lesen von Mitgliederbildern können das aktuelle Bild jedes aktiven Mitglieds abrufen. Du kannst dein Bild jederzeit in deinem Profil ändern oder entfernen. Nach der Deaktivierung deines Kontos bleibt das Bild gespeichert, ist im Hub aber nicht mehr abrufbar. Beim Ersetzen oder Entfernen des Bilds oder bei der Kontolöschung wird der Zugriff auf die alte Datei gesperrt und die Datei nach Ablauf der Speicherfrist im Rahmen der Speicherbereinigung gelöscht. Kopien, die andere Dienste bereits erhalten haben oder die in Sicherungen enthalten sind, werden separat behandelt."
       },
       "content": {
         "title": "Beiträge und Unterhaltungen",

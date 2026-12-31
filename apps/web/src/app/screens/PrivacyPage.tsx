@@ -9,6 +9,7 @@ const sections = [
   "controller",
   "accounts",
   "choir",
+  "profilePictures",
   "content",
   "events",
   "security",
