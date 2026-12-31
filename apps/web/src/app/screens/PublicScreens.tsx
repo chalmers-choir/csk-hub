@@ -7,10 +7,7 @@ export function LoginPage() {
   const t = useTranslations("Public.login")
   return (
     <>
-      <header className="flex flex-col gap-1">
-        <h1 className="font-semibold text-2xl tracking-normal">{t("title")}</h1>
-        <p className="text-muted-foreground text-sm">{t("description")}</p>
-      </header>
+      <h1 className="sr-only">{t("title")}</h1>
       <LoginForm />
     </>
   )

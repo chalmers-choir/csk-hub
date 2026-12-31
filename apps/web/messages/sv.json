@@ -236,7 +236,6 @@
     "login": {
       "pageTitle": "Logga in",
       "title": "Logga in",
-      "description": "Använd e-postadressen och lösenordet för ditt körkonto",
       "identifier": "E-post eller användarnamn",
       "password": "Lösenord",
       "rememberMe": "Håll mig inloggad",
