@@ -32,7 +32,7 @@ import {
   unpublishPostCommand
 } from "../compose/commands"
 import type { PostContent } from "../lifecycle"
-import { getEditablePost, getPostComposeOptions, listOwnDrafts } from "../service"
+import { getEditablePost, getPostComposeOptions, listOwnDrafts } from "../compose/reads"
 import { postAccess } from "./context"
 import { PostPermissionsSchema, postIdParams, RichTextDocumentSchema, VoiceFamilySchema } from "./schemas"
 

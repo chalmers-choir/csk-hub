@@ -5,7 +5,9 @@ import { user } from "@/core/db/schema/auth"
 import { post } from "@/core/db/schema/posts"
 import { createTestDatabase, describeWithDatabase } from "@test/database"
 import { createPost, discardDraft, editPublishedPost, type PostContent, saveDraft, unpublishPost } from "./lifecycle"
-import * as reads from "./service"
+import * as editorReads from "./compose/reads"
+import * as newsFeed from "./news-feed"
+import { getPublishedPost as readPublishedPost } from "./published"
 
 const database = await createTestDatabase()
 
@@ -30,20 +32,20 @@ describeWithDatabase("a Post's lifecycle", database, ({ db, drop }) => {
     })
     return { database, withAccess: authorization.withCurrentRequest }
   }
-  function listNewsFeed(page: Parameters<typeof reads.listNewsFeed>[1] = {}, database = db) {
-    return reads.listNewsFeed(accessAs(viewerId, database), page)
+  function listNewsFeed(page: Parameters<typeof newsFeed.listNewsFeed>[1] = {}, database = db) {
+    return newsFeed.listNewsFeed(accessAs(viewerId, database), page)
   }
   function listLatestPosts(count: number, database = db) {
-    return reads.listLatestPosts(accessAs(viewerId, database), count)
+    return newsFeed.listLatestPosts(accessAs(viewerId, database), count)
   }
   function getPublishedPost(id: string, database = db) {
-    return reads.getPublishedPost(accessAs(viewerId, database), id)
+    return readPublishedPost(accessAs(viewerId, database), id)
   }
   function listDraftsByAuthor(id: string, database = db) {
-    return reads.listOwnDrafts(accessAs(id, database))
+    return editorReads.listOwnDrafts(accessAs(id, database))
   }
   function getEditablePost(postId: string, id: string, database = db) {
-    return reads.getEditablePost(accessAs(id, database), postId)
+    return editorReads.getEditablePost(accessAs(id, database), postId)
   }
 
   async function newAdmin() {
@@ -128,7 +130,7 @@ describeWithDatabase("a Post's lifecycle", database, ({ db, drop }) => {
   test("the feed loads a page of Posts at a time, each page continuing where the last ended", async () => {
     const author = await newAdmin()
     const ids: string[] = []
-    for (let index = 0; index <= reads.NEWS_FEED_PAGE_SIZE; index++) {
+    for (let index = 0; index <= newsFeed.NEWS_FEED_PAGE_SIZE; index++) {
       const { id } = await createPost(db, { authorId: author, content: content(`Post ${index}`), publish: true })
       // Far ahead of every other test's Posts, newest last, so these head the shared feed.
       await db
@@ -139,11 +141,11 @@ describeWithDatabase("a Post's lifecycle", database, ({ db, drop }) => {
     }
 
     const first = await listNewsFeed({ scope: "all" })
-    expect(first.entries.map((entry) => entry.id)).toEqual(ids.slice(0, reads.NEWS_FEED_PAGE_SIZE))
+    expect(first.entries.map((entry) => entry.id)).toEqual(ids.slice(0, newsFeed.NEWS_FEED_PAGE_SIZE))
     expect(first.nextCursor).toEqual(expect.any(String))
 
-    const second = await listNewsFeed({ scope: "all", after: reads.decodeNewsFeedCursor(first.nextCursor ?? "") })
-    expect(second.entries[0]?.id).toBe(ids[reads.NEWS_FEED_PAGE_SIZE])
+    const second = await listNewsFeed({ scope: "all", after: newsFeed.decodeNewsFeedCursor(first.nextCursor ?? "") })
+    expect(second.entries[0]?.id).toBe(ids[newsFeed.NEWS_FEED_PAGE_SIZE])
     expect(second.entries.map((entry) => entry.id)).not.toContain(ids[0])
   })
 
@@ -163,18 +165,18 @@ describeWithDatabase("a Post's lifecycle", database, ({ db, drop }) => {
         .set({ publishedAt: sql`'2990-01-01T00:00:00.000Z'::timestamptz + make_interval(secs => ${index} * 0.000001)` })
         .where(eq(post.id, id))
     const seen: string[] = []
-    let after: ReturnType<typeof reads.decodeNewsFeedCursor> = null
+    let after: ReturnType<typeof newsFeed.decodeNewsFeedCursor> = null
     for (let page = 0; page < 3; page++) {
       const result = await listNewsFeed({ query: word, after, limit: 1 })
       seen.push(...result.entries.map((entry) => entry.id))
-      after = reads.decodeNewsFeedCursor(result.nextCursor ?? "")
+      after = newsFeed.decodeNewsFeedCursor(result.nextCursor ?? "")
     }
     expect(seen).toEqual(ids.toReversed())
   })
 
   test("a cursor this module did not issue is refused", () => {
     for (const value of ["", "not-a-cursor", Buffer.from('["yesterday","x"]').toString("base64url")])
-      expect(reads.decodeNewsFeedCursor(value)).toBeNull()
+      expect(newsFeed.decodeNewsFeedCursor(value)).toBeNull()
   })
 
   test("search finds published Posts by a word in the title or body", async () => {

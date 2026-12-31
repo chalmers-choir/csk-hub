@@ -5,7 +5,7 @@ import { post, postRead } from "@/core/db/schema/posts"
 import { queueActivity } from "@/core/realtime/outbox"
 import { getPostAuthorizationFacts, lockCurrentGroupAuthorizationFacts } from "@/features/org-structure"
 import { publishedPostAudience } from "../access"
-import { isPostId } from "../service"
+import { isPostId } from "../post-id"
 
 import { unreadBy } from "./predicate"
 

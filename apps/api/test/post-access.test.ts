@@ -29,7 +29,11 @@ const organisationYear = currentOrganisationYear(today)
 const boardPeriod = organisationYearPeriod(organisationYear)
 const database = await createTestDatabase()
 const commands = await import("@/features/posts/compose/commands")
-const reads = await import("@/features/posts/service")
+const reads = {
+  ...(await import("@/features/posts/compose/reads")),
+  ...(await import("@/features/posts/news-feed")),
+  ...(await import("@/features/posts/published"))
+}
 const unread = await import("@/features/posts/unread/service")
 const body = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Notice" }] }] }
 

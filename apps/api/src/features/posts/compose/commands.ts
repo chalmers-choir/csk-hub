@@ -6,7 +6,7 @@ import { post, postTarget } from "@/core/db/schema/posts"
 import { logger } from "@/core/logging"
 import { getPostScope, type PostAccess } from "../access"
 import * as lifecycle from "../lifecycle"
-import { isPostId } from "../service"
+import { isPostId } from "../post-id"
 
 /** Whose unpublished Posts a recalled Post went back to: the actor's own, another author's, or its Group's. */
 export type UnpublishedTo = "own" | "author" | "group"
