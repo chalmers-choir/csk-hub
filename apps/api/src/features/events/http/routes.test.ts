@@ -455,6 +455,30 @@ describeWithDatabase("Events over HTTP", database, (t) => {
     expect((await h.request(`${managedPath}?scope=invalid`, { cookie: admin.cookie })).status).toBe(400)
   })
 
+  test("the editor returns a selected voice family or an empty string for an unrestricted target", async () => {
+    const admin = await h.signedIn({ role: "admin" })
+    const choir = await t.choir()
+    const id = await stored(
+      {
+        targets: [
+          { groupId: choir, voiceFamily: null },
+          { groupId: null, voiceFamily: "B" }
+        ]
+      },
+      false
+    )
+    const editor = await h.request(`/api/v1/events/${id}/editor`, { cookie: admin.cookie })
+    expect(editor.status).toBe(200)
+    expect(await json(editor)).toMatchObject({
+      values: {
+        targets: expect.arrayContaining([
+          { groupId: choir, voiceFamily: "" },
+          { groupId: "", voiceFamily: "B" }
+        ])
+      }
+    })
+  })
+
   test("an organiser manages only the Events of the Groups they organise for; an Admin manages every Event", async () => {
     const organiser = await h.signedIn()
     const gigGroup = await t.group("gig-group")

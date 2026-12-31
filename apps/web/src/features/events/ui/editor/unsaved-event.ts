@@ -6,6 +6,7 @@ import {
   PARTICIPATION_MODES,
   type ParticipationMode
 } from "@csk-hub/shared/features/events/model"
+import { isVoiceFamily } from "@csk-hub/shared/features/voice/model"
 
 const TEXT_FIELDS = [
   "title",
@@ -46,6 +47,14 @@ export function parseStoredEvent(value: unknown): EventFormValues | null {
         )
       : []
 
+  const targets: EventFormValues["targets"] = []
+  for (const row of list("targets")) {
+    const voice = row.voiceFamily
+    // An invalid stored voice must not silently become "any voice", broadening the audience.
+    if (voice !== "" && !isVoiceFamily(voice)) return null
+    targets.push({ groupId: typeof row.groupId === "string" ? row.groupId : "", voiceFamily: voice })
+  }
+
   return {
     ...(Object.fromEntries(TEXT_FIELDS.map((field) => [field, text(field)])) as Pick<
       EventFormValues,
@@ -55,10 +64,7 @@ export function parseStoredEvent(value: unknown): EventFormValues | null {
     participationMode: stored.participationMode,
     allDay: stored.allDay === true,
     description: eventDocument.normalize(stored.description),
-    targets: list("targets").map((row) => ({
-      groupId: typeof row.groupId === "string" ? row.groupId : "",
-      voiceFamily: typeof row.voiceFamily === "string" ? row.voiceFamily : ""
-    })),
+    targets,
     details: list("details").map((row) => ({
       label: typeof row.label === "string" ? row.label : "",
       value: typeof row.value === "string" ? row.value : ""

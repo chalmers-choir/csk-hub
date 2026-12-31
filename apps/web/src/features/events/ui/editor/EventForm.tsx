@@ -13,7 +13,7 @@ import {
   EVENT_TYPES,
   PARTICIPATION_MODES
 } from "@csk-hub/shared/features/events/model"
-import { VOICE_FAMILIES } from "@csk-hub/shared/features/voice/model"
+import { isVoiceFamily, VOICE_FAMILIES } from "@csk-hub/shared/features/voice/model"
 import { useSelector } from "@tanstack/react-form"
 import { type UseMutationOptions, useMutation } from "@tanstack/react-query"
 import { Link, type LinkOptions } from "@tanstack/react-router"
@@ -26,7 +26,7 @@ import { useGroupLabel } from "@/features/org-structure/group-label"
 import { RichTextEditor } from "@/features/rich-text"
 import { followStart } from "@/shared/date-time"
 import { type CommandError, commandState } from "@/shared/forms/command-state"
-import { DateField, DateTimeField } from "@/shared/forms/fields"
+import { DateField, DateTimeField, SelectField } from "@/shared/forms/fields"
 import { useAppForm, withForm } from "@/shared/forms/form"
 import { Alert, AlertAction, AlertDescription } from "@/shared/ui/base/alert"
 import { Button, buttonVariants } from "@/shared/ui/base/button"
@@ -589,9 +589,19 @@ const TargetRows = withForm({
                       <field.SelectField label={t("targetGroup", { number: index + 1 })} options={groupOptions} />
                     )}
                   </form.AppField>
-                  <form.AppField name={`targets[${index}].voiceFamily`}>
-                    {(field) => <field.SelectField label={t("targetVoice")} options={voiceOptions} />}
-                  </form.AppField>
+                  <form.Field name={`targets[${index}].voiceFamily`}>
+                    {(field) => (
+                      <SelectField
+                        label={t("targetVoice")}
+                        options={voiceOptions}
+                        name={field.name}
+                        value={field.state.value}
+                        onValueChange={(voice) => {
+                          if (voice === "" || isVoiceFamily(voice)) field.handleChange(voice)
+                        }}
+                      />
+                    )}
+                  </form.Field>
                   <Button
                     type="button"
                     variant="ghost"

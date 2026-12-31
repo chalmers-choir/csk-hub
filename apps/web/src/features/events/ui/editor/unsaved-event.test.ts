@@ -33,7 +33,11 @@ const paragraph = (text: string) => ({
 
 describe("the Event form's unsaved copy", () => {
   test("survives storage: a copy reads back as the same form values", () => {
-    const values = { ...SAVED, description: paragraph("Kavaj"), targets: [{ groupId: "kk", voiceFamily: "" }] }
+    const values: EventFormValues = {
+      ...SAVED,
+      description: paragraph("Kavaj"),
+      targets: [{ groupId: "kk", voiceFamily: "" }]
+    }
     expect(parseStoredEvent(JSON.parse(JSON.stringify(values)))).toEqual(values)
   })
 
@@ -41,6 +45,16 @@ describe("the Event form's unsaved copy", () => {
     expect(parseStoredEvent(null)).toBeNull()
     expect(parseStoredEvent({ ...SAVED, type: "Picnic" })).toBeNull()
     expect(parseStoredEvent({ ...SAVED, participationMode: undefined })).toBeNull()
+  })
+
+  test("restores only valid voice families without silently broadening the audience", () => {
+    for (const voiceFamily of ["S", "A", "T", "B", ""] as const) {
+      const values = { ...SAVED, targets: [{ groupId: "kk", voiceFamily }] }
+      expect(parseStoredEvent(values)).toEqual(values)
+    }
+    for (const voiceFamily of ["B1", "unknown", null, undefined, 1]) {
+      expect(parseStoredEvent({ ...SAVED, targets: [{ groupId: "kk", voiceFamily }] })).toBeNull()
+    }
   })
 
   test("tells versions of the saved Event apart by their content", () => {
