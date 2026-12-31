@@ -38,25 +38,22 @@ const CHOIRS = [
     rehearsal: { day: 3, start: "18:30", end: "21:00" },
     sectional: 7,
     extraRehearsal: 12,
-    concert: 54,
     concertStatus: "Published"
   },
   {
     name: "MK",
     section: "MKT1",
-    rehearsal: { day: 1, start: "18:15", end: "20:45" },
+    rehearsal: { day: 1, start: "18:15", end: "20:15" },
     sectional: 9,
     extraRehearsal: 13,
-    concert: 53,
     concertStatus: "Draft"
   },
   {
     name: "DK",
     section: "DKS1",
-    rehearsal: { day: 2, start: "18:15", end: "20:45" },
+    rehearsal: { day: 2, start: "18:15", end: "20:15" },
     sectional: 11,
     extraRehearsal: 19,
-    concert: 55,
     concertStatus: "Draft"
   }
 ] as const
@@ -93,8 +90,14 @@ async function seed(database: Database, monday: string, now: Date) {
   const gigmasteri = await requireGroup(database, null, GroupType.GigCommittee, monday)
   const sexmasteri = await requireGroup(database, null, GroupType.SocialCommittee, monday)
   const board = await requireGroup(database, null, GroupType.Board, monday)
+  const tour = await requireGroup(database, null, GroupType.TourCommittee, monday)
+  const year = currentOrganisationYear(monday)
+  const inYear = (month: number, day: number) =>
+    `${month >= 7 ? year : year + 1}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`
   const gigGroup = await requireGroup(database, "Alumnikväll", GroupType.GigGroup)
   const scania = await findOrCreateLocation(database, "Scania", "Chalmersplatsen 1, Göteborg")
+  const karrestaurangen = await findOrCreateLocation(database, "Kårrestaurangen", "Chalmersplatsen 1, Göteborg")
+  const klok = await findOrCreateLocation(database, "Klok", "Chalmersplatsen 1, Göteborg")
   const karhuset = await findOrCreateLocation(database, "Kårhuset", "Chalmersplatsen 1, Göteborg")
   const [leader, responsible] = await activeUsers(database)
   const created: { id: string; title: string }[] = []
@@ -147,7 +150,7 @@ async function seed(database: Database, monday: string, now: Date) {
             startsAt: at(monday, choir.rehearsal.day + 7 * week, choir.rehearsal.start),
             endsAt: at(monday, choir.rehearsal.day + 7 * week, choir.rehearsal.end),
             participationMode: "ResponseRequiredStrict",
-            locationId: scania,
+            locationId: week % 4 === 1 ? karrestaurangen : scania,
             organiserGroupId: choirId,
             seriesId: newSeries.id
           },
@@ -180,16 +183,19 @@ async function seed(database: Database, monday: string, now: Date) {
       )
     }
 
-    const concert = `${choir.name}:s ${season(addDays(monday, choir.concert))}konsert`
+    const autumn = inYear(10, 23 + (choir.name === "MK" ? 0 : choir.name === "DK" ? 1 : 2))
+    const spring = inYear(5, 21 + (choir.name === "MK" ? 0 : choir.name === "DK" ? 1 : 2))
+    const concertDate = autumn >= monday ? autumn : spring
+    const concert = `${choir.name}:s ${concertDate === autumn ? "höst" : "vår"}konsert`
     if (await missing(concert)) {
       await add(
         {
           type: "Concert",
           status: choir.concertStatus,
           title: concert,
-          startsAt: at(monday, choir.concert, "19:00"),
-          endsAt: at(monday, choir.concert, "21:00"),
-          callTime: at(monday, choir.concert, "17:30"),
+          startsAt: at(concertDate, 0, "19:00"),
+          endsAt: at(concertDate, 0, "21:00"),
+          callTime: at(concertDate, 0, "17:30"),
           participationMode: "ResponseRequiredStrict",
           organiserGroupId: choirId
         },
@@ -249,22 +255,165 @@ async function seed(database: Database, monday: string, now: Date) {
     )
   }
 
-  const jointConcert = `CSK:s ${season(addDays(monday, 61))}konsert`
+  for (const [title, day, starts, ends, dress] of [
+    ["Luciamorgon i Kårhuset", inYear(12, 13), "08:00", "08:30", "Lucialinne eller mörk klädsel"],
+    ["Mösspåtagning på Valborg", inYear(4, 30), "15:00", "15:30", "Studentmössa"]
+  ] as const) {
+    if (await missing(title)) {
+      await add(
+        {
+          type: "Gig",
+          status: "Published",
+          title,
+          startsAt: at(day, 0, starts),
+          endsAt: at(day, 0, ends),
+          respondBy: at(day, -10, "23:59"),
+          participationMode: "ResponseRequired",
+          locationId: karhuset,
+          organiserGroupId: gigmasteri
+        },
+        {
+          details: [["Klädkod", dress]],
+          extension: (eventId) => database.insert(gig).values({ eventId, responsibleUserId: responsible ?? null })
+        }
+      )
+    }
+  }
+
+  const jointConcert = "CSK:s julkonsert"
+  const christmasDay = inYear(12, 25)
+  const adventSunday = addDays(christmasDay, -(new Date(`${christmasDay}T00:00:00Z`).getUTCDay() || 7) - 21)
+  const christmasConcert = addDays(adventSunday, -1)
   if (await missing(jointConcert)) {
     await add(
       {
         type: "Concert",
         status: "Published",
         title: jointConcert,
-        startsAt: at(monday, 61, "18:00"),
-        endsAt: at(monday, 61, "20:00"),
-        callTime: at(monday, 61, "15:00"),
-        respondBy: at(monday, 40, "23:59"),
+        startsAt: at(christmasConcert, 0, "18:00"),
+        endsAt: at(christmasConcert, 0, "20:00"),
+        callTime: at(christmasConcert, 0, "15:00"),
+        respondBy: at(christmasConcert, -21, "23:59"),
         participationMode: "ResponseRequiredStrict",
         locationText: "Domkyrkan",
         organiserGroupId: board
       },
-      { details: [["Klädkod", "Konsertklädsel"]] }
+      { details: [["Klädkod", "Svart med röd detalj"]] }
+    )
+  }
+
+  if (await missing("Helkörsrep inför julkonserten")) {
+    await add(
+      {
+        type: "Rehearsal",
+        status: "Published",
+        title: "Helkörsrep inför julkonserten",
+        startsAt: at(christmasConcert, -7, "10:00"),
+        endsAt: at(christmasConcert, -7, "13:00"),
+        participationMode: "ResponseRequiredStrict",
+        locationId: karrestaurangen,
+        organiserGroupId: board
+      },
+      { extension: (eventId) => database.insert(rehearsal).values({ eventId }) }
+    )
+  }
+
+  const parties = [
+    { name: "Förbrödringsgasken", day: inYear(9, 26), start: "18:00", end: "01:00", overnight: true, host: 0 },
+    { name: "Julkalaset", day: inYear(12, 12), start: "18:00", end: "01:00", overnight: true, host: 1 },
+    { name: "Sångarfestivalen", day: inYear(2, 7), start: "18:00", end: "01:00", overnight: true, host: 2 },
+    { name: "Vårbalen", day: inYear(5, 30), start: "18:00", end: "01:00", overnight: true, host: 3 },
+    { name: "Julpubben", day: christmasConcert, start: "21:00", end: "01:00", overnight: true, host: null },
+    { name: "Sillfrukost", day: inYear(4, 30), start: "09:00", end: "11:00", overnight: false, host: null }
+  ]
+  const hostOrder = ["MK", "KK", "DK"]
+  for (const { name, day, start, end, overnight, host } of parties) {
+    if (await missing(name)) {
+      // An illustrative rotating host schedule for the four big parties, not a real programme.
+      const organiserGroupId =
+        host === null
+          ? sexmasteri
+          : await requireGroup(database, hostOrder[(year + host) % hostOrder.length] ?? "MK", GroupType.Choir)
+      await add(
+        {
+          type: "Social",
+          status: "Published",
+          title: name,
+          startsAt: at(day, 0, start),
+          endsAt: at(day, overnight ? 1 : 0, end),
+          respondBy: at(day, -10, "23:59"),
+          participationMode: "Registration",
+          locationId: karhuset,
+          organiserGroupId
+        },
+        {
+          extension: async (eventId) => {
+            await database.insert(socialEvent).values({ eventId, costInfo: "200 kr inklusive mat" })
+            await addRegistrationQuestions(database, eventId)
+          }
+        }
+      )
+    }
+  }
+
+  for (const [name, day] of [
+    ["Januarimötet", inYear(10, 20)],
+    ["Decembermötet", inYear(5, 20)]
+  ] as const) {
+    if (await missing(name)) {
+      await add({
+        type: "Körmöte",
+        status: "Published",
+        title: name,
+        startsAt: at(day, 0, "18:30"),
+        endsAt: at(day, 0, "21:00"),
+        participationMode: "ResponseRequired",
+        locationId: scania,
+        organiserGroupId: board
+      })
+    }
+  }
+
+  for (const [name, choirName, day] of [
+    ["MK:s rephelg", "MK", inYear(10, 31)],
+    ["DK:s rephelg", "DK", inYear(11, 7)],
+    ["KK:s rephelg", "KK", inYear(11, 14)]
+  ] as const) {
+    if (await missing(name)) {
+      const choirId = await requireGroup(database, choirName, GroupType.Choir)
+      await add(
+        {
+          type: "Rephelg",
+          status: "Published",
+          title: name,
+          startsAt: at(day, 0, "09:00"),
+          endsAt: at(day, 1, "16:00"),
+          respondBy: at(day, -14, "23:59"),
+          participationMode: "Registration",
+          organiserGroupId: choirId,
+          locationText: "Repetitionsgården"
+        },
+        {
+          targets: [{ groupId: choirId }],
+          extension: (eventId) => addRegistrationQuestions(database, eventId)
+        }
+      )
+    }
+  }
+
+  if (await missing("Turnérep")) {
+    await add(
+      {
+        type: "Rehearsal",
+        status: "Published",
+        title: "Turnérep",
+        startsAt: at(inYear(3, 14), 0, "10:00"),
+        endsAt: at(inYear(3, 14), 0, "13:00"),
+        participationMode: "ResponseRequired",
+        locationId: scania,
+        organiserGroupId: tour
+      },
+      { extension: (eventId) => database.insert(rehearsal).values({ eventId }) }
     )
   }
 
@@ -284,7 +433,7 @@ async function seed(database: Database, monday: string, now: Date) {
     })
   }
 
-  const sittning = capitalised(`${season(addDays(monday, 32))}sittning`)
+  const sittning = "Bastukalas"
   if (await missing(sittning)) {
     await add(
       {
@@ -308,20 +457,6 @@ async function seed(database: Database, monday: string, now: Date) {
     )
   }
 
-  const meeting = capitalised(`${month(addDays(monday, 15))}möte`)
-  if (await missing(meeting)) {
-    // No Targets: for everyone in CSK.
-    await add({
-      type: "Körmöte",
-      status: "Published",
-      title: meeting,
-      startsAt: at(monday, 15, "18:30"),
-      endsAt: at(monday, 15, "20:00"),
-      participationMode: "ResponseRequired",
-      locationId: scania
-    })
-  }
-
   if (await missing("Scania bokat för Styret")) {
     await add({
       type: "Booking",
@@ -335,6 +470,22 @@ async function seed(database: Database, monday: string, now: Date) {
     })
   }
 
+  if (await missing("Klok bokat för styret")) {
+    await add(
+      {
+        type: "Booking",
+        status: "Published",
+        title: "Klok bokat för styret",
+        startsAt: at(monday, 9, "17:00"),
+        endsAt: at(monday, 9, "18:30"),
+        participationMode: "None",
+        locationId: klok,
+        organiserGroupId: board
+      },
+      { targets: [{ groupId: board }] }
+    )
+  }
+
   await seedParticipation(
     database,
     created.map(({ id }) => id),
@@ -346,22 +497,6 @@ async function seed(database: Database, monday: string, now: Date) {
 function term(date: string) {
   const [year, month] = date.split("-").map(Number) as [number, number]
   return month >= 8 ? `hösten ${year}` : `våren ${year}`
-}
-
-function season(date: string) {
-  const month = Number(date.slice(5, 7))
-  if (month >= 11) return "jul"
-  if (month >= 9) return "höst"
-  if (month >= 6) return "sommar"
-  return month >= 3 ? "vår" : "vinter"
-}
-
-function month(date: string) {
-  return new Intl.DateTimeFormat("sv-SE", { month: "long", timeZone: "UTC" }).format(new Date(date))
-}
-
-function capitalised(title: string) {
-  return title.slice(0, 1).toUpperCase() + title.slice(1)
 }
 
 async function requireGroup(database: Database, name: string | null, type: GroupType, date?: string) {

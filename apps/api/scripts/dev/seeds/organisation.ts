@@ -22,6 +22,7 @@ import { FORMER_MEMBERS, POSITION_HOLDERS, SEED_USERS, type SeedDatabase } from 
 const EARLIER_YEARS = 2
 const HELPERS = 3
 const RECRUITMENT_VOICES = ["S", "A", "T", "B"] as const
+const SINGERS_PER_GIG_VOICE = 2
 const GIG_VOICES = ["S1", "S2", "A1", "A2", "T1", "T2", "B1", "B2"] as const
 
 const ANNUAL_POSITIONS = [
@@ -157,9 +158,14 @@ async function fillYear(database: SeedDatabase, year: number, current: number) {
     for (const { id } of await groupsOfType(database, GroupType.GigGroup)) {
       if (await hasMembers(database, id)) continue
       const lineUp: Singer[] = []
-      for (const voice of GIG_VOICES) {
-        const singer = await join(id, (candidate) => candidate.voice === voice, { voice })
-        if (singer) lineUp.push(singer)
+      for (let round = 0; round < SINGERS_PER_GIG_VOICE; round++) {
+        for (const voice of GIG_VOICES) {
+          const matching = singers.filter(isFree((candidate) => candidate.voice === voice))
+          const counts = (choirId: string) => lineUp.filter((member) => member.choirId === choirId).length
+          const preferred = matching.sort((a, b) => counts(a.choirId) - counts(b.choirId))[0]
+          const singer = preferred && (await join(id, (candidate) => candidate.userId === preferred.userId, { voice }))
+          if (singer) lineUp.push(singer)
+        }
       }
       const [leader] = lineUp
       if (!leader) continue
