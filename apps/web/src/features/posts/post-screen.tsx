@@ -69,17 +69,21 @@ export function PostScreen({ postId }: { postId: string }) {
   return (
     <ContentPage>
       <PostReadMarker postId={post.id} />
-      {post.revision !== null && (post.permissions.edit || post.permissions.recall) ? (
-        <div className="flex justify-end">
-          <PostControls postId={post.id} revision={post.revision} permissions={post.permissions} />
-        </div>
-      ) : null}
       <article className="flex flex-col gap-4">
         <header className="flex flex-col gap-2 border-b pb-3">
-          <p className="text-xs text-muted-foreground">
-            <PostByline {...post} />
-          </p>
-          <h1 className="font-heading text-xl font-semibold break-words">{post.title}</h1>
+          <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+            <div className="flex min-w-0 grow basis-48 flex-col gap-2">
+              <p className="text-xs text-muted-foreground">
+                <PostByline {...post} />
+              </p>
+              <h1 className="font-heading text-xl font-semibold break-words">{post.title}</h1>
+            </div>
+            {post.revision !== null && (post.permissions.edit || post.permissions.recall) ? (
+              <div className="ml-auto shrink-0">
+                <PostControls postId={post.id} revision={post.revision} permissions={post.permissions} />
+              </div>
+            ) : null}
+          </div>
           <PostAudience audienceAll={post.audienceAll} targets={namedTargets(post.targets)} />
         </header>
         <RichTextContent document={post.body} className="[&.rich-text]:text-sm" />
