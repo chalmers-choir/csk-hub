@@ -318,6 +318,34 @@ describe("member and administrative policies", () => {
     }
   })
 
+  test("only current gig coordinator positions in their active contexts grant gig management", () => {
+    const today = cskToday()
+    const board = { id: group.id, type: GroupType.Board, active: true }
+    const choir = { id: group.id, type: GroupType.Choir, active: true }
+    const can = (
+      positionCode: PositionCode,
+      contextGroup: GroupAttributes,
+      overrides: Partial<PositionAppointmentAttributes> = {}
+    ) =>
+      evaluatePermission(owner, {
+        action: "org.manageGigGroups",
+        context: { groups: [contextGroup], positionAppointments: [{ ...holding, positionCode, ...overrides }] }
+      })
+    expect(can(PositionCode.OrganisationGigCoordinator, board)).toBe(true)
+    expect(can(PositionCode.ChoirGigCoordinator, choir)).toBe(true)
+    expect(can(PositionCode.OrganisationGigCoordinator, choir)).toBe(false)
+    expect(can(PositionCode.ChoirGigCoordinator, board)).toBe(false)
+    expect(can(PositionCode.GigLeader, { ...board, type: GroupType.GigGroup })).toBe(false)
+    expect(can(PositionCode.Chair, board)).toBe(false)
+    expect(can(PositionCode.OrganisationGigCoordinator, { ...board, active: false })).toBe(false)
+    expect(can(PositionCode.OrganisationGigCoordinator, board, { endDate: today })).toBe(false)
+    expect(can(PositionCode.ChoirGigCoordinator, choir, { startDate: shiftDate(today, 1) })).toBe(false)
+    expect(can(PositionCode.ChoirGigCoordinator, choir, { userId: other.userId })).toBe(false)
+    expect(
+      evaluatePermission(admin, { action: "org.manageGigGroups", context: { groups: [], positionAppointments: [] } })
+    ).toBe(true)
+  })
+
   test("administrative grants are explicit and unavailable to other actors", () => {
     for (const action of [
       "oidcClient.manage",
@@ -338,6 +366,7 @@ test("every action denies without an active actor, and unknown runtime actions d
   const requests = [
     { action: "app.access" },
     { action: "post.create" },
+    { action: "org.manageGigGroups", context: { groups: [], positionAppointments: [] } },
     ...(["post.read", "post.update", "post.publish", "post.unpublish", "post.discard"] as const).map((action) => ({
       action,
       context: { post: post("published") }

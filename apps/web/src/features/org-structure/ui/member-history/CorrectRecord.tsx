@@ -1,6 +1,7 @@
 import { cskToday } from "@csk-hub/shared/core/org-structure"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { Suspense, useState } from "react"
+import { useCapabilities } from "@/core/api-client/capabilities"
 import { useTranslations } from "@/core/i18n/translations"
 import { Button } from "@/shared/ui/base/button"
 import { memberHistoryQuery } from "../../queries"
@@ -21,9 +22,11 @@ export type RecordRef =
  */
 export function CorrectRecord({ userId, record, name }: { userId: string; record: RecordRef; name: string }) {
   const t = useTranslations("OrgAdmin.memberHistory")
+  const mayCorrect = useCapabilities()?.permissions.manageOrganisation
   const [open, setOpen] = useState(false)
   // Mounted from the first press on, so the dialog can animate out after it closes.
   const [requested, setRequested] = useState(false)
+  if (!mayCorrect) return null
   return (
     <>
       <Button

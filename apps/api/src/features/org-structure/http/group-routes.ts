@@ -11,11 +11,13 @@ import { addGroupMembers, refillGigGroup } from "../year-commands"
 import {
   createOrganisationRouter,
   dayAfter,
+  gigGroupManager,
   organisationYear,
   permissionsOf,
   readFailures,
   runCommand,
   userId,
+  withGigManagement,
   yearQuery
 } from "./organisation"
 import {
@@ -172,6 +174,7 @@ const createOtherGroupRoute = createRoute({
 })
 
 const renameGroupRoute = createRoute({
+  middleware: gigGroupManager,
   method: "put",
   path: "/organisation/groups/{groupId}/name",
   operationId: "renameGroup",
@@ -182,6 +185,7 @@ const renameGroupRoute = createRoute({
 })
 
 const archiveGroupRoute = createRoute({
+  middleware: gigGroupManager,
   method: "post",
   path: "/organisation/groups/{groupId}/archive",
   operationId: "archiveGroup",
@@ -192,6 +196,7 @@ const archiveGroupRoute = createRoute({
 })
 
 const getGigGroupsRoute = createRoute({
+  middleware: gigGroupManager,
   method: "get",
   path: "/organisation/gig-groups",
   operationId: "getGigGroups",
@@ -209,6 +214,7 @@ const getGigGroupsRoute = createRoute({
 })
 
 const getGigGroupRoute = createRoute({
+  middleware: gigGroupManager,
   method: "get",
   path: "/organisation/gig-groups/{groupId}",
   operationId: "getGigGroup",
@@ -234,6 +240,7 @@ const getGigGroupRoute = createRoute({
 })
 
 const createGigGroupRoute = createRoute({
+  middleware: gigGroupManager,
   method: "post",
   path: "/organisation/gig-groups",
   operationId: "createGigGroup",
@@ -244,6 +251,7 @@ const createGigGroupRoute = createRoute({
 })
 
 const refillGigGroupRoute = createRoute({
+  middleware: gigGroupManager,
   method: "post",
   path: "/organisation/gig-groups/{groupId}/refill",
   operationId: "refillGigGroup",
@@ -302,29 +310,47 @@ export const groupsRouter = createOrganisationRouter()
     const { name } = c.req.valid("json")
     return runCommand(c, (database) => createOrganisationGroup(database, { name, type: GroupType.Other }))
   })
+
+/** Delegated gig-group routes and shared commands with an exact target check. */
+export const gigGroupsRouter = createOrganisationRouter()
   .openapi(renameGroupRoute, async (c) => {
     const { groupId } = c.req.valid("param")
     const { name } = c.req.valid("json")
-    return runCommand(c, (database) => renameGroup(database, { groupId, name }))
+    return withGigManagement(c, (tx, scope) => {
+      scope.requireGigGroup(groupId)
+      return runCommand(c, (database) => renameGroup(database, { groupId, name }), tx)
+    })
   })
   .openapi(archiveGroupRoute, async (c) => {
     const { groupId } = c.req.valid("param")
-    return runCommand(c, (database) => archiveGroup(database, groupId))
+    return withGigManagement(c, (tx, scope) => {
+      scope.requireGigGroup(groupId)
+      return runCommand(c, (database) => archiveGroup(database, groupId), tx)
+    })
   })
   .openapi(getGigGroupsRoute, async (c) =>
-    c.json({ gigGroups: await loadGigGroups(c.var.services.database), permissions: permissionsOf(c) }, 200)
+    withGigManagement(c, async (tx) =>
+      c.json({ gigGroups: await loadGigGroups(tx), permissions: { manage: true } }, 200)
+    )
   )
   .openapi(getGigGroupRoute, async (c) => {
-    const loaded = await loadGigGroup(c.var.services.database, c.req.valid("param").groupId)
-    if (!loaded) return notFound(c)
-    return c.json({ ...loaded, permissions: permissionsOf(c) }, 200)
+    return withGigManagement(c, async (tx) => {
+      const loaded = await loadGigGroup(tx, c.req.valid("param").groupId)
+      if (!loaded) return notFound(c)
+      return c.json({ ...loaded, permissions: { manage: true } }, 200)
+    })
   })
   .openapi(createGigGroupRoute, async (c) => {
     const { name } = c.req.valid("json")
-    return runCommand(c, (database) => createOrganisationGroup(database, { name, type: GroupType.GigGroup }))
+    return withGigManagement(c, (tx) =>
+      runCommand(c, (database) => createOrganisationGroup(database, { name, type: GroupType.GigGroup }), tx)
+    )
   })
   .openapi(refillGigGroupRoute, async (c) => {
     const { groupId } = c.req.valid("param")
     const input = c.req.valid("json")
-    return runCommand(c, (database) => refillGigGroup(database, { ...input, groupId }))
+    return withGigManagement(c, (tx, scope) => {
+      scope.requireGigGroup(groupId)
+      return runCommand(c, (database) => refillGigGroup(database, { ...input, groupId }), tx)
+    })
   })

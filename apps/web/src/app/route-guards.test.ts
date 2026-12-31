@@ -21,10 +21,14 @@ const member = { user: { id: "user-1", role: "user" } }
 const admin = { user: { id: "admin-1", role: "admin" } }
 
 /** Opens `path` with the given session and answers where the router settled. */
-async function open(path: string, session: typeof member | null, scheduleRehearsals = false) {
+async function open(
+  path: string,
+  session: typeof member | null,
+  permissions: Record<string, boolean> = session?.user.role === "admin" ? { admin: true } : {}
+) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   queryClient.setQueryData(sessionQuery.queryKey, session as never)
-  queryClient.setQueryData(capabilitiesQuery.queryKey, { permissions: { scheduleRehearsals } } as never)
+  queryClient.setQueryData(capabilitiesQuery.queryKey, { permissions } as never)
   const router = createAppRouter(queryClient, {
     t: getTranslator("en"),
     history: createMemoryHistory({ initialEntries: [path] })
@@ -79,9 +83,11 @@ describe("route guards", () => {
   test("allow only the overview and rehearsal schedule for a rehearsal scheduler", async () => {
     expect((await open("/admin", member)).notFound).toBe("forbidden")
     expect((await open("/admin/rehearsals", member)).notFound).toBe("forbidden")
-    expect((await open("/admin", member, true)).notFound).toBeNull()
-    expect((await open("/admin/rehearsals", member, true)).notFound).toBeNull()
-    expect((await open("/events/manage/rehearsals", member, true)).href).toBe("/admin/rehearsals")
+    expect((await open("/admin", member, { scheduleRehearsals: true })).notFound).toBeNull()
+    expect((await open("/admin/rehearsals", member, { scheduleRehearsals: true })).notFound).toBeNull()
+    expect((await open("/events/manage/rehearsals", member, { scheduleRehearsals: true })).href).toBe(
+      "/admin/rehearsals"
+    )
     for (const path of [
       "/admin/board",
       "/admin/gig-groups",
@@ -89,7 +95,30 @@ describe("route guards", () => {
       "/admin/events/locations",
       "/admin/oidc-clients"
     ])
-      expect((await open(path, member, true)).notFound).toBe("forbidden")
+      expect((await open(path, member, { scheduleRehearsals: true })).notFound).toBe("forbidden")
+  })
+
+  test("allow gig coordinators only the overview and gig-group pages, not other Admin pages", async () => {
+    const permissions = { manageGigGroups: true }
+    expect((await open("/admin", member, permissions)).notFound).toBeNull()
+    expect((await open("/admin/gig-groups", member, permissions)).notFound).toBeNull()
+    expect(
+      (await open("/admin/gig-groups/11111111-1111-4111-8111-111111111111", member, permissions)).notFound
+    ).toBeNull()
+    for (const path of [
+      "/admin/users",
+      "/admin/board",
+      "/admin/choirs",
+      "/admin/rehearsals",
+      "/admin/events/locations",
+      "/admin/all-events",
+      "/admin/all-posts",
+      "/admin/oidc-clients",
+      "/admin/notifications",
+      "/admin/gig-groups-other",
+      "/admin/no-such-page"
+    ])
+      expect((await open(path, member, permissions)).notFound).toBe("forbidden")
   })
 
   test("redirect a locale prefix or trailing slash to the canonical path", async () => {

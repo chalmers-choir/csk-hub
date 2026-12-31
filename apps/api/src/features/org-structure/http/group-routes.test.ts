@@ -4,14 +4,18 @@ import {
   currentOrganisationYear,
   GroupType,
   organisationYearPeriod,
+  PositionCode,
   shiftDate
 } from "@csk-hub/shared/core/org-structure"
 import { createApiHarness } from "@test/api"
 import { describeWithDatabase } from "@test/database"
 import { and, eq } from "drizzle-orm"
-import { group } from "@/core/db/schema/org-structure"
+import { group, positionAppointment } from "@/core/db/schema/org-structure"
+import { voiceCapability } from "@/core/db/schema/voice"
+import { addDirectMembership } from "../direct-membership"
+import { fillPosition } from "../year-commands"
 import { listDirectMembersAt, listDirectMemberships } from "../direct-membership"
-import { createOrgStructureTestDatabase } from "../test-support"
+import { createOrgStructureTestDatabase, expectSuccess } from "../test-support"
 
 const database = await createOrgStructureTestDatabase()
 
@@ -234,6 +238,146 @@ describeWithDatabase("Committees and Other Groups over HTTP", database, (t) => {
     expect(archived).toMatchObject({ name: "Renamed from HTTP", active: false })
     expect(await listDirectMemberships(t.db, groupId)).toMatchObject([{ userId, endDate: null }])
     expect((await readCommittees()).committees.some((committee) => committee.groupId === groupId)).toBe(false)
+  })
+
+  test("gigmasters manage all gig groups without receiving broader organisation authority", async () => {
+    const choir = await t.groupId("MK")
+    const coordinator = await h.signedIn({ name: "Choir gigmaster" })
+    const boardCoordinator = await h.signedIn({ name: "Organisation gigmaster" })
+    const conductor = await h.signedIn({ name: "Conductor" })
+    const committeeMember = await h.signedIn({ name: "Committee member" })
+    expectSuccess(await addDirectMembership(t.db, { userId: coordinator.member.id, groupId: choir, startDate: today }))
+    expectSuccess(await addDirectMembership(t.db, { userId: conductor.member.id, groupId: choir, startDate: today }))
+    const appointment = expectSuccess(
+      await fillPosition(t.db, {
+        userId: coordinator.member.id,
+        positionCode: PositionCode.ChoirGigCoordinator,
+        contextGroupId: choir,
+        organisationYear: thisYear,
+        startDate: today
+      })
+    )
+    const boardAppointment = expectSuccess(
+      await fillPosition(t.db, {
+        userId: boardCoordinator.member.id,
+        positionCode: PositionCode.OrganisationGigCoordinator,
+        organisationYear: thisYear,
+        startDate: today
+      })
+    )
+    const conductorAppointment = expectSuccess(
+      await fillPosition(t.db, {
+        userId: conductor.member.id,
+        positionCode: PositionCode.Conductor,
+        contextGroupId: choir,
+        startDate: today
+      })
+    )
+    expectSuccess(
+      await addDirectMembership(t.db, {
+        userId: committeeMember.member.id,
+        groupId: await t.groupIdOfType(GroupType.GigCommittee),
+        startDate: today
+      })
+    )
+    const permissions = async (cookie: string) => {
+      const response = await h.request("/api/v1/me/capabilities", { cookie })
+      expect(response.status).toBe(200)
+      return ((await response.json()) as { permissions: Record<string, boolean> }).permissions
+    }
+    expect(await permissions(coordinator.cookie)).toMatchObject({
+      admin: false,
+      manageOrganisation: false,
+      manageGigGroups: true,
+      scheduleRehearsals: false
+    })
+    expect(await permissions(boardCoordinator.cookie)).toMatchObject({
+      admin: false,
+      manageOrganisation: false,
+      manageGigGroups: true,
+      scheduleRehearsals: true
+    })
+    expect(await permissions(conductor.cookie)).toMatchObject({
+      admin: false,
+      manageGigGroups: false,
+      scheduleRehearsals: true
+    })
+    expect(await permissions(committeeMember.cookie)).toMatchObject({ admin: false, manageGigGroups: false })
+    const request = (path: string, method = "GET", body?: unknown, cookie = coordinator.cookie) =>
+      h.request(`/api/v1/organisation${path}`, { cookie, method, body })
+    const name = "Gigmaster ensemble"
+    expect((await request("/gig-groups", "POST", { name })).status).toBe(204)
+    const gigGroupId = await t.groupId(name)
+    expect((await request("/gig-groups")).status).toBe(200)
+    expect((await request(`/gig-groups/${gigGroupId}`, "GET", undefined, boardCoordinator.cookie)).status).toBe(200)
+    expect((await request(`/groups/${gigGroupId}/name`, "PUT", { name: "Gigmaster ensemble renamed" })).status).toBe(
+      204
+    )
+
+    const singer = await h.signedIn({ name: "Gig leader" })
+    await t.db.insert(voiceCapability).values({ userId: singer.member.id, voice: "B1" })
+    expect(
+      (
+        await request(`/gig-groups/${gigGroupId}/refill`, "POST", {
+          date: today,
+          leave: [],
+          voices: [],
+          join: [{ userId: singer.member.id, voice: "B1" }]
+        })
+      ).status
+    ).toBe(204)
+    expect(
+      (
+        await request("/positions", "POST", {
+          userId: singer.member.id,
+          positionCode: PositionCode.GigLeader,
+          contextGroupId: gigGroupId,
+          startDate: today
+        })
+      ).status
+    ).toBe(204)
+    const [leader] = await t.db
+      .select()
+      .from(positionAppointment)
+      .where(eq(positionAppointment.userId, singer.member.id))
+    expect(leader?.positionCode).toBe(PositionCode.GigLeader)
+    expect((await request("/gig-groups", "GET", undefined, singer.cookie)).status).toBe(403)
+    expect((await request("/gig-groups", "GET", undefined, committeeMember.cookie)).status).toBe(403)
+    expect((await request("/gig-groups", "GET", undefined, conductor.cookie)).status).toBe(403)
+    expect((await request(`/appointments/${leader?.id}/end`, "POST", {})).status).toBe(204)
+
+    const denied: [string, string, unknown?][] = [
+      ["/board", "GET"],
+      ["/committees", "GET"],
+      ["/choirs", "GET"],
+      ["/choir-positions", "GET"],
+      ["/groups", "POST", { name: "Forged other group" }],
+      [`/groups/${choir}/name`, "PUT", { name: "Forged choir" }],
+      [`/groups/${choir}/archive`, "POST"],
+      [`/gig-groups/${choir}/refill`, "POST", { date: today, leave: [], voices: [], join: [] }],
+      ["/group-members", "POST", { groupId: gigGroupId, userIds: [singer.member.id], startDate: today }],
+      [
+        "/positions",
+        "POST",
+        { userId: singer.member.id, positionCode: PositionCode.Conductor, contextGroupId: choir, startDate: today }
+      ],
+      [
+        "/positions",
+        "POST",
+        { userId: singer.member.id, positionCode: PositionCode.GigLeader, contextGroupId: choir, startDate: today }
+      ],
+      [`/appointments/${conductorAppointment.id}/end`, "POST", {}],
+      [`/appointments/${boardAppointment.id}/end`, "POST", {}],
+      [`/groups/${gigGroupId}/history`, "GET"]
+    ]
+    for (const [path, method, body] of denied)
+      expect([path, (await request(path, method, body)).status]).toEqual([path, 403])
+    expect((await h.request("/api/v1/admin/overview", { cookie: coordinator.cookie })).status).toBe(403)
+    expect((await request(`/groups/${gigGroupId}/archive`, "POST")).status).toBe(204)
+    // Removing the appointment takes effect on the next request, including an existing session.
+    await t.db.delete(positionAppointment).where(eq(positionAppointment.id, appointment.id))
+    expect((await permissions(coordinator.cookie)).manageGigGroups).toBe(false)
+    expect((await request("/gig-groups")).status).toBe(403)
   })
 
   test("a non-Admin is refused every committee, gig group and history operation before their input is read", async () => {

@@ -103,8 +103,12 @@ is shown with a way to replace them.
 
 ## Managing it
 
-All of these pages are for Admins today. Each has one future audience, so access can later be given page
-by page.
+The Admin menu shows only the pages the signed-in User is authorized to use. Admins manage the full
+organisation. Current organisation or choir Gigmästare (in an active Board or Choir, respectively)
+may manage every gig group, including its name, archive, line-up and Gigledare. This does not grant
+access to any other organisation or history administration. A Gigledare or membership in Gigmästeriet
+alone does not grant gig group management. Rehearsal scheduling is separately available to Board
+position holders and conductors (for their own Choir).
 
 | Page | What it manages |
 | --- | --- |

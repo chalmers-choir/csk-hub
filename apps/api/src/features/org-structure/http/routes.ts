@@ -1,3 +1,6 @@
+import { PositionCode } from "@csk-hub/shared/core/org-structure"
+import { eq, sql } from "drizzle-orm"
+import { positionAppointment } from "@/core/db/schema/org-structure"
 import { createRoute, z } from "@hono/zod-openapi"
 import { commandResponses, errorResponses, jsonBody, jsonResponse, requireMember } from "@/core/http"
 import { cancelPreparedAppointment, endAppointment } from "../appointments"
@@ -8,11 +11,13 @@ import { fillPosition } from "../year-commands"
 import {
   createOrganisationRouter,
   dayAfter,
+  gigGroupManager,
   organisationYear,
   permissionsOf,
   readFailures,
   runCommand,
   userId,
+  withGigManagement,
   yearQuery
 } from "./organisation"
 import {
@@ -198,6 +203,7 @@ const leaveChoirRoute = createRoute({
 })
 
 const fillPositionRoute = createRoute({
+  middleware: gigGroupManager,
   method: "post",
   path: "/organisation/positions",
   operationId: "fillPosition",
@@ -229,6 +235,7 @@ const fillPositionRoute = createRoute({
 })
 
 const endAppointmentRoute = createRoute({
+  middleware: gigGroupManager,
   method: "post",
   path: "/organisation/appointments/{appointmentId}/end",
   operationId: "endAppointment",
@@ -295,18 +302,44 @@ export const organisationRouter = createOrganisationRouter()
       })
     )
   })
+
+/** Shared position commands may admit a Gig coordinator, but only for Gigledare in a Gig group. */
+export const gigPositionsRouter = createOrganisationRouter()
   .openapi(fillPositionRoute, async (c) => {
     const { lastDay, ...input } = c.req.valid("json")
-    return runCommand(c, (database) =>
-      fillPosition(database, { ...input, endDate: lastDay ? dayAfter(lastDay) : undefined })
-    )
+    return withGigManagement(c, (tx, scope) => {
+      if (input.positionCode !== PositionCode.GigLeader || input.organisationYear !== undefined)
+        scope.access.requirePermission({ action: "org.manage" })
+      scope.requireGigGroup(input.contextGroupId)
+      return runCommand(
+        c,
+        (database) => fillPosition(database, { ...input, endDate: lastDay ? dayAfter(lastDay) : undefined }),
+        tx
+      )
+    })
   })
   .openapi(endAppointmentRoute, async (c) => {
     const { appointmentId } = c.req.valid("param")
     const { lastDay } = c.req.valid("json")
-    return runCommand(c, (database) =>
-      lastDay
-        ? endAppointment(database, { appointmentId, endDate: dayAfter(lastDay) })
-        : cancelPreparedAppointment(database, { appointmentId, today: cskToday() })
-    )
+    return withGigManagement(c, async (tx, scope) => {
+      if (!scope.access.can({ action: "org.manage" })) {
+        // History corrections use this lock before moving an appointment to a different position or group.
+        await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`org-structure:appointment:${appointmentId}`}))`)
+        const [appointment] = await tx
+          .select()
+          .from(positionAppointment)
+          .where(eq(positionAppointment.id, appointmentId))
+        if (appointment?.positionCode !== PositionCode.GigLeader)
+          scope.access.requirePermission({ action: "org.manage" })
+        scope.requireGigGroup(appointment?.contextGroupId)
+      }
+      return runCommand(
+        c,
+        (database) =>
+          lastDay
+            ? endAppointment(database, { appointmentId, endDate: dayAfter(lastDay) })
+            : cancelPreparedAppointment(database, { appointmentId, today: cskToday() }),
+        tx
+      )
+    })
   })

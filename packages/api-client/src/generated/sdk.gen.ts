@@ -651,6 +651,85 @@ export const recordEventAttendance = <ThrowOnError extends boolean = false>(opti
 });
 
 /**
+ * Renames a Group that carries a name of its own.
+ */
+export const renameGroup = <ThrowOnError extends boolean = false>(options: Options<RenameGroupData, ThrowOnError>): RequestResult<RenameGroupResponses, RenameGroupErrors, ThrowOnError> => (options.client ?? client).put<RenameGroupResponses, RenameGroupErrors, ThrowOnError>({
+    url: '/api/v1/organisation/groups/{groupId}/name',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Archives a non-annual Group; a Choir takes its Sections with it. Its history stays.
+ */
+export const archiveGroup = <ThrowOnError extends boolean = false>(options: Options<ArchiveGroupData, ThrowOnError>): RequestResult<ArchiveGroupResponses, ArchiveGroupErrors, ThrowOnError> => (options.client ?? client).post<ArchiveGroupResponses, ArchiveGroupErrors, ThrowOnError>({ url: '/api/v1/organisation/groups/{groupId}/archive', ...options });
+
+/**
+ * Every gig group, archived ones included, with the Voices singing in it today.
+ */
+export const getGigGroups = <ThrowOnError extends boolean = false>(options?: Options<GetGigGroupsData, ThrowOnError>): RequestResult<GetGigGroupsResponses, GetGigGroupsErrors, ThrowOnError> => (options?.client ?? client).get<GetGigGroupsResponses, GetGigGroupsErrors, ThrowOnError>({ url: '/api/v1/organisation/gig-groups', ...options });
+
+/**
+ * Creates a gig group.
+ */
+export const createGigGroup = <ThrowOnError extends boolean = false>(options: Options<CreateGigGroupData, ThrowOnError>): RequestResult<CreateGigGroupResponses, CreateGigGroupErrors, ThrowOnError> => (options.client ?? client).post<CreateGigGroupResponses, CreateGigGroupErrors, ThrowOnError>({
+    url: '/api/v1/organisation/gig-groups',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * One gig group's line-up and Gigledare, with everyone who could join.
+ */
+export const getGigGroup = <ThrowOnError extends boolean = false>(options: Options<GetGigGroupData, ThrowOnError>): RequestResult<GetGigGroupResponses, GetGigGroupErrors, ThrowOnError> => (options.client ?? client).get<GetGigGroupResponses, GetGigGroupErrors, ThrowOnError>({ url: '/api/v1/organisation/gig-groups/{groupId}', ...options });
+
+/**
+ * Changes a gig group's line-up in one go. All of it happens, or none.
+ *
+ * Leavers are gone and joiners are in from `date`. A leaving Gigledare stops leading.
+ */
+export const refillGigGroup = <ThrowOnError extends boolean = false>(options: Options<RefillGigGroupData, ThrowOnError>): RequestResult<RefillGigGroupResponses, RefillGigGroupErrors, ThrowOnError> => (options.client ?? client).post<RefillGigGroupResponses, RefillGigGroupErrors, ThrowOnError>({
+    url: '/api/v1/organisation/gig-groups/{groupId}/refill',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Gives a Position a holder from a day, replacing whoever holds it then.
+ *
+ * An annual Position is named by its year, the first one filled in the current or next year sets up that year. Others name their Choir, Section or gig group.
+ */
+export const fillPosition = <ThrowOnError extends boolean = false>(options: Options<FillPositionData, ThrowOnError>): RequestResult<FillPositionResponses, FillPositionErrors, ThrowOnError> => (options.client ?? client).post<FillPositionResponses, FillPositionErrors, ThrowOnError>({
+    url: '/api/v1/organisation/positions',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Leaves a Position vacant after a holder's last day, or removes a holder who has not begun.
+ */
+export const endAppointment = <ThrowOnError extends boolean = false>(options: Options<EndAppointmentData, ThrowOnError>): RequestResult<EndAppointmentResponses, EndAppointmentErrors, ThrowOnError> => (options.client ?? client).post<EndAppointmentResponses, EndAppointmentErrors, ThrowOnError>({
+    url: '/api/v1/organisation/appointments/{appointmentId}/end',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
  * What the Admin overview shows beside its links: what needs attention this year.
  */
 export const getAdminOverview = <ThrowOnError extends boolean = false>(options?: Options<GetAdminOverviewData, ThrowOnError>): RequestResult<GetAdminOverviewResponses, GetAdminOverviewErrors, ThrowOnError> => (options?.client ?? client).get<GetAdminOverviewResponses, GetAdminOverviewErrors, ThrowOnError>({ url: '/api/v1/admin/overview', ...options });
@@ -707,32 +786,6 @@ export const leaveChoir = <ThrowOnError extends boolean = false>(options: Option
 });
 
 /**
- * Gives a Position a holder from a day, replacing whoever holds it then.
- *
- * An annual Position is named by its year, the first one filled in the current or next year sets up that year. Others name their Choir, Section or gig group.
- */
-export const fillPosition = <ThrowOnError extends boolean = false>(options: Options<FillPositionData, ThrowOnError>): RequestResult<FillPositionResponses, FillPositionErrors, ThrowOnError> => (options.client ?? client).post<FillPositionResponses, FillPositionErrors, ThrowOnError>({
-    url: '/api/v1/organisation/positions',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Leaves a Position vacant after a holder's last day, or removes a holder who has not begun.
- */
-export const endAppointment = <ThrowOnError extends boolean = false>(options: Options<EndAppointmentData, ThrowOnError>): RequestResult<EndAppointmentResponses, EndAppointmentErrors, ThrowOnError> => (options.client ?? client).post<EndAppointmentResponses, EndAppointmentErrors, ThrowOnError>({
-    url: '/api/v1/organisation/appointments/{appointmentId}/end',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
  * Every committee of a year with its members and what it is missing, then the ongoing Groups.
  */
 export const getCommitteesRoster = <ThrowOnError extends boolean = false>(options?: Options<GetCommitteesRosterData, ThrowOnError>): RequestResult<GetCommitteesRosterResponses, GetCommitteesRosterErrors, ThrowOnError> => (options?.client ?? client).get<GetCommitteesRosterResponses, GetCommitteesRosterErrors, ThrowOnError>({ url: '/api/v1/organisation/committees', ...options });
@@ -768,59 +821,6 @@ export const removeGroupMember = <ThrowOnError extends boolean = false>(options:
  */
 export const createOtherGroup = <ThrowOnError extends boolean = false>(options: Options<CreateOtherGroupData, ThrowOnError>): RequestResult<CreateOtherGroupResponses, CreateOtherGroupErrors, ThrowOnError> => (options.client ?? client).post<CreateOtherGroupResponses, CreateOtherGroupErrors, ThrowOnError>({
     url: '/api/v1/organisation/groups',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Renames a Group that carries a name of its own.
- */
-export const renameGroup = <ThrowOnError extends boolean = false>(options: Options<RenameGroupData, ThrowOnError>): RequestResult<RenameGroupResponses, RenameGroupErrors, ThrowOnError> => (options.client ?? client).put<RenameGroupResponses, RenameGroupErrors, ThrowOnError>({
-    url: '/api/v1/organisation/groups/{groupId}/name',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Archives a non-annual Group; a Choir takes its Sections with it. Its history stays.
- */
-export const archiveGroup = <ThrowOnError extends boolean = false>(options: Options<ArchiveGroupData, ThrowOnError>): RequestResult<ArchiveGroupResponses, ArchiveGroupErrors, ThrowOnError> => (options.client ?? client).post<ArchiveGroupResponses, ArchiveGroupErrors, ThrowOnError>({ url: '/api/v1/organisation/groups/{groupId}/archive', ...options });
-
-/**
- * Every gig group, archived ones included, with the Voices singing in it today.
- */
-export const getGigGroups = <ThrowOnError extends boolean = false>(options?: Options<GetGigGroupsData, ThrowOnError>): RequestResult<GetGigGroupsResponses, GetGigGroupsErrors, ThrowOnError> => (options?.client ?? client).get<GetGigGroupsResponses, GetGigGroupsErrors, ThrowOnError>({ url: '/api/v1/organisation/gig-groups', ...options });
-
-/**
- * Creates a gig group.
- */
-export const createGigGroup = <ThrowOnError extends boolean = false>(options: Options<CreateGigGroupData, ThrowOnError>): RequestResult<CreateGigGroupResponses, CreateGigGroupErrors, ThrowOnError> => (options.client ?? client).post<CreateGigGroupResponses, CreateGigGroupErrors, ThrowOnError>({
-    url: '/api/v1/organisation/gig-groups',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * One gig group's line-up and Gigledare, with everyone who could join.
- */
-export const getGigGroup = <ThrowOnError extends boolean = false>(options: Options<GetGigGroupData, ThrowOnError>): RequestResult<GetGigGroupResponses, GetGigGroupErrors, ThrowOnError> => (options.client ?? client).get<GetGigGroupResponses, GetGigGroupErrors, ThrowOnError>({ url: '/api/v1/organisation/gig-groups/{groupId}', ...options });
-
-/**
- * Changes a gig group's line-up in one go. All of it happens, or none.
- *
- * Leavers are gone and joiners are in from `date`. A leaving Gigledare stops leading.
- */
-export const refillGigGroup = <ThrowOnError extends boolean = false>(options: Options<RefillGigGroupData, ThrowOnError>): RequestResult<RefillGigGroupResponses, RefillGigGroupErrors, ThrowOnError> => (options.client ?? client).post<RefillGigGroupResponses, RefillGigGroupErrors, ThrowOnError>({
-    url: '/api/v1/organisation/gig-groups/{groupId}/refill',
     ...options,
     headers: {
         'Content-Type': 'application/json',
