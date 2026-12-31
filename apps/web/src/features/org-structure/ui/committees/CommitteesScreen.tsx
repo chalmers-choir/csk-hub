@@ -5,7 +5,6 @@ import { useSuspenseQuery } from "@tanstack/react-query"
 import { Link, linkOptions } from "@tanstack/react-router"
 import { ChevronLeftIcon, PlusIcon } from "lucide-react"
 import { useTranslations } from "@/core/i18n/translations"
-import { PageBreadcrumb } from "@/core/navigation/PageBreadcrumb"
 import { boardLink, committeeLink } from "@/features/org-structure/ui/command-state"
 import { Badge } from "@/shared/ui/base/badge"
 import { Button } from "@/shared/ui/base/button"
@@ -68,7 +67,6 @@ export function CommitteesScreen({
   return (
     <PeopleProvider people={people} today={today}>
       <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8">
-        <PageBreadcrumb />
         <h1 className={cn("font-heading text-2xl font-semibold", requestedCommittee && "max-md:hidden")}>
           {t("committees.title")}
         </h1>
@@ -197,7 +195,6 @@ export function CommitteesScreenSkeleton() {
   const t = useTranslations("OrgAdmin.committees")
   return (
     <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8" aria-busy="true">
-      <PageBreadcrumb />
       <h1 className="font-heading text-2xl font-semibold">{t("title")}</h1>
       <div className="grid gap-6 md:grid-cols-[15rem_1fr]">
         <Skeleton className="h-80 rounded-2xl" />

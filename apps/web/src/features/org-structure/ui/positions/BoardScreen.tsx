@@ -3,7 +3,6 @@ import { isVacant, slotsGranting, yearPhase } from "@csk-hub/shared/features/org
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { useTranslations } from "@/core/i18n/translations"
-import { PageBreadcrumb } from "@/core/navigation/PageBreadcrumb"
 import { boardLink, committeeLink } from "@/features/org-structure/ui/command-state"
 import { Card, CardContent } from "@/shared/ui/base/card"
 import { Skeleton } from "@/shared/ui/base/skeleton"
@@ -21,7 +20,6 @@ export function BoardScreen({ year }: { year: string | undefined }) {
   return (
     <PeopleProvider people={people} today={today}>
       <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8">
-        <PageBreadcrumb />
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h1 className="font-heading text-2xl font-semibold">{t("board.title")}</h1>
@@ -61,7 +59,6 @@ export function BoardScreenSkeleton() {
   const t = useTranslations("OrgAdmin.board")
   return (
     <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8" aria-busy="true">
-      <PageBreadcrumb />
       <h1 className="font-heading text-2xl font-semibold">{t("title")}</h1>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {Array.from({ length: 8 }, (_, index) => (

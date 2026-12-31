@@ -1,7 +1,6 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { Link, useNavigate } from "@tanstack/react-router"
 import { useTranslations } from "@/core/i18n/translations"
-import { PageBreadcrumb } from "@/core/navigation/PageBreadcrumb"
 import { RichTextContent } from "@/features/rich-text/view"
 import { ContentPage } from "@/shared/layouts/content-page"
 import { buttonVariants } from "@/shared/ui/base/button"
@@ -70,15 +69,11 @@ export function PostScreen({ postId }: { postId: string }) {
   return (
     <ContentPage>
       <PostReadMarker postId={post.id} />
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        {/* Lets a long title truncate instead of pushing the controls off the row. */}
-        <div className="min-w-0">
-          <PageBreadcrumb current={post.title} />
-        </div>
-        {post.revision !== null ? (
+      {post.revision !== null && (post.permissions.edit || post.permissions.recall) ? (
+        <div className="flex justify-end">
           <PostControls postId={post.id} revision={post.revision} permissions={post.permissions} />
-        ) : null}
-      </div>
+        </div>
+      ) : null}
       <article className="flex flex-col gap-4">
         <header className="flex flex-col gap-2 border-b pb-3">
           <p className="text-xs text-muted-foreground">
@@ -96,7 +91,6 @@ export function PostScreen({ postId }: { postId: string }) {
 export function PostScreenSkeleton() {
   return (
     <ContentPage busy>
-      <PageBreadcrumb current={<Skeleton className="h-4 w-32" />} />
       <div className="flex flex-col gap-4">
         <div className="flex items-center gap-2">
           <Skeleton className="size-6 rounded-full" />
