@@ -1,6 +1,6 @@
 import { VOICE_DIVISIONS, type VoiceDivision } from "@csk-hub/shared/features/voice/model"
 import { useMutation } from "@tanstack/react-query"
-import { type FormEvent, useState } from "react"
+import { type SubmitEvent, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { Button } from "@/shared/ui/base/button"
 import { Card, CardContent } from "@/shared/ui/base/card"
@@ -16,7 +16,7 @@ export function EditProfileForm({ memberId, initialVoices }: { memberId: string;
   const savedVoices = save.data?.voices ?? initialVoices
   const changed = voices.length !== savedVoices.length || voices.some((voice) => !savedVoices.includes(voice))
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     save.mutate({ memberId, voices })
   }

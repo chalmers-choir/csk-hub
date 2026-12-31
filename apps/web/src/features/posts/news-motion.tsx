@@ -1,7 +1,7 @@
 import { useNavigate, useRouterState } from "@tanstack/react-router"
 import { LoaderCircle, Search } from "lucide-react"
 import { AnimatePresence, motion } from "motion/react"
-import type { FormEvent, ReactNode } from "react"
+import type { SubmitEvent, ReactNode } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { Button } from "@/shared/ui/base/button"
 
@@ -23,7 +23,7 @@ export function NewsSearchForm({
   scope?: "personal" | "all"
 }) {
   const navigate = useNavigate()
-  function submit(event: FormEvent<HTMLFormElement>) {
+  function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     const query = String(new FormData(event.currentTarget).get("query") ?? "").trim()
     void navigate({ to: scope === "all" ? "/admin/all-posts" : "/news", search: { query: query || undefined } })

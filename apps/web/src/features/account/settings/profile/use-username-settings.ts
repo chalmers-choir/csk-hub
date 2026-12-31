@@ -1,7 +1,9 @@
 import { useDebouncedValue } from "@tanstack/react-pacer/debouncer"
-import { useEffect, useState } from "react"
+import { useMutation, useQuery } from "@tanstack/react-query"
+import { type SubmitEvent, useState } from "react"
 import { authClient } from "@/core/auth/auth-client"
 import { useTranslations } from "@/core/i18n/translations"
+import { usernameAvailabilityQuery } from "../queries"
 
 export type UsernameAvailability = "idle" | "checking" | "available" | "unavailable"
 
@@ -10,102 +12,41 @@ export function useUsernameSettings(initialUsername: string) {
   const [currentUsername, setCurrentUsername] = useState(initialUsername)
   const [username, setUsername] = useState(initialUsername)
   const [isEditing, setIsEditing] = useState(false)
-  const [availability, setAvailability] = useState<UsernameAvailability>("idle")
-  const [availabilityMessage, setAvailabilityMessage] = useState<string>()
-  const [error, setError] = useState<string>()
-  const [message, setMessage] = useState<string>()
-  const [isPending, setIsPending] = useState(false)
-  const [debouncedUsername] = useDebouncedValue(username, { wait: 300 })
-
-  const canSave = username !== currentUsername && availability === "available" && !isPending
-
-  useEffect(() => {
-    if (!isEditing || username === currentUsername) {
-      setAvailability("idle")
-      setAvailabilityMessage(undefined)
-      return
+  const { availability, message: availabilityMessage } = useAvailability(username, {
+    enabled: isEditing && username !== currentUsername
+  })
+  const rename = useMutation({
+    mutationFn: async (next: string) => {
+      const { error } = await authClient.updateUser({ username: next })
+      if (error) throw new Error("Changing the username failed.")
+    },
+    onSuccess: (_, next) => {
+      setCurrentUsername(next)
+      setIsEditing(false)
     }
-
-    setAvailability("checking")
-    setAvailabilityMessage(t("usernameChecking"))
-  }, [currentUsername, isEditing, t, username])
-
-  useEffect(() => {
-    if (!isEditing || username === currentUsername || username !== debouncedUsername) return
-
-    let cancelled = false
-
-    async function checkAvailability() {
-      try {
-        const result = await authClient.isUsernameAvailable({ username })
-        if (cancelled) return
-
-        if (result.error) {
-          setAvailability("unavailable")
-          setAvailabilityMessage(t("usernameCheckFailed"))
-          return
-        }
-
-        setAvailability(result.data?.available ? "available" : "unavailable")
-        setAvailabilityMessage(result.data?.available ? t("usernameAvailable") : t("usernameTaken"))
-      } catch {
-        if (cancelled) return
-        setAvailability("unavailable")
-        setAvailabilityMessage(t("usernameCheckFailed"))
-      }
-    }
-
-    checkAvailability()
-
-    return () => {
-      cancelled = true
-    }
-  }, [currentUsername, debouncedUsername, isEditing, t, username])
+  })
+  const canSave = username !== currentUsername && availability === "available" && !rename.isPending
 
   function edit() {
     setUsername(currentUsername)
-    setMessage(undefined)
-    setError(undefined)
-    setAvailability("idle")
+    rename.reset()
     setIsEditing(true)
   }
 
   function cancel() {
     setUsername(currentUsername)
-    setError(undefined)
-    setAvailability("idle")
+    rename.reset()
     setIsEditing(false)
   }
 
   function changeUsername(value: string) {
-    setError(undefined)
+    if (rename.isError) rename.reset()
     setUsername(value)
   }
 
-  async function save(event: React.SubmitEvent<HTMLFormElement>) {
+  function save(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!canSave) return
-
-    setMessage(undefined)
-    setError(undefined)
-    setIsPending(true)
-    try {
-      const result = await authClient.updateUser({ username })
-
-      if (result.error) {
-        setError(t("usernameUpdateFailed"))
-        return
-      }
-
-      setCurrentUsername(username)
-      setIsEditing(false)
-      setAvailability("idle")
-      setMessage(t("usernameUpdated"))
-    } catch {
-      setError(t("usernameUpdateFailed"))
-    } finally {
-      setIsPending(false)
-    }
+    if (canSave) rename.mutate(username)
   }
 
   return {
@@ -116,11 +57,32 @@ export function useUsernameSettings(initialUsername: string) {
     changeUsername,
     currentUsername,
     edit,
-    error,
+    error: rename.isError ? t("usernameUpdateFailed") : undefined,
     isEditing,
-    isPending,
-    message,
+    isPending: rename.isPending,
+    message: rename.isSuccess ? t("usernameUpdated") : undefined,
     save,
     username
   }
+}
+
+/** Whether nobody else has the username, asked once the User pauses typing. */
+function useAvailability(
+  username: string,
+  { enabled }: { enabled: boolean }
+): { availability: UsernameAvailability; message?: string } {
+  const t = useTranslations("AccountSettings")
+  const [settledUsername] = useDebouncedValue(username, { wait: 300 })
+  const check = useQuery({
+    ...usernameAvailabilityQuery(username),
+    enabled: enabled && username === settledUsername
+  })
+
+  if (!enabled) return { availability: "idle" }
+  // An earlier answer may be out of date, so wait for the new one.
+  if (check.isFetching || check.isPending) return { availability: "checking", message: t("usernameChecking") }
+  if (check.isError) return { availability: "unavailable", message: t("usernameCheckFailed") }
+  return check.data
+    ? { availability: "available", message: t("usernameAvailable") }
+    : { availability: "unavailable", message: t("usernameTaken") }
 }

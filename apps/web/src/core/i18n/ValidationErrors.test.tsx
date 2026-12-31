@@ -53,7 +53,7 @@ describe("validation messages", () => {
   })
 
   test("uses the schema's actual minimum in every locale", () => {
-    const schema = z.string().min(13, { message: validationMessageIds.passwordTooShort })
+    const schema = z.string().min(13, validationMessageIds.passwordTooShort)
     const issue = schema.safeParse("short").error?.issues[0]
 
     expect(renderMessage(issue, "en")).toBe("Use at least 13 characters.")
@@ -63,7 +63,7 @@ describe("validation messages", () => {
 
   test("passes custom refinement params without message-specific translation logic", () => {
     const schema = z.string().refine((value) => value.length >= 21, {
-      message: validationMessageIds.passwordTooShort,
+      error: validationMessageIds.passwordTooShort,
       params: { count: 21 }
     })
     const issue = schema.safeParse("short").error?.issues[0]
@@ -88,7 +88,7 @@ describe("validation messages", () => {
 
 describe("shared field validation", () => {
   test("InputField translates schema issues with their actual minimum in every locale", () => {
-    const schema = z.string().min(13, { message: validationMessageIds.passwordTooShort })
+    const schema = z.string().min(13, validationMessageIds.passwordTooShort)
     const issues = schema.safeParse("short").error?.issues
     const cases = [
       { locale: "en", label: "Password", message: "Use at least 13 characters." },
@@ -105,7 +105,7 @@ describe("shared field validation", () => {
 
   test("preserves custom refinement parameters through InputField", () => {
     const schema = z.string().refine((value) => value.length >= 21, {
-      message: validationMessageIds.passwordTooShort,
+      error: validationMessageIds.passwordTooShort,
       params: { count: 21 }
     })
     const issues = schema.safeParse("short").error?.issues

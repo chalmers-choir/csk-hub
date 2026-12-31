@@ -154,7 +154,7 @@ const recordMemberMembershipRoute = createRoute({
         .refine(
           ({ groupId, groupType, organisationYear }) =>
             (groupId !== undefined) !== (groupType !== undefined && organisationYear !== undefined),
-          { message: "missing-target", path: ["groupId"] }
+          { error: "missing-target", path: ["groupId"] }
         )
         .openapi("MemberMembershipRecord")
     )

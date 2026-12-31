@@ -1,5 +1,7 @@
+import { useDebouncedValue } from "@tanstack/react-pacer/debouncer"
+import { useQuery } from "@tanstack/react-query"
 import { LoaderCircle } from "lucide-react"
-import { useCallback, useEffect, useRef, useState, useTransition } from "react"
+import { useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { Button } from "@/shared/ui/base/button"
 import {
@@ -10,7 +12,7 @@ import {
   ComboboxItem,
   ComboboxList
 } from "@/shared/ui/base/combobox"
-import { searchRecipients } from "../../queries"
+import { recipientSearchQuery } from "../../queries"
 
 type Member = { id: string; name: string; username: string | null }
 
@@ -25,62 +27,15 @@ export function MemberCombobox({
 }) {
   const t = useTranslations("Messages")
   const [value, setValue] = useState("")
-  const [members, setMembers] = useState<Member[]>([])
-  const [searchStatus, setSearchStatus] = useState<"idle" | "loading" | "results" | "empty" | "error">("idle")
-  const [, startTransition] = useTransition()
-  const latestRequest = useRef(0)
-
-  // Kept: the compiler skips this component (its props have default values), and the effect below depends on this function.
-  const searchMembers = useCallback((query: string, request: number) => {
-    startTransition(() => {
-      return searchRecipients(query)
-        .then((result) => {
-          if (latestRequest.current === request) {
-            setMembers(result)
-            setSearchStatus(result.length > 0 ? "results" : "empty")
-          }
-        })
-        .catch(() => {
-          if (latestRequest.current === request) {
-            setMembers([])
-            setSearchStatus("error")
-          }
-        })
-    })
-  }, [])
-
-  useEffect(() => {
-    const request = ++latestRequest.current
-    const query = value.trim()
-
-    if (!query) {
-      setMembers([])
-      setSearchStatus("idle")
-      return
-    }
-
-    setMembers([])
-    setSearchStatus("loading")
-    const timer = setTimeout(() => searchMembers(query, request), 250)
-
-    return () => clearTimeout(timer)
-  }, [value, searchMembers])
-
-  function retrySearch() {
-    const query = value.trim()
-    if (!query) return
-    const request = ++latestRequest.current
-    setMembers([])
-    setSearchStatus("loading")
-    searchMembers(query, request)
-  }
-
-  const loading = searchStatus === "loading"
-  const availableMembers = members.filter((member) => !excludedIds.includes(member.id))
+  const query = value.trim()
+  const [settledQuery] = useDebouncedValue(query, { wait: 250 })
+  const isSettled = query !== "" && query === settledQuery
+  const search = useQuery({ ...recipientSearchQuery(query), enabled: isSettled, retry: false })
+  const members = (search.data ?? []).filter((member) => !excludedIds.includes(member.id))
 
   return (
     <Combobox
-      items={availableMembers}
+      items={members}
       inputValue={value}
       disabled={disabled}
       itemToStringLabel={(member: Member | null) => (member ? `${member.name} ${member.username ?? ""}` : "")}
@@ -103,9 +58,11 @@ export function MemberCombobox({
       <ComboboxContent>
         <ComboboxList>
           <ComboboxEmpty>
-            {loading ? (
+            {query === "" ? (
+              t("typeToSearch")
+            ) : search.isPending || search.isFetching ? (
               <LoaderCircle className="size-4 animate-spin" aria-label={t("searching")} />
-            ) : searchStatus === "error" ? (
+            ) : search.isError ? (
               <div className="flex flex-col items-center gap-2">
                 <span role="alert">{t("searchFailed")}</span>
                 <Button
@@ -113,18 +70,16 @@ export function MemberCombobox({
                   size="sm"
                   variant="outline"
                   onMouseDown={(event) => event.preventDefault()}
-                  onClick={retrySearch}
+                  onClick={() => void search.refetch()}
                 >
                   {t("retrySearch")}
                 </Button>
               </div>
-            ) : value.trim() ? (
-              t("noMembers")
             ) : (
-              t("typeToSearch")
+              t("noMembers")
             )}
           </ComboboxEmpty>
-          {availableMembers.map((member) => (
+          {members.map((member) => (
             <ComboboxItem key={member.id} value={member}>
               <span>{member.name}</span>
               {member.username ? (

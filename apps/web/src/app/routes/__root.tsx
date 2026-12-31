@@ -21,7 +21,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
       const suffix = location.href.match(/[?#].*$/)?.[0] ?? ""
       throw redirect({ href: pathname + suffix, replace: true })
     }
-    return { session: await context.queryClient.ensureQueryData(sessionQuery) }
+    return { session: await context.queryClient.query({ ...sessionQuery, staleTime: "static" }) }
   },
   head: () => appTitle,
   component: Root,

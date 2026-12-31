@@ -1,6 +1,6 @@
 import type { EventResult } from "@csk-hub/shared/features/events/model"
 import type { Context } from "hono"
-import { createMiddleware } from "hono/factory"
+import { defineMiddleware } from "hono/handler"
 import type { AuthorizationActor } from "@/core/authz"
 import { authorizationForValidatedUser } from "@/core/authz/authorization"
 import type { Database } from "@/core/db"
@@ -16,7 +16,7 @@ export function eventsAccess(database: Database, actor: AuthorizationActor): Eve
 }
 
 /** Admits only those who may administer Events, before anything is read or written. Runs after `requireMember`. */
-export const eventAdministrator = createMiddleware<MemberEnv>(async (c, next) => {
+export const eventAdministrator = defineMiddleware<MemberEnv>(async (c, next) => {
   c.var.authorization.requirePermission({ action: "event.administer" })
   await next()
 })

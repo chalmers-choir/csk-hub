@@ -4,5 +4,5 @@ import { useValidationMessage } from "./validation-errors"
 
 export function LocalizedFormProvider({ children }: { children: ReactNode }) {
   const format = useValidationMessage()
-  return <ValidationMessagesContext.Provider value={format}>{children}</ValidationMessagesContext.Provider>
+  return <ValidationMessagesContext value={format}>{children}</ValidationMessagesContext>
 }

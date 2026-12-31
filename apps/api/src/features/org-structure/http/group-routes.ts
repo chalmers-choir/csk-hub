@@ -134,7 +134,7 @@ const addOrganisationGroupMembersRoute = createRoute({
         .refine(
           ({ groupId, type, organisationYear }) =>
             groupId !== undefined || (type !== undefined && organisationYear !== undefined),
-          { message: "missing-target", path: ["groupId"] }
+          { error: "missing-target", path: ["groupId"] }
         )
         .openapi("GroupMembersInput")
     )

@@ -4,7 +4,7 @@ import { USER_COMMAND_VIOLATIONS } from "@csk-hub/shared/features/user-managemen
 import { accessRoleNames } from "@csk-hub/shared/shared/roles"
 import { $, createRoute, z } from "@hono/zod-openapi"
 import type { Context } from "hono"
-import { createMiddleware } from "hono/factory"
+import { defineMiddleware } from "hono/handler"
 import {
   apiError,
   commandResponses,
@@ -239,7 +239,7 @@ const changeUserRolesRoute = createRoute({
 })
 
 /** Admits only those who may administer Users, before their input is read. Runs after `requireMember`. */
-const userAdministrator = createMiddleware<UsersEnv>(async (c, next) => {
+const userAdministrator = defineMiddleware<UsersEnv>(async (c, next) => {
   const actor = c.var.authorization.requirePermission({ action: "user.administer" })
   c.set("administration", {
     database: c.var.services.database,

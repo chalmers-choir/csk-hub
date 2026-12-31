@@ -23,7 +23,11 @@ export function useCollapseOnScroll(pathname: string | null, { pageOnly = false 
   }, [pageOnly])
 
   // Expanding is a response to navigation itself.
-  useEffect(() => setCollapsed(false), [pathname])
+  const [shownPathname, setShownPathname] = useState(pathname)
+  if (pathname !== shownPathname) {
+    setShownPathname(pathname)
+    setCollapsed(false)
+  }
 
   return [collapsed, setCollapsed] as const
 }

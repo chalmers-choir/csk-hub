@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { authClient } from "@/core/auth/auth-client"
 import { useSessionChanged } from "@/core/auth/session-sync"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
@@ -8,45 +8,25 @@ import { Alert, AlertDescription } from "@/shared/ui/base/alert"
 import { Badge } from "@/shared/ui/base/badge"
 import { Button } from "@/shared/ui/base/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/base/card"
+import { type AccountSession, accountSessionsQuery } from "../../queries"
 
-type Session = NonNullable<Awaited<ReturnType<typeof authClient.listSessions>>["data"]>[number]
-
+/** Where the User is signed in. Ending this device's session signs them out here. */
 export function SessionsSettings({ currentSessionToken }: { currentSessionToken: string }) {
   const t = useTranslations("AccountSettings")
-  const common = useTranslations("Common")
-  const format = useFormatter()
+  const queryClient = useQueryClient()
   const sessionChanged = useSessionChanged()
-  const [sessions, setSessions] = useState<Session[]>([])
-  const [error, setError] = useState<string>()
-  const [pendingToken, setPendingToken] = useState<string>()
-
-  // Kept: the compiler skips this component (it has try/finally), and the effect below depends on this function.
-  const loadSessions = useCallback(async () => {
-    setError(undefined)
-    const result = await authClient.listSessions()
-    if (result.data) setSessions(result.data)
-    if (result.error) setError(t("sessionsLoadFailed"))
-  }, [t])
-
-  useEffect(() => {
-    void loadSessions()
-  }, [loadSessions])
-
-  async function revoke(token: string) {
-    setPendingToken(token)
-    setError(undefined)
-    try {
-      const current = token === currentSessionToken
-      const result = current ? await logout() : await authClient.revokeSession({ token })
-      if (result.error) setError(t("sessionRevokeFailed"))
-      else if (current) await sessionChanged(loginPath())
-      else await loadSessions()
-    } catch {
-      setError(t("sessionRevokeFailed"))
-    } finally {
-      setPendingToken(undefined)
-    }
-  }
+  const { data: sessions, isError: loadFailed } = useQuery(accountSessionsQuery)
+  const end = useMutation({
+    mutationFn: async (token: string) => {
+      const { error } = token === currentSessionToken ? await logout() : await authClient.revokeSession({ token })
+      if (error) throw new Error("Ending the session failed.")
+    },
+    onSuccess: (_, token) =>
+      token === currentSessionToken
+        ? sessionChanged(loginPath())
+        : queryClient.invalidateQueries({ queryKey: accountSessionsQuery.queryKey })
+  })
+  const failure = end.isError ? t("sessionRevokeFailed") : loadFailed ? t("sessionsLoadFailed") : null
 
   return (
     <Card size="sm">
@@ -54,45 +34,60 @@ export function SessionsSettings({ currentSessionToken }: { currentSessionToken:
         <CardTitle>{t("sessionsTitle")}</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        {sessions.map((session) => {
-          const current = session.token === currentSessionToken
-          return (
-            <div key={session.token} className="flex flex-col gap-2 rounded-2xl border p-3">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                <div className="flex flex-wrap items-center gap-2">
-                  <p className="wrap-break-word font-medium">{session.userAgent || t("unknownDevice")}</p>
-                  {current ? <Badge variant="secondary">{t("thisDevice")}</Badge> : null}
-                </div>
-                <Button
-                  type="button"
-                  variant={current ? "outline" : "destructive"}
-                  size="sm"
-                  onClick={() => void revoke(session.token)}
-                  disabled={pendingToken === session.token}
-                >
-                  {pendingToken === session.token ? t("signingOut") : current ? t("signOut") : common("delete")}
-                </Button>
-              </div>
-              <div className="flex flex-wrap gap-x-6 gap-y-2 border-t pt-2 text-sm text-muted-foreground">
-                <p>
-                  <span className="font-medium text-foreground">{t("ipAddress")}</span>{" "}
-                  {session.ipAddress || t("unknown")}
-                </p>
-                <p>
-                  <span className="font-medium text-foreground">{t("expires")}</span>{" "}
-                  {format.dateTime(session.expiresAt, { dateStyle: "medium", timeStyle: "short" })}
-                </p>
-              </div>
-            </div>
-          )
-        })}
-        {sessions.length === 0 ? <p className="text-sm text-muted-foreground">{t("noSessions")}</p> : null}
-        {error ? (
+        {sessions?.map((session) => (
+          <SessionItem
+            key={session.token}
+            session={session}
+            current={session.token === currentSessionToken}
+            ending={end.isPending && end.variables === session.token}
+            onEnd={() => end.mutate(session.token)}
+          />
+        ))}
+        {sessions?.length === 0 ? <p className="text-sm text-muted-foreground">{t("noSessions")}</p> : null}
+        {failure ? (
           <Alert variant="destructive">
-            <AlertDescription>{error}</AlertDescription>
+            <AlertDescription>{failure}</AlertDescription>
           </Alert>
         ) : null}
       </CardContent>
     </Card>
+  )
+}
+
+function SessionItem({
+  session,
+  current,
+  ending,
+  onEnd
+}: {
+  session: AccountSession
+  current: boolean
+  ending: boolean
+  onEnd: () => void
+}) {
+  const t = useTranslations("AccountSettings")
+  const common = useTranslations("Common")
+  const format = useFormatter()
+  return (
+    <div className="flex flex-col gap-2 rounded-2xl border p-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="wrap-break-word font-medium">{session.userAgent || t("unknownDevice")}</p>
+          {current ? <Badge variant="secondary">{t("thisDevice")}</Badge> : null}
+        </div>
+        <Button type="button" variant={current ? "outline" : "destructive"} size="sm" onClick={onEnd} disabled={ending}>
+          {ending ? t("signingOut") : current ? t("signOut") : common("delete")}
+        </Button>
+      </div>
+      <div className="flex flex-wrap gap-x-6 gap-y-2 border-t pt-2 text-sm text-muted-foreground">
+        <p>
+          <span className="font-medium text-foreground">{t("ipAddress")}</span> {session.ipAddress || t("unknown")}
+        </p>
+        <p>
+          <span className="font-medium text-foreground">{t("expires")}</span>{" "}
+          {format.dateTime(session.expiresAt, { dateStyle: "medium", timeStyle: "short" })}
+        </p>
+      </div>
+    </div>
   )
 }

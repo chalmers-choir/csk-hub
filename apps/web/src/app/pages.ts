@@ -22,7 +22,7 @@ export type RouterContext = {
 // oxlint-disable-next-line typescript/no-explicit-any -- each page's query keys have their own tuple type.
 type Loadable = Pick<UseSuspenseQueryOptions<unknown, Error, unknown, any>, "queryKey" | "queryFn">
 // oxlint-disable-next-line typescript/no-explicit-any -- as above, and each paged query has its own page parameter.
-type InfiniteLoadable = Parameters<QueryClient["ensureInfiniteQueryData"]>[0] & { initialPageParam: any }
+type InfiniteLoadable = Parameters<QueryClient["infiniteQuery"]>[0] & { initialPageParam: any }
 
 /**
  * Loads a page's data into the cache, or answers from it at once when the page was visited before
@@ -39,8 +39,8 @@ export async function load(
     await Promise.all(
       queries.map((query) =>
         "initialPageParam" in query
-          ? context.queryClient.ensureInfiniteQueryData(query)
-          : context.queryClient.ensureQueryData(query)
+          ? context.queryClient.infiniteQuery({ ...query, staleTime: "static" })
+          : context.queryClient.query({ ...query, staleTime: "static" })
       )
     )
   } catch (error) {

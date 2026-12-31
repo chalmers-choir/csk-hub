@@ -132,6 +132,9 @@ export function useConversationUnreadCount() {
 }
 
 /** Members to message, by name or username. */
-export async function searchRecipients(query: string) {
-  return (await read(searchMessageRecipients({ query: { query } }))).items
+export function recipientSearchQuery(query: string) {
+  return queryOptions({
+    queryKey: ["message-recipients", query],
+    queryFn: async () => (await read(searchMessageRecipients({ query: { query } }))).items
+  })
 }

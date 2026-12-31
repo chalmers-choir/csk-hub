@@ -1,6 +1,6 @@
 import type { OidcClientCommand } from "@csk-hub/api-client"
 import type { UseMutationResult } from "@tanstack/react-query"
-import type { FormEvent } from "react"
+import type { SubmitEvent } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import type { CommandError } from "@/shared/forms/command-state"
 import { InputField } from "@/shared/forms/fields"
@@ -34,7 +34,7 @@ export function ApiResourceForm({
   const existing =
     save.error?.kind === "resourceAlreadyRegistered" ? findSubmitted(resources, save.variables) : undefined
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = event.currentTarget
     const data = new FormData(form)

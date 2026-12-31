@@ -1,4 +1,4 @@
-import { createContext, type ReactNode, useContext } from "react"
+import { createContext, type ReactNode, use } from "react"
 
 export type UiLabels = {
   loadMore: string
@@ -53,17 +53,17 @@ export function UiLabelsProvider({
   children: ReactNode
 }) {
   return (
-    <UiLabelsContext.Provider value={labels}>
-      <UiLocaleContext.Provider value={locale}>{children}</UiLocaleContext.Provider>
-    </UiLabelsContext.Provider>
+    <UiLabelsContext value={labels}>
+      <UiLocaleContext value={locale}>{children}</UiLocaleContext>
+    </UiLabelsContext>
   )
 }
 
 export function useUiLabels() {
-  return useContext(UiLabelsContext)
+  return use(UiLabelsContext)
 }
 
 /** The BCP 47 locale built-in controls format dates in. */
 export function useUiLocale() {
-  return useContext(UiLocaleContext)
+  return use(UiLocaleContext)
 }

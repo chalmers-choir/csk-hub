@@ -40,9 +40,11 @@ watchTheme()
  */
 async function loadSavedLocale() {
   const [, capabilities] = await Promise.all([
-    queryClient.ensureQueryData({ ...sessionQuery, retry: false }).catch(() => null),
+    queryClient.query({ ...sessionQuery, staleTime: "static", retry: false }).catch(() => null),
     // A signed-out caller is answered 401, which means no saved locale.
-    queryClient.ensureQueryData({ ...capabilitiesQuery, retry: false, networkMode: "always" }).catch(() => null)
+    queryClient
+      .query({ ...capabilitiesQuery, staleTime: "static", retry: false, networkMode: "always" })
+      .catch(() => null)
   ])
   return capabilities?.locale ?? null
 }

@@ -2,7 +2,7 @@ import { addDays } from "@csk-hub/shared/core/dates"
 import { GroupType, type OrgStructureResult, PositionCode } from "@csk-hub/shared/core/org-structure"
 import { z } from "@hono/zod-openapi"
 import type { Context } from "hono"
-import { createMiddleware } from "hono/factory"
+import { defineMiddleware } from "hono/handler"
 import { authorizationForValidatedUser } from "@/core/authz/authorization"
 import type { RequestAuthorization } from "@/core/authz"
 import type { Database, Transaction } from "@/core/db"
@@ -34,13 +34,13 @@ export function createOrganisationRouter() {
  * Admits only those who may manage the organisation, before their input is read. Runs after
  * `requireMember`.
  */
-export const organisationManager = createMiddleware<MemberEnv>(async (c, next) => {
+export const organisationManager = defineMiddleware<MemberEnv>(async (c, next) => {
   c.var.authorization.requirePermission({ action: "org.manage" })
   await next()
 })
 
 /** The gig-group and shared command routes admit coordinators, without broad organisation access. */
-export const gigGroupManager = createMiddleware<MemberEnv>(async (c, next) => {
+export const gigGroupManager = defineMiddleware<MemberEnv>(async (c, next) => {
   const { authorization, services } = c.var
   const actor = authorization.requirePermission({ action: "app.access" })
   authorization.requirePermission({

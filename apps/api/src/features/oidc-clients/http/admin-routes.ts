@@ -3,7 +3,7 @@ import { eq, sql } from "drizzle-orm"
 import { oauthResource, oauthClient, oauthClientResource } from "@/core/db/schema/auth"
 import { $, createRoute, z } from "@hono/zod-openapi"
 import { isAPIError } from "better-auth/api"
-import { createMiddleware } from "hono/factory"
+import { defineMiddleware } from "hono/handler"
 import {
   createRouter,
   errorResponses,
@@ -113,7 +113,7 @@ const updateOidcClientRoute = createRoute({
   }
 })
 
-const oidcClientManager = createMiddleware<MemberEnv>(async (c, next) => {
+const oidcClientManager = defineMiddleware<MemberEnv>(async (c, next) => {
   c.var.authorization.requirePermission({ action: "oidcClient.manage" })
   await next()
 })

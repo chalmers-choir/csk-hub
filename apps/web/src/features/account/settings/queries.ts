@@ -16,3 +16,26 @@ export const accountSessionQuery = queryOptions({
     return data
   }
 })
+
+/** Every device the User is signed in on. */
+export const accountSessionsQuery = queryOptions({
+  queryKey: ["account", "sessions"],
+  queryFn: async () => {
+    const { data, error } = await authClient.listSessions()
+    if (error) throw new ApiRequestError(error.status, error)
+    return data
+  }
+})
+
+export type AccountSession = Awaited<ReturnType<NonNullable<typeof accountSessionsQuery.queryFn>>>[number]
+
+export function usernameAvailabilityQuery(username: string) {
+  return queryOptions({
+    queryKey: ["account", "username-available", username],
+    queryFn: async () => {
+      const { data, error } = await authClient.isUsernameAvailable({ username })
+      if (error) throw new ApiRequestError(error.status, error)
+      return data.available
+    }
+  })
+}

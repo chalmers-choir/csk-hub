@@ -1,6 +1,6 @@
 import type { IsoDate } from "@csk-hub/shared/core/dates"
 import type { Person } from "@csk-hub/shared/features/org-structure/model"
-import { createContext, type ReactNode, useContext } from "react"
+import { createContext, type ReactNode, use } from "react"
 
 type People = { people: Person[]; today: IsoDate }
 
@@ -12,7 +12,7 @@ export function PeopleProvider({ people, today, children }: People & { children:
 }
 
 export function usePeople() {
-  const people = useContext(PeopleContext)
+  const people = use(PeopleContext)
   if (!people) throw new Error("usePeople needs a PeopleProvider.")
   return people
 }

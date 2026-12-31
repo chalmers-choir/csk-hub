@@ -1,6 +1,6 @@
 import type { OidcClient } from "@csk-hub/api-client"
 import { type ClaimGroupId, standardLoginScopes } from "@csk-hub/shared/core/auth/oauth/catalogue"
-import { type FormEvent, useState } from "react"
+import { type SubmitEvent, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { InputField } from "@/shared/forms/fields"
 import { Button } from "@/shared/ui/base/button"
@@ -60,7 +60,7 @@ function ClientForm({ client, resources, pending, error, onSubmit }: ClientFormP
   const [claimGroups, setClaimGroups] = useState<ClaimGroupId[]>(client?.claimGroups ?? [])
   const [apiScopes, setApiScopes] = useState<string[]>(client?.clientCredentialsScopes ?? [])
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     const name = String(new FormData(event.currentTarget).get("name"))
 
