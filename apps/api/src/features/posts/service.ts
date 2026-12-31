@@ -1,3 +1,4 @@
+import { avatarFileId } from "@csk-hub/shared/shared/avatar-url"
 import type { RichTextDocument } from "@csk-hub/shared/features/rich-text/document"
 import { and, desc, eq, inArray, isNull, type SQL, sql } from "drizzle-orm"
 import { alias, type SelectedFields } from "drizzle-orm/pg-core"
@@ -17,14 +18,16 @@ import {
   type PostAccess,
   publishedPostVisibility
 } from "./access"
+import { unreadBy } from "./unread/predicate"
 
 export type NewsFeedEntry = {
   id: string
   title: string
   authorName: string | null
+  authorImage: string | null
   showAuthor: boolean
   audienceAll: boolean
-  /** Only audience targets matched by the current reader; management alone adds no chip. */
+  /** Complete audience for Post managers; matching targets for other readers. */
   targets: { group: GroupLabelParts | null; voiceFamily: PostAudienceTarget["voiceFamily"] }[]
   publisher: GroupLabelParts | null
   lastEditorName: string | null
@@ -64,6 +67,8 @@ const publishedPostColumns = {
   title: post.title,
   body: post.body,
   authorName: user.name,
+  authorImage: user.image,
+  authorBanned: user.banned,
   lastEditorName: editor.name,
   lastEditorRecorded: post.lastEditorRecorded,
   publishedAt: post.publishedAt,
@@ -76,7 +81,10 @@ const publishedPostColumns = {
 }
 
 type PublishedRow = PostAttributes &
-  Omit<NewsFeedEntry, "showAuthor" | "targets" | "publisher" | "publishedAt" | "body"> & { publishedAt: Date | null }
+  Omit<NewsFeedEntry, "showAuthor" | "targets" | "publisher" | "publishedAt" | "body"> & {
+    publishedAt: Date | null
+    authorBanned: boolean | null
+  }
 
 /** Call in the same read-only transaction as the Post rows and relationship facts, so the targets agree with both. */
 async function publishedReadModels<Row extends PublishedRow>(
@@ -105,9 +113,11 @@ async function publishedReadModels<Row extends PublishedRow>(
     const context = { post: row, relationships, targets: audience }
     if (!access.can({ action: "post.read", context })) return []
     const showAuthor = access.can({ action: "post.readAttribution", context })
+    const showAllTargets = access.can({ action: "post.update", context })
     const showEditor = showAuthor && row.publisherGroupId !== null
     const {
       authorId: _authorId,
+      authorBanned: _authorBanned,
       publisherGroupId: _publisherGroupId,
       firstPublishedAt: _firstPublishedAt,
       discardedAt: _discardedAt,
@@ -120,10 +130,21 @@ async function publishedReadModels<Row extends PublishedRow>(
         showAuthor,
         publisher: row.publisherGroupId ? (labels.get(row.publisherGroupId) ?? null) : null,
         authorName: showAuthor ? row.authorName : null,
+        authorImage:
+          showAuthor &&
+          !row.publisherGroupId &&
+          row.authorId &&
+          !row.authorBanned &&
+          avatarFileId(row.authorImage, row.authorId)
+            ? row.authorImage
+            : null,
         lastEditorName: showEditor ? row.lastEditorName : null,
         lastEditorRecorded: showEditor && row.lastEditorRecorded,
         targets: audience
-          .filter((target) => access.actor !== null && matchesPostTarget(access.actor, target, relationships))
+          .filter(
+            (target) =>
+              showAllTargets || (access.actor !== null && matchesPostTarget(access.actor, target, relationships))
+          )
           .map(({ groupId, voiceFamily }) => ({ group: groupId ? (labels.get(groupId) ?? null) : null, voiceFamily }))
       }
     ]
@@ -214,13 +235,18 @@ export async function listNewsFeed(
 /** The newest visible Posts for the home overview, without their bodies. */
 export async function listLatestPosts(
   { database, withAccess }: PostAccess,
-  count: number
+  count: number,
+  unreadOnly = false
 ): Promise<Omit<NewsFeedEntry, "body" | "targets">[]> {
   return withAccess(
     async (access, tx) => {
       const { actor, relationships } = await getPostReadScope(tx, access)
       const { body: _body, ...columns } = publishedPostColumns
-      const rows = await selectPublishedCandidates(tx, columns, publishedPostVisibility(tx, actor, relationships))
+      const rows = await selectPublishedCandidates(
+        tx,
+        columns,
+        and(publishedPostVisibility(tx, actor, relationships), unreadOnly ? unreadBy(tx, actor.userId) : undefined)
+      )
         .orderBy(desc(post.publishedAt), desc(post.id))
         .limit(count)
       const visible = await publishedReadModels(rows, tx, access, relationships)

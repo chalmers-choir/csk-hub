@@ -195,8 +195,18 @@ test("Home opens instantly from News while the Home reads refresh", async ({ pag
   await expect.poll(() => eventsReads.count).toBeGreaterThan(0)
 })
 
-test("Home uses the cached News feed on its first visit", async ({ page }) => {
+test("Home uses a complete cached News feed on its first visit", async ({ page }) => {
   await signIn(page, alto)
+  // Make this feed snapshot deterministically complete. A partially loaded feed with fewer than
+  // three unread posts cannot establish that there are no older unread posts.
+  await page.route(
+    (url) => url.pathname === "/api/v1/posts",
+    async (route) => {
+      const response = await route.fetch()
+      const feed = await response.json()
+      await route.fulfill({ response, json: { ...feed, items: [], nextCursor: null } })
+    }
+  )
   // A fresh document has the News feed cached and has never loaded Home.
   await page.goto("/news")
   await expect(page.getByRole("heading", { level: 1, name: "News", exact: true })).toBeVisible()
@@ -204,6 +214,7 @@ test("Home uses the cached News feed on its first visit", async ({ page }) => {
   await startPage(page).click()
 
   await expect(page.getByRole("heading", { name: "Latest news", exact: true })).toBeVisible({ timeout: 1_000 })
+  await expect(page.getByText("No unread posts.")).toBeVisible({ timeout: 1_000 })
   await expect(skeletons(page)).toHaveCount(0)
 })
 
@@ -280,8 +291,9 @@ test("main tabs are warm before the first tap on a phone", async ({ page }) => {
   const news = "/api/v1/posts"
   const events = "/api/v1/events"
   const ownProfile = `/api/v1/members/${alto.id}`
+  const ownHistory = `${ownProfile}/history`
   await expect
-    .poll(() => [inbox, news, events, ownProfile, "/api/v1/members"].every((path) => loaded.has(path)))
+    .poll(() => [inbox, news, events, ownProfile, ownHistory, "/api/v1/members"].every((path) => loaded.has(path)))
     .toBe(true)
   // The information pages follow the list preloads and load code, not API data. Wait for
   // background scripts to settle, rather than relying on the names of Vite's generated chunks.
@@ -291,7 +303,9 @@ test("main tabs are warm before the first tap on a phone", async ({ page }) => {
     reads.filter(
       (path) =>
         /^\/api\/v1\/(conversations|posts|events|members)\//.test(path) &&
-        ![ownProfile, `${inbox}/unread`, `${news}/unread`, `${news}/latest`, `${news}/drafts`].includes(path)
+        ![ownProfile, ownHistory, `${inbox}/unread`, `${news}/unread`, `${news}/latest`, `${news}/drafts`].includes(
+          path
+        )
     )
   ).toEqual([])
   expect(reads.filter((path) => path.startsWith("/api/v1/admin") || path === "/api/v1/users")).toEqual([])

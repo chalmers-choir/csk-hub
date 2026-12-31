@@ -111,7 +111,7 @@ test("an organiser creates and publishes an Event, and only its audience sees it
   await expect(home.getByText("Nothing coming up for you right now.")).toBeVisible()
   await expect(home.getByRole("heading", { name: "Coming up" })).toBeVisible()
   await expect(home.getByText("No more upcoming events.")).toBeVisible()
-  await expect(home.getByText("Nothing has been published yet.")).toBeVisible()
+  await expect(home.getByText("No unread posts.")).toBeVisible()
   await singing.evaluate(() => {
     document.documentElement.dataset.homeJourney = "same document"
   })

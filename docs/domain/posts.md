@@ -66,9 +66,9 @@ allow Voice matching through any current Section Membership. Membership is check
 reading: newcomers see earlier Posts; former Members lose audience-based access.
 Previously reading a Post does not grant continued access after its audience changes.
 
-Feed cards and Post details show audience chips only for targets the current reader matches.
-All-CSK Posts show an all-CSK chip. Author or management access adds no unrelated chips; the
-editor retains the complete audience configuration.
+Feed cards and Post details show the complete audience to Post managers (including personal
+authors and Admins), and only matching targets to other readers. All-CSK Posts show an all-CSK chip.
+These labels do not grant any additional readership.
 
 Permission to address a Section does **not** grant readership of that Section's Posts.
 Choir Membership alone does not grant readership of Section-targeted Posts.

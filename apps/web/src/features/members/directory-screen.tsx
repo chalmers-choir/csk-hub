@@ -76,13 +76,9 @@ export function MemberDirectoryScreen({ search }: { search: DirectorySearch }) {
   }, [searchQuery, search.query, navigate, router])
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-8 sm:px-6">
+      <h1 className="font-heading text-2xl font-semibold">{t("directoryTitle")}</h1>
       <div>
-        <p className="mb-2 text-xs font-medium uppercase tracking-widest text-muted-foreground">{t("association")}</p>
-        <h1 className="font-heading text-3xl font-semibold">{t("directoryTitle")}</h1>
-        <p className="mt-2 text-muted-foreground">{t("directoryDescription")}</p>
-      </div>
-      <div>
-        <label htmlFor="member-search" className="mb-2 block text-sm font-medium">
+        <label htmlFor="member-search" className="sr-only">
           {t("searchLabel")}
         </label>
         <Input
@@ -212,15 +208,8 @@ export function MemberDirectoryScreen({ search }: { search: DirectorySearch }) {
 export function MemberDirectorySkeleton() {
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-8 sm:px-6" aria-busy="true">
-      <div>
-        <Skeleton className="mb-2 h-4 w-28" />
-        <Skeleton className="h-9 w-44" />
-        <Skeleton className="mt-2 h-6 w-full max-w-md" />
-      </div>
-      <div>
-        <Skeleton className="mb-2 h-5 w-28" />
-        <Skeleton className="h-9 w-full" />
-      </div>
+      <Skeleton className="h-8 w-44" />
+      <Skeleton className="h-9 w-full" />
       <div className="flex items-center justify-between">
         <Skeleton className="h-5 w-24" />
         <Skeleton className="h-10 w-18 rounded-lg" />

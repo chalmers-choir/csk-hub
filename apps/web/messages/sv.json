@@ -22,7 +22,7 @@
     "news": {
       "title": "Senaste nytt",
       "seeAll": "Alla nyheter",
-      "empty": "Inget har publicerats än."
+      "empty": "Inga olästa inlägg."
     }
   },
   "WhatsNew": {
@@ -401,7 +401,6 @@
   },
   "Posts": {
     "title": "Nyheter",
-    "description": "Det som händer i kören.",
     "writePost": "Skriv ett inlägg",
     "emptyTitle": "Inget har publicerats ännu",
     "emptyDescription": "Inlägg från styrelsen visas här.",
@@ -409,6 +408,8 @@
     "bylineSeparator": "·",
     "unread": "Oläst",
     "loadMore": "Visa fler",
+    "loadingMore": "Laddar fler…",
+    "retryLoadMore": "Försök igen",
     "searchLabel": "Sök inlägg",
     "searchPlaceholder": "Sök i rubriker och text",
     "search": "Sök",
@@ -422,7 +423,6 @@
     "publishing": "Publicerar…",
     "publish": "Publicera",
     "formInvalid": "Kontrollera formuläret och försök igen.",
-    "composeDescription": "Spara ett privat utkast för att skriva klart senare. När du publicerar visas inlägget för den valda målgruppen.",
     "saveDraft": "Spara utkast",
     "savingDraft": "Sparar…",
     "saveChanges": "Spara ändringar",
@@ -431,10 +431,8 @@
     "editDraft": "Redigera utkast",
     "editPublished": "Redigera inlägg",
     "draftSaved": "Sparat",
-    "draftDescription": "Bara du ser utkastet tills du publicerar det.",
-    "editPublishedDescription": "Ändringar syns genast för läsarna. Ändringar av innehåll eller målgrupp visar vem som senast ändrade inlägget.",
     "edited": "redigerat",
-    "yourDrafts": "Dina utkast",
+    "yourDrafts": "Utkast",
     "unpublish": "Avpublicera",
     "unpublishing": "Avpublicerar…",
     "unpublishTitle": "Avpublicera inlägget?",
@@ -454,6 +452,7 @@
     "unsavedRestored": "Dina osparade ändringar från tidigare har återställts.",
     "discardUnsaved": "Släng ändringarna",
     "publisherLabel": "Publicera som",
+    "choosePublisher": "Välj vem som publicerar inlägget.",
     "publisherNoLongerAvailable": "Du kan inte längre publicera som {name}. Välj en annan avsändare innan du sparar.",
     "personalPublisher": "Mig själv",
     "audienceLabel": "Målgrupp",
@@ -478,7 +477,6 @@
     "cannotRepublish": "Inlägget kan sparas. Gruppen som publicerade det är inte längre aktiv, så inlägget kan inte publiceras på nytt.",
     "selectedTargets": "Valda grupper / stämfamiljer",
     "audienceTargets": "Målgrupper",
-    "targetsDescription": "Det räcker att matcha en målgrupp. Inom varje målgrupp måste både grupp och stämfamilj matcha. Stämmor följer nuvarande stämplaceringar, inte självrapporterad sångförmåga.",
     "targetGroup": "Grupp för målgrupp {number}",
     "targetVoice": "Stämfamilj",
     "anyVoice": "Alla stämmor",
@@ -841,7 +839,6 @@
     "title": "Meddelanden",
     "backToInbox": "Tillbaka till meddelanden",
     "chooseConversation": "Välj en konversation",
-    "description": "Dina privata konversationer.",
     "directConversations": "Direkta konversationer",
     "formerMember": "Tidigare medlem",
     "readOnly": "Den här konversationen är skrivskyddad.",
@@ -928,7 +925,6 @@
     "loadingMoreMembers": "Laddar fler medlemmar…",
     "retryLoadingMembers": "Försök ladda medlemmar igen",
     "directoryTitle": "Medlemmar",
-    "directoryDescription": "Möt människorna som utgör CSK.",
     "searchLabel": "Hitta en medlem",
     "searchPlaceholder": "Sök på namn eller användarnamn",
     "search": "Sök",
@@ -995,7 +991,6 @@
       "section": "Stämma",
       "gig": "Giggrupp"
     },
-    "association": "CSK",
     "canSing": "Kan sjunga",
     "committee": "Kommitté",
     "committees": "Kommittéer"

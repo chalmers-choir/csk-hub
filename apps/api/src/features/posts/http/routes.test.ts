@@ -21,7 +21,10 @@ import {
   organisationYearPeriod,
   PositionCode
 } from "@csk-hub/shared/core/org-structure"
-import { createApiHarness } from "@test/api"
+import { avatarUrl } from "@csk-hub/shared/shared/avatar-url"
+import { eq } from "drizzle-orm"
+import { user } from "@/core/db/schema/auth"
+import { createApiHarness, testOrigin } from "@test/api"
 import { createTestDatabase, describeWithDatabase } from "@test/database"
 import { choir, directMembership, group, positionAppointment } from "@/core/db/schema/org-structure"
 
@@ -104,6 +107,8 @@ describeWithDatabase("Posts and the News feed over HTTP", database, (t) => {
 
   test("a published Post reaches its audience's feed and nobody else's", async () => {
     const author = await kkSinger({ name: "Author Anna" })
+    const image = avatarUrl(testOrigin, author.member.id, crypto.randomUUID())
+    await t.db.update(user).set({ image }).where(eq(user.id, author.member.id))
     const singer = await kkSinger()
     const outsider = await signedIn()
     await joining(outsider.member.id, mk)
@@ -120,6 +125,7 @@ describeWithDatabase("Posts and the News feed over HTTP", database, (t) => {
           id,
           title: word,
           authorName: "Author Anna",
+          authorImage: image,
           showAuthor: true,
           publisher: null,
           audienceAll: false,
@@ -139,9 +145,65 @@ describeWithDatabase("Posts and the News feed over HTTP", database, (t) => {
     expect((await getPost({ client: outsider.client, path: { postId: id } })).response?.status).toBe(404)
     const latest = (await listLatestPosts({ client: singer.client, query: { limit: 20 } })).data?.items ?? []
     expect(latest.find((item) => item.id === id)).toEqual(expect.not.objectContaining({ body: expect.anything() }))
+    expect(latest.find((item) => item.id === id)?.authorImage).toBe(image)
+    expect((await getPost({ client: singer.client, path: { postId: id } })).data?.authorImage).toBe(image)
+    await t.db.update(user).set({ image: "https://example.test/external-avatar" }).where(eq(user.id, author.member.id))
+    expect((await getPost({ client: singer.client, path: { postId: id } })).data?.authorImage).toBeNull()
     expect((await listLatestPosts({ client: outsider.client, query: { limit: 20 } })).data?.items).not.toContainEqual(
       expect.objectContaining({ id })
     )
+  })
+
+  test("Post managers see the complete audience while ordinary readers see only their matching targets", async () => {
+    const chair = await signedIn()
+    const secretary = await signedIn()
+    const admin = await signedIn({ role: "admin" })
+    const singer = await kkSinger()
+    const outsider = await signedIn()
+    await appointing(chair.member.id, PositionCode.Chair)
+    await appointing(secretary.member.id, PositionCode.Secretary)
+    const word = uniqueWord()
+    const { id } = await write(chair, word, { publisherGroupId: board, targets: [...toKk, ...audience(mk)] })
+
+    const names = (targets: { group: { name?: string | null } | null }[] | undefined) =>
+      targets?.map(({ group }) => group?.name).sort()
+    for (const manager of [chair, secretary, admin]) {
+      const feed = await listNewsFeed({ client: manager.client, query: { query: word } })
+      expect(names(feed.data?.items[0]?.targets)).toEqual(["KK", "MK"])
+      expect(names((await getPost({ client: manager.client, path: { postId: id } })).data?.targets)).toEqual([
+        "KK",
+        "MK"
+      ])
+    }
+    expect(
+      names((await listNewsFeed({ client: singer.client, query: { query: word } })).data?.items[0]?.targets)
+    ).toEqual(["KK"])
+    expect(names((await getPost({ client: singer.client, path: { postId: id } })).data?.targets)).toEqual(["KK"])
+    expect(await feedIds(outsider, word)).toEqual([])
+    await t.db.delete(positionAppointment).where(eq(positionAppointment.userId, chair.member.id))
+    await t.db.delete(positionAppointment).where(eq(positionAppointment.userId, secretary.member.id))
+
+    const personalAuthor = await kkSinger()
+    const personal = await write(personalAuthor, uniqueWord())
+    await t.db.delete(directMembership).where(eq(directMembership.userId, personalAuthor.member.id))
+    expect(
+      names((await getPost({ client: personalAuthor.client, path: { postId: personal.id } })).data?.targets)
+    ).toEqual(["KK"])
+  })
+
+  test("the unread overview filters read posts before the limit and preserves audience access", async () => {
+    const author = await kkSinger()
+    const reader = await kkSinger()
+    const outsider = await signedIn()
+    await joining(outsider.member.id, mk)
+    const older = await write(author, uniqueWord())
+    const newer = await write(author, uniqueWord())
+    await markPostRead({ client: reader.client, path: { postId: newer.id } })
+    const unread = await listLatestPosts({ client: reader.client, query: { limit: 1, unread: "true" } })
+    expect(unread.data?.items.map(({ id }) => id)).toEqual([older.id])
+    expect(
+      (await listLatestPosts({ client: outsider.client, query: { limit: 20, unread: "true" } })).data?.items
+    ).not.toContainEqual(expect.objectContaining({ id: older.id }))
   })
 
   test("a Post's page carries the reader's permissions and the revision only its managers need", async () => {
@@ -279,6 +341,10 @@ describeWithDatabase("Posts and the News feed over HTTP", database, (t) => {
 
   test("a Group's representatives share its recalled Post, and another representative can republish it", async () => {
     const chair = await signedIn({ name: "Chair Cilla" })
+    await t.db
+      .update(user)
+      .set({ image: avatarUrl(testOrigin, chair.member.id, crypto.randomUUID()) })
+      .where(eq(user.id, chair.member.id))
     const secretary = await signedIn({ name: "Secretary Sam" })
     const singer = await kkSinger()
     await appointing(chair.member.id, PositionCode.Chair)
@@ -307,8 +373,10 @@ describeWithDatabase("Posts and the News feed over HTTP", database, (t) => {
       id,
       publisher: expect.objectContaining({ type: GroupType.Board }),
       authorName: null,
+      authorImage: null,
       showAuthor: false
     })
+    expect((await getPost({ client: secretary.client, path: { postId: id } })).data?.authorImage).toBeNull()
 
     const recalled = await unpublishPost({ client: secretary.client, path: { postId: id }, body: { revision: 0 } })
     expect(recalled.data).toEqual({ id, revision: 1, unpublishedTo: "group" })

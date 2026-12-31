@@ -43,7 +43,7 @@ export function StartConversationDialog({
           children ? (
             <Button type="button" size={size} />
           ) : (
-            <Button type="button" variant="outline" size="icon" aria-label={t("startTitle")} title={t("startTitle")} />
+            <Button type="button" size="icon-sm" aria-label={t("startTitle")} title={t("startTitle")} />
           )
         }
       >

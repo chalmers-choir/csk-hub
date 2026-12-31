@@ -80,14 +80,14 @@ export function PostScreen({ postId }: { postId: string }) {
         ) : null}
       </div>
       <article className="flex flex-col gap-4">
-        <header>
-          <h1 className="font-heading text-2xl font-semibold break-words">{post.title}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
+        <header className="flex flex-col gap-2 border-b pb-3">
+          <p className="text-xs text-muted-foreground">
             <PostByline {...post} />
           </p>
-          <PostAudience className="mt-2" audienceAll={post.audienceAll} targets={namedTargets(post.targets)} />
+          <h1 className="font-heading text-xl font-semibold break-words">{post.title}</h1>
+          <PostAudience audienceAll={post.audienceAll} targets={namedTargets(post.targets)} />
         </header>
-        <RichTextContent document={post.body} />
+        <RichTextContent document={post.body} className="[&.rich-text]:text-sm" />
       </article>
     </ContentPage>
   )
@@ -98,8 +98,11 @@ export function PostScreenSkeleton() {
     <ContentPage busy>
       <PageBreadcrumb current={<Skeleton className="h-4 w-32" />} />
       <div className="flex flex-col gap-4">
-        <Skeleton className="h-8 w-2/3" />
-        <Skeleton className="h-4 w-48" />
+        <div className="flex items-center gap-2">
+          <Skeleton className="size-6 rounded-full" />
+          <Skeleton className="h-4 w-48" />
+        </div>
+        <Skeleton className="h-7 w-2/3" />
         <div className="flex flex-col gap-2">
           <Skeleton className="h-4 w-full" />
           <Skeleton className="h-4 w-full" />

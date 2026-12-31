@@ -98,7 +98,7 @@ export function PostAddressFields({
             aria-describedby={error ? errorId : undefined}
             className={cn(
               buttonVariants({ variant: "outline" }),
-              "h-auto w-full items-start justify-between gap-4 rounded-2xl p-4 text-left font-normal whitespace-normal"
+              "h-auto w-full items-start justify-between gap-3 rounded-xl p-3 text-left text-sm font-normal whitespace-normal"
             )}
           >
             {/* Blurs the new summary in as the dialog closes on Done. */}
@@ -106,7 +106,7 @@ export function PostAddressFields({
               <motion.span
                 key={JSON.stringify(address)}
                 {...blurIn}
-                className="grid grid-cols-[auto_1fr] items-baseline gap-x-4 gap-y-2"
+                className="grid grid-cols-[auto_1fr] items-baseline gap-x-3 gap-y-1"
               >
                 <span className="text-muted-foreground">{t("publisherLabel")}</span>
                 <span className="font-medium">
@@ -175,7 +175,7 @@ function AddressEditor({
       <DialogHeader>
         <DialogTitle>{t("addressTitle")}</DialogTitle>
       </DialogHeader>
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-4">
         {identityFixed ? (
           <Field>
             <FieldLabel>{t("publisherLabel")}</FieldLabel>
@@ -222,7 +222,6 @@ function AddressEditor({
           {audience === "targets" ? (
             <motion.fieldset key="targets" {...blurIn} className="relative flex flex-col gap-3">
               <legend className="mb-2 text-sm font-medium">{t("audienceTargets")}</legend>
-              <p className="text-sm text-muted-foreground">{t("targetsDescription")}</p>
               <AnimatePresence initial={false} mode="popLayout">
                 {rows.map((row, index) => {
                   const unavailable =

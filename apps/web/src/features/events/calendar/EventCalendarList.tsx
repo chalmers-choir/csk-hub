@@ -1,20 +1,24 @@
 import { stockholmDate, stockholmInstant } from "@csk-hub/shared/features/events/model"
 import type { ReactNode } from "react"
 import { useFormatter } from "@/core/i18n/translations"
+import { Reveal } from "@/shared/ui/Reveal"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { groupByDay } from "./days"
 
 /** The compact calendar layout shared by the member and organiser lists; keeps the query's order. */
 export function EventCalendarList<T extends { id: string; startsAt: Date }>({
   events,
-  renderEvent
+  renderEvent,
+  animate = false
 }: {
   events: readonly T[]
   renderEvent: (event: T) => ReactNode
+  animate?: boolean
 }) {
   const format = useFormatter()
   const year = stockholmDate(new Date()).slice(0, 4)
   const months = groupByDay(events)
+  const order = new Map(events.map((event, index) => [event.id, index]))
   return (
     <>
       {months.map(({ month, days }) => (
@@ -27,7 +31,7 @@ export function EventCalendarList<T extends { id: string; startsAt: Date }>({
           </h2>
           {days.map(({ day, events }) => {
             const date = stockholmInstant(day) as Date
-            return (
+            const row = (
               <section
                 key={day}
                 className="grid grid-cols-[2.6rem_minmax(0,1fr)] items-start gap-2 sm:grid-cols-[3.25rem_minmax(0,1fr)] sm:gap-3"
@@ -47,6 +51,13 @@ export function EventCalendarList<T extends { id: string; startsAt: Date }>({
                   ))}
                 </ul>
               </section>
+            )
+            return animate ? (
+              <Reveal key={day} order={order.get(events[0]?.id ?? "") ?? 0}>
+                {row}
+              </Reveal>
+            ) : (
+              row
             )
           })}
         </section>

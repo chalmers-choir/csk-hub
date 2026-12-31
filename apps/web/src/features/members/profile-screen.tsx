@@ -14,7 +14,7 @@ import {
   Sparkles,
   Users
 } from "lucide-react"
-import { Suspense, useState } from "react"
+import { useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { StartConversationDialog } from "@/features/messaging"
 import { useDuration, useMonthYear } from "@/features/org-structure"
@@ -37,9 +37,7 @@ export function MemberProfileScreen({ memberId }: { memberId: string }) {
       <Identity data={data} />
       <PositionBanner positions={profile.positions} />
       <CommitteeBanners groups={profile.groups} />
-      <Suspense fallback={<Skeleton className="h-20 rounded-3xl" />}>
-        <Tenure memberId={profile.id} />
-      </Suspense>
+      <Tenure memberId={profile.id} />
       <VoiceRange profile={profile} />
       <OtherGroups groups={profile.groups} />
     </main>

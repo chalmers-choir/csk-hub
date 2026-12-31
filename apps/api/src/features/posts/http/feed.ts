@@ -30,6 +30,10 @@ const PublishedPostFields = {
     .string()
     .nullable()
     .openapi({ description: "Null when the reader may not see who wrote a Group Post, or after Erasure." }),
+  authorImage: z
+    .string()
+    .nullable()
+    .openapi({ description: "A managed avatar URL for a personal Post by an active member; null for Group Posts." }),
   showAuthor: z.boolean(),
   publisher: NullableGroupLabelSchema.openapi({ description: "The publishing Group; null for a personal Post." }),
   audienceAll: z.boolean(),
@@ -41,12 +45,14 @@ const PublishedPostFields = {
 
 const ReaderTargetSchema = z
   .object({ group: NullableGroupLabelSchema, voiceFamily: VoiceFamilySchema.nullable() })
-  .openapi("PostReaderTarget", { description: "An audience target that matches the reader; null group is all CSK." })
+  .openapi("PostReaderTarget", { description: "An audience target visible to the reader; null group is all CSK." })
 
 const NewsFeedEntrySchema = z
   .object({
     ...PublishedPostFields,
-    targets: z.array(ReaderTargetSchema).openapi({ description: "Only the targets the reader matches." }),
+    targets: z
+      .array(ReaderTargetSchema)
+      .openapi({ description: "All targets for Post managers; matching targets for other readers." }),
     body: RichTextDocumentSchema
   })
   .openapi("NewsFeedEntry")
@@ -77,6 +83,7 @@ function publishedFields(entry: Omit<NewsFeedEntry, "body" | "targets">) {
     id: entry.id,
     title: entry.title,
     authorName: entry.authorName,
+    authorImage: entry.authorImage,
     showAuthor: entry.showAuthor,
     publisher: entry.publisher,
     audienceAll: entry.audienceAll,
@@ -117,9 +124,14 @@ const listLatestPostsRoute = createRoute({
   middleware: requireMember,
   path: "/posts/latest",
   operationId: "listLatestPosts",
-  summary: "The newest published Posts without their bodies, for overviews.",
+  summary: "The newest published Posts without their bodies, optionally unread only.",
   tags: ["posts"],
-  request: { query: z.object({ limit: z.coerce.number().int().min(1).max(20).default(3) }) },
+  request: {
+    query: z.object({
+      limit: z.coerce.number().int().min(1).max(20).default(3),
+      unread: z.enum(["true", "false"]).optional()
+    })
+  },
   responses: {
     200: jsonResponse("The newest Posts.", LatestPostsSchema),
     400: errorResponses[400],
@@ -161,7 +173,8 @@ export const postFeedRouter = createRouter()
   })
   .openapi(listLatestPostsRoute, async (c) => {
     const access = postAccess(c.var.services.database, c.var.actor)
-    const posts = await listLatestPosts(access, c.req.valid("query").limit)
+    const { limit, unread } = c.req.valid("query")
+    const posts = await listLatestPosts(access, limit, unread === "true")
     return c.json({ items: posts.map(publishedFields) }, 200)
   })
   .openapi(getPostRoute, async (c) => {

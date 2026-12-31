@@ -22,7 +22,7 @@
     "news": {
       "title": "Latest news",
       "seeAll": "All news",
-      "empty": "Nothing has been published yet."
+      "empty": "No unread posts."
     }
   },
   "WhatsNew": {
@@ -401,7 +401,6 @@
   },
   "Posts": {
     "title": "News",
-    "description": "What is happening in the choir.",
     "writePost": "Write a post",
     "emptyTitle": "Nothing posted yet",
     "emptyDescription": "Posts from the board will show up here.",
@@ -409,6 +408,8 @@
     "bylineSeparator": "·",
     "unread": "Unread",
     "loadMore": "Load more",
+    "loadingMore": "Loading more…",
+    "retryLoadMore": "Try again",
     "searchLabel": "Search posts",
     "searchPlaceholder": "Search titles and text",
     "search": "Search",
@@ -422,7 +423,6 @@
     "publishing": "Publishing…",
     "publish": "Publish",
     "formInvalid": "Please check the form and try again.",
-    "composeDescription": "Save a private draft to finish later. Publishing makes the post visible to its selected audience.",
     "saveDraft": "Save draft",
     "savingDraft": "Saving…",
     "saveChanges": "Save changes",
@@ -431,10 +431,8 @@
     "editDraft": "Edit draft",
     "editPublished": "Edit post",
     "draftSaved": "Saved",
-    "draftDescription": "Only you can see this draft until you publish it.",
-    "editPublishedDescription": "Changes are visible to readers immediately. Changes to content or audience record the last editor.",
     "edited": "edited",
-    "yourDrafts": "Your drafts",
+    "yourDrafts": "Drafts",
     "unpublish": "Unpublish",
     "unpublishing": "Unpublishing…",
     "unpublishTitle": "Unpublish this post?",
@@ -454,6 +452,7 @@
     "unsavedRestored": "Your unsaved changes from before were restored.",
     "discardUnsaved": "Discard changes",
     "publisherLabel": "Publish as",
+    "choosePublisher": "Choose who the post is from.",
     "publisherNoLongerAvailable": "You can no longer publish as {name}. Choose another publisher before saving.",
     "personalPublisher": "Myself",
     "audienceLabel": "Audience",
@@ -478,7 +477,6 @@
     "cannotRepublish": "This post can be saved. Its publishing group is no longer active, so it cannot be republished.",
     "selectedTargets": "Selected groups / voice families",
     "audienceTargets": "Audience targets",
-    "targetsDescription": "Targets are combined with OR. Within each target, Group and Voice family must both match. Voices follow current Section assignments, not self-reported capabilities.",
     "targetGroup": "Group for target {number}",
     "targetVoice": "Voice family",
     "anyVoice": "Any voice",
@@ -841,7 +839,6 @@
     "title": "Messages",
     "backToInbox": "Back to messages",
     "chooseConversation": "Choose a conversation",
-    "description": "Your private conversations.",
     "directConversations": "Direct conversations",
     "formerMember": "Former member",
     "readOnly": "This conversation is read-only.",
@@ -928,7 +925,6 @@
     "loadingMoreMembers": "Loading more members…",
     "retryLoadingMembers": "Retry loading members",
     "directoryTitle": "Members",
-    "directoryDescription": "Meet the people who make up CSK.",
     "searchLabel": "Find a member",
     "searchPlaceholder": "Search name or username",
     "search": "Search",
@@ -995,7 +991,6 @@
       "section": "Section",
       "gig": "Gig group"
     },
-    "association": "CSK",
     "canSing": "Can sing",
     "committee": "Committee",
     "committees": "Committees"

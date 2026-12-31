@@ -717,7 +717,7 @@ export type NewsFeed = NewsFeedPage & {
 };
 
 /**
- * An audience target that matches the reader; null group is all CSK.
+ * An audience target visible to the reader; null group is all CSK.
  */
 export type PostReaderTarget = {
     group: {
@@ -737,6 +737,10 @@ export type NewsFeedEntry = {
      * Null when the reader may not see who wrote a Group Post, or after Erasure.
      */
     authorName: string | null;
+    /**
+     * A managed avatar URL for a personal Post by an active member; null for Group Posts.
+     */
+    authorImage: string | null;
     showAuthor: boolean;
     /**
      * The publishing Group; null for a personal Post.
@@ -760,7 +764,7 @@ export type NewsFeedEntry = {
      */
     editedAt: string | null;
     /**
-     * Only the targets the reader matches.
+     * All targets for Post managers; matching targets for other readers.
      */
     targets: Array<PostReaderTarget>;
     body: RichTextDocument;
@@ -787,6 +791,10 @@ export type LatestPosts = {
          * Null when the reader may not see who wrote a Group Post, or after Erasure.
          */
         authorName: string | null;
+        /**
+         * A managed avatar URL for a personal Post by an active member; null for Group Posts.
+         */
+        authorImage: string | null;
         showAuthor: boolean;
         /**
          * The publishing Group; null for a personal Post.
@@ -3684,6 +3692,7 @@ export type ListLatestPostsData = {
     path?: never;
     query?: {
         limit?: number;
+        unread?: 'true' | 'false';
     };
     url: '/api/v1/posts/latest';
 };

@@ -22,7 +22,7 @@
     "news": {
       "title": "Neuigkeiten",
       "seeAll": "Alle Neuigkeiten",
-      "empty": "Noch wurde nichts veröffentlicht."
+      "empty": "Keine ungelesenen Beiträge."
     }
   },
   "WhatsNew": {
@@ -401,7 +401,6 @@
   },
   "Posts": {
     "title": "Neuigkeiten",
-    "description": "Was im Chor passiert.",
     "writePost": "Beitrag schreiben",
     "emptyTitle": "Noch keine Beiträge",
     "emptyDescription": "Beiträge des Vorstands werden hier angezeigt.",
@@ -409,6 +408,8 @@
     "bylineSeparator": "·",
     "unread": "Ungelesen",
     "loadMore": "Mehr laden",
+    "loadingMore": "Weitere Beiträge werden geladen…",
+    "retryLoadMore": "Erneut versuchen",
     "searchLabel": "Beiträge durchsuchen",
     "searchPlaceholder": "Titel und Text durchsuchen",
     "search": "Suchen",
@@ -422,7 +423,6 @@
     "publishing": "Wird veröffentlicht…",
     "publish": "Veröffentlichen",
     "formInvalid": "Bitte überprüfe das Formular und versuche es erneut.",
-    "composeDescription": "Speichere einen privaten Entwurf, um ihn später fertigzustellen. Nach der Veröffentlichung ist der Beitrag für die gewählte Zielgruppe sichtbar.",
     "saveDraft": "Entwurf speichern",
     "savingDraft": "Wird gespeichert…",
     "saveChanges": "Änderungen speichern",
@@ -431,10 +431,8 @@
     "editDraft": "Entwurf bearbeiten",
     "editPublished": "Beitrag bearbeiten",
     "draftSaved": "Gespeichert",
-    "draftDescription": "Nur du siehst diesen Entwurf, bis du ihn veröffentlichst.",
-    "editPublishedDescription": "Änderungen sind sofort für die Leser sichtbar. Bei Änderungen am Inhalt oder an der Zielgruppe wird der letzte Bearbeiter angezeigt.",
     "edited": "bearbeitet",
-    "yourDrafts": "Deine Entwürfe",
+    "yourDrafts": "Entwürfe",
     "unpublish": "Zurückziehen",
     "unpublishing": "Wird zurückgezogen…",
     "unpublishTitle": "Diesen Beitrag zurückziehen?",
@@ -454,6 +452,7 @@
     "unsavedRestored": "Deine nicht gespeicherten Änderungen von vorhin wurden wiederhergestellt.",
     "discardUnsaved": "Änderungen verwerfen",
     "publisherLabel": "Veröffentlichen als",
+    "choosePublisher": "Wähle, von wem der Beitrag veröffentlicht wird.",
     "publisherNoLongerAvailable": "Du kannst nicht mehr als {name} veröffentlichen. Wähle vor dem Speichern unter „Veröffentlichen als“ eine andere Option.",
     "personalPublisher": "Ich selbst",
     "audienceLabel": "Zielgruppe",
@@ -478,7 +477,6 @@
     "cannotRepublish": "Der Beitrag kann gespeichert werden. Die veröffentlichende Gruppe ist nicht mehr aktiv, daher kann der Beitrag nicht erneut veröffentlicht werden.",
     "selectedTargets": "Ausgewählte Gruppen / Stimmfamilien",
     "audienceTargets": "Zielgruppen",
-    "targetsDescription": "Es genügt, eine Zielgruppe zu erfüllen. Innerhalb jeder Zielgruppe müssen Gruppe und Stimmfamilie übereinstimmen. Stimmen richten sich nach der aktuellen Stimmgruppenzuordnung, nicht nach selbst angegebenen Fähigkeiten.",
     "targetGroup": "Gruppe für Zielgruppe {number}",
     "targetVoice": "Stimmfamilie",
     "anyVoice": "Alle Stimmen",
@@ -841,7 +839,6 @@
     "title": "Nachrichten",
     "backToInbox": "Zurück zu den Nachrichten",
     "chooseConversation": "Wähle eine Unterhaltung",
-    "description": "Deine privaten Unterhaltungen.",
     "directConversations": "Direkte Unterhaltungen",
     "formerMember": "Ehemaliges Mitglied",
     "readOnly": "Diese Unterhaltung ist schreibgeschützt.",
@@ -928,7 +925,6 @@
     "loadingMoreMembers": "Weitere Mitglieder werden geladen…",
     "retryLoadingMembers": "Mitglieder erneut laden",
     "directoryTitle": "Mitglieder",
-    "directoryDescription": "Lerne die Menschen kennen, die CSK ausmachen.",
     "searchLabel": "Mitglied finden",
     "searchPlaceholder": "Nach Name oder Benutzername suchen",
     "search": "Suchen",
@@ -995,7 +991,6 @@
       "section": "Stimme",
       "gig": "Giggruppe"
     },
-    "association": "CSK",
     "canSing": "Kann singen",
     "committee": "Ausschuss",
     "committees": "Ausschüsse"

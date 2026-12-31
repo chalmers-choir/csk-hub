@@ -35,7 +35,7 @@ export function EventsScreen({ filters }: { filters: EventListFilters }) {
           </EmptyHeader>
         </Empty>
       ) : (
-        <EventCalendarList events={items} renderEvent={(row) => <EventRow row={row} />} />
+        <EventCalendarList animate events={items} renderEvent={(row) => <EventRow row={row} />} />
       )}
     </ContentPage>
   )
@@ -46,7 +46,7 @@ function EventsHeader({ canCreate, loading = false }: { canCreate: boolean; load
   return (
     <div className="flex flex-col gap-2">
       <PageBreadcrumb />
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex min-h-8 flex-wrap items-center justify-between gap-2">
         <h1 className="font-heading text-2xl font-semibold">{t("mine")}</h1>
         {loading ? (
           <Skeleton className="size-8 rounded-full" aria-hidden="true" />

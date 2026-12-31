@@ -410,7 +410,7 @@ export const getPostUnread = <ThrowOnError extends boolean = false>(options?: Op
 export const markPostRead = <ThrowOnError extends boolean = false>(options: Options<MarkPostReadData, ThrowOnError>): RequestResult<MarkPostReadResponses, MarkPostReadErrors, ThrowOnError> => (options.client ?? client).post<MarkPostReadResponses, MarkPostReadErrors, ThrowOnError>({ url: '/api/v1/posts/{postId}/read', ...options });
 
 /**
- * The newest published Posts without their bodies, for overviews.
+ * The newest published Posts without their bodies, optionally unread only.
  */
 export const listLatestPosts = <ThrowOnError extends boolean = false>(options?: Options<ListLatestPostsData, ThrowOnError>): RequestResult<ListLatestPostsResponses, ListLatestPostsErrors, ThrowOnError> => (options?.client ?? client).get<ListLatestPostsResponses, ListLatestPostsErrors, ThrowOnError>({ url: '/api/v1/posts/latest', ...options });
 

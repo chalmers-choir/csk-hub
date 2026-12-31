@@ -45,22 +45,3 @@ export function NewsSearchButton() {
     </MotionConfig>
   )
 }
-
-/**
- * Fades and lifts its content in when it first mounts. `order` is the place within the page
- * just loaded, so each new page of the feed staggers from its own top.
- */
-export function Reveal({ order = 0, children }: { order?: number; children: ReactNode }) {
-  return (
-    <MotionConfig reducedMotion="user">
-      <motion.div
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        // Capped, so the last card of a long page does not trail in long after the first.
-        transition={{ duration: 0.25, ease: "easeOut", delay: Math.min(order, 8) * 0.04 }}
-      >
-        {children}
-      </motion.div>
-    </MotionConfig>
-  )
-}

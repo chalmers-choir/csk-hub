@@ -4,7 +4,7 @@ import { mark, marker, signIn } from "./support"
 import { test } from "./user-fixtures"
 
 for (const [form, path] of [
-  ["Post", "/news/new"],
+  ["Post", "/news/new?publisher=personal"],
   ["Event", "/admin/events/new?organiser=unassigned"]
 ]) {
   test(`an unsaved ${form} follows its owner across account changes in the same tab`, async ({ page, users }) => {
