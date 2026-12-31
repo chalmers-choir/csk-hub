@@ -2,7 +2,14 @@ import { afterAll, expect, test } from "bun:test"
 import { verifyBearerToken } from "better-auth/oauth2"
 import { eq, sql } from "drizzle-orm"
 import type { Transaction } from "@/core/db"
-import { oauthClient, oauthClientResource, oauthResource } from "@/core/db/schema/auth"
+import {
+  oauthAccessToken,
+  oauthClient,
+  oauthClientResource,
+  oauthConsent,
+  oauthRefreshToken,
+  oauthResource
+} from "@/core/db/schema/auth"
 import { createApiHarness, testOrigin } from "@test/api"
 import { captureLogs } from "@test/logs"
 import { createTestDatabase, describeWithDatabase } from "@test/database"
@@ -614,6 +621,7 @@ describeWithDatabase("OIDC client administration over HTTP", database, (t) => {
         { action: "edit", clientId, ...details },
         { action: "disable", clientId, disabled: true },
         { action: "rotate", clientId },
+        { action: "delete", clientId },
         {}
       ]) {
         expect((await h.request(path, { cookie: credentials, body })).status).toBe(status)
@@ -641,6 +649,90 @@ describeWithDatabase("OIDC client administration over HTTP", database, (t) => {
     }
     const listed = await h.request(path, { cookie })
     expect((await listed.json()).items.some(({ name }: { name: string }) => name === "Invalid client")).toBe(false)
+  })
+
+  test("deletes only deactivated clients and cascades only their dependent records", async () => {
+    const { cookie, member } = await h.signedIn({ role: "admin" })
+    const save = (body: Record<string, unknown>) => h.request(path, { cookie, body })
+    const suffix = crypto.randomUUID()
+    const identifier = `https://retirement-${suffix}.example.test`
+    const scope = `api:retirement.${suffix}.read`
+    expect(
+      (await save({ action: "registerResource", identifier, name: "Retirement test", scopes: [scope] })).status
+    ).toBe(200)
+    async function service(name: string) {
+      const created = await save({
+        action: "create",
+        name,
+        signIn: false,
+        redirectUrls: [],
+        scopes: [],
+        claimGroups: [],
+        clientCredentialsScopes: [scope]
+      })
+      expect(created.status).toBe(200)
+      return (await created.json()).credentials as { clientId: string; secret: string }
+    }
+    const retired = await service("Retired reader")
+    const retained = await service("Retained reader")
+    for (const { clientId } of [retired, retained]) {
+      const refreshId = crypto.randomUUID()
+      const base = { clientId, userId: member.id, scopes: [scope] }
+      await t.db.insert(oauthClientResource).values({ id: crypto.randomUUID(), clientId, resourceId: identifier })
+      await t.db.insert(oauthConsent).values({ id: crypto.randomUUID(), ...base })
+      await t.db.insert(oauthRefreshToken).values({ id: refreshId, token: crypto.randomUUID(), ...base })
+      await t.db
+        .insert(oauthAccessToken)
+        .values({ id: crypto.randomUUID(), token: crypto.randomUUID(), refreshId, ...base })
+    }
+    const issue = ({ clientId, secret }: typeof retired) =>
+      h.request("/api/auth/oauth2/token", {
+        body: new URLSearchParams({ grant_type: "client_credentials", resource: identifier, scope }),
+        headers: {
+          authorization: `Basic ${Buffer.from(`${clientId}:${secret}`).toString("base64")}`,
+          "content-type": "application/x-www-form-urlencoded"
+        },
+        origin: null
+      })
+    expect((await issue(retired)).ok).toBe(true)
+    expect((await issue(retained)).ok).toBe(true)
+    const command = { action: "delete", clientId: retired.clientId }
+    const disable = (disabled: boolean) => save({ action: "disable", clientId: retired.clientId, disabled })
+    const refused = async () => {
+      const response = await save(command)
+      expect(response.status).toBe(400)
+      expect(await response.json()).toEqual({
+        code: "VALIDATION_FAILED",
+        issues: [{ path: [], code: "client-must-be-disabled" }]
+      })
+    }
+    await refused()
+    expect((await disable(true)).ok).toBe(true)
+    expect((await issue(retired)).ok).toBe(false)
+    // An old confirmation must not delete a client that has since been reactivated.
+    expect((await disable(false)).ok).toBe(true)
+    await refused()
+    expect((await issue(retired)).ok).toBe(true)
+    expect((await disable(true)).ok).toBe(true)
+    const { cookie: ordinary } = await h.signedIn()
+    expect((await h.request(path, { cookie: ordinary, body: command })).status).toBe(403)
+    expect(
+      (await h.request("/api/auth/oauth2/delete-client", { cookie, body: { client_id: retired.clientId } })).status
+    ).toBe(404)
+    expect((await save(command)).status).toBe(200)
+    expect((await save(command)).status).toBe(404)
+    expect((await issue(retired)).ok).toBe(false)
+    expect((await issue(retained)).ok).toBe(true)
+    const listed = await (await h.request(path, { cookie })).json()
+    expect(listed.items.find(({ id }: { id: string }) => id === retired.clientId)).toBeUndefined()
+    expect(listed.items.find(({ id }: { id: string }) => id === retained.clientId)).toMatchObject({ disabled: false })
+    for (const table of [oauthClient, oauthClientResource, oauthConsent, oauthRefreshToken, oauthAccessToken]) {
+      expect(await t.db.select({ id: table.id }).from(table).where(eq(table.clientId, retired.clientId))).toEqual([])
+      expect(
+        (await t.db.select({ id: table.id }).from(table).where(eq(table.clientId, retained.clientId))).length
+      ).toBeGreaterThan(0)
+    }
+    expect((await t.db.select().from(oauthResource).where(eq(oauthResource.identifier, identifier))).length).toBe(1)
   })
 
   test("rotates a secret only in the command response and disables and re-enables a client", async () => {

@@ -7,6 +7,17 @@ import { useTranslations } from "@/core/i18n/translations"
 import { InputField } from "@/shared/forms/fields"
 import { useAppForm } from "@/shared/forms/form"
 import { Alert, AlertDescription } from "@/shared/ui/base/alert"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle
+} from "@/shared/ui/base/alert-dialog"
+import { Badge } from "@/shared/ui/base/badge"
 import { Button } from "@/shared/ui/base/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/base/card"
 import { Checkbox } from "@/shared/ui/base/checkbox"
@@ -49,6 +60,7 @@ export function OidcClients({ clients, resources }: { clients: OidcClient[]; res
       : undefined
   const [editor, setEditor] = useState<OidcClient | "create">()
   const [rotation, setRotation] = useState<OidcClient>()
+  const [deletion, setDeletion] = useState<OidcClient>()
   const [credentials, setCredentials] = useState<OidcClientUpdate["credentials"]>()
 
   function editResource(resource: Resource) {
@@ -63,6 +75,7 @@ export function OidcClients({ clients, resources }: { clients: OidcClient[]; res
       onSuccess: (credentials) => {
         setEditor(undefined)
         setRotation(undefined)
+        setDeletion(undefined)
         setCredentials(credentials)
       },
       onError: (error) => setError(error.kind)
@@ -257,7 +270,7 @@ export function OidcClients({ clients, resources }: { clients: OidcClient[]; res
           </Button>
         </div>
       )}
-      {error && !editor && !rotation && (
+      {error && !editor && !rotation && !deletion && (
         <Alert variant="destructive">
           <AlertDescription>{t(error)}</AlertDescription>
         </Alert>
@@ -269,16 +282,16 @@ export function OidcClients({ clients, resources }: { clients: OidcClient[]; res
             <CardHeader>
               <CardTitle className="flex flex-wrap items-center justify-between gap-2">
                 <span>{client.name}</span>
-                <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium">
-                  {client.signIn ? t("login") : t("service")}
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant="secondary">{client.signIn ? t("login") : t("service")}</Badge>
+                  <Badge variant={client.disabled ? "destructive" : "outline"}>
+                    {client.disabled ? t("disabled") : t("enabled")}
+                  </Badge>
+                </div>
               </CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-3">
-              <div className="flex flex-wrap items-center gap-2 text-sm">
-                <span className={client.disabled ? "text-muted-foreground" : "font-medium text-primary"}>
-                  {client.disabled ? t("disabled") : t("enabled")}
-                </span>
+              <div className="flex flex-wrap items-center gap-2 text-sm empty:hidden">
                 {[...client.clientCredentialsScopes, ...client.scopes.filter((scope) => scope.startsWith("user:"))].map(
                   (scope) => (
                     <code key={scope} className="break-all rounded bg-muted px-2 py-1 text-xs">
@@ -322,6 +335,18 @@ export function OidcClients({ clients, resources }: { clients: OidcClient[]; res
                 >
                   {client.disabled ? t("enable") : t("disable")}
                 </Button>
+                {client.disabled && (
+                  <Button
+                    variant="destructive"
+                    disabled={pending}
+                    onClick={() => {
+                      setError(null)
+                      setDeletion(client)
+                    }}
+                  >
+                    {t("delete")}
+                  </Button>
+                )}
               </div>
             </CardContent>
           </Card>
@@ -349,6 +374,11 @@ export function OidcClients({ clients, resources }: { clients: OidcClient[]; res
         <DialogContent className="max-h-[90dvh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{editor === "create" ? t("create") : t("edit")}</DialogTitle>
+            {typeof editor === "object" && (
+              <Badge variant={editor.disabled ? "destructive" : "outline"}>
+                {editor.disabled ? t("disabled") : t("enabled")}
+              </Badge>
+            )}
           </DialogHeader>
           <ClientForm
             resources={resources}
@@ -380,6 +410,37 @@ export function OidcClients({ clients, resources }: { clients: OidcClient[]; res
           </Button>
         </DialogContent>
       </Dialog>
+      <AlertDialog
+        open={!!deletion}
+        onOpenChange={(open) => {
+          if (!open && !pending) {
+            setDeletion(undefined)
+            setError(null)
+          }
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("delete")}</AlertDialogTitle>
+            <AlertDialogDescription>{t("deleteWarning", { name: deletion?.name ?? "" })}</AlertDialogDescription>
+          </AlertDialogHeader>
+          {error && (
+            <Alert variant="destructive">
+              <AlertDescription>{t(error)}</AlertDescription>
+            </Alert>
+          )}
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={pending}>{t("cancelApi")}</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              disabled={pending}
+              onClick={() => deletion && run({ action: "delete", clientId: deletion.id })}
+            >
+              {t("delete")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <Dialog
         open={!!credentials}
         onOpenChange={(open) => {

@@ -17,6 +17,10 @@ Login Claims or delegated grants. Register two credentials if an application use
 client's type cannot change, combined registrations are refused, and only a Service Client may
 obtain a client-credentials token.
 
+Deactivate a client before retiring it. Admins can permanently delete a deactivated client;
+its stored grants, tokens and consents are removed, but other applications' sessions and
+already issued signed tokens may remain valid until expiry.
+
 ## API Scopes
 
 In Admin → Clients, register the API's HTTPS origin and its unique machine scopes.
