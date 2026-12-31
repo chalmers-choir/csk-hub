@@ -245,6 +245,8 @@ test("a member who organises nothing is refused Event management", async () => {
   await singing.goto("/events/manage")
   await expect(singing.getByText("No upcoming Events match.")).toBeVisible()
   await expect(singing.getByRole("link", { name: "New Event" })).toHaveCount(0)
+  await singing.goto("/admin")
+  await expect(singing.getByRole("heading", { level: 1, name: "No access" })).toBeVisible()
   await singing.goto("/admin/rehearsals")
   await expect(singing.getByRole("heading", { level: 1, name: "No access" })).toBeVisible()
   await singing.goto("/admin/events/locations")
