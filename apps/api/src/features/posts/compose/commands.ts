@@ -1,6 +1,7 @@
 import { getErrorCode, getErrorStatus } from "@csk-hub/shared/shared/errors"
 import { eq } from "drizzle-orm"
 import { AUTHORIZATION_DENIED, type PermissionRequest } from "@/core/authz"
+import type { PermissionContext } from "@/core/authz/model"
 import type { Database } from "@/core/db"
 import { post, postTarget } from "@/core/db/schema/posts"
 import { logger } from "@/core/logging"
@@ -18,75 +19,80 @@ export type PostWriteResult<Success extends object = object> =
   | { status: "unavailable" }
   | { status: "conflict" }
 
-const loggedEvents = {
+type PostAction = "post.create" | "post.update" | "post.publish" | "post.unpublish" | "post.discard"
+
+const LOGGED_EVENTS: Record<PostAction, string> = {
   "post.create": "post.created",
   "post.update": "post.updated",
   "post.publish": "post.published",
   "post.unpublish": "post.unpublished",
   "post.discard": "post.discarded"
-} as const
+}
 
-type PostAction = "post.create" | "post.update" | "post.publish" | "post.unpublish" | "post.discard"
+/** Alerts match on these names. */
+const FAILURE_EVENTS: Record<PostAction, string> = {
+  "post.create": "news.post.save-failed",
+  "post.update": "news.post.save-failed",
+  "post.publish": "news.post.save-failed",
+  "post.unpublish": "news.post.unpublish-failed",
+  "post.discard": "news.post.discard-failed"
+}
 
+type Write<Saved> = {
+  action: PostAction
+  /** The Post to change, at the revision the actor saw. Left out when creating one. */
+  existing?: { postId: string; revision: number }
+  /** The new content and address, when the write has any. */
+  content?: lifecycle.PostContent
+  /** Whether the Post is published by this write. */
+  publishing?: boolean
+  save: (tx: Database, actorId: string) => Promise<Saved | null>
+}
+
+/** Locks what the write depends on, checks that the actor may make it, and saves unless the Post has changed since. */
 async function writePost<Saved extends { id: string }>(
-  action: PostAction,
-  postId: string | null,
-  revision: number | undefined,
-  content: lifecycle.PostContent | undefined,
-  publishing: boolean,
-  write: (actorId: string, tx: Database) => Promise<Saved | null>,
-  { database, withAccess }: PostAccess
+  { database, withAccess }: PostAccess,
+  { action, existing, content, publishing = false, save }: Write<Saved>
 ): Promise<PostWriteResult<Omit<Saved, "id">>> {
   let actorId: string | undefined
   try {
     const result = await withAccess(async (access, tx) => {
       const { actor, relationships } = await getPostScope(tx, access, content)
       actorId = actor.userId
-      if (postId !== null && !isPostId(postId)) return { status: "unavailable" as const }
-      const [resource] = postId ? await tx.select().from(post).where(eq(post.id, postId)).for("update") : []
-      const targets = postId
-        ? await tx
-            .select({ groupId: postTarget.groupId, voiceFamily: postTarget.voiceFamily })
-            .from(postTarget)
-            .where(eq(postTarget.postId, postId))
-        : []
-      const context = { post: resource ?? null, relationships, targets }
-      // Check the existing resource before exposing conflict information or considering new values.
-      const request: PermissionRequest =
-        action === "post.create" ? { action } : { action: action === "post.publish" ? "post.update" : action, context }
-      access.requirePermission(request)
-      if (postId && (!resource || !Number.isSafeInteger(revision) || resource.revision !== revision))
-        return { status: "conflict" as const }
+      if (existing && !isPostId(existing.postId)) return { status: "unavailable" as const }
+
+      const { resource, targets } = existing ? await lockPost(tx, existing.postId) : { resource: null, targets: [] }
+      const context = { post: resource, relationships, targets }
+
+      // Before anything about the Post is revealed, such as that it has changed.
+      access.requirePermission(mayTouch(action, context))
+      if (existing && resource?.revision !== existing.revision) return { status: "conflict" as const }
+
       if (content) {
-        const proposed = {
-          publisherGroupId: content.publisherGroupId,
-          audienceAll: content.audienceAll,
-          targets: content.targets
-        }
+        const { publisherGroupId, audienceAll, targets: proposedTargets } = content
+        const proposed = { publisherGroupId, audienceAll, targets: proposedTargets }
         access.requirePermission({ action: "post.address", context: { ...context, proposed, publishing } })
-        if (action === "post.publish")
-          access.requirePermission({
-            action,
-            context: {
-              ...context,
-              post: resource ? { ...resource, publisherGroupId: proposed.publisherGroupId } : null
-            }
-          })
+        if (action === "post.publish" && resource) {
+          access.requirePermission({ action, context: { ...context, post: { ...resource, publisherGroupId } } })
+        }
       }
-      const saved = await write(actor.userId, tx)
+
+      const saved = await save(tx, actor.userId)
       if (!saved) return { status: "unavailable" as const }
+
       const { id, ...rest } = saved
       return { status: "success" as const, postId: id, revision: resource ? resource.revision + 1 : 0, ...rest }
     }, database)
-    if (result.status === "success")
-      logger.info(loggedEvents[publishing ? "post.publish" : action], { postId: result.postId, actorId })
+
+    if (result.status === "success") {
+      logger.info(LOGGED_EVENTS[publishing ? "post.publish" : action], { postId: result.postId, actorId })
+    }
     return result
   } catch (error) {
     if (getErrorCode(error) === AUTHORIZATION_DENIED) return { status: "unauthorized" }
-    // Keep the event names that alerts already match on: save, unpublish and discard.
-    const event = action === "post.unpublish" ? "unpublish" : action === "post.discard" ? "discard" : "save"
-    logger.error(`news.post.${event}-failed`, {
-      postId,
+
+    logger.error(FAILURE_EVENTS[action], {
+      postId: existing?.postId ?? null,
       actorId,
       errorCode: getErrorCode(error),
       status: getErrorStatus(error),
@@ -96,96 +102,81 @@ async function writePost<Saved extends { id: string }>(
   }
 }
 
-/** Validate content before calling; identity, relationships and resources are reloaded here. */
-export async function createPostCommand(
-  access: PostAccess,
-  { content, publish }: { content: lifecycle.PostContent; publish: boolean }
-): Promise<PostWriteResult> {
-  return writePost(
-    "post.create",
-    null,
-    undefined,
-    content,
-    publish,
-    (authorId, tx) => lifecycle.createPost(tx, { authorId, content, publish }),
-    access
-  )
+async function lockPost(tx: Database, postId: string) {
+  const [resource = null] = await tx.select().from(post).where(eq(post.id, postId)).for("update")
+  const targets = await tx
+    .select({ groupId: postTarget.groupId, voiceFamily: postTarget.voiceFamily })
+    .from(postTarget)
+    .where(eq(postTarget.postId, postId))
+  return { resource, targets }
 }
 
-/** Revision is mandatory for existing resources; stale saves preserve newer content. */
+/** Publishing a Draft starts as an edit of it. Whether it may be published depends on its new address. */
+function mayTouch(action: PostAction, context: PermissionContext["post.update"]): PermissionRequest {
+  if (action === "post.create") return { action }
+  return { action: action === "post.publish" ? "post.update" : action, context }
+}
+
+type NewContent = { content: lifecycle.PostContent }
+type Existing = { postId: string; revision: number }
+
+export async function createPostCommand(access: PostAccess, { content, publish }: NewContent & { publish: boolean }) {
+  return writePost(access, {
+    action: "post.create",
+    content,
+    publishing: publish,
+    save: (tx, authorId) => lifecycle.createPost(tx, { authorId, content, publish })
+  })
+}
+
 export async function saveDraftCommand(
   access: PostAccess,
-  {
-    postId,
+  { content, publish, ...existing }: Existing & NewContent & { publish: boolean }
+) {
+  return writePost(access, {
+    action: publish ? "post.publish" : "post.update",
+    existing,
     content,
-    publish,
-    revision
-  }: { postId: string; content: lifecycle.PostContent; publish: boolean; revision: number }
-): Promise<PostWriteResult> {
-  return writePost(
-    publish ? "post.publish" : "post.update",
-    postId,
-    revision,
-    content,
-    publish,
-    (authorId, tx) => lifecycle.saveDraft(tx, { postId, authorId, content, publish }),
-    access
-  )
+    publishing: publish,
+    save: (tx, authorId) => lifecycle.saveDraft(tx, { postId: existing.postId, authorId, content, publish })
+  })
 }
 
-export async function editPublishedPostCommand(
-  access: PostAccess,
-  { postId, content, revision }: { postId: string; content: lifecycle.PostContent; revision: number }
-): Promise<PostWriteResult> {
-  return writePost(
-    "post.update",
-    postId,
-    revision,
+export async function editPublishedPostCommand(access: PostAccess, { content, ...existing }: Existing & NewContent) {
+  return writePost(access, {
+    action: "post.update",
+    existing,
     content,
-    false,
-    (actorId, tx) => lifecycle.editPublishedPost(tx, { postId, actorId, content }),
-    access
-  )
+    save: (tx, actorId) => lifecycle.editPublishedPost(tx, { postId: existing.postId, actorId, content })
+  })
 }
 
-export async function unpublishPostCommand(
-  access: PostAccess,
-  { postId, revision }: { postId: string; revision: number }
-): Promise<PostWriteResult<{ unpublishedTo: UnpublishedTo }>> {
-  return writePost(
-    "post.unpublish",
-    postId,
-    revision,
-    undefined,
-    false,
-    async (actorId, tx) => {
-      const recalled = await lifecycle.unpublishPost(tx, postId)
-      return recalled
-        ? {
-            id: postId,
-            unpublishedTo: recalled.publisherGroupId
-              ? ("group" as const)
-              : recalled.authorId === actorId
-                ? ("own" as const)
-                : ("author" as const)
-          }
-        : null
-    },
-    access
-  )
+export async function unpublishPostCommand(access: PostAccess, existing: Existing) {
+  return writePost(access, {
+    action: "post.unpublish",
+    existing,
+    save: async (tx, actorId) => {
+      const recalled = await lifecycle.unpublishPost(tx, existing.postId)
+      return recalled && { id: existing.postId, unpublishedTo: unpublishedTo(recalled, actorId) }
+    }
+  })
 }
 
-export async function discardDraftCommand(
-  access: PostAccess,
-  { postId, revision }: { postId: string; revision: number }
-): Promise<PostWriteResult> {
-  return writePost(
-    "post.discard",
-    postId,
-    revision,
-    undefined,
-    false,
-    async (authorId, tx) => ((await lifecycle.discardDraft(tx, { postId, authorId })) ? { id: postId } : null),
-    access
-  )
+function unpublishedTo(
+  recalled: { authorId: string | null; publisherGroupId: string | null },
+  actorId: string
+): UnpublishedTo {
+  if (recalled.publisherGroupId) return "group"
+  return recalled.authorId === actorId ? "own" : "author"
+}
+
+export async function discardDraftCommand(access: PostAccess, existing: Existing) {
+  return writePost(access, {
+    action: "post.discard",
+    existing,
+    save: async (tx, authorId) => {
+      const discarded = await lifecycle.discardDraft(tx, { postId: existing.postId, authorId })
+      return discarded ? { id: existing.postId } : null
+    }
+  })
 }

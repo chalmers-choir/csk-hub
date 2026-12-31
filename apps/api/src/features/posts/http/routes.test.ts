@@ -398,7 +398,11 @@ describeWithDatabase("Posts and the News feed over HTTP", database, (t) => {
       authorImage: null,
       showAuthor: false
     })
-    expect((await getPost({ client: secretary.client, path: { postId: id } })).data?.authorImage).toBeNull()
+    expect((await getPost({ client: secretary.client, path: { postId: id } })).data).toMatchObject({
+      authorName: "Chair Cilla",
+      authorImage: null,
+      showAuthor: true
+    })
 
     const recalled = await unpublishPost({ client: secretary.client, path: { postId: id }, body: { revision: 0 } })
     expect(recalled.data).toEqual({ id, revision: 1, unpublishedTo: "group" })

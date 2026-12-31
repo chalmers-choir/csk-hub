@@ -75,7 +75,7 @@ each feature uses.
    the sentence in the [domain page](../domain/README.md). Use `isAdmin` or `anyActiveUser` from `actors.ts`
    when that is the whole rule, and `current-positions.ts` for what someone's Positions allow. A missing
    policy fails the typecheck.
-3. Cover grants and denials in `policies.test.ts`: missing resources, other actors, each relevant state
+3. Cover grants and denials in the test beside the policy file: missing resources, other actors, each relevant state
    of the resource, and an Admin.
 4. From `apps/api`, run `bun run test src/core/authz`, and then `bun run typecheck` from the root.
    `test/authz.typecheck.ts` checks that actions and contexts match.

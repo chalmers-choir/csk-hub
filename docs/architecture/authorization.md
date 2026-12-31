@@ -10,7 +10,7 @@ How Hub decides who may do what. This is the starting point for the topic:
 | Know who may see and manage Events | [Event access](../domain/events.md#who-may-do-what) |
 | Know who may read a Conversation | [Messaging](../domain/messaging.md) |
 | Know what other applications may learn or do | [OIDC integrations](../../apps/api/src/core/auth/oauth/README.md) |
-| Look up the exact rule | The `*-policies.ts` files in [`core/authz`](../../apps/api/src/core/authz), and `policies.test.ts` for examples |
+| Look up the exact rule | The `*-policies.ts` files in [`core/authz`](../../apps/api/src/core/authz), and the test beside each for examples |
 | Know why it works this way | [ADR 0007](../adr/0007-application-authorization-uses-domain-policies.md) |
 
 ## The model
