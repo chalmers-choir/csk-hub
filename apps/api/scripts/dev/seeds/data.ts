@@ -1,10 +1,45 @@
 import { createHash } from "node:crypto"
 import { PositionCode } from "@csk-hub/shared/core/org-structure"
+import type { VoiceDivision } from "@csk-hub/shared/features/voice/model"
 import type { Database } from "@/core/db"
 
 export type SeedDatabase = Database
 
-const FIRST_NAMES = ["Alex", "Elin", "Hugo", "Linnea", "Noah", "Saga", "Viktor", "Wilma", "Sam", "Maja"]
+const FIRST_NAMES = {
+  upper: ["Elin", "Linnea", "Saga", "Wilma", "Maja", "Tove", "Klara", "Sofia", "Ida", "Hanna"],
+  lower: ["Hugo", "Noah", "Viktor", "Simon", "Oskar", "Filip", "Johan", "Erik", "Anton", "Nils"]
+}
+const CHOIR_SECTIONS = [
+  { choir: "DK", sections: ["A1", "A2", "S1", "S2"] },
+  { choir: "KK", sections: ["A", "B", "S", "T"] },
+  { choir: "MK", sections: ["B1", "B2", "T1", "T2"] }
+] as const
+
+export function demoPlacement(index: number) {
+  const definition = CHOIR_SECTIONS[index % CHOIR_SECTIONS.length]
+  if (!definition) throw new Error("Invalid demo roster slot")
+  const { choir, sections } = definition
+  const section = sections[Math.floor(index / CHOIR_SECTIONS.length) % sections.length]
+  if (!section) throw new Error("Invalid demo section slot")
+  const round = Math.floor(index / (CHOIR_SECTIONS.length * sections.length))
+  const voice = (section.length === 1 ? `${section}${(round % 2) + 1}` : section) as VoiceDivision
+  return { choir, voice }
+}
+
+// Leave the login identities stable; place these accounts in the remaining five roster slots.
+const DEMO_ACCOUNT_SLOTS: Record<string, number> = {
+  "csk-seed-account-admin": 102,
+  "csk-seed-account-webmasteriet": 103,
+  "csk-seed-account-konsertmastare": 100,
+  "csk-seed-account-sexmasteriet": 101,
+  "csk-seed-account-medlem": 104
+}
+
+export function placementFor(userId: string) {
+  const match = /^csk-seed-singer-(\d{3})$/.exec(userId)
+  const index = match ? Number(match[1]) - 1 : DEMO_ACCOUNT_SLOTS[userId]
+  return index !== undefined && index >= 0 && index < 105 ? demoPlacement(index) : undefined
+}
 const LAST_NAMES = ["Andersson", "Berg", "Dahl", "Ek", "Lind", "Nilsson", "Sjöberg", "Åström", "Holm", "Lund"]
 
 export type SeedUser = {
@@ -19,11 +54,13 @@ export type SeedUser = {
 export const SEED_PASSWORD = "password"
 export const SEED_USERS: SeedUser[] = Array.from({ length: 100 }, (_, index) => {
   const number = String(index + 1).padStart(3, "0")
+  const { voice } = demoPlacement(index)
+  const names = voice.startsWith("S") || voice.startsWith("A") ? FIRST_NAMES.upper : FIRST_NAMES.lower
   return {
     id: `csk-seed-singer-${number}`,
     email: `singer-${number}@example.com`,
     username: `singer${number}`,
-    name: `${FIRST_NAMES[index % FIRST_NAMES.length]} ${LAST_NAMES[Math.floor(index / FIRST_NAMES.length)]}`,
+    name: `${names[index % names.length]} ${LAST_NAMES[Math.floor(index / names.length)]}`,
     role: index < 3 ? "admin" : "user",
     joined: `${2021 + (index % 5)}-08-25`
   }

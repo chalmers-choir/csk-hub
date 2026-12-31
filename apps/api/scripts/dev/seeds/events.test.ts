@@ -46,15 +46,26 @@ describe.skipIf(!database)("seedEvents", () => {
       expect.arrayContaining([
         ...["KK", "MK", "DK"].flatMap((choir) => [
           `${choir}-repetition`,
-          `${choir}:s julkonsert`,
+          `${choir}:s höstkonsert`,
           `${choir}:s extrarepetition`
         ]),
         ...["KKB", "MKT1", "DKS1"].map((section) => `${section} stämrep`),
         "Alumnikväll",
         "CSK:s julkonsert",
         "Lunchkonsert i Kårhuset",
-        "Julsittning",
-        "Novembermöte"
+        "Bastukalas",
+        "Januarimötet",
+        "Decembermötet",
+        "Förbrödringsgasken",
+        "Julkalaset",
+        "Sångarfestivalen",
+        "Vårbalen",
+        "MK:s rephelg",
+        "Turnérep",
+        "Luciamorgon i Kårhuset",
+        "Mösspåtagning på Valborg",
+        "Julpubben",
+        "Sillfrukost"
       ])
     )
 
@@ -115,6 +126,12 @@ describe.skipIf(!database)("seedEvents", () => {
     const past = new Set(events.filter(({ startsAt }) => startsAt < now).map(({ id }) => id))
     expect(attendance.length).toBeGreaterThan(0)
     expect(attendance.every(({ eventId }) => past.has(eventId))).toBe(true)
+    expect(
+      attendance.every(({ eventId }) =>
+        events.some(({ id, type }) => id === eventId && (type === "Rehearsal" || type === "Concert"))
+      )
+    ).toBe(true)
+    expect(events.filter(({ type }) => type === "Rephelg")).toHaveLength(3)
 
     expect(await seedEvents(t.db, "2026-10-18")).toEqual({ created: [] })
     expect(await t.db.select().from(eventResponse)).toEqual(responses)

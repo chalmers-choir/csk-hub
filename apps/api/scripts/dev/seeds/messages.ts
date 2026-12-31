@@ -43,7 +43,7 @@ const CONVERSATIONS: Fixture[] = [
   {
     members: [admin, web],
     messages: [
-      [web, 50 * HOUR, "Hej! Kan du lägga till Elin i Webmästeriet?"],
+      [web, 50 * HOUR, "Hej! Kan du lägga till den nya medlemmen i Webmästeriet?"],
       [admin, 49 * HOUR, "Absolut, jag gör det i kväll."],
       [web, 3 * HOUR, "Tack! Såg att det är klart nu."]
     ],
@@ -101,6 +101,26 @@ const CONVERSATIONS: Fixture[] = [
       [social, HOUR, "Härligt! Då skickar jag ut menyn i morgon."]
     ],
     unread: { [admin]: 2 }
+  },
+  {
+    name: "Luciatåg – repertoar",
+    members: [member, concerts, singer],
+    messages: [
+      [concerts, 24 * HOUR, "Vi behöver bestämma ordningen på luciasångerna."],
+      [singer, 23 * HOUR, "Jag kan ta med Utantill så går vi igenom det på repet."],
+      [member, 2 * HOUR, "Ses vid Klok efter repet?"]
+    ],
+    unread: { [concerts]: 1, [member]: 1 }
+  },
+  {
+    name: "Turné – idéer till programmet",
+    members: [member, web, social, singer],
+    messages: [
+      [member, 30 * HOUR, "Har ni förslag på musik som fungerar i en mindre lokal?"],
+      [web, 29 * HOUR, "Vi kan ta med ett par av våra gemensamma sånger."],
+      [singer, 8 * HOUR, "Jag kan hålla i ett turnérep om det behövs."]
+    ],
+    unread: { [web]: 1, [social]: 2 }
   }
 ]
 
