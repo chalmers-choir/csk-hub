@@ -4412,9 +4412,6 @@
       "EventResponses": {
         "type": "object",
         "properties": {
-          "includesPrivateDetails": {
-            "type": "boolean"
-          },
           "counts": {
             "type": "object",
             "properties": {
@@ -4513,7 +4510,6 @@
           }
         },
         "required": [
-          "includesPrivateDetails",
           "counts",
           "responses",
           "notAnswered"

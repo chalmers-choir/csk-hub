@@ -30,7 +30,6 @@ export const OwnResponseSchema = z.object({
 
 export const EventResponsesSchema = z
   .object({
-    includesPrivateDetails: z.boolean(),
     counts: z.object({ Yes: z.int(), No: z.int(), Maybe: z.int() }),
     responses: z.array(
       z.object({

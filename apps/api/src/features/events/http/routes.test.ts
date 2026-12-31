@@ -284,22 +284,18 @@ describeWithDatabase("Events over HTTP", database, (t) => {
     await t.representative(manager.member.id, organiserGroupId)
     await t.db.update(event).set({ organiserGroupId }).where(eq(event.id, eventId))
     expect(await json(await h.request(responsePath, { cookie: manager.cookie }))).toMatchObject({
-      includesPrivateDetails: false,
       responses: [
         {
           name: "Ada Singer",
           answer: "No",
           respondedAt: expect.any(String),
-          comment: null,
-          absenceReasonId: null,
-          reasonLabel: null,
-          reasonText: null
+          comment: "Fever",
+          absenceReasonId: reasonId
         }
       ],
       notAnswered: expect.arrayContaining([{ name: "Bo Singer", id: other.member.id }])
     })
     expect(await json(await h.request(responsePath, { cookie: admin.cookie }))).toMatchObject({
-      includesPrivateDetails: true,
       responses: [{ name: "Ada Singer", answer: "No", comment: "Fever", absenceReasonId: reasonId }]
     })
     expect(await json(await h.request(`/api/v1/events/${eventId}`, { cookie: manager.cookie }))).toMatchObject({

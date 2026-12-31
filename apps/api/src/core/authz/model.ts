@@ -2,7 +2,8 @@ import type { user } from "@/core/db/schema/auth"
 import type { event } from "@/core/db/schema/events"
 import type { group, positionAppointment } from "@/core/db/schema/org-structure"
 import type { post, postTarget } from "@/core/db/schema/posts"
-import type { AudienceMembership, AudienceTarget } from "./event-audience"
+import type { AudienceTarget } from "./audience-target"
+import type { AudienceMembership } from "./event-audience"
 
 /** Loaded on the server by the feature performing the operation. */
 export type PostAttributes = Readonly<
@@ -61,6 +62,25 @@ type EventViewContext = Omit<EventContext, "event"> &
     audienceMemberships: readonly AudienceMembership[]
     now: Date
   }>
+
+export type AttendanceEventAttributes = EventAttributes &
+  Readonly<Pick<typeof event.$inferSelect, "status" | "participationMode" | "startsAt" | "endsAt">>
+type OwnAttendanceContext = Readonly<{
+  /** Their own record as it stands, or null when nobody has recorded it. */
+  ownRecord: { recordedBy: string | null } | null
+  event: Omit<AttendanceEventAttributes, "id" | "organiserGroupId" | "seriesId"> | null
+  targets: readonly AudienceTarget[]
+  memberships: readonly AudienceMembership[]
+  now: Date
+}>
+/** One member's attendance, for the people responsible for the Event or the member. */
+type MemberAttendanceContext = Omit<EventContext, "event"> &
+  Readonly<{
+    event: AttendanceEventAttributes | null
+    memberMemberships: readonly AudienceMembership[]
+    now: Date
+  }>
+
 type MemberContext = Readonly<{ member: MemberAttributes | null }>
 
 /**
@@ -90,14 +110,18 @@ export type PermissionContext = {
   "member.editProfile": MemberContext
 
   "event.create": GroupWorkContext
-  "event.read": EventContext
   "event.view": EventViewContext
+  "event.manage": EventContext
   "event.update": EventContext &
     Readonly<{ proposedOrganiser: GroupWorkContext; proposedEvent: ProposedEventAttributes }>
   "event.changeStatus": EventContext
   "event.delete": EventContext
   "event.administer": undefined
   "event.scheduleRehearsals": OrganisationFacts & Readonly<{ choirGroupId?: string }>
+
+  "attendance.reportOwn": OwnAttendanceContext
+  "attendance.view": MemberAttendanceContext
+  "attendance.record": MemberAttendanceContext
 
   "org.manage": undefined
   "org.manageGigGroups": OrganisationFacts

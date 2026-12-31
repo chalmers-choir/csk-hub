@@ -208,7 +208,7 @@ describe("Event policies", () => {
   })
 
   test("every instance action binds the Event to its organiser; Admin can manage orphaned or archived organisers", () => {
-    for (const action of ["event.read", "event.update", "event.changeStatus", "event.delete"] as const) {
+    for (const action of ["event.manage", "event.update", "event.changeStatus", "event.delete"] as const) {
       expect(evaluatePermission(owner, { action, context })).toBe(true)
       expect(evaluatePermission(other, { action, context })).toBe(false)
       expect(evaluatePermission(null, { action, context })).toBe(false)
@@ -242,7 +242,7 @@ describe("Board scheduling of Choirs' Series Rehearsals", () => {
     proposedOrganiser: choirContext,
     proposedEvent: { type: "Rehearsal" as const, targets: [choirTarget] }
   }
-  const instanceActions = ["event.read", "event.update", "event.changeStatus", "event.delete"] as const
+  const instanceActions = ["event.manage", "event.update", "event.changeStatus", "event.delete"] as const
 
   test("the tool is for Admins and current Position holders in an active Board group", () => {
     const schedule = { groups: [group, choir], positionAppointments: [holding] }

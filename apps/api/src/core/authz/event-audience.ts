@@ -1,12 +1,6 @@
-import { timeZone } from "@csk-hub/shared/core/i18n/time-zone"
-import { GroupType, periodIncludes } from "@csk-hub/shared/core/org-structure"
-import type { voice } from "@/core/db/schema/voice"
-
-type VoiceDivision = Exclude<(typeof voice.enumValues)[number], VoiceFamily>
-type VoiceFamily = Extract<(typeof voice.enumValues)[number], "S" | "A" | "T" | "B">
-type IsoDate = string
-
-const stockholmDay = new Intl.DateTimeFormat("sv-SE", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" })
+import { type GroupType, type IsoDate, periodIncludes } from "@csk-hub/shared/core/org-structure"
+import { stockholmDate } from "@csk-hub/shared/features/events/model"
+import { type AudienceTarget, matchesTarget, type VoiceDivision } from "./audience-target"
 
 // Computed from Targets and dated Memberships as of the Event's start date, never stored. Pure so
 // every Target shape can be tested without a database. Positions and permission roles play no part.
@@ -23,13 +17,6 @@ export type AudienceMembership = {
   endDate: IsoDate | null
 }
 
-export type AudienceTarget = {
-  groupId: string | null
-  /** The type of `groupId`'s group, which decides the Sections a Voice family is looked for in. */
-  groupType: GroupType | null
-  voiceFamily: VoiceFamily | null
-}
-
 export type AudienceEvent = { startsAt: Date; targets: readonly AudienceTarget[] }
 
 /**
@@ -43,37 +30,13 @@ export type AudienceEvent = { startsAt: Date; targets: readonly AudienceTarget[]
 export function inAudience(memberships: readonly AudienceMembership[], event: AudienceEvent, now?: Date): boolean {
   if (event.targets.length === 0) return true
 
-  const eventDay = stockholmDay.format(event.startsAt)
+  const eventDay = stockholmDate(event.startsAt)
   let counting = memberships.filter((membership) => periodIncludes(membership, eventDay))
 
   if (now && now < event.startsAt) {
-    const today = stockholmDay.format(now)
+    const today = stockholmDate(now)
     counting = counting.filter(({ endDate }) => endDate === null || endDate > today)
   }
 
   return event.targets.some((target) => matchesTarget(target, counting))
-}
-
-/** The Group and the Voice family must both match when a Target names both. */
-function matchesTarget(target: AudienceTarget, memberships: readonly AudienceMembership[]): boolean {
-  const isInGroup = target.groupId === null || memberships.some(({ groupId }) => groupId === target.groupId)
-  const singsVoice =
-    target.voiceFamily === null || memberships.some((membership) => singsTargetVoice(membership, target))
-
-  return isInGroup && singsVoice
-}
-
-function singsTargetVoice(membership: AudienceMembership, target: AudienceTarget): boolean {
-  if (membership.groupType !== GroupType.Section) return false
-
-  const singsVoiceFamily = membership.voice?.slice(0, 1) === target.voiceFamily
-  return singsVoiceFamily && isSectionWithin(membership, target)
-}
-
-/** A Choir covers its own Sections, and a Section only itself. Any other Group takes singers from every Section. */
-function isSectionWithin(section: AudienceMembership, target: AudienceTarget): boolean {
-  if (target.groupId === null) return true
-  if (target.groupType === GroupType.Choir) return section.choirId === target.groupId
-  if (target.groupType === GroupType.Section) return section.groupId === target.groupId
-  return true
 }

@@ -19,7 +19,7 @@ export type EventsAccess = { database: Database; authorize: EventAuthorizer }
 
 type EventAccess = RequestAuthorization
 type GroupFacts = Awaited<ReturnType<typeof getGroupAuthorizationFacts>>
-type EventAction = "event.read" | "event.update" | "event.changeStatus" | "event.delete"
+type EventAction = "event.manage" | "event.update" | "event.changeStatus" | "event.delete"
 
 export async function getEventManagementScope(
   database: Parameters<typeof lockGroupAuthorizationFacts>[0],
@@ -131,7 +131,7 @@ export async function withEventPermission<T>(
           .select()
           .from(event)
           .where(eq(event.id, eventId))
-          .for(action === "event.read" ? "share" : "update")
+          .for(action === "event.manage" ? "share" : "update")
       : []
     if (action === "event.create") {
       access.requirePermission({ action, context: eventGroupContext(facts, proposed?.organiserGroupId) })

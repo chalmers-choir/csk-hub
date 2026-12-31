@@ -59,7 +59,6 @@ export function EventResponsesDialog({ eventId, secondary }: { eventId: string; 
   )
 }
 
-/** Read-only details; the server controls whether sensitive fields are available. */
 function EventResponses({ view }: { view: EventResponsesView }) {
   const t = useTranslations("Events.responses")
   const answers = useTranslations("Events.answers")
@@ -81,8 +80,8 @@ function EventResponses({ view }: { view: EventResponsesView }) {
           <TableHead>{t("member")}</TableHead>
           <TableHead>{t("answer")}</TableHead>
           <TableHead>{t("answeredAt")}</TableHead>
-          {view.includesPrivateDetails ? <TableHead>{t("reason")}</TableHead> : null}
-          {view.includesPrivateDetails ? <TableHead>{t("comment")}</TableHead> : null}
+          <TableHead>{t("reason")}</TableHead>
+          <TableHead>{t("comment")}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -104,14 +103,10 @@ function EventResponses({ view }: { view: EventResponsesView }) {
                 </div>
               ) : null}
             </TableCell>
-            {view.includesPrivateDetails ? (
-              <>
-                <TableCell className="max-w-48 whitespace-normal break-words">
-                  {response?.reasonLabel ?? response?.reasonText}
-                </TableCell>
-                <TableCell className="max-w-48 whitespace-normal break-words">{response?.comment}</TableCell>
-              </>
-            ) : null}
+            <TableCell className="max-w-48 whitespace-normal break-words">
+              {response?.reasonLabel ?? response?.reasonText}
+            </TableCell>
+            <TableCell className="max-w-48 whitespace-normal break-words">{response?.comment}</TableCell>
           </TableRow>
         ))}
       </TableBody>

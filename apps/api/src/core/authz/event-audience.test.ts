@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test"
 import { GroupType } from "@csk-hub/shared/core/org-structure"
 import type { VoiceDivision } from "@csk-hub/shared/features/voice/model"
-import { type AudienceMembership, type AudienceTarget, inAudience } from "./audience"
+import type { AudienceTarget } from "./audience-target"
+import { type AudienceMembership, inAudience } from "./event-audience"
 
 // The scheme's "Targets and audience" examples, without a database. Groups are named by id.
 

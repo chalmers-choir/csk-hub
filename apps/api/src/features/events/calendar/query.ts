@@ -14,6 +14,9 @@ import type { Voice, VoiceFamily } from "@csk-hub/shared/features/voice/model"
 import { and, asc, desc, eq, gt, inArray, isNull, lte, ne, or, sql, type SQL } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
 import { z } from "zod"
+import { hasAttendance, SELF_REPORT_DAYS } from "@/core/authz/attendance-policies"
+import type { AudienceTarget } from "@/core/authz/audience-target"
+import { inAudience } from "@/core/authz/event-audience"
 import { evaluatePermission } from "@/core/authz/policy-registry"
 import type { Database } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
@@ -38,8 +41,6 @@ import {
 } from "@/features/org-structure"
 import { type EventsAccess, eventGroupContext } from "../access"
 import { attendanceRoster, ownAttendance } from "../attendance"
-import { attendanceReadable, canSelfReportAttendance, SELF_ATTENDANCE_DAYS } from "../attendance-policy"
-import { type AudienceTarget, inAudience } from "../audience"
 import { listPickableAbsenceReasons, listResponses } from "../responses"
 
 /** `group` holds the parts a client names the Target group by. */
@@ -194,7 +195,13 @@ export async function listUpcomingEventsForUser(
       const pending =
         row.participationMode === "ResponseRequiredStrict" &&
         row.attendanceId === null &&
-        canSelfReportAttendance({ ...row, targets: eventTargets }, memberships, userId, null, now)
+        evaluatePermission(
+          { userId, isAdmin },
+          {
+            action: "attendance.reportOwn",
+            context: { event: row, targets: eventTargets, memberships, ownRecord: null, now }
+          }
+        )
       return [{ item, pending, cursor: { startsAt: row.cursorDate, title: row.title, id: row.id } }]
     })
     return { rows, visible }
@@ -224,7 +231,7 @@ export async function listUpcomingEventsForUser(
           await readCandidates(
             and(
               lte(event.endsAt, now),
-              gt(event.endsAt, new Date(now.getTime() - SELF_ATTENDANCE_DAYS * 24 * 60 * 60 * 1000)),
+              gt(event.endsAt, new Date(now.getTime() - SELF_REPORT_DAYS * 24 * 60 * 60 * 1000)),
               eq(event.status, "Published"),
               eq(event.participationMode, "ResponseRequiredStrict"),
               isNull(eventAttendance.id)
@@ -312,13 +319,15 @@ export async function getEventPage(
     now
   }
   if (!evaluatePermission(viewer, { action: "event.view", context })) return null
-  const canManage = evaluatePermission(viewer, { action: "event.read", context })
-  const attendanceEvent = { ...row, targets }
-  const own = attendanceReadable(attendanceEvent, now) ? await ownAttendance(database, row.id, viewer.userId) : null
-  const canSelfReport = canSelfReportAttendance(attendanceEvent, memberships, viewer.userId, own, now)
+  const canManage = evaluatePermission(viewer, { action: "event.manage", context })
+  const own = hasAttendance(row, now) ? await ownAttendance(database, row.id, viewer.userId) : null
+  const canSelfReport = evaluatePermission(viewer, {
+    action: "attendance.reportOwn",
+    context: { event: row, targets, memberships, ownRecord: own, now }
+  })
   const canManageAttendance =
-    attendanceReadable(attendanceEvent, now) &&
-    (canManage || (await attendanceRoster(database, attendanceEvent, viewer, facts, false, now)) !== null)
+    hasAttendance(row, now) &&
+    (canManage || (await attendanceRoster(database, { ...row, targets }, viewer, facts, now)) !== null)
 
   const details = await database
     .select({ label: eventDetail.label, value: eventDetail.value })

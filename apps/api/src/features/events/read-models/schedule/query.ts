@@ -91,7 +91,7 @@ export async function getRehearsalSchedule(access: EventsAccess, { now, ...filte
 
     const visible = rows.filter((row) =>
       access.can({
-        action: "event.read",
+        action: "event.manage",
         context: eventContext({ ...row, targets: [{ groupId: row.choirGroupId, voiceFamily: null }] })
       })
     )

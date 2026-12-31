@@ -69,7 +69,7 @@ export type EventEditor = NonNullable<Awaited<ReturnType<typeof getEventEditor>>
 
 /** Null when there is no such Event or the caller may not manage it. */
 export async function getEventEditor(access: EventsAccess, eventId: string) {
-  return withEventPermission(access, { action: "event.read", eventId }, async (db) => {
+  return withEventPermission(access, { action: "event.manage", eventId }, async (db) => {
     const [row] = await db
       .select({
         event,

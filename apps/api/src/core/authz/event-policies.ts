@@ -1,14 +1,15 @@
 import { GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
 import { isAdmin } from "./actors"
 import { currentPositions } from "./current-positions"
-import { type AudienceTarget, inAudience } from "./event-audience"
+import type { AudienceTarget } from "./audience-target"
+import { inAudience } from "./event-audience"
 import { groupPolicies } from "./group-policies"
 import type { AuthorizationActor, AuthorizationPolicies, EventAttributes, PermissionContext } from "./model"
 
 export const eventPolicies = {
   "event.view": canViewEvent,
   "event.create": canCreateEvent,
-  "event.read": canManageEvent,
+  "event.manage": canManageEvent,
   "event.update": canUpdateEvent,
   "event.changeStatus": canManageEvent,
   "event.delete": canManageEvent,
@@ -30,7 +31,7 @@ function canCreateEvent(actor: AuthorizationActor, organiser: PermissionContext[
   return actor.isAdmin || groupPolicies["group.manageEvents"](actor, organiser)
 }
 
-function canManageEvent(actor: AuthorizationActor, context: PermissionContext["event.read"]): boolean {
+function canManageEvent(actor: AuthorizationActor, context: PermissionContext["event.manage"]): boolean {
   const { event, targets } = context
   if (!event) return false
 
@@ -56,7 +57,7 @@ function canUpdateEvent(actor: AuthorizationActor, context: PermissionContext["e
 
 function representsOrganiser(
   actor: AuthorizationActor,
-  context: PermissionContext["event.read"],
+  context: PermissionContext["event.manage"],
   event: EventAttributes
 ): boolean {
   return event.organiserGroupId === context.group?.id && groupPolicies["group.manageEvents"](actor, context)
@@ -81,7 +82,7 @@ function canScheduleRehearsals(
 /** Whoever schedules a Choir's rehearsals manages them too. A Dirigent only does when the Choir is the organiser. */
 function canManageSeriesRehearsal(
   actor: AuthorizationActor,
-  context: PermissionContext["event.read"],
+  context: PermissionContext["event.manage"],
   event: EventAttributes,
   targets: readonly AudienceTarget[]
 ): boolean {

@@ -1,5 +1,6 @@
 import { adminPolicies } from "./admin-policies"
 import { appPolicies } from "./app-policies"
+import { attendancePolicies } from "./attendance-policies"
 import { eventPolicies } from "./event-policies"
 import { groupPolicies } from "./group-policies"
 import { memberPolicies } from "./member-policies"
@@ -19,6 +20,7 @@ const policies: AuthorizationPolicies = {
   ...postPolicies,
   ...groupPolicies,
   ...eventPolicies,
+  ...attendancePolicies,
   ...memberPolicies,
   ...organisationPolicies,
   ...adminPolicies

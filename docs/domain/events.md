@@ -70,7 +70,8 @@ rather than writing the rule again.
 ## Who may do what
 
 Exact rules are in
-[`event-policies.ts`](../../apps/api/src/core/authz/event-policies.ts).
+[`event-policies.ts`](../../apps/api/src/core/authz/event-policies.ts) and
+[`attendance-policies.ts`](../../apps/api/src/core/authz/attendance-policies.ts).
 
 | Who | May |
 | --- | --- |
@@ -98,9 +99,10 @@ A Choir can't manage its own Events, so rehearsals have a grant of their own, at
 
 - An Event page someone may not see looks exactly like a missing one. A Draft has no Event page, not even
   for Admins, who use the editor.
-- The Event page shows who answered what, by name, to the Audience. On a **Rehearsal** only those who
-  manage it see the names.
-- A comment or reason is shown only to the person who wrote it, and to Admins in the editor.
+- The Event page shows the names of those who answered Yes to everyone who can see the Event, by Voice when
+  a Rehearsal calls one whole Choir. Only those who manage the Event see the other answers.
+- A comment or reason is shown only to the person who wrote it, and to those who manage the Event: its
+  organisers and Admins.
 - A Gig's external contact is personal data for its organisers. The calendar never reads it.
 - Delegated managers pick from names; only Admins also see email addresses.
 
