@@ -54,6 +54,7 @@ export function ClientFormDialog({ open, onClose, ...form }: ClientFormProps & {
 /** A client either signs members in or acts on its own. The choice is made when it is created and can't change. */
 function ClientForm({ client, resources, pending, error, onSubmit }: ClientFormProps) {
   const t = useTranslations("OidcClients")
+  const [name, setName] = useState(client?.name ?? "")
   const [signIn, setSignIn] = useState(client?.signIn ?? true)
   const [redirectUrls, setRedirectUrls] = useState(client?.redirectUrls.join("\n") ?? "")
   const [loginScopes, setLoginScopes] = useState<string[]>(client?.scopes ?? [...standardLoginScopes])
@@ -62,8 +63,6 @@ function ClientForm({ client, resources, pending, error, onSubmit }: ClientFormP
 
   function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
-    const name = String(new FormData(event.currentTarget).get("name"))
-
     if (signIn) {
       onSubmit({
         name,
@@ -80,7 +79,14 @@ function ClientForm({ client, resources, pending, error, onSubmit }: ClientFormP
 
   return (
     <form className="flex flex-col gap-4" onSubmit={submit}>
-      <InputField name="name" label={t("name")} required maxLength={200} defaultValue={client?.name ?? ""} />
+      <InputField
+        name="name"
+        label={t("name")}
+        required
+        maxLength={200}
+        value={name}
+        onChange={(event) => setName(event.target.value)}
+      />
       <FieldSet className="gap-3">
         {client ? (
           <FieldLegend variant="label">{signIn ? t("login") : t("service")}</FieldLegend>

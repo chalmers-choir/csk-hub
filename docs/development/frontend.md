@@ -56,7 +56,7 @@ Share behaviour that has to be the same everywhere, not markup that happens to l
    parameters are checked, so outsiders get the same answer for any ID. User IDs are Better
    Auth's own, not UUIDs.
 4. **Unread badge**, if the page has one: return the count from `useUnreadSources` in
-   `routes/_app.tsx` under the destination's ID.
+   `shell/SignedInShell.tsx` under the destination's ID.
 5. **Journey.** Add a happy path and an invalid, expired or denied path to `e2e/` (see
    [adding a journey](testing.md#adding-a-journey)), and extend the instant-navigation journeys when
    the page is a navigation destination.
@@ -240,7 +240,8 @@ and the other command forms show.
 Forms use TanStack Form, through `useAppForm` from `shared/forms/Form.tsx`. Its `defaultValues`
 type the form, and `onSubmit` hands the typed `value` to the mutation, so the SDK's body types
 reach every field. A renamed field fails to compile instead of failing with `VALIDATION_FAILED`.
-Don't read a submitted `FormData`.
+Don't read a submitted `FormData`, except in a form with a single text field, such as a passkey's name
+or the news search.
 
 ```tsx
 <CommandDialog

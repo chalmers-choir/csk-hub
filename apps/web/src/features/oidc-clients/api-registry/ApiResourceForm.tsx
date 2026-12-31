@@ -1,13 +1,10 @@
 import type { OidcClientCommand } from "@csk-hub/api-client"
 import type { UseMutationResult } from "@tanstack/react-query"
-import type { SubmitEvent } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import type { CommandError } from "@/shared/forms/command-state"
-import { InputField } from "@/shared/forms/Fields"
+import { useTypedForm } from "@/shared/forms/Form"
 import { Alert, AlertDescription } from "@/shared/ui/base/alert"
 import { Button } from "@/shared/ui/base/button"
-import { Field, FieldLabel } from "@/shared/ui/base/field"
-import { Textarea } from "@/shared/ui/base/textarea"
 import type { OidcClientError } from "../errors"
 import type { ApiResource } from "../queries"
 
@@ -34,16 +31,18 @@ export function ApiResourceForm({
   const existing =
     save.error?.kind === "resourceAlreadyRegistered" ? findSubmitted(resources, save.variables) : undefined
 
-  function submit(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const form = event.currentTarget
-    const data = new FormData(form)
+  const saved = {
+    name: editing?.name ?? "",
+    origin: editing?.identifier ?? "",
+    scopes: editing?.scopes.join("\n") ?? ""
+  }
+  const form = useTypedForm(saved, ({ name, origin, scopes }) =>
     save.mutate(
       {
         action: editing ? "editResource" : "registerResource",
-        name: String(data.get("name")),
-        identifier: String(data.get("origin")).trim().replace(/\/$/, ""),
-        scopes: String(data.get("scopes")).trim().split(/\s+/)
+        name,
+        identifier: origin.trim().replace(/\/$/, ""),
+        scopes: scopes.trim().split(/\s+/)
       },
       {
         onSuccess: () => {
@@ -52,36 +51,39 @@ export function ApiResourceForm({
         }
       }
     )
-  }
+  )
 
   return (
-    <form className="space-y-4 rounded-xl border bg-card p-5" onSubmit={submit}>
+    <form
+      className="space-y-4 rounded-xl border bg-card p-5"
+      onSubmit={(event) => {
+        event.preventDefault()
+        void form.handleSubmit()
+      }}
+    >
       <h2 className="font-heading text-lg font-semibold">{editing ? t("editApi") : t("register")}</h2>
-      <InputField name="name" defaultValue={editing?.name} label={t("name")} required maxLength={120} />
-      <InputField
-        name="origin"
-        readOnly={Boolean(editing)}
-        defaultValue={editing?.identifier}
-        label={t("audience")}
-        type="url"
-        placeholder="https://api.example.org"
-        required
-      />
+      <form.AppField name="name">
+        {(field) => <field.InputField label={t("name")} required maxLength={120} />}
+      </form.AppField>
+      <form.AppField name="origin">
+        {(field) => (
+          <field.InputField
+            readOnly={Boolean(editing)}
+            label={t("audience")}
+            type="url"
+            placeholder="https://api.example.org"
+            required
+          />
+        )}
+      </form.AppField>
       {editing ? (
         <Button type="button" variant="outline" disabled={disabled} onClick={() => onChangeAudience(editing)}>
           {t("changeAudience")}
         </Button>
       ) : null}
-      <Field>
-        <FieldLabel htmlFor="api-scopes">{t("permissions")}</FieldLabel>
-        <Textarea
-          name="scopes"
-          id="api-scopes"
-          defaultValue={editing?.scopes.join("\n")}
-          required
-          placeholder="api:calendar.read"
-        />
-      </Field>
+      <form.AppField name="scopes">
+        {(field) => <field.TextareaField label={t("permissions")} required placeholder="api:calendar.read" />}
+      </form.AppField>
       <p className="text-sm text-muted-foreground">{t("unique")}</p>
       {save.error ? (
         <Alert variant="destructive">
