@@ -14,7 +14,9 @@ import { createEvent, type EventInput } from "../events"
 import { changeEventStatus } from "../lifecycle"
 import { respondToEvent } from "../responses"
 import { createEventsTestDatabase, expectSuccess } from "../test-support"
-import { decodeCalendarCursor, getEventPage, listUpcomingEventsForUser } from "./query"
+import { decodeCalendarCursor } from "./cursor"
+import { getEventPage } from "./event-page"
+import { listUpcomingEvents } from "./upcoming"
 
 // The calendar reads against a real database. The groups and Memberships come from the
 // org-structure module's own commands, the Events from this module's, so both modules' rules hold.
@@ -93,9 +95,11 @@ describe.skipIf(!database)("calendar reads", () => {
   }
 
   const titlesFor = async (name: string, now = NOW) =>
-    (await listUpcomingEventsForUser(t.db, users[name] as string, now)).events.map(({ title }) => title)
+    (await listUpcomingEvents(t.db, { userId: users[name] as string, isAdmin: false }, { now })).events.map(
+      ({ title }) => title
+    )
 
-  describe("listUpcomingEventsForUser", () => {
+  describe("listUpcomingEvents", () => {
     const ids: Record<string, string> = {}
 
     beforeAll(async () => {
@@ -181,7 +185,7 @@ describe.skipIf(!database)("calendar reads", () => {
     })
 
     test("labels Rehearsals by their derived kind, and other Events not at all", async () => {
-      const { events } = await listUpcomingEventsForUser(t.db, users.Olof as string, NOW)
+      const { events } = await listUpcomingEvents(t.db, { userId: users.Olof as string, isAdmin: false }, { now: NOW })
       expect(events.map(({ title, rehearsalKind, status }) => [title, rehearsalKind, status])).toEqual([
         ["Rephelg", null, "Published"],
         ["Bass sectional", "SectionalRehearsal", "Published"],
@@ -221,13 +225,13 @@ describe.skipIf(!database)("calendar reads", () => {
         },
         "Published"
       )
-      const { events } = await listUpcomingEventsForUser(t.db, users.Olof as string, NOW)
+      const { events } = await listUpcomingEvents(t.db, { userId: users.Olof as string, isAdmin: false }, { now: NOW })
       const byId = new Map(events.map((row) => [row.id, row.rehearsalChoir]))
       expect(byId.get(ids.extra)).toBe("KK")
       for (const id of [ids.ongoing, ids.sectional, multi, mixed, sectional]) expect(byId.get(id)).toBeNull()
-      const outsider = await listUpcomingEventsForUser(t.db, users.Sara as string, NOW)
+      const outsider = await listUpcomingEvents(t.db, { userId: users.Sara as string, isAdmin: false }, { now: NOW })
       expect(outsider.events.some(({ id }) => id === ids.extra)).toBe(false)
-      const admin = await listUpcomingEventsForUser(t.db, users.Admin as string, NOW, true)
+      const admin = await listUpcomingEvents(t.db, { userId: users.Admin as string, isAdmin: true }, { now: NOW })
       expect(admin.events.find(({ id }) => id === ids.extra)).toMatchObject({ rehearsalChoir: "KK", inAudience: false })
       expect(admin.events.find(({ id }) => id === ids.korMote)).toMatchObject({ inAudience: true })
     })
@@ -256,16 +260,20 @@ describe.skipIf(!database)("calendar reads", () => {
       )
       await event({ title: "Pagination draft", type: "Concert", schedule, targets }, "Draft")
       await event({ title: "Pagination different type", type: "Meeting", schedule, targets }, "Published")
-      const page1 = await listUpcomingEventsForUser(t.db, userId, NOW, false, when, { type: "Concert", limit: 1 })
+      const page1 = await listUpcomingEvents(
+        t.db,
+        { userId, isAdmin: false },
+        { now: NOW, when, type: "Concert", limit: 1 }
+      )
       expect(page1.events.map(({ id }) => id)).toEqual([first])
       expect(page1.nextCursor).not.toBeNull()
       const after = decodeCalendarCursor(page1.nextCursor as string)
       expect(after).not.toBeNull()
-      const page2 = await listUpcomingEventsForUser(t.db, userId, NOW, false, when, {
-        type: "Concert",
-        limit: 1,
-        after
-      })
+      const page2 = await listUpcomingEvents(
+        t.db,
+        { userId, isAdmin: false },
+        { now: NOW, when, type: "Concert", limit: 1, after }
+      )
       expect(page2.events.map(({ id }) => id)).toEqual([second])
       expect(page2.nextCursor).toBeNull()
     }
@@ -300,7 +308,7 @@ describe.skipIf(!database)("calendar reads", () => {
     const cancelled = await past("Cancelled rehearsal", "2026-10-17", "ResponseRequiredStrict", "Cancelled")
     const expired = await past("Old rehearsal", "2026-10-10")
     const pending = async (member: string, isAdmin = false) =>
-      (await listUpcomingEventsForUser(t.db, member, NOW, isAdmin)).pendingAttendance.map(({ id }) => id)
+      (await listUpcomingEvents(t.db, { userId: member, isAdmin }, { now: NOW })).pendingAttendance.map(({ id }) => id)
     expect(await pending(userId)).toEqual([afterJoining])
     expect(await pending(userId, true)).toEqual([afterJoining])
     expect(await pending(oldMember)).toContain(beforeJoining)
@@ -323,7 +331,9 @@ describe.skipIf(!database)("calendar reads", () => {
       .insert(eventAttendance)
       .values({ eventId: beforeJoining, userId: oldMember, status: "Excused", recordedBy: users.Admin as string })
     expect(await pending(oldMember)).not.toContain(beforeJoining)
-    expect((await listUpcomingEventsForUser(t.db, userId, NOW)).events.map(({ id }) => id)).not.toContain(afterJoining)
+    expect(
+      (await listUpcomingEvents(t.db, { userId, isAdmin: false }, { now: NOW })).events.map(({ id }) => id)
+    ).not.toContain(afterJoining)
   })
 
   describe("getEventPage", () => {
@@ -495,10 +505,9 @@ describe.skipIf(!database)("calendar reads", () => {
 
     test("the list shows each User's own status, and none on Events that take no Responses", async () => {
       const statusOf = async (name: string) =>
-        (await listUpcomingEventsForUser(t.db, users[name] as string, NOW)).events.map(({ title, response }) => [
-          title,
-          response
-        ])
+        (await listUpcomingEvents(t.db, { userId: users[name] as string, isAdmin: false }, { now: NOW })).events.map(
+          ({ title, response }) => [title, response]
+        )
       expect(await statusOf("Maja")).toContainEqual(["Körmöte for KK", { answer: "No", respondBy }])
       expect(await statusOf("Olof")).toContainEqual(["Körmöte for KK", { answer: null, respondBy }])
       // A Cancelled Event takes no answers, so it shows no status.

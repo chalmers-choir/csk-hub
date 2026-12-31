@@ -9,7 +9,8 @@ import type { EventsAccess } from "../access"
 import { createEvent } from "../events"
 import { changeEventStatus } from "../lifecycle"
 import { createEventsTestDatabase, eventInput, expectSuccess } from "../test-support"
-import { listCurrentUpcomingEvents as currentList, getCurrentEventPage as currentPage } from "./query"
+import { getCurrentEventPage as currentPage } from "./event-page"
+import { listCurrentUpcomingEvents as currentList } from "./upcoming"
 
 const database = await createEventsTestDatabase()
 let viewer: string | null = null
@@ -24,7 +25,7 @@ describeWithDatabase("protected Event calendar", database, (t) => {
     }).forCurrentRequest
   }
   const getCurrentEventPage = (eventId: string, now: Date) => currentPage(access, { eventId, now })
-  const listCurrentUpcomingEvents = (now: Date) => currentList(access, now)
+  const listCurrentUpcomingEvents = (now: Date) => currentList(access, { now })
 
   test("fresh calendar reads agree on scheduled future departure and retained viewing from Event start", async () => {
     viewer = await t.user()

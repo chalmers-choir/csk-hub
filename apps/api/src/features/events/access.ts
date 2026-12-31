@@ -18,7 +18,7 @@ export type EventAuthorizer = (connection: Database) => Promise<RequestAuthoriza
 export type EventsAccess = { database: Database; authorize: EventAuthorizer }
 
 type EventAccess = RequestAuthorization
-type GroupFacts = Awaited<ReturnType<typeof getGroupAuthorizationFacts>>
+export type GroupFacts = Awaited<ReturnType<typeof getGroupAuthorizationFacts>>
 type EventAction = "event.manage" | "event.update" | "event.changeStatus" | "event.delete"
 
 export async function getEventManagementScope(

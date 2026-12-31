@@ -14,12 +14,9 @@ import {
 } from "@/core/http"
 import { NullableGroupLabelSchema } from "@/features/org-structure"
 import { getEventManagementCapabilities } from "../access"
-import {
-  CALENDAR_PAGE_SIZE,
-  decodeCalendarCursor,
-  getCurrentEventPage,
-  listCurrentUpcomingEvents
-} from "../calendar/query"
+import { decodeCalendarCursor } from "../calendar/cursor"
+import { getCurrentEventPage } from "../calendar/event-page"
+import { CALENDAR_PAGE_SIZE, listCurrentUpcomingEvents } from "../calendar/upcoming"
 import { eventsAccess, iso, permissionsOf } from "./context"
 import { AttendanceStatusSchema } from "./attendance"
 import { AnswerSchema, OwnResponseSchema } from "./responses"
@@ -213,7 +210,9 @@ export const calendarRouter = $(
       const after = cursor ? decodeCalendarCursor(cursor) : null
       if (cursor && !after) return validationFailure(c, [{ path: ["cursor"], code: "invalid_value" }])
       const [{ events, pendingAttendance, nextCursor }, capabilities] = await Promise.all([
-        listCurrentUpcomingEvents(access, new Date(), when, {
+        listCurrentUpcomingEvents(access, {
+          now: new Date(),
+          when,
           after,
           type,
           scope,
