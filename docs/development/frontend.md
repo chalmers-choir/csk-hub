@@ -18,6 +18,18 @@ work underneath, see the [frontend architecture](../architecture/frontend.md).
 
 To change how Hub looks, start in `shared/ui`. To change how it moves between pages, start in `app/shell`.
 
+### When to share a component
+
+Share behaviour that has to be the same everywhere, not markup that happens to look alike.
+
+- **Share** when a mistake in one copy would be a bug. `ConfirmDialog` stays open while its action runs and shows
+  what went wrong; `CommandDialog` does the same for one form and one command.
+- **Use the base component directly** when only the frame is the same. Two dialogs with a title and two buttons
+  already share `Dialog`.
+- **Keep it in the feature** when one feature uses it, or when it knows a domain word such as Event or Choir.
+- **Split it again** when callers need flags to switch parts off, or a change for one caller has to be checked in
+  the others.
+
 ## Adding a page
 
 1. **Queries.** Put the page's query options in the feature's `queries.ts`, for example
