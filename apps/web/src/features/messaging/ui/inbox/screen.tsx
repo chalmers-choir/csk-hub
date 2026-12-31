@@ -17,7 +17,7 @@ import { StartConversationDialog } from "./start-conversation-dialog"
  */
 const layoutClass = "mx-auto flex w-full max-w-7xl md:min-h-0 md:flex-1 md:gap-6 md:px-6 md:pt-8 md:pb-6 lg:px-8"
 const inboxClass =
-  "mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-5 sm:px-6 md:mx-0 md:w-80 md:shrink-0 md:overflow-y-auto md:p-0"
+  "mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-8 sm:px-6 md:mx-0 md:w-80 md:shrink-0 md:overflow-y-auto md:p-0"
 
 /** `/messages` and its children: the inbox, beside the conversation the child route shows. */
 export function MessagesLayout() {
@@ -30,7 +30,7 @@ export function MessagesLayout() {
   return (
     <main className={layoutClass}>
       <section aria-labelledby="inbox-title" className={cn(inboxClass, conversationOpen && "max-md:hidden")}>
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex min-h-8 items-center justify-between gap-2">
           <h1 id="inbox-title" className="font-heading text-2xl font-semibold">
             {t("title")}
           </h1>
@@ -151,9 +151,9 @@ export function MessagesScreenSkeleton() {
   return (
     <main className={layoutClass} aria-busy="true">
       <div className={inboxClass}>
-        <div className="flex items-center justify-between">
+        <div className="flex min-h-8 items-center justify-between gap-2">
           <Skeleton className="h-8 w-28" />
-          <Skeleton className="size-9 rounded-md" />
+          <Skeleton className="size-8 rounded-full" />
         </div>
         <div className="grid gap-1.5">
           {Array.from({ length: 3 }, (_, index) => (

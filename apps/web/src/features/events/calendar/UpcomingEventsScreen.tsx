@@ -17,7 +17,7 @@ function UpcomingEventsHeader({ actions }: { actions?: ReactNode }) {
   const t = useTranslations("Navigation")
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="flex min-h-8 flex-wrap items-center justify-between gap-2">
       <h1 className="font-heading text-2xl font-semibold">{t("events")}</h1>
       {actions}
     </div>

@@ -24,7 +24,7 @@ const newsRoute = getRouteApi("/_app/news/")
 function NewsHeader({ children }: { children?: ReactNode }) {
   const t = useTranslations("Posts")
   return (
-    <div className="flex flex-wrap items-start justify-between gap-4">
+    <div className="flex min-h-8 flex-wrap items-center justify-between gap-2">
       <h1 className="font-heading text-2xl font-semibold">{t("title")}</h1>
       {children}
     </div>
@@ -220,7 +220,9 @@ export function NewsScreen() {
 export function NewsScreenSkeleton() {
   return (
     <ContentPage busy>
-      <NewsHeader />
+      <NewsHeader>
+        <Skeleton className="size-8 rounded-full" />
+      </NewsHeader>
       <div className="flex flex-col gap-3">
         {Array.from({ length: 3 }, (_, index) => (
           <Card key={index} size="sm" className="gap-2">
