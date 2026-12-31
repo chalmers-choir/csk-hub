@@ -11,6 +11,7 @@ import { choirColor } from "@/shared/ui/choir-colors"
 import { cn } from "@/shared/utils"
 import { type UpcomingEvent, upcomingEventsQuery } from "../queries"
 import { StatusBadge } from "../ui/StatusBadge"
+import { responseDeadlineState } from "./days"
 import { useEventTime } from "./event-time"
 import { EventCalendarList, EventCalendarListSkeleton } from "./EventCalendarList"
 import { EventKind } from "./EventKind"
@@ -123,8 +124,18 @@ function UpcomingEventEntry({ event, now }: { event: UpcomingEvent; now: Date })
 function ResponseDeadline({ deadline, now }: { deadline: Date; now: Date }) {
   const t = useTranslations("Events.respond")
   const format = useFormatter()
+  const urgency = responseDeadlineState(deadline, now)
   return (
-    <span className={cn("text-xs text-muted-foreground", deadline < now && "font-medium text-destructive")}>
+    <span
+      className={cn(
+        "text-xs",
+        urgency === "overdue"
+          ? "font-medium text-destructive"
+          : urgency === "dueSoon"
+            ? "font-medium text-amber-700 dark:text-amber-400"
+            : "text-muted-foreground"
+      )}
+    >
       {t("respondBy", {
         deadline: format.dateTime(deadline, {
           month: "short",
@@ -141,7 +152,7 @@ function ResponseStatus({ response, now }: { response: NonNullable<UpcomingEvent
   const t = useTranslations("Events.respond")
   const answers = useTranslations("Events.answers")
   const format = useFormatter()
-  const overdue = response.respondBy !== null && response.respondBy < now
+  const urgency = responseDeadlineState(response.respondBy, now)
   const label = response.answer
     ? t("yourAnswer", { answer: answers(response.answer) })
     : response.respondBy
@@ -156,17 +167,19 @@ function ResponseStatus({ response, now }: { response: NonNullable<UpcomingEvent
         ? X
         : response.answer === "Maybe"
           ? Minus
-          : overdue
+          : urgency !== "pending"
             ? CircleAlert
             : CircleHelp
   const color =
     response.answer === "Yes"
       ? "text-green-700 dark:text-green-400"
-      : response.answer === "No" || (!response.answer && overdue)
+      : response.answer === "No" || (!response.answer && urgency === "overdue")
         ? "text-destructive"
         : response.answer === "Maybe"
           ? "text-muted-foreground"
-          : "text-amber-700 dark:text-amber-400"
+          : urgency === "dueSoon"
+            ? "text-amber-700 dark:text-amber-400"
+            : "text-blue-700 dark:text-blue-400"
 
   return (
     <span title={label} className={cn("flex shrink-0 items-center justify-center size-6", color)}>

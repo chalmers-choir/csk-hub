@@ -43,3 +43,13 @@ export function happensOn(event: { startsAt: Date; endsAt: Date }, day: IsoDate)
   const { firstDay, lastDay } = eventDays(event)
   return firstDay <= day && day <= lastDay
 }
+
+/** Warn about an unanswered RSVP in the final 72 hours before the deadline. */
+const RESPONSE_WARNING_MS = 3 * 24 * 60 * 60 * 1000
+
+export function responseDeadlineState(deadline: Date | null, now: Date): "pending" | "dueSoon" | "overdue" {
+  if (deadline === null) return "pending"
+  const remaining = deadline.getTime() - now.getTime()
+  if (remaining < 0) return "overdue"
+  return remaining <= RESPONSE_WARNING_MS ? "dueSoon" : "pending"
+}
