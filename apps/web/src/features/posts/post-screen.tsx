@@ -71,21 +71,19 @@ export function PostScreen({ postId }: { postId: string }) {
       <PostReadMarker postId={post.id} />
       <article className="flex flex-col gap-4">
         <header className="flex flex-col gap-2 border-b pb-3">
-          <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
-            <div className="flex min-w-0 grow basis-48 flex-col gap-2">
-              <p className="text-xs text-muted-foreground">
-                <PostByline {...post} />
-              </p>
-              <h1 className="font-heading text-xl font-semibold break-words">{post.title}</h1>
-            </div>
-            {post.revision !== null && (post.permissions.edit || post.permissions.recall) ? (
-              <div className="ml-auto shrink-0">
-                <PostControls postId={post.id} revision={post.revision} permissions={post.permissions} />
-              </div>
-            ) : null}
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <p className="min-w-0 text-xs text-muted-foreground">
+              <PostByline {...post} />
+            </p>
+            <PostAudience audienceAll={post.audienceAll} targets={namedTargets(post.targets)} className="min-w-0" />
           </div>
-          <PostAudience audienceAll={post.audienceAll} targets={namedTargets(post.targets)} />
+          <h1 className="font-heading text-xl font-semibold break-words">{post.title}</h1>
         </header>
+        {post.revision !== null && (post.permissions.edit || post.permissions.recall) ? (
+          <div className="flex justify-end">
+            <PostControls postId={post.id} revision={post.revision} permissions={post.permissions} />
+          </div>
+        ) : null}
         <RichTextContent document={post.body} className="[&.rich-text]:text-sm" />
       </article>
     </ContentPage>
@@ -98,7 +96,8 @@ export function PostScreenSkeleton() {
       <div className="flex flex-col gap-4">
         <div className="flex items-center gap-2">
           <Skeleton className="size-6 rounded-full" />
-          <Skeleton className="h-4 w-48" />
+          <Skeleton className="h-4 w-40" />
+          <Skeleton className="h-5 w-16 rounded-full" />
         </div>
         <Skeleton className="h-7 w-2/3" />
         <div className="flex flex-col gap-2">
