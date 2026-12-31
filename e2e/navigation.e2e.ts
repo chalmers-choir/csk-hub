@@ -323,6 +323,51 @@ test("main tabs are warm before the first tap on a phone", async ({ page }) => {
   }
 })
 
+test("home shortcuts use the current environment and keep the widget grid on mobile and desktop", async ({ page }) => {
+  let environment = "development"
+  await page.route("**/api/health", (route) => route.fulfill({ json: { status: "ok", version: "test", environment } }))
+  await signIn(page, alto)
+  const shortcuts = page.getByRole("navigation", { name: "Home shortcuts" })
+  for (const [tier, prefix] of [
+    ["development", "dev-"],
+    ["staging", "staging-"],
+    ["production", ""]
+  ]) {
+    environment = tier
+    await page.reload()
+    await expect(shortcuts.getByRole("link", { name: "Klokkylen" })).toHaveAttribute(
+      "href",
+      `https://${prefix}klokkylen.chalmerssangkor.se`
+    )
+    await expect(shortcuts.getByRole("link", { name: "Utantill" })).toHaveAttribute(
+      "href",
+      `https://${prefix}utantill.chalmerssangkor.se`
+    )
+    await expect(shortcuts.getByRole("link")).toHaveCount(6)
+  }
+
+  for (const [width, columns] of [
+    [390, 2],
+    [1024, 3]
+  ]) {
+    await page.setViewportSize({ width, height: 844 })
+    expect(await shortcuts.evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(" ").length)).toBe(
+      columns
+    )
+  }
+
+  environment = "test"
+  await page.reload()
+  await expect(greeting(page)).toBeVisible()
+  await expect(shortcuts.getByRole("link", { name: "Klokkylen" })).toHaveCount(0)
+  await expect(shortcuts.getByRole("link", { name: "Utantill" })).toHaveCount(0)
+  for (const name of ["Members", "Privacy policy", "Support", "Release history"]) {
+    await expect(shortcuts.getByRole("link", { name, exact: true })).toBeVisible()
+  }
+  await shortcuts.getByRole("link", { name: "Members", exact: true }).click()
+  await expect(directory(page)).toBeVisible()
+})
+
 test("release history shows published notes and returns to Home", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await signIn(page, alto)
