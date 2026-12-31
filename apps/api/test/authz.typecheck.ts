@@ -17,14 +17,14 @@ function checkInterface(
 ) {
   access.can({ action: "post.create" })
   access.requirePermission({ action: "post.update", context: { post } })
-  access.can({ action: "group.manageEvents", context: { group, positionAppointments: [] } })
-  const organiser = { group, positionAppointments: [] }
+  const organiser = { group, groups: [group], memberships: [], positionAppointments: [] }
+  access.can({ action: "group.manageEvents", context: organiser })
   const event = { id: "event", organiserGroupId: group.id, type: "Gig" as const, seriesId: null }
-  const instance = { ...organiser, groups: [group], targets: [], event }
+  const instance = { ...organiser, targets: [], event }
   const proposedEvent = { type: "Gig" as const, targets: [] }
-  access.can({ action: "event.create", context: organiser })
+  access.can({ action: "event.create", context: { ...organiser, type: "Gig" } })
   access.can({ action: "event.manage", context: instance })
-  access.can({ action: "event.update", context: { ...instance, proposedOrganiser: organiser, proposedEvent } })
+  access.can({ action: "event.update", context: { ...instance, proposedOrganiser: group, proposedEvent } })
   access.can({ action: "event.scheduleRehearsals", context: { groups: [group], positionAppointments: [] } })
   // @ts-expect-error Board scheduling is decided from Group and appointment facts, never assumed.
   access.can({ action: "event.scheduleRehearsals" })

@@ -1,9 +1,9 @@
 import type { EventStatus, EventType } from "@csk-hub/shared/features/events/model"
 import type { VoiceFamily } from "@csk-hub/shared/features/voice/model"
-import { and, asc, desc, eq, gt, inArray, lte, or, sql } from "drizzle-orm"
+import { and, asc, desc, eq, gt, inArray, lte, or } from "drizzle-orm"
 import { event, eventTarget } from "@/core/db/schema/events"
 import { listGroupLabelParts } from "@/features/org-structure"
-import { type EventsAccess, getEventManagementScope, managedEventGroupIds } from "../../access"
+import { type EventsAccess, getEventManagementScope, managedThroughGroups } from "../../access"
 
 export type EventListFilters = {
   /** Upcoming includes ongoing Events. */
@@ -25,13 +25,11 @@ export async function listManagedEvents(
   { now, scope = "mine", ...filters }: EventListFilters & { now: Date }
 ) {
   return database.transaction(async (db) => {
-    const actualGroupsOnly = scope === "mine"
-    const { access, facts } = await getEventManagementScope(db, authorize, { actualGroupsOnly })
-    const actor = access.requirePermission({ action: "app.access" })
+    const { access, actor, facts } = await getEventManagementScope(db, authorize)
     if (scope === "all") access.requirePermission({ action: "event.administer" })
-    const manageableIds = managedEventGroupIds(access, facts, { actualGroupsOnly })
-    const groups = manageableIds.length > 0 ? inArray(event.organiserGroupId, manageableIds) : sql`false`
-    const visible = scope === "all" ? undefined : actor.isAdmin ? or(groups, eq(event.createdBy, actor.userId)) : groups
+    const own = managedThroughGroups(actor, facts)
+    const mine = actor.isAdmin ? or(own, eq(event.createdBy, actor.userId)) : own
+    const visible = scope === "all" ? undefined : mine
 
     const upcoming = filters.when === "upcoming"
     const rows = await db

@@ -1,7 +1,7 @@
 import type { GroupLabel } from "@csk-hub/api-client"
 import { Users } from "lucide-react"
 import { useTranslations } from "@/core/i18n/translations"
-import { useGroupLabel } from "@/features/org-structure/group-label"
+import { useActingGroupLabel } from "@/features/org-structure/group-label"
 import { MemberAvatar } from "@/shared/ui/MemberAvatar"
 import { PostTime } from "./PostTime"
 
@@ -23,7 +23,7 @@ export function PostByline({
   editedAt: Date | null
 }) {
   const t = useTranslations("Posts")
-  const groupLabel = useGroupLabel()
+  const groupLabel = useActingGroupLabel()
   const author = authorName ?? t("formerMember")
   return (
     <span className="inline-flex min-w-0 items-center gap-2 align-middle">

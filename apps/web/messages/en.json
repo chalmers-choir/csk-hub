@@ -1144,8 +1144,10 @@
       "invalid-map-url": "The map link must be a web address starting with https:// or http://.",
       "organiser-group-not-found": "That Organiser group no longer exists.",
       "organiser-group-archived": "That group is archived and cannot organise Events.",
+      "organiser-group-other-year": "That group belongs to another year and cannot organise new Events.",
       "target-group-not-found": "A Target's group no longer exists.",
       "target-group-archived": "A Target names an archived group. Choose an active one.",
+      "target-group-other-year": "A Target belongs to another year than the Event. Choose the group for the right year.",
       "target-empty": "Each Target needs a group, a Voice family, or both. Remove the empty one.",
       "target-duplicate": "Two Targets are the same. Remove one of them.",
       "detail-incomplete": "Each Event detail needs both a label and a value.",
@@ -1265,6 +1267,7 @@
       "submit": "Save Draft",
       "organiseAs": "Organising as:",
       "organiseAsDescription": "Choose the group responsible for this event. The audience is chosen separately.",
+      "concertsOnly": "{name} (concerts only)",
       "noOrganisers": "No organising context is available."
     },
     "editPage": {

@@ -1,6 +1,8 @@
-import { GroupType } from "@csk-hub/shared/core/org-structure"
+import { stockholmToday } from "@csk-hub/shared/core/dates"
+import { GroupType, isInOrganisationYear } from "@csk-hub/shared/core/org-structure"
+import { EVENT_TYPES, type EventType } from "@csk-hub/shared/features/events/model"
 import { useTranslations } from "@/core/i18n/translations"
-import { useGroupLabel } from "@/features/org-structure/group-label"
+import { useActingGroupLabel } from "@/features/org-structure/group-label"
 import type { EventFormField } from "../errors"
 import type { EventFormOptions } from "../queries"
 
@@ -21,12 +23,37 @@ const GROUP_TYPE_ORDER: Partial<Record<string, number>> = { [GroupType.Choir]: 0
 
 /** The form's groups named in the reader's locale, in the order the pickers offer them. */
 export function useNamedGroups(groups: EventFormOptions["groups"]) {
-  const groupLabel = useGroupLabel()
+  const groupLabel = useActingGroupLabel()
   return groups
     .map((group) => ({ id: group.id, active: group.active, type: group.label.type, name: groupLabel(group.label) }))
     .sort(
       (a, b) => (GROUP_TYPE_ORDER[a.type] ?? 2) - (GROUP_TYPE_ORDER[b.type] ?? 2) || a.name.localeCompare(b.name, "sv")
     )
+}
+
+/**
+ * The Groups offered as the organiser of an Event of this type. A Choir's Konsertmästare organises Concerts for the
+ * Choir and nothing else.
+ */
+export function organiserIds(options: EventFormOptions, type: EventType) {
+  if (type !== "Concert") return options.organiserGroupIds
+  return [...options.organiserGroupIds, ...options.concertOrganiserGroupIds]
+}
+
+/** The types that the chosen organiser may have. */
+export function typesFor(options: EventFormOptions, organiserGroupId: string): readonly EventType[] {
+  return options.concertOrganiserGroupIds.includes(organiserGroupId) ? ["Concert"] : EVENT_TYPES
+}
+
+/**
+ * The Groups an Event on this day can be for: a committee has members only in its own year. A Group that is already
+ * chosen stays, so that changing the date never clears it unseen.
+ */
+export function targetableGroups(groups: EventFormOptions["groups"], day: string, chosenIds: readonly string[]) {
+  const eventDay = day.slice(0, 10) || stockholmToday()
+  return groups.filter(
+    ({ id, label }) => chosenIds.includes(id) || isInOrganisationYear(label.organisationYear, eventDay)
+  )
 }
 
 /** Archived Groups and locations stay selectable where an Event already has them, and say so. */

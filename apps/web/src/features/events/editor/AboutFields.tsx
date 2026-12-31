@@ -1,7 +1,7 @@
 import { eventDocument } from "@csk-hub/shared/features/events/event-document"
 import type { EventFormValues } from "@csk-hub/shared/features/events/form-values"
 import { SHORT_TEXT_MAX_LENGTH, TITLE_MAX_LENGTH } from "@csk-hub/shared/features/events/limits"
-import { DEFAULT_PARTICIPATION_MODE, EVENT_TYPES } from "@csk-hub/shared/features/events/model"
+import { DEFAULT_PARTICIPATION_MODE } from "@csk-hub/shared/features/events/model"
 import { useSelector } from "@tanstack/react-form"
 import { MapPin } from "lucide-react"
 import { useId } from "react"
@@ -10,7 +10,7 @@ import { RichTextEditor } from "@/features/rich-text"
 import { withForm } from "@/shared/forms/Form"
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/base/card"
 import { Field, FieldError, FieldGroup, FieldTitle } from "@/shared/ui/base/field"
-import { type EventFieldsProps, invalid, useNamedGroups, useOptionName } from "./form-fields"
+import { type EventFieldsProps, invalid, organiserIds, typesFor, useNamedGroups, useOptionName } from "./form-fields"
 import { WhenFields } from "./WhenFields"
 
 /** What the Event is, when and where. */
@@ -23,8 +23,9 @@ export const AboutFields = withForm({
     const optionName = useOptionName()
     const descriptionLabelId = useId()
     const organiserGroupId = useSelector(form.store, (state) => state.values.organiserGroupId)
+    const type = useSelector(form.store, (state) => state.values.type)
     const organiser = useNamedGroups(options.groups).find(
-      ({ id }) => id === organiserGroupId && options.organiserGroupIds.includes(id)
+      ({ id }) => id === organiserGroupId && organiserIds(options, type).includes(id)
     )
 
     return (
@@ -57,7 +58,7 @@ export const AboutFields = withForm({
               {(field) => (
                 <field.SelectField
                   label={t("type")}
-                  options={EVENT_TYPES.map((value) => ({ value, label: types(value) }))}
+                  options={typesFor(options, organiserGroupId).map((value) => ({ value, label: types(value) }))}
                   required
                 />
               )}

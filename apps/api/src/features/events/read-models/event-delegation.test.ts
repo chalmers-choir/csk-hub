@@ -1,6 +1,8 @@
 import { afterAll, expect, test } from "bun:test"
 import { describeWithDatabase } from "@test/database"
-import { eq, sql } from "drizzle-orm"
+import { addDays, stockholmToday } from "@csk-hub/shared/core/dates"
+import { currentOrganisationYear, organisationYearPeriod, PositionCode } from "@csk-hub/shared/core/org-structure"
+import { eq, isNotNull, sql } from "drizzle-orm"
 import { AuthorizationDeniedError, createAuthorization } from "@/core/authz/authorization"
 import type { Database, Transaction } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
@@ -8,6 +10,7 @@ import { event } from "@/core/db/schema/events"
 import { directMembership, positionAppointment } from "@/core/db/schema/org-structure"
 import { archiveGroup, endAppointment, removeDirectMembership } from "@/features/org-structure"
 import { type EventsAccess, withEventPermission } from "../access"
+import { createRehearsalSeries } from "../rehearsal-series"
 import { createEvent } from "../events"
 import { changeEventStatus } from "../lifecycle"
 import { respondToEvent } from "../responses"
@@ -82,7 +85,7 @@ describeWithDatabase("Event delegation at protected reads and writes", database,
   test("exact organiser delegation covers reads; targets and creator confer no authority", async () => {
     const holder = await t.user()
     const stranger = await t.user()
-    const organiser = await t.group("board")
+    const organiser = await t.board()
     const otherGroup = await t.group("gig-group")
     const choir = await t.choir()
     await t.representative(holder, organiser)
@@ -114,6 +117,97 @@ describeWithDatabase("Event delegation at protected reads and writes", database,
     await expect(listLocations(access)).rejects.toBeInstanceOf(AuthorizationDeniedError)
     viewer = stranger
     expect(await listManagedEvents(access, { now: new Date("2020-01-01"), when: "upcoming" })).toEqual([])
+  })
+
+  test("a committee's Helpers and whoever leads it from the Board manage its Events, last year's included", async () => {
+    const thisYear = currentOrganisationYear(stockholmToday())
+    const lastYears = await t.group("social-committee", null, thisYear - 1)
+    const committee = await t.group("social-committee")
+    const board = await t.board()
+    const helper = await t.user()
+    const leader = await t.user()
+    const formerHelper = await t.user()
+    await t.member(helper, committee, organisationYearPeriod(thisYear))
+    await t.member(formerHelper, lastYears, organisationYearPeriod(thisYear - 1))
+    await t.appointForYear(leader, board, PositionCode.SocialCoordinator)
+
+    // Written straight to the table, as nobody can plan a new Event in last year's name.
+    const { id } = expectSuccess(
+      await createEvent(t.db, {
+        ...eventInput({ type: "Social", organiserGroupId: committee }),
+        createdBy: formerHelper
+      })
+    )
+    await t.db.update(event).set({ organiserGroupId: lastYears }).where(eq(event.id, id))
+
+    for (const manager of [helper, leader]) {
+      viewer = manager
+      const rows = await listManagedEvents(access, { now: new Date("2020-01-01"), when: "upcoming" })
+      expect(rows.map((row) => row.id)).toContain(id)
+      const editor = await getEventEditor(access, id)
+      expect(editor?.options.organiserGroupIds).toEqual(expect.arrayContaining([committee, lastYears]))
+      expect((await getEventFormOptions(access)).organiserGroupIds).not.toContain(lastYears)
+    }
+    viewer = formerHelper
+    expect(await listManagedEvents(access, { now: new Date("2020-01-01"), when: "upcoming" })).toEqual([])
+    expect(await getEventEditor(access, id)).toBeNull()
+  })
+
+  test("a Konsertmästare finds, edits and may organise a Choir's Concerts, and nothing else of the Choir's", async () => {
+    const kk = await t.choir()
+    const mk = await t.choir()
+    const konsertmastare = await t.user()
+    const first = await t.user()
+    await t.member(konsertmastare, kk)
+    await t.appointForYear(konsertmastare, kk, PositionCode.ChoirConcertMaster)
+    await t.appointForYear(first, await t.board(), PositionCode.FirstConcertMaster)
+
+    const add = async (type: "Concert" | "Rehearsal", organiserGroupId: string) =>
+      expectSuccess(await createEvent(t.db, { ...eventInput({ type, organiserGroupId }), createdBy: null })).id
+    const kkConcert = await add("Concert", kk)
+    const mkConcert = await add("Concert", mk)
+    const kkRehearsal = await add("Rehearsal", kk)
+
+    async function managed(userId: string) {
+      viewer = userId
+      const rows = await listManagedEvents(access, { now: new Date("2020-01-01"), when: "upcoming" })
+      const editable = []
+      for (const id of [kkConcert, mkConcert, kkRehearsal]) if (await getEventEditor(access, id)) editable.push(id)
+      const listed = [kkConcert, mkConcert, kkRehearsal].filter((id) => rows.some((row) => row.id === id))
+      expect(listed).toEqual(editable)
+      return editable
+    }
+    expect(await managed(konsertmastare)).toEqual([kkConcert])
+    expect((await getEventFormOptions(access)).concertOrganiserGroupIds).toEqual([kk])
+    expect(await managed(first)).toEqual([kkConcert, mkConcert])
+    expect((await getEventFormOptions(access)).concertOrganiserGroupIds).toEqual(expect.arrayContaining([kk, mk]))
+
+    // On the Board they also edit the Choir's rehearsals, which must keep the Choir as organiser.
+    const series = {
+      name: "KK rehearsals",
+      choirGroupId: kk,
+      title: "Rehearsal",
+      dates: [addDays(stockholmToday(), 7)],
+      startTime: "18:30",
+      endTime: "21:00",
+      createdBy: null
+    }
+    expectSuccess(await createRehearsalSeries(t.db, series, stockholmToday()))
+    const [rehearsal] = await t.db.select({ id: event.id }).from(event).where(isNotNull(event.seriesId))
+    const { options } = (await getEventEditor(access, rehearsal?.id as string)) ?? {}
+    expect(options?.organiserGroupIds).toContain(kk)
+    expect(options?.concertOrganiserGroupIds).not.toContain(kk)
+
+    viewer = konsertmastare
+    const create = (type: "Concert" | "Rehearsal", organiserGroupId: string) =>
+      withEventPermission(
+        access,
+        { action: "event.create", eventId: null, proposed: { organiserGroupId, type } },
+        async () => "allowed"
+      )
+    expect(await create("Concert", kk)).toBe("allowed")
+    await expect(create("Concert", mk)).rejects.toBeInstanceOf(AuthorizationDeniedError)
+    await expect(create("Rehearsal", kk)).rejects.toBeInstanceOf(AuthorizationDeniedError)
   })
 
   test("Event authorization locks serialize with departure, Position termination, archival and organiser reassignment", async () => {

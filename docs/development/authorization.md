@@ -28,8 +28,8 @@ Load the context from the database in the same operation. It is trusted, not val
 
 - Pass attributes such as `authorId` and `publishedAt`, never a decision such as `isOwnerOrAdmin`.
 - Never pass ownership, roles, Memberships or Positions that the client submitted.
-- For Group work, pass the Group and complete appointment records. Use org-structure's
-  `getGroupAuthorizationFacts` or `lockGroupAuthorizationFacts`; roster summaries leave out fields that
+- For Group work, pass the Group, all Groups, and the person's Memberships and appointments. Use
+  org-structure's `getGroupAuthorizationFacts`, or `lockRepresentationFacts` for a write; roster summaries leave out fields that
   the policies need.
 - When an operation changes a fact that decides access, pass the proposed value too, so the policy
   can check both. An Event update passes the current and the proposed organiser.

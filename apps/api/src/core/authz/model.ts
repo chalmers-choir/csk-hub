@@ -12,7 +12,7 @@ export type PostAttributes = Readonly<
     "id" | "authorId" | "publishedAt" | "discardedAt" | "publisherGroupId" | "firstPublishedAt" | "audienceAll"
   >
 >
-export type GroupAttributes = Readonly<Pick<typeof group.$inferSelect, "id" | "type" | "active">>
+export type GroupAttributes = Readonly<Pick<typeof group.$inferSelect, "id" | "type" | "active" | "organisationYear">>
 export type MemberAttributes = Readonly<Pick<typeof user.$inferSelect, "id" | "banned">>
 
 /** Dated appointments use Stockholm calendar dates and exclusive end boundaries. */
@@ -34,19 +34,21 @@ type PostContext = Readonly<{
   relationships?: PostRelationships
   targets?: readonly PostAudienceTarget[]
 }>
-type GroupWorkContext = Readonly<{
-  group: GroupAttributes | null
-  positionAppointments: readonly PositionAppointmentAttributes[]
-}>
 /** Every Group with the actor's appointments, so a policy can tell which of them are on the Board or in a Choir. */
 export type OrganisationFacts = Readonly<{
   groups: readonly GroupAttributes[]
   positionAppointments: readonly PositionAppointmentAttributes[]
 }>
+/** Being in a Group, whether directly or through a Position. */
+export type GroupMembershipAttributes = Readonly<
+  { userId: string } & Pick<AudienceMembership, "groupId" | "startDate" | "endDate">
+>
+/** What decides which Groups the actor may act for, on `today` or else the current date. */
+export type RepresentationFacts = OrganisationFacts &
+  Readonly<{ memberships: readonly GroupMembershipAttributes[]; today?: string }>
+type GroupWorkContext = RepresentationFacts & Readonly<{ group: GroupAttributes | null }>
 export type EventAttributes = Readonly<Pick<typeof event.$inferSelect, "id" | "organiserGroupId" | "type" | "seriesId">>
-type EventContext = GroupWorkContext &
-  OrganisationFacts &
-  Readonly<{ event: EventAttributes | null; targets: readonly AudienceTarget[] }>
+type EventContext = GroupWorkContext & Readonly<{ event: EventAttributes | null; targets: readonly AudienceTarget[] }>
 /** What an update would make the Event, for checking that a scheduling grant still applies. */
 export type ProposedEventAttributes = Readonly<{
   type: (typeof event.$inferSelect)["type"]
@@ -98,18 +100,18 @@ export type PermissionContext = {
   "post.discard": PostContext
   "post.address": PostContext & Readonly<{ proposed: PostAddress; publishing: boolean }>
 
-  "group.publishPost": GroupWorkContext & Readonly<{ today?: string }>
+  "group.publishPost": GroupWorkContext
   "group.manageEvents": GroupWorkContext
 
   "member.read": MemberContext
   "member.readEmail": MemberContext
   "member.editProfile": MemberContext
 
-  "event.create": GroupWorkContext
+  "event.create": GroupWorkContext & Readonly<{ type: EventAttributes["type"] }>
   "event.view": EventViewContext
   "event.manage": EventContext
   "event.update": EventContext &
-    Readonly<{ proposedOrganiser: GroupWorkContext; proposedEvent: ProposedEventAttributes }>
+    Readonly<{ proposedOrganiser: GroupAttributes | null; proposedEvent: ProposedEventAttributes }>
   "event.changeStatus": EventContext
   "event.delete": EventContext
   "event.administer": undefined

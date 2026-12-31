@@ -1,5 +1,6 @@
 import { afterAll, describe, expect, test } from "bun:test"
-import { stockholmDate } from "@csk-hub/shared/core/dates"
+import { stockholmDate, stockholmToday } from "@csk-hub/shared/core/dates"
+import { currentOrganisationYear } from "@csk-hub/shared/core/org-structure"
 import { EVENT_TYPES, type EventType, type ParticipationMode } from "@csk-hub/shared/features/events/model"
 import { asc, eq } from "drizzle-orm"
 import {
@@ -12,7 +13,7 @@ import {
   rehearsal,
   socialEvent
 } from "@/core/db/schema/events"
-import { createEvent, updateEvent } from "./events"
+import { createEvent, type EventInput, updateEvent } from "./events"
 import { changeEventStatus } from "./lifecycle"
 import { archiveLocation, createLocation } from "./locations"
 import { createEventsTestDatabase, eventInput, expectSuccess, uniqueName } from "./test-support"
@@ -242,6 +243,29 @@ describe.skipIf(!database)("Events commands", () => {
       expect(
         await createEvent(t.db, { ...eventInput({ organiserGroupId: crypto.randomUUID() }), createdBy: null })
       ).toEqual({ success: false, error: "organiser-group-not-found" })
+    })
+  })
+
+  test("takes this year's committee as organiser, and as a Target the one of the year the Event is in", async () => {
+    const thisYear = currentOrganisationYear(stockholmToday())
+    const lastYears = await t.group("web-team", null, thisYear - 1)
+    const thisYears = await t.group("web-team", null, thisYear)
+    const nextYears = await t.group("web-team", null, thisYear + 1)
+    const inYear = (year: number) => ({ allDay: true as const, firstDay: `${year}-09-10`, lastDay: `${year}-09-10` })
+    const create = (input: Partial<EventInput>) => createEvent(t.db, { ...eventInput(input), createdBy: null })
+
+    for (const organiserGroupId of [lastYears, nextYears]) {
+      expect(await create({ organiserGroupId })).toEqual({ success: false, error: "organiser-group-other-year" })
+    }
+    const { id: eventId } = expectSuccess(await create({ organiserGroupId: thisYears }))
+    await t.db.update(event).set({ organiserGroupId: lastYears }).where(eq(event.id, eventId))
+    expectSuccess(await updateEvent(t.db, { ...eventInput({ organiserGroupId: lastYears }), eventId }))
+
+    const target = (groupId: string) => ({ targets: [{ groupId, voiceFamily: null }] })
+    expectSuccess(await create({ schedule: inYear(thisYear + 1), ...target(nextYears) }))
+    expect(await create({ schedule: inYear(thisYear + 1), ...target(thisYears) })).toEqual({
+      success: false,
+      error: "target-group-other-year"
     })
   })
 

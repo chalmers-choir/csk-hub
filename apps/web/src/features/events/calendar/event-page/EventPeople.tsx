@@ -1,14 +1,14 @@
 import { byPresentValue } from "@csk-hub/shared/features/events/model"
 import { UserRound, Users } from "lucide-react"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
-import { useGroupLabel } from "@/features/org-structure/group-label"
+import { useActingGroupLabel } from "@/features/org-structure/group-label"
 import type { EventPage } from "../../queries"
 import { Information } from "./Information"
 
 export function EventPeople({ page }: { page: EventPage }) {
   const t = useTranslations("Events.calendar.page")
   const audience = useAudienceDescription(page.targets)
-  const groupLabel = useGroupLabel()
+  const groupLabel = useActingGroupLabel()
   return (
     <section className="flex flex-col gap-3 px-1" aria-labelledby="event-people">
       <h2 id="event-people" className="font-heading text-lg font-semibold">
@@ -46,7 +46,7 @@ export function EventPeople({ page }: { page: EventPage }) {
 function useAudienceDescription(targets: EventPage["targets"]) {
   const t = useTranslations("Events.calendar")
   const format = useFormatter()
-  const groupLabel = useGroupLabel()
+  const groupLabel = useActingGroupLabel()
   if (targets.length === 0) return t("everyoneInCsk")
   const words = targets
     .map(({ group, voiceFamily }) => ({ group: group ? groupLabel(group) : null, voiceFamily }))

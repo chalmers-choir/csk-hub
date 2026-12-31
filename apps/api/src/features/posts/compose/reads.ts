@@ -1,7 +1,8 @@
 import type { RichTextDocument } from "@csk-hub/shared/features/rich-text/document"
 import { and, desc, eq, isNull } from "drizzle-orm"
 import type { PostAudienceTarget } from "@/core/authz/model"
-import { canAddressPostGroup, canRepresentPostGroup } from "@/core/authz/post-policies"
+import { isCurrentGroup } from "@/core/authz/group-policies"
+import { canAddressPostGroup, canManagePostsOf, canRepresentPostGroup } from "@/core/authz/post-policies"
 import { post, postTarget } from "@/core/db/schema/posts"
 import { getPostAuthorizationFacts, listGroupLabelParts } from "@/features/org-structure"
 import {
@@ -122,14 +123,18 @@ export async function getPostComposeOptions(
         tx,
         relationships.groups.map(({ id }) => id)
       )
-      const groups = relationships.groups.flatMap(({ id, active }) => {
-        const label = labels.get(id)
-        return label ? [{ id, active, label }] : []
+      const groups = relationships.groups.flatMap((group) => {
+        const label = labels.get(group.id)
+        return label ? [{ id: group.id, active: isCurrentGroup(group, relationships.today), label }] : []
       })
       const publishers = relationships.groups.filter((g) => canRepresentPostGroup(actor, g, relationships))
-      const fixedPublisher = actor.isAdmin
-        ? relationships.groups.find((g) => g.id === fixedPublisherId && !g.active)
-        : undefined
+      // The Post being edited may come from an archived Group or last year's committee, which nobody publishes as now.
+      const fixedPublisher = relationships.groups.find(
+        (g) =>
+          g.id === fixedPublisherId &&
+          !publishers.includes(g) &&
+          (actor.isAdmin || canManagePostsOf(actor, g, relationships))
+      )
       const audiencesByPublisher: Record<string, string[]> = {}
       for (const publisher of [null, ...publishers, ...(fixedPublisher ? [fixedPublisher] : [])]) {
         audiencesByPublisher[publisher?.id ?? ""] = relationships.groups

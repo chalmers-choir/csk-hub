@@ -1144,8 +1144,10 @@
       "invalid-map-url": "Der Kartenlink muss eine Webadresse sein, die mit https:// oder http:// beginnt.",
       "organiser-group-not-found": "Diese verantwortliche Gruppe gibt es nicht mehr.",
       "organiser-group-archived": "Diese Gruppe ist archiviert und kann keine Veranstaltungen ausrichten.",
+      "organiser-group-other-year": "Diese Gruppe gehört zu einem anderen Vereinsjahr und kann keine neuen Veranstaltungen ausrichten.",
       "target-group-not-found": "Die Gruppe einer Zielgruppe gibt es nicht mehr.",
       "target-group-archived": "Eine Zielgruppe nennt eine archivierte Gruppe. Wähle eine aktive.",
+      "target-group-other-year": "Eine Zielgruppe gehört zu einem anderen Vereinsjahr als die Veranstaltung. Wähle die Gruppe für das richtige Jahr.",
       "target-empty": "Jede Zielgruppe braucht eine Gruppe, eine Stimmlage oder beides. Entferne die leere.",
       "target-duplicate": "Zwei Zielgruppen sind gleich. Entferne eine davon.",
       "detail-incomplete": "Jedes Detail braucht eine Bezeichnung und einen Wert.",
@@ -1265,6 +1267,7 @@
       "submit": "Entwurf speichern",
       "organiseAs": "Organisieren als:",
       "organiseAsDescription": "Wähle die für die Veranstaltung verantwortliche Gruppe. Die Zielgruppe wird separat ausgewählt.",
+      "concertsOnly": "{name} (nur Konzerte)",
       "noOrganisers": "Keine Veranstaltergruppe verfügbar."
     },
     "editPage": {

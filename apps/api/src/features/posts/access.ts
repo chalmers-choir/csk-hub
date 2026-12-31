@@ -3,7 +3,7 @@ import { and, eq, exists, inArray, isNotNull, isNull, or, sql } from "drizzle-or
 import { AuthorizationDeniedError, type RequestAuthorization } from "@/core/authz"
 import type { AuthorizationActor, PostAddress, PostRelationships } from "@/core/authz/model"
 import { currentPostMemberships, matchesPostTarget } from "@/core/authz/post-audience"
-import { canRepresentPostGroup } from "@/core/authz/post-policies"
+import { canManagePostsOf } from "@/core/authz/post-policies"
 import type { Database, Transaction } from "@/core/db"
 import { post, postTarget } from "@/core/db/schema/posts"
 import { getPostAuthorizationFacts, lockCurrentGroupAuthorizationFacts } from "@/features/org-structure"
@@ -57,8 +57,9 @@ export function hiddenWhenDenied(error: unknown): null {
   throw error
 }
 
+/** The Groups whose Posts the actor looks after, last year's committees included. */
 export function managedPostGroupIds(actor: AuthorizationActor, relationships: PostRelationships) {
-  return relationships.groups.filter((g) => canRepresentPostGroup(actor, g, relationships)).map((g) => g.id)
+  return relationships.groups.filter((g) => canManagePostsOf(actor, g, relationships)).map((g) => g.id)
 }
 
 /** The actual audience, independently of authorship or management authority. */

@@ -87,6 +87,8 @@ tenure stays in history. For David to continue next year takes a new appointment
 ### Names
 
 - Only Choirs, gig groups and Other Groups store a name. An annual Group is named by its type and year.
+- As publisher, organiser or audience, this year's Group goes by its type alone: people post as the Board, not
+  as Board 26/27. The year returns once another Board has taken over, and history always shows it.
 - A Section is named by its Choir and Voice, such as KKB, which holds both B1 and B2 singers. Renaming
   a Choir renames its Sections and changes nothing else.
 

@@ -1,6 +1,6 @@
 import type { PostReaderTarget } from "@csk-hub/api-client"
 import { useTranslations } from "@/core/i18n/translations"
-import { useGroupLabel } from "@/features/org-structure/group-label"
+import { useActingGroupLabel } from "@/features/org-structure/group-label"
 import { Badge } from "@/shared/ui/base/badge"
 import { cn } from "@/shared/utils"
 
@@ -9,7 +9,7 @@ export type NamedTarget = { groupName: string | null; voiceFamily: PostReaderTar
 
 /** Names the Groups of the targets the API sends. */
 export function useNamedTargets() {
-  const groupLabel = useGroupLabel()
+  const groupLabel = useActingGroupLabel()
   return (targets: PostReaderTarget[]): NamedTarget[] =>
     targets.map(({ group, voiceFamily }) => ({ groupName: group ? groupLabel(group) : null, voiceFamily }))
 }

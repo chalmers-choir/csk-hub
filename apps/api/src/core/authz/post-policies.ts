@@ -1,6 +1,6 @@
 import { GroupType } from "@csk-hub/shared/core/org-structure"
 import { anyActiveUser } from "./actors"
-import { groupPolicies } from "./group-policies"
+import { canManageWorkOf, groupPolicies, isCurrentGroup } from "./group-policies"
 import type {
   AuthorizationActor,
   AuthorizationPolicies,
@@ -102,7 +102,7 @@ function canChoosePublisher(
   if (isPublisherFixed && post.publisherGroupId !== proposed.publisherGroupId) return false
   if (proposed.publisherGroupId === null) return true
 
-  // An Admin may still edit or recall the Post of an archived Group, but nobody may publish it again.
+  // The Post of an archived Group, or of last year's committee, can be edited and recalled but never published again.
   const isEditingPublishedPost = isPublisherFixed && !publishing
   if (isEditingPublishedPost) return true
 
@@ -156,7 +156,7 @@ export function canAddressPostGroup(
   publisher: PostGroupAttributes | null | undefined,
   relationships: PostRelationships
 ): boolean {
-  if (!target.active) return false
+  if (!isCurrentGroup(target, relationships.today)) return false
   if (actor.isAdmin) return true
 
   const memberships = currentPostMemberships(actor, relationships)
@@ -164,22 +164,28 @@ export function canAddressPostGroup(
   if (isMemberOf(target.id)) return true
   if (target.type === GroupType.Section && isMemberOf(target.choirId)) return true
 
-  if (!publisher || !canRepresentPostGroup(actor, publisher, relationships)) return false
+  if (!publisher || !canManagePostsOf(actor, publisher, relationships)) return false
   const isCskWidePublisher = publisher.choirId === null
   return publisher.type === GroupType.Board || (isCskWidePublisher && target.type === GroupType.Choir)
 }
 
-/** Exact active Group representation; Choirs cannot publish Posts, including for Admins. */
+/** Whether the actor may publish as the Group. Nobody publishes as a Choir, not even an Admin. */
 export function canRepresentPostGroup(
   actor: AuthorizationActor,
   group: PostGroupAttributes | null | undefined,
   relationships?: PostRelationships
 ): boolean {
-  return groupPolicies["group.publishPost"](actor, {
-    group: group ?? null,
-    positionAppointments: relationships?.positionAppointments ?? [],
-    today: relationships?.today
-  })
+  if (!group || !relationships) return false
+  return groupPolicies["group.publishPost"](actor, { ...relationships, group })
+}
+
+/** Whether the actor looks after the Posts the Group has published, also when its year is over. */
+export function canManagePostsOf(
+  actor: AuthorizationActor,
+  group: PostGroupAttributes,
+  relationships: PostRelationships
+): boolean {
+  return group.type !== GroupType.Choir && canManageWorkOf(actor, group, relationships)
 }
 
 /** An Admin manages every Group's Posts, also when the Group is archived. */
@@ -187,7 +193,8 @@ function managesPublisher(actor: AuthorizationActor, { post, relationships }: Pe
   if (!post || post.publisherGroupId === null) return false
   if (actor.isAdmin) return true
 
-  return canRepresentPostGroup(actor, findGroup(relationships, post.publisherGroupId), relationships)
+  const publisher = findGroup(relationships, post.publisherGroupId)
+  return Boolean(publisher && relationships && canManagePostsOf(actor, publisher, relationships))
 }
 
 /** Also true for a Post that has since been recalled. */

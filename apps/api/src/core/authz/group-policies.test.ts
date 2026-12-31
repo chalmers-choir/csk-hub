@@ -1,84 +1,87 @@
 import { describe, expect, test } from "bun:test"
 import { addDays, stockholmToday } from "@csk-hub/shared/core/dates"
-import {
-  currentOrganisationYear,
-  GroupType,
-  organisationYearPeriod,
-  PositionCode
-} from "@csk-hub/shared/core/org-structure"
-import type { AuthorizationActor, GroupAttributes, PermissionContext, PositionAppointmentAttributes } from "./model"
+import { currentOrganisationYear, GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
+import type { AuthorizationActor, GroupAttributes, RepresentationFacts } from "./model"
 import { evaluatePermission } from "./policy-registry"
 
-const owner: AuthorizationActor = { userId: "owner", isAdmin: false }
+const today = stockholmToday()
+const thisYear = currentOrganisationYear(today)
+const person: AuthorizationActor = { userId: "person", isAdmin: false }
 const other: AuthorizationActor = { userId: "other", isAdmin: false }
 const admin: AuthorizationActor = { userId: "admin", isAdmin: true }
 
-const group: GroupAttributes = { id: "group", type: GroupType.Board, active: true }
-const holding: PositionAppointmentAttributes = {
-  userId: owner.userId,
-  contextGroupId: group.id,
-  positionCode: PositionCode.Chair,
-  ...organisationYearPeriod(currentOrganisationYear(stockholmToday()))
+const period = { startDate: "2020-01-01", endDate: null }
+const membership = { userId: person.userId, groupId: "group", ...period }
+const appointment = { userId: person.userId, contextGroupId: "group", positionCode: PositionCode.GigLeader, ...period }
+
+const inGroup = { memberships: [membership], positionAppointments: [] }
+const holdsPosition = { memberships: [membership], positionAppointments: [appointment] }
+
+function groupOf(type: GroupType, changes: Partial<GroupAttributes> = {}): GroupAttributes {
+  return { id: "group", type, active: true, organisationYear: null, ...changes }
 }
-const groupContext: PermissionContext["group.manageEvents"] = {
-  group,
-  positionAppointments: [holding]
+
+/** What the actor may do in the Group's name. */
+function actsAs(
+  actor: AuthorizationActor,
+  group: GroupAttributes | null,
+  facts: Omit<RepresentationFacts, "groups"> = inGroup
+) {
+  const context = { ...facts, group, groups: group ? [group] : [] }
+  return (["group.publishPost", "group.manageEvents"] as const).filter((action) =>
+    evaluatePermission(actor, { action, context })
+  )
 }
 
-describe("Group policies", () => {
-  test("Board work needs a current appointment for this actor in this exact Group", () => {
-    for (const action of ["group.publishPost", "group.manageEvents"] as const) {
-      expect(evaluatePermission(owner, { action, context: groupContext })).toBe(true)
-      expect(evaluatePermission(other, { action, context: groupContext })).toBe(false)
-      expect(evaluatePermission(owner, { action, context: { ...groupContext, positionAppointments: [] } })).toBe(false)
-      expect(
-        evaluatePermission(owner, { action, context: { ...groupContext, group: { ...group, id: "another-group" } } })
-      ).toBe(false)
-      expect(
-        evaluatePermission(owner, {
-          action,
-          context: { ...groupContext, positionAppointments: [{ ...holding, userId: other.userId }] }
-        })
-      ).toBe(false)
+const everything = ["group.publishPost", "group.manageEvents"] as const
+
+describe("acting for a Group", () => {
+  test("is for anyone in the Board, a committee, Föräldramötet or another Group", () => {
+    const ledByOne: GroupType[] = [GroupType.Choir, GroupType.Section, GroupType.GigGroup]
+    for (const type of Object.values(GroupType).filter((type) => !ledByOne.includes(type))) {
+      expect({ type, actions: actsAs(person, groupOf(type)) }).toEqual({ type, actions: [...everything] })
+      expect(actsAs(other, groupOf(type))).toEqual([])
+      expect(actsAs(person, groupOf(type, { id: "another" }))).toEqual([])
     }
   })
 
-  test("only an Admin acts for a Choir, and not even an Admin publishes as one", () => {
-    for (const action of ["group.publishPost", "group.manageEvents"] as const) {
-      const context = { ...groupContext, group: { ...group, type: GroupType.Choir } }
-      expect(evaluatePermission(owner, { action, context })).toBe(false)
-      expect(evaluatePermission(admin, { action, context })).toBe(action !== "group.publishPost")
-      expect(evaluatePermission(admin, { action, context: { group, positionAppointments: [] } })).toBe(true)
+  test("takes the Position itself in a Section or gig group: its Stämförälder or Gigledare", () => {
+    for (const type of [GroupType.Section, GroupType.GigGroup]) {
+      expect(actsAs(person, groupOf(type))).toEqual([])
+      expect(actsAs(person, groupOf(type), holdsPosition)).toEqual([...everything])
+      expect(actsAs(other, groupOf(type), holdsPosition)).toEqual([])
     }
   })
 
-  test("missing and archived Groups deny even Admin", () => {
-    for (const resource of [null, { ...group, active: false }]) {
-      for (const action of ["group.publishPost", "group.manageEvents"] as const) {
-        expect(evaluatePermission(admin, { action, context: { ...groupContext, group: resource } })).toBe(false)
-      }
-    }
+  test("is for no one in a Choir; an Admin may organise its Events, but not publish as one", () => {
+    expect(actsAs(person, groupOf(GroupType.Choir), holdsPosition)).toEqual([])
+    expect(actsAs(admin, groupOf(GroupType.Choir))).toEqual(["group.manageEvents"])
   })
 
-  test("periods exclude prepared and ended participation and include current dated terms", () => {
-    const today = stockholmToday()
-    const tomorrow = addDays(today, 1)
+  test("begins and ends with the Membership or the Position", () => {
     for (const dates of [
-      { startDate: tomorrow, endDate: null },
-      { startDate: holding.startDate, endDate: today }
+      { startDate: addDays(today, 1), endDate: null },
+      { startDate: "2020-01-01", endDate: today }
     ]) {
-      expect(
-        evaluatePermission(owner, {
-          action: "group.manageEvents",
-          context: { ...groupContext, positionAppointments: [{ ...holding, ...dates }] }
-        })
-      ).toBe(false)
+      const memberships = [{ ...membership, ...dates }]
+      const positionAppointments = [{ ...appointment, ...dates }]
+      expect(actsAs(person, groupOf(GroupType.WebTeam), { memberships, positionAppointments })).toEqual([])
+      expect(actsAs(person, groupOf(GroupType.GigGroup), { ...holdsPosition, positionAppointments })).toEqual([])
     }
-    expect(
-      evaluatePermission(owner, {
-        action: "group.manageEvents",
-        context: { ...groupContext, positionAppointments: [{ ...holding, startDate: today, endDate: tomorrow }] }
-      })
-    ).toBe(true)
+  })
+
+  test("stops when the Group is archived or its year is over, also for an Admin", () => {
+    const committee = GroupType.SocialCommittee
+    expect(actsAs(person, groupOf(committee, { organisationYear: thisYear }))).toEqual([...everything])
+
+    for (const group of [
+      null,
+      groupOf(committee, { active: false }),
+      groupOf(committee, { organisationYear: thisYear - 1 }),
+      groupOf(committee, { organisationYear: thisYear + 1 })
+    ]) {
+      expect(actsAs(person, group)).toEqual([])
+      expect(actsAs(admin, group)).toEqual([])
+    }
   })
 })

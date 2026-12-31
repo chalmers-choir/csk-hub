@@ -3448,6 +3448,13 @@
             },
             "description": "The Groups offered as the Organiser group."
           },
+          "concertOrganiserGroupIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Further Groups that the caller may organise only a Concert for."
+          },
           "users": {
             "type": "array",
             "items": {
@@ -3477,6 +3484,7 @@
           "locations",
           "groups",
           "organiserGroupIds",
+          "concertOrganiserGroupIds",
           "users"
         ],
         "description": "Presentation only; every write validates its choices again."
@@ -3515,8 +3523,10 @@
               "INVALID_MAP_URL",
               "ORGANISER_GROUP_NOT_FOUND",
               "ORGANISER_GROUP_ARCHIVED",
+              "ORGANISER_GROUP_OTHER_YEAR",
               "TARGET_GROUP_NOT_FOUND",
               "TARGET_GROUP_ARCHIVED",
+              "TARGET_GROUP_OTHER_YEAR",
               "TARGET_EMPTY",
               "TARGET_DUPLICATE",
               "DETAIL_INCOMPLETE",

@@ -44,6 +44,10 @@ An all-day Event runs from midnight on its first day to midnight after its last,
 Location, Organiser group or Target must be active when it is chosen, but an Event keeps one that is
 archived later, so editing an old Event never forces a change.
 
+An annual Group is only for its own year. The Organiser group must be this year's when it is chosen, also
+for an Admin, and stays on the Event afterwards. A Target must be the Group of the year the Event takes place
+in: a party in September is for next year's Sexmästeri, even when this year's plans it in May.
+
 ## The Audience
 
 An Event without Targets is for every active User, with or without a Choir. Otherwise matching **any**
@@ -76,16 +80,17 @@ Exact rules are in
 | Who | May |
 | --- | --- |
 | Audience | See the Event once published, and answer. |
-| Current Position holders in the Organiser group | Manage its Events, Drafts included, if the Group is active and not a Choir. |
+| [Representatives](../architecture/authorization.md#acting-for-a-group) of the Organiser group | Create and manage its Events, Drafts included, and those of earlier years' Groups of the same type. |
+| Konsertmästare | [Create and manage Concerts](#concerts). |
 | Position holders on an active Board, and a Choir's current Dirigent | [Work with Choir rehearsals](#scheduling-choir-rehearsals). |
 | Admins | Manage every Event, including those with a Choir, an archived Group or no organiser. Only they manage Locations and Absence reasons. |
 
 Having created an Event, or being in its Audience, gives no right to manage it. An update is checked
-against both the current and the proposed organiser.
+against both the current and the proposed organiser and type.
 
 ### Scheduling Choir rehearsals
 
-A Choir can't manage its own Events, so rehearsals have a grant of their own, at
+Nobody represents a Choir, so its rehearsals have a grant of their own, at
 `/admin/rehearsals`:
 
 - **The Board** creates Series of Draft rehearsals, publishes them in bulk, and manages any rehearsal in a
@@ -94,6 +99,14 @@ A Choir can't manage its own Events, so rehearsals have a grant of their own, at
 - **A current Dirigent** manages individual rehearsals in their own active Choir's Series, where that Choir
   is both the organiser and the only Target. They don't create Series or publish in bulk, and an update
   must keep that scope.
+
+### Concerts
+
+- **A Choir's Konsertmästare** creates and manages the Concerts that their own Choir organises.
+- **The Första konsertmästare** on the Board creates Concerts for any Choir, and manages every Concert.
+
+Neither may organise other Events for a Choir, or turn a Choir's Concert into something else. All of them are
+also members of Konsertmästeriet, and manage whatever it organises.
 
 ### What others can see
 

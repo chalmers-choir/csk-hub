@@ -12,7 +12,8 @@ import {
   getGroupAuthorizationFacts,
   listMembershipsOfUser,
   listMembershipsOnDate,
-  lockGroupAuthorizationFacts
+  lockGroupAuthorizationFacts,
+  lockRepresentationFacts
 } from "@/features/org-structure"
 import { eventGroupContext, targetFacts, type EventsAccess } from "./access"
 import { RuleViolation, runEventCommand } from "./operation"
@@ -62,12 +63,8 @@ export function recordAttendance(
       .where(eq(event.id, eventId))
     if (!observed) throw new RuleViolation("attendance-not-allowed")
 
-    const initial = await getGroupAuthorizationFacts(tx, actor.userId)
-    const groupIds = [
-      ...(observed.organiserGroupId ? [observed.organiserGroupId] : []),
-      ...initial.positionAppointments.map(({ contextGroupId }) => contextGroupId)
-    ]
-    const facts = await lockGroupAuthorizationFacts(tx, { userId: actor.userId, groupIds })
+    const groupIds = observed.organiserGroupId ? [observed.organiserGroupId] : []
+    const facts = await lockRepresentationFacts(tx, { userId: actor.userId, groupIds })
     const [row] = await tx.select().from(event).where(eq(event.id, eventId)).for("share")
     if (!row || row.organiserGroupId !== observed.organiserGroupId) throw new RuleViolation("attendance-not-allowed")
     const stored = await tx

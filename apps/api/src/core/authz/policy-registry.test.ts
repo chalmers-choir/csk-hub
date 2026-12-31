@@ -19,7 +19,7 @@ import { evaluatePermission } from "./policy-registry"
 const owner: AuthorizationActor = { userId: "owner", isAdmin: false }
 const admin: AuthorizationActor = { userId: "admin", isAdmin: true }
 
-const group: GroupAttributes = { id: "group", type: GroupType.Board, active: true }
+const group: GroupAttributes = { id: "group", type: GroupType.Board, active: true, organisationYear: null }
 const holding: PositionAppointmentAttributes = {
   userId: owner.userId,
   contextGroupId: group.id,
@@ -28,6 +28,8 @@ const holding: PositionAppointmentAttributes = {
 }
 const groupContext: PermissionContext["group.manageEvents"] = {
   group,
+  groups: [group],
+  memberships: [],
   positionAppointments: [holding]
 }
 

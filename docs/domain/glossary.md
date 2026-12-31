@@ -130,6 +130,11 @@ participation as a Helper from the day it begins. The Board has no Helpers, whil
 retain their singing Membership when they take or leave a Position.
 _Avoid_: Position holder, singer
 
+**Representative**:
+Someone who publishes Posts and organises Events in a Group's name: any member of the Board or a
+committee, a Section's Stämförälder, or a gig group's Gigledare. Nobody represents a Choir.
+_Avoid_: Owner, Admin, Position holder
+
 **Organisational year**:
 The period from 1 July through 30 June, labelled by its two calendar years: 26/27 means
 1 July 2026 through 30 June 2027. Someone joining an annual Group partway through the year

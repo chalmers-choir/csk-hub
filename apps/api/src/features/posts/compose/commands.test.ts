@@ -1,9 +1,11 @@
 import { afterAll, beforeAll, expect, test } from "bun:test"
-import { PositionCode } from "@csk-hub/shared/core/org-structure"
+import { stockholmToday } from "@csk-hub/shared/core/dates"
+import { currentOrganisationYear, PositionCode } from "@csk-hub/shared/core/org-structure"
 import { eq } from "drizzle-orm"
 import type { PostAddress } from "@/core/authz/model"
 import { user } from "@/core/db/schema/auth"
 import { group, positionAppointment } from "@/core/db/schema/org-structure"
+import { post } from "@/core/db/schema/posts"
 import { describeWithDatabase } from "@test/database"
 import { getPublishedPost } from "../published"
 import { content, createPostsTestDatabase, to } from "../test-support"
@@ -149,6 +151,30 @@ describeWithDatabase("writing Posts", database, (t) => {
     await t.db.delete(positionAppointment).where(eq(positionAppointment.userId, member))
     expect((await getPostComposeOptions(t.access(member))).audiencesByPublisher[board]).toBeUndefined()
     expect((await save({ publisherGroupId: board, targets: [to(mk)] })).status).toBe("unauthorized")
+  })
+
+  test("this year's committee edits and recalls what last year's published, but not in its name again", async () => {
+    const thisYear = currentOrganisationYear(stockholmToday())
+    const lastYears = await t.webTeam(thisYear - 1)
+    const thisYears = await t.webTeam()
+    const member = await t.user()
+    await t.help(member, thisYears)
+    const postId = await t.publish(member, { ...personal, publisherGroupId: thisYears, targets: [to(mk)] })
+    await t.db.update(post).set({ publisherGroupId: lastYears, authorId: chair }).where(eq(post.id, postId))
+
+    expect(await getPublishedPost(t.access(member), postId)).not.toBeNull()
+    expect(await getPublishedPost(t.access(singer), postId)).toBeNull()
+
+    const options = await getPostComposeOptions(t.access(member), { fixedPublisherId: lastYears })
+    expect(options.publisherIds).toEqual([thisYears])
+    expect(options.audiencesByPublisher[lastYears]).toEqual(expect.arrayContaining([kk, mk]))
+
+    const retargeted = content({ publisherGroupId: lastYears, targets: [to(kk)] })
+    expect((await edit(member, postId, 0, retargeted)).status).toBe("success")
+    expect((await unpublishPostCommand(t.access(member), { postId, revision: 1 })).status).toBe("success")
+    expect(await getEditablePost(t.access(member), postId)).toMatchObject({ recalled: true, canRepublish: false })
+    const republished = { postId, revision: 2, content: retargeted, publish: true }
+    expect((await saveDraftCommand(t.access(member), republished)).status).toBe("unauthorized")
   })
 
   test("an Admin can still edit and recall an archived Group's Post, but not publish it again", async () => {

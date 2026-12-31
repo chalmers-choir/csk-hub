@@ -4,6 +4,7 @@ export {
   annualAppointmentDefaults,
   currentOrganisationYear,
   isAllowedOrganisationYear,
+  isInOrganisationYear,
   isOrganisationYear,
   yearLabel
 } from "./organisation-year"
@@ -29,4 +30,4 @@ export {
   POSITION_DEFINITIONS
 } from "./catalogue"
 export { EXPLICIT_GROUP_NAME_TYPES, groupName, hasExplicitGroupName, sectionName } from "./group-names"
-export { formatGroupLabel, type GroupLabelInput, groupTypeKey, positionCodeKey } from "./labels"
+export { formatActingGroupLabel, formatGroupLabel, type GroupLabelInput, groupTypeKey, positionCodeKey } from "./labels"
