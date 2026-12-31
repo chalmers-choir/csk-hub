@@ -10,18 +10,19 @@ import { user } from "@/core/db/schema/auth"
 import { directMembership, group, positionAppointment, section } from "@/core/db/schema/org-structure"
 import { voiceCapability } from "@/core/db/schema/voice"
 
-/** Every active User with the Choirs they are in, where they sing now and next, and the Voices they can sing. */
+/**
+ * Every active User with the Choirs they are in, where they sing now and next, and the Voices they can sing.
+ * The queries run one at a time, since a gig group is read inside a transaction, which has one connection.
+ */
 export async function listPeople(database: Database, date: IsoDate): Promise<Person[]> {
-  const [users, choirMemberships, placements, capabilities] = await Promise.all([
-    database
-      .select({ id: user.id, name: user.name })
-      .from(user)
-      .where(or(isNull(user.banned), eq(user.banned, false)))
-      .orderBy(asc(user.name)),
-    listChoirMemberships(database, date),
-    listPlacements(database, date),
-    database.select().from(voiceCapability)
-  ])
+  const users = await database
+    .select({ id: user.id, name: user.name })
+    .from(user)
+    .where(or(isNull(user.banned), eq(user.banned, false)))
+    .orderBy(asc(user.name))
+  const choirMemberships = await listChoirMemberships(database, date)
+  const placements = await listPlacements(database, date)
+  const capabilities = await database.select().from(voiceCapability)
 
   return users
     .map(({ id, name }) => {

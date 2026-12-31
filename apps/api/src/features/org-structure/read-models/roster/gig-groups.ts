@@ -16,10 +16,13 @@ export async function getGigGroup(database: Database, groupId: string, today: Is
     .from(group)
     .where(and(eq(group.id, groupId), eq(group.type, GroupType.GigGroup)))
   if (!row) return null
-  const [members, leaders] = await Promise.all([
-    listRosterMembers(database, [groupId], today),
-    listHolders(database, and(eq(positionAppointment.contextGroupId, groupId), endsAfter(positionAppointment, today)))
-  ])
+
+  const members = await listRosterMembers(database, [groupId], today)
+  const leaders = await listHolders(
+    database,
+    and(eq(positionAppointment.contextGroupId, groupId), endsAfter(positionAppointment, today))
+  )
+
   return {
     id: row.id,
     name: row.name ?? "",

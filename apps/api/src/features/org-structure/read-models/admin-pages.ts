@@ -127,8 +127,10 @@ export async function loadGigGroups(db: Database, today: IsoDate = stockholmToda
 }
 
 export async function loadGigGroup(db: Database, groupId: string, today: IsoDate = stockholmToday()) {
-  const [gigGroup, people] = await Promise.all([getGigGroup(db, groupId, today), listPeople(db, today)])
-  return gigGroup ? { gigGroup, people, today } : null
+  const gigGroup = await getGigGroup(db, groupId, today)
+  if (!gigGroup) return null
+
+  return { gigGroup, people: await listPeople(db, today), today }
 }
 
 /** What needs attention this year, for the Admin overview. */
