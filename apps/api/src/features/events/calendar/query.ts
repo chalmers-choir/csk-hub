@@ -47,6 +47,8 @@ export type UpcomingEvent = {
   type: EventType
   /** Set exactly on a Rehearsal: how it is labelled instead of its type. */
   rehearsalKind: RehearsalKind | null
+  /** The choir name only when a rehearsal targets exactly one whole choir. */
+  rehearsalChoir: string | null
   status: Extract<EventStatus, "Published" | "Cancelled">
   startsAt: Date
   endsAt: Date
@@ -122,13 +124,15 @@ export async function listUpcomingEventsForUser(
       )
     )
       return []
+    const kind = row.type === "Rehearsal" ? rehearsalKind({ seriesId: row.seriesId, targets: eventTargets }) : null
     return [
       {
         id: row.id,
         title: row.title,
         type: row.type,
-        rehearsalKind:
-          row.type === "Rehearsal" ? rehearsalKind({ seriesId: row.seriesId, targets: eventTargets }) : null,
+        rehearsalKind: kind,
+        rehearsalChoir:
+          kind === "ChoirRehearsal" || kind === "ExtraRehearsal" ? (eventTargets[0]?.group?.name ?? null) : null,
         status: row.status as UpcomingEvent["status"],
         startsAt: row.startsAt,
         endsAt: row.endsAt,

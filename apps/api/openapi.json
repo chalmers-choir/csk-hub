@@ -4515,6 +4515,11 @@
             ],
             "description": "Set exactly on a Rehearsal."
           },
+          "rehearsalChoir": {
+            "type": "string",
+            "nullable": true,
+            "description": "Name of the single whole choir targeted by a Rehearsal, otherwise null."
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -4570,6 +4575,7 @@
           "title",
           "type",
           "rehearsalKind",
+          "rehearsalChoir",
           "status",
           "startsAt",
           "endsAt",
@@ -10949,7 +10955,7 @@
     "/api/v1/events/managed": {
       "get": {
         "operationId": "listManagedEvents",
-        "summary": "The Events the caller may manage, upcoming soonest first or past most recent first.",
+        "summary": "The caller’s own managed Events, or every Event for an Admin requesting all.",
         "tags": [
           "events"
         ],
@@ -10998,6 +11004,20 @@
             "required": false,
             "name": "type",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "mine",
+                "all"
+              ],
+              "description": "Mine by default; all requires Admin."
+            },
+            "required": false,
+            "description": "Mine by default; all requires Admin.",
+            "name": "scope",
+            "in": "query"
           }
         ],
         "responses": {
@@ -11023,6 +11043,16 @@
           },
           "401": {
             "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
             "content": {
               "application/json": {
                 "schema": {

@@ -79,6 +79,7 @@ export type EventPage = QueryData<ReturnType<typeof eventPageQuery>>
 export type EventListFilters = {
   /** Upcoming Events have not ended yet; past ones have. */
   when: "upcoming" | "past"
+  scope: "mine" | "all"
   status?: EventStatus
   type?: EventType
 }
@@ -88,21 +89,22 @@ const when = searchParam(z.enum(["upcoming", "past"]))
 /** The management list's address: `?when=past`, `?status=` and `?type=` filter it. */
 export const eventListSearch = z.object({
   when,
+  scope: searchParam(z.enum(["mine", "all"])),
   status: searchParam(z.enum(EVENT_STATUSES)),
   type: searchParam(z.enum(EVENT_TYPES))
 })
 
 /** The filters an address asks for; the list shows upcoming Events unless it asks for past ones. */
-export function eventListFilters({ when, status, type }: z.output<typeof eventListSearch>): EventListFilters {
-  return { when: when ?? "upcoming", status, type }
+export function eventListFilters({ when, scope, status, type }: z.output<typeof eventListSearch>): EventListFilters {
+  return { when: when ?? "upcoming", scope: scope ?? "mine", status, type }
 }
 
 /** The Events the caller may manage, and their Events capabilities. */
-export function managedEventsQuery({ when, status, type }: EventListFilters) {
+export function managedEventsQuery({ when, scope, status, type }: EventListFilters) {
   return queryOptions({
-    queryKey: [...eventsQueryKey, "managed", { when, status, type }],
+    queryKey: [...eventsQueryKey, "managed", { when, scope, status, type }],
     queryFn: async () => {
-      const managed = await read(listManagedEvents({ query: { when, status, type } }))
+      const managed = await read(listManagedEvents({ query: { when, scope, status, type } }))
       return { items: managed.items.map(dated), permissions: managed.permissions }
     }
   })

@@ -121,15 +121,21 @@ const listManagedEventsRoute = createRoute({
   middleware: requireMember,
   path: "/events/managed",
   operationId: "listManagedEvents",
-  summary: "The Events the caller may manage, upcoming soonest first or past most recent first.",
+  summary: "The caller’s own managed Events, or every Event for an Admin requesting all.",
   tags: ["events"],
   request: {
-    query: z.object({ when: whenQuery, status: EventStatusSchema.optional(), type: EventTypeSchema.optional() })
+    query: z.object({
+      when: whenQuery,
+      status: EventStatusSchema.optional(),
+      type: EventTypeSchema.optional(),
+      scope: z.enum(["mine", "all"]).optional().openapi({ description: "Mine by default; all requires Admin." })
+    })
   },
   responses: {
     200: jsonResponse("The manageable Events.", ManagedEventsSchema),
     400: errorResponses[400],
-    401: errorResponses[401]
+    401: errorResponses[401],
+    403: errorResponses[403]
   }
 })
 

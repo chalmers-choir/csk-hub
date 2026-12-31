@@ -190,6 +190,47 @@ describe.skipIf(!database)("calendar reads", () => {
         ["Körmöte", null, "Published"]
       ])
     })
+
+    test("only one whole-choir rehearsal exposes a choir name, and only to existing viewers", async () => {
+      const multi = await event(
+        {
+          title: "Multiple choirs",
+          type: "Rehearsal",
+          targets: [
+            { groupId: groups.KK as string, voiceFamily: null },
+            { groupId: groups.MK as string, voiceFamily: null }
+          ]
+        },
+        "Published"
+      )
+      const mixed = await event(
+        {
+          title: "Choir plus basses",
+          type: "Rehearsal",
+          targets: [
+            { groupId: groups.KK as string, voiceFamily: null },
+            { groupId: null, voiceFamily: "B" }
+          ]
+        },
+        "Published"
+      )
+      const sectional = await event(
+        {
+          title: "KK basses only",
+          type: "Rehearsal",
+          targets: [{ groupId: groups.KK as string, voiceFamily: "B" }]
+        },
+        "Published"
+      )
+      const { events } = await listUpcomingEventsForUser(t.db, users.Olof as string, NOW)
+      const byId = new Map(events.map((row) => [row.id, row.rehearsalChoir]))
+      expect(byId.get(ids.extra)).toBe("KK")
+      for (const id of [ids.ongoing, ids.sectional, multi, mixed, sectional]) expect(byId.get(id)).toBeNull()
+      const outsider = await listUpcomingEventsForUser(t.db, users.Sara as string, NOW)
+      expect(outsider.events.some(({ id }) => id === ids.extra)).toBe(false)
+      const admin = await listUpcomingEventsForUser(t.db, users.Admin as string, NOW, true)
+      expect(admin.events.find(({ id }) => id === ids.extra)?.rehearsalChoir).toBe("KK")
+    })
   })
 
   describe("getEventPage", () => {

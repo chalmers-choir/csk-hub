@@ -1201,6 +1201,10 @@ export type UpcomingEvent = {
      * Set exactly on a Rehearsal.
      */
     rehearsalKind: 'ChoirRehearsal' | 'ExtraRehearsal' | 'SectionalRehearsal' | 'Rehearsal' | null;
+    /**
+     * Name of the single whole choir targeted by a Rehearsal, otherwise null.
+     */
+    rehearsalChoir: string | null;
     status: 'Published' | 'Cancelled';
     startsAt: string;
     endsAt: string;
@@ -3736,6 +3740,10 @@ export type ListManagedEventsData = {
         when?: 'upcoming' | 'past';
         status?: 'Draft' | 'Published' | 'Cancelled';
         type?: 'Rehearsal' | 'Gig' | 'Concert' | 'Social' | 'Rephelg' | 'Körmöte' | 'Booking' | 'Meeting' | 'Other';
+        /**
+         * Mine by default; all requires Admin.
+         */
+        scope?: 'mine' | 'all';
     };
     url: '/api/v1/events/managed';
 };
@@ -3749,6 +3757,10 @@ export type ListManagedEventsErrors = {
      * No active signed-in User.
      */
     401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
 };
 
 export type ListManagedEventsError = ListManagedEventsErrors[keyof ListManagedEventsErrors];

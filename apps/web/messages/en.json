@@ -1322,6 +1322,8 @@
       "audience": "For {audience}",
       "organisedBy": "Organised by {group}",
       "rehearsalSchedule": "Rehearsal schedule",
+      "allEvents": "All events",
+      "filters": "Filters",
       "mine": "My Events"
     },
     "locations": {

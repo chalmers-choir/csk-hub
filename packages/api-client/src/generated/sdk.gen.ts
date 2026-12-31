@@ -422,7 +422,7 @@ export const listLatestPosts = <ThrowOnError extends boolean = false>(options?: 
 export const getPost = <ThrowOnError extends boolean = false>(options: Options<GetPostData, ThrowOnError>): RequestResult<GetPostResponses, GetPostErrors, ThrowOnError> => (options.client ?? client).get<GetPostResponses, GetPostErrors, ThrowOnError>({ url: '/api/v1/posts/{postId}', ...options });
 
 /**
- * The Events the caller may manage, upcoming soonest first or past most recent first.
+ * The caller’s own managed Events, or every Event for an Admin requesting all.
  */
 export const listManagedEvents = <ThrowOnError extends boolean = false>(options?: Options<ListManagedEventsData, ThrowOnError>): RequestResult<ListManagedEventsResponses, ListManagedEventsErrors, ThrowOnError> => (options?.client ?? client).get<ListManagedEventsResponses, ListManagedEventsErrors, ThrowOnError>({ url: '/api/v1/events/managed', ...options });
 

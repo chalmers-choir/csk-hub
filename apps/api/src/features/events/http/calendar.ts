@@ -31,6 +31,10 @@ const UpcomingEventSchema = z
     title: z.string(),
     type: EventTypeSchema,
     rehearsalKind: RehearsalKindSchema.nullable().openapi({ description: "Set exactly on a Rehearsal." }),
+    rehearsalChoir: z
+      .string()
+      .nullable()
+      .openapi({ description: "Name of the single whole choir targeted by a Rehearsal, otherwise null." }),
     status: z.enum(["Published", "Cancelled"]),
     startsAt: instant(),
     endsAt: instant(),

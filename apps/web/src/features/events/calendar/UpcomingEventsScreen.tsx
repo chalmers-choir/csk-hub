@@ -1,4 +1,4 @@
-import { EVENT_TYPES, type EventType, stockholmDate, stockholmInstant } from "@csk-hub/shared/features/events/model"
+import { EVENT_TYPES, type EventType } from "@csk-hub/shared/features/events/model"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { Check, CircleAlert, CircleHelp, ListChecks, Minus, Plus, X } from "lucide-react"
@@ -7,11 +7,12 @@ import { useFormatter, useTranslations } from "@/core/i18n/translations"
 import { ContentPage } from "@/shared/layouts/content-page"
 import { buttonVariants } from "@/shared/ui/base/button"
 import { Empty, EmptyHeader, EmptyTitle } from "@/shared/ui/base/empty"
-import { Skeleton } from "@/shared/ui/base/skeleton"
+import { choirColor } from "@/shared/ui/choir-colors"
 import { cn } from "@/shared/utils"
 import { type UpcomingEvent, upcomingEventsQuery } from "../queries"
 import { StatusBadge } from "../ui/StatusBadge"
-import { eventDays, groupByDay } from "./days"
+import { useEventTime } from "./event-time"
+import { EventCalendarList, EventCalendarListSkeleton } from "./EventCalendarList"
 import { EventKind } from "./EventKind"
 import { UpcomingEventsFilter } from "./UpcomingEventsFilter"
 
@@ -33,11 +34,9 @@ export function UpcomingEventsScreen({ type }: { type: EventType | undefined }) 
   } = useSuspenseQuery(upcomingEventsQuery)
   const t = useTranslations("Events.calendar")
   const list = useTranslations("Events.list")
-  const format = useFormatter()
   const types = EVENT_TYPES.filter((value) => value === type || upcoming.some((event) => event.type === value))
-  const months = groupByDay(type ? upcoming.filter((event) => event.type === type) : upcoming)
+  const events = type ? upcoming.filter((event) => event.type === type) : upcoming
   const now = new Date()
-  const year = stockholmDate(now).slice(0, 4)
 
   return (
     <ContentPage>
@@ -65,78 +64,29 @@ export function UpcomingEventsScreen({ type }: { type: EventType | undefined }) 
         }
       />
 
-      {months.length === 0 ? (
+      {events.length === 0 ? (
         <Empty>
           <EmptyHeader>
             <EmptyTitle>{t(type ? "noMatchTitle" : "emptyTitle")}</EmptyTitle>
           </EmptyHeader>
         </Empty>
       ) : (
-        months.map(({ month, days }) => (
-          <section key={month} className="flex flex-col gap-2.5">
-            <h2 className="font-heading text-sm font-semibold text-muted-foreground first-letter:uppercase">
-              {format.dateTime(stockholmInstant(`${month}-01`) as Date, {
-                month: "long",
-                ...(month.slice(0, 4) !== year ? { year: "numeric" } : {})
-              })}
-            </h2>
-            {days.map(({ day, events }) => {
-              const date = stockholmInstant(day) as Date
-              return (
-                <section
-                  key={day}
-                  className="grid grid-cols-[2.6rem_minmax(0,1fr)] items-start gap-2 sm:grid-cols-[3.25rem_minmax(0,1fr)] sm:gap-3"
-                >
-                  <h3
-                    aria-label={format.dateTime(date, { dateStyle: "full" })}
-                    className="flex flex-col items-center pt-2 leading-tight tabular-nums"
-                  >
-                    <time dateTime={day} className="text-xl font-semibold">
-                      {format.dateTime(date, { day: "numeric" })}
-                    </time>
-                    <span className="text-xs text-muted-foreground">{format.dateTime(date, { weekday: "short" })}</span>
-                  </h3>
-                  <ul className="min-w-0 divide-y overflow-hidden rounded-2xl border bg-card">
-                    {events.map((event) => (
-                      <li key={event.id}>
-                        <UpcomingEventEntry event={event} now={now} />
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              )
-            })}
-          </section>
-        ))
+        <EventCalendarList events={events} renderEvent={(event) => <UpcomingEventEntry event={event} now={now} />} />
       )}
     </ContentPage>
   )
 }
 
 function UpcomingEventEntry({ event, now }: { event: UpcomingEvent; now: Date }) {
-  const t = useTranslations("Events.calendar")
-  const format = useFormatter()
-  const { firstDay, lastDay } = eventDays(event)
-  const multiDay = lastDay !== firstDay
-  const time = event.allDay
-    ? t("allDay")
-    : multiDay
-      ? format.dateTime(event.startsAt, { timeStyle: "short" })
-      : format.dateTimeRange(event.startsAt, event.endsAt, { timeStyle: "short" })
-  const until = multiDay
-    ? t("until", {
-        end: event.allDay
-          ? format.dateTime(stockholmInstant(lastDay) as Date, { day: "numeric", month: "short" })
-          : format.dateTime(event.endsAt, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })
-      })
-    : null
+  const { time, until } = useEventTime(event)
   const cancelled = event.status === "Cancelled"
 
   return (
     <Link
       to="/events/$eventId"
       params={{ eventId: event.id }}
-      className="flex min-w-0 items-center gap-2 px-3 py-2.5 transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none sm:px-4 sm:py-3"
+      className="flex min-w-0 items-center gap-2 border-s-2 border-transparent px-3 py-2.5 transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none sm:px-4 sm:py-3"
+      style={{ borderInlineStartColor: choirColor(event.rehearsalChoir) }}
     >
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
@@ -154,6 +104,7 @@ function UpcomingEventEntry({ event, now }: { event: UpcomingEvent; now: Date })
           <time dateTime={event.startsAt.toISOString()} className="font-medium text-foreground/80 tabular-nums">
             {time}
           </time>
+          {event.rehearsalChoir ? <span>{event.rehearsalChoir}</span> : null}
           <span>
             <EventKind type={event.type} rehearsalKind={event.rehearsalKind} />
           </span>
@@ -229,15 +180,7 @@ export function UpcomingEventsScreenSkeleton() {
   return (
     <ContentPage busy>
       <UpcomingEventsHeader />
-      <div className="flex flex-col gap-2">
-        <Skeleton className="h-4 w-24" />
-        {Array.from({ length: 4 }, (_, index) => (
-          <div key={index} className="grid grid-cols-[2.6rem_minmax(0,1fr)] gap-2">
-            <Skeleton className="h-10 w-9 rounded-xl" />
-            <Skeleton className="h-14 w-full rounded-2xl" />
-          </div>
-        ))}
-      </div>
+      <EventCalendarListSkeleton />
     </ContentPage>
   )
 }

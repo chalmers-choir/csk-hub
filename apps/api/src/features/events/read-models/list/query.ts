@@ -1,6 +1,6 @@
 import type { EventStatus, EventType } from "@csk-hub/shared/features/events/model"
 import type { VoiceFamily } from "@csk-hub/shared/features/voice/model"
-import { and, asc, desc, eq, gt, inArray, lte, sql } from "drizzle-orm"
+import { and, asc, desc, eq, gt, inArray, lte, or, sql } from "drizzle-orm"
 import { event, eventTarget } from "@/core/db/schema/events"
 import { listGroupLabelParts } from "@/features/org-structure"
 import { type EventsAccess, getEventManagementScope, managedEventGroupIds } from "../../access"
@@ -10,6 +10,7 @@ export type EventListFilters = {
   when: "upcoming" | "past"
   status?: EventStatus
   type?: EventType
+  scope?: "mine" | "all"
 }
 
 export type EventListRow = Awaited<ReturnType<typeof listManagedEvents>>[number]
@@ -21,16 +22,16 @@ export type EventListRow = Awaited<ReturnType<typeof listManagedEvents>>[number]
  */
 export async function listManagedEvents(
   { database, authorize }: EventsAccess,
-  { now, ...filters }: EventListFilters & { now: Date }
+  { now, scope = "mine", ...filters }: EventListFilters & { now: Date }
 ) {
   return database.transaction(async (db) => {
-    const { access, facts } = await getEventManagementScope(db, authorize)
-    const manageableIds = managedEventGroupIds(access, facts)
-    const scope = access.actor?.isAdmin
-      ? undefined
-      : manageableIds.length > 0
-        ? inArray(event.organiserGroupId, manageableIds)
-        : sql`false`
+    const actualGroupsOnly = scope === "mine"
+    const { access, facts } = await getEventManagementScope(db, authorize, { actualGroupsOnly })
+    const actor = access.requirePermission({ action: "app.access" })
+    if (scope === "all") access.requirePermission({ action: "event.administer" })
+    const manageableIds = managedEventGroupIds(access, facts, { actualGroupsOnly })
+    const groups = manageableIds.length > 0 ? inArray(event.organiserGroupId, manageableIds) : sql`false`
+    const visible = scope === "all" ? undefined : actor.isAdmin ? or(groups, eq(event.createdBy, actor.userId)) : groups
 
     const upcoming = filters.when === "upcoming"
     const rows = await db
@@ -47,7 +48,7 @@ export async function listManagedEvents(
       .from(event)
       .where(
         and(
-          scope,
+          visible,
           upcoming ? gt(event.endsAt, now) : lte(event.endsAt, now),
           filters.status ? eq(event.status, filters.status) : undefined,
           filters.type ? eq(event.type, filters.type) : undefined

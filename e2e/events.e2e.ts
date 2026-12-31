@@ -125,9 +125,17 @@ test("an organiser creates and publishes an Event, and only its audience sees it
   await expect(singing.getByRole("heading", { name: "Good to know" })).toBeVisible()
   await expect(singing.getByText("Kavaj", { exact: true })).toBeVisible()
 
-  // An Admin manages every Event.
+  // Admins start with their own Events, but may explicitly switch to every Event.
   await administering.goto("/events/manage")
+  const allEvents = administering.getByRole("button", { name: "All events" })
+  await expect(allEvents).toHaveAttribute("aria-pressed", "false")
+  await expect(administering.getByRole("link", { name: new RegExp(title) })).toHaveCount(0)
+  await allEvents.click()
+  await expect(allEvents).toHaveAttribute("aria-pressed", "true")
   await expect(administering.getByRole("link", { name: new RegExp(title) })).toBeVisible()
+  await expect(administering).toHaveURL(/scope=all/)
+  await allEvents.click()
+  await expect(administering.getByRole("link", { name: new RegExp(title) })).toHaveCount(0)
 })
 
 test("a member answers No with an Absence reason, which only they and the Admins see", async () => {
@@ -244,6 +252,7 @@ test("a member who organises nothing is refused Event management", async () => {
   }
   await singing.goto("/events/manage")
   await expect(singing.getByText("No upcoming Events match.")).toBeVisible()
+  await expect(singing.getByRole("button", { name: "All events" })).toHaveCount(0)
   await expect(singing.getByRole("link", { name: "New Event" })).toHaveCount(0)
   await singing.goto("/admin")
   await expect(singing.getByRole("heading", { level: 1, name: "No access" })).toBeVisible()
