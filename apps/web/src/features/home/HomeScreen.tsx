@@ -8,8 +8,8 @@ import {
   PendingAttendanceCard
 } from "@/features/events"
 import { LatestPostsCard } from "@/features/posts"
-import { ContentPage } from "@/shared/layouts/content-page"
-import { OverviewCardSkeleton } from "@/shared/layouts/overview-card"
+import { ContentPage } from "@/shared/layouts/ContentPage"
+import { OverviewCardSkeleton } from "@/shared/layouts/OverviewCard"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { HomeShortcuts } from "./HomeShortcuts"
 import { useWhatsNew } from "./WhatsNew"

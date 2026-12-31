@@ -3,7 +3,6 @@ import { errorKind } from "@/core/api-client/result"
 
 export type OidcClientError =
   | "error"
-  | "accessRequired"
   | "signInRequired"
   | "accessDenied"
   | "notFound"

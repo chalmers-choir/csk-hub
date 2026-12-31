@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test"
-import { cskToday, GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
+import { stockholmToday } from "@csk-hub/shared/core/dates"
+import { GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
 import type {
   AuthorizationActor,
-  PermissionContext,
   PostAddress,
   PostAttributes,
   PostAudienceTarget,
@@ -11,379 +11,335 @@ import type {
 } from "./model"
 import { evaluatePermission } from "./policy-registry"
 
-const alice: AuthorizationActor = { userId: "alice", isAdmin: false }
-const bob: AuthorizationActor = { userId: "bob", isAdmin: false }
-const admin: AuthorizationActor = { userId: "admin", isAdmin: true }
+const today = stockholmToday()
+
+/** KK and MK are Choirs with Sections; the Board and the gig group are for all of CSK, the committee is KK's own. */
 const groups: PostGroupAttributes[] = [
   { id: "KK", type: GroupType.Choir, active: true, choirId: null },
+  { id: "KK sopranos", type: GroupType.Section, active: true, choirId: "KK" },
+  { id: "KK basses", type: GroupType.Section, active: true, choirId: "KK" },
   { id: "MK", type: GroupType.Choir, active: true, choirId: null },
-  { id: "KKS", type: GroupType.Section, active: true, choirId: "KK" },
-  { id: "MKS", type: GroupType.Section, active: true, choirId: "MK" },
-  { id: "csk-group", type: GroupType.Other, active: true, choirId: null },
-  { id: "committee", type: GroupType.Other, active: true, choirId: "KK" }
+  { id: "MK basses", type: GroupType.Section, active: true, choirId: "MK" },
+  { id: "Board", type: GroupType.Board, active: true, choirId: null },
+  { id: "Gig group", type: GroupType.GigGroup, active: true, choirId: null },
+  { id: "KK committee", type: GroupType.Other, active: true, choirId: "KK" }
 ]
-function relationships(actor = alice, memberships = ["KK", "csk-group"], holdings = ["csk-group"]): PostRelationships {
-  return {
-    today: cskToday(),
-    groups,
-    memberships: memberships.map((groupId) => ({
-      userId: actor.userId,
-      groupId,
-      voice: null,
-      startDate: "2026-01-01",
-      endDate: null
-    })),
-    positionAppointments: holdings.map((groupId) => ({
-      userId: actor.userId,
-      contextGroupId: groupId,
-      positionCode: PositionCode.GigLeader,
-      startDate: "2026-01-01",
-      endDate: null
-    }))
-  }
+
+type Person = { actor: AuthorizationActor; relationships: PostRelationships }
+
+function person(
+  userId: string,
+  { memberOf = [], represents = [], isAdmin = false }: { memberOf?: string[]; represents?: string[]; isAdmin?: boolean }
+): Person {
+  const memberships = memberOf.map((groupId) => ({
+    userId,
+    groupId,
+    voice: groupId.endsWith("basses") ? ("B2" as const) : null,
+    startDate: "2026-01-01" as const,
+    endDate: null
+  }))
+  const positionAppointments = represents.map((contextGroupId) => ({
+    userId,
+    contextGroupId,
+    positionCode: PositionCode.GigLeader,
+    startDate: "2026-01-01" as const,
+    endDate: null
+  }))
+  return { actor: { userId, isAdmin }, relationships: { today, groups, memberships, positionAppointments } }
 }
-function resource(overrides: Partial<PostAttributes> = {}): PostAttributes {
+
+function withGroupArchived({ actor, relationships }: Person, groupId: string): Person {
+  const archived = groups.map((group) => (group.id === groupId ? { ...group, active: false } : group))
+  return { actor, relationships: { ...relationships, groups: archived } }
+}
+
+const author = person("author", { memberOf: ["KK"] })
+const singer = person("singer", { memberOf: ["KK", "KK basses"] })
+const outsider = person("outsider", {})
+const admin = person("admin", { isAdmin: true })
+/** Represents the gig group now. The author did when they wrote the Post. */
+const representative = person("representative", { represents: ["Gig group"] })
+
+const personal = { publisherGroupId: null }
+const fromGigGroup = { publisherGroupId: "Gig group" }
+
+function draft(overrides: Partial<PostAttributes> = {}): PostAttributes {
   return {
     id: "post",
-    authorId: alice.userId,
-    publisherGroupId: "csk-group",
-    publishedAt: new Date(),
-    firstPublishedAt: new Date(),
+    authorId: "author",
+    publisherGroupId: null,
     audienceAll: false,
+    publishedAt: null,
+    firstPublishedAt: null,
     discardedAt: null,
     ...overrides
   }
 }
-function address(
-  proposed: Partial<PostAddress>,
-  context: Partial<PermissionContext["post.address"]> = {},
-  actor = alice
+function published(overrides: Partial<PostAttributes> = {}) {
+  return draft({ publishedAt: new Date(), firstPublishedAt: new Date(), ...overrides })
+}
+function recalled(overrides: Partial<PostAttributes> = {}) {
+  return draft({ firstPublishedAt: new Date(), ...overrides })
+}
+
+type Action = "read" | "readAttribution" | "update" | "publish" | "unpublish" | "discard"
+
+function can(
+  { actor, relationships }: Person,
+  action: Action,
+  post: PostAttributes,
+  targets: PostAudienceTarget[] = []
 ) {
+  return evaluatePermission(actor, { action: `post.${action}`, context: { post, targets, relationships } })
+}
+
+/** Everything the person may do with the Post, to compare with the whole list at once. */
+function allowed(who: Person, post: PostAttributes, targets: PostAudienceTarget[] = []) {
+  const actions: Action[] = ["read", "update", "publish", "unpublish", "discard"]
+  return actions.filter((action) => can(who, action, post, targets))
+}
+
+function to(groupId: string | null, voiceFamily: PostAudienceTarget["voiceFamily"] = null): PostAudienceTarget {
+  return { groupId, voiceFamily }
+}
+
+describe("a personal Post", () => {
+  test("can be written by anyone who is signed in", () => {
+    expect(evaluatePermission(outsider.actor, { action: "post.create" })).toBe(true)
+    expect(evaluatePermission(null, { action: "post.create" })).toBe(false)
+  })
+
+  test("is its author's alone as a Draft, also from Admins", () => {
+    expect(allowed(author, draft())).toEqual(["read", "update", "publish", "discard"])
+    expect(allowed(singer, draft())).toEqual([])
+    expect(allowed(admin, draft())).toEqual([])
+  })
+
+  test("is edited and recalled by its author and by Admins once published", () => {
+    expect(allowed(author, published())).toEqual(["read", "update", "unpublish"])
+    expect(allowed(admin, published())).toEqual(["read", "update", "unpublish"])
+    expect(allowed(representative, published())).toEqual([])
+  })
+
+  test("is its author's alone again after being recalled", () => {
+    expect(allowed(author, recalled())).toEqual(["read", "update", "publish", "discard"])
+    expect(allowed(admin, recalled())).toEqual([])
+  })
+
+  test("stays with Admins when its author has been erased", () => {
+    const orphaned = published({ authorId: null })
+    expect(can(author, "update", orphaned)).toBe(false)
+    expect(can(admin, "update", orphaned)).toBe(true)
+  })
+})
+
+describe("a Group's Post", () => {
+  test("is its author's alone as a Draft, also from the Group and Admins", () => {
+    expect(allowed(author, draft(fromGigGroup))).toEqual(["read", "update", "discard"])
+    expect(allowed(representative, draft(fromGigGroup))).toEqual([])
+    expect(allowed(admin, draft(fromGigGroup))).toEqual([])
+  })
+
+  test("follows whoever represents the Group now, not whoever wrote it", () => {
+    expect(allowed(representative, published(fromGigGroup))).toEqual(["read", "update", "unpublish"])
+    expect(allowed(admin, published(fromGigGroup))).toEqual(["read", "update", "unpublish"])
+    expect(allowed(author, published(fromGigGroup))).toEqual([])
+  })
+
+  test("can be edited and republished after being recalled, but never discarded", () => {
+    for (const manager of [representative, admin]) {
+      expect(allowed(manager, recalled(fromGigGroup))).toEqual(["read", "update", "publish"])
+    }
+  })
+
+  test("stays with Admins when the Group is archived, and can't be republished", () => {
+    const formerRepresentative = withGroupArchived(representative, "Gig group")
+    expect(allowed(formerRepresentative, published(fromGigGroup))).toEqual([])
+
+    const archivist = withGroupArchived(admin, "Gig group")
+    expect(allowed(archivist, published(fromGigGroup))).toEqual(["read", "update", "unpublish"])
+    expect(allowed(archivist, recalled(fromGigGroup))).toEqual(["read", "update"])
+  })
+
+  test("shows who wrote it only to those who manage the Group's Posts", () => {
+    const post = published({ ...fromGigGroup, audienceAll: true })
+    expect(can(representative, "readAttribution", post)).toBe(true)
+    expect(can(admin, "readAttribution", post)).toBe(true)
+    expect(can(singer, "readAttribution", post)).toBe(false)
+    expect(can(author, "readAttribution", post)).toBe(false)
+
+    expect(can(singer, "readAttribution", published({ audienceAll: true }))).toBe(true)
+    expect(can(admin, "readAttribution", draft(fromGigGroup))).toBe(false)
+  })
+})
+
+test("nobody can do anything with a discarded or missing Post", () => {
+  const discarded = draft({ discardedAt: new Date() })
+  for (const who of [author, admin]) {
+    expect(allowed(who, discarded)).toEqual([])
+    expect(evaluatePermission(who.actor, { action: "post.read", context: { post: null } })).toBe(false)
+  }
+})
+
+describe("reading a published Post", () => {
+  const reads = (who: Person, ...targets: PostAudienceTarget[]) => can(who, "read", published(fromGigGroup), targets)
+
+  test("is for everyone when it is addressed to everyone", () => {
+    expect(can(outsider, "read", published({ audienceAll: true }))).toBe(true)
+    expect(reads(outsider)).toBe(false)
+  })
+
+  test("is for the members of a Group it is addressed to", () => {
+    expect(reads(singer, to("KK"))).toBe(true)
+    expect(reads(singer, to("KK basses"))).toBe(true)
+    expect(reads(singer, to("KK sopranos"))).toBe(false)
+    expect(reads(singer, to("MK"))).toBe(false)
+  })
+
+  test("is for a Voice family in all of CSK, or only within one Group", () => {
+    expect(reads(singer, to(null, "B"))).toBe(true)
+    expect(reads(singer, to("KK", "B"))).toBe(true)
+    expect(reads(singer, to("KK basses", "B"))).toBe(true)
+
+    expect(reads(singer, to(null, "S"))).toBe(false)
+    expect(reads(singer, to("KK", "S"))).toBe(false)
+    expect(reads(singer, to("MK", "B"))).toBe(false)
+    expect(reads(person("KK member who sings bass in MK", { memberOf: ["KK", "MK basses"] }), to("KK", "B"))).toBe(
+      false
+    )
+  })
+
+  test("takes only one matching Target, and a Target must say something", () => {
+    expect(reads(singer, to("MK"), to(null, "B"))).toBe(true)
+    expect(reads(singer, to(null))).toBe(false)
+  })
+
+  test("ends with the Membership, but not when the Group is archived", () => {
+    const { actor, relationships } = singer
+    const memberships = relationships.memberships.map((membership) => ({ ...membership, endDate: today }))
+    expect(reads({ actor, relationships: { ...relationships, memberships } }, to("KK"))).toBe(false)
+
+    expect(reads(withGroupArchived(singer, "KK"), to("KK"))).toBe(true)
+  })
+})
+
+/** Whether the person may publish this. `post` is null for a new Post. */
+function mayPublish(who: Person, proposed: Partial<PostAddress>, post: PostAttributes | null = null) {
+  return mayAddress(who, proposed, { post, publishing: true })
+}
+
+function mayAddress(
+  { actor, relationships }: Person,
+  proposed: Partial<PostAddress>,
+  context: { post: PostAttributes | null; publishing: boolean; targets?: PostAudienceTarget[] }
+) {
+  const address = { publisherGroupId: null, audienceAll: false, targets: [], ...proposed }
   return evaluatePermission(actor, {
     action: "post.address",
-    context: {
-      post: null,
-      relationships: relationships(actor),
-      proposed: { publisherGroupId: null, audienceAll: false, targets: [], ...proposed },
-      publishing: true,
-      ...context
-    }
+    context: { relationships, proposed: address, ...context }
   })
 }
 
-describe("Post publisher and audience policies", () => {
-  test("cross-Choir authority follows the selected CSK-wide publisher, never a personal post or another group", () => {
-    expect(address({ targets: [{ groupId: "MK", voiceFamily: null }] })).toBe(false)
-    expect(address({ publisherGroupId: "csk-group", targets: [{ groupId: "MK", voiceFamily: null }] })).toBe(true)
-    expect(address({ publisherGroupId: "csk-group", targets: [{ groupId: "MKS", voiceFamily: null }] })).toBe(false)
+describe("choosing the publisher", () => {
+  const toEveryone = { audienceAll: true }
+
+  test("takes a current Position in that Group; an Admin may publish as any", () => {
+    const asGigGroup = { ...toEveryone, ...fromGigGroup }
+    expect(mayPublish(representative, asGigGroup)).toBe(true)
+    expect(mayPublish(admin, asGigGroup)).toBe(true)
+    expect(mayPublish(person("member", { memberOf: ["Gig group"] }), asGigGroup)).toBe(false)
+    expect(mayPublish(representative, { ...toEveryone, publisherGroupId: "Board" })).toBe(false)
+
+    const { actor, relationships } = representative
+    const positionAppointments = relationships.positionAppointments.map((held) => ({ ...held, endDate: today }))
+    expect(mayPublish({ actor, relationships: { ...relationships, positionAppointments } }, asGigGroup)).toBe(false)
+  })
+
+  test("never allows a Choir or an archived Group, even for an Admin", () => {
+    expect(mayPublish(person("conductor", { represents: ["KK"] }), { ...toEveryone, publisherGroupId: "KK" })).toBe(
+      false
+    )
+    expect(mayPublish(admin, { ...toEveryone, publisherGroupId: "KK" })).toBe(false)
+    expect(mayPublish(withGroupArchived(admin, "Gig group"), { ...toEveryone, ...fromGigGroup })).toBe(false)
+  })
+
+  test("is settled by the first publication, also after being recalled", () => {
+    expect(mayPublish(admin, { ...toEveryone, ...personal }, published(fromGigGroup))).toBe(false)
     expect(
-      address(
-        { publisherGroupId: "committee", targets: [{ groupId: "MK", voiceFamily: null }] },
-        { relationships: relationships(alice, ["csk-group", "committee"], ["csk-group", "committee"]) }
-      )
+      mayPublish(person("author", { represents: ["Gig group"] }), { ...toEveryone, ...fromGigGroup }, recalled())
     ).toBe(false)
   })
-  test("Choir membership permits any of its Sections, but no other Choir's Sections or committees", () => {
-    expect(address({ targets: [{ groupId: "KKS", voiceFamily: null }] })).toBe(true)
-    expect(address({ targets: [{ groupId: "MKS", voiceFamily: null }] })).toBe(false)
-    expect(address({ targets: [{ groupId: "committee", voiceFamily: null }] })).toBe(false)
-    expect(
-      address({
-        targets: [
-          { groupId: "KKS", voiceFamily: null },
-          { groupId: "MKS", voiceFamily: null }
-        ]
-      })
-    ).toBe(false)
-  })
-  test("every active Member may select all CSK; publication requires an explicit audience", () => {
-    expect(address({ audienceAll: true }, { relationships: relationships(alice, [], []) })).toBe(true)
-    expect(address({})).toBe(false)
-    expect(address({}, { publishing: false })).toBe(true)
-    expect(address({ audienceAll: true, targets: [{ groupId: "KK", voiceFamily: null }] })).toBe(false)
-  })
-  test("representation requires a current appointment in the exact group", () => {
-    for (const facts of [relationships(alice, ["csk-group"], []), relationships(alice, ["KK"], ["KK"])]) {
-      expect(address({ publisherGroupId: "csk-group", audienceAll: true }, { relationships: facts })).toBe(false)
-    }
-    expect(address({ publisherGroupId: "KK", audienceAll: true }, {}, admin)).toBe(false)
-    expect(
-      address(
-        { publisherGroupId: "csk-group", targets: [{ groupId: "MKS", voiceFamily: null }] },
-        { relationships: relationships(admin, [], []) },
-        admin
-      )
-    ).toBe(true)
-  })
-  test("shared editing follows handover, not original authorship or audience membership", () => {
-    const post = resource()
-    expect(
-      evaluatePermission(alice, {
-        action: "post.update",
-        context: { post, relationships: relationships(alice, ["KK"], []) }
-      })
-    ).toBe(false)
-    expect(
-      evaluatePermission(bob, {
-        action: "post.update",
-        context: { post, relationships: relationships(bob, ["csk-group"], ["csk-group"]) }
-      })
-    ).toBe(true)
-    const personal = resource({ publisherGroupId: null })
-    expect(
-      evaluatePermission(bob, {
-        action: "post.update",
-        context: { post: personal, relationships: relationships(bob, ["csk-group"], ["csk-group"]) }
-      })
-    ).toBe(false)
-  })
-  test("private drafts stay private, while recalled group posts remain manageable", () => {
-    const draft = resource({ firstPublishedAt: null, publishedAt: null })
-    for (const actor of [bob, admin])
-      expect(
-        evaluatePermission(actor, {
-          action: "post.read",
-          context: { post: draft, relationships: relationships(actor) }
-        })
-      ).toBe(false)
-    expect(evaluatePermission(alice, { action: "post.update", context: { post: draft } })).toBe(true)
-    const recalled = resource({ publishedAt: null })
-    for (const action of ["post.read", "post.update", "post.publish"] as const)
-      expect(evaluatePermission(bob, { action, context: { post: recalled, relationships: relationships(bob) } })).toBe(
-        true
-      )
-    for (const actor of [alice, bob, admin])
-      expect(
-        evaluatePermission(actor, {
-          action: "post.discard",
-          context: { post: recalled, relationships: relationships(actor) }
-        })
-      ).toBe(false)
-  })
-  test("ordinary readership uses exact audience membership, with explicit personal-author and group-manager grants", () => {
-    const context = {
-      post: resource(),
-      targets: [{ groupId: "KKS", voiceFamily: null }],
-      relationships: relationships(alice, ["KK"], [])
-    }
-    expect(evaluatePermission(alice, { action: "post.read", context })).toBe(false)
-    expect(
-      evaluatePermission(alice, {
-        action: "post.read",
-        context: { ...context, post: resource({ publisherGroupId: null }) }
-      })
-    ).toBe(true)
-    expect(
-      evaluatePermission(bob, {
-        action: "post.read",
-        context: { ...context, relationships: relationships(bob, ["KKS"], []) }
-      })
-    ).toBe(true)
-    expect(
-      evaluatePermission(bob, { action: "post.read", context: { ...context, relationships: relationships(bob) } })
-    ).toBe(true)
-    expect(evaluatePermission(admin, { action: "post.read", context })).toBe(true)
-  })
-  test("identity is fixed at first publication, including recalled personal posts", () => {
-    expect(
-      address({ publisherGroupId: null, audienceAll: true }, { post: resource(), relationships: relationships() })
-    ).toBe(false)
-    expect(
-      address(
-        { publisherGroupId: "csk-group", audienceAll: true },
-        { post: resource({ publisherGroupId: null, publishedAt: null }) }
-      )
-    ).toBe(false)
-  })
-  test("unchanged audiences survive departure for text edits; republication revalidates them", () => {
-    const context = {
-      post: resource({ publisherGroupId: null }),
-      targets: [{ groupId: "MK", voiceFamily: null }],
-      relationships: relationships(alice, [], [])
-    }
-    expect(address({ targets: [{ groupId: "MK", voiceFamily: null }] }, { ...context, publishing: false })).toBe(true)
-    expect(address({ targets: [{ groupId: "MK", voiceFamily: null }] }, context)).toBe(false)
-  })
-  test("archived targets preserve historical reading but cannot be selected or republished", () => {
-    const facts = { ...relationships(bob, ["KKS"], []), groups: groups.map((g) => ({ ...g, active: false })) }
-    expect(
-      evaluatePermission(bob, {
-        action: "post.read",
-        context: { post: resource(), targets: [{ groupId: "KKS", voiceFamily: null }], relationships: facts }
-      })
-    ).toBe(true)
-    expect(address({ targets: [{ groupId: "KKS", voiceFamily: null }] }, { relationships: facts }, admin)).toBe(false)
-    expect(address({ publisherGroupId: "csk-group", audienceAll: true }, { relationships: facts }, admin)).toBe(false)
-    expect(
-      evaluatePermission(admin, { action: "post.update", context: { post: resource(), relationships: facts } })
-    ).toBe(true)
-    expect(
-      evaluatePermission(admin, {
-        action: "post.publish",
-        context: { post: resource({ publishedAt: null }), relationships: facts }
-      })
-    ).toBe(false)
+
+  test("doesn't stop an Admin from editing an archived Group's published Post", () => {
+    const archivist = withGroupArchived(admin, "Gig group")
+    const context = { post: published(fromGigGroup), publishing: false }
+    expect(mayAddress(archivist, { ...fromGigGroup, targets: [to("MK")] }, context)).toBe(true)
   })
 })
 
-describe("Post Group/Voice-family audiences", () => {
-  const bassGroups: PostGroupAttributes[] = [
-    ...groups,
-    { id: "KKB", type: GroupType.Section, active: true, choirId: "KK" },
-    { id: "MKB", type: GroupType.Section, active: true, choirId: "MK" }
-  ]
-  const facts: PostRelationships = {
-    ...relationships(bob, ["KK", "KKB", "committee"], []),
-    groups: bassGroups,
-    memberships: relationships(bob, ["KK", "KKB", "committee"], []).memberships.map((m) => ({
-      ...m,
-      voice: m.groupId === "KKB" ? "B2" : null
-    }))
-  }
-  const read = (targets: PostAudienceTarget[], relationships = facts) =>
-    evaluatePermission(bob, {
-      action: "post.read",
-      context: { post: resource(), relationships, targets }
-    })
-  test("CSK-wide family targets match current Section voices, independently of publisher", () => {
-    expect(read([{ groupId: null, voiceFamily: "B" }])).toBe(true)
-    expect(read([{ groupId: null, voiceFamily: "S" }])).toBe(false)
-    expect(
-      read([{ groupId: null, voiceFamily: "B" }], {
-        ...facts,
-        memberships: facts.memberships.map((m) => ({ ...m, endDate: cskToday() }))
-      })
-    ).toBe(false)
-    expect(
-      read([{ groupId: null, voiceFamily: "B" }], {
-        ...facts,
-        memberships: facts.memberships.map((m) => ({ ...m, userId: "other" }))
-      })
-    ).toBe(false)
-    expect(
-      read([{ groupId: null, voiceFamily: "B" }], {
-        ...facts,
-        memberships: facts.memberships.map((m) => ({ ...m, voice: null }))
-      })
-    ).toBe(false)
+describe("choosing the audience", () => {
+  test("is open to everyone for all of CSK or for a Voice family across it", () => {
+    expect(mayPublish(outsider, { audienceAll: true })).toBe(true)
+    expect(mayPublish(outsider, { targets: [to(null, "B")] })).toBe(true)
+    expect(mayPublish(outsider, { targets: [to(null)] })).toBe(false)
   })
-  test("Group and Voice are AND'ed, targets are OR'ed, and Choir/Section scope is exact", () => {
-    for (const groupId of ["KK", "KKB", "committee"]) expect(read([{ groupId, voiceFamily: "B" }])).toBe(true)
-    expect(read([{ groupId: "MK", voiceFamily: "B" }])).toBe(false)
-    const crossChoir = {
-      ...facts,
-      memberships: [
-        ...facts.memberships.filter((m) => m.groupId !== "KKB"),
-        { userId: bob.userId, groupId: "MKB", voice: "B1" as const, startDate: "2026-01-01", endDate: null }
-      ]
-    }
-    expect(read([{ groupId: "KK", voiceFamily: "B" }], crossChoir)).toBe(false)
-    expect(read([{ groupId: "KKS", voiceFamily: "B" }])).toBe(false)
-    expect(
-      read([
-        { groupId: "MK", voiceFamily: null },
-        { groupId: null, voiceFamily: "B" }
-      ])
-    ).toBe(true)
-    expect(read([])).toBe(false)
-    expect(read([{ groupId: null, voiceFamily: null }])).toBe(false)
-  })
-  test("Voice filters narrow existing selection authority; Voice-only targets are available to everyone", () => {
-    expect(
-      address({ targets: [{ groupId: null, voiceFamily: "B" }] }, { relationships: relationships(alice, [], []) })
-    ).toBe(true)
-    expect(address({ targets: [{ groupId: "KK", voiceFamily: "B" }] })).toBe(true)
-    expect(address({ targets: [{ groupId: "MK", voiceFamily: "B" }] })).toBe(false)
-    expect(address({ publisherGroupId: "csk-group", targets: [{ groupId: "MK", voiceFamily: "B" }] })).toBe(true)
-    expect(address({ targets: [{ groupId: null, voiceFamily: null }] })).toBe(false)
-  })
-  test("changing only the Voice filter revalidates the destination", () => {
-    const context = {
-      post: resource({ publisherGroupId: null }),
-      relationships: relationships(alice, [], []),
-      targets: [{ groupId: "MK", voiceFamily: "B" as const }],
-      publishing: false
-    }
-    expect(address({ targets: [{ groupId: "MK", voiceFamily: "B" }] }, context)).toBe(true)
-    expect(address({ targets: [{ groupId: "MK", voiceFamily: "S" }] }, context)).toBe(false)
-  })
-})
 
-describe("Board audience selection", () => {
-  test("current Board representatives may select any active Group when publishing as that Board", () => {
-    const publisherGroupId = "active-board"
-    const facts: PostRelationships = {
-      ...relationships(alice, [publisherGroupId, "committee"], [publisherGroupId, "committee"]),
-      groups: [...groups, { id: publisherGroupId, type: GroupType.Board, active: true, choirId: null }]
-    }
-    for (const groupId of ["MK", "MKS"]) {
-      const targets = [{ groupId, voiceFamily: "B" as const }]
-      expect(address({ publisherGroupId, targets }, { relationships: facts })).toBe(true)
-      expect(address({ targets }, { relationships: facts })).toBe(false)
-      expect(address({ publisherGroupId: "committee", targets }, { relationships: facts })).toBe(false)
-    }
-    const targets = [{ groupId: "MKS", voiceFamily: null }]
-    expect(
-      address(
-        { targets },
-        {
-          post: resource({ publisherGroupId, publishedAt: null, firstPublishedAt: null }),
-          relationships: facts,
-          targets,
-          publishing: false
-        }
-      )
-    ).toBe(false)
-    for (const changed of [
-      { ...facts, groups: facts.groups.map((g) => (g.id === publisherGroupId ? { ...g, active: false } : g)) },
-      { ...facts, positionAppointments: [] },
-      { ...facts, positionAppointments: facts.positionAppointments.map((p) => ({ ...p, endDate: cskToday() })) }
-    ])
-      expect(address({ publisherGroupId, targets }, { relationships: changed })).toBe(false)
-    expect(
-      address(
-        { publisherGroupId, targets },
-        { relationships: { ...facts, groups: facts.groups.map((g) => (g.id === "MKS" ? { ...g, active: false } : g)) } }
-      )
-    ).toBe(false)
+  test("may wait while the Post is a Draft, but is needed to publish", () => {
+    expect(mayAddress(author, {}, { post: null, publishing: false })).toBe(true)
+    expect(mayPublish(author, {})).toBe(false)
+    expect(mayAddress(author, {}, { post: published(), publishing: false })).toBe(false)
+    expect(mayPublish(author, { audienceAll: true, targets: [to("KK")] })).toBe(false)
   })
-})
 
-describe("Post attribution privacy", () => {
-  const post = resource({ audienceAll: true })
-  test("Group creators and audience members need current publishing authority to see attribution", () => {
-    for (const actor of [alice, bob])
-      expect(
-        evaluatePermission(actor, {
-          action: "post.readAttribution",
-          context: { post, relationships: relationships(actor, ["KK"], []) }
-        })
-      ).toBe(false)
-    expect(
-      evaluatePermission(bob, { action: "post.readAttribution", context: { post, relationships: relationships(bob) } })
-    ).toBe(true)
-    expect(evaluatePermission(admin, { action: "post.readAttribution", context: { post } })).toBe(true)
-    expect(
-      evaluatePermission(bob, {
-        action: "post.readAttribution",
-        context: { post: { ...post, publisherGroupId: null }, relationships: relationships(bob, [], []) }
-      })
-    ).toBe(true)
+  test("covers your own Groups and every Section in your own Choir", () => {
+    expect(mayPublish(author, { targets: [to("KK")] })).toBe(true)
+    expect(mayPublish(author, { targets: [to("KK", "B")] })).toBe(true)
+    expect(mayPublish(author, { targets: [to("KK sopranos")] })).toBe(true)
+
+    for (const groupId of ["MK", "MK basses", "KK committee", "unknown"]) {
+      expect(mayPublish(author, { targets: [to(groupId)] })).toBe(false)
+    }
+    expect(mayPublish(author, { targets: [to("KK sopranos"), to("MK basses")] })).toBe(false)
   })
-  test("missing resources and private Drafts stay protected, and archival removes representative access", () => {
-    expect(evaluatePermission(admin, { action: "post.readAttribution", context: { post: null } })).toBe(false)
-    expect(
-      evaluatePermission(admin, {
-        action: "post.readAttribution",
-        context: { post: resource({ firstPublishedAt: null, publishedAt: null }) }
-      })
-    ).toBe(false)
-    const archived = { ...relationships(bob), groups: groups.map((group) => ({ ...group, active: false })) }
-    expect(
-      evaluatePermission(bob, { action: "post.readAttribution", context: { post, relationships: archived } })
-    ).toBe(false)
-    expect(
-      evaluatePermission(admin, { action: "post.readAttribution", context: { post, relationships: archived } })
-    ).toBe(true)
+
+  test("covers every Choir when publishing as a Group for all of CSK", () => {
+    const busy = person("busy", { represents: ["Gig group", "KK committee"] })
+    expect(mayPublish(busy, { ...fromGigGroup, targets: [to("MK", "B")] })).toBe(true)
+    expect(mayPublish(busy, { ...fromGigGroup, targets: [to("MK basses")] })).toBe(false)
+
+    expect(mayPublish(busy, { publisherGroupId: "KK committee", targets: [to("MK")] })).toBe(false)
+    expect(mayPublish(busy, { ...personal, targets: [to("MK")] })).toBe(false)
+  })
+
+  test("covers every active Group when publishing as the Board", () => {
+    const chair = person("chair", { represents: ["Board", "Gig group"] })
+    const toMkBasses = { targets: [to("MK basses")] }
+    expect(mayPublish(chair, { publisherGroupId: "Board", ...toMkBasses })).toBe(true)
+    expect(mayPublish(chair, { ...fromGigGroup, ...toMkBasses })).toBe(false)
+    expect(mayPublish(chair, { ...personal, ...toMkBasses })).toBe(false)
+    expect(mayPublish(withGroupArchived(chair, "MK basses"), { publisherGroupId: "Board", ...toMkBasses })).toBe(false)
+  })
+
+  test("covers every active Group for an Admin", () => {
+    expect(mayPublish(admin, { targets: [to("MK basses")] })).toBe(true)
+    expect(mayPublish(withGroupArchived(admin, "MK basses"), { targets: [to("MK basses")] })).toBe(false)
+  })
+
+  test("may stay as it was when an author who has left edits the text, but not when they republish", () => {
+    const formerMember = person("author", {})
+    const post = published()
+    const targets = [to("KK", "B"), to("KK sopranos")]
+    const edit = (proposed: PostAudienceTarget[]) =>
+      mayAddress(formerMember, { targets: proposed }, { post, targets, publishing: false })
+
+    expect(edit(targets)).toBe(true)
+    expect(edit(targets.toReversed())).toBe(true)
+    expect(edit([to("KK", "S"), to("KK sopranos")])).toBe(false)
+    expect(edit([to("KK", "B")])).toBe(false)
+    expect(mayAddress(formerMember, { targets }, { post: recalled(), targets, publishing: true })).toBe(false)
+  })
+
+  test("is only for those who may edit the Post", () => {
+    expect(mayPublish(singer, { targets: [to("KK")] }, draft())).toBe(false)
   })
 })

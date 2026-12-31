@@ -7,7 +7,7 @@ import { listActiveAudience, listResponses } from "../../responses"
 
 export type EventResponsesView = NonNullable<Awaited<ReturnType<typeof getEventResponses>>>
 
-/** For those managing the Event. Reasons and comments remain exclusive to Admins. */
+/** For those who manage the Event: its organisers and Admins. They see the comments and Absence reasons too. */
 export async function getEventResponses(
   { database, authorize }: EventsAccess,
   { eventId, now = new Date() }: { eventId: string; now?: Date }
@@ -38,7 +38,7 @@ export async function getEventResponses(
     const audiences = targetFacts(facts, targets)
     if (
       !access.can({
-        action: "event.read",
+        action: "event.manage",
         context: { ...eventGroupContext(facts, row.organiserGroupId), event: row, targets: audiences }
       })
     )
@@ -50,17 +50,16 @@ export async function getEventResponses(
     const answered = new Set(responses.map(({ userId }) => userId))
     const count = (answer: RsvpAnswer) => responses.filter((response) => response.answer === answer).length
     return {
-      includesPrivateDetails: actor.isAdmin,
       counts: { Yes: count("Yes"), No: count("No"), Maybe: count("Maybe") },
       responses: responses.map((response) => ({
         userId: response.userId,
         name: response.name,
         answer: response.answer,
         respondedAt: response.respondedAt,
-        comment: actor.isAdmin ? response.comment : null,
-        absenceReasonId: actor.isAdmin ? response.absenceReasonId : null,
-        reasonLabel: actor.isAdmin ? response.reasonLabel : null,
-        reasonText: actor.isAdmin ? response.reasonText : null,
+        comment: response.comment,
+        absenceReasonId: response.absenceReasonId,
+        reasonLabel: response.reasonLabel,
+        reasonText: response.reasonText,
         late: row.respondBy !== null && response.respondedAt > row.respondBy
       })),
       notAnswered: audience.filter(({ id }) => !answered.has(id)).sort((a, b) => a.name.localeCompare(b.name, "sv"))

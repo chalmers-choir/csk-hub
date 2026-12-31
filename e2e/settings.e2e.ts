@@ -82,6 +82,11 @@ test("a member manages their password, passkeys, sessions and authenticator app"
     await expect(page.getByText("Passkey added.")).toBeVisible()
     await expect(page.getByText("Journey key", { exact: true })).toBeVisible()
 
+    await page.getByRole("button", { name: "Rename" }).click()
+    await page.getByLabel("Passkey name", { exact: true }).fill("Renamed key")
+    await page.getByRole("button", { name: "Save", exact: true }).click()
+    await expect(page.getByText("Renamed key", { exact: true })).toBeVisible()
+
     await page.getByRole("button", { name: "Delete", exact: true }).first().click()
     await page.getByRole("alertdialog").getByRole("button", { name: "Delete passkey" }).click()
     await expect(page.getByText("No passkeys registered.")).toBeVisible()

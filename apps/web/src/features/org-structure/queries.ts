@@ -6,7 +6,8 @@ import {
   getCommitteesRoster,
   getGigGroup,
   getGigGroups,
-  getMemberHistory
+  getMemberHistory,
+  type GetCommitteesRosterResponse
 } from "@csk-hub/api-client"
 import { queryOptions } from "@tanstack/react-query"
 import { z } from "zod"
@@ -47,6 +48,8 @@ export function committeesRosterQuery(year?: string) {
     queryFn: () => read(getCommitteesRoster({ query: { year } }))
   })
 }
+
+export type CommitteesRoster = GetCommitteesRosterResponse
 
 export const gigGroupsQuery = queryOptions({
   queryKey: [...organisationQueryKey, "gig-groups"],

@@ -1,11 +1,12 @@
-import { GroupType, type OrgStructureResult, PositionCode, shiftDate } from "@csk-hub/shared/core/org-structure"
+import { addDays } from "@csk-hub/shared/core/dates"
+import { GroupType, type OrgStructureResult, PositionCode } from "@csk-hub/shared/core/org-structure"
 import { z } from "@hono/zod-openapi"
 import type { Context } from "hono"
-import { createMiddleware } from "hono/factory"
+import { defineMiddleware } from "hono/handler"
 import { authorizationForValidatedUser } from "@/core/authz/authorization"
 import type { RequestAuthorization } from "@/core/authz"
 import type { Database, Transaction } from "@/core/db"
-import { getGroupAuthorizationFacts, lockGroupAuthorizationFacts } from "../reads"
+import { getGroupAuthorizationFacts, lockGroupAuthorizationFacts } from "../read-models/authorization-facts"
 import { createRouter, domainError, errorResponses, type MemberEnv } from "@/core/http"
 
 /*
@@ -33,13 +34,13 @@ export function createOrganisationRouter() {
  * Admits only those who may manage the organisation, before their input is read. Runs after
  * `requireMember`.
  */
-export const organisationManager = createMiddleware<MemberEnv>(async (c, next) => {
+export const organisationManager = defineMiddleware<MemberEnv>(async (c, next) => {
   c.var.authorization.requirePermission({ action: "org.manage" })
   await next()
 })
 
 /** The gig-group and shared command routes admit coordinators, without broad organisation access. */
-export const gigGroupManager = createMiddleware<MemberEnv>(async (c, next) => {
+export const gigGroupManager = defineMiddleware<MemberEnv>(async (c, next) => {
   const { authorization, services } = c.var
   const actor = authorization.requirePermission({ action: "app.access" })
   authorization.requirePermission({
@@ -49,7 +50,7 @@ export const gigGroupManager = createMiddleware<MemberEnv>(async (c, next) => {
   await next()
 })
 
-type GigScope = {
+export type GigScope = {
   access: RequestAuthorization
   requireGigGroup: (id: string | undefined) => void
 }
@@ -106,5 +107,5 @@ export async function runCommand(
 
 /** Admin forms name the inclusive last day; the module stores the day after as the exclusive end. */
 export function dayAfter(lastDay: string) {
-  return shiftDate(lastDay, 1)
+  return addDays(lastDay, 1)
 }

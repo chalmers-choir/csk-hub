@@ -1,1 +1,1 @@
-export { PasswordReset, PasswordResetRequest } from "./password-reset"
+export { PasswordReset, PasswordResetRequest } from "./PasswordReset"

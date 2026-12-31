@@ -1,6 +1,6 @@
 import { EXPLICIT_GROUP_NAME_TYPES } from "@csk-hub/shared/core/org-structure/group-names"
 import { GroupType, type PositionCode } from "@csk-hub/shared/core/org-structure/identifiers"
-import { defineRelations, sql } from "drizzle-orm"
+import { sql } from "drizzle-orm"
 import {
   type AnyPgColumn,
   boolean,
@@ -162,31 +162,3 @@ export const positionAppointment = pgTable(
 // on appointment occupancy, Board exclusivity and direct Membership overlap; fixed-policy
 // triggers on group, position_appointment and direct_membership. Drizzle
 // does not diff these. Preserve them in later migrations.
-
-export const orgStructureRelations = defineRelations(
-  { choir, group, directMembership, positionAppointment, section, user },
-  (r) => ({
-    group: {
-      choir: r.one.choir({ from: [r.group.choirId], to: [r.choir.groupId], alias: "choirGroups" }),
-      choirExtension: r.one.choir({ from: [r.group.id], to: [r.choir.groupId], alias: "choirExtension" }),
-      sectionExtension: r.one.section({ from: [r.group.id], to: [r.section.groupId] }),
-      directMembers: r.many.directMembership({ from: [r.group.id], to: [r.directMembership.groupId] }),
-      appointments: r.many.positionAppointment({ from: [r.group.id], to: [r.positionAppointment.contextGroupId] })
-    },
-    choir: {
-      group: r.one.group({ from: [r.choir.groupId], to: [r.group.id], alias: "choirExtension" }),
-      groups: r.many.group({ from: [r.choir.groupId], to: [r.group.choirId], alias: "choirGroups" })
-    },
-    section: {
-      group: r.one.group({ from: [r.section.groupId], to: [r.group.id] })
-    },
-    directMembership: {
-      group: r.one.group({ from: [r.directMembership.groupId], to: [r.group.id] }),
-      member: r.one.user({ from: [r.directMembership.userId], to: [r.user.id], alias: "directMembership" })
-    },
-    positionAppointment: {
-      context: r.one.group({ from: [r.positionAppointment.contextGroupId], to: [r.group.id] }),
-      holder: r.one.user({ from: [r.positionAppointment.userId], to: [r.user.id], alias: "positionAppointment" })
-    }
-  })
-)

@@ -1,71 +1,36 @@
-import { AVATAR_SIZE, MAX_AVATAR_BASE64_LENGTH } from "@csk-hub/shared/shared/avatar-image"
-import { replaceAvatar, removeAvatar } from "@csk-hub/api-client"
+import { removeAvatar, replaceAvatar } from "@csk-hub/api-client"
+import { MAX_AVATAR_BASE64_LENGTH } from "@csk-hub/shared/shared/avatar-image"
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query"
 import { Camera, Trash2 } from "lucide-react"
-import { useState, useRef, useEffect, type PointerEvent } from "react"
+import { useEffect, useRef, useState } from "react"
 import { reloadSession } from "@/core/auth/session"
 import { useTranslations } from "@/core/i18n/translations"
 import { Button } from "@/shared/ui/base/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/ui/base/dialog"
-import { MemberAvatar } from "@/shared/ui/member-avatar"
+import { FieldError } from "@/shared/ui/base/field"
+import { MemberAvatar } from "@/shared/ui/MemberAvatar"
 import { memberProfileQuery } from "../queries"
+import { CropPicture } from "./CropPicture"
 
-import { center, moveCrop, type Point } from "./crop"
+const PICTURE_TYPES = ["image/jpeg", "image/png", "image/webp"]
+const MAX_PICTURE_BYTES = 20_000_000
 
+/** Choosing, cropping and removing the member's own picture. */
 export function AvatarEditor({ memberId }: { memberId: string }) {
   const t = useTranslations("MemberProfiles")
   const client = useQueryClient()
   const {
     data: { profile }
   } = useSuspenseQuery(memberProfileQuery(memberId))
+
   const [source, setSource] = useState<ImageBitmap | null>(null)
-  const [crop, setCrop] = useState(center)
   const [invalid, setInvalid] = useState(false)
   const [loading, setLoading] = useState(false)
-  const pointers = useRef(new Map<number, Point>())
-  const [moving, setMoving] = useState(false)
-  function track(e: PointerEvent<HTMLCanvasElement>) {
-    if (!source || save.isPending) return
-    const active = pointers.current
-    if (e.type === "pointerdown") {
-      if (active.size >= 2 || e.button !== 0) return
-      e.currentTarget.setPointerCapture(e.pointerId)
-      setMoving(true)
-    } else if (!active.has(e.pointerId)) return
-    const bounds = e.currentTarget.getBoundingClientRect()
-    const before = [...active.values()]
-    active.set(e.pointerId, {
-      x: (e.clientX - bounds.left) / bounds.width,
-      y: (e.clientY - bounds.top) / bounds.height
-    })
-    const after = [...active.values()]
-    if (before.length === after.length) setCrop((previous) => moveCrop(source, previous, before, after))
-  }
-  function release(e: PointerEvent<HTMLCanvasElement>) {
-    pointers.current.delete(e.pointerId)
-    if (!pointers.current.size) setMoving(false)
-  }
-  const [preview, setPreview] = useState<HTMLCanvasElement | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
   const chooseButton = useRef<HTMLButtonElement>(null)
+
   useEffect(() => () => source?.close(), [source])
-  useEffect(() => {
-    if (!source) return
-    const side = Math.min(source.width, source.height) / crop.zoom
-    const ctx = preview?.getContext("2d")
-    ctx?.clearRect(0, 0, AVATAR_SIZE, AVATAR_SIZE)
-    ctx?.drawImage(
-      source,
-      ((source.width - side) * crop.horizontal) / 100,
-      ((source.height - side) * crop.vertical) / 100,
-      side,
-      side,
-      0,
-      0,
-      AVATAR_SIZE,
-      AVATAR_SIZE
-    )
-  }, [source, crop, preview])
+
   const save = useMutation({
     mutationFn: async (image: string | null) => {
       const result = image ? await replaceAvatar({ body: { image } }) : await removeAvatar()
@@ -76,27 +41,29 @@ export function AvatarEditor({ memberId }: { memberId: string }) {
       await Promise.all([reloadSession(client), client.invalidateQueries()])
     }
   })
+  const failed = invalid || save.isError
+
   async function select(file: File) {
-    pointers.current.clear()
-    setMoving(false)
     setLoading(true)
     save.reset()
     setInvalid(false)
     setSource(null)
     try {
-      if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 20000000) throw new Error()
-      const bitmap = await createImageBitmap(file)
-      setCrop(center)
-      setSource(bitmap)
+      if (!PICTURE_TYPES.includes(file.type) || file.size > MAX_PICTURE_BYTES) throw new Error()
+      setSource(await createImageBitmap(file))
     } catch {
       setInvalid(true)
     } finally {
       setLoading(false)
     }
   }
+
+  function savePicture(image: string | undefined) {
+    if (image && image.length <= MAX_AVATAR_BASE64_LENGTH) save.mutate(image)
+    else setInvalid(true)
+  }
+
   function cancel() {
-    pointers.current.clear()
-    setMoving(false)
     setSource(null)
     setInvalid(false)
     save.reset()
@@ -141,19 +108,15 @@ export function AvatarEditor({ memberId }: { memberId: string }) {
         ref={fileInput}
         type="file"
         hidden
-        accept="image/jpeg,image/png,image/webp"
+        accept={PICTURE_TYPES.join(",")}
         aria-label={t("choosePicture")}
-        onChange={(e) => {
-          const file = e.target.files?.[0]
-          e.target.value = ""
+        onChange={(event) => {
+          const file = event.target.files?.[0]
+          event.target.value = ""
           if (file) void select(file)
         }}
       />
-      {!source && (invalid || save.isError) ? (
-        <p className="mt-2 text-sm text-destructive" role="alert">
-          {t("pictureFailed")}
-        </p>
-      ) : null}
+      {!source && failed ? <FieldError className="mt-2">{t("pictureFailed")}</FieldError> : null}
       <Dialog
         open={source !== null}
         onOpenChange={(open) => {
@@ -170,78 +133,13 @@ export function AvatarEditor({ memberId }: { memberId: string }) {
             <DialogDescription>{t("cropHint")}</DialogDescription>
           </DialogHeader>
           {source ? (
-            <fieldset className="grid gap-3" disabled={save.isPending}>
-              <div className="relative mx-auto aspect-square w-full max-w-64 overflow-hidden rounded-full bg-muted">
-                <canvas
-                  className="block size-full touch-none cursor-grab select-none active:cursor-grabbing"
-                  onPointerDown={track}
-                  onPointerMove={track}
-                  onPointerCancel={release}
-                  onPointerUp={release}
-                  onLostPointerCapture={release}
-                  width={AVATAR_SIZE}
-                  height={AVATAR_SIZE}
-                  ref={setPreview}
-                  aria-label={t("picture")}
-                />
-                <svg
-                  viewBox="0 0 300 300"
-                  aria-hidden="true"
-                  className={`pointer-events-none absolute inset-0 size-full stroke-white/80 drop-shadow-sm transition-opacity duration-150 motion-reduce:transition-none ${moving ? "opacity-100" : "opacity-0"}`}
-                >
-                  <path d="M100 0V300 M200 0V300 M0 100H300 M0 200H300" />
-                </svg>
-              </div>
-              <label className="grid gap-1.5 text-sm font-medium">
-                {t("zoom")}
-                <input
-                  type="range"
-                  min={1}
-                  max={4}
-                  step={0.01}
-                  className="w-full accent-primary"
-                  value={crop.zoom}
-                  onChange={(e) => setCrop({ ...crop, zoom: Number(e.target.value) })}
-                />
-              </label>
-              <details className="grid gap-2 text-sm">
-                <summary className="cursor-pointer text-muted-foreground">{t("adjustCrop")}</summary>
-                {(["horizontal", "vertical"] as const).map((axis) => (
-                  <label key={axis} className="mt-2 grid gap-1 text-sm">
-                    {t(axis)}
-                    <input
-                      type="range"
-                      min={0}
-                      max={100}
-                      step={1}
-                      value={crop[axis]}
-                      className="w-full accent-primary"
-                      onChange={(e) => setCrop({ ...crop, [axis]: Number(e.target.value) })}
-                    />
-                  </label>
-                ))}
-              </details>
-              {invalid || save.isError ? (
-                <p className="text-sm text-destructive" role="alert">
-                  {t("pictureFailed")}
-                </p>
-              ) : null}
-              <div className="flex justify-end gap-2 border-t pt-3">
-                <Button type="button" variant="outline" onClick={cancel}>
-                  {t("cancelPicture")}
-                </Button>
-                <Button
-                  type="button"
-                  onClick={() => {
-                    const data = preview?.toDataURL("image/png").split(",")[1]
-                    if (data && data.length <= MAX_AVATAR_BASE64_LENGTH) save.mutate(data)
-                    else setInvalid(true)
-                  }}
-                >
-                  {t("savePicture")}
-                </Button>
-              </div>
-            </fieldset>
+            <CropPicture
+              source={source}
+              saving={save.isPending}
+              failed={failed}
+              onSave={savePicture}
+              onCancel={cancel}
+            />
           ) : null}
         </DialogContent>
       </Dialog>

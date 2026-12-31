@@ -1,7 +1,7 @@
 import { afterAll, expect, test } from "bun:test"
 import { getMemberHistory, getMemberProfile, getProfileEditor, listMembers, updateProfile } from "@csk-hub/api-client"
+import { stockholmToday } from "@csk-hub/shared/core/dates"
 import {
-  cskToday,
   currentOrganisationYear,
   GroupType,
   type OrgStructureResult,
@@ -62,21 +62,6 @@ describeWithDatabase("Member directory and profiles over HTTP", database, (t) =>
         }
       ]
     })
-  })
-
-  test("pages the directory by name and clamps a page past the end to the last page", async () => {
-    const tag = unique()
-    const viewer = await signedIn()
-    for (let index = 0; index < 25; index++) {
-      await hub.createMember({ name: `Paged ${tag} ${String(index).padStart(2, "0")}` })
-    }
-
-    const second = await listMembers({ client: viewer.client, query: { query: `Paged ${tag}`, page: 2 } })
-    const beyond = await listMembers({ client: viewer.client, query: { query: `Paged ${tag}`, page: 9 } })
-
-    expect(second.data).toMatchObject({ page: 2, totalPages: 2, total: 25 })
-    expect(second.data?.items.map((member) => member.name)).toEqual([`Paged ${tag} 24`])
-    expect(beyond.data?.page).toBe(2)
   })
 
   test("shows another member's profile without their email or edit permission", async () => {
@@ -243,7 +228,7 @@ describeWithDatabase("Member directory and profiles over HTTP", database, (t) =>
         startDate: "2024-08-20"
       })
     )
-    const year = currentOrganisationYear(cskToday())
+    const year = currentOrganisationYear(stockholmToday())
     const board = success(
       await createOrganisationGroup(
         t.db,

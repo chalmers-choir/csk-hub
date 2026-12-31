@@ -1,0 +1,111 @@
+import { stockholmToday } from "@csk-hub/shared/core/dates"
+import {
+  currentOrganisationYear,
+  GroupType,
+  organisationYearPeriod,
+  type PositionCode
+} from "@csk-hub/shared/core/org-structure"
+import type { Voice, VoiceDivision } from "@csk-hub/shared/features/voice/model"
+import { eq } from "drizzle-orm"
+import { createAuthorization } from "@/core/authz/authorization"
+import type { PostAddress, PostAudienceTarget } from "@/core/authz/model"
+import { user } from "@/core/db/schema/auth"
+import { choir, directMembership, group, positionAppointment, section } from "@/core/db/schema/org-structure"
+import { post } from "@/core/db/schema/posts"
+import { createTestDatabase, type TestDatabase } from "@test/database"
+import { createPostCommand } from "./compose/commands"
+import type { PostContent } from "./lifecycle"
+
+const organisationYear = currentOrganisationYear(stockholmToday())
+
+export async function createPostsTestDatabase() {
+  const database = await createTestDatabase()
+  if (!database) return undefined
+  return fixture(database)
+}
+
+function fixture(database: TestDatabase) {
+  const { db } = database
+
+  async function createGroup(values: typeof group.$inferInsert) {
+    const [row] = await db.insert(group).values(values).returning({ id: group.id })
+    if (!row) throw new Error("No Group created")
+    return row.id
+  }
+
+  function access(userId: string) {
+    const { withCurrentRequest } = createAuthorization({
+      database: db,
+      readSession: async () => ({ user: { id: userId } })
+    })
+    return { database: db, withAccess: withCurrentRequest }
+  }
+
+  return {
+    ...database,
+
+    /** What a Post read or command needs to act as this User. */
+    access,
+
+    async user({ role = "user" }: { role?: "user" | "admin" } = {}) {
+      const id = crypto.randomUUID()
+      await db.insert(user).values({ id, name: id, email: `${id}@example.test`, role })
+      return id
+    },
+
+    async choir(name: string) {
+      const id = await createGroup({ name, type: GroupType.Choir })
+      await db.insert(choir).values({ groupId: id })
+      return id
+    },
+
+    async section(choirId: string, voice: Voice) {
+      const id = await createGroup({ type: GroupType.Section, choirId })
+      await db.insert(section).values({ groupId: id, voice })
+      return id
+    },
+
+    /** This year's Board. There is only one. */
+    board: () => createGroup({ type: GroupType.Board, organisationYear }),
+    gigGroup: (name: string) => createGroup({ name, type: GroupType.GigGroup }),
+
+    async join(userId: string, groupId: string, voice: VoiceDivision | null = null) {
+      await db.insert(directMembership).values({ userId, groupId, voice, startDate: "2020-01-01" })
+    },
+
+    async appointToBoard(userId: string, boardId: string, positionCode: PositionCode) {
+      const period = organisationYearPeriod(organisationYear)
+      await db
+        .insert(positionAppointment)
+        .values({ userId, contextGroupId: boardId, positionCode, organisationYear, ...period })
+    },
+
+    async publish(authorId: string, address: Partial<PostAddress>) {
+      const result = await createPostCommand(access(authorId), { content: content(address), publish: true })
+      if (result.status !== "success") throw new Error(`Expected a published Post, got "${result.status}"`)
+      return result.postId
+    },
+
+    async stored(postId: string) {
+      const [row] = await db.select().from(post).where(eq(post.id, postId))
+      if (!row) throw new Error("No such Post")
+      return row
+    }
+  }
+}
+
+/** A personal Post without an audience, unless the address says otherwise. */
+export function content(address: Partial<PostAddress> = {}, title = "Notice"): PostContent {
+  return {
+    title,
+    body: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Notice" }] }] },
+    publisherGroupId: null,
+    audienceAll: false,
+    targets: [],
+    ...address
+  }
+}
+
+export function to(groupId: string | null, voiceFamily: PostAudienceTarget["voiceFamily"] = null): PostAudienceTarget {
+  return { groupId, voiceFamily }
+}

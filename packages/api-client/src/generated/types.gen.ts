@@ -1175,7 +1175,6 @@ export type EventResponseInput = {
 };
 
 export type EventResponses = {
-    includesPrivateDetails: boolean;
     counts: {
         Yes: number;
         No: number;

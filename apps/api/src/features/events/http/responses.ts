@@ -30,7 +30,6 @@ export const OwnResponseSchema = z.object({
 
 export const EventResponsesSchema = z
   .object({
-    includesPrivateDetails: z.boolean(),
     counts: z.object({ Yes: z.int(), No: z.int(), Maybe: z.int() }),
     responses: z.array(
       z.object({
@@ -84,7 +83,7 @@ const getEventResponsesRoute = createRoute({
   middleware: requireMember,
   path: "/events/{eventId}/responses",
   operationId: "getEventResponses",
-  summary: "The responses for those managing the Event; private comments and reasons only for Admins.",
+  summary: "Every Response to an Event, with comments and reasons, for those who manage it.",
   tags: ["events"],
   request: { params: eventIdParams },
   responses: {

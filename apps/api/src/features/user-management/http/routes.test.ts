@@ -14,12 +14,12 @@ import {
   resetTwoFactor,
   updateUserDetails
 } from "@csk-hub/api-client"
+import { stockholmToday } from "@csk-hub/shared/core/dates"
 import { createApiHarness } from "@test/api"
 import { createTestDatabase, describeWithDatabase } from "@test/database"
 import { captureLogs } from "@test/logs"
 import { and, eq, like, ne, sql } from "drizzle-orm"
 import { account, passkey, session, user, verification } from "@/core/db/schema/auth"
-import { cskToday } from "@csk-hub/shared/core/org-structure"
 import { createChoir, placeSinger } from "@/features/org-structure"
 import { totp } from "../../../../../../e2e/totp"
 
@@ -71,7 +71,7 @@ describeWithDatabase("User administration over HTTP", database, (t) => {
     const profilePath = { memberId: target.id }
     const details = { name: target.name, email: target.email }
     const [before] = await h.db.select({ createdAt: user.createdAt }).from(user).where(eq(user.id, target.id))
-    expect((await listed(admin.client, target.id))?.joinedAt).toBe(cskToday())
+    expect((await listed(admin.client, target.id))?.joinedAt).toBe(stockholmToday())
     const choir = await createChoir(h.db, {
       name: `MK ${crypto.randomUUID()}`,
       sections: [{ voice: "T1" }, { voice: "T2" }, { voice: "B1" }, { voice: "B2" }]
@@ -84,10 +84,10 @@ describeWithDatabase("User administration over HTTP", database, (t) => {
       startDate: "2024-09-10"
     })
     expect(placed.success).toBe(true)
-    expect((await listed(admin.client, target.id))?.joinedAt).toBe(cskToday())
+    expect((await listed(admin.client, target.id))?.joinedAt).toBe(stockholmToday())
     const original = (await getMemberHistory({ client: admin.client, path: profilePath })).data
     if (!original) throw new Error("Missing member history")
-    expect(original.joinedAt).toBe(cskToday())
+    expect(original.joinedAt).toBe(stockholmToday())
 
     const change = (joinedAt?: string) =>
       updateUserDetails({ client: admin.client, path, body: { ...details, joinedAt } })

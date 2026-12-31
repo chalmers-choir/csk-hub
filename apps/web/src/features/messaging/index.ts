@@ -1,4 +1,4 @@
-export { ConversationPage } from "./ui/conversation/ConversationPage"
-export { ConversationScreenSkeleton } from "./ui/conversation/screen"
-export { MessagesLayout, MessagesScreenSkeleton, NoConversationChosen } from "./ui/inbox/screen"
-export { StartConversationDialog } from "./ui/inbox/start-conversation-dialog"
+export { ConversationPage } from "./conversation/ConversationPage"
+export { ConversationScreenSkeleton } from "./conversation/ConversationScreenSkeleton"
+export { MessagesLayout, MessagesScreenSkeleton, NoConversationChosen } from "./inbox/MessagesLayout"
+export { StartConversationDialog } from "./inbox/StartConversationDialog"

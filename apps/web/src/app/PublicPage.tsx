@@ -1,12 +1,12 @@
 import { app } from "@csk-hub/shared/core/config/app"
 import type { ReactNode } from "react"
-import { SavedLocale } from "@/app/SavedLocale"
+import { SavedLocale } from "./SavedLocale"
 import { sessionScope, useSession } from "@/core/auth/session"
 import { useSaveLocalePreference } from "@/core/i18n/locale-preference"
-import { LocaleSwitcher } from "@/core/i18n/locale-switcher"
-import { EnvironmentBadge } from "@/core/navigation/EnvironmentBadge"
+import { LocaleSwitcher } from "@/core/i18n/LocaleSwitcher"
+import { EnvironmentBadge } from "@/app/shell/EnvironmentBadge"
 import { ThemeSwitch } from "@/core/theme/ThemeSwitch"
-import { CenteredPage } from "@/shared/layouts/centered-page"
+import { CenteredPage } from "@/shared/layouts/CenteredPage"
 
 /** A page outside the signed-in shell. A signed-in member's locale choice is saved for them. */
 export function PublicPage({ children, wide }: { children: ReactNode; wide?: boolean }) {

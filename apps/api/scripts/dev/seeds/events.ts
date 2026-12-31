@@ -1,4 +1,6 @@
 #!/usr/bin/env bun
+import { addDays, stockholmToday } from "@csk-hub/shared/core/dates"
+import { timeZone } from "@csk-hub/shared/core/i18n/time-zone"
 import { currentOrganisationYear, GroupType } from "@csk-hub/shared/core/org-structure"
 import { and, asc, eq, isNull, or, type SQL, sql } from "drizzle-orm"
 import type { PgInsertValue } from "drizzle-orm/pg-core"
@@ -27,7 +29,6 @@ import { runSeed } from "./run"
 // Column values may be SQL, so the database can read Stockholm wall-clock times.
 type EventValues = PgInsertValue<typeof event> & { title: string }
 
-const TIME_ZONE = "Europe/Stockholm"
 const PAST_WEEKS = 4
 const COMING_WEEKS = 4
 
@@ -59,11 +60,7 @@ const CHOIRS = [
 ] as const
 
 function at(from: string, days: number, time: string): SQL<Date> {
-  return sql<Date>`(${`${addDays(from, days)} ${time}`}::timestamp AT TIME ZONE ${TIME_ZONE})`
-}
-
-function today() {
-  return new Intl.DateTimeFormat("sv-SE", { timeZone: TIME_ZONE }).format(new Date())
+  return sql<Date>`(${`${addDays(from, days)} ${time}`}::timestamp AT TIME ZONE ${timeZone})`
 }
 
 // Every run lays its week out the same way.
@@ -72,16 +69,11 @@ function nextMonday(date: string) {
   return addDays(date, weekday === 1 ? 7 : (8 - weekday) % 7)
 }
 
-function addDays(date: string, days: number) {
-  const [year, month, day] = date.split("-").map(Number) as [number, number, number]
-  return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10)
-}
-
 /**
  * Safe to run again: an example whose title already exists is left as it is, as is the series. One
  * transaction, so a refused run leaves nothing behind.
  */
-export function seedEvents(database: Database, from = today()) {
+export function seedEvents(database: Database, from = stockholmToday()) {
   return database.transaction(async (tx) => seed(tx, nextMonday(from), new Date(`${from}T12:00:00Z`)))
 }
 

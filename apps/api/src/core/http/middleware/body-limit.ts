@@ -1,6 +1,6 @@
 import { MAX_AVATAR_BASE64_LENGTH } from "@csk-hub/shared/shared/avatar-image"
 import { bodyLimit } from "hono/body-limit"
-import { createMiddleware } from "hono/factory"
+import { defineMiddleware } from "hono/handler"
 import { apiError } from "../errors"
 
 /**
@@ -21,6 +21,6 @@ const avatarLimit = bodyLimit({
   onError: (c) => apiError(c, 413, "PAYLOAD_TOO_LARGE")
 })
 
-export const limitBody = createMiddleware((c, next) =>
+export const limitBody = defineMiddleware((c, next) =>
   (c.req.method === "POST" && c.req.path === "/api/v1/me/avatar" ? avatarLimit : ordinaryLimit)(c, next)
 )

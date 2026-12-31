@@ -5,9 +5,9 @@ import {
   type OAuthCatalogue,
   signInScope
 } from "@csk-hub/shared/core/auth/oauth/catalogue"
+import { stockholmToday } from "@csk-hub/shared/core/dates"
 import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import {
-  cskToday,
   currentOrganisationYear,
   GroupType,
   organisationYearPeriod,
@@ -20,9 +20,9 @@ import { and, eq } from "drizzle-orm"
 import * as schema from "@/core/db/schema/auth"
 import { choir, directMembership, group, positionAppointment } from "@/core/db/schema/org-structure"
 import { totp } from "../../../../../../e2e/totp"
-import { createTestDatabase, describeWithDatabase } from "../../../../test/database"
-import { captureLogs } from "../../../../test/logs"
-import { createTestMailer } from "../../../../test/mailer"
+import { createTestDatabase, describeWithDatabase } from "@test/database"
+import { captureLogs } from "@test/logs"
+import { createTestMailer } from "@test/mailer"
 import { createAuth } from "../create-auth"
 import { readClaimSettings, readClientMetadata, withReleasedClaims } from "./client-claims"
 import { createOAuthProvider } from "./provider"
@@ -472,7 +472,7 @@ describeWithDatabase("Hub OIDC provider", database, (t) => {
     const notEnabledToken = await accessToken(notEnabled.client_id, notEnabled.client_secret as string, admin, scope)
     expect((await (await userInfo(notEnabledToken)).json())[website]).toBeUndefined()
 
-    const today = cskToday()
+    const today = stockholmToday()
     const organisationYear = currentOrganisationYear(today)
     const [webTeam] = await t.db
       .insert(group)
@@ -526,7 +526,7 @@ describeWithDatabase("Hub OIDC provider", database, (t) => {
       )[bookie]
     ).toBeUndefined()
 
-    const today = cskToday()
+    const today = stockholmToday()
     const year = currentOrganisationYear(today)
     const period = organisationYearPeriod(year)
     const [board] = await t.db.insert(group).values({ type: GroupType.Board, organisationYear: year }).returning()
@@ -589,7 +589,7 @@ describeWithDatabase("Hub OIDC provider", database, (t) => {
     expect(await releasedTo(admin)).toEqual(["klokkyl_admin"])
     expect(await releasedTo(admin, notEnabled)).toBeUndefined()
 
-    const today = cskToday()
+    const today = stockholmToday()
     const year = currentOrganisationYear(today)
     const period = organisationYearPeriod(year)
     // The Board is a singleton per year, and an earlier test in this file may have created it.

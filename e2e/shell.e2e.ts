@@ -331,7 +331,7 @@ test("an initial session failure can be retried", async ({ page }) => {
 
   await page.unroute(sessionRead)
   await page.getByRole("button", { name: "Erneut versuchen" }).click()
-  await expect(page.getByRole("heading", { name: "Mitglieder", exact: true })).toBeVisible()
+  await expect(page.getByRole("heading", { name: /^Mitglieder \(\d+\)$/ })).toBeVisible()
 })
 
 test("signing out returns to the login screen and protects the app again", async ({ page }) => {

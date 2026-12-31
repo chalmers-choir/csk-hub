@@ -1,10 +1,6 @@
 import { afterAll, describe, expect, test } from "bun:test"
-import {
-  EVENT_TYPES,
-  type EventType,
-  type ParticipationMode,
-  stockholmDate
-} from "@csk-hub/shared/features/events/model"
+import { stockholmDate } from "@csk-hub/shared/core/dates"
+import { EVENT_TYPES, type EventType, type ParticipationMode } from "@csk-hub/shared/features/events/model"
 import { asc, eq } from "drizzle-orm"
 import {
   event,

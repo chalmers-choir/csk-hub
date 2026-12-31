@@ -80,6 +80,48 @@ test("revisiting a page while its API response is slow shows the cached page and
   await expect.poll(() => refreshes.count).toBeGreaterThan(0)
 })
 
+test("a page moves forward as it opens and back on return, but not to another section or from its loading state", async ({
+  page
+}) => {
+  await page.addInitScript(() => {
+    const moves: string[] = []
+    const start = document.startViewTransition.bind(document)
+    document.startViewTransition = (options) => {
+      if (typeof options === "object") moves.push(...(options?.types ?? []))
+      return start(options)
+    }
+    Object.assign(window, { moves })
+  })
+  const moves = () => page.evaluate(() => (window as Window & { moves?: string[] }).moves)
+  const forgetMoves = () => page.evaluate(() => (window as Window & { moves?: string[] }).moves?.splice(0))
+
+  await signIn(page, alto)
+  await page.goto(tenorsDirectory)
+  // Once opened, the profile's code and data are there, so no loading state shows however slow the machine is.
+  await profileLink(page).click()
+  await expect(profile(page)).toBeVisible()
+  await page.goBack()
+  await expect(directory(page)).toBeVisible()
+  await forgetMoves()
+
+  await profileLink(page).click()
+  await expect(profile(page)).toBeVisible()
+  expect(await moves()).toEqual(["forward"])
+  await page.goBack()
+  await expect(directory(page)).toBeVisible()
+  expect(await moves()).toEqual(["forward", "back"])
+  await primaryNavigation(page).getByRole("link", { name: "Events" }).click()
+  await expect(page.getByRole("heading", { level: 1, name: "Events" })).toBeVisible()
+  expect(await moves()).toEqual(["forward", "back"])
+
+  await page.goto(tenorsDirectory)
+  await slowDown(page, `/api/v1/members/${tenor.id}`)
+  await profileLink(page).click()
+  await expect(skeletons(page).first()).toBeVisible()
+  await expect(profile(page)).toBeVisible({ timeout: 2 * SLOW_API_MS })
+  expect(await moves()).toEqual([])
+})
+
 test("a cached page switches to not found after its background refresh confirms it is gone", async ({ page }) => {
   await signIn(page, alto)
   await page.goto(tenorsDirectory)
@@ -148,9 +190,10 @@ test("switching accounts in another tab refreshes the session and cached profile
   const signedIn = Promise.withResolvers<void>()
   const profileRead = Promise.withResolvers<void>()
   // This tab's reads wait for the new session: the event stream refreshes them all when it connects,
-  // and one sent while nobody is signed in would send the tab to the sign-in page.
+  // and one sent while nobody is signed in would send the tab to the sign-in page. Preloading the
+  // settings page reads the session as well.
   await page.route(
-    (url) => url.pathname.startsWith("/api/v1/"),
+    (url) => url.pathname.startsWith("/api/v1/") || url.pathname === "/api/auth/get-session",
     async (route) => {
       await signedIn.promise
       if (new URL(route.request().url()).pathname === `/api/v1/members/${alto.id}`) await profileRead.promise

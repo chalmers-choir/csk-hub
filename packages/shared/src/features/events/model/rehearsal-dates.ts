@@ -1,5 +1,5 @@
+import { addDays, isIsoDate, type IsoDate } from "../../../core/dates"
 import type { EventResult } from "./result"
-import { addDays, type IsoDate, isIsoDate } from "./stockholm-time"
 
 /** One run of the rehearsal generator creates at most a term of one weekday's rehearsals. */
 export const MAX_SERIES_DATES = 26

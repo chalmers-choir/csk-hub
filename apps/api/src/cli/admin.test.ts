@@ -2,8 +2,8 @@ import { afterAll, beforeEach, expect, test } from "bun:test"
 import { eq } from "drizzle-orm"
 import { createAuth } from "@/core/auth/create-auth"
 import { account, user } from "@/core/db/schema/auth"
-import { createTestDatabase, describeWithDatabase } from "../../test/database"
-import { createTestMailer } from "../../test/mailer"
+import { createTestDatabase, describeWithDatabase } from "@test/database"
+import { createTestMailer } from "@test/mailer"
 import { bootstrapAdmin, recoverAdmin } from "./admin"
 
 const database = await createTestDatabase()

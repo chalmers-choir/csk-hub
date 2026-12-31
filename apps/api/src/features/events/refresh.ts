@@ -1,4 +1,4 @@
-import { stockholmDate } from "@csk-hub/shared/features/events/model"
+import { stockholmDate } from "@csk-hub/shared/core/dates"
 import { hasAdminRole } from "@csk-hub/shared/shared/roles"
 import { and, eq, inArray, isNull, ne, or, type SQL } from "drizzle-orm"
 import { evaluatePermission } from "@/core/authz/policy-registry"

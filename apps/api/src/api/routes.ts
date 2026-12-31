@@ -3,6 +3,7 @@ import { type ApiEnv, createRouter } from "@/core/http"
 import { createRealtimeRouter, type RealtimeRouterOptions } from "@/core/realtime/http"
 import { accountRouter } from "@/features/account/http"
 import { eventsRouter } from "@/features/events/http"
+import { memberHistoryRouter } from "@/features/member-history/http"
 import { avatarRouter, membersRouter } from "@/features/members/http"
 import { conversationActivityPolicy } from "@/features/messaging/activity"
 import { messagingRouter } from "@/features/messaging/http"
@@ -39,6 +40,7 @@ export const applicationRoutes = createRouter()
   .route("/", postsRouter)
   .route("/", eventsRouter)
   .route("/", orgStructureRouter)
+  .route("/", memberHistoryRouter)
   .route("/", usersRouter)
   .route("/", broadcastsRouter)
 

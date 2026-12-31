@@ -1,5 +1,6 @@
+import { addDays, stockholmDate, stockholmLocalDateTime } from "@csk-hub/shared/core/dates"
 import type { EventFormValues } from "@csk-hub/shared/features/events/form-values"
-import { addDays, type EventStatus, stockholmDate, stockholmLocalDateTime } from "@csk-hub/shared/features/events/model"
+import { type EventStatus } from "@csk-hub/shared/features/events/model"
 import { type AnyColumn, asc, eq, inArray, isNull, or, sql } from "drizzle-orm"
 import { AuthorizationDeniedError } from "@/core/authz"
 import type { Transaction } from "@/core/db"
@@ -69,7 +70,7 @@ export type EventEditor = NonNullable<Awaited<ReturnType<typeof getEventEditor>>
 
 /** Null when there is no such Event or the caller may not manage it. */
 export async function getEventEditor(access: EventsAccess, eventId: string) {
-  return withEventPermission(access, { action: "event.read", eventId }, async (db) => {
+  return withEventPermission(access, { action: "event.manage", eventId }, async (db) => {
     const [row] = await db
       .select({
         event,

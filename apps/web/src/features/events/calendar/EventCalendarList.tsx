@@ -1,4 +1,4 @@
-import { stockholmDate, stockholmInstant } from "@csk-hub/shared/features/events/model"
+import { stockholmInstant, stockholmToday } from "@csk-hub/shared/core/dates"
 import type { ReactNode } from "react"
 import { useFormatter } from "@/core/i18n/translations"
 import { Reveal } from "@/shared/ui/Reveal"
@@ -16,7 +16,7 @@ export function EventCalendarList<T extends { id: string; startsAt: Date }>({
   animate?: boolean
 }) {
   const format = useFormatter()
-  const year = stockholmDate(new Date()).slice(0, 4)
+  const year = stockholmToday().slice(0, 4)
   const months = groupByDay(events)
   const order = new Map(events.map((event, index) => [event.id, index]))
   return (

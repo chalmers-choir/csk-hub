@@ -1,0 +1,151 @@
+/*
+ * The app's design language: colours, corners, fonts and materials. Screens name a role, such as `text-success`, and
+ * never a colour of their own, so a change here reaches every one of them. Movement is in `motion.ts`.
+ */
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-geist-mono);
+  --font-heading: var(--font-sans);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-geist-mono: "Geist Mono Variable", ui-monospace, monospace;
+  --card: oklch(0.99 0.007 85);
+  --card-foreground: oklch(0.23 0.01 60);
+  --popover: oklch(0.99 0.007 85);
+  --popover-foreground: oklch(0.23 0.01 60);
+  --primary: oklch(0.491 0.27 292.581);
+  --primary-foreground: oklch(0.969 0.016 293.756);
+  --secondary: oklch(0.945 0.012 82);
+  --secondary-foreground: oklch(0.25 0.01 65);
+  --muted: oklch(0.945 0.011 82);
+  --muted-foreground: oklch(0.5 0.012 65);
+  --accent: oklch(0.945 0.011 82);
+  --accent-foreground: oklch(0.23 0.01 60);
+  --destructive: oklch(0.577 0.245 27.325);
+  --success: var(--color-green-700);
+  --warning: var(--color-amber-700);
+  --info: var(--color-blue-700);
+  --border: oklch(0.905 0.013 80);
+  --input: oklch(0.905 0.013 80);
+  --ring: oklch(0.72 0.012 75);
+  --chart-1: oklch(0.811 0.111 293.571);
+  --chart-2: oklch(0.606 0.25 292.717);
+  --chart-3: oklch(0.541 0.281 293.009);
+  --chart-4: oklch(0.491 0.27 292.581);
+  --chart-5: oklch(0.432 0.232 292.759);
+  --sidebar: oklch(0.955 0.012 84);
+  --sidebar-foreground: oklch(0.23 0.01 60);
+  --sidebar-primary: oklch(0.541 0.281 293.009);
+  --sidebar-primary-foreground: oklch(0.969 0.016 293.756);
+  --sidebar-accent: oklch(0.92 0.012 82);
+  --sidebar-accent-foreground: oklch(0.23 0.01 60);
+  --sidebar-border: oklch(0.895 0.013 80);
+  --sidebar-ring: oklch(0.72 0.012 75);
+  --radius: 0.625rem;
+  --background: oklch(0.975 0.012 85);
+  --foreground: oklch(0.23 0.01 60);
+}
+
+.dark {
+  --background: oklch(0.235 0.008 65);
+  --foreground: oklch(0.97 0.007 80);
+  --card: oklch(0.29 0.008 65);
+  --card-foreground: oklch(0.97 0.007 80);
+  --popover: oklch(0.29 0.008 65);
+  --popover-foreground: oklch(0.97 0.007 80);
+  --primary: oklch(0.432 0.232 292.759);
+  --primary-foreground: oklch(0.969 0.016 293.756);
+  --secondary: oklch(0.33 0.008 65);
+  --secondary-foreground: oklch(0.97 0.007 80);
+  --muted: oklch(0.39 0.008 65);
+  --muted-foreground: oklch(0.79 0.01 70);
+  --accent: oklch(0.4 0.008 65);
+  --accent-foreground: oklch(0.97 0.007 80);
+  --destructive: oklch(0.704 0.191 22.216);
+  --success: var(--color-green-400);
+  --warning: var(--color-amber-400);
+  --info: var(--color-blue-400);
+  --border: oklch(0.98 0.01 80 / 12%);
+  --input: oklch(0.98 0.01 80 / 16%);
+  --ring: oklch(0.6 0.01 70);
+  --chart-1: oklch(0.811 0.111 293.571);
+  --chart-2: oklch(0.606 0.25 292.717);
+  --chart-3: oklch(0.541 0.281 293.009);
+  --chart-4: oklch(0.491 0.27 292.581);
+  --chart-5: oklch(0.432 0.232 292.759);
+  --sidebar: oklch(0.27 0.008 65);
+  --sidebar-foreground: oklch(0.97 0.007 80);
+  --sidebar-primary: oklch(0.606 0.25 292.717);
+  --sidebar-primary-foreground: oklch(0.969 0.016 293.756);
+  --sidebar-accent: oklch(0.4 0.008 65);
+  --sidebar-accent-foreground: oklch(0.97 0.007 80);
+  --sidebar-border: oklch(0.98 0.01 80 / 12%);
+  --sidebar-ring: oklch(0.6 0.01 70);
+}
+
+/* The colour that marks the current section in both navigation bars. */
+:root {
+  --nav-current: var(--primary);
+}
+.dark {
+  --nav-current: color-mix(in oklab, var(--primary), white 55%);
+}
+
+/* The glowing line under the current section. Size and place it where it is used. */
+@utility nav-mark {
+  @apply rounded-full bg-(--nav-current) shadow-[0_0_8px_var(--nav-current)];
+}
+
+/*
+ * Liquid Glass material: a clear grey tint (darkening light pages, lightening dark ones) with a light blur, a rim lit top
+ * and bottom, a soft shadow, and a faint top-down sheen. Position the element.
+ */
+@utility glass {
+  @apply border border-white/50 shadow-[inset_0_1px_0_rgb(255_255_255/0.7),inset_0_-1px_0_rgb(255_255_255/0.2),0_8px_24px_rgb(0_0_0/0.12)] backdrop-blur-sm backdrop-saturate-[1.1] before:pointer-events-none before:absolute before:inset-0 before:rounded-[inherit] before:bg-linear-to-b before:from-white/15 before:to-transparent before:to-60% dark:border-white/15 dark:bg-neutral-700/25 dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.18),inset_0_-1px_0_rgb(255_255_255/0.06),0_8px_24px_rgb(0_0_0/0.4)] dark:before:from-white/8;
+}

@@ -1,16 +1,13 @@
-import {
-  collectsResponses,
-  type ParticipationMode,
-  type RsvpAnswer,
-  stockholmDate
-} from "@csk-hub/shared/features/events/model"
+import { stockholmDate } from "@csk-hub/shared/core/dates"
+import { collectsResponses, type ParticipationMode, type RsvpAnswer } from "@csk-hub/shared/features/events/model"
 import type { VoiceFamily } from "@csk-hub/shared/features/voice/model"
 import { and, asc, eq, isNull, or } from "drizzle-orm"
+import type { AudienceTarget } from "@/core/authz/audience-target"
+import { type AudienceMembership, inAudience } from "@/core/authz/event-audience"
 import type { Database, Transaction } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import { absenceReason, event, eventResponse, eventTarget } from "@/core/db/schema/events"
 import { listGroupNames, listMembershipsOfUser, listMembershipsOnDate } from "@/features/org-structure"
-import { type AudienceMembership, type AudienceTarget, inAudience } from "./audience"
 import { optionalText, RuleViolation, runEventCommand } from "./operation"
 
 /** A comment goes with any answer; a reason only with No. */
@@ -147,7 +144,7 @@ async function requireActiveReason(tx: Transaction, reasonId: string) {
 
 /**
  * Every Response to an Event, with its User's name and its preset reason's label, by name. Comments
- * and reasons are private to the User and the Admins: reads for the Audience and other managers must drop them.
+ * and reasons are for the User and those who manage the Event: reads for the Audience must drop them.
  */
 export function listResponses(database: Database, eventId: string) {
   return database

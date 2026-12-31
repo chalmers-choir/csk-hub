@@ -1,5 +1,5 @@
+import { stockholmToday } from "@csk-hub/shared/core/dates"
 import {
-  cskToday,
   currentOrganisationYear,
   GROUP_POLICIES,
   GroupType,
@@ -11,7 +11,7 @@ import type { EventResult } from "@csk-hub/shared/features/events/model"
 import { eq } from "drizzle-orm"
 import { user } from "@/core/db/schema/auth"
 import { choir, directMembership, group, positionAppointment, section } from "@/core/db/schema/org-structure"
-import { createTestDatabase, type TestDatabase } from "../../../test/database"
+import { createTestDatabase, type TestDatabase } from "@test/database"
 import type { EventInput } from "./events"
 
 /**
@@ -53,7 +53,7 @@ function fixture(database: TestDatabase) {
           type: type as GroupType,
           choirId,
           organisationYear:
-            GROUP_POLICIES[type as GroupType].lifetime === "annual" ? currentOrganisationYear(cskToday()) : null
+            GROUP_POLICIES[type as GroupType].lifetime === "annual" ? currentOrganisationYear(stockholmToday()) : null
         })
         .returning({ id: group.id })
       if (!row) throw new Error("No group created.")

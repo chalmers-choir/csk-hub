@@ -1,4 +1,4 @@
-import { createMiddleware } from "hono/factory"
+import { defineMiddleware } from "hono/handler"
 import type { ApiEnv, ApiHost, ApiServices } from "../request-context"
 
 /**
@@ -15,7 +15,7 @@ export function bindRequest({
   resolveRequest
 }: ApiHost) {
   const services: ApiServices = { auth, database, storage, scheduleDelivery, publicOrigin, verifyAvatarRead }
-  return createMiddleware<ApiEnv>(async (c, next) => {
+  return defineMiddleware<ApiEnv>(async (c, next) => {
     const sessionCookies = new Headers()
     c.set("services", services)
     c.set("resolveRequest", () => resolveRequest(c.req.raw.headers, sessionCookies))

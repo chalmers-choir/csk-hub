@@ -629,7 +629,7 @@ export const respondToEvent = <ThrowOnError extends boolean = false>(options: Op
 });
 
 /**
- * The responses for those managing the Event; private comments and reasons only for Admins.
+ * Every Response to an Event, with comments and reasons, for those who manage it.
  */
 export const getEventResponses = <ThrowOnError extends boolean = false>(options: Options<GetEventResponsesData, ThrowOnError>): RequestResult<GetEventResponsesResponses, GetEventResponsesErrors, ThrowOnError> => (options.client ?? client).get<GetEventResponsesResponses, GetEventResponsesErrors, ThrowOnError>({ url: '/api/v1/events/{eventId}/responses', ...options });
 

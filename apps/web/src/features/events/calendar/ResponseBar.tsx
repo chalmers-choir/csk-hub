@@ -3,19 +3,20 @@ import type { ParticipationMode, RsvpAnswer } from "@csk-hub/shared/features/eve
 import { useSelector } from "@tanstack/react-form"
 import { useMutation } from "@tanstack/react-query"
 import { Check, CircleHelp, X } from "lucide-react"
-import { AnimatePresence, MotionConfig, motion } from "motion/react"
+import { AnimatePresence, motion } from "motion/react"
 import { type ReactElement, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { commandState } from "@/shared/forms/command-state"
-import { withForm } from "@/shared/forms/form"
+import { withForm } from "@/shared/forms/Form"
 import { Badge } from "@/shared/ui/base/badge"
 import { Button, buttonVariants } from "@/shared/ui/base/button"
 import { FieldError } from "@/shared/ui/base/field"
 import { toast } from "@/shared/ui/base/toast"
 import { cn } from "@/shared/utils"
 import { OTHER_REASON, type ResponseInput, respondMutation } from "../mutations"
-import { EventCommandDialog } from "../ui/EventCommandDialog"
-import { useEventErrorMessage } from "../ui/errors"
+import { EventCommandDialog } from "../EventCommandDialog"
+import { useEventErrorMessage } from "../errors"
+import { springs } from "@/shared/ui/motion"
 
 type OwnResponse = {
   answer: RsvpAnswer
@@ -30,7 +31,7 @@ type Reasons = { id: string; label: string }[]
 
 // Outlined in the answer's colour, so the row stays calm until it is used.
 const ANSWER_STYLE: Record<RsvpAnswer, string> = {
-  Yes: "border-green-600/40 text-green-700 hover:bg-green-600/10 hover:text-green-700 dark:text-green-400 dark:hover:text-green-400",
+  Yes: "border-success/40 text-success hover:bg-success/10 hover:text-success",
   No: "border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive",
   Maybe: ""
 }
@@ -107,7 +108,7 @@ export function ResponseBar({
   const AnsweredIcon = own ? ANSWER_ICON[own.answer] : Check
 
   return (
-    <MotionConfig reducedMotion="user">
+    <>
       <AnimatePresence mode="wait" initial={false}>
         {!own || changing ? (
           <motion.div key="ask" {...swap} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
@@ -142,7 +143,7 @@ export function ResponseBar({
               <motion.span
                 initial={{ scale: 0, rotate: -45 }}
                 animate={{ scale: 1, rotate: 0 }}
-                transition={{ type: "spring", stiffness: 500, damping: 18 }}
+                transition={springs.pop}
                 className="flex"
               >
                 <AnsweredIcon className="size-4" aria-hidden="true" />
@@ -177,7 +178,7 @@ export function ResponseBar({
         )}
       </AnimatePresence>
       <FieldError>{state.status === "error" ? errorMessage(state.error) : undefined}</FieldError>
-    </MotionConfig>
+    </>
   )
 }
 

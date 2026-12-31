@@ -1,6 +1,6 @@
 import { VOICE_FAMILIES } from "@csk-hub/shared/features/voice/model"
 import { and, eq, exists, inArray, isNotNull, isNull, or, sql } from "drizzle-orm"
-import type { RequestAuthorization } from "@/core/authz"
+import { AuthorizationDeniedError, type RequestAuthorization } from "@/core/authz"
 import type { AuthorizationActor, PostAddress, PostRelationships } from "@/core/authz/model"
 import { currentPostMemberships, matchesPostTarget } from "@/core/authz/post-audience"
 import { canRepresentPostGroup } from "@/core/authz/post-policies"
@@ -49,6 +49,12 @@ export async function getPostReadScope(database: Transaction, access: RequestAut
   const actor = access.requirePermission({ action: "app.access" })
   const relationships = await getPostAuthorizationFacts(database, actor.userId)
   return { actor, relationships }
+}
+
+/** Answers a denied read with null, so a Post the reader may not see looks like one that doesn't exist. */
+export function hiddenWhenDenied(error: unknown): null {
+  if (error instanceof AuthorizationDeniedError) return null
+  throw error
 }
 
 export function managedPostGroupIds(actor: AuthorizationActor, relationships: PostRelationships) {

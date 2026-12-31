@@ -1,0 +1,121 @@
+import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from "bun:test"
+import { eq } from "drizzle-orm"
+import type { PostAddress } from "@/core/authz/model"
+import { getEnv } from "@/core/config/env"
+import { activityDelivery } from "@/core/db/schema/activity"
+import { user } from "@/core/db/schema/auth"
+import { describeWithDatabase } from "@test/database"
+import { createPostCommand, editPublishedPostCommand, saveDraftCommand, unpublishPostCommand } from "./compose/commands"
+import { content, createPostsTestDatabase, to } from "./test-support"
+
+const database = await createPostsTestDatabase()
+const env = getEnv()
+
+describeWithDatabase("telling readers about a Post", database, (t) => {
+  afterAll(() => t.drop())
+
+  let author: string, admin: string, kkSinger: string, mkSinger: string
+  let forKk: Partial<PostAddress>, forMk: Partial<PostAddress>
+
+  beforeAll(async () => {
+    const kk = await t.choir("KK")
+    const mk = await t.choir("MK")
+    author = await t.user()
+    admin = await t.user({ role: "admin" })
+    kkSinger = await t.user()
+    mkSinger = await t.user()
+    const banned = await t.user()
+    for (const userId of [author, kkSinger, banned]) await t.join(userId, kk)
+    for (const userId of [author, mkSinger]) await t.join(userId, mk)
+    await t.db.update(user).set({ banned: true }).where(eq(user.id, banned))
+
+    forKk = { targets: [to(kk)] }
+    forMk = { targets: [to(mk)] }
+  })
+
+  // Deliveries are only queued when Redis is configured. Nothing here sends them, so none needs to run.
+  const redisUrl = env.REDIS_URL
+  beforeEach(async () => {
+    env.REDIS_URL = "redis://localhost:6379"
+    await t.db.delete(activityDelivery)
+  })
+  afterEach(() => {
+    env.REDIS_URL = redisUrl
+  })
+
+  /** Takes what is queued: who is told about a new Post, and who only has their screen refreshed. */
+  async function takeDeliveries() {
+    const deliveries = await t.db.delete(activityDelivery).returning()
+    const notified = deliveries.filter(({ body }) => body !== null)
+    const refreshed = deliveries.filter(({ body }) => body === null)
+    return {
+      deliveries,
+      notified: notified.map(({ userId }) => userId).sort(),
+      refreshed: refreshed.map(({ userId }) => userId).sort()
+    }
+  }
+
+  test("publishing notifies the audience, and refreshes the author and Admins who can also read it", async () => {
+    const postId = await t.publish(author, forKk)
+
+    const { deliveries, notified, refreshed } = await takeDeliveries()
+    expect(notified).toEqual([kkSinger])
+    expect(refreshed).toEqual([admin, author].sort())
+    expect(deliveries.find(({ userId }) => userId === kkSinger)).toMatchObject({
+      change: { kind: "posts.changed", toast: { title: { key: "newPost" }, description: "Notice" } },
+      href: `/news/${postId}`,
+      body: "Notice",
+      pushAfter: expect.any(Date)
+    })
+    expect(deliveries.find(({ userId }) => userId === admin)).toMatchObject({
+      change: { kind: "posts.changed" },
+      href: null,
+      pushAfter: null
+    })
+  })
+
+  test("a Post for everyone notifies every active User but its author", async () => {
+    await t.publish(author, { audienceAll: true })
+
+    const { notified, refreshed } = await takeDeliveries()
+    expect(notified).toEqual([admin, kkSinger, mkSinger].sort())
+    expect(refreshed).toEqual([author])
+  })
+
+  test("a changed audience refreshes its earlier and its new readers, without notifying anyone", async () => {
+    const postId = await t.publish(author, forKk)
+    await takeDeliveries()
+
+    await editPublishedPostCommand(t.access(author), { postId, revision: 0, content: content(forMk) })
+    expect(await takeDeliveries()).toMatchObject({
+      notified: [],
+      refreshed: [admin, author, kkSinger, mkSinger].sort()
+    })
+  })
+
+  test("recalling and publishing again refresh the readers, without notifying them twice", async () => {
+    const postId = await t.publish(author, forKk)
+    await takeDeliveries()
+    const readers = [admin, author, kkSinger].sort()
+
+    await unpublishPostCommand(t.access(author), { postId, revision: 0 })
+    expect(await takeDeliveries()).toMatchObject({ notified: [], refreshed: readers })
+
+    await saveDraftCommand(t.access(author), { postId, revision: 1, content: content(forKk), publish: true })
+    expect(await takeDeliveries()).toMatchObject({ notified: [], refreshed: readers })
+  })
+
+  test("a Draft tells nobody until it is published", async () => {
+    const draft = await createPostCommand(t.access(author), { content: content(forKk), publish: false })
+    if (draft.status !== "success") throw new Error(draft.status)
+    expect((await takeDeliveries()).deliveries).toEqual([])
+
+    await saveDraftCommand(t.access(author), {
+      postId: draft.postId,
+      revision: 0,
+      content: content(forKk),
+      publish: true
+    })
+    expect((await takeDeliveries()).notified).toEqual([kkSinger])
+  })
+})

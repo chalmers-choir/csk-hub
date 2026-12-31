@@ -1,13 +1,13 @@
-import { addDays, stockholmDate } from "@csk-hub/shared/features/events/model"
+import { addDays, stockholmToday } from "@csk-hub/shared/core/dates"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
-import { OverviewCard, overviewLinkClassName, overviewRowClassName } from "@/shared/layouts/overview-card"
+import { OverviewCard, overviewLinkClassName, overviewRowClassName } from "@/shared/layouts/OverviewCard"
 import { Card, CardContent } from "@/shared/ui/base/card"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { cn } from "@/shared/utils"
 import { type UpcomingEvent, upcomingEventsQuery } from "../queries"
-import { StatusBadge } from "../ui/StatusBadge"
+import { StatusBadge } from "../StatusBadge"
 import { happensOn } from "./days"
 import { EventKind } from "./EventKind"
 import { EventCalendarList, EventCalendarListSkeleton } from "./EventCalendarList"
@@ -22,7 +22,7 @@ function useUpcomingForHome() {
   return {
     next,
     later: events.filter(({ id }) => id !== next?.id).slice(0, COMING_UP),
-    today: stockholmDate(new Date())
+    today: stockholmToday()
   }
 }
 

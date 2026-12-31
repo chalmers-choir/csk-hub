@@ -167,7 +167,7 @@ test("an organiser creates and publishes an Event, and only its audience sees it
   await expect(administering.getByRole("link", { name: new RegExp(title) })).toHaveCount(0)
 })
 
-test("a member answers No with an Absence reason, which only they and the Admins see", async () => {
+test("a member answers No with an Absence reason, which only they and the organisers see", async () => {
   await singing.goto("/events")
   const upcoming = singing.getByRole("link", { name: new RegExp(title) })
   await expect(upcoming.getByTitle(/^Not answered/)).toBeVisible()

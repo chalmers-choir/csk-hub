@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, mock, test } from "bun:test"
 import { createClient } from "@csk-hub/api-client/client"
-import { QueryClient, QueryObserver } from "@tanstack/react-query"
+import { noop, QueryClient, QueryObserver } from "@tanstack/react-query"
 import { ApiRequestError } from "@/core/api-client/result"
 
 const member = { user: { id: "member", banned: false }, session: { id: "session" } }
@@ -28,7 +28,7 @@ async function openTab() {
   const apiClient = createClient({ baseUrl: "http://hub.test", fetch: answer as unknown as typeof fetch })
   const sync = connectSessionSync({ queryClient, router, apiClient })
   disconnect = sync.disconnect
-  await queryClient.fetchQuery(sessionQuery)
+  await queryClient.query(sessionQuery)
   getSession.mockClear()
   return { queryClient, router, apiClient, sync }
 }
@@ -54,7 +54,7 @@ describe("session sync", () => {
     queryClient.setQueryData(["current-profile"], { userId: "member" })
 
     signedIn = { user: { id: "another-member", banned: false }, session: { id: "another-session" } }
-    await queryClient.fetchQuery({ ...sessionQuery, staleTime: 0 })
+    await queryClient.query({ ...sessionQuery, staleTime: 0 })
 
     expect(queryClient.getQueryData(sessionQuery.queryKey)?.user.id).toBe("another-member")
     expect(queryClient.getQueryData(["current-profile"])).toBeUndefined()
@@ -65,7 +65,7 @@ describe("session sync", () => {
     const { queryClient, router } = await openTab()
     queryClient.setQueryData(["current-profile"], { userId: "member" })
 
-    await queryClient.fetchQuery({ ...sessionQuery, staleTime: 0 })
+    await queryClient.query({ ...sessionQuery, staleTime: 0 })
 
     expect(queryClient.getQueryData<{ userId: string }>(["current-profile"])).toEqual({ userId: "member" })
     expect(router.invalidate).not.toHaveBeenCalled()
@@ -84,7 +84,7 @@ describe("session sync", () => {
   test("a 401 from a read nobody watches is left to the page loader", async () => {
     const { queryClient } = await openTab()
 
-    await queryClient.prefetchQuery({ queryKey: ["preloaded"], queryFn: () => Promise.reject(unauthenticated) })
+    await queryClient.query({ queryKey: ["preloaded"], queryFn: () => Promise.reject(unauthenticated) }).catch(noop)
     await settled()
 
     expect(getSession).not.toHaveBeenCalled()

@@ -4,7 +4,7 @@ import { useFormatter, useTranslations } from "@/core/i18n/translations"
 import { choirColor } from "@/shared/ui/choir-colors"
 import { cn } from "@/shared/utils"
 import type { UpcomingEvent } from "../queries"
-import { StatusBadge } from "../ui/StatusBadge"
+import { StatusBadge } from "../StatusBadge"
 import { responseDeadlineState } from "./days"
 import { useEventTime } from "./event-time"
 import { EventKind } from "./EventKind"
@@ -83,7 +83,7 @@ function ResponseDeadline({ deadline, now }: { deadline: Date; now: Date }) {
         urgency === "overdue"
           ? "font-medium text-destructive"
           : urgency === "dueSoon"
-            ? "font-medium text-amber-700 dark:text-amber-400"
+            ? "font-medium text-warning"
             : "text-muted-foreground"
       )}
     >
@@ -123,14 +123,14 @@ function ResponseStatus({ response, now }: { response: NonNullable<UpcomingEvent
             : CircleHelp
   const color =
     response.answer === "Yes"
-      ? "text-green-700 dark:text-green-400"
+      ? "text-success"
       : response.answer === "No" || (!response.answer && urgency === "overdue")
         ? "text-destructive"
         : response.answer === "Maybe"
           ? "text-muted-foreground"
           : urgency === "dueSoon"
-            ? "text-amber-700 dark:text-amber-400"
-            : "text-blue-700 dark:text-blue-400"
+            ? "text-warning"
+            : "text-info"
 
   return (
     <span title={label} className={cn("flex shrink-0 items-center justify-center size-6", color)}>

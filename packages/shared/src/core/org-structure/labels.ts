@@ -2,6 +2,7 @@ import type { VOICES } from "../../shared/enum-values"
 import { GROUP_POLICIES } from "./catalogue"
 import { hasExplicitGroupName, sectionName } from "./group-names"
 import { GroupType, PositionCode } from "./identifiers"
+import { yearLabel } from "./organisation-year"
 
 export type GroupTypeKey = keyof typeof GroupType
 export type PositionCodeKey = keyof typeof PositionCode
@@ -40,8 +41,7 @@ export function formatGroupLabel(group: GroupLabelInput, translate: GroupLabelTr
   const type = translate(`types.${groupTypeKey(group.type)}`)
   if (GROUP_POLICIES[group.type].lifetime === "annual") {
     if (group.organisationYear === null) throw new Error("Annual Group has no organisational year.")
-    const year = `${String(group.organisationYear).slice(-2)}/${String(group.organisationYear + 1).slice(-2)}`
-    return translate("labels.annual", { type, year })
+    return translate("labels.annual", { type, year: yearLabel(group.organisationYear) })
   }
   return type
 }

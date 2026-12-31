@@ -2,7 +2,7 @@ import { TokenVerificationError } from "@chalmers-choir/api"
 import { readRemoteCommandRequest, RemoteCommandRejection } from "@chalmers-choir/maintenance/commands"
 import { describeDiagnostics, type ReadDiagnosticDescriptor } from "@chalmers-choir/maintenance/diagnostics"
 import { $, createRoute, z } from "@hono/zod-openapi"
-import { createMiddleware } from "hono/factory"
+import { defineMiddleware } from "hono/handler"
 import { type ApiEnv, createRouter, instant, jsonResponse } from "@/core/http"
 import { type OpsReceiver, storageCleanupCommand, storageCleanupScope } from "@/core/ops/receiver"
 
@@ -196,7 +196,7 @@ type OpsEnv = { Variables: ApiEnv["Variables"] & { receiver: OpsReceiver; verifi
 
 /** Outside the browser session API: every request must independently prove its machine scope. */
 export function opsRouter(receiver?: OpsReceiver) {
-  const authorize = createMiddleware<OpsEnv>(async (c, next) => {
+  const authorize = defineMiddleware<OpsEnv>(async (c, next) => {
     c.header("Cache-Control", "no-store")
     if (!receiver) return c.json({ code: "diagnostics_disabled" }, 503)
     const cleanup = c.req.path === maintenancePath

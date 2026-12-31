@@ -11,14 +11,8 @@ import {
   validationFailure
 } from "@/core/http"
 import { NullableGroupLabelSchema } from "@/features/org-structure"
-import {
-  decodeNewsFeedCursor,
-  getPublishedPost,
-  listLatestPosts,
-  listNewsFeed,
-  NEWS_FEED_PAGE_SIZE,
-  type NewsFeedEntry
-} from "../service"
+import { decodeNewsFeedCursor, listLatestPosts, listNewsFeed, NEWS_FEED_PAGE_SIZE } from "../news-feed"
+import { getPublishedPost, type NewsFeedEntry } from "../published"
 import { postAccess } from "./context"
 import { PostPermissionsSchema, postIdParams, RichTextDocumentSchema, VoiceFamilySchema } from "./schemas"
 

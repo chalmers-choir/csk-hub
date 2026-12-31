@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import { createRoute, z } from "@hono/zod-openapi"
-import { apiError, createRouter, jsonBody } from "@/core/http"
+import { apiError, createRouter, jsonBody } from "."
 
 const renameRoute = createRoute({
   method: "put",

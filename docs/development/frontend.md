@@ -6,6 +6,30 @@ work underneath, see the [frontend architecture](../architecture/frontend.md).
 `bun run dev` serves the app on port 3000 and the API on 3101. Everything the shell composes is in
 `apps/web/src/app`; `routes/` has one file per page.
 
+## Where things live
+
+| Folder in `apps/web/src` | Holds | May import |
+| --- | --- | --- |
+| `shared/ui` | The design language: theme, motion and `base/`, the shadcn components as they ship. | Nothing of Hub's |
+| `shared/forms`, `shared/layouts`, `shared/hooks` | Forms, page layouts and hooks that know no feature. | `shared` |
+| `core` | The API client, session, translations, theme choice and typed navigation. | `shared` |
+| `features/<name>` | One capability: its queries and mutations, and a folder per screen or subject. | `core`, `shared`, other features' `index.ts` or `queries.ts` |
+| `app` | What puts it together: the router, `routes/`, and `shell/` with the bars and menus around every page. | Everything |
+
+To change how Hub looks, start in `shared/ui`. To change how it moves between pages, start in `app/shell`.
+
+### When to share a component
+
+Share behaviour that has to be the same everywhere, not markup that happens to look alike.
+
+- **Share** when a mistake in one copy would be a bug. `ConfirmDialog` stays open while its action runs and shows
+  what went wrong; `CommandDialog` does the same for one form and one command.
+- **Use the base component directly** when only the frame is the same. Two dialogs with a title and two buttons
+  already share `Dialog`.
+- **Keep it in the feature** when one feature uses it, or when it knows a domain word such as Event or Choir.
+- **Split it again** when callers need flags to switch parts off, or a change for one caller has to be checked in
+  the others.
+
 ## Adding a page
 
 1. **Queries.** Put the page's query options in the feature's `queries.ts`, for example
@@ -32,7 +56,7 @@ work underneath, see the [frontend architecture](../architecture/frontend.md).
    parameters are checked, so outsiders get the same answer for any ID. User IDs are Better
    Auth's own, not UUIDs.
 4. **Unread badge**, if the page has one: return the count from `useUnreadSources` in
-   `routes/_app.tsx` under the destination's ID.
+   `shell/SignedInShell.tsx` under the destination's ID.
 5. **Journey.** Add a happy path and an invalid, expired or denied path to `e2e/` (see
    [adding a journey](testing.md#adding-a-journey)), and extend the instant-navigation journeys when
    the page is a navigation destination.
@@ -213,10 +237,11 @@ and the other command forms show.
 
 ### Forms
 
-Forms use TanStack Form, through `useAppForm` from `shared/forms/form.tsx`. Its `defaultValues`
+Forms use TanStack Form, through `useAppForm` from `shared/forms/Form.tsx`. Its `defaultValues`
 type the form, and `onSubmit` hands the typed `value` to the mutation, so the SDK's body types
 reach every field. A renamed field fails to compile instead of failing with `VALIDATION_FAILED`.
-Don't read a submitted `FormData`.
+Don't read a submitted `FormData`, except in a form with a single text field, such as a passkey's name
+or the news search.
 
 ```tsx
 <CommandDialog

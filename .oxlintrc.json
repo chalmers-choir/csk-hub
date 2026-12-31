@@ -23,15 +23,15 @@
     "prefer-exponentiation-operator": "error",
     "prefer-regex-literals": "error",
     "prefer-template": "error",
-    "react/globals": "off",
+    "react/globals": "error",
     "react/immutability": "off",
     "react/jsx-no-literals": "error",
     "react/jsx-no-script-url": "error",
     "react/jsx-no-target-blank": "error",
     "react/purity": "off",
-    "react/refs": "off",
+    "react/refs": "error",
     "react/rules-of-hooks": "error",
-    "react/set-state-in-effect": "off",
+    "react/set-state-in-effect": "error",
     "typescript/adjacent-overload-signatures": "error",
     "typescript/ban-ts-comment": "error",
     "typescript/consistent-type-exports": "error",
@@ -48,7 +48,11 @@
     "unicorn/prefer-node-protocol": "error"
   },
   "overrides": [
-    { "files": ["apps/web/src/shared/ui/base/**"], "rules": { "react/jsx-no-literals": "off" } },
+    {
+      "files": ["apps/web/src/shared/ui/base/**", "apps/web/src/shared/hooks/use-mobile.ts"],
+      "rules": { "react/jsx-no-literals": "off", "react/refs": "off", "react/set-state-in-effect": "off" }
+    },
+    { "files": ["**/*.test.tsx"], "rules": { "react/globals": "off" } },
     { "files": ["apps/api/**", "e2e/**", "tools/**"], "rules": { "react/rules-of-hooks": "off" } }
   ]
 }

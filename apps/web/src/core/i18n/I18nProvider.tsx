@@ -1,6 +1,6 @@
 import type { Locale } from "@csk-hub/shared/core/i18n/locales"
 import { timeZone } from "@csk-hub/shared/core/i18n/time-zone"
-import { createContext, type ReactNode, useContext, useState } from "react"
+import { createContext, type ReactNode, use, useState } from "react"
 import { IntlProvider } from "use-intl"
 import { UiLabelsProvider } from "@/shared/ui/UiLabelsProvider"
 import { LocalizedFormProvider } from "./LocalizedFormProvider"
@@ -38,7 +38,7 @@ const LocaleControlContext = createContext<LocaleControl | null>(null)
 
 /** Locale switching for the locale controls and the app shell. */
 export function useLocaleControl(): LocaleControl {
-  const control = useContext(LocaleControlContext)
+  const control = use(LocaleControlContext)
   if (!control) throw new Error("useLocaleControl needs the I18nProvider.")
   return control
 }
@@ -75,11 +75,11 @@ export function I18nProvider({
 
   return (
     <IntlProvider locale={locale} messages={messages} timeZone={timeZone}>
-      <LocaleControlContext.Provider value={control}>
+      <LocaleControlContext value={control}>
         <UiLabelsProvider labels={messages.Ui} locale={locale}>
           <LocalizedFormProvider>{children}</LocalizedFormProvider>
         </UiLabelsProvider>
-      </LocaleControlContext.Provider>
+      </LocaleControlContext>
     </IntlProvider>
   )
 }

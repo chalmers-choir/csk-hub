@@ -5,7 +5,7 @@ import { join } from "node:path"
 import { eq, sql } from "drizzle-orm"
 import { Client } from "pg"
 import { user } from "@/core/db/schema/auth"
-import { createTestDatabase } from "../../test/database"
+import { createTestDatabase } from "@test/database"
 import { cliEnvironment, fakeRemoteUrl, runCli } from "./test-support"
 
 const ROOT = join(import.meta.dir, "../..")

@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
-import { COMMITTEE_TYPES, cskToday, GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
+import { stockholmToday } from "@csk-hub/shared/core/dates"
+import { COMMITTEE_TYPES, GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
 import { postDocument } from "@csk-hub/shared/features/posts/post-document"
 import { verifyPassword } from "better-auth/crypto"
 import { eq } from "drizzle-orm"
@@ -86,7 +87,7 @@ describe.skipIf(!database)("complete local demo seed", () => {
   })
 
   test("fills every Position for this year, with the same people every time, and shows who had them before", async () => {
-    const today = cskToday()
+    const today = stockholmToday()
     const appointments = await db.select().from(positionAppointment)
     const current = appointments.filter(({ startDate, endDate }) => startDate <= today && (!endDate || endDate > today))
     const held = Map.groupBy(current, ({ positionCode }) => positionCode)
@@ -135,7 +136,7 @@ describe.skipIf(!database)("complete local demo seed", () => {
     expect(banned).toEqual([{ id: deactivated.id }])
     const memberships = await db.select().from(directMembership).where(eq(directMembership.userId, left.id))
     expect(memberships).toHaveLength(2)
-    expect(memberships.every(({ endDate }) => endDate && endDate <= cskToday())).toBe(true)
+    expect(memberships.every(({ endDate }) => endDate && endDate <= stockholmToday())).toBe(true)
   })
 
   test("shows each account Posts, Messages and Events that others don't have", async () => {

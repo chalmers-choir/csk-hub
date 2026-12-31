@@ -1,12 +1,10 @@
+import { addDays, type IsoDate, stockholmInstant } from "@csk-hub/shared/core/dates"
 import { eventDocument } from "@csk-hub/shared/features/events/event-document"
 import {
-  addDays,
   DEFAULT_PARTICIPATION_MODE,
   type EventType,
   type EventViolation,
-  type IsoDate,
-  type ParticipationMode,
-  stockholmInstant
+  type ParticipationMode
 } from "@csk-hub/shared/features/events/model"
 import type { VoiceFamily } from "@csk-hub/shared/features/voice/model"
 import { eq } from "drizzle-orm"

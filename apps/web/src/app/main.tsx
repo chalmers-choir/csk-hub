@@ -5,6 +5,7 @@ import { client } from "@csk-hub/api-client"
 import { defaultLocale } from "@csk-hub/shared/core/i18n/locales"
 import { timeZone } from "@csk-hub/shared/core/i18n/time-zone"
 import { QueryClientProvider } from "@tanstack/react-query"
+import { MotionConfig } from "motion/react"
 import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
 import { z } from "zod"
@@ -20,6 +21,7 @@ import { watchTheme } from "@/core/theme/theme"
 import { Toaster } from "@/shared/ui/base/toast"
 import { AppRouterProvider, createAppRouter } from "./AppRouter"
 import { StartupFailure } from "./ErrorScreens"
+import { movePages } from "./page-movement"
 import { createQueryClient } from "./query-client"
 import { registerServiceWorker } from "./service-worker"
 import { trackPreloadErrors } from "./use-deployment-recovery"
@@ -39,9 +41,11 @@ watchTheme()
  */
 async function loadSavedLocale() {
   const [, capabilities] = await Promise.all([
-    queryClient.ensureQueryData({ ...sessionQuery, retry: false }).catch(() => null),
+    queryClient.query({ ...sessionQuery, staleTime: "static", retry: false }).catch(() => null),
     // A signed-out caller is answered 401, which means no saved locale.
-    queryClient.ensureQueryData({ ...capabilitiesQuery, retry: false, networkMode: "always" }).catch(() => null)
+    queryClient
+      .query({ ...capabilitiesQuery, staleTime: "static", retry: false, networkMode: "always" })
+      .catch(() => null)
   ])
   return capabilities?.locale ?? null
 }
@@ -71,6 +75,7 @@ async function startApp() {
   applyDocumentLocale(locale, messages)
 
   const router = createAppRouter(queryClient, { t: createTranslator({ locale, messages, timeZone }) })
+  movePages(router)
   const sessionSync = connectSessionSync({ queryClient, router, apiClient: client })
   import.meta.hot?.dispose(sessionSync.disconnect)
   registerServiceWorker()
@@ -79,8 +84,10 @@ async function startApp() {
     <StrictMode>
       <QueryClientProvider client={queryClient}>
         <I18nProvider initial={{ locale, messages }}>
-          <AppRouterProvider router={router} sessionSync={sessionSync} />
-          <Toaster />
+          <MotionConfig reducedMotion="user">
+            <AppRouterProvider router={router} sessionSync={sessionSync} />
+            <Toaster />
+          </MotionConfig>
         </I18nProvider>
       </QueryClientProvider>
     </StrictMode>

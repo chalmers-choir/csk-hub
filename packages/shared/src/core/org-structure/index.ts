@@ -2,13 +2,11 @@ import { GroupType } from "./identifiers"
 
 export {
   annualAppointmentDefaults,
-  cskToday,
   currentOrganisationYear,
   isAllowedOrganisationYear,
-  periodsCoverPeriod,
-  shiftDate
-} from "./dates"
-export type { EffectiveGroup, EffectivePosition } from "./effective"
+  isOrganisationYear,
+  yearLabel
+} from "./organisation-year"
 export { GroupType, PositionCode } from "./identifiers"
 export { ORG_STRUCTURE_VIOLATIONS, type OrgStructureResult, type OrgStructureViolation } from "./result"
 
@@ -23,8 +21,6 @@ export function holdsElectedPosts(type: GroupType) {
   return ELECTED_POST_GROUP_TYPES.includes(type)
 }
 
-export type IsoDate = string
-
 export {
   COMMITTEE_TYPES,
   type CommitteeType,
@@ -32,5 +28,5 @@ export {
   organisationYearPeriod,
   POSITION_DEFINITIONS
 } from "./catalogue"
-export { EXPLICIT_GROUP_NAME_TYPES, hasExplicitGroupName, sectionName } from "./group-names"
+export { EXPLICIT_GROUP_NAME_TYPES, groupName, hasExplicitGroupName, sectionName } from "./group-names"
 export { formatGroupLabel, type GroupLabelInput, groupTypeKey, positionCodeKey } from "./labels"

@@ -1,10 +1,9 @@
+import { addDays, type IsoDate } from "../../core/dates"
 import {
   type GroupType,
-  type IsoDate,
   organisationYearPeriod,
   POSITION_DEFINITIONS,
-  type PositionCode,
-  shiftDate
+  type PositionCode
 } from "../../core/org-structure"
 import { familyOf, VOICE_FAMILIES, type VoiceDivision, type VoiceFamily } from "../voice/model"
 
@@ -14,11 +13,6 @@ export type TenureStatus = "ended" | "current" | "planned"
 export function tenureStatus({ startDate, endDate }: Tenure, today: IsoDate): TenureStatus {
   if (endDate !== null && endDate <= today) return "ended"
   return startDate > today ? "planned" : "current"
-}
-
-/** Such as 26/27. */
-export function yearLabel(year: number) {
-  return `${String(year).slice(-2)}/${String(year + 1).slice(-2)}`
 }
 
 /** The year to show: the one asked for when it can be stepped to, else the current one. */
@@ -36,7 +30,7 @@ export function defaultStart(year: number | null, today: IsoDate): IsoDate {
   if (year === null) return today
   const { startDate, endDate } = organisationYearPeriod(year)
   if (today < startDate) return startDate
-  return today < endDate ? today : shiftDate(endDate, -1)
+  return today < endDate ? today : addDays(endDate, -1)
 }
 
 /** Who holds a Position now and who is planned to. A finished year has no current holder. */

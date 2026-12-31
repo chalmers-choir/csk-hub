@@ -1,15 +1,6 @@
 import type { useUnsavedForm } from "@/shared/hooks/use-unsaved-form"
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle
-} from "@/shared/ui/base/alert-dialog"
-import { useUiLabels } from "@/shared/ui/UiLabelsProvider"
+import { ConfirmDialog } from "./ConfirmDialog"
+import { useUiLabels } from "./UiLabelsProvider"
 
 type Leaving = ReturnType<typeof useUnsavedForm>["leaving"]
 
@@ -17,24 +8,16 @@ type Leaving = ReturnType<typeof useUnsavedForm>["leaving"]
 export function LeaveUnsavedFormDialog({ leaving }: { leaving: Leaving }) {
   const labels = useUiLabels()
   return (
-    <AlertDialog
+    <ConfirmDialog
       open={leaving.status === "blocked"}
       onOpenChange={(open) => {
         if (!open) leaving.reset?.()
       }}
-    >
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{labels.leaveUnsavedTitle}</AlertDialogTitle>
-          <AlertDialogDescription>{labels.leaveUnsavedDescription}</AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>{labels.stay}</AlertDialogCancel>
-          <AlertDialogAction variant="destructive" onClick={() => leaving.proceed?.()}>
-            {labels.leave}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+      title={labels.leaveUnsavedTitle}
+      description={labels.leaveUnsavedDescription}
+      confirmLabel={labels.leave}
+      cancelLabel={labels.stay}
+      onConfirm={() => leaving.proceed?.()}
+    />
   )
 }
