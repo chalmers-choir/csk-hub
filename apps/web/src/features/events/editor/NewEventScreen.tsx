@@ -23,14 +23,19 @@ export function NewEventScreen({ organiser }: { organiser?: string }) {
   const navigate = useNavigate()
   const groupLabel = useGroupLabel()
   const session = useSession()
+  const isOnlyForConcerts = (id: string) => options.concertOrganiserGroupIds.includes(id)
   const choices = [
     ...(hasAdminRole(session?.user.role) ? [{ id: "unassigned", name: t("form.noOrganiserGroup") }] : []),
     ...options.groups
-      .filter((group) => options.organiserGroupIds.includes(group.id))
-      .map(({ id, label }) => ({ id, name: groupLabel(label) }))
+      .filter(({ id }) => options.organiserGroupIds.includes(id) || isOnlyForConcerts(id))
+      .map(({ id, label }) => {
+        const name = groupLabel(label)
+        return { id, name: isOnlyForConcerts(id) ? t("newPage.concertsOnly", { name }) : name }
+      })
       .sort((a, b) => a.name.localeCompare(b.name))
   ]
   const chosen = choices.find(({ id }) => id === organiser) ?? (choices.length === 1 ? choices[0] : undefined)
+  const firstType = chosen && isOnlyForConcerts(chosen.id) ? "Concert" : FIRST_TYPE
 
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8">
@@ -44,8 +49,8 @@ export function NewEventScreen({ organiser }: { organiser?: string }) {
           onSaved={(created) => void navigate({ to: "/events/manage/$eventId", params: { eventId: created.id } })}
           initial={{
             ...EMPTY_EVENT_FORM,
-            type: FIRST_TYPE,
-            participationMode: DEFAULT_PARTICIPATION_MODE[FIRST_TYPE],
+            type: firstType,
+            participationMode: DEFAULT_PARTICIPATION_MODE[firstType],
             organiserGroupId: chosen.id === "unassigned" ? "" : chosen.id
           }}
           options={options}

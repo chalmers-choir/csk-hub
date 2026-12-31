@@ -85,14 +85,14 @@ describe("a Stämförälder and their Section's attendance", () => {
     id: "section-a",
     type: GroupType.Section,
     active: true,
-    choirId: "choir-a",
-    representativePositionCode: null
+    organisationYear: null
   } as const
   const context: PermissionContext["attendance.record"] = {
     event: rehearsal,
     targets: targetChoir("choir-a"),
     group: null,
     groups: [sectionGroup],
+    memberships: [],
     positionAppointments: [sectionParent],
     memberMemberships: [choir, section],
     now: dayAfter

@@ -21,7 +21,9 @@ group. People belong through a dated **Membership**. Sections belong to a Choir;
 
 **A Position is a responsibility, not a permission level.** Someone is appointed to a Position, such as
 Ordförande or Stämförälder, in one Group and for a period. That one appointment can also make them a
-member of other Groups, and lets them act for the Group it is held in. An **Admin** is something else: a
+member of other Groups. **Who acts for a Group** depends on its type: any member of a committee, but only
+the Stämförälder of a Section. See
+[Acting for a Group](../architecture/authorization.md#acting-for-a-group). An **Admin** is something else: a
 role on the account.
 
 **Memberships have dates, and the dates decide.** Who may read a Post, who an Event is for and who may

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import { stockholmToday } from "@csk-hub/shared/core/dates"
-import { GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
+import { currentOrganisationYear, GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
 import type {
   AuthorizationActor,
   PostAddress,
@@ -15,14 +15,14 @@ const today = stockholmToday()
 
 /** KK and MK are Choirs with Sections; the Board and the gig group are for all of CSK, the committee is KK's own. */
 const groups: PostGroupAttributes[] = [
-  { id: "KK", type: GroupType.Choir, active: true, choirId: null },
-  { id: "KK sopranos", type: GroupType.Section, active: true, choirId: "KK" },
-  { id: "KK basses", type: GroupType.Section, active: true, choirId: "KK" },
-  { id: "MK", type: GroupType.Choir, active: true, choirId: null },
-  { id: "MK basses", type: GroupType.Section, active: true, choirId: "MK" },
-  { id: "Board", type: GroupType.Board, active: true, choirId: null },
-  { id: "Gig group", type: GroupType.GigGroup, active: true, choirId: null },
-  { id: "KK committee", type: GroupType.Other, active: true, choirId: "KK" }
+  { id: "KK", type: GroupType.Choir, active: true, choirId: null, organisationYear: null },
+  { id: "KK sopranos", type: GroupType.Section, active: true, choirId: "KK", organisationYear: null },
+  { id: "KK basses", type: GroupType.Section, active: true, choirId: "KK", organisationYear: null },
+  { id: "MK", type: GroupType.Choir, active: true, choirId: null, organisationYear: null },
+  { id: "MK basses", type: GroupType.Section, active: true, choirId: "MK", organisationYear: null },
+  { id: "Board", type: GroupType.Board, active: true, choirId: null, organisationYear: null },
+  { id: "Gig group", type: GroupType.GigGroup, active: true, choirId: null, organisationYear: null },
+  { id: "KK committee", type: GroupType.Other, active: true, choirId: "KK", organisationYear: null }
 ]
 
 type Person = { actor: AuthorizationActor; relationships: PostRelationships }
@@ -31,7 +31,7 @@ function person(
   userId: string,
   { memberOf = [], represents = [], isAdmin = false }: { memberOf?: string[]; represents?: string[]; isAdmin?: boolean }
 ): Person {
-  const memberships = memberOf.map((groupId) => ({
+  const memberships = [...memberOf, ...represents].map((groupId) => ({
     userId,
     groupId,
     voice: groupId.endsWith("basses") ? ("B2" as const) : null,
@@ -161,6 +161,31 @@ describe("a Group's Post", () => {
     expect(allowed(archivist, recalled(fromGigGroup))).toEqual(["read", "update"])
   })
 
+  test("passes to this year's Group of the same type when its year is over", () => {
+    const thisYear = currentOrganisationYear(today)
+    const committee = { type: GroupType.SocialCommittee, active: true, choirId: null }
+    const committees = [
+      { ...committee, id: "Last year", organisationYear: thisYear - 1 },
+      { ...committee, id: "This year", organisationYear: thisYear }
+    ]
+    const inCommittee = (groupId: string) => {
+      const { actor, relationships } = person("helper", { memberOf: [groupId] })
+      return { actor, relationships: { ...relationships, groups: [...groups, ...committees] } }
+    }
+    const newHelper = inCommittee("This year")
+    const formerHelper = inCommittee("Last year")
+    const fromLastYear = { publisherGroupId: "Last year" }
+
+    expect(allowed(newHelper, published(fromLastYear))).toEqual(["read", "update", "unpublish"])
+    expect(allowed(newHelper, recalled(fromLastYear))).toEqual(["read", "update"])
+    expect(allowed(formerHelper, published(fromLastYear))).toEqual([])
+
+    const retarget = { ...fromLastYear, targets: [to("MK")] }
+    expect(mayAddress(newHelper, retarget, { post: published(fromLastYear), publishing: false })).toBe(true)
+    expect(mayPublish(newHelper, retarget)).toBe(false)
+    expect(mayPublish(newHelper, { ...retarget, publisherGroupId: "This year" })).toBe(true)
+  })
+
   test("shows who wrote it only to those who manage the Group's Posts", () => {
     const post = published({ ...fromGigGroup, audienceAll: true })
     expect(can(representative, "readAttribution", post)).toBe(true)
@@ -243,7 +268,7 @@ function mayAddress(
 describe("choosing the publisher", () => {
   const toEveryone = { audienceAll: true }
 
-  test("takes a current Position in that Group; an Admin may publish as any", () => {
+  test("takes a current Position in a gig group; an Admin may publish as any", () => {
     const asGigGroup = { ...toEveryone, ...fromGigGroup }
     expect(mayPublish(representative, asGigGroup)).toBe(true)
     expect(mayPublish(admin, asGigGroup)).toBe(true)
@@ -253,6 +278,12 @@ describe("choosing the publisher", () => {
     const { actor, relationships } = representative
     const positionAppointments = relationships.positionAppointments.map((held) => ({ ...held, endDate: today }))
     expect(mayPublish({ actor, relationships: { ...relationships, positionAppointments } }, asGigGroup)).toBe(false)
+  })
+
+  test("takes only Membership in a committee", () => {
+    const asCommittee = { ...toEveryone, publisherGroupId: "KK committee" }
+    expect(mayPublish(person("helper", { memberOf: ["KK committee"] }), asCommittee)).toBe(true)
+    expect(mayPublish(singer, asCommittee)).toBe(false)
   })
 
   test("never allows a Choir or an archived Group, even for an Admin", () => {

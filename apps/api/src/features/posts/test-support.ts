@@ -67,10 +67,16 @@ function fixture(database: TestDatabase) {
 
     /** This year's Board. There is only one. */
     board: () => createGroup({ type: GroupType.Board, organisationYear }),
+    webTeam: (year = organisationYear) => createGroup({ type: GroupType.WebTeam, organisationYear: year }),
     gigGroup: (name: string) => createGroup({ name, type: GroupType.GigGroup }),
 
     async join(userId: string, groupId: string, voice: VoiceDivision | null = null) {
       await db.insert(directMembership).values({ userId, groupId, voice, startDate: "2020-01-01" })
+    },
+
+    /** Helps in an annual Group for this year. */
+    async help(userId: string, groupId: string) {
+      await db.insert(directMembership).values({ userId, groupId, ...organisationYearPeriod(organisationYear) })
     },
 
     async appointToBoard(userId: string, boardId: string, positionCode: PositionCode) {

@@ -19,9 +19,10 @@ feed/detail data and see edit timestamps without editor names. Personal Post att
 remains visible to its readers. Personal edits show an edit timestamp without naming the editor.
 The publishing identity becomes fixed at first publication, including after recall.
 
-To represent a Group, a Member needs a current Position appointment in that exact
-active Group. The organisation catalogue controls which appointments grant or require
-Membership. A CSK-wide Group has no owning Choir.
+Every member of a committee or the Board represents it, but only the Stämförälder a Section and only
+the Gigledare a gig group: see
+[Acting for a Group](../architecture/authorization.md#acting-for-a-group). An annual Group can be
+chosen, as publisher or audience, only during its Organisational year. A CSK-wide Group has no owning Choir.
 
 ## Choosing an audience
 
@@ -43,7 +44,7 @@ does not apply to personal Posts or Posts published for a different Group. For e
 a CSK-wide Board representative can publish as the Board to KK without belonging to KK.
 A KK tenor can personally address the KK sopranos without belonging to that Section.
 
-When publishing on behalf of an active Board, a current appointee in that Board may
+When publishing on behalf of this year's Board, its members may
 choose any active Group, including Sections and committees.
 Personal Posts and Posts for other Groups follow their ordinary audience-selection rules.
 
@@ -106,7 +107,9 @@ Only the author can discard a private Draft. That removes it from application vi
 retains the database record. Recalled Group Posts remain available to their managers.
 
 A handover applies to existing Group Posts: new representatives gain management access;
-former representatives lose it, including the original creator. A private Draft is never
+former representatives lose it, including the original creator. When an annual Group's year is over,
+the representatives of this year's Group of the same type take over: they can edit and recall its Posts,
+but not publish them again in its name. A private Draft is never
 shared merely because it names a Group as its intended publisher.
 
 ## Admin exceptions and archived Groups

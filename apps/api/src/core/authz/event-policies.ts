@@ -3,8 +3,14 @@ import { isAdmin } from "./actors"
 import { currentPositions } from "./current-positions"
 import type { AudienceTarget } from "./audience-target"
 import { inAudience } from "./event-audience"
-import { groupPolicies } from "./group-policies"
-import type { AuthorizationActor, AuthorizationPolicies, EventAttributes, PermissionContext } from "./model"
+import { canManageWorkOf, canRepresentGroup } from "./group-policies"
+import type {
+  AuthorizationActor,
+  AuthorizationPolicies,
+  EventAttributes,
+  OrganisationFacts,
+  PermissionContext
+} from "./model"
 
 export const eventPolicies = {
   "event.view": canViewEvent,
@@ -27,8 +33,13 @@ function canViewEvent(actor: AuthorizationActor, context: PermissionContext["eve
   return inAudience(audienceMemberships, { startsAt: event.startsAt, targets }, now)
 }
 
-function canCreateEvent(actor: AuthorizationActor, organiser: PermissionContext["event.create"]): boolean {
-  return actor.isAdmin || groupPolicies["group.manageEvents"](actor, organiser)
+/** Whoever speaks for the organiser. A Choir has nobody who does, so its Concerts have a rule of their own. */
+function canCreateEvent(actor: AuthorizationActor, context: PermissionContext["event.create"]): boolean {
+  const { group, type } = context
+  if (actor.isAdmin || canRepresentGroup(actor, group, context)) return true
+
+  const isActiveChoir = group?.type === GroupType.Choir && group.active
+  return isActiveChoir && type === "Concert" && canManageConcertsOf(actor, group.id, context)
 }
 
 function canManageEvent(actor: AuthorizationActor, context: PermissionContext["event.manage"]): boolean {
@@ -37,7 +48,8 @@ function canManageEvent(actor: AuthorizationActor, context: PermissionContext["e
 
   return (
     actor.isAdmin ||
-    representsOrganiser(actor, context, event) ||
+    managesOrganisersWork(actor, context, event) ||
+    canManageConcert(actor, context, event) ||
     canManageSeriesRehearsal(actor, context, event, targets)
   )
 }
@@ -46,21 +58,53 @@ function canManageEvent(actor: AuthorizationActor, context: PermissionContext["e
 function canUpdateEvent(actor: AuthorizationActor, context: PermissionContext["event.update"]): boolean {
   const { event, proposedOrganiser, proposedEvent } = context
   if (!event || !canManageEvent(actor, context)) return false
+  if (actor.isAdmin) return true
 
-  const mayChangeOrganiser = representsOrganiser(actor, context, event) || canScheduleRehearsals(actor, context)
-  if (mayChangeOrganiser && canCreateEvent(actor, proposedOrganiser)) return true
+  const organiserGroupId = proposedOrganiser?.id ?? null
+  if (organiserGroupId === event.organiserGroupId) {
+    const changed = { ...event, type: proposedEvent.type }
+    return canManageEvent(actor, {
+      ...context,
+      group: proposedOrganiser,
+      event: changed,
+      targets: proposedEvent.targets
+    })
+  }
 
-  const keepsOrganiser = (proposedOrganiser.group?.id ?? null) === event.organiserGroupId
-  const proposedRehearsal = { ...event, type: proposedEvent.type }
-  return keepsOrganiser && canManageSeriesRehearsal(actor, context, proposedRehearsal, proposedEvent.targets)
+  // A Dirigent works with their Choir's rehearsals and can't hand one to another Group they are in.
+  const mayChangeOrganiser =
+    managesOrganisersWork(actor, context, event) ||
+    canManageConcert(actor, context, event) ||
+    canScheduleRehearsals(actor, context)
+  return mayChangeOrganiser && canCreateEvent(actor, { ...context, group: proposedOrganiser, type: proposedEvent.type })
 }
 
-function representsOrganiser(
+function managesOrganisersWork(
   actor: AuthorizationActor,
   context: PermissionContext["event.manage"],
   event: EventAttributes
 ): boolean {
-  return event.organiserGroupId === context.group?.id && groupPolicies["group.manageEvents"](actor, context)
+  return event.organiserGroupId === context.group?.id && canManageWorkOf(actor, context.group, context)
+}
+
+function canManageConcert(
+  actor: AuthorizationActor,
+  organisation: OrganisationFacts,
+  { type, organiserGroupId }: EventAttributes
+): boolean {
+  return type === "Concert" && canManageConcertsOf(actor, organiserGroupId, organisation)
+}
+
+/** The Första konsertmästare manages every Concert, and a Choir's Konsertmästare those their Choir organises. */
+export function canManageConcertsOf(
+  actor: AuthorizationActor,
+  organiserGroupId: string | null,
+  organisation: OrganisationFacts
+): boolean {
+  return currentPositions(actor, organisation).some(({ positionCode, group }) => {
+    const isOwnChoir = positionCode === PositionCode.ChoirConcertMaster && group.id === organiserGroupId
+    return positionCode === PositionCode.FirstConcertMaster || isOwnChoir
+  })
 }
 
 /** Position holders on an active Board schedule for every Choir, and a Dirigent for their own. */

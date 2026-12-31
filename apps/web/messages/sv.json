@@ -1144,8 +1144,10 @@
       "invalid-map-url": "Kartlänken måste vara en webbadress som börjar med https:// eller http://.",
       "organiser-group-not-found": "Arrangörsgruppen finns inte längre.",
       "organiser-group-archived": "Gruppen är arkiverad och kan inte arrangera evenemang.",
+      "organiser-group-other-year": "Gruppen hör till ett annat verksamhetsår och kan inte arrangera nya evenemang.",
       "target-group-not-found": "En målgrupps grupp finns inte längre.",
       "target-group-archived": "En målgrupp anger en arkiverad grupp. Välj en aktiv.",
+      "target-group-other-year": "En målgrupp hör till ett annat verksamhetsår än evenemanget. Välj gruppen för rätt år.",
       "target-empty": "Varje målgrupp behöver en grupp, en stämma eller båda. Ta bort den tomma.",
       "target-duplicate": "Två målgrupper är likadana. Ta bort en av dem.",
       "detail-incomplete": "Varje detalj behöver både en rubrik och ett värde.",
@@ -1265,6 +1267,7 @@
       "submit": "Spara utkast",
       "organiseAs": "Arrangerar som:",
       "organiseAsDescription": "Välj gruppen som ansvarar för evenemanget. Målgruppen väljs separat.",
+      "concertsOnly": "{name} (bara konserter)",
       "noOrganisers": "Ingen arrangör är tillgänglig."
     },
     "editPage": {

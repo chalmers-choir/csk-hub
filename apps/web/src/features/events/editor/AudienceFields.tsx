@@ -1,10 +1,11 @@
 import type { EventFormValues } from "@csk-hub/shared/features/events/form-values"
 import { PARTICIPATION_MODES } from "@csk-hub/shared/features/events/model"
+import { useSelector } from "@tanstack/react-form"
 import { Users } from "lucide-react"
 import { useTranslations } from "@/core/i18n/translations"
 import { withForm } from "@/shared/forms/Form"
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/base/card"
-import { type EventFieldsProps, invalid, useNamedGroups, useOptionName } from "./form-fields"
+import { type EventFieldsProps, invalid, targetableGroups, useNamedGroups, useOptionName } from "./form-fields"
 import { TargetRows } from "./TargetRows"
 
 /** Who the Event is for, and whether they answer. */
@@ -15,9 +16,15 @@ export const AudienceFields = withForm({
     const t = useTranslations("Events.form")
     const modes = useTranslations("Events.modes")
     const optionName = useOptionName()
+    const startDay = useSelector(form.store, ({ values }) => (values.allDay ? values.firstDay : values.startsAt))
+    const targets = useSelector(form.store, ({ values }) => values.targets)
+    const chosenIds = targets.map(({ groupId }) => groupId)
     const groupOptions = [
       { value: "", label: t("anyGroup") },
-      ...useNamedGroups(options.groups).map((group) => ({ value: group.id, label: optionName(group) }))
+      ...useNamedGroups(targetableGroups(options.groups, startDay, chosenIds)).map((group) => ({
+        value: group.id,
+        label: optionName(group)
+      }))
     ]
 
     return (

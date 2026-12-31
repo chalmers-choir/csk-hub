@@ -180,6 +180,8 @@ describe.skipIf(!database)("authorization server enforcement", () => {
       const [resource] = await t.db.select().from(group).where(eq(group.id, g.id))
       const context: PermissionContext["group.manageEvents"] = {
         group: resource,
+        groups: resource ? [resource] : [],
+        memberships: [],
         positionAppointments: await t.db
           .select()
           .from(positionAppointment)

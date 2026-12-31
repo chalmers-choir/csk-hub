@@ -7,7 +7,7 @@ import { useTranslations } from "@/core/i18n/translations"
 import { withForm } from "@/shared/forms/Form"
 import type { EventFormField } from "../errors"
 import { DetailRows } from "./DetailRows"
-import { type EventFieldsProps, invalid, useNamedGroups } from "./form-fields"
+import { type EventFieldsProps, invalid, organiserIds, useNamedGroups } from "./form-fields"
 import { TypeFields } from "./TypeFields"
 
 const ADVANCED_FIELDS: EventFormField[] = ["callTime", "respondBy", "organiserGroup", "extension", "details"]
@@ -20,7 +20,8 @@ export const AdvancedFields = withForm({
     const t = useTranslations("Events.form")
     const mode = useSelector(form.store, (state) => state.values.participationMode)
     const startDay = useSelector(form.store, ({ values }) => (values.allDay ? values.firstDay : values.startsAt))
-    const organiserGroups = useNamedGroups(options.groups).filter(({ id }) => options.organiserGroupIds.includes(id))
+    const type = useSelector(form.store, (state) => state.values.type)
+    const organiserGroups = useNamedGroups(options.groups).filter(({ id }) => organiserIds(options, type).includes(id))
 
     const panel = useRef<HTMLDetailsElement>(null)
     const [initiallyOpen] = useState(() => hasAdvancedValues(form.state.values))

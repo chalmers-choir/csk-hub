@@ -38,6 +38,9 @@ const FormOptionsSchema = z
       .array(z.object({ id: z.string(), active: z.boolean(), label: GroupLabelSchema }))
       .openapi({ description: "Every Group the form may name, unsorted: clients sort by their own label." }),
     organiserGroupIds: z.array(z.string()).openapi({ description: "The Groups offered as the Organiser group." }),
+    concertOrganiserGroupIds: z
+      .array(z.string())
+      .openapi({ description: "Further Groups that the caller may organise only a Concert for." }),
     users: z
       .array(z.object({ id: z.string(), name: z.string(), email: z.string().nullable() }))
       .openapi({ description: "Emails only for Admins; null for everyone else." })
@@ -163,7 +166,11 @@ export const eventFormRouter = createRouter()
     if (failure) return failure
     const result = await withEventPermission(
       access,
-      { action: "event.create", eventId: null, proposed: { organiserGroupId: input.organiserGroupId ?? null } },
+      {
+        action: "event.create",
+        eventId: null,
+        proposed: { organiserGroupId: input.organiserGroupId ?? null, type: input.type }
+      },
       (database, actorId) => createEvent(database, { ...input, createdBy: actorId })
     )
     if (!result.success) return domainError(c, result.error)

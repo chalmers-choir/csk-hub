@@ -4,6 +4,7 @@ export {
   annualAppointmentDefaults,
   currentOrganisationYear,
   isAllowedOrganisationYear,
+  isInOrganisationYear,
   isOrganisationYear,
   yearLabel
 } from "./organisation-year"

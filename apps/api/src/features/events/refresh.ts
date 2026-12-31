@@ -43,8 +43,9 @@ export async function eventRefreshRecipients(tx: Transaction, selection: SQL) {
   )
   if (events.some(({ id }) => !targets.has(id))) return activeUsers.map(({ id }) => id)
 
-  const { groups, positionAppointments } = await getGroupAuthorizationFacts(tx)
-  const appointmentsByUser = Map.groupBy(positionAppointments, ({ userId }) => userId)
+  const facts = await getGroupAuthorizationFacts(tx)
+  const appointmentsByUser = Map.groupBy(facts.positionAppointments, ({ userId }) => userId)
+  const groupsByUser = Map.groupBy(facts.memberships, ({ userId }) => userId)
   const eventsByDay = Map.groupBy(events, ({ startsAt }) => stockholmDate(startsAt))
   const recipients = new Set<string>()
   const now = new Date()
@@ -54,13 +55,17 @@ export async function eventRefreshRecipients(tx: Transaction, selection: SQL) {
       ({ userId }) => userId
     )
     for (const row of dailyEvents) {
-      const audienceTargets = targetFacts({ groups, positionAppointments }, targets.get(row.id) ?? [])
+      const audienceTargets = targetFacts(facts, targets.get(row.id) ?? [])
       for (const { id, role } of activeUsers) {
         if (recipients.has(id)) continue
         const actor = { userId: id, isAdmin: hasAdminRole(role) }
         const context = {
           ...eventGroupContext(
-            { groups, positionAppointments: appointmentsByUser.get(id) ?? [] },
+            {
+              groups: facts.groups,
+              memberships: groupsByUser.get(id) ?? [],
+              positionAppointments: appointmentsByUser.get(id) ?? []
+            },
             row.organiserGroupId
           ),
           event: row,

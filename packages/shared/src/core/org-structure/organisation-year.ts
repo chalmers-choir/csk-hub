@@ -23,6 +23,11 @@ export function currentOrganisationYear(today: IsoDate) {
   return Number(today.slice(0, 4)) - (today.slice(5) < "07-01" ? 1 : 0)
 }
 
+/** Whether a Group of this Organisational year has members on the date. A Group without a year always may. */
+export function isInOrganisationYear(organisationYear: number | null, date: IsoDate) {
+  return organisationYear === null || organisationYear === currentOrganisationYear(date)
+}
+
 /** A year is named by its first July, in four digits, and so is the July that ends it. */
 export function isOrganisationYear(year: number) {
   return Number.isInteger(year) && year >= 1000 && year <= 9998

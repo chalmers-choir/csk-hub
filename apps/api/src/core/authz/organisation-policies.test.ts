@@ -13,7 +13,7 @@ const owner: AuthorizationActor = { userId: "owner", isAdmin: false }
 const other: AuthorizationActor = { userId: "other", isAdmin: false }
 const admin: AuthorizationActor = { userId: "admin", isAdmin: true }
 
-const group: GroupAttributes = { id: "group", type: GroupType.Board, active: true }
+const group: GroupAttributes = { id: "group", type: GroupType.Board, active: true, organisationYear: null }
 const holding: PositionAppointmentAttributes = {
   userId: owner.userId,
   contextGroupId: group.id,
@@ -22,8 +22,8 @@ const holding: PositionAppointmentAttributes = {
 }
 test("only current gig coordinator positions in their active contexts grant gig management", () => {
   const today = stockholmToday()
-  const board = { id: group.id, type: GroupType.Board, active: true }
-  const choir = { id: group.id, type: GroupType.Choir, active: true }
+  const board = { id: group.id, type: GroupType.Board, active: true, organisationYear: null }
+  const choir = { id: group.id, type: GroupType.Choir, active: true, organisationYear: null }
   const can = (
     positionCode: PositionCode,
     contextGroup: GroupAttributes,
