@@ -64,7 +64,7 @@ describe("API assembly", () => {
         process.execPath,
         "--no-env-file",
         "-e",
-        `const { getApiContract } = await import("./contract")
+        `const { getApiContract } = await import("./src/api/contract")
          const contract = getApiContract()
          console.log(contract.openapi, contract.paths["/api/v1/me"].get.operationId)`
       ],

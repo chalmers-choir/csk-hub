@@ -24,7 +24,7 @@ async function runWithoutEnv(script: string) {
 describe("database client", () => {
   test("importing the database modules reads no configuration", async () => {
     const result = await runWithoutEnv(`
-      await import(".")
+      await import("./src/core/db")
       await import("@/core/config/env")
       await import("@/features/events/events")
       console.log("imported")

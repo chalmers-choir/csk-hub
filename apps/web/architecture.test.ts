@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, test } from "bun:test"
-import { existsSync, readdirSync, readFileSync } from "node:fs"
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs"
 import { dirname, join, relative, resolve, sep } from "node:path"
 import { projectFiles } from "archunit"
 
@@ -27,6 +27,10 @@ function areaOf(path: string) {
   return path.split("/").slice(0, -1).slice(0, 2).join("/")
 }
 
+function isSourceFile(path: string) {
+  return statSync(join(root, "src", path), { throwIfNoEntry: false })?.isFile() ?? false
+}
+
 /** Imports that name a neighbour by alias, or climb out of their area with `../`. */
 function misplacedImports(file: string): string[] {
   const from = relative("src", file)
@@ -39,9 +43,11 @@ function misplacedImports(file: string): string[] {
     // JSON such as the release notes lives outside the package, where no alias reaches.
     if (target.startsWith("..")) return target.startsWith("../test/")
 
-    const isFolder = [".ts", ".tsx"].every((extension) => !existsSync(join(root, "src", target + extension)))
-    const sameArea = areaOf(from) === areaOf(isFolder ? `${target}/index` : target)
-    return aliased === sameArea
+    const module = ["", ".ts", ".tsx", "/index.ts"].map((ending) => target + ending).find(isSourceFile)
+    // A script that a test runs in another process names its modules from there.
+    if (!module) return false
+
+    return aliased === (areaOf(from) === areaOf(module))
   })
 }
 
