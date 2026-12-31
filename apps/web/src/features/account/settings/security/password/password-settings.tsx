@@ -64,7 +64,7 @@ export function PasswordSettings() {
   const isSubmitting = useSelector(form.store, (state) => state.isSubmitting)
 
   return (
-    <Card>
+    <Card size="sm">
       <CardHeader>
         <CardTitle>{t("passwordTitle")}</CardTitle>
         <CardDescription>{t("passwordDescription")}</CardDescription>

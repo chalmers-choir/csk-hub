@@ -3,7 +3,7 @@ import { useTranslations } from "@/core/i18n/translations"
 import { InputField } from "@/shared/forms/fields"
 import { Alert, AlertDescription } from "@/shared/ui/base/alert"
 import { Button } from "@/shared/ui/base/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/base/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/base/card"
 import { FieldGroup } from "@/shared/ui/base/field"
 import { Switch } from "@/shared/ui/base/switch"
 import { useTwoFactorSettings } from "./use-two-factor-settings"
@@ -14,10 +14,9 @@ export function TwoFactorSettings({ enabled }: { enabled: boolean }) {
   const state = useTwoFactorSettings()
 
   return (
-    <Card>
+    <Card size="sm">
       <CardHeader>
         <CardTitle>{t("authenticatorTitle")}</CardTitle>
-        <CardDescription>{t("authenticatorDescription")}</CardDescription>
       </CardHeader>
       <CardContent>
         {state.step.kind === "idle" ? (

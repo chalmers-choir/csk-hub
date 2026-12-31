@@ -7,12 +7,9 @@ import { AccountSettingsSkeleton } from "./account-settings-skeleton"
 function SettingsPage({ children }: { children: ReactNode }) {
   const t = useTranslations("AccountSettings")
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-8 sm:px-6">
+    <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 py-8 sm:px-6">
       <PageBreadcrumb />
-      <div>
-        <h1 className="font-heading text-2xl font-semibold">{t("pageTitle")}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{t("pageDescription")}</p>
-      </div>
+      <h1 className="font-heading text-2xl font-semibold">{t("pageTitle")}</h1>
       {children}
     </main>
   )

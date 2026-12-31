@@ -139,7 +139,7 @@ test("switching accounts in another tab refreshes the session and cached profile
   await signIn(page, alto)
   await page.goto(`/members/${alto.id}`)
   const heading = page.getByRole("heading", { name: alto.name, exact: true })
-  const editProfile = page.getByRole("link", { name: "Edit profile" })
+  const editProfile = page.getByRole("main").getByRole("link", { name: "Account settings" })
   await expect(heading).toBeVisible()
   await expect(editProfile).toBeVisible()
   await mark(page)

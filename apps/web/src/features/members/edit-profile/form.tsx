@@ -1,9 +1,8 @@
 import { VOICE_DIVISIONS, type VoiceDivision } from "@csk-hub/shared/features/voice/model"
 import { useMutation } from "@tanstack/react-query"
-import { Link } from "@tanstack/react-router"
 import { type FormEvent, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
-import { Button, buttonVariants } from "@/shared/ui/base/button"
+import { Button } from "@/shared/ui/base/button"
 import { Card, CardContent } from "@/shared/ui/base/card"
 import { Checkbox } from "@/shared/ui/base/checkbox"
 import { saveVoicesMutation } from "../mutations"
@@ -22,20 +21,18 @@ export function EditProfileForm({ memberId, initialVoices }: { memberId: string;
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-5">
-      <Card>
+    <form onSubmit={submit} className="flex flex-col">
+      <Card size="sm">
         <CardContent>
-          <fieldset disabled={pending} aria-describedby="voice-capabilities-description">
-            <legend className="mb-2 font-heading text-lg font-semibold">{t("canSing")}</legend>
-            <p id="voice-capabilities-description" className="mb-5 text-sm text-muted-foreground">
-              {t("capabilitiesDescription")}
-            </p>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <fieldset disabled={pending}>
+            <legend className="mb-1 font-heading text-base font-semibold">{t("canSing")}</legend>
+            <p className="mb-3 text-xs text-muted-foreground">{t("selfReported")}</p>
+            <div className="grid grid-cols-4 gap-2">
               {VOICE_DIVISIONS.map((voice) => (
                 <label
                   key={voice}
                   htmlFor={`voice-${voice}`}
-                  className="flex min-h-14 cursor-pointer items-center gap-3 rounded-2xl border px-4 py-3 has-data-checked:border-primary has-data-checked:bg-primary/5"
+                  className="flex min-h-10 cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-1.5 py-2 has-data-checked:border-primary has-data-checked:bg-primary/5"
                 >
                   <Checkbox
                     id={`voice-${voice}`}
@@ -54,26 +51,23 @@ export function EditProfileForm({ memberId, initialVoices }: { memberId: string;
               ))}
             </div>
           </fieldset>
+          <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
+            {save.error ? (
+              <p className="mr-auto text-sm text-destructive" role="alert">
+                {t(`editErrors.${save.error.kind}`)}
+              </p>
+            ) : null}
+            {save.isSuccess && !changed ? (
+              <p className="mr-auto text-sm text-muted-foreground" role="status">
+                {t("profileSaved")}
+              </p>
+            ) : null}
+            <Button type="submit" size="sm" disabled={pending || !changed}>
+              {t(pending ? "savingProfile" : "saveProfile")}
+            </Button>
+          </div>
         </CardContent>
       </Card>
-      {save.error ? (
-        <p className="text-sm text-destructive" role="alert">
-          {t(`editErrors.${save.error.kind}`)}
-        </p>
-      ) : null}
-      {save.isSuccess && !changed ? (
-        <p className="text-sm" role="status">
-          {t("profileSaved")}
-        </p>
-      ) : null}
-      <div className="flex flex-wrap gap-3">
-        <Button type="submit" disabled={pending || !changed}>
-          {t(pending ? "savingProfile" : "saveProfile")}
-        </Button>
-        <Link to="/me" className={buttonVariants({ variant: "outline" })}>
-          {t("backToProfile")}
-        </Link>
-      </div>
     </form>
   )
 }

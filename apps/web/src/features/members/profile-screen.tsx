@@ -9,7 +9,6 @@ import {
   MessageCircle,
   Mic2,
   Music2,
-  PencilLine,
   Settings,
   Sparkles,
   Users
@@ -89,22 +88,10 @@ function Identity({ data }: { data: MemberProfileView }) {
         <h1 className="font-heading text-2xl font-semibold wrap-break-word sm:text-3xl">{profile.name}</h1>
         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
           {profile.username ? <span>{t("username", { username: profile.username })}</span> : null}
-          {profile.email ? (
-            <span className="truncate">
-              <span className="sr-only">{t("email")}</span>
-              {profile.email}
-            </span>
-          ) : null}
           <GigBadge groups={profile.groups} />
         </div>
       </div>
       <div className="flex shrink-0 gap-2">
-        {permissions.canEdit ? (
-          <Link to="/me/edit" className={iconButton} title={t("editProfile")}>
-            <PencilLine aria-hidden="true" />
-            <span className="sr-only">{t("editProfile")}</span>
-          </Link>
-        ) : null}
         {profile.isOwn ? (
           <Link to="/me/settings" className={iconButton} title={t("settings")}>
             <Settings aria-hidden="true" />

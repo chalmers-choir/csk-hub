@@ -11,7 +11,7 @@ export function AccountSettings() {
   return (
     <AccountSettingsTabs
       profile={
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-3">
           <ProfileSettings member={data.user} />
           <LanguageSettings />
         </div>

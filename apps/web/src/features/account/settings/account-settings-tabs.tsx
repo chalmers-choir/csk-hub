@@ -13,14 +13,14 @@ export function AccountSettingsTabs({
 }) {
   const t = useTranslations("AccountSettings")
   return (
-    <Tabs defaultValue="profile">
-      <TabsList aria-label={t("pageTitle")}>
+    <Tabs defaultValue="profile" className="gap-4">
+      <TabsList className="w-full" aria-label={t("pageTitle")}>
         <TabsTrigger value="profile">{t("profileTab")}</TabsTrigger>
         <TabsTrigger value="security">{t("securityTab")}</TabsTrigger>
         <TabsTrigger value="notifications">{t("notificationsTab")}</TabsTrigger>
       </TabsList>
       <TabsContent value="profile">{profile}</TabsContent>
-      <TabsContent value="security" className="flex flex-col gap-6">
+      <TabsContent value="security" className="flex flex-col gap-3">
         {security}
       </TabsContent>
       <TabsContent value="notifications">{notifications}</TabsContent>

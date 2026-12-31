@@ -1,8 +1,7 @@
 import { LocaleSwitcher } from "@/core/i18n/locale-switcher"
 import { useTranslations } from "@/core/i18n/translations"
 import { Alert, AlertDescription } from "@/shared/ui/base/alert"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/base/card"
-import { Field, FieldLabel } from "@/shared/ui/base/field"
+import { Card, CardContent } from "@/shared/ui/base/card"
 import { useLanguageSettings } from "./use-language-settings"
 
 export function LanguageSettings() {
@@ -10,21 +9,19 @@ export function LanguageSettings() {
   const { error, persistLocale } = useLanguageSettings()
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t("languageTitle")}</CardTitle>
-        <CardDescription>{t("languageDescription")}</CardDescription>
-      </CardHeader>
+    <Card size="sm">
       <CardContent>
-        <Field>
-          <FieldLabel htmlFor="settings-language">{t("languageTitle")}</FieldLabel>
+        <div className="flex items-center justify-between gap-4">
+          <label htmlFor="settings-language" className="font-medium">
+            {t("languageTitle")}
+          </label>
           <LocaleSwitcher
             id="settings-language"
             size="default"
-            className="mt-1 w-full sm:w-56"
+            className="min-w-0 w-44"
             persistLocale={persistLocale}
           />
-        </Field>
+        </div>
         {error ? (
           <Alert className="mt-4 py-2" variant="destructive">
             <AlertDescription>{error}</AlertDescription>
