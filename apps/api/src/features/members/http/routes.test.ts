@@ -10,7 +10,13 @@ import {
 import { createApiHarness } from "@test/api"
 import { createTestDatabase, describeWithDatabase } from "@test/database"
 import { conversation, directConversation } from "@/core/db/schema/messaging"
-import { appointPosition, createChoir, createOrganisationGroup, placeSinger } from "@/features/org-structure"
+import {
+  appointPosition,
+  createChoir,
+  createOrganisationGroup,
+  leaveChoir,
+  placeSinger
+} from "@/features/org-structure"
 
 const database = await createTestDatabase()
 afterAll(() => database?.drop())
@@ -166,9 +172,28 @@ describeWithDatabase("Member directory and profiles over HTTP", database, (t) =>
     const profile = await getMemberProfile({ client: viewer.client, path })
 
     expect(saved.response?.status).toBe(200)
-    expect(saved.data).toEqual({ voices: ["T2", "B1"] })
-    expect(editor.data).toEqual({ voices: ["T2", "B1"] })
+    expect(saved.data).toEqual({ voices: ["T2", "B1"], placed: [] })
+    expect(editor.data).toEqual({ voices: ["T2", "B1"], placed: [] })
     expect(profile.data?.profile.capabilities).toEqual(["T2", "B1"])
+  })
+
+  test("keeps the Voice a singer is placed in until they have left", async () => {
+    const viewer = await signedIn()
+    const userId = viewer.member.id
+    const path = { memberId: userId }
+    const name = `KK${unique()}`
+    const sections = (["S", "A", "T", "B"] as const).map((voice) => ({ voice }))
+    const { choirId } = success(await createChoir(t.db, { name, sections }))
+    success(await placeSinger(t.db, { userId, choirId, voice: "B2", startDate: "2024-08-20" }))
+    const placed = [{ voice: "B2" as const, singsAs: `${name}B2` }]
+
+    expect((await getProfileEditor({ client: viewer.client, path })).data).toEqual({ voices: ["B2"], placed })
+    const whilePlaced = await updateProfile({ client: viewer.client, path, body: { voices: ["B1"] } })
+    expect(whilePlaced.data).toEqual({ voices: ["B1", "B2"], placed })
+
+    success(await leaveChoir(t.db, { userId, choirId, endDate: stockholmToday() }))
+    const afterLeaving = await updateProfile({ client: viewer.client, path, body: { voices: ["B1"] } })
+    expect(afterLeaving.data).toEqual({ voices: ["B1"], placed: [] })
   })
 
   test("refuses undeclared voices without changing the saved ones", async () => {
@@ -184,7 +209,7 @@ describeWithDatabase("Member directory and profiles over HTTP", database, (t) =>
 
     expect(response?.status).toBe(400)
     expect(error).toMatchObject({ code: "VALIDATION_FAILED" })
-    expect((await getProfileEditor({ client: viewer.client, path })).data).toEqual({ voices: ["A1"] })
+    expect((await getProfileEditor({ client: viewer.client, path })).data).toEqual({ voices: ["A1"], placed: [] })
   })
 
   test("refuses a profile edit without Hub's Origin", async () => {
@@ -207,7 +232,8 @@ describeWithDatabase("Member directory and profiles over HTTP", database, (t) =>
     expect(crossSite.status).toBe(403)
     expect(missing.status).toBe(403)
     expect((await getProfileEditor({ client: viewer.client, path: { memberId: viewer.member.id } })).data).toEqual({
-      voices: []
+      voices: [],
+      placed: []
     })
   })
 

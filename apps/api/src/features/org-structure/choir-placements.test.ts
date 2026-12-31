@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import { GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
+import { listVoiceCapabilities } from "@/features/voice"
 import { appointPosition, deleteAppointment } from "./appointments"
 import { correctChoirPlacement, deleteChoirPlacement, recordChoirPlacement } from "./choir-placements"
 import { listDirectMembershipsOfUser } from "./read-models/user-records"
@@ -43,6 +44,23 @@ describe.skipIf(!database)("Choir placements", () => {
       { voice: "A1", startDate: "2009-01-15", endDate: "2014-07-01" },
       { voice: "A2", startDate: "2006-08-28", endDate: "2009-01-15" }
     ])
+  })
+
+  test("only a placement that is not over says what someone can sing", async () => {
+    const { userId, membershipId } = await placedInKk()
+    expect(await listVoiceCapabilities(t.db, userId)).toEqual([])
+    const stillThere = {
+      membershipId,
+      choirId: await t.groupId("KK"),
+      startDate: "2006-08-28",
+      endDate: null,
+      voices: [
+        { startDate: "2006-08-28", voice: "A2" as const },
+        { startDate: "2009-01-15", voice: "A1" as const }
+      ]
+    }
+    expectSuccess(await correctChoirPlacement(t.db, stillThere))
+    expect(await listVoiceCapabilities(t.db, userId)).toEqual(["A1"])
   })
 
   test("correcting a placement rewrites its Voices and keeps its identity", async () => {

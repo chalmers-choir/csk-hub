@@ -966,6 +966,7 @@
       "gig": "Giggruppe"
     },
     "canSing": "Kann singen",
+    "placedVoices": "Du bist als {names} eingeteilt, deshalb bleibt das immer angekreuzt.",
     "committee": "Ausschuss",
     "committees": "Ausschüsse"
   },

@@ -4,12 +4,14 @@ import type { VoiceDivision } from "@csk-hub/shared/features/voice/model"
 import { eq } from "drizzle-orm"
 import type { Database, Transaction } from "@/core/db"
 import { directMembership } from "@/core/db/schema/org-structure"
+import { addVoiceCapability } from "@/features/voice"
 import { annualGroupId } from "./group-management"
 import { requireGroup } from "./lookup"
 import {
   endUncoveredAppointments,
   ensureChoirMembership,
   type MembershipInput,
+  type MembershipValues,
   membershipValues,
   requireAllowedTransfer,
   requireSungVoice,
@@ -58,6 +60,7 @@ export function correctDirectMembership(
     const values = await membershipValues(tx, { ...input, userId: current.userId })
     if (values.voice !== current.voice || values.voiceFamily !== current.voiceFamily) await requireSungVoice(tx, values)
     await tx.update(directMembership).set(values).where(eq(directMembership.id, current.id))
+    await tickPlacedVoice(tx, values)
     await validateUserParticipation(tx, current.userId)
     return { id: current.id }
   })
@@ -115,6 +118,7 @@ export function moveDirectMembership(
     let moved = { id: current.id }
     if (corrects) {
       await tx.update(directMembership).set(values).where(thisMembership)
+      await tickPlacedVoice(tx, values)
     } else {
       await tx.update(directMembership).set({ endDate: date }).where(thisMembership)
       moved = await insertMembership(tx, values)
@@ -174,8 +178,19 @@ export async function membershipForEdit(tx: Transaction, id: string) {
   return current
 }
 
-export async function insertMembership(tx: Transaction, values: typeof directMembership.$inferInsert) {
+export async function insertMembership(tx: Transaction, values: MembershipValues) {
   const [created] = await tx.insert(directMembership).values(values).returning({ id: directMembership.id })
   if (!created) throw new Error("Membership creation returned no record.")
+  await tickPlacedVoice(tx, values)
   return created
+}
+
+/**
+ * Whoever is placed in a Section can sing its Voice, so it is ticked among what they can sing. A
+ * placement already over says nothing about today.
+ */
+async function tickPlacedVoice(tx: Transaction, { userId, groupId, voice, endDate }: MembershipValues) {
+  if (voice === null || (endDate !== null && endDate <= stockholmToday())) return
+  const { type } = await requireGroup(tx, groupId)
+  if (type === GroupType.Section) await addVoiceCapability(tx, { userId, voice })
 }

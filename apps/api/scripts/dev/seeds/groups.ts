@@ -94,14 +94,12 @@ async function seed(database: Database) {
       { userId: id, groupId: slot.choirId, startDate },
       { userId: id, groupId: slot.sectionId, startDate: changed ? "2026-02-01" : startDate, voice }
     ])
-    if (singer && index % 7 !== 0) {
-      const capabilities =
-        index % 3 === 0 ? [voice, `${voice[0]}${voice.endsWith("1") ? "2" : "1"}` as Division] : [voice]
-      await database
-        .insert(voiceCapability)
-        .values(capabilities.map((voice) => ({ userId: id, voice })))
-        .onConflictDoNothing()
-    }
+    const otherVoice = `${voice[0]}${voice.endsWith("1") ? "2" : "1"}` as Division
+    const capabilities = singer && index % 3 === 0 ? [voice, otherVoice] : [voice]
+    await database
+      .insert(voiceCapability)
+      .values(capabilities.map((voice) => ({ userId: id, voice })))
+      .onConflictDoNothing()
     slot.members++
   }
 

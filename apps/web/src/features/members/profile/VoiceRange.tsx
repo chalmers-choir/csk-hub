@@ -10,7 +10,6 @@ export function VoiceRange({ profile }: { profile: MemberProfile }) {
   const singing = new Map(
     profile.choirs.flatMap((choir) => (choir.section?.voice ? [[choir.section.voice, choir.label.name ?? ""]] : []))
   )
-  const capable = new Set([...profile.capabilities, ...singing.keys()])
   return (
     <section aria-labelledby="range-title">
       <div className="mb-3 flex items-baseline justify-between">
@@ -20,7 +19,7 @@ export function VoiceRange({ profile }: { profile: MemberProfile }) {
       </div>
       <ul className="flex items-stretch gap-1">
         {DIVISIONS.map((division) => {
-          const can = capable.has(division)
+          const can = profile.capabilities.includes(division)
           const choir = singing.get(division)
           return (
             <li key={division} className="flex flex-1 flex-col items-center gap-1.5">

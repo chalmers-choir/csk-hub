@@ -27,7 +27,7 @@ export type MembershipInput = {
   voiceFamily?: VoiceFamily | null
 }
 
-type MembershipValues = Period & {
+export type MembershipValues = Period & {
   userId: string
   groupId: string
   voice: VoiceDivision | null

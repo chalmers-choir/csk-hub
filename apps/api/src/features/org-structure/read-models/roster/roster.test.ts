@@ -55,7 +55,7 @@ describe.skipIf(!database)("rosters and Positions by year", () => {
     await t.db.update(user).set({ banned: true }).where(eq(user.id, inactive))
   })
 
-  test("people carry their placements and every Voice they declare or sing; Inactive Users are left out", async () => {
+  test("people carry their placements and every Voice they can sing; Inactive Users are left out", async () => {
     const people = await listPeople(t.db, TODAY)
     expect(people.find(({ id }) => id === singer)).toMatchObject({
       choirs: [{ name: "MK" }],

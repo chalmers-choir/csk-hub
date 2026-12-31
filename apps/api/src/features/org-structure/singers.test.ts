@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import { GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
 import type { VoiceDivision } from "@csk-hub/shared/features/voice/model"
+import { listVoiceCapabilities } from "@/features/voice"
 import { appointPosition } from "./appointments"
 import { listAppointmentsOfUser } from "./read-models/user-records"
 import { changeVoice, leaveChoir, placeSinger } from "./singers"
@@ -57,6 +58,13 @@ describe.skipIf(!database)("a singer in a Choir", () => {
       { groupId: await t.groupId("DKS1"), voice: "S1", endDate: "2025-01-01" },
       { groupId: await t.groupId("DKS2"), voice: "S2", startDate: "2025-01-01", endDate: null }
     ])
+  })
+
+  test("being placed ticks the Voice among what they can sing, and a new one is added to it", async () => {
+    const { userId, choirId } = await singerIn("KK", "B2")
+    expect(await listVoiceCapabilities(t.db, userId)).toEqual(["B2"])
+    expectSuccess(await changeVoice(t.db, { userId, choirId, voice: "B1", date: TODAY }, TODAY))
+    expect(await listVoiceCapabilities(t.db, userId)).toEqual(["B1", "B2"])
   })
 
   test("a change on the day a placement starts corrects it, unless that day has passed", async () => {

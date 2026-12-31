@@ -97,8 +97,9 @@ B can sing B1 and B2.
 _Avoid_: Part, sub-voice
 
 **Voice capability**:
-A User's self-reported ability to sing a Voice division, independent of their Section
-Memberships. Being able to sing a whole Voice family means being able to sing both of its divisions.
+A User's ability to sing a Voice division: one they report themselves, or are placed to sing in a
+Section, which they cannot take back while placed there. Being able to sing a whole Voice family means
+being able to sing both of its divisions.
 Joining a gig group or Rekryteringskommittén in a Voice requires a matching capability or a Section
 Voice when joining; later changes to either do not end the participation.
 _Avoid_: Section Membership, vocal range

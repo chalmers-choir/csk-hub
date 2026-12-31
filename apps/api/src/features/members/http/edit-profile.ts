@@ -13,7 +13,14 @@ import {
 import { getOwnVoiceCapabilities, saveOwnVoiceCapabilities } from "../edit-profile/service"
 import { memberFacts, memberPath, VoiceDivisionSchema } from "./context"
 
-const ProfileEditorSchema = z.object({ voices: z.array(VoiceDivisionSchema) }).openapi("ProfileEditor")
+const ProfileEditorSchema = z
+  .object({
+    voices: z.array(VoiceDivisionSchema),
+    placed: z.array(z.object({ voice: VoiceDivisionSchema, singsAs: z.string() })).openapi({
+      description: "The voices the member is placed to sing, now or later, which always stay among their voices."
+    })
+  })
+  .openapi("ProfileEditor")
 
 const getProfileEditorRoute = createRoute({
   method: "get",
@@ -36,7 +43,8 @@ const updateProfileRoute = createRoute({
   middleware: requireMember,
   path: "/members/{memberId}/profile",
   operationId: "updateProfile",
-  summary: "Replaces the voices a member can sing. Only the member themself may.",
+  summary:
+    "Replaces the voices a member can sing, keeping those they are placed to sing. Only the member themself may.",
   tags: ["members"],
   request: {
     params: memberPath,
@@ -58,7 +66,7 @@ export const editProfileRouter = createRouter()
     const facts = await memberFacts(c.var.services.database, actor.userId, c.req.valid("param").memberId)
     if (!facts) return notFound(c)
     authorization.requirePermission({ action: "member.editProfile", context: facts.context })
-    return c.json({ voices: await getOwnVoiceCapabilities(c.var.services.database, actor.userId) }, 200)
+    return c.json(await getOwnVoiceCapabilities(c.var.services.database, actor.userId), 200)
   })
   .openapi(updateProfileRoute, async (c) => {
     const { authorization, actor } = c.var
@@ -73,7 +81,7 @@ export const editProfileRouter = createRouter()
       },
       c.req.valid("json").voices
     )
-    if (result.status === "success") return c.json({ voices: result.voices }, 200)
+    if (result.status === "success") return c.json({ voices: result.voices, placed: result.placed }, 200)
     if (result.status === "error" && result.error === "inactive-user") return unauthenticated(c)
     return validationFailure(c, [{ path: ["voices"], code: "invalid_value" }])
   })

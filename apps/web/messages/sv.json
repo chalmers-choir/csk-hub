@@ -966,6 +966,7 @@
       "gig": "Giggrupp"
     },
     "canSing": "Kan sjunga",
+    "placedVoices": "Du är placerad som {names}, så det är alltid ikryssat.",
     "committee": "Kommitté",
     "committees": "Kommittéer"
   },

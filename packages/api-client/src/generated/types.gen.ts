@@ -337,7 +337,7 @@ export type MemberProfile = {
     email: string | null;
     isOwn: boolean;
     /**
-     * Self-reported voices the member can sing.
+     * The voices the member can sing: those they report, and those they are placed to sing.
      */
     capabilities: Array<'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2'>;
     choirs: Array<{
@@ -504,6 +504,13 @@ export type MemberGroupMembership = {
 
 export type ProfileEditor = {
     voices: Array<'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2'>;
+    /**
+     * The voices the member is placed to sing, now or later, which always stay among their voices.
+     */
+    placed: Array<{
+        voice: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2';
+        singsAs: string;
+    }>;
 };
 
 export type ProfileUpdate = {

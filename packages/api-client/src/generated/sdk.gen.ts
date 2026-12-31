@@ -211,7 +211,7 @@ export const getMemberHistory = <ThrowOnError extends boolean = false>(options: 
 export const getProfileEditor = <ThrowOnError extends boolean = false>(options: Options<GetProfileEditorData, ThrowOnError>): RequestResult<GetProfileEditorResponses, GetProfileEditorErrors, ThrowOnError> => (options.client ?? client).get<GetProfileEditorResponses, GetProfileEditorErrors, ThrowOnError>({ url: '/api/v1/members/{memberId}/profile', ...options });
 
 /**
- * Replaces the voices a member can sing. Only the member themself may.
+ * Replaces the voices a member can sing, keeping those they are placed to sing. Only the member themself may.
  */
 export const updateProfile = <ThrowOnError extends boolean = false>(options: Options<UpdateProfileData, ThrowOnError>): RequestResult<UpdateProfileResponses, UpdateProfileErrors, ThrowOnError> => (options.client ?? client).put<UpdateProfileResponses, UpdateProfileErrors, ThrowOnError>({
     url: '/api/v1/members/{memberId}/profile',
