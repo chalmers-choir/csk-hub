@@ -13,7 +13,7 @@ function subscribeToScroll(onScroll: () => void) {
 type NavigationFrameProps = Omit<ComponentProps<"header">, "children"> & {
   links?: ReactNode
   end?: ReactNode
-  /** The avatar: at the start on small screens, at the end from `md` up. It draws its own ring (`avatar-ring`). */
+  /** The avatar: at the start on small screens, at the end from `md` up. */
   account?: ReactNode
 }
 

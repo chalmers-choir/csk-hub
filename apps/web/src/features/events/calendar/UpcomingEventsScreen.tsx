@@ -68,7 +68,11 @@ export function UpcomingEventsScreen({ type }: { type: EventType | undefined }) 
           </EmptyHeader>
         </Empty>
       ) : (
-        <EventCalendarList events={events} renderEvent={(event) => <UpcomingEventEntry event={event} now={now} />} />
+        <EventCalendarList
+          animate
+          events={events}
+          renderEvent={(event) => <UpcomingEventEntry event={event} now={now} />}
+        />
       )}
     </ContentPage>
   )

@@ -1,5 +1,5 @@
 import { hasAdminRole } from "@csk-hub/shared/shared/roles"
-import { and, count, eq, gt, lte, notExists, sql } from "drizzle-orm"
+import { and, count, eq, gt, notExists, sql } from "drizzle-orm"
 import type { Database, Transaction } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import { post, postRead } from "@/core/db/schema/posts"
@@ -8,7 +8,7 @@ import { getPostAuthorizationFacts, lockCurrentGroupAuthorizationFacts } from "@
 import { publishedPostVisibility } from "../access"
 import { isPostId } from "../service"
 
-const UNREAD_HORIZON_DAYS = 30
+import { unreadBy } from "./predicate"
 
 function findReader(tx: Transaction, userId: string) {
   return tx.select({ role: user.role, banned: user.banned }).from(user).where(eq(user.id, userId))
@@ -28,19 +28,6 @@ async function withReader<T>(
     const relationships = await getPostAuthorizationFacts(tx, userId)
     return work(tx, publishedPostVisibility(tx, { userId, isAdmin: hasAdminRole(reader.role) }, relationships))
   })
-}
-
-function unreadBy(database: Database, userId: string) {
-  return and(
-    gt(post.publishedAt, sql`now() - make_interval(days => ${UNREAD_HORIZON_DAYS})`),
-    lte(post.publishedAt, sql`now()`),
-    notExists(
-      database
-        .select({ postId: postRead.postId })
-        .from(postRead)
-        .where(and(eq(postRead.userId, userId), eq(postRead.postId, post.id)))
-    )
-  )
 }
 
 /** Visible unread announcements only. */

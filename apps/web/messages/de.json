@@ -22,7 +22,7 @@
     "news": {
       "title": "Neuigkeiten",
       "seeAll": "Alle Neuigkeiten",
-      "empty": "Noch wurde nichts veröffentlicht."
+      "empty": "Keine ungelesenen Beiträge."
     }
   },
   "WhatsNew": {
@@ -432,7 +432,7 @@
     "editPublished": "Beitrag bearbeiten",
     "draftSaved": "Gespeichert",
     "edited": "bearbeitet",
-    "yourDrafts": "Deine Entwürfe",
+    "yourDrafts": "Entwürfe",
     "unpublish": "Zurückziehen",
     "unpublishing": "Wird zurückgezogen…",
     "unpublishTitle": "Diesen Beitrag zurückziehen?",
@@ -839,7 +839,6 @@
     "title": "Nachrichten",
     "backToInbox": "Zurück zu den Nachrichten",
     "chooseConversation": "Wähle eine Unterhaltung",
-    "description": "Deine privaten Unterhaltungen.",
     "directConversations": "Direkte Unterhaltungen",
     "formerMember": "Ehemaliges Mitglied",
     "readOnly": "Diese Unterhaltung ist schreibgeschützt.",

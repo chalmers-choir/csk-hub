@@ -22,7 +22,7 @@
     "news": {
       "title": "Senaste nytt",
       "seeAll": "Alla nyheter",
-      "empty": "Inget har publicerats än."
+      "empty": "Inga olästa inlägg."
     }
   },
   "WhatsNew": {
@@ -432,7 +432,7 @@
     "editPublished": "Redigera inlägg",
     "draftSaved": "Sparat",
     "edited": "redigerat",
-    "yourDrafts": "Dina utkast",
+    "yourDrafts": "Utkast",
     "unpublish": "Avpublicera",
     "unpublishing": "Avpublicerar…",
     "unpublishTitle": "Avpublicera inlägget?",
@@ -839,7 +839,6 @@
     "title": "Meddelanden",
     "backToInbox": "Tillbaka till meddelanden",
     "chooseConversation": "Välj en konversation",
-    "description": "Dina privata konversationer.",
     "directConversations": "Direkta konversationer",
     "formerMember": "Tidigare medlem",
     "readOnly": "Den här konversationen är skrivskyddad.",

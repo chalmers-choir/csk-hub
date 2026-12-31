@@ -1,7 +1,7 @@
 import { markPostRead } from "@csk-hub/api-client"
 import { useQueryClient } from "@tanstack/react-query"
 import { useEffect } from "react"
-import { newsFeedQueryKey, postUnreadQueryKey } from "../queries"
+import { latestPostsQuery, latestUnreadPostsQueryKey, newsFeedQueryKey, postUnreadQueryKey } from "../queries"
 
 /**
  * Marks the Post read once it is on screen. An effect rather than part of the page's load, so
@@ -17,6 +17,8 @@ export function PostReadMarker({ postId }: { postId: string }) {
         if (!data?.changed) return
         void queryClient.invalidateQueries({ queryKey: postUnreadQueryKey })
         void queryClient.invalidateQueries({ queryKey: newsFeedQueryKey })
+        queryClient.setQueryData(latestPostsQuery.queryKey, (posts) => posts?.filter((post) => post.id !== postId))
+        void queryClient.invalidateQueries({ queryKey: latestUnreadPostsQueryKey })
       })
       .catch(() => {})
   }, [postId, queryClient])

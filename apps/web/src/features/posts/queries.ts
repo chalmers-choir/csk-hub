@@ -17,6 +17,7 @@ import { firstSearchParam, searchParam } from "@/core/navigation/search"
 export const postsQueryKey = ["posts"] as const
 /** The feed pages, which carry the reader's unread marks. */
 export const newsFeedQueryKey = [...postsQueryKey, "feed"] as const
+export const latestUnreadPostsQueryKey = [...postsQueryKey, "latest-unread"] as const
 export const postUnreadQueryKey = [...postsQueryKey, "unread"] as const
 
 function published<T extends { publishedAt: string; editedAt: string | null }>(entry: T) {
@@ -56,20 +57,26 @@ export const ownDraftsQuery = queryOptions({
 const LATEST_POSTS_LIMIT = 3
 
 export const latestPostsQuery = queryOptions({
-  queryKey: [...postsQueryKey, "latest", LATEST_POSTS_LIMIT],
-  queryFn: async () => (await read(listLatestPosts({ query: { limit: LATEST_POSTS_LIMIT } }))).items.map(published)
+  queryKey: [...latestUnreadPostsQueryKey, LATEST_POSTS_LIMIT],
+  queryFn: async () =>
+    (await read(listLatestPosts({ query: { limit: LATEST_POSTS_LIMIT, unread: "true" } }))).items.map(published)
 })
 
 export function latestPostsQueryFromCache(queryClient: QueryClient) {
   const feed = queryClient.getQueryState(newsFeedQuery("").queryKey)
-  const firstPage = feed?.data?.pages[0]
+  const pages = feed?.data?.pages
+  const unread = pages?.flatMap((page) => page.items).filter((entry) => entry.unread)
+  // A partially loaded feed cannot prove that the Home list is complete.
+  const complete = unread && (unread.length >= LATEST_POSTS_LIMIT || pages?.at(-1)?.nextCursor === null)
   return {
     ...latestPostsQuery,
     initialData: () =>
-      firstPage?.items
-        .slice(0, LATEST_POSTS_LIMIT)
-        .map(({ body: _body, targets: _targets, unread: _unread, ...post }) => post),
-    initialDataUpdatedAt: feed?.isInvalidated ? 0 : feed?.dataUpdatedAt
+      !feed?.isInvalidated && complete
+        ? unread
+            .slice(0, LATEST_POSTS_LIMIT)
+            .map(({ body: _body, targets: _targets, unread: _unread, ...post }) => post)
+        : undefined,
+    initialDataUpdatedAt: feed?.dataUpdatedAt
   }
 }
 
@@ -126,6 +133,7 @@ export function usePostUnreadCount() {
       }
       void queryClient.invalidateQueries({ queryKey: postUnreadQueryKey })
       void queryClient.invalidateQueries({ queryKey: newsFeedQueryKey })
+      void queryClient.invalidateQueries({ queryKey: latestUnreadPostsQueryKey })
     }
     schedule()
     return () => clearTimeout(timer)

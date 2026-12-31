@@ -22,7 +22,7 @@
     "news": {
       "title": "Latest news",
       "seeAll": "All news",
-      "empty": "Nothing has been published yet."
+      "empty": "No unread posts."
     }
   },
   "WhatsNew": {
@@ -432,7 +432,7 @@
     "editPublished": "Edit post",
     "draftSaved": "Saved",
     "edited": "edited",
-    "yourDrafts": "Your drafts",
+    "yourDrafts": "Drafts",
     "unpublish": "Unpublish",
     "unpublishing": "Unpublishing…",
     "unpublishTitle": "Unpublish this post?",
@@ -839,7 +839,6 @@
     "title": "Messages",
     "backToInbox": "Back to messages",
     "chooseConversation": "Choose a conversation",
-    "description": "Your private conversations.",
     "directConversations": "Direct conversations",
     "formerMember": "Former member",
     "readOnly": "This conversation is read-only.",

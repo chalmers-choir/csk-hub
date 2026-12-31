@@ -10897,7 +10897,7 @@
     "/api/v1/posts/latest": {
       "get": {
         "operationId": "listLatestPosts",
-        "summary": "The newest published Posts without their bodies, for overviews.",
+        "summary": "The newest published Posts without their bodies, optionally unread only.",
         "tags": [
           "posts"
         ],
@@ -10911,6 +10911,18 @@
             },
             "required": false,
             "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            },
+            "required": false,
+            "name": "unread",
             "in": "query"
           }
         ],

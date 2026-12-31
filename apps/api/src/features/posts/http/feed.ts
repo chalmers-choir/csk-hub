@@ -122,9 +122,14 @@ const listLatestPostsRoute = createRoute({
   middleware: requireMember,
   path: "/posts/latest",
   operationId: "listLatestPosts",
-  summary: "The newest published Posts without their bodies, for overviews.",
+  summary: "The newest published Posts without their bodies, optionally unread only.",
   tags: ["posts"],
-  request: { query: z.object({ limit: z.coerce.number().int().min(1).max(20).default(3) }) },
+  request: {
+    query: z.object({
+      limit: z.coerce.number().int().min(1).max(20).default(3),
+      unread: z.enum(["true", "false"]).optional()
+    })
+  },
   responses: {
     200: jsonResponse("The newest Posts.", LatestPostsSchema),
     400: errorResponses[400],
@@ -166,7 +171,8 @@ export const postFeedRouter = createRouter()
   })
   .openapi(listLatestPostsRoute, async (c) => {
     const access = postAccess(c.var.services.database, c.var.actor)
-    const posts = await listLatestPosts(access, c.req.valid("query").limit)
+    const { limit, unread } = c.req.valid("query")
+    const posts = await listLatestPosts(access, limit, unread === "true")
     return c.json({ items: posts.map(publishedFields) }, 200)
   })
   .openapi(getPostRoute, async (c) => {

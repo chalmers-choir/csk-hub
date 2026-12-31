@@ -35,7 +35,7 @@ export function EventsScreen({ filters }: { filters: EventListFilters }) {
           </EmptyHeader>
         </Empty>
       ) : (
-        <EventCalendarList events={items} renderEvent={(row) => <EventRow row={row} />} />
+        <EventCalendarList animate events={items} renderEvent={(row) => <EventRow row={row} />} />
       )}
     </ContentPage>
   )

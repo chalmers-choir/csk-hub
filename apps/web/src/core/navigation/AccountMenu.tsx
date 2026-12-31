@@ -56,9 +56,7 @@ export function AccountMenu({ user }: { user: AccountUser }) {
       buttonLabel={t("myAccount")}
       panelLabel={t("myAccount")}
       button={<UserAvatar user={user} />}
-      // In its ring, the avatar lets the glass show through, so the two read as one disc. Below `md` a smaller floating
-      // disc, like the menu button's.
-      buttonClassName="overflow-hidden *:bg-transparent max-md:glass max-md:-inset-0.5 max-md:bg-background/60 max-md:p-px max-md:before:hidden md:avatar-ring md:-inset-2 md:p-1.75"
+      buttonClassName="flex items-center justify-center"
       panelClassName="top-0 left-0 w-56 md:-top-2 md:-right-2 md:left-auto"
     >
       {(close) => (

@@ -1,15 +1,18 @@
 import { useSuspenseInfiniteQuery, useSuspenseQuery } from "@tanstack/react-query"
 import { getRouteApi, Link } from "@tanstack/react-router"
+import { Plus } from "lucide-react"
 import { type ReactNode, useEffect, useRef } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { ContentPage } from "@/shared/layouts/content-page"
 import { Button, buttonVariants } from "@/shared/ui/base/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/base/card"
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/shared/ui/base/dialog"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/shared/ui/base/empty"
 import { Input } from "@/shared/ui/base/input"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { cn } from "@/shared/utils"
-import { NewsSearchButton, NewsSearchForm, Reveal } from "./news-motion"
+import { Reveal } from "@/shared/ui/Reveal"
+import { NewsSearchButton, NewsSearchForm } from "./news-motion"
 import { PostAudience, useNamedTargets } from "./PostAudience"
 import { postPreview } from "./post-preview"
 import { PostTime } from "./PostTime"
@@ -35,30 +38,33 @@ function OwnDrafts() {
   if (drafts.length === 0) return null
 
   return (
-    <section aria-labelledby="own-drafts" className="flex flex-col gap-2">
-      <h2 id="own-drafts" className="text-sm font-medium text-muted-foreground">
-        {t("unpublishedPosts")}
-      </h2>
-      <ul className="flex flex-col divide-y rounded-xl border">
-        {drafts.map((draft) => (
-          <li key={draft.id}>
-            <Link
-              to="/news/$postId/edit"
-              params={{ postId: draft.id }}
-              className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-4 py-3 hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none"
-            >
-              <span className="font-medium break-words">
-                {draft.title}
-                {draft.recalled ? <span className="ml-2 text-sm text-muted-foreground">{t("recalled")}</span> : null}
-              </span>
-              <span className="text-sm text-muted-foreground">
-                {t("draftSaved")} <PostTime date={draft.savedAt} />
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </section>
+    <Dialog>
+      <DialogTrigger render={<Button variant="outline" size="sm" />}>{t("yourDrafts")}</DialogTrigger>
+      <DialogContent className="max-h-[85dvh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>{t("unpublishedPosts")}</DialogTitle>
+        </DialogHeader>
+        <ul className="flex flex-col divide-y rounded-xl border">
+          {drafts.map((draft) => (
+            <li key={draft.id}>
+              <Link
+                to="/news/$postId/edit"
+                params={{ postId: draft.id }}
+                className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-4 py-3 hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none"
+              >
+                <span className="font-medium break-words">
+                  {draft.title}
+                  {draft.recalled ? <span className="ml-2 text-sm text-muted-foreground">{t("recalled")}</span> : null}
+                </span>
+                <span className="text-sm text-muted-foreground">
+                  {t("draftSaved")} <PostTime date={draft.savedAt} />
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </DialogContent>
+    </Dialog>
   )
 }
 
@@ -93,13 +99,19 @@ export function NewsScreen() {
     <ContentPage>
       <NewsHeader>
         {canPublish ? (
-          <Link to="/news/new" className={buttonVariants()}>
-            {t("writePost")}
-          </Link>
+          <div className="flex items-center gap-2">
+            <OwnDrafts />
+            <Link
+              to="/news/new"
+              aria-label={t("writePost")}
+              title={t("writePost")}
+              className={buttonVariants({ size: "icon-sm" })}
+            >
+              <Plus aria-hidden="true" />
+            </Link>
+          </div>
         ) : null}
       </NewsHeader>
-
-      {canPublish ? <OwnDrafts /> : null}
 
       <NewsSearchForm className="flex flex-wrap items-center gap-2">
         <div className="min-w-0 flex-1">

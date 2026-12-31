@@ -3692,6 +3692,7 @@ export type ListLatestPostsData = {
     path?: never;
     query?: {
         limit?: number;
+        unread?: 'true' | 'false';
     };
     url: '/api/v1/posts/latest';
 };

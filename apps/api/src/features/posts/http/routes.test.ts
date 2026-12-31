@@ -154,6 +154,21 @@ describeWithDatabase("Posts and the News feed over HTTP", database, (t) => {
     )
   })
 
+  test("the unread overview filters read posts before the limit and preserves audience access", async () => {
+    const author = await kkSinger()
+    const reader = await kkSinger()
+    const outsider = await signedIn()
+    await joining(outsider.member.id, mk)
+    const older = await write(author, uniqueWord())
+    const newer = await write(author, uniqueWord())
+    await markPostRead({ client: reader.client, path: { postId: newer.id } })
+    const unread = await listLatestPosts({ client: reader.client, query: { limit: 1, unread: "true" } })
+    expect(unread.data?.items.map(({ id }) => id)).toEqual([older.id])
+    expect(
+      (await listLatestPosts({ client: outsider.client, query: { limit: 20, unread: "true" } })).data?.items
+    ).not.toContainEqual(expect.objectContaining({ id: older.id }))
+  })
+
   test("a Post's page carries the reader's permissions and the revision only its managers need", async () => {
     const author = await kkSinger()
     const singer = await kkSinger()

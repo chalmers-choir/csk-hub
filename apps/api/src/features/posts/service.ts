@@ -18,6 +18,7 @@ import {
   type PostAccess,
   publishedPostVisibility
 } from "./access"
+import { unreadBy } from "./unread/predicate"
 
 export type NewsFeedEntry = {
   id: string
@@ -230,13 +231,18 @@ export async function listNewsFeed(
 /** The newest visible Posts for the home overview, without their bodies. */
 export async function listLatestPosts(
   { database, withAccess }: PostAccess,
-  count: number
+  count: number,
+  unreadOnly = false
 ): Promise<Omit<NewsFeedEntry, "body" | "targets">[]> {
   return withAccess(
     async (access, tx) => {
       const { actor, relationships } = await getPostReadScope(tx, access)
       const { body: _body, ...columns } = publishedPostColumns
-      const rows = await selectPublishedCandidates(tx, columns, publishedPostVisibility(tx, actor, relationships))
+      const rows = await selectPublishedCandidates(
+        tx,
+        columns,
+        and(publishedPostVisibility(tx, actor, relationships), unreadOnly ? unreadBy(tx, actor.userId) : undefined)
+      )
         .orderBy(desc(post.publishedAt), desc(post.id))
         .limit(count)
       const visible = await publishedReadModels(rows, tx, access, relationships)

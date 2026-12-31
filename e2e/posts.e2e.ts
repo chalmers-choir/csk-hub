@@ -84,13 +84,14 @@ test("a member publishes to a Choir; its singers see the Post unread, live, and 
   await mark(listening)
 
   await writing.goto("/news")
+  await expect(writing.getByRole("button", { name: "Drafts", exact: true })).toHaveCount(0)
   await writing.getByRole("link", { name: "Write a post" }).click()
-  await expect(writing.getByRole("heading", { level: 1, name: "Write a post" })).toBeVisible()
   const publisher = writing.getByRole("dialog", { name: "Publish as" })
   await expect(publisher).toBeVisible()
   await expect(writing.getByLabel("Title")).toHaveCount(0)
   await publisher.getByRole("button", { name: "Myself" }).click()
   await expect(publisher).toBeHidden()
+  await expect(writing.getByRole("heading", { level: 1, name: "Write a post" })).toBeVisible()
   await write(writing, title, "Bring warm clothes.")
   // A Post without an audience cannot be published, and the Member keeps what they wrote.
   await writing.getByRole("button", { name: "Publish", exact: true }).click()
@@ -124,6 +125,8 @@ test("a member publishes to a Choir; its singers see the Post unread, live, and 
   await expect(listening.getByRole("button", { name: "Unpublish" })).toHaveCount(0)
   await listening.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "News" }).click()
   await expect(card.getByRole("img", { name: "Unread" })).toHaveCount(0)
+  await listening.goto("/")
+  await expect(listening.getByRole("main").getByRole("link", { name: new RegExp(title) })).toHaveCount(0)
 
   // A member outside the audience finds nothing, not even by the Post's own address.
   await outside.goto("/news")
@@ -186,11 +189,13 @@ test("a Group's recalled Post is shared with its co-editors, who can revise and 
   await writing.getByRole("alertdialog").getByRole("button", { name: "Unpublish" }).click()
   await expect(writing).toHaveURL(/\/news$/)
   await expect(writing.getByText("Post unpublished")).toBeVisible()
+  await writing.getByRole("button", { name: "Drafts", exact: true }).click()
   await expect(writing.getByRole("link", { name: new RegExp(`${title}\\s*Recalled`) })).toBeVisible()
   await listening.reload()
   await expect(listening.getByText(title)).toHaveCount(0)
 
   await coEditing.goto("/news")
+  await coEditing.getByRole("button", { name: "Drafts", exact: true }).click()
   const shared = coEditing.getByRole("link", { name: new RegExp(`${title}\\s*Recalled`) })
   await shared.click()
   await expect(coEditing.getByRole("heading", { level: 1, name: "Edit recalled group post" })).toBeVisible()
