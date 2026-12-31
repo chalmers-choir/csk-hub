@@ -65,8 +65,7 @@ command or an external delivery can't make that later effect atomic with a revoc
   the Event lock and refuse the operation if it changed. Instance reads hold an Event shared
   lock while loading the protected data. See [Event access](../../apps/api/src/features/events/access.ts)
   and the [delegation tests](../../apps/api/src/features/events/read-models/event-delegation.test.ts).
-- **Organisation and profile.** Organisation middleware checks `org.manage` before parsing
-  input. Profile writes take a User `FOR NO KEY UPDATE` lock before the transactional
+- **Organisation and profile.** Organisation middleware checks `org.manage` before parsing input by default. Only explicit gig-group and shared command routes admit a current gig coordinator; shared commands recheck the exact target and grant inside the transaction. Profile writes take a User `FOR NO KEY UPDATE` lock before the transactional
   guard to avoid concurrent shared-lock upgrades.
 - **Messaging.** `app.access` establishes fresh active identity. Conversation Membership
   and departure cutoffs govern access to Messages. Send authorization precedes retry

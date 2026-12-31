@@ -11,7 +11,7 @@ import {
   ShieldIcon,
   UsersIcon
 } from "lucide-react"
-import { useCapabilities } from "@/core/api-client/capabilities"
+import { canOpenAdmin, useCapabilities } from "@/core/api-client/capabilities"
 import { useEnvironment } from "@/core/api-client/environment"
 import { useTranslations } from "@/core/i18n/translations"
 import { buttonVariants } from "@/shared/ui/base/button"
@@ -34,7 +34,7 @@ function ShortcutContent({ icon: Icon, label }: { icon: LucideIcon; label: strin
 export function HomeShortcuts() {
   const environment = useEnvironment()
   const capabilities = useCapabilities()
-  const showAdmin = capabilities?.permissions.admin || capabilities?.permissions.scheduleRehearsals
+  const showAdmin = capabilities && canOpenAdmin(capabilities.permissions)
   const t = useTranslations()
   const showApps = environment === "development" || environment === "staging" || environment === "production"
 

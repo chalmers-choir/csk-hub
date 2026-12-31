@@ -22,6 +22,7 @@ afterAll(() => database?.drop())
 
 const none = {
   admin: false,
+  manageGigGroups: false,
   scheduleRehearsals: false,
   administerUsers: false,
   manageOrganisation: false,
@@ -53,6 +54,7 @@ describeWithDatabase("Current User capabilities over HTTP", database, (t) => {
 
     expect(data?.permissions).toEqual({
       admin: true,
+      manageGigGroups: true,
       scheduleRehearsals: true,
       administerUsers: true,
       manageOrganisation: true,

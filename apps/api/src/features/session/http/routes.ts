@@ -42,6 +42,7 @@ const CurrentCapabilitiesSchema = z
     permissions: z
       .object({
         admin: z.boolean().openapi({ description: "May access full administration." }),
+        manageGigGroups: z.boolean().openapi({ description: "May manage all Gig groups." }),
         scheduleRehearsals: z.boolean().openapi({ description: "May use the Rehearsal schedule." }),
         administerUsers: z.boolean(),
         manageOrganisation: z.boolean().openapi({ description: "May manage Groups, Memberships and Positions." }),
@@ -89,6 +90,7 @@ export const currentActorRouter = createRouter()
         locale,
         permissions: {
           admin: authorization.can({ action: "admin.access" }),
+          manageGigGroups: authorization.can({ action: "org.manageGigGroups", context: facts }),
           scheduleRehearsals: mayUseRehearsalSchedule(authorization, facts),
           administerUsers: authorization.can({ action: "user.administer" }),
           manageOrganisation: authorization.can({ action: "org.manage" }),

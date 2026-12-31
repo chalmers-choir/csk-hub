@@ -16,6 +16,7 @@ import {
   Users
 } from "lucide-react"
 import type { ReactNode } from "react"
+import { canOpenAdminPage } from "@/core/api-client/capabilities"
 import { useTranslations } from "@/core/i18n/translations"
 import { adminOverviewQuery } from "@/features/org-structure/queries"
 import { Badge } from "@/shared/ui/base/badge"
@@ -78,14 +79,13 @@ function AdminSections({
 
 function useAdminSections(): AdminSection[] {
   const t = useTranslations("Admin")
-  const { fullAdmin } = useRouteContext({ from: "/_app/admin" })
+  const { adminPermissions } = useRouteContext({ from: "/_app/admin" })
   const rehearsal: AdminResource = {
     to: "/admin/rehearsals",
     title: t("rehearsalSchedule"),
     icon: CalendarRange
   }
-  if (!fullAdmin) return [{ id: "hub", title: app.name, resources: [rehearsal] }]
-  return [
+  const sections: AdminSection[] = [
     {
       id: "organisation",
       title: t("sections.organisation"),
@@ -129,6 +129,12 @@ function useAdminSections(): AdminSection[] {
       ]
     }
   ]
+  return sections
+    .map((section) => ({
+      ...section,
+      resources: section.resources.filter((resource) => canOpenAdminPage(adminPermissions, resource.to))
+    }))
+    .filter(({ resources }) => resources.length > 0)
 }
 
 function AdminResourcesSkeleton({ sections }: { sections: AdminSection[] }) {
@@ -168,11 +174,11 @@ function AdminResources({ sections }: { sections: AdminSection[] }) {
 export function AdminScreen() {
   const t = useTranslations("Admin")
   const sections = useAdminSections()
-  const { fullAdmin } = useRouteContext({ from: "/_app/admin" })
+  const { adminPermissions } = useRouteContext({ from: "/_app/admin" })
   return (
     <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8">
       <h1 className="font-heading text-2xl font-semibold">{t("title")}</h1>
-      {fullAdmin ? (
+      {adminPermissions.manageOrganisation ? (
         <AdminResources sections={sections} />
       ) : (
         <AdminSections sections={sections}>

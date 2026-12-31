@@ -96,6 +96,7 @@ export type PermissionContext = {
   "event.administer": undefined
   "event.scheduleRehearsals": RehearsalScheduleContext & Readonly<{ choirGroupId?: string }>
   "org.manage": undefined
+  "org.manageGigGroups": RehearsalScheduleContext
   "user.administer": undefined
   "notification.broadcast": undefined
 }

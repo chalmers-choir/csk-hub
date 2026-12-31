@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query"
-import { capabilitiesQuery } from "@/core/api-client/capabilities"
+import { canOpenAdmin, capabilitiesQuery } from "@/core/api-client/capabilities"
 import { useTranslations } from "@/core/i18n/translations"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { ThemeSwitch } from "../theme/ThemeSwitch"
@@ -91,7 +91,7 @@ export function AppNavigation({ unreadSources }: AppNavigationProps) {
     <AppNavigationTemplate
       unreadSources={unreadSources}
       config={{
-        showAdmin: capabilities.permissions.admin || capabilities.permissions.scheduleRehearsals,
+        showAdmin: canOpenAdmin(capabilities.permissions),
         user: { name: capabilities.user.name, image: capabilities.user.image }
       }}
     />

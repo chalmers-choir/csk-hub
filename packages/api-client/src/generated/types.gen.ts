@@ -103,6 +103,10 @@ export type CurrentCapabilities = {
          */
         admin: boolean;
         /**
+         * May manage all Gig groups.
+         */
+        manageGigGroups: boolean;
+        /**
          * May use the Rehearsal schedule.
          */
         scheduleRehearsals: boolean;
@@ -1378,6 +1382,192 @@ export type EventPage = {
     } | null;
 };
 
+export type OrgStructureViolation = {
+    code: 'INVALID_DATE' | 'ANNUAL_GROUP_NEEDS_YEAR' | 'ANNUAL_GROUP_LIFECYCLE_DERIVED' | 'ORGANISATION_YEAR_TOO_FAR_AHEAD' | 'INVALID_GROUP_NAME' | 'GROUP_NAME_DERIVED' | 'GROUP_HAS_PARTICIPATION' | 'DIRECT_MEMBERSHIP_FORBIDDEN' | 'MEMBERSHIP_DEPENDENCY' | 'GROUP_NOT_FOUND' | 'GROUP_ARCHIVED' | 'GROUP_NAME_TAKEN' | 'GROUP_NAME_AMBIGUOUS' | 'CHOIR_CREATED_WITH_SECTIONS' | 'SECTION_COUNT' | 'VOICE_IN_SEVERAL_SECTIONS' | 'SECTION_ARCHIVED_WITH_CHOIR' | 'ALREADY_MEMBER' | 'NOT_A_MEMBER' | 'NOT_A_CHOIR_MEMBER' | 'SECTION_REQUIRES_PLACEMENT' | 'INVALID_MEMBERSHIP_VOICE' | 'VOICE_NOT_SUNG_IN_CHOIR' | 'VOICE_NOT_SUNG_IN_SECTION' | 'VOICE_NOT_SUNG_BY_MEMBER' | 'ALREADY_IN_SECTION' | 'NOT_A_SINGER' | 'SAME_VOICE' | 'POSITION_NOT_FOUND' | 'POSITION_NOT_ALLOWED' | 'POSITION_TAKEN' | 'ALREADY_HOLDING_POSITION' | 'ALREADY_HOLDING_ELECTED_POST' | 'NOT_HOLDING_POSITION' | 'PERIOD_CONFLICT' | 'HISTORY_CHANGED';
+};
+
+export type GroupNameInput = {
+    name: string;
+};
+
+export type GigGroupList = {
+    gigGroups: Array<GigGroupSummary>;
+    permissions: OrganisationPermissions;
+};
+
+export type GigGroupSummary = {
+    id: string;
+    name: string;
+    active: boolean;
+    /**
+     * Of those singing in it today.
+     */
+    voices: Array<'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2'>;
+};
+
+/**
+ * UI hints; every operation checks again.
+ */
+export type OrganisationPermissions = {
+    /**
+     * May change the organisation.
+     */
+    manage: boolean;
+};
+
+export type GigGroupDetail = {
+    today: string;
+    gigGroup: GigGroup;
+    people: Array<OrganisationPerson>;
+    permissions: OrganisationPermissions;
+};
+
+export type GigGroup = {
+    id: string;
+    name: string;
+    active: boolean;
+    /**
+     * Current and planned.
+     */
+    members: Array<RosterMember>;
+    leader: PositionSlot;
+};
+
+export type RosterMember = {
+    membershipId: string;
+    userId: string;
+    name: string;
+    voice: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
+    voiceFamily: 'S' | 'A' | 'T' | 'B' | null;
+    choirs: Array<{
+        id: string;
+        name: string;
+    }>;
+    startDate: string;
+    /**
+     * Exclusive.
+     */
+    endDate: string | null;
+};
+
+/**
+ * One Position in its context, vacant or held.
+ */
+export type PositionSlot = {
+    key: string;
+    positionCode: 'ordforande' | 'vice-ordforande' | 'kassor' | 'sekreterare' | 'pr-mastare' | 'forsta-konsertmastare' | 'csk-gigmastare' | 'sexmastare' | 'sexmastarinna' | 'ekonomiskt-ansvarig' | 'dirigent' | 'notfiskal' | 'choir-konsertmastare' | 'choir-gigmastare' | 'stamforalder' | 'gigledare';
+    contextType: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'other';
+    /**
+     * Null for an annual Group whose year is not set up yet.
+     */
+    contextGroupId: string | null;
+    choir: {
+        id: string;
+        name: string;
+    } | null;
+    section: {
+        id: string;
+        name: string;
+    } | null;
+    organisationYear: number | null;
+    /**
+     * Earliest first.
+     */
+    holders: Array<SlotHolder>;
+};
+
+export type SlotHolder = {
+    appointmentId: string;
+    userId: string;
+    name: string;
+    inactive: boolean;
+    startDate: string;
+    /**
+     * Exclusive.
+     */
+    endDate: string | null;
+};
+
+/**
+ * An active User as the Admin pages' pickers and rosters show them. Sorted by name.
+ */
+export type OrganisationPerson = {
+    id: string;
+    name: string;
+    choirs: Array<{
+        id: string;
+        name: string;
+        since: string;
+    }>;
+    placements: Array<SingerPlacement>;
+    planned: Array<SingerPlacement>;
+    /**
+     * Declared or sung in a Section.
+     */
+    voices: Array<'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2'>;
+};
+
+export type SingerPlacement = {
+    membershipId: string;
+    choirId: string;
+    choirName: string;
+    /**
+     * Whether the Section sings a division (MK, DK) or a family (KK).
+     */
+    divided: boolean;
+    sectionId: string;
+    sectionName: string;
+    voice: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2';
+    /**
+     * When they joined the Choir; a Voice change does not restart it.
+     */
+    choirSince: string;
+    startDate: string;
+    /**
+     * The first day of a planned change away from it.
+     */
+    endDate: string | null;
+};
+
+export type GigGroupRefill = {
+    date: string;
+    /**
+     * Membership ids.
+     */
+    leave: Array<string>;
+    voices: Array<{
+        membershipId: string;
+        voice: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2';
+    }>;
+    join: Array<{
+        userId: string;
+        voice: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2';
+    }>;
+};
+
+export type PositionFill = {
+    userId: string;
+    positionCode: 'ordforande' | 'vice-ordforande' | 'kassor' | 'sekreterare' | 'pr-mastare' | 'forsta-konsertmastare' | 'csk-gigmastare' | 'sexmastare' | 'sexmastarinna' | 'ekonomiskt-ansvarig' | 'dirigent' | 'notfiskal' | 'choir-konsertmastare' | 'choir-gigmastare' | 'stamforalder' | 'gigledare';
+    contextGroupId?: string;
+    organisationYear?: number;
+    /**
+     * The appointment being swapped out; a swap without it is refused.
+     */
+    replaces?: string;
+    startDate: string;
+    /**
+     * Inclusive. Without it the tenure runs to the next holder or the year's end.
+     */
+    lastDay?: string;
+};
+
+export type AppointmentEnd = {
+    /**
+     * Inclusive. Without it, removes a holder who has not begun before today.
+     */
+    lastDay?: string;
+};
+
 export type AdminOverview = {
     /**
      * Null for an Admin who may not manage the organisation.
@@ -1424,47 +1614,6 @@ export type ChoirStructure = {
 };
 
 /**
- * An active User as the Admin pages' pickers and rosters show them. Sorted by name.
- */
-export type OrganisationPerson = {
-    id: string;
-    name: string;
-    choirs: Array<{
-        id: string;
-        name: string;
-        since: string;
-    }>;
-    placements: Array<SingerPlacement>;
-    planned: Array<SingerPlacement>;
-    /**
-     * Declared or sung in a Section.
-     */
-    voices: Array<'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2'>;
-};
-
-export type SingerPlacement = {
-    membershipId: string;
-    choirId: string;
-    choirName: string;
-    /**
-     * Whether the Section sings a division (MK, DK) or a family (KK).
-     */
-    divided: boolean;
-    sectionId: string;
-    sectionName: string;
-    voice: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2';
-    /**
-     * When they joined the Choir; a Voice change does not restart it.
-     */
-    choirSince: string;
-    startDate: string;
-    /**
-     * The first day of a planned change away from it.
-     */
-    endDate: string | null;
-};
-
-/**
  * A current or planned appointment that ends with a singer's place in their Choir or Section.
  */
 export type DependentAppointment = {
@@ -1473,16 +1622,6 @@ export type DependentAppointment = {
     contextGroupId: string;
     contextType: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'other';
     choirId: string | null;
-};
-
-/**
- * UI hints; every operation checks again.
- */
-export type OrganisationPermissions = {
-    /**
-     * May change the organisation.
-     */
-    manage: boolean;
 };
 
 export type BoardRoster = {
@@ -1504,44 +1643,6 @@ export type BoardRoster = {
     slots: Array<PositionSlot>;
     helpers: HelperNotices;
     permissions: OrganisationPermissions;
-};
-
-/**
- * One Position in its context, vacant or held.
- */
-export type PositionSlot = {
-    key: string;
-    positionCode: 'ordforande' | 'vice-ordforande' | 'kassor' | 'sekreterare' | 'pr-mastare' | 'forsta-konsertmastare' | 'csk-gigmastare' | 'sexmastare' | 'sexmastarinna' | 'ekonomiskt-ansvarig' | 'dirigent' | 'notfiskal' | 'choir-konsertmastare' | 'choir-gigmastare' | 'stamforalder' | 'gigledare';
-    contextType: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'other';
-    /**
-     * Null for an annual Group whose year is not set up yet.
-     */
-    contextGroupId: string | null;
-    choir: {
-        id: string;
-        name: string;
-    } | null;
-    section: {
-        id: string;
-        name: string;
-    } | null;
-    organisationYear: number | null;
-    /**
-     * Earliest first.
-     */
-    holders: Array<SlotHolder>;
-};
-
-export type SlotHolder = {
-    appointmentId: string;
-    userId: string;
-    name: string;
-    inactive: boolean;
-    startDate: string;
-    /**
-     * Exclusive.
-     */
-    endDate: string | null;
 };
 
 /**
@@ -1588,10 +1689,6 @@ export type ChoirPositionsRoster = {
     permissions: OrganisationPermissions;
 };
 
-export type OrgStructureViolation = {
-    code: 'INVALID_DATE' | 'ANNUAL_GROUP_NEEDS_YEAR' | 'ANNUAL_GROUP_LIFECYCLE_DERIVED' | 'ORGANISATION_YEAR_TOO_FAR_AHEAD' | 'INVALID_GROUP_NAME' | 'GROUP_NAME_DERIVED' | 'GROUP_HAS_PARTICIPATION' | 'DIRECT_MEMBERSHIP_FORBIDDEN' | 'MEMBERSHIP_DEPENDENCY' | 'GROUP_NOT_FOUND' | 'GROUP_ARCHIVED' | 'GROUP_NAME_TAKEN' | 'GROUP_NAME_AMBIGUOUS' | 'CHOIR_CREATED_WITH_SECTIONS' | 'SECTION_COUNT' | 'VOICE_IN_SEVERAL_SECTIONS' | 'SECTION_ARCHIVED_WITH_CHOIR' | 'ALREADY_MEMBER' | 'NOT_A_MEMBER' | 'NOT_A_CHOIR_MEMBER' | 'SECTION_REQUIRES_PLACEMENT' | 'INVALID_MEMBERSHIP_VOICE' | 'VOICE_NOT_SUNG_IN_CHOIR' | 'VOICE_NOT_SUNG_IN_SECTION' | 'VOICE_NOT_SUNG_BY_MEMBER' | 'ALREADY_IN_SECTION' | 'NOT_A_SINGER' | 'SAME_VOICE' | 'POSITION_NOT_FOUND' | 'POSITION_NOT_ALLOWED' | 'POSITION_TAKEN' | 'ALREADY_HOLDING_POSITION' | 'ALREADY_HOLDING_ELECTED_POST' | 'NOT_HOLDING_POSITION' | 'PERIOD_CONFLICT' | 'HISTORY_CHANGED';
-};
-
 export type SingerPlacementInput = {
     userId: string;
     voice: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2';
@@ -1616,29 +1713,6 @@ export type ChoirDeparture = {
      * Also end the Positions that need the participation; set only after naming them.
      */
     endAppointments?: boolean;
-};
-
-export type PositionFill = {
-    userId: string;
-    positionCode: 'ordforande' | 'vice-ordforande' | 'kassor' | 'sekreterare' | 'pr-mastare' | 'forsta-konsertmastare' | 'csk-gigmastare' | 'sexmastare' | 'sexmastarinna' | 'ekonomiskt-ansvarig' | 'dirigent' | 'notfiskal' | 'choir-konsertmastare' | 'choir-gigmastare' | 'stamforalder' | 'gigledare';
-    contextGroupId?: string;
-    organisationYear?: number;
-    /**
-     * The appointment being swapped out; a swap without it is refused.
-     */
-    replaces?: string;
-    startDate: string;
-    /**
-     * Inclusive. Without it the tenure runs to the next holder or the year's end.
-     */
-    lastDay?: string;
-};
-
-export type AppointmentEnd = {
-    /**
-     * Inclusive. Without it, removes a holder who has not begun before today.
-     */
-    lastDay?: string;
 };
 
 export type CommitteesRoster = {
@@ -1693,23 +1767,6 @@ export type CommitteeOverview = {
     };
 };
 
-export type RosterMember = {
-    membershipId: string;
-    userId: string;
-    name: string;
-    voice: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
-    voiceFamily: 'S' | 'A' | 'T' | 'B' | null;
-    choirs: Array<{
-        id: string;
-        name: string;
-    }>;
-    startDate: string;
-    /**
-     * Exclusive.
-     */
-    endDate: string | null;
-};
-
 export type GroupMembersInput = {
     groupId?: string;
     type?: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'other';
@@ -1728,59 +1785,6 @@ export type GroupMemberRemoval = {
      * Inclusive. Without it, removes someone who has not begun before today.
      */
     lastDay?: string;
-};
-
-export type GroupNameInput = {
-    name: string;
-};
-
-export type GigGroupList = {
-    gigGroups: Array<GigGroupSummary>;
-    permissions: OrganisationPermissions;
-};
-
-export type GigGroupSummary = {
-    id: string;
-    name: string;
-    active: boolean;
-    /**
-     * Of those singing in it today.
-     */
-    voices: Array<'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2'>;
-};
-
-export type GigGroupDetail = {
-    today: string;
-    gigGroup: GigGroup;
-    people: Array<OrganisationPerson>;
-    permissions: OrganisationPermissions;
-};
-
-export type GigGroup = {
-    id: string;
-    name: string;
-    active: boolean;
-    /**
-     * Current and planned.
-     */
-    members: Array<RosterMember>;
-    leader: PositionSlot;
-};
-
-export type GigGroupRefill = {
-    date: string;
-    /**
-     * Membership ids.
-     */
-    leave: Array<string>;
-    voices: Array<{
-        membershipId: string;
-        voice: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2';
-    }>;
-    join: Array<{
-        userId: string;
-        voice: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2';
-    }>;
 };
 
 export type MembershipCorrection = {
@@ -4803,6 +4807,328 @@ export type RecordEventAttendanceResponses = {
 
 export type RecordEventAttendanceResponse = RecordEventAttendanceResponses[keyof RecordEventAttendanceResponses];
 
+export type RenameGroupData = {
+    body: GroupNameInput;
+    path: {
+        groupId: string;
+    };
+    query?: never;
+    url: '/api/v1/organisation/groups/{groupId}/name';
+};
+
+export type RenameGroupErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * An organisation rule refused the change; nothing was saved.
+     */
+    409: OrgStructureViolation;
+    /**
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
+     */
+    413: ApiError;
+};
+
+export type RenameGroupError = RenameGroupErrors[keyof RenameGroupErrors];
+
+export type RenameGroupResponses = {
+    /**
+     * Renamed.
+     */
+    204: void;
+};
+
+export type RenameGroupResponse = RenameGroupResponses[keyof RenameGroupResponses];
+
+export type ArchiveGroupData = {
+    body?: never;
+    path: {
+        groupId: string;
+    };
+    query?: never;
+    url: '/api/v1/organisation/groups/{groupId}/archive';
+};
+
+export type ArchiveGroupErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * An organisation rule refused the change; nothing was saved.
+     */
+    409: OrgStructureViolation;
+    /**
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
+     */
+    413: ApiError;
+};
+
+export type ArchiveGroupError = ArchiveGroupErrors[keyof ArchiveGroupErrors];
+
+export type ArchiveGroupResponses = {
+    /**
+     * Archived.
+     */
+    204: void;
+};
+
+export type ArchiveGroupResponse = ArchiveGroupResponses[keyof ArchiveGroupResponses];
+
+export type GetGigGroupsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/organisation/gig-groups';
+};
+
+export type GetGigGroupsErrors = {
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+};
+
+export type GetGigGroupsError = GetGigGroupsErrors[keyof GetGigGroupsErrors];
+
+export type GetGigGroupsResponses = {
+    /**
+     * The gig groups.
+     */
+    200: GigGroupList;
+};
+
+export type GetGigGroupsResponse = GetGigGroupsResponses[keyof GetGigGroupsResponses];
+
+export type CreateGigGroupData = {
+    body: GroupNameInput;
+    path?: never;
+    query?: never;
+    url: '/api/v1/organisation/gig-groups';
+};
+
+export type CreateGigGroupErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * An organisation rule refused the change; nothing was saved.
+     */
+    409: OrgStructureViolation;
+    /**
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
+     */
+    413: ApiError;
+};
+
+export type CreateGigGroupError = CreateGigGroupErrors[keyof CreateGigGroupErrors];
+
+export type CreateGigGroupResponses = {
+    /**
+     * Created.
+     */
+    204: void;
+};
+
+export type CreateGigGroupResponse = CreateGigGroupResponses[keyof CreateGigGroupResponses];
+
+export type GetGigGroupData = {
+    body?: never;
+    path: {
+        groupId: string;
+    };
+    query?: never;
+    url: '/api/v1/organisation/gig-groups/{groupId}';
+};
+
+export type GetGigGroupErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * The resource does not exist or is not visible to the current User.
+     */
+    404: ApiError;
+};
+
+export type GetGigGroupError = GetGigGroupErrors[keyof GetGigGroupErrors];
+
+export type GetGigGroupResponses = {
+    /**
+     * The gig group.
+     */
+    200: GigGroupDetail;
+};
+
+export type GetGigGroupResponse = GetGigGroupResponses[keyof GetGigGroupResponses];
+
+export type RefillGigGroupData = {
+    body: GigGroupRefill;
+    path: {
+        groupId: string;
+    };
+    query?: never;
+    url: '/api/v1/organisation/gig-groups/{groupId}/refill';
+};
+
+export type RefillGigGroupErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * An organisation rule refused the change; nothing was saved.
+     */
+    409: OrgStructureViolation;
+    /**
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
+     */
+    413: ApiError;
+};
+
+export type RefillGigGroupError = RefillGigGroupErrors[keyof RefillGigGroupErrors];
+
+export type RefillGigGroupResponses = {
+    /**
+     * Changed.
+     */
+    204: void;
+};
+
+export type RefillGigGroupResponse = RefillGigGroupResponses[keyof RefillGigGroupResponses];
+
+export type FillPositionData = {
+    body: PositionFill;
+    path?: never;
+    query?: never;
+    url: '/api/v1/organisation/positions';
+};
+
+export type FillPositionErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * An organisation rule refused the change; nothing was saved.
+     */
+    409: OrgStructureViolation;
+    /**
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
+     */
+    413: ApiError;
+};
+
+export type FillPositionError = FillPositionErrors[keyof FillPositionErrors];
+
+export type FillPositionResponses = {
+    /**
+     * Filled.
+     */
+    204: void;
+};
+
+export type FillPositionResponse = FillPositionResponses[keyof FillPositionResponses];
+
+export type EndAppointmentData = {
+    body: AppointmentEnd;
+    path: {
+        appointmentId: string;
+    };
+    query?: never;
+    url: '/api/v1/organisation/appointments/{appointmentId}/end';
+};
+
+export type EndAppointmentErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * An organisation rule refused the change; nothing was saved.
+     */
+    409: OrgStructureViolation;
+    /**
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
+     */
+    413: ApiError;
+};
+
+export type EndAppointmentError = EndAppointmentErrors[keyof EndAppointmentErrors];
+
+export type EndAppointmentResponses = {
+    /**
+     * Ended.
+     */
+    204: void;
+};
+
+export type EndAppointmentResponse = EndAppointmentResponses[keyof EndAppointmentResponses];
+
 export type GetAdminOverviewData = {
     body?: never;
     path?: never;
@@ -5059,90 +5385,6 @@ export type LeaveChoirResponses = {
 
 export type LeaveChoirResponse = LeaveChoirResponses[keyof LeaveChoirResponses];
 
-export type FillPositionData = {
-    body: PositionFill;
-    path?: never;
-    query?: never;
-    url: '/api/v1/organisation/positions';
-};
-
-export type FillPositionErrors = {
-    /**
-     * The request failed validation.
-     */
-    400: ValidationError;
-    /**
-     * No active signed-in User.
-     */
-    401: ApiError;
-    /**
-     * The current User may not perform this operation.
-     */
-    403: ApiError;
-    /**
-     * An organisation rule refused the change; nothing was saved.
-     */
-    409: OrgStructureViolation;
-    /**
-     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
-     */
-    413: ApiError;
-};
-
-export type FillPositionError = FillPositionErrors[keyof FillPositionErrors];
-
-export type FillPositionResponses = {
-    /**
-     * Filled.
-     */
-    204: void;
-};
-
-export type FillPositionResponse = FillPositionResponses[keyof FillPositionResponses];
-
-export type EndAppointmentData = {
-    body: AppointmentEnd;
-    path: {
-        appointmentId: string;
-    };
-    query?: never;
-    url: '/api/v1/organisation/appointments/{appointmentId}/end';
-};
-
-export type EndAppointmentErrors = {
-    /**
-     * The request failed validation.
-     */
-    400: ValidationError;
-    /**
-     * No active signed-in User.
-     */
-    401: ApiError;
-    /**
-     * The current User may not perform this operation.
-     */
-    403: ApiError;
-    /**
-     * An organisation rule refused the change; nothing was saved.
-     */
-    409: OrgStructureViolation;
-    /**
-     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
-     */
-    413: ApiError;
-};
-
-export type EndAppointmentError = EndAppointmentErrors[keyof EndAppointmentErrors];
-
-export type EndAppointmentResponses = {
-    /**
-     * Ended.
-     */
-    204: void;
-};
-
-export type EndAppointmentResponse = EndAppointmentResponses[keyof EndAppointmentResponses];
-
 export type GetCommitteesRosterData = {
     body?: never;
     path?: never;
@@ -5305,244 +5547,6 @@ export type CreateOtherGroupResponses = {
 };
 
 export type CreateOtherGroupResponse = CreateOtherGroupResponses[keyof CreateOtherGroupResponses];
-
-export type RenameGroupData = {
-    body: GroupNameInput;
-    path: {
-        groupId: string;
-    };
-    query?: never;
-    url: '/api/v1/organisation/groups/{groupId}/name';
-};
-
-export type RenameGroupErrors = {
-    /**
-     * The request failed validation.
-     */
-    400: ValidationError;
-    /**
-     * No active signed-in User.
-     */
-    401: ApiError;
-    /**
-     * The current User may not perform this operation.
-     */
-    403: ApiError;
-    /**
-     * An organisation rule refused the change; nothing was saved.
-     */
-    409: OrgStructureViolation;
-    /**
-     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
-     */
-    413: ApiError;
-};
-
-export type RenameGroupError = RenameGroupErrors[keyof RenameGroupErrors];
-
-export type RenameGroupResponses = {
-    /**
-     * Renamed.
-     */
-    204: void;
-};
-
-export type RenameGroupResponse = RenameGroupResponses[keyof RenameGroupResponses];
-
-export type ArchiveGroupData = {
-    body?: never;
-    path: {
-        groupId: string;
-    };
-    query?: never;
-    url: '/api/v1/organisation/groups/{groupId}/archive';
-};
-
-export type ArchiveGroupErrors = {
-    /**
-     * The request failed validation.
-     */
-    400: ValidationError;
-    /**
-     * No active signed-in User.
-     */
-    401: ApiError;
-    /**
-     * The current User may not perform this operation.
-     */
-    403: ApiError;
-    /**
-     * An organisation rule refused the change; nothing was saved.
-     */
-    409: OrgStructureViolation;
-    /**
-     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
-     */
-    413: ApiError;
-};
-
-export type ArchiveGroupError = ArchiveGroupErrors[keyof ArchiveGroupErrors];
-
-export type ArchiveGroupResponses = {
-    /**
-     * Archived.
-     */
-    204: void;
-};
-
-export type ArchiveGroupResponse = ArchiveGroupResponses[keyof ArchiveGroupResponses];
-
-export type GetGigGroupsData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/api/v1/organisation/gig-groups';
-};
-
-export type GetGigGroupsErrors = {
-    /**
-     * No active signed-in User.
-     */
-    401: ApiError;
-    /**
-     * The current User may not perform this operation.
-     */
-    403: ApiError;
-};
-
-export type GetGigGroupsError = GetGigGroupsErrors[keyof GetGigGroupsErrors];
-
-export type GetGigGroupsResponses = {
-    /**
-     * The gig groups.
-     */
-    200: GigGroupList;
-};
-
-export type GetGigGroupsResponse = GetGigGroupsResponses[keyof GetGigGroupsResponses];
-
-export type CreateGigGroupData = {
-    body: GroupNameInput;
-    path?: never;
-    query?: never;
-    url: '/api/v1/organisation/gig-groups';
-};
-
-export type CreateGigGroupErrors = {
-    /**
-     * The request failed validation.
-     */
-    400: ValidationError;
-    /**
-     * No active signed-in User.
-     */
-    401: ApiError;
-    /**
-     * The current User may not perform this operation.
-     */
-    403: ApiError;
-    /**
-     * An organisation rule refused the change; nothing was saved.
-     */
-    409: OrgStructureViolation;
-    /**
-     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
-     */
-    413: ApiError;
-};
-
-export type CreateGigGroupError = CreateGigGroupErrors[keyof CreateGigGroupErrors];
-
-export type CreateGigGroupResponses = {
-    /**
-     * Created.
-     */
-    204: void;
-};
-
-export type CreateGigGroupResponse = CreateGigGroupResponses[keyof CreateGigGroupResponses];
-
-export type GetGigGroupData = {
-    body?: never;
-    path: {
-        groupId: string;
-    };
-    query?: never;
-    url: '/api/v1/organisation/gig-groups/{groupId}';
-};
-
-export type GetGigGroupErrors = {
-    /**
-     * The request failed validation.
-     */
-    400: ValidationError;
-    /**
-     * No active signed-in User.
-     */
-    401: ApiError;
-    /**
-     * The current User may not perform this operation.
-     */
-    403: ApiError;
-    /**
-     * The resource does not exist or is not visible to the current User.
-     */
-    404: ApiError;
-};
-
-export type GetGigGroupError = GetGigGroupErrors[keyof GetGigGroupErrors];
-
-export type GetGigGroupResponses = {
-    /**
-     * The gig group.
-     */
-    200: GigGroupDetail;
-};
-
-export type GetGigGroupResponse = GetGigGroupResponses[keyof GetGigGroupResponses];
-
-export type RefillGigGroupData = {
-    body: GigGroupRefill;
-    path: {
-        groupId: string;
-    };
-    query?: never;
-    url: '/api/v1/organisation/gig-groups/{groupId}/refill';
-};
-
-export type RefillGigGroupErrors = {
-    /**
-     * The request failed validation.
-     */
-    400: ValidationError;
-    /**
-     * No active signed-in User.
-     */
-    401: ApiError;
-    /**
-     * The current User may not perform this operation.
-     */
-    403: ApiError;
-    /**
-     * An organisation rule refused the change; nothing was saved.
-     */
-    409: OrgStructureViolation;
-    /**
-     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
-     */
-    413: ApiError;
-};
-
-export type RefillGigGroupError = RefillGigGroupErrors[keyof RefillGigGroupErrors];
-
-export type RefillGigGroupResponses = {
-    /**
-     * Changed.
-     */
-    204: void;
-};
-
-export type RefillGigGroupResponse = RefillGigGroupResponses[keyof RefillGigGroupResponses];
 
 export type DeleteMembershipData = {
     body?: never;
