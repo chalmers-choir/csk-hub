@@ -3,7 +3,7 @@ import { useSuspenseQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { Plus } from "lucide-react"
 import { useTranslations } from "@/core/i18n/translations"
-import { useGroupLabel } from "@/features/org-structure/group-label"
+import { useActingGroupLabel } from "@/features/org-structure/group-label"
 import { ContentPage } from "@/shared/layouts/ContentPage"
 import { buttonVariants } from "@/shared/ui/base/button"
 import { Empty, EmptyHeader, EmptyTitle } from "@/shared/ui/base/empty"
@@ -66,7 +66,7 @@ function EventsHeader({ canCreate, loading = false }: { canCreate: boolean; load
 function EventRow({ row }: { row: ManagedEvent }) {
   const t = useTranslations("Events.list")
   const types = useTranslations("Events.types")
-  const groupLabel = useGroupLabel()
+  const groupLabel = useActingGroupLabel()
   const { time, until } = useEventTime(row)
   const audience =
     row.targets.length === 0

@@ -1,5 +1,5 @@
 import type { PostComposeOptions as ApiComposeOptions, PostAudienceTarget } from "@csk-hub/api-client"
-import { useGroupLabel } from "@/features/org-structure/group-label"
+import { useActingGroupLabel } from "@/features/org-structure/group-label"
 
 /** Who a Post is from and to, as the form edits it. */
 export type PostAddress = { publisherGroupId: string | null; audienceAll: boolean; targets: PostAudienceTarget[] }
@@ -15,7 +15,7 @@ export type PostComposeOptions = {
 }
 
 export function useComposeOptions() {
-  const groupLabel = useGroupLabel()
+  const groupLabel = useActingGroupLabel()
   return (options: ApiComposeOptions): PostComposeOptions => {
     const groups = options.groups
       .map(({ id, active, label }) => ({ id, active, name: groupLabel(label) }))

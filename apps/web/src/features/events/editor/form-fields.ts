@@ -2,7 +2,7 @@ import { stockholmToday } from "@csk-hub/shared/core/dates"
 import { GroupType, isInOrganisationYear } from "@csk-hub/shared/core/org-structure"
 import { EVENT_TYPES, type EventType } from "@csk-hub/shared/features/events/model"
 import { useTranslations } from "@/core/i18n/translations"
-import { useGroupLabel } from "@/features/org-structure/group-label"
+import { useActingGroupLabel } from "@/features/org-structure/group-label"
 import type { EventFormField } from "../errors"
 import type { EventFormOptions } from "../queries"
 
@@ -23,7 +23,7 @@ const GROUP_TYPE_ORDER: Partial<Record<string, number>> = { [GroupType.Choir]: 0
 
 /** The form's groups named in the reader's locale, in the order the pickers offer them. */
 export function useNamedGroups(groups: EventFormOptions["groups"]) {
-  const groupLabel = useGroupLabel()
+  const groupLabel = useActingGroupLabel()
   return groups
     .map((group) => ({ id: group.id, active: group.active, type: group.label.type, name: groupLabel(group.label) }))
     .sort(

@@ -1,8 +1,9 @@
 import type { VOICES } from "../../shared/enum-values"
 import { GROUP_POLICIES } from "./catalogue"
 import { hasExplicitGroupName, sectionName } from "./group-names"
+import type { IsoDate } from "../dates"
 import { GroupType, PositionCode } from "./identifiers"
-import { yearLabel } from "./organisation-year"
+import { currentOrganisationYear, yearLabel } from "./organisation-year"
 
 export type GroupTypeKey = keyof typeof GroupType
 export type PositionCodeKey = keyof typeof PositionCode
@@ -35,6 +36,7 @@ export type GroupLabelTranslator = (
   values?: Record<string, string | number>
 ) => string
 
+/** Names an annual Group with its year, as in someone's history. */
 export function formatGroupLabel(group: GroupLabelInput, translate: GroupLabelTranslator): string {
   if (group.type === GroupType.Section) return sectionName(group.choirName, group.sectionVoice)
   if (hasExplicitGroupName(group.type)) return group.name ?? ""
@@ -44,4 +46,17 @@ export function formatGroupLabel(group: GroupLabelInput, translate: GroupLabelTr
     return translate("labels.annual", { type, year: yearLabel(group.organisationYear) })
   }
   return type
+}
+
+/**
+ * Names a Group as the one that acts. This year's Board publishes as the Board, and the year is only added to tell
+ * another year's apart.
+ */
+export function formatActingGroupLabel(
+  group: GroupLabelInput,
+  today: IsoDate,
+  translate: GroupLabelTranslator
+): string {
+  const isThisYears = group.organisationYear === currentOrganisationYear(today)
+  return isThisYears ? translate(`types.${groupTypeKey(group.type)}`) : formatGroupLabel(group, translate)
 }

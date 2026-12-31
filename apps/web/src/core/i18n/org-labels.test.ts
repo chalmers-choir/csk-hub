@@ -1,11 +1,17 @@
 import { expect, test } from "bun:test"
-import { formatGroupLabel, GroupType, PositionCode, positionCodeKey } from "@csk-hub/shared/core/org-structure"
+import {
+  formatActingGroupLabel,
+  formatGroupLabel,
+  GroupType,
+  PositionCode,
+  positionCodeKey
+} from "@csk-hub/shared/core/org-structure"
 import { createTranslator } from "use-intl/core"
 import { getMessages } from "./messages"
 
 for (const [locale, board, parents] of [
   ["en", "Board 26/27", "Section parents"],
-  ["sv", "Styrelse 26/27", "Föräldramötet"],
+  ["sv", "Styrelsen 26/27", "Föräldramötet"],
   ["de", "Vorstand 26/27", "Stimmeltern"]
 ] as const) {
   test(`${locale} derives fixed labels and preserves individual names`, () => {
@@ -21,6 +27,18 @@ for (const [locale, board, parents] of [
     expect(translate(`positionLabels.${key}`)).toBe(getMessages(locale).Groups.positionLabels.Secretary)
   })
 }
+
+test("a Group acts without its year while it is the current one", () => {
+  const translate = createTranslator({ locale: "sv", messages: getMessages("sv"), namespace: "Groups" })
+  const board = { type: GroupType.Board, name: null, organisationYear: 2026 }
+  expect(formatActingGroupLabel(board, "2026-06-30", translate)).toBe("Styrelsen 26/27")
+  expect(formatActingGroupLabel(board, "2026-07-01", translate)).toBe("Styrelsen")
+  expect(formatActingGroupLabel(board, "2027-06-30", translate)).toBe("Styrelsen")
+  expect(formatActingGroupLabel(board, "2027-07-01", translate)).toBe("Styrelsen 26/27")
+
+  const gigGroup = { type: GroupType.GigGroup, name: "Vårgiggen", organisationYear: null }
+  expect(formatActingGroupLabel(gigGroup, "2027-07-01", translate)).toBe("Vårgiggen")
+})
 
 for (const locale of ["en", "sv", "de"] as const) {
   test(`${locale} derives Section names from the Choir and Section Voice`, () => {

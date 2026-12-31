@@ -31,7 +31,8 @@ manage it are worked out from Memberships and appointments when they are needed,
 list. Periods use Stockholm calendar dates, and include the first day but not the end date.
 
 **The Organisational year runs from 1 July to 30 June.** Most committees are a new Group each year:
-Styret 26/27 and Styret 27/28 are two Groups.
+Styret 26/27 and Styret 27/28 are two Groups. **Acting is done as the body, and looking back by year:** whoever
+is on this year's Board posts as the Board, and the year's Group records who that was.
 
 **Publisher and audience are separate.** A Post or an Event can come from one Group and be meant for
 others. Organising an Event for a Choir doesn't make you its audience.

@@ -4,7 +4,7 @@ import { useSuspenseQuery } from "@tanstack/react-query"
 import { linkOptions, useNavigate } from "@tanstack/react-router"
 import { useSession } from "@/core/auth/session"
 import { useTranslations } from "@/core/i18n/translations"
-import { useGroupLabel } from "@/features/org-structure/group-label"
+import { useActingGroupLabel } from "@/features/org-structure/group-label"
 import { Button } from "@/shared/ui/base/button"
 import { Card, CardContent, CardHeader } from "@/shared/ui/base/card"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/ui/base/dialog"
@@ -21,7 +21,7 @@ export function NewEventScreen({ organiser }: { organiser?: string }) {
   const { data: options } = useSuspenseQuery(eventFormOptionsQuery)
   const t = useTranslations("Events")
   const navigate = useNavigate()
-  const groupLabel = useGroupLabel()
+  const groupLabel = useActingGroupLabel()
   const session = useSession()
   const isOnlyForConcerts = (id: string) => options.concertOrganiserGroupIds.includes(id)
   const choices = [
