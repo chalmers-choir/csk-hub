@@ -5,7 +5,7 @@ import { OidcClientsScreen, OidcClientsScreenSkeleton } from "@/features/oidc-cl
 import { oidcClientsQuery } from "@/features/oidc-clients/queries"
 
 export const Route = createFileRoute("/_app/admin/oidc-clients")({
-  staticData: { crumb: "adminOidcClients" },
+  staticData: { crumbLayout: "clients", crumb: "adminOidcClients" },
   loader: ({ context, location }) => load(context, location, oidcClientsQuery),
   head: ({ match }) => pageTitle(match, match.context.t("OidcClients.title")),
   pendingComponent: OidcClientsScreenSkeleton,

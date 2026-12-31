@@ -5,7 +5,7 @@ import { NewsScreen, NewsScreenSkeleton } from "@/features/posts"
 import { newsFeedQuery, newsSearch } from "@/features/posts/queries"
 
 export const Route = createFileRoute("/_app/admin/all-posts")({
-  staticData: { crumb: "adminAllPosts" },
+  staticData: { crumbLayout: "reading", crumb: "adminAllPosts" },
   validateSearch: newsSearch,
   loaderDeps: ({ search }) => ({ query: search.query }),
   loader: ({ context, location, deps }) => load(context, location, newsFeedQuery(deps.query ?? "", "all")),

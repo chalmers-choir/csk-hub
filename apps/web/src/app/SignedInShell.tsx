@@ -3,6 +3,7 @@ import { affectedReads } from "@/app/realtime-reads"
 import { SavedLocale } from "@/app/SavedLocale"
 import { useWarmNavigation } from "@/app/use-warm-navigation"
 import { AppNavigation, AppQuickAccessBar } from "@/core/navigation/app-navigation"
+import { PageBreadcrumb } from "@/core/navigation/PageBreadcrumb"
 import { PageScroller } from "@/core/navigation/PageScroller"
 import { QuickAccessSpacer } from "@/core/navigation/QuickAccessBar"
 import type { UnreadSources } from "@/core/navigation/unread-sources"
@@ -20,6 +21,7 @@ export function SignedInShell({ children }: { children: ReactNode }) {
       <ActivitySubscription affectedReads={affectedReads} />
       <AppNavigation unreadSources={unreadSources} />
       <PageScroller>
+        <PageBreadcrumb />
         {children}
         <QuickAccessSpacer />
       </PageScroller>

@@ -10370,7 +10370,7 @@
       },
       "get": {
         "operationId": "listNewsFeed",
-        "summary": "A page of the News feed, newest first, with the caller's unread marks.",
+        "summary": "A page of the News feed, unread first for personal scope and newest first within each group.",
         "description": "With `query`, only Posts whose title or body match it, in web-search syntax.",
         "tags": [
           "posts"

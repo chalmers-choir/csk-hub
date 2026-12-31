@@ -1,7 +1,6 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { linkOptions, useNavigate } from "@tanstack/react-router"
 import { useTranslations } from "@/core/i18n/translations"
-import { PageBreadcrumb } from "@/core/navigation/PageBreadcrumb"
 import { ContentPage } from "@/shared/layouts/content-page"
 import { Button } from "@/shared/ui/base/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/ui/base/dialog"
@@ -24,7 +23,6 @@ export function NewPostScreen({ publisher }: { publisher?: string }) {
   const chosen = choices.find(({ id }) => id === publisher) ?? (choices.length === 1 ? choices[0] : undefined)
   return (
     <ContentPage>
-      <PageBreadcrumb />
       <ComposeHeader />
       {chosen ? (
         <PostForm
@@ -79,7 +77,6 @@ export function NewPostScreen({ publisher }: { publisher?: string }) {
 export function NewPostScreenSkeleton() {
   return (
     <ContentPage busy>
-      <PageBreadcrumb />
       <ComposeHeader />
       <PostFormSkeleton />
     </ContentPage>

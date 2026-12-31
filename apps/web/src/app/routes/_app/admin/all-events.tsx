@@ -5,7 +5,7 @@ import { UpcomingEventsScreen, UpcomingEventsScreenSkeleton } from "@/features/e
 import { memberEventsQuery, upcomingEventsSearch } from "@/features/events/queries"
 
 export const Route = createFileRoute("/_app/admin/all-events")({
-  staticData: { crumb: "adminAllEvents" },
+  staticData: { crumbLayout: "reading", crumb: "adminAllEvents" },
   validateSearch: upcomingEventsSearch,
   loaderDeps: ({ search }) => ({ type: search.type }),
   loader: ({ context, location, deps }) =>

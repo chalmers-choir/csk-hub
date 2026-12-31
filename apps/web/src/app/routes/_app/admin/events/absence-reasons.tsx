@@ -5,7 +5,7 @@ import { AbsenceReasonsScreen, AbsenceReasonsScreenSkeleton } from "@/features/e
 import { absenceReasonsQuery } from "@/features/events/queries"
 
 export const Route = createFileRoute("/_app/admin/events/absence-reasons")({
-  staticData: { crumb: "adminAbsenceReasons" },
+  staticData: { crumbLayout: "editor", crumb: "adminAbsenceReasons" },
   loader: ({ context, location }) => load(context, location, absenceReasonsQuery),
   head: ({ match }) => pageTitle(match, match.context.t("Events.absenceReasons.title")),
   pendingComponent: AbsenceReasonsScreenSkeleton,

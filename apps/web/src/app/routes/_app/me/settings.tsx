@@ -7,7 +7,7 @@ import { accountSessionQuery } from "@/features/account/settings/queries"
 import { memberProfileQuery, profileEditorQuery } from "@/features/members/queries"
 
 export const Route = createFileRoute("/_app/me/settings")({
-  staticData: { crumb: "accountSettings" },
+  staticData: { crumbLayout: "settings", crumb: "accountSettings" },
   // The capabilities read refuses a User who is no longer active, which Better Auth's session does not.
   loader: ({ context, location }) =>
     load(

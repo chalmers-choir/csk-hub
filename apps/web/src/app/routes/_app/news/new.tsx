@@ -5,7 +5,7 @@ import { NewPostScreen, NewPostScreenSkeleton } from "@/features/posts"
 import { composeOptionsQuery, newPostSearch } from "@/features/posts/queries"
 
 export const Route = createFileRoute("/_app/news/new")({
-  staticData: { crumb: "newsCompose" },
+  staticData: { crumbLayout: "reading", crumb: "newsCompose" },
   validateSearch: newPostSearch,
   loader: ({ context, location }) => load(context, location, composeOptionsQuery),
   head: ({ match }) => pageTitle(match, match.context.t("Posts.writePost")),

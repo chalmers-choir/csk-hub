@@ -7,6 +7,7 @@ import { eventFormOptionsQuery, newEventSearch } from "@/features/events/queries
 export const Route = createFileRoute("/_app/admin/events/new")({
   // The Event pages are shared with Manage Events, and so is their breadcrumb.
   staticData: {
+    crumbLayout: "editor",
     crumbParents: [
       { label: "events", to: "/events" },
       { label: "eventsManage", to: "/events/manage" }

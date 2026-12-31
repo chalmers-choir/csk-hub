@@ -19,7 +19,6 @@ import {
   NEWS_FEED_PAGE_SIZE,
   type NewsFeedEntry
 } from "../service"
-import { listUnreadPostIds } from "../unread/service"
 import { postAccess } from "./context"
 import { PostPermissionsSchema, postIdParams, RichTextDocumentSchema, VoiceFamilySchema } from "./schemas"
 
@@ -103,7 +102,7 @@ const listNewsFeedRoute = createRoute({
   middleware: requireMember,
   path: "/posts",
   operationId: "listNewsFeed",
-  summary: "A page of the News feed, newest first, with the caller's unread marks.",
+  summary: "A page of the News feed, unread first for personal scope and newest first within each group.",
   description: "With `query`, only Posts whose title or body match it, in web-search syntax.",
   tags: ["posts"],
   request: {
@@ -160,13 +159,15 @@ export const postFeedRouter = createRouter()
     const { cursor, limit, query, scope } = c.req.valid("query")
     const after = cursor ? decodeNewsFeedCursor(cursor) : null
     if (cursor && !after) return validationFailure(c, [{ path: ["cursor"], code: "invalid_value" }])
-    const [page, unread] = await Promise.all([
-      listNewsFeed(postAccess(c.var.services.database, actor), { query: query || undefined, after, limit, scope }),
-      listUnreadPostIds(c.var.services.database, actor.userId)
-    ])
+    const page = await listNewsFeed(postAccess(c.var.services.database, actor), {
+      query: query || undefined,
+      after,
+      limit,
+      scope
+    })
     return c.json(
       {
-        items: page.entries.map((entry) => ({ ...feedEntry(entry), unread: unread.has(entry.id) })),
+        items: page.entries.map((entry) => ({ ...feedEntry(entry), unread: entry.unread })),
         nextCursor: page.nextCursor,
         permissions: { create: authorization.can({ action: "post.create" }) }
       },

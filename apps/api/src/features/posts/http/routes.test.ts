@@ -24,6 +24,7 @@ import {
 import { avatarUrl } from "@csk-hub/shared/shared/avatar-url"
 import { eq } from "drizzle-orm"
 import { user } from "@/core/db/schema/auth"
+import { post, postRead, postTarget } from "@/core/db/schema/posts"
 import { createApiHarness, testOrigin } from "@test/api"
 import { createTestDatabase, describeWithDatabase } from "@test/database"
 import { choir, directMembership, group, positionAppointment } from "@/core/db/schema/org-structure"
@@ -498,6 +499,80 @@ describeWithDatabase("Posts and the News feed over HTTP", database, (t) => {
       expect(Boolean(cursor)).toBe(page < 2)
     }
     expect(seen).toEqual(ids)
+  })
+
+  test("personal pagination groups unread posts first across all pages and refreshes after reading", async () => {
+    const author = await kkSinger()
+    const reader = await signedIn({ role: "admin" })
+    await joining(reader.member.id, kk)
+    const word = uniqueWord()
+    const rows = await t.db
+      .insert(post)
+      .values(
+        Array.from({ length: 45 }, (_, index) => ({
+          title: `${word} ${index}`,
+          body,
+          authorId: author.member.id,
+          audienceAll: false,
+          publishedAt: new Date(Date.now() - (index + 1) * 1000),
+          firstPublishedAt: new Date(Date.now() - (index + 1) * 1000)
+        }))
+      )
+      .returning({ id: post.id })
+    await t.db.insert(postTarget).values(rows.map(({ id }) => ({ postId: id, groupId: kk })))
+    const ids = rows.map(({ id }) => id)
+    // The newest 22 are already read, so every unread post is chronologically older.
+    await t.db.insert(postRead).values(ids.slice(0, 22).map((postId) => ({ postId, userId: reader.member.id })))
+
+    const page = (cursor?: string, scope: "personal" | "all" = "personal") =>
+      listNewsFeed({ client: reader.client, query: { query: word, scope, cursor } })
+    async function collect(scope: "personal" | "all" = "personal") {
+      const first = (await page(undefined, scope)).data
+      const items = [...(first?.items ?? [])]
+      let cursor = first?.nextCursor
+      while (cursor) {
+        const next = (await page(cursor, scope)).data
+        items.push(...(next?.items ?? []))
+        cursor = next?.nextCursor
+      }
+      return items
+    }
+    const first = (await page()).data
+    expect(first?.items.map(({ id }) => id)).toEqual(ids.slice(22, 42))
+    expect(first?.items.every(({ unread }) => unread)).toBe(true)
+    expect(first?.nextCursor).toBeString()
+    // A read made after the first page must not shift a loaded row across the cursor, or skip
+    // a row about to be loaded; a fresh feed will reflect both reads.
+    const loaded = ids[22]
+    const notYetLoaded = ids[42]
+    if (!loaded || !notYetLoaded) throw new Error("Missing post fixtures")
+    for (const postId of [loaded, notYetLoaded]) {
+      expect((await markPostRead({ client: reader.client, path: { postId } })).data).toEqual({ changed: true })
+    }
+    const second = (await page(first?.nextCursor ?? undefined)).data
+    expect(second?.items.map(({ id }) => id)).toEqual([...ids.slice(42), ...ids.slice(0, 17)])
+    expect(second?.items.map(({ unread }) => unread)).toEqual([...Array(3).fill(true), ...Array(17).fill(false)])
+    const third = (await page(second?.nextCursor ?? undefined)).data
+    expect(third?.items.map(({ id }) => id)).toEqual(ids.slice(17, 22))
+    expect(third?.nextCursor).toBeNull()
+
+    const refreshed = await collect()
+    expect(refreshed.map(({ id }) => id)).toEqual([
+      ...ids.slice(23, 42),
+      ...ids.slice(43),
+      ...ids.slice(0, 23),
+      notYetLoaded
+    ])
+    expect(refreshed.filter(({ unread }) => unread)).toHaveLength(21)
+    expect((await collect("all")).map(({ id }) => id)).toEqual(ids)
+    // An all-read search is simply the regular newest-first feed.
+    await t.db
+      .insert(postRead)
+      .values(ids.map((postId) => ({ postId, userId: reader.member.id })))
+      .onConflictDoNothing()
+    const allRead = await collect()
+    expect(allRead.map(({ id }) => id)).toEqual(ids)
+    expect(allRead.every(({ unread }) => !unread)).toBe(true)
   })
 
   test("opening a Post marks it read once, and only for a reader who can see it", async () => {

@@ -4,7 +4,6 @@ import { Link, useNavigate } from "@tanstack/react-router"
 import { ListChecks, Plus } from "lucide-react"
 import type { ReactNode } from "react"
 import { useTranslations } from "@/core/i18n/translations"
-import { PageBreadcrumb } from "@/core/navigation/PageBreadcrumb"
 import { ContentPage } from "@/shared/layouts/content-page"
 import { buttonVariants } from "@/shared/ui/base/button"
 import { Empty, EmptyHeader, EmptyTitle } from "@/shared/ui/base/empty"
@@ -52,7 +51,6 @@ export function UpcomingEventsScreen({
 
   return (
     <ContentPage>
-      {scope === "all" ? <PageBreadcrumb /> : null}
       <UpcomingEventsHeader
         scope={scope}
         actions={
@@ -128,7 +126,6 @@ export function UpcomingEventsScreen({
 export function UpcomingEventsScreenSkeleton({ scope = "personal" }: { scope?: "personal" | "all" } = {}) {
   return (
     <ContentPage busy>
-      {scope === "all" ? <PageBreadcrumb /> : null}
       <UpcomingEventsHeader scope={scope} actions={<Skeleton className="h-8 w-16 rounded-full" aria-hidden="true" />} />
       <div className="flex gap-1" aria-hidden="true">
         <Skeleton className="h-8 w-24 rounded-full" />
