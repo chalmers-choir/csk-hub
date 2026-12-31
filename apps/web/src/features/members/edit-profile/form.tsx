@@ -25,8 +25,7 @@ export function EditProfileForm({ memberId, initialVoices }: { memberId: string;
       <Card size="sm">
         <CardContent>
           <fieldset disabled={pending}>
-            <legend className="mb-1 font-heading text-base font-semibold">{t("canSing")}</legend>
-            <p className="mb-3 text-xs text-muted-foreground">{t("selfReported")}</p>
+            <legend className="mb-3 font-heading text-base font-semibold">{t("canSing")}</legend>
             <div className="grid grid-cols-4 gap-2">
               {VOICE_DIVISIONS.map((voice) => (
                 <label
