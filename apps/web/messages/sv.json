@@ -408,6 +408,8 @@
     "bylineSeparator": "·",
     "unread": "Oläst",
     "loadMore": "Visa fler",
+    "loadingMore": "Laddar fler…",
+    "retryLoadMore": "Försök igen",
     "searchLabel": "Sök inlägg",
     "searchPlaceholder": "Sök i rubriker och text",
     "search": "Sök",

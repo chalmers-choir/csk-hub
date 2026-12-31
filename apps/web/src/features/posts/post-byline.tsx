@@ -8,7 +8,6 @@ import { PostTime } from "./PostTime"
 export function PostByline({
   authorName,
   authorImage,
-  showAuthor,
   publisher,
   lastEditorName,
   lastEditorRecorded,
@@ -17,7 +16,6 @@ export function PostByline({
 }: {
   authorName: string | null
   authorImage: string | null
-  showAuthor: boolean
   publisher: GroupLabel | null
   lastEditorName: string | null
   lastEditorRecorded: boolean
@@ -37,20 +35,7 @@ export function PostByline({
         <MemberAvatar name={author} image={authorImage} small />
       )}
       <span className="min-w-0 break-words">
-        {publisher ? (
-          <>
-            {groupLabel(publisher)}
-            {showAuthor ? (
-              <>
-                {" "}
-                {t("bylineSeparator")} {t("postedBy", { name: author })}
-              </>
-            ) : null}
-          </>
-        ) : (
-          author
-        )}{" "}
-        {t("bylineSeparator")} <PostTime date={publishedAt} />
+        {publisher ? groupLabel(publisher) : author} {t("bylineSeparator")} <PostTime date={publishedAt} />
         {editedAt ? (
           <>
             {" "}

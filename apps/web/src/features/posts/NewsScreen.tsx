@@ -1,9 +1,8 @@
 import { useSuspenseInfiniteQuery, useSuspenseQuery } from "@tanstack/react-query"
 import { getRouteApi, Link } from "@tanstack/react-router"
-import type { ReactNode } from "react"
+import { type ReactNode, useEffect, useRef } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { ContentPage } from "@/shared/layouts/content-page"
-import { Badge } from "@/shared/ui/base/badge"
 import { Button, buttonVariants } from "@/shared/ui/base/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/base/card"
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/shared/ui/base/empty"
@@ -66,7 +65,25 @@ function OwnDrafts() {
 export function NewsScreen() {
   const t = useTranslations("Posts")
   const query = newsRoute.useSearch().query ?? ""
-  const { data, hasNextPage, fetchNextPage, isFetchingNextPage } = useSuspenseInfiniteQuery(newsFeedQuery(query))
+  const { data, hasNextPage, fetchNextPage, isFetching, isFetchingNextPage, isFetchNextPageError } =
+    useSuspenseInfiniteQuery(newsFeedQuery(query))
+  const loadMoreRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const element = loadMoreRef.current
+    if (!element || !hasNextPage || isFetching || isFetchNextPageError || typeof IntersectionObserver === "undefined")
+      return
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          observer.disconnect()
+          void fetchNextPage({ cancelRefetch: false })
+        }
+      },
+      { rootMargin: "300px", scrollMargin: "300px" }
+    )
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [fetchNextPage, hasNextPage, isFetching, isFetchNextPageError, query])
   const namedTargets = useNamedTargets()
   const canPublish = data.pages[0]?.permissions.create ?? false
   // `order` restarts with each page, so a page loaded later staggers in from its own top.
@@ -132,17 +149,33 @@ export function NewsScreen() {
                     className="gap-2 transition-colors group-hover:bg-muted/50 dark:group-hover:bg-muted group-focus-visible:ring-2 group-focus-visible:ring-ring"
                   >
                     <CardHeader className="gap-1">
-                      <div className="flex items-start justify-between gap-2 text-xs text-muted-foreground">
+                      <div className="flex flex-wrap items-start justify-between gap-2 text-xs text-muted-foreground">
                         <PostByline {...entry} editedAt={null} />
-                        {entry.unread ? <Badge className="shrink-0">{t("unread")}</Badge> : null}
+                        <PostAudience
+                          className="ml-auto max-w-full justify-end"
+                          audienceAll={entry.audienceAll}
+                          targets={namedTargets(entry.targets)}
+                        />
                       </div>
-                      <CardTitle className={cn("text-base leading-tight break-words", entry.unread && "font-semibold")}>
-                        {entry.title}
+                      <CardTitle
+                        className={cn(
+                          "flex items-center gap-2 text-base leading-tight break-words",
+                          entry.unread && "font-semibold"
+                        )}
+                      >
+                        {entry.unread ? (
+                          <span
+                            role="img"
+                            aria-label={t("unread")}
+                            title={t("unread")}
+                            className="size-2.5 shrink-0 rounded-full bg-primary"
+                          />
+                        ) : null}
+                        <span className="min-w-0">{entry.title}</span>
                       </CardTitle>
                     </CardHeader>
                     <CardContent className="flex flex-col gap-2">
                       <p className="line-clamp-4 text-sm leading-relaxed break-words">{postPreview(entry.body)}</p>
-                      <PostAudience audienceAll={entry.audienceAll} targets={namedTargets(entry.targets)} />
                     </CardContent>
                   </Card>
                 </Link>
@@ -152,16 +185,21 @@ export function NewsScreen() {
         </ul>
       )}
       {hasNextPage ? (
-        <Button
-          type="button"
-          variant="outline"
-          className="self-center"
-          disabled={isFetchingNextPage}
-          aria-busy={isFetchingNextPage}
-          onClick={() => void fetchNextPage()}
-        >
-          {t("loadMore")}
-        </Button>
+        <div ref={loadMoreRef} className="flex justify-center py-2" role="status">
+          {isFetchingNextPage ? (
+            <span className="text-sm text-muted-foreground">{t("loadingMore")}</span>
+          ) : (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={isFetching}
+              onClick={() => void fetchNextPage({ cancelRefetch: false })}
+            >
+              {t(isFetchNextPageError ? "retryLoadMore" : "loadMore")}
+            </Button>
+          )}
+        </div>
       ) : null}
     </ContentPage>
   )

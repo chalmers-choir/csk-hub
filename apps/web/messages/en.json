@@ -408,6 +408,8 @@
     "bylineSeparator": "·",
     "unread": "Unread",
     "loadMore": "Load more",
+    "loadingMore": "Loading more…",
+    "retryLoadMore": "Try again",
     "searchLabel": "Search posts",
     "searchPlaceholder": "Search titles and text",
     "search": "Search",

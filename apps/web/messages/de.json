@@ -408,6 +408,8 @@
     "bylineSeparator": "·",
     "unread": "Ungelesen",
     "loadMore": "Mehr laden",
+    "loadingMore": "Weitere Beiträge werden geladen…",
+    "retryLoadMore": "Erneut versuchen",
     "searchLabel": "Beiträge durchsuchen",
     "searchPlaceholder": "Titel und Text durchsuchen",
     "search": "Suchen",
