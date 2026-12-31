@@ -39,10 +39,10 @@ const UpcomingEventSchema = z
       .string()
       .nullable()
       .openapi({ description: "The Event's own location text when set, otherwise its Location's name." }),
-    response: z
-      .object({ answer: AnswerSchema.nullable(), respondBy: instant().nullable() })
-      .nullable()
-      .openapi({ description: "Set exactly on a Published Event that collects Responses; `answer` is the caller's." })
+    response: z.object({ answer: AnswerSchema.nullable(), respondBy: instant().nullable() }).nullable().openapi({
+      description:
+        "Set on a Published Event taking Responses when the caller is in its Audience; `answer` is the caller's."
+    })
   })
   .openapi("UpcomingEvent")
 

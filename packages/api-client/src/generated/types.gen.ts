@@ -1206,7 +1206,7 @@ export type UpcomingEvent = {
      */
     location: string | null;
     /**
-     * Set exactly on a Published Event that collects Responses; `answer` is the caller's.
+     * Set on a Published Event taking Responses when the caller is in its Audience; `answer` is the caller's.
      */
     response: {
         answer: 'Yes' | 'No' | 'Maybe' | null;

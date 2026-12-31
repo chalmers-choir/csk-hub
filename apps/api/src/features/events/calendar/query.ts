@@ -53,7 +53,7 @@ export type UpcomingEvent = {
   allDay: boolean
   /** The Event's own location text when set, otherwise its Location's name. */
   location: string | null
-  /** Set exactly on a Published Event that collects Responses: the User's answer, null before one. */
+  /** Set on Published Events taking Responses for their Audience: the User's answer, null before one. */
   response: { answer: RsvpAnswer | null; respondBy: Date | null } | null
 }
 
@@ -135,7 +135,9 @@ export async function listUpcomingEventsForUser(
         allDay: row.allDay,
         location: row.locationText ?? row.locationName,
         response:
-          row.status === "Published" && collectsResponses(row.participationMode)
+          row.status === "Published" &&
+          collectsResponses(row.participationMode) &&
+          inAudience(memberships, { startsAt: row.startsAt, targets: eventTargets }, now)
             ? { answer: row.answer, respondBy: row.respondBy }
             : null
       }

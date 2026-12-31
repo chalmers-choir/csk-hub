@@ -178,6 +178,45 @@ describeWithDatabase("Events over HTTP", database, (t) => {
     expect((await h.request("/api/v1/events")).status).toBe(401)
   })
 
+  test("Admin visibility does not confer RSVP eligibility", async () => {
+    const choir = await t.choir()
+    const otherChoir = await t.choir()
+    const admin = await h.signedIn({ role: "admin" })
+    await joining(admin.member.id, otherChoir)
+    const targeted = await stored({
+      type: "Gig",
+      participationMode: "ResponseRequired",
+      targets: [{ groupId: choir, voiceFamily: null }]
+    })
+    const ownChoir = await stored({
+      type: "Gig",
+      participationMode: "ResponseRequired",
+      targets: [{ groupId: otherChoir, voiceFamily: null }]
+    })
+    const everyone = await stored({ type: "Gig", participationMode: "ResponseRequired" })
+    const calendar = (await json(await h.request("/api/v1/events", { cookie: admin.cookie }))).items as {
+      id: string
+      response: unknown
+    }[]
+    expect(calendar.find(({ id }) => id === targeted)).toMatchObject({ response: null })
+    for (const id of [ownChoir, everyone]) {
+      expect(calendar.find((item) => item.id === id)).toMatchObject({ response: { answer: null } })
+      expect(await json(await h.request(`/api/v1/events/${id}`, { cookie: admin.cookie }))).toMatchObject({
+        permissions: { manage: true, respond: true }
+      })
+    }
+    expect(await json(await h.request(`/api/v1/events/${targeted}`, { cookie: admin.cookie }))).toMatchObject({
+      permissions: { manage: true, respond: false, viewResponses: true },
+      responses: { own: null }
+    })
+    const respond = (eventId: string) =>
+      h.request(`/api/v1/events/${eventId}/response`, { cookie: admin.cookie, body: { answer: "Yes" } })
+    const denied = await respond(targeted)
+    expect(denied.status).toBe(409)
+    expect(await json(denied)).toEqual({ code: "NOT_IN_AUDIENCE" })
+    expect((await respond(ownChoir)).status).toBe(200)
+  })
+
   test("attendance reveals only Yes names to members, answers to managers and private reasons to Admins", async () => {
     const admin = await h.signedIn({ role: "admin" })
     const reason = await h.request("/api/v1/events/absence-reasons", {

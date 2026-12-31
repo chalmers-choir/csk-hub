@@ -4557,7 +4557,7 @@
               "answer",
               "respondBy"
             ],
-            "description": "Set exactly on a Published Event that collects Responses; `answer` is the caller's."
+            "description": "Set on a Published Event taking Responses when the caller is in its Audience; `answer` is the caller's."
           }
         },
         "required": [

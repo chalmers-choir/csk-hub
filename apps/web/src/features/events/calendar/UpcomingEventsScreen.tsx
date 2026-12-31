@@ -1,11 +1,10 @@
 import { EVENT_TYPES, type EventType, stockholmDate, stockholmInstant } from "@csk-hub/shared/features/events/model"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { ListChecks, Plus } from "lucide-react"
+import { Check, CircleAlert, CircleHelp, ListChecks, Minus, Plus, X } from "lucide-react"
 import type { ReactNode } from "react"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
 import { ContentPage } from "@/shared/layouts/content-page"
-import { Badge } from "@/shared/ui/base/badge"
 import { buttonVariants } from "@/shared/ui/base/button"
 import { Empty, EmptyHeader, EmptyTitle } from "@/shared/ui/base/empty"
 import { Skeleton } from "@/shared/ui/base/skeleton"
@@ -45,13 +44,13 @@ export function UpcomingEventsScreen({ type }: { type: EventType | undefined }) 
       <UpcomingEventsHeader
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            {types.length > 1 || type ? <UpcomingEventsFilter type={type} types={types} /> : null}
             {permissions.create || permissions.administer ? (
               <Link to="/events/manage" className={buttonVariants({ variant: "outline", size: "sm" })}>
                 <ListChecks aria-hidden="true" />
                 {list("mine")}
               </Link>
             ) : null}
+            {types.length > 1 || type ? <UpcomingEventsFilter type={type} types={types} /> : null}
             {permissions.create ? (
               <Link
                 to="/events/manage/new"
@@ -137,32 +136,53 @@ function UpcomingEventEntry({ event, now }: { event: UpcomingEvent; now: Date })
     <Link
       to="/events/$eventId"
       params={{ eventId: event.id }}
-      className="flex min-w-0 flex-col gap-1 px-3 py-2.5 transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none sm:px-4 sm:py-3"
+      className="flex min-w-0 items-center gap-2 px-3 py-2.5 transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none sm:px-4 sm:py-3"
     >
-      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-        <span
-          className={cn(
-            "min-w-0 font-medium leading-snug break-words",
-            cancelled && "text-muted-foreground line-through"
-          )}
-        >
-          {event.title}
-        </span>
-        {cancelled ? <StatusBadge status={event.status} /> : null}
-        {event.response?.answer ? <ResponseStatus response={event.response} now={now} /> : null}
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+          <span
+            className={cn(
+              "min-w-0 font-medium leading-snug break-words",
+              cancelled && "text-muted-foreground line-through"
+            )}
+          >
+            {event.title}
+          </span>
+          {cancelled ? <StatusBadge status={event.status} /> : null}
+        </div>
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs text-muted-foreground sm:text-sm">
+          <time dateTime={event.startsAt.toISOString()} className="font-medium text-foreground/80 tabular-nums">
+            {time}
+          </time>
+          <span>
+            <EventKind type={event.type} rehearsalKind={event.rehearsalKind} />
+          </span>
+          {event.location ? <span className="min-w-0 break-words">{event.location}</span> : null}
+          {until ? <span>{until}</span> : null}
+        </div>
+        {!cancelled && event.response && !event.response.answer && event.response.respondBy ? (
+          <ResponseDeadline deadline={event.response.respondBy} now={now} />
+        ) : null}
       </div>
-      <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs text-muted-foreground sm:text-sm">
-        <time dateTime={event.startsAt.toISOString()} className="font-medium text-foreground/80 tabular-nums">
-          {time}
-        </time>
-        <span>
-          <EventKind type={event.type} rehearsalKind={event.rehearsalKind} />
-        </span>
-        {event.location ? <span className="min-w-0 break-words">{event.location}</span> : null}
-        {until ? <span>{until}</span> : null}
-      </div>
-      {event.response && !event.response.answer ? <ResponseStatus response={event.response} now={now} /> : null}
+      {!cancelled && event.response ? <ResponseStatus response={event.response} now={now} /> : null}
     </Link>
+  )
+}
+
+function ResponseDeadline({ deadline, now }: { deadline: Date; now: Date }) {
+  const t = useTranslations("Events.respond")
+  const format = useFormatter()
+  return (
+    <span className={cn("text-xs text-muted-foreground", deadline < now && "font-medium text-destructive")}>
+      {t("respondBy", {
+        deadline: format.dateTime(deadline, {
+          month: "short",
+          day: "numeric",
+          hour: "numeric",
+          minute: "2-digit"
+        })
+      })}
+    </span>
   )
 }
 
@@ -170,28 +190,37 @@ function ResponseStatus({ response, now }: { response: NonNullable<UpcomingEvent
   const t = useTranslations("Events.respond")
   const answers = useTranslations("Events.answers")
   const format = useFormatter()
-  if (response.answer) {
-    const label = answers(response.answer)
-    return (
-      <Badge variant="secondary" title={t("yourAnswer", { answer: label })}>
-        <span className="sr-only">{t("yourAnswer", { answer: label })}</span>
-        <span aria-hidden="true">{label}</span>
-      </Badge>
-    )
-  }
   const overdue = response.respondBy !== null && response.respondBy < now
+  const label = response.answer
+    ? t("yourAnswer", { answer: answers(response.answer) })
+    : response.respondBy
+      ? t("notAnsweredBy", {
+          deadline: format.dateTime(response.respondBy, { dateStyle: "short", timeStyle: "short" })
+        })
+      : t("notAnsweredYet")
+  const Icon =
+    response.answer === "Yes"
+      ? Check
+      : response.answer === "No"
+        ? X
+        : response.answer === "Maybe"
+          ? Minus
+          : overdue
+            ? CircleAlert
+            : CircleHelp
+  const color =
+    response.answer === "Yes"
+      ? "text-green-700 dark:text-green-400"
+      : response.answer === "No" || (!response.answer && overdue)
+        ? "text-destructive"
+        : response.answer === "Maybe"
+          ? "text-muted-foreground"
+          : "text-amber-700 dark:text-amber-400"
+
   return (
-    <span className={cn("text-xs text-muted-foreground", overdue && "font-medium text-destructive")}>
-      {response.respondBy
-        ? t("respondBy", {
-            deadline: format.dateTime(response.respondBy, {
-              month: "short",
-              day: "numeric",
-              hour: "numeric",
-              minute: "2-digit"
-            })
-          })
-        : t("notAnsweredYet")}
+    <span title={label} className={cn("flex shrink-0 items-center justify-center size-6", color)}>
+      <Icon className="size-5" aria-hidden="true" />
+      <span className="sr-only">{label}</span>
     </span>
   )
 }

@@ -131,6 +131,10 @@ test("an organiser creates and publishes an Event, and only its audience sees it
 })
 
 test("a member answers No with an Absence reason, which only they and the Admins see", async () => {
+  await singing.goto("/events")
+  const upcoming = singing.getByRole("link", { name: new RegExp(title) })
+  await expect(upcoming.getByTitle(/^Not answered/)).toBeVisible()
+  await upcoming.click()
   await expect(singing.getByText("Are you coming?")).toBeVisible()
   await singing.getByRole("button", { name: "No", exact: true }).click()
   const dialog = singing.getByRole("dialog", { name: "Why can't you come?" })
