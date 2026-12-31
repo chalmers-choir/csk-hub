@@ -331,7 +331,7 @@ export const getPostComposeOptions = <ThrowOnError extends boolean = false>(opti
 export const getEditablePost = <ThrowOnError extends boolean = false>(options: Options<GetEditablePostData, ThrowOnError>): RequestResult<GetEditablePostResponses, GetEditablePostErrors, ThrowOnError> => (options.client ?? client).get<GetEditablePostResponses, GetEditablePostErrors, ThrowOnError>({ url: '/api/v1/posts/{postId}/edit', ...options });
 
 /**
- * A page of the News feed, newest first, with the caller's unread marks.
+ * A page of the News feed, unread first for personal scope and newest first within each group.
  *
  * With `query`, only Posts whose title or body match it, in web-search syntax.
  */

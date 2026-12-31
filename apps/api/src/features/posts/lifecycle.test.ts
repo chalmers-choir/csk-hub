@@ -138,11 +138,11 @@ describeWithDatabase("a Post's lifecycle", database, ({ db, drop }) => {
       ids.unshift(id)
     }
 
-    const first = await listNewsFeed()
+    const first = await listNewsFeed({ scope: "all" })
     expect(first.entries.map((entry) => entry.id)).toEqual(ids.slice(0, reads.NEWS_FEED_PAGE_SIZE))
     expect(first.nextCursor).toEqual(expect.any(String))
 
-    const second = await listNewsFeed({ after: reads.decodeNewsFeedCursor(first.nextCursor ?? "") })
+    const second = await listNewsFeed({ scope: "all", after: reads.decodeNewsFeedCursor(first.nextCursor ?? "") })
     expect(second.entries[0]?.id).toBe(ids[reads.NEWS_FEED_PAGE_SIZE])
     expect(second.entries.map((entry) => entry.id)).not.toContain(ids[0])
   })
@@ -177,7 +177,7 @@ describeWithDatabase("a Post's lifecycle", database, ({ db, drop }) => {
       expect(reads.decodeNewsFeedCursor(value)).toBeNull()
   })
 
-  test("search finds published Posts by a word in the title or body, newest first", async () => {
+  test("search finds published Posts by a word in the title or body", async () => {
     const author = await newAdmin()
     // A word no other test writes, so the shared database cannot add matches.
     const word = `ord${crypto.randomUUID().replaceAll("-", "")}`
@@ -194,7 +194,7 @@ describeWithDatabase("a Post's lifecycle", database, ({ db, drop }) => {
       .where(eq(post.id, inBody.id))
     const search = (query: string) => listNewsFeed({ query })
 
-    expect((await search(word)).entries.map((entry) => entry.id)).toEqual([inBody.id, inTitle.id])
+    expect((await search(word)).entries.map((entry) => entry.id)).toEqual([inTitle.id, inBody.id])
     // Words may fall in the title and the body alike.
     expect((await search(`${word} repetition`)).entries.map((entry) => entry.id)).toEqual([inBody.id])
     expect((await search(`${word} -repetition`)).entries.map((entry) => entry.id)).toEqual([inTitle.id])

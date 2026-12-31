@@ -79,6 +79,14 @@ export function NewsScreen({ query, scope = "personal" }: { query: string; scope
   // `order` restarts with each page, so a page loaded later staggers in from its own top.
   const entries = data.pages.flatMap((page) => page.items.map((entry, order) => ({ entry, order })))
 
+  const unread = scope === "personal" ? entries.filter(({ entry }) => entry.unread) : []
+  const sections = unread.length
+    ? [
+        { key: "unread", label: t("unreadPosts"), entries: unread },
+        { key: "read", label: t("readPosts"), entries: entries.filter(({ entry }) => !entry.unread) }
+      ]
+    : [{ key: "all", label: null, entries }]
+
   return (
     <ContentPage>
       {scope === "all" ? <PageBreadcrumb /> : null}
@@ -132,54 +140,65 @@ export function NewsScreen({ query, scope = "personal" }: { query: string; scope
           </Empty>
         </Reveal>
       ) : (
-        <ul className="flex flex-col gap-3">
-          {entries.map(({ entry, order }) => (
-            <li key={entry.id}>
-              <Reveal order={order}>
-                <Link
-                  to="/news/$postId"
-                  params={{ postId: entry.id }}
-                  className="group block focus-visible:outline-none"
-                >
-                  <Card
-                    size="sm"
-                    className="gap-2 transition-colors group-hover:bg-muted/50 dark:group-hover:bg-muted group-focus-visible:ring-2 group-focus-visible:ring-ring"
-                  >
-                    <CardHeader className="gap-1">
-                      <div className="flex flex-wrap items-start justify-between gap-2 text-xs text-muted-foreground">
-                        <PostByline {...entry} editedAt={null} />
-                        <PostAudience
-                          className="ml-auto max-w-full justify-end"
-                          audienceAll={entry.audienceAll}
-                          targets={namedTargets(entry.targets)}
-                        />
-                      </div>
-                      <CardTitle
-                        className={cn(
-                          "flex items-center gap-2 text-base leading-tight break-words",
-                          entry.unread && "font-semibold"
-                        )}
+        sections
+          .filter((section) => section.entries.length)
+          .map((section) => (
+            <section key={section.key} className="flex flex-col gap-3">
+              {section.label ? (
+                <h2 className="font-heading text-sm font-semibold text-muted-foreground">{section.label}</h2>
+              ) : null}
+              <ul className="flex flex-col gap-3">
+                {section.entries.map(({ entry, order }) => (
+                  <li key={entry.id}>
+                    <Reveal order={order}>
+                      <Link
+                        to="/news/$postId"
+                        params={{ postId: entry.id }}
+                        className="group block focus-visible:outline-none"
                       >
-                        {entry.unread ? (
-                          <span
-                            role="img"
-                            aria-label={t("unread")}
-                            title={t("unread")}
-                            className="size-2.5 shrink-0 rounded-full bg-primary"
-                          />
-                        ) : null}
-                        <span className="min-w-0">{entry.title}</span>
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent className="flex flex-col gap-2">
-                      <p className="line-clamp-4 text-sm leading-relaxed break-words">{postPreview(entry.body)}</p>
-                    </CardContent>
-                  </Card>
-                </Link>
-              </Reveal>
-            </li>
-          ))}
-        </ul>
+                        <Card
+                          size="sm"
+                          className="gap-2 transition-colors group-hover:bg-muted/50 dark:group-hover:bg-muted group-focus-visible:ring-2 group-focus-visible:ring-ring"
+                        >
+                          <CardHeader className="gap-1">
+                            <div className="flex flex-wrap items-start justify-between gap-2 text-xs text-muted-foreground">
+                              <PostByline {...entry} editedAt={null} />
+                              <PostAudience
+                                className="ml-auto max-w-full justify-end"
+                                audienceAll={entry.audienceAll}
+                                targets={namedTargets(entry.targets)}
+                              />
+                            </div>
+                            <CardTitle
+                              className={cn(
+                                "flex items-center gap-2 text-base leading-tight break-words",
+                                entry.unread && "font-semibold"
+                              )}
+                            >
+                              {entry.unread ? (
+                                <span
+                                  role="img"
+                                  aria-label={t("unread")}
+                                  title={t("unread")}
+                                  className="size-2.5 shrink-0 rounded-full bg-primary"
+                                />
+                              ) : null}
+                              <span className="min-w-0">{entry.title}</span>
+                            </CardTitle>
+                          </CardHeader>
+                          <CardContent className="flex flex-col gap-2">
+                            <p className="line-clamp-4 text-sm leading-relaxed break-words">
+                              {postPreview(entry.body)}
+                            </p>
+                          </CardContent>
+                        </Card>
+                      </Link>
+                    </Reveal>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))
       )}
       <InfiniteListEnd
         key={query}

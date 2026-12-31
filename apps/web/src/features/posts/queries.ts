@@ -20,11 +20,11 @@ export const newsFeedQueryKey = [...postsQueryKey, "feed"] as const
 export const latestUnreadPostsQueryKey = [...postsQueryKey, "latest-unread"] as const
 export const postUnreadQueryKey = [...postsQueryKey, "unread"] as const
 
-function published<T extends { publishedAt: string; editedAt: string | null }>(entry: T) {
+function published<T extends { publishedAt: string; editedAt: string | null }>({ publishedAt, editedAt, ...entry }: T) {
   return {
     ...entry,
-    publishedAt: new Date(entry.publishedAt),
-    editedAt: entry.editedAt ? new Date(entry.editedAt) : null
+    publishedAt: new Date(publishedAt),
+    editedAt: editedAt ? new Date(editedAt) : null
   }
 }
 
@@ -35,13 +35,13 @@ export const newsSearch = z.object({
   query: firstSearchParam(z.string().transform((query) => query.trim().slice(0, 200) || undefined))
 })
 
-/** The News feed, newest first, a page at a time; with `query`, only matching Posts. */
+/** The News feed, unread first for the personal feed, a page at a time; with `query`, only matching Posts. */
 export function newsFeedQuery(query: string, scope: "personal" | "all" = "personal") {
   return infiniteQueryOptions({
     queryKey: [...newsFeedQueryKey, scope, query],
     initialPageParam: undefined as string | undefined,
-    queryFn: async ({ pageParam }) => {
-      const page = await read(listNewsFeed({ query: { query: query || undefined, cursor: pageParam, scope } }))
+    queryFn: async ({ pageParam, signal }) => {
+      const page = await read(listNewsFeed({ query: { query: query || undefined, cursor: pageParam, scope }, signal }))
       return { ...page, items: page.items.map(published) }
     },
     getNextPageParam: (page) => page.nextCursor ?? undefined
@@ -65,9 +65,14 @@ export const latestPostsQuery = queryOptions({
 export function latestPostsQueryFromCache(queryClient: QueryClient) {
   const feed = queryClient.getQueryState(newsFeedQuery("").queryKey)
   const pages = feed?.data?.pages
-  const unread = pages?.flatMap((page) => page.items).filter((entry) => entry.unread)
-  // A partially loaded feed cannot prove that the Home list is complete.
-  const complete = unread && (unread.length >= LATEST_POSTS_LIMIT || pages?.at(-1)?.nextCursor === null)
+  const entries = pages?.flatMap((page) => page.items)
+  const unread = entries?.filter((entry) => entry.unread)
+  // Unread posts come first, so reaching the read section also proves the Home list is complete.
+  const complete =
+    unread &&
+    (unread.length >= LATEST_POSTS_LIMIT ||
+      entries?.some((entry) => !entry.unread) ||
+      pages?.at(-1)?.nextCursor === null)
   return {
     ...latestPostsQuery,
     initialData: () =>

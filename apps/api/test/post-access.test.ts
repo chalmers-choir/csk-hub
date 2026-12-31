@@ -879,11 +879,11 @@ describe("Group Post access end to end", () => {
     // A page of restricted Posts ahead of the one the outsider may read, all ahead of the shared feed.
     await db
       .update(post)
-      .set({ title, publishedAt: new Date(Date.UTC(3000, 0, 1)) })
+      .set({ title, publishedAt: sql`now()` })
       .where(eq(post.id, outsiderPost))
     await db
       .update(post)
-      .set({ title, publishedAt: new Date(Date.UTC(3000, 0, 2)) })
+      .set({ title, publishedAt: sql`now()` })
       .where(inArray(post.id, restricted))
 
     const hidden = await reads.listNewsFeed(dependencies(outsider))
