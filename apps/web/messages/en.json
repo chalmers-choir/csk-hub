@@ -187,7 +187,7 @@
       "events": {
         "title": "Events and attendance",
         "body": "For rehearsals and other events we store responses and when you responded, comments, preset or free-text absence reasons, registrations and withdrawal dates, and answers to event questions. We also store recorded attendance, who recorded it and when, and assignments such as event creator, leader or responsible member.",
-        "details": "Our legitimate interest under Article 6(1)(f) is to plan and run events and keep participation records. You provide your responses and registration details. Authorised organisers enter attendance and assignments. Response comments and absence reasons are available to you and authorised organisers. Some events require an answer to register or an absence reason when declining. Use a general reason where possible and avoid including sensitive details such as a diagnosis in free text."
+        "details": "Our legitimate interest under Article 6(1)(f) is to plan and run events and keep participation records. You provide your responses and registration details. Authorised organisers enter attendance and assignments. Members who can view an event can see who has answered yes, grouped by voice for choir rehearsals. Organisers can see all responses and the time of each response. Response comments and absence reasons are available only to you and administrators. Some events require an answer to register or an absence reason when declining. Use a general reason where possible and avoid including sensitive details such as a diagnosis in free text."
       },
       "security": {
         "title": "Sign-in, security and notifications",
@@ -1458,9 +1458,7 @@
       "comment": "Comment",
       "answeredAt": "Answered",
       "erased": "Erased member",
-      "late": "Late",
-      "notAnsweredTitle": "Not answered ({count})",
-      "everyoneAnswered": "Everyone has answered."
+      "late": "Late"
     },
     "schedule": {
       "title": "Rehearsal schedule",

@@ -1160,10 +1160,6 @@ export type EventResponseInput = {
 
 export type EventResponses = {
     includesPrivateDetails: boolean;
-    /**
-     * A whole-choir rehearsal; group responses by the voice in that choir.
-     */
-    groupByVoice: boolean;
     counts: {
         Yes: number;
         No: number;
@@ -1175,7 +1171,6 @@ export type EventResponses = {
          */
         userId: string | null;
         name: string | null;
-        voice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
         answer: 'Yes' | 'No' | 'Maybe';
         comment: string | null;
         absenceReasonId: string | null;
@@ -1187,7 +1182,6 @@ export type EventResponses = {
     notAnswered: Array<{
         id: string;
         name: string;
-        voice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
     }>;
 };
 
@@ -1323,11 +1317,15 @@ export type EventPage = {
             label: string;
         }>;
         /**
-         * Names of attending members; null on a Rehearsal for those who do not manage it.
+         * Attending names and, for a whole-choir rehearsal, their voice on the event date.
          */
         summary: {
-            attending: Array<string>;
-        } | null;
+            groupByVoice: boolean;
+            attending: Array<{
+                name: string;
+                voice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
+            }>;
+        };
     } | null;
 };
 

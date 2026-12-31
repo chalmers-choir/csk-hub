@@ -1,4 +1,5 @@
 import { byPresentValue, stockholmDate, stockholmInstant } from "@csk-hub/shared/features/events/model"
+import { compareVoices } from "@csk-hub/shared/features/voice/model"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import {
@@ -269,10 +270,7 @@ function ResponseRow({
   )
 }
 
-/**
- * On a Rehearsal only its managers see this. The page lists attending members and links to
- * a separate response view for managers.
- */
+/** Attending members only; managers can open the separate response view. */
 function ResponseSummary({
   eventId,
   canViewResponses,
@@ -280,7 +278,7 @@ function ResponseSummary({
 }: {
   eventId: string
   canViewResponses: boolean
-  summary: PageResponses["summary"]
+  summary: PageResponses["summary"] | null
 }) {
   const t = useTranslations("Events.respond")
 
@@ -293,19 +291,41 @@ function ResponseSummary({
       {summary ? (
         <CardContent>
           {summary.attending.length ? (
-            <ul className="list-disc space-y-1 pl-5 text-sm sm:columns-2">
-              {summary.attending.map((name, index) => (
-                <li key={index} className="break-inside-avoid">
-                  {name}
-                </li>
-              ))}
-            </ul>
+            <AttendingMembers summary={summary} />
           ) : (
             <p className="text-sm text-muted-foreground">{t("nobody")}</p>
           )}
         </CardContent>
       ) : null}
     </Card>
+  )
+}
+
+function AttendingMembers({ summary }: { summary: PageResponses["summary"] }) {
+  const t = useTranslations("Events.responses")
+  const list = (members: typeof summary.attending) => (
+    <ul className="list-disc space-y-1 pl-5 text-sm">
+      {members.map(({ name }, index) => (
+        <li key={index}>{name}</li>
+      ))}
+    </ul>
+  )
+  if (!summary.groupByVoice) return list(summary.attending)
+  const voices = [...new Set(summary.attending.map(({ voice }) => voice))].sort((a, b) =>
+    a === null ? 1 : b === null ? -1 : compareVoices(a, b)
+  )
+  return (
+    <div className="grid gap-4 sm:grid-cols-2">
+      {voices.map((voice) => {
+        const members = summary.attending.filter((member) => member.voice === voice)
+        return (
+          <section key={voice ?? "unassigned"} className="space-y-1">
+            <h3 className="text-sm font-semibold">{`${voice ?? t("voiceNotRecorded")} (${members.length})`}</h3>
+            {list(members)}
+          </section>
+        )
+      })}
+    </div>
   )
 }
 

@@ -187,7 +187,7 @@
       "events": {
         "title": "Veranstaltungen und Anwesenheit",
         "body": "Bei Proben und anderen Veranstaltungen speichern wir Zu- und Absagen und deren Zeitpunkt, Kommentare, vorgegebene oder frei formulierte Abwesenheitsgründe, Anmeldungen und den Zeitpunkt ihres Widerrufs sowie Antworten auf Anmeldefragen. Wir speichern auch die erfasste Anwesenheit, wer sie wann erfasst hat und wer die Veranstaltung erstellt hat, leitet oder dafür verantwortlich ist.",
-        "details": "Unser berechtigtes Interesse nach Art. 6 Abs. 1 Buchst. f besteht darin, Veranstaltungen zu planen und durchzuführen und die Teilnahme zu dokumentieren. Du gibst deine Antworten und Anmeldedaten ein. Berechtigte Organisierende erfassen Anwesenheit und Zuständigkeiten. Kommentare zu Zu- oder Absagen und Abwesenheitsgründe sehen du und berechtigte Organisierende. Bei manchen Veranstaltungen ist eine Antwort für die Anmeldung oder ein Grund für die Absage erforderlich. Verwende möglichst einen allgemeinen Grund und vermeide sensible Angaben wie eine Diagnose im Freitext."
+        "details": "Unser berechtigtes Interesse nach Art. 6 Abs. 1 Buchst. f besteht darin, Veranstaltungen zu planen und durchzuführen und die Teilnahme zu dokumentieren. Du gibst deine Antworten und Anmeldedaten ein. Berechtigte Organisierende erfassen Anwesenheit und Zuständigkeiten. Mitglieder, die eine Veranstaltung sehen können, sehen die Zusagen, bei Chorproben nach Stimmlage gruppiert. Organisierende sehen alle Antworten und deren Zeitpunkt. Kommentare zu Zu- oder Absagen und Abwesenheitsgründe sehen nur du und die Administrierenden. Bei manchen Veranstaltungen ist eine Antwort für die Anmeldung oder ein Grund für die Absage erforderlich. Verwende möglichst einen allgemeinen Grund und vermeide sensible Angaben wie eine Diagnose im Freitext."
       },
       "security": {
         "title": "Anmeldung, Sicherheit und Mitteilungen",
@@ -1458,9 +1458,7 @@
       "comment": "Kommentar",
       "answeredAt": "Geantwortet",
       "erased": "Gelöschtes Mitglied",
-      "late": "Verspätet",
-      "notAnsweredTitle": "Nicht geantwortet ({count})",
-      "everyoneAnswered": "Alle haben geantwortet."
+      "late": "Verspätet"
     },
     "schedule": {
       "title": "Probenplan",

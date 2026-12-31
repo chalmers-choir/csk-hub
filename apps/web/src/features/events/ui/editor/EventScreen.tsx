@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router"
+import { Link, useNavigate } from "@tanstack/react-router"
 import { Eye } from "lucide-react"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { useTranslations } from "@/core/i18n/translations"
@@ -16,6 +16,7 @@ import { FormSkeleton } from "./NewEventScreen"
 export function EventScreen({ eventId }: { eventId: string }) {
   const { data: editor } = useSuspenseQuery(eventEditorQuery(eventId))
   const t = useTranslations("Events")
+  const navigate = useNavigate()
 
   const form = (
     <EventForm
@@ -24,6 +25,12 @@ export function EventScreen({ eventId }: { eventId: string }) {
       options={editor.options}
       unsavedSlot={editor.id}
       submitLabel={t("editPage.submit")}
+      onSaved={() => {
+        if (editor.status !== "Draft") {
+          void navigate({ to: "/events/$eventId", params: { eventId: editor.id }, ignoreBlocker: true })
+        }
+      }}
+      cancel={editor.status !== "Draft" ? { to: "/events/$eventId", params: { eventId: editor.id } } : undefined}
     />
   )
 
@@ -66,8 +73,7 @@ export function EventScreenSkeleton() {
           <Skeleton className="h-5 w-16 rounded-full" />
         </div>
       </div>
-      <div className="flex flex-wrap items-center justify-end gap-3 rounded-3xl border bg-card p-4" aria-hidden="true">
-        <Skeleton className="mr-auto h-4 w-2/5" />
+      <div className="flex flex-wrap items-center gap-3 border-b pb-4" aria-hidden="true">
         <div className="flex gap-2">
           <Skeleton className="h-9 w-20 rounded-full" />
           <Skeleton className="h-9 w-16 rounded-full" />

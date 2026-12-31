@@ -10,7 +10,7 @@ import {
   stockholmDate
 } from "@csk-hub/shared/features/events/model"
 import type { RichTextDocument } from "@csk-hub/shared/features/rich-text/document"
-import type { VoiceFamily } from "@csk-hub/shared/features/voice/model"
+import type { Voice, VoiceFamily } from "@csk-hub/shared/features/voice/model"
 import { and, asc, eq, gt, inArray, ne } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
 import { z } from "zod"
@@ -32,6 +32,7 @@ import {
   getGroupAuthorizationFacts,
   listGroupLabelParts,
   listMembershipsOfUser,
+  listMembershipsOnDate,
   lockGroupAuthorizationFacts
 } from "@/features/org-structure"
 import { type EventsAccess, eventGroupContext } from "../access"
@@ -270,8 +271,13 @@ export async function getEventPage(
     responses: collectsResponses(row.participationMode)
       ? await responsesForAudience(database, row, viewer.userId, {
           inAudience: inAudience(memberships, { ...row, targets }, now),
-          // Who comes to a Rehearsal is for those who run it; other Events show it to their Audience.
-          seesAnswers: row.type !== "Rehearsal" || canManage,
+          choirId:
+            row.type === "Rehearsal" &&
+            targets.length === 1 &&
+            targets[0]?.groupType === "choir" &&
+            targets[0].voiceFamily === null
+              ? targets[0].groupId
+              : null,
           now
         })
       : null
@@ -279,7 +285,7 @@ export async function getEventPage(
 }
 
 /**
- * Never carries others' comments or reasons. The summary is null for a viewer who may not see it.
+ * Never carries others' comments or reasons; only attending names and, for a whole-choir rehearsal, voices.
  * The viewer may answer while the Event is Published and has not started, if they are in its
  * Audience; an organiser outside it may only look.
  */
@@ -293,11 +299,22 @@ async function responsesForAudience(
     respondBy: Date | null
   },
   viewerId: string,
-  viewer: { inAudience: boolean; seesAnswers: boolean; now: Date }
+  viewer: { inAudience: boolean; choirId: string | null; now: Date }
 ) {
   const { now } = viewer
   const responses = await listResponses(database, row.id)
   const own = responses.find(({ userId }) => userId === viewerId) ?? null
+  // Use the voice in the targeted choir on the event date, not today's membership or another choir.
+  const voices = new Map<string, Voice>()
+  if (viewer.choirId) {
+    const memberships = await listMembershipsOnDate(database, {
+      date: stockholmDate(row.startsAt),
+      groupIds: [viewer.choirId]
+    })
+    for (const { userId, groupType, choirId, voice } of memberships) {
+      if (groupType === "section" && choirId === viewer.choirId && voice) voices.set(userId, voice)
+    }
+  }
   return {
     mode: row.participationMode,
     respondBy: row.respondBy,
@@ -311,13 +328,12 @@ async function responsesForAudience(
       late: row.respondBy !== null && own.respondedAt > row.respondBy
     },
     reasons: await listPickableAbsenceReasons(database, own?.absenceReasonId ?? null),
-    summary: viewer.seesAnswers
-      ? {
-          attending: responses.flatMap((response) =>
-            response.answer === "Yes" && response.name ? [response.name] : []
-          )
-        }
-      : null
+    summary: {
+      groupByVoice: viewer.choirId !== null,
+      attending: responses.flatMap(({ answer, name, userId }) =>
+        answer === "Yes" && name ? [{ name, voice: userId ? (voices.get(userId) ?? null) : null }] : []
+      )
+    }
   }
 }
 

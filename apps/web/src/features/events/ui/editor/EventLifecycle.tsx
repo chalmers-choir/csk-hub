@@ -1,4 +1,5 @@
 import { type EventStatus, statusChangesFrom } from "@csk-hub/shared/features/events/model"
+import { Ban, Trash2 } from "lucide-react"
 import { useNavigate } from "@tanstack/react-router"
 import { useTranslations } from "@/core/i18n/translations"
 import { Button } from "@/shared/ui/base/button"
@@ -28,7 +29,7 @@ export function EventLifecycle({
   const recorded = impact.responses + impact.registrations + impact.attendance
 
   return (
-    <section className="flex flex-wrap items-center justify-end gap-3 rounded-3xl border bg-card p-4">
+    <section className="flex flex-col gap-2 border-b pb-4 sm:flex-row sm:items-center">
       {status === "Published" ? null : (
         <p className="min-w-0 flex-1 text-sm text-muted-foreground">{t(`${status}Description`)}</p>
       )}
@@ -40,7 +41,8 @@ export function EventLifecycle({
             <EventCommandDialog
               key={next}
               trigger={
-                <Button type="button" variant={change === "cancel" ? "outline" : "default"}>
+                <Button type="button" variant={change === "cancel" ? "outline" : "default"} size="sm">
+                  {change === "cancel" ? <Ban aria-hidden="true" /> : null}
                   {t(change)}
                 </Button>
               }
@@ -56,7 +58,8 @@ export function EventLifecycle({
         })}
         <EventCommandDialog
           trigger={
-            <Button type="button" variant="ghost" className="text-destructive">
+            <Button type="button" variant="destructive" size="sm">
+              <Trash2 aria-hidden="true" />
               {t("delete")}
             </Button>
           }

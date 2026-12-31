@@ -291,7 +291,7 @@ describeWithDatabase("Events over HTTP", database, (t) => {
           reasonText: null
         }
       ],
-      notAnswered: expect.arrayContaining([{ name: "Bo Singer", id: other.member.id, voice: null }])
+      notAnswered: expect.arrayContaining([{ name: "Bo Singer", id: other.member.id }])
     })
     expect(await json(await h.request(responsePath, { cookie: admin.cookie }))).toMatchObject({
       includesPrivateDetails: true,
@@ -313,11 +313,11 @@ describeWithDatabase("Events over HTTP", database, (t) => {
       (await h.request(`/api/v1/events/${eventId}/response`, { cookie: other.cookie, body: { answer: "Yes" } })).status
     ).toBe(200)
     expect(await json(await h.request(`/api/v1/events/${eventId}`, { cookie: singer.cookie }))).toMatchObject({
-      responses: { summary: { attending: ["Bo Singer"] } }
+      responses: { summary: { attending: [{ name: "Bo Singer", voice: null }] } }
     })
   })
 
-  test("whole-choir rehearsal responses are grouped by voice in the targeted choir on the event date", async () => {
+  test("the rehearsal audience sees attending voices on the event date; detailed responses remain protected", async () => {
     const choir = await t.choir()
     const otherChoir = await t.choir()
     const section = await t.group("section", choir)
@@ -345,25 +345,49 @@ describeWithDatabase("Events over HTTP", database, (t) => {
       (await h.request(`/api/v1/events/${rehearsal}/response`, { cookie: singer.cookie, body: { answer: "Yes" } }))
         .status
     ).toBe(200)
+    expect(
+      (await h.request(`/api/v1/events/${rehearsal}/response`, { cookie: unassigned.cookie, body: { answer: "Yes" } }))
+        .status
+    ).toBe(200)
+    const page = await json(await h.request(`/api/v1/events/${rehearsal}`, { cookie: waiting.cookie }))
+    expect(page).toMatchObject({
+      responses: {
+        summary: {
+          groupByVoice: true,
+          attending: [
+            { name: "Rehearsal singer", voice: "B2" },
+            { name: "Unassigned singer", voice: null }
+          ]
+        }
+      }
+    })
+    expect(JSON.stringify(page.responses)).not.toContain("Unanswered singer")
     const view = await json(await h.request(`/api/v1/events/${rehearsal}/responses`, { cookie: admin.cookie }))
     expect(view).toMatchObject({
-      groupByVoice: true,
-      responses: [{ userId: singer.member.id, voice: "B2", answer: "Yes" }]
+      responses: expect.arrayContaining([
+        {
+          userId: singer.member.id,
+          name: "Rehearsal singer",
+          answer: "Yes",
+          respondedAt: expect.any(String),
+          comment: null,
+          absenceReasonId: null,
+          reasonLabel: null,
+          reasonText: null,
+          late: false
+        }
+      ]),
+      notAnswered: expect.arrayContaining([{ id: waiting.member.id, name: "Unanswered singer" }])
     })
-    expect(view.notAnswered).toEqual(
-      expect.arrayContaining([
-        { id: waiting.member.id, name: "Unanswered singer", voice: "B1" },
-        { id: unassigned.member.id, name: "Unassigned singer", voice: null }
-      ])
-    )
+    expect(view).not.toHaveProperty("groupByVoice")
     expect((await h.request(`/api/v1/events/${rehearsal}/responses`, { cookie: singer.cookie })).status).toBe(404)
     const gig = await stored({
       type: "Gig",
       participationMode: "ResponseRequired",
       targets: [{ groupId: choir, voiceFamily: null }]
     })
-    expect(await json(await h.request(`/api/v1/events/${gig}/responses`, { cookie: admin.cookie }))).toMatchObject({
-      groupByVoice: false
+    expect(await json(await h.request(`/api/v1/events/${gig}`, { cookie: admin.cookie }))).toMatchObject({
+      responses: { summary: { groupByVoice: false, attending: [] } }
     })
   })
 
