@@ -50,8 +50,9 @@ export function SeriesForm({ choirs, locations, today, onCreated }: GeneratorPro
   function change(values: Partial<SeriesPlan>) {
     setPlan((current) => ({ ...current, ...values }))
 
-    // A preview of the old dates no longer holds.
+    // A preview of the old dates no longer holds, nor does one still on its way.
     if (DATES_COME_FROM.some((field) => field in values)) {
+      previewSeries.reset()
       setPreview(null)
       setError(null)
     }

@@ -12,13 +12,19 @@ import { Button } from "@/shared/ui/base/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/base/card"
 import { FieldGroup } from "@/shared/ui/base/field"
 import { toast } from "@/shared/ui/base/toast"
-import { accountSessionQuery } from "../../queries"
+import { accountSessionQuery, accountSessionsQuery } from "../../queries"
 import { changePasswordSchema } from "./schemas"
 
 export function PasswordSettings() {
   const t = useTranslations("AccountSettings")
   const queryClient = useQueryClient()
   const [message, setMessage] = useState<string | null>(null)
+
+  /** A new password ends every session and starts a new one on this device. */
+  function refreshSessions() {
+    void queryClient.invalidateQueries({ queryKey: accountSessionQuery.queryKey })
+    void queryClient.invalidateQueries({ queryKey: accountSessionsQuery.queryKey })
+  }
 
   async function onSubmit({ value }: { value: z.infer<typeof changePasswordSchema> }) {
     setMessage(null)
@@ -34,9 +40,9 @@ export function PasswordSettings() {
       try {
         await authClient.getSession()
       } catch {
-        // Refresh the settings' own read below even if the client refresh fails.
+        // Refresh the settings' own reads below even if the client refresh fails.
       }
-      void queryClient.invalidateQueries({ queryKey: accountSessionQuery.queryKey })
+      refreshSessions()
       toast.add({ type: "error", title: t("passwordChangeUnconfirmed") })
       return
     }
@@ -46,6 +52,7 @@ export function PasswordSettings() {
       return
     }
 
+    refreshSessions()
     form.reset()
     setMessage(t("passwordChanged"))
   }

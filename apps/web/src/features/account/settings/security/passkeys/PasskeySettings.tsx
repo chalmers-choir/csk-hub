@@ -16,6 +16,7 @@ export function PasskeySettings() {
   const t = useTranslations("AccountSettings")
   const passkeys = authClient.useListPasskeys()
   const change = useMutation<void, CommandError<PasskeyError>, PasskeyChange>({ mutationFn: changePasskey })
+  const [renamingId, setRenamingId] = useState<string>()
   const [deletingId, setDeletingId] = useState<string>()
 
   const pending = change.isPending ? change.variables.type : null
@@ -48,8 +49,10 @@ export function PasskeySettings() {
               key={passkey.id}
               passkey={passkey}
               pending={pending}
-              onRename={(name, onRenamed) =>
-                change.mutate({ type: "rename", id: passkey.id, name }, { onSuccess: onRenamed })
+              isRenaming={renamingId === passkey.id}
+              onRenamingChange={(isRenaming) => setRenamingId(isRenaming ? passkey.id : undefined)}
+              onRename={(name) =>
+                change.mutate({ type: "rename", id: passkey.id, name }, { onSuccess: () => setRenamingId(undefined) })
               }
               onDelete={() => setDeletingId(passkey.id)}
             />

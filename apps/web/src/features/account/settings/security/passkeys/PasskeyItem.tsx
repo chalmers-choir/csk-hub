@@ -1,5 +1,5 @@
 import { getAuthenticatorName } from "@better-auth/passkey"
-import { type SubmitEvent, useState } from "react"
+import type { SubmitEvent } from "react"
 import type { authClient } from "@/core/auth/auth-client"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
 import { Button } from "@/shared/ui/base/button"
@@ -11,25 +11,27 @@ type Passkey = NonNullable<ReturnType<typeof authClient.useListPasskeys>["data"]
 export function PasskeyItem({
   passkey,
   pending,
+  isRenaming,
+  onRenamingChange,
   onRename,
   onDelete
 }: {
   passkey: Passkey
   /** The change underway on any passkey: only one runs at a time. */
   pending: PasskeyChange["type"] | null
-  onRename: (name: string, onRenamed: () => void) => void
+  isRenaming: boolean
+  onRenamingChange: (isRenaming: boolean) => void
+  onRename: (name: string) => void
   onDelete: () => void
 }) {
   const t = useTranslations("AccountSettings")
   const common = useTranslations("Common")
   const format = useFormatter()
-  const [isRenaming, setIsRenaming] = useState(false)
   const isBusy = pending !== null
 
   function rename(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
-    const name = String(new FormData(event.currentTarget).get("name") ?? "")
-    onRename(name, () => setIsRenaming(false))
+    onRename(String(new FormData(event.currentTarget).get("name") ?? ""))
   }
 
   return (
@@ -47,7 +49,7 @@ export function PasskeyItem({
           <Button type="submit" size="sm" disabled={isBusy}>
             {pending === "rename" ? t("saving") : common("save")}
           </Button>
-          <Button type="button" variant="outline" size="sm" disabled={isBusy} onClick={() => setIsRenaming(false)}>
+          <Button type="button" variant="outline" size="sm" disabled={isBusy} onClick={() => onRenamingChange(false)}>
             {common("cancel")}
           </Button>
         </form>
@@ -62,7 +64,7 @@ export function PasskeyItem({
             </p>
           </div>
           <div className="flex gap-2">
-            <Button type="button" variant="outline" size="sm" onClick={() => setIsRenaming(true)} disabled={isBusy}>
+            <Button type="button" variant="outline" size="sm" onClick={() => onRenamingChange(true)} disabled={isBusy}>
               {t("rename")}
             </Button>
             <Button type="button" variant="destructive" size="sm" onClick={onDelete} disabled={isBusy}>

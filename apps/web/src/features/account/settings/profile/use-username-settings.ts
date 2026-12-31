@@ -73,14 +73,16 @@ function useAvailability(
 ): { availability: UsernameAvailability; message?: string } {
   const t = useTranslations("AccountSettings")
   const [settledUsername] = useDebouncedValue(username, { wait: 300 })
+  const isSettled = username === settledUsername
   const check = useQuery({
     ...usernameAvailabilityQuery(username),
-    enabled: enabled && username === settledUsername
+    enabled: enabled && isSettled
   })
 
   if (!enabled) return { availability: "idle" }
   // An earlier answer may be out of date, so wait for the new one.
-  if (check.isFetching || check.isPending) return { availability: "checking", message: t("usernameChecking") }
+  const isChecking = !isSettled || check.isFetching || check.isPending
+  if (isChecking) return { availability: "checking", message: t("usernameChecking") }
   if (check.isError) return { availability: "unavailable", message: t("usernameCheckFailed") }
   return check.data
     ? { availability: "available", message: t("usernameAvailable") }
