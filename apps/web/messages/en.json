@@ -2,6 +2,11 @@
   "HomePage": {
     "greeting": "Hi {name}",
     "greetingAnonymous": "Welcome",
+    "shortcuts": {
+      "label": "Home shortcuts",
+      "klokkylen": "Klokkylen",
+      "utantill": "Utantill"
+    },
     "events": {
       "title": "Next up",
       "seeAll": "All Events",
