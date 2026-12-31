@@ -967,34 +967,6 @@ export type EventEditor = {
         registrations: number;
         attendance: number;
     };
-    /**
-     * Every Response with its reason and comment, for Admins only; null for anyone else.
-     */
-    responses: {
-        counts: {
-            Yes: number;
-            No: number;
-            Maybe: number;
-        };
-        responses: Array<{
-            /**
-             * Null after Erasure.
-             */
-            userId: string | null;
-            name: string | null;
-            answer: 'Yes' | 'No' | 'Maybe';
-            comment: string | null;
-            absenceReasonId: string | null;
-            reasonLabel: string | null;
-            reasonText: string | null;
-            respondedAt: string;
-            late: boolean;
-        }>;
-        notAnswered: Array<{
-            id: string;
-            name: string;
-        }>;
-    } | null;
 };
 
 /**
@@ -1182,6 +1154,33 @@ export type EventResponseInput = {
     reasonText?: string;
 };
 
+export type EventResponses = {
+    includesPrivateDetails: boolean;
+    counts: {
+        Yes: number;
+        No: number;
+        Maybe: number;
+    };
+    responses: Array<{
+        /**
+         * Null after Erasure.
+         */
+        userId: string | null;
+        name: string | null;
+        answer: 'Yes' | 'No' | 'Maybe';
+        comment: string | null;
+        absenceReasonId: string | null;
+        reasonLabel: string | null;
+        reasonText: string | null;
+        respondedAt: string;
+        late: boolean;
+    }>;
+    notAnswered: Array<{
+        id: string;
+        name: string;
+    }>;
+};
+
 /**
  * Soonest first; an Event stays upcoming until it has ended.
  */
@@ -1276,6 +1275,10 @@ export type EventPage = {
          */
         manage: boolean;
         /**
+         * May open the managing Event responses view.
+         */
+        viewResponses: boolean;
+        /**
          * In the Audience of a Published Event that has not started.
          */
         respond: boolean;
@@ -1302,15 +1305,10 @@ export type EventPage = {
             label: string;
         }>;
         /**
-         * Names per answer; null on a Rehearsal for those who do not manage it.
+         * Names of attending members; null on a Rehearsal for those who do not manage it.
          */
         summary: {
-            byAnswer: {
-                Yes: Array<string>;
-                No: Array<string>;
-                Maybe: Array<string>;
-            };
-            notAnswered: number;
+            attending: Array<string>;
         } | null;
     } | null;
 };
@@ -4602,6 +4600,37 @@ export type RespondToEventResponses = {
 };
 
 export type RespondToEventResponse = RespondToEventResponses[keyof RespondToEventResponses];
+
+export type GetEventResponsesData = {
+    body?: never;
+    path: {
+        eventId: string;
+    };
+    query?: never;
+    url: '/api/v1/events/{eventId}/responses';
+};
+
+export type GetEventResponsesErrors = {
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The resource does not exist or is not visible to the current User.
+     */
+    404: ApiError;
+};
+
+export type GetEventResponsesError = GetEventResponsesErrors[keyof GetEventResponsesErrors];
+
+export type GetEventResponsesResponses = {
+    /**
+     * The Event responses.
+     */
+    200: EventResponses;
+};
+
+export type GetEventResponsesResponse = GetEventResponsesResponses[keyof GetEventResponsesResponses];
 
 export type GetAdminOverviewData = {
     body?: never;

@@ -28,8 +28,10 @@ export function EventLifecycle({
   const recorded = impact.responses + impact.registrations + impact.attendance
 
   return (
-    <section className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border bg-card p-4">
-      <p className="min-w-0 flex-1 text-sm text-muted-foreground">{t(`${status}Description`)}</p>
+    <section className="flex flex-wrap items-center justify-end gap-3 rounded-3xl border bg-card p-4">
+      {status === "Published" ? null : (
+        <p className="min-w-0 flex-1 text-sm text-muted-foreground">{t(`${status}Description`)}</p>
+      )}
       <div className="flex flex-wrap items-center gap-2">
         {statusChangesFrom(status).map((next) => {
           const change = STATUS_CHANGE[status][next]

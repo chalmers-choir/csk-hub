@@ -1,65 +1,102 @@
+import { useQuery } from "@tanstack/react-query"
+import { useState } from "react"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
 import { Badge } from "@/shared/ui/base/badge"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/base/card"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/base/table"
-import type { EventEditor } from "../../queries"
+import { Button } from "@/shared/ui/base/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger
+} from "@/shared/ui/base/dialog"
+import { eventResponsesQuery, type EventResponsesView } from "../../queries"
 
-/** Read-only, so a Cancelled Event keeps showing what was answered. Only Admins get the view. */
-export function EventResponses({ view }: { view: NonNullable<EventEditor["responses"]> }) {
+/** Answers are read independently of the Event editor. */
+export function EventResponsesDialog({ eventId }: { eventId: string }) {
+  const t = useTranslations("Events.responses")
+  const [open, setOpen] = useState(false)
+  const query = useQuery({ ...eventResponsesQuery(eventId), enabled: open })
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger render={<Button type="button" variant="outline" size="sm" />}>{t("title")}</DialogTrigger>
+      <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>{t("title")}</DialogTitle>
+          {query.data && !query.isError ? (
+            <DialogDescription>
+              {t("counts", { ...query.data.counts, notAnswered: query.data.notAnswered.length })}
+            </DialogDescription>
+          ) : null}
+        </DialogHeader>
+        {query.isError ? (
+          <p role="alert" className="text-sm text-muted-foreground">
+            {t("loadFailed")}
+          </p>
+        ) : query.data ? (
+          <EventResponses view={query.data} />
+        ) : (
+          <p className="text-sm text-muted-foreground" aria-busy="true">
+            {t("loading")}
+          </p>
+        )}
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+/** Read-only details; the server controls whether sensitive fields are available. */
+function EventResponses({ view }: { view: EventResponsesView }) {
   const t = useTranslations("Events.responses")
   const answers = useTranslations("Events.answers")
   const format = useFormatter()
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t("title")}</CardTitle>
-        <CardDescription>{t("counts", { ...view.counts, notAnswered: view.notAnswered.length })}</CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-6">
-        {view.responses.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t("none")}</p>
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t("member")}</TableHead>
-                <TableHead>{t("answer")}</TableHead>
-                <TableHead>{t("reason")}</TableHead>
-                <TableHead>{t("comment")}</TableHead>
-                <TableHead>{t("answeredAt")}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {view.responses.map((response, index) => (
-                // Erased Users have no id, so the row's place is the key.
-                <TableRow key={response.userId ?? `erased-${index}`}>
-                  <TableCell className="font-medium">{response.name ?? t("erased")}</TableCell>
-                  <TableCell>{answers(response.answer)}</TableCell>
-                  <TableCell className="whitespace-normal">{response.reasonLabel ?? response.reasonText}</TableCell>
-                  <TableCell className="whitespace-normal">{response.comment}</TableCell>
-                  <TableCell>
-                    <span className="flex flex-wrap items-center gap-2">
-                      <time dateTime={response.respondedAt.toISOString()}>
-                        {format.dateTime(response.respondedAt, { dateStyle: "medium", timeStyle: "short" })}
-                      </time>
-                      {response.late ? <Badge variant="destructive">{t("late")}</Badge> : null}
-                    </span>
-                  </TableCell>
-                </TableRow>
+    <div className="flex flex-col gap-5">
+      {(["Yes", "No", "Maybe"] as const).map((answer) => {
+        const responses = view.responses.filter((response) => response.answer === answer)
+        if (!responses.length) return null
+        return (
+          <section key={answer} className="flex flex-col gap-2">
+            <h3 className="font-medium">{`${answers(answer)} (${responses.length})`}</h3>
+            <ul className="list-disc space-y-3 pl-5">
+              {responses.map((response, index) => (
+                <li key={response.userId ?? `erased-${index}`}>
+                  <span className="font-medium">{response.name ?? t("erased")}</span>
+                  <div className="text-xs text-muted-foreground flex flex-wrap items-center gap-2">
+                    <time dateTime={response.respondedAt.toISOString()}>
+                      {format.dateTime(response.respondedAt, { dateStyle: "medium", timeStyle: "short" })}
+                    </time>
+                    {response.late ? <Badge variant="destructive">{t("late")}</Badge> : null}
+                  </div>
+                  {view.includesPrivateDetails && (response.reasonLabel || response.reasonText) ? (
+                    <p className="break-words text-sm">
+                      {`${t("reason")}: ${response.reasonLabel ?? response.reasonText}`}
+                    </p>
+                  ) : null}
+                  {view.includesPrivateDetails && response.comment ? (
+                    <p className="break-words text-sm">{`${t("comment")}: ${response.comment}`}</p>
+                  ) : null}
+                </li>
               ))}
-            </TableBody>
-          </Table>
+            </ul>
+          </section>
+        )
+      })}
+      {view.responses.length === 0 ? <p className="text-sm text-muted-foreground">{t("none")}</p> : null}
+      <section className="flex flex-col gap-2">
+        <h3 className="font-medium">{t("notAnsweredTitle", { count: view.notAnswered.length })}</h3>
+        {view.notAnswered.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{t("everyoneAnswered")}</p>
+        ) : (
+          <ul className="list-disc space-y-1 pl-5">
+            {view.notAnswered.map(({ id, name }) => (
+              <li key={id}>{name}</li>
+            ))}
+          </ul>
         )}
-        <section className="flex flex-col gap-2">
-          <h3 className="text-sm font-medium">{t("notAnsweredTitle", { count: view.notAnswered.length })}</h3>
-          {view.notAnswered.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{t("everyoneAnswered")}</p>
-          ) : (
-            <p className="text-sm">{format.list(view.notAnswered.map(({ name }) => name))}</p>
-          )}
-        </section>
-      </CardContent>
-    </Card>
+      </section>
+    </div>
   )
 }

@@ -1,4 +1,4 @@
-import { answersFor, byPresentValue, stockholmDate, stockholmInstant } from "@csk-hub/shared/features/events/model"
+import { byPresentValue, stockholmDate, stockholmInstant } from "@csk-hub/shared/features/events/model"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import {
@@ -23,6 +23,7 @@ import { buttonVariants } from "@/shared/ui/base/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/base/card"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { type EventPage, eventPageQuery } from "../queries"
+import { EventResponsesDialog } from "../ui/responses/EventResponses"
 import { StatusBadge } from "../ui/StatusBadge"
 import { eventDays } from "./days"
 import { EventKind } from "./EventKind"
@@ -82,8 +83,12 @@ export function EventPageScreen({ eventId }: { eventId: string }) {
         ) : null}
         {page.details.length > 0 || page.costInfo ? <PracticalDetails page={page} /> : null}
         <EventPeople page={page} />
-        {page.responses?.summary ? (
-          <ResponseSummary mode={page.responses.mode} summary={page.responses.summary} />
+        {page.responses?.summary || page.permissions.viewResponses ? (
+          <ResponseSummary
+            eventId={page.id}
+            canViewResponses={page.permissions.viewResponses}
+            summary={page.responses?.summary ?? null}
+          />
         ) : null}
       </article>
     </ContentPage>
@@ -265,46 +270,41 @@ function ResponseRow({
 }
 
 /**
- * On a Rehearsal only its managers see this. Names only: comments and reasons are for the User and
- * the organisers, and the page never reads anyone else's.
+ * On a Rehearsal only its managers see this. The page lists attending members and links to
+ * a separate response view for managers.
  */
 function ResponseSummary({
-  mode,
+  eventId,
+  canViewResponses,
   summary
 }: {
-  mode: PageResponses["mode"]
-  summary: NonNullable<PageResponses["summary"]>
+  eventId: string
+  canViewResponses: boolean
+  summary: PageResponses["summary"]
 }) {
   const t = useTranslations("Events.respond")
-  const answers = useTranslations("Events.answers")
-  const format = useFormatter()
-  const { byAnswer } = summary
-  // Maybe stays listed if it was given before the mode became strict.
-  const shown = (["Yes", "No", "Maybe"] as const).filter(
-    (answer) => answersFor(mode).includes(answer) || byAnswer[answer].length > 0
-  )
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t("title")}</CardTitle>
+    <Card size="sm">
+      <CardHeader className="flex flex-wrap items-center justify-between gap-2">
+        <CardTitle>{summary ? `${t("title")} (${summary.attending.length})` : t("title")}</CardTitle>
+        {canViewResponses ? <EventResponsesDialog eventId={eventId} /> : null}
       </CardHeader>
-      <CardContent className="flex flex-col gap-3">
-        <div className="grid gap-2 sm:grid-cols-3">
-          {shown.map((answer) => (
-            <div key={answer} className="min-w-0 rounded-2xl bg-muted/60 p-3">
-              <div className="flex items-baseline gap-2">
-                <span className="text-xl font-semibold tabular-nums">{byAnswer[answer].length}</span>
-                <h3 className="text-sm font-medium">{answers(answer)}</h3>
-              </div>
-              <p className="mt-1 text-sm text-muted-foreground break-words">
-                {byAnswer[answer].length > 0 ? format.list(byAnswer[answer]) : t("nobody")}
-              </p>
-            </div>
-          ))}
-        </div>
-        <p className="text-sm text-muted-foreground">{t("notAnswered", { count: summary.notAnswered })}</p>
-      </CardContent>
+      {summary ? (
+        <CardContent>
+          {summary.attending.length ? (
+            <ul className="list-disc space-y-1 pl-5 text-sm sm:columns-2">
+              {summary.attending.map((name, index) => (
+                <li key={index} className="break-inside-avoid">
+                  {name}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted-foreground">{t("nobody")}</p>
+          )}
+        </CardContent>
+      ) : null}
     </Card>
   )
 }

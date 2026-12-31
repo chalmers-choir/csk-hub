@@ -21,10 +21,8 @@ import { createEvent, setEventLocation, updateEvent } from "../events"
 import { changeEventStatus, deleteEvent } from "../lifecycle"
 import { getEventEditor, getEventFormOptions } from "../read-models/editor/query"
 import { listManagedEvents } from "../read-models/list/query"
-import { getEventResponses } from "../read-models/responses/query"
 import { eventChanged, eventsAccess, iso, permissionsOf } from "./context"
 import { EventFormBodySchema, eventFormSchema } from "./event-input"
-import { EventResponsesSchema } from "./responses"
 import {
   commandFailures,
   EventStatusSchema,
@@ -107,10 +105,7 @@ const EventEditorSchema = z
     options: FormOptionsSchema,
     impact: z
       .object({ responses: z.int(), registrations: z.int(), attendance: z.int() })
-      .openapi({ description: "What deleting the Event removes with it." }),
-    responses: EventResponsesSchema.openapi({
-      description: "Every Response with its reason and comment, for Admins only; null for anyone else."
-    })
+      .openapi({ description: "What deleting the Event removes with it." })
   })
   .openapi("EventEditor")
 
@@ -275,16 +270,11 @@ export const eventManagementRouter = createRouter()
       const { eventId } = c.req.valid("param")
       const editor = await getEventEditor(access, eventId)
       if (!editor) return notFound(c)
-      const responses = await getEventResponses(access, { eventId })
       const { canCreate: _canCreate, ...options } = editor.options
       return c.json(
         {
           ...editor,
-          options,
-          responses: responses && {
-            ...responses,
-            responses: responses.responses.map((response) => ({ ...response, respondedAt: iso(response.respondedAt) }))
-          }
+          options
         },
         200
       )

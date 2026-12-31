@@ -178,7 +178,7 @@ describeWithDatabase("Events over HTTP", database, (t) => {
     expect((await h.request("/api/v1/events")).status).toBe(401)
   })
 
-  test("a member answers No with an Absence reason, and the Event page shows it to them alone", async () => {
+  test("attendance reveals only Yes names to members, answers to managers and private reasons to Admins", async () => {
     const admin = await h.signedIn({ role: "admin" })
     const reason = await h.request("/api/v1/events/absence-reasons", {
       cookie: admin.cookie,
@@ -201,7 +201,7 @@ describeWithDatabase("Events over HTTP", database, (t) => {
     const page = await json(await h.request(`/api/v1/events/${eventId}`, { cookie: singer.cookie }))
     expect(page).toMatchObject({
       permissions: { manage: false, respond: true },
-      responses: { mode: "ResponseRequiredStrict", own: null, summary: { notAnswered: 2 } }
+      responses: { mode: "ResponseRequiredStrict", own: null, summary: { attending: [] } }
     })
     expect((page.responses as { reasons: { id: string }[] }).reasons.map(({ id }) => id)).toContain(reasonId)
 
@@ -227,16 +227,55 @@ describeWithDatabase("Events over HTTP", database, (t) => {
     const own = await json(await h.request(`/api/v1/events/${eventId}`, { cookie: singer.cookie }))
     expect(own.responses).toMatchObject({
       own: { answer: "No", absenceReasonId: reasonId, comment: "Fever", late: false },
-      summary: { byAnswer: { Yes: [], No: ["Ada Singer"], Maybe: [] }, notAnswered: 1 }
+      summary: { attending: [] }
     })
     const seen = JSON.stringify(await json(await h.request(`/api/v1/events/${eventId}`, { cookie: other.cookie })))
-    expect(seen).toContain("Ada Singer")
+    expect(seen).not.toContain("Ada Singer")
     expect(seen).not.toContain("Fever")
+    const responsePath = `/api/v1/events/${eventId}/responses`
+    expect((await h.request(responsePath, { cookie: other.cookie })).status).toBe(404)
+    expect((await h.request(responsePath)).status).toBe(401)
+    const manager = await h.signedIn({ name: "Organiser" })
+    const organiserGroupId = await t.group("gig-group")
+    await t.representative(manager.member.id, organiserGroupId)
+    await t.db.update(event).set({ organiserGroupId }).where(eq(event.id, eventId))
+    expect(await json(await h.request(responsePath, { cookie: manager.cookie }))).toMatchObject({
+      includesPrivateDetails: false,
+      responses: [
+        {
+          name: "Ada Singer",
+          answer: "No",
+          respondedAt: expect.any(String),
+          comment: null,
+          absenceReasonId: null,
+          reasonLabel: null,
+          reasonText: null
+        }
+      ],
+      notAnswered: expect.arrayContaining([{ name: "Bo Singer", id: other.member.id }])
+    })
+    expect(await json(await h.request(responsePath, { cookie: admin.cookie }))).toMatchObject({
+      includesPrivateDetails: true,
+      responses: [{ name: "Ada Singer", answer: "No", comment: "Fever", absenceReasonId: reasonId }]
+    })
+    expect(await json(await h.request(`/api/v1/events/${eventId}`, { cookie: manager.cookie }))).toMatchObject({
+      permissions: { manage: true, viewResponses: true }
+    })
+    expect((await h.request(`/api/v1/events/${eventId}/editor`, { cookie: admin.cookie })).status).toBe(200)
+    expect(
+      await json(await h.request(`/api/v1/events/${eventId}/editor`, { cookie: admin.cookie }))
+    ).not.toHaveProperty("responses")
 
     const calendar = (await (await h.request("/api/v1/events", { cookie: singer.cookie })).json()) as {
       items: { id: string; response: unknown }[]
     }
     expect(calendar.items.find(({ id }) => id === eventId)?.response).toEqual({ answer: "No", respondBy: null })
+    expect(
+      (await h.request(`/api/v1/events/${eventId}/response`, { cookie: other.cookie, body: { answer: "Yes" } })).status
+    ).toBe(200)
+    expect(await json(await h.request(`/api/v1/events/${eventId}`, { cookie: singer.cookie }))).toMatchObject({
+      responses: { summary: { attending: ["Bo Singer"] } }
+    })
   })
 
   test("a Response is refused outside the Audience, on an Event that takes none, and once it has started", async () => {
@@ -313,8 +352,7 @@ describeWithDatabase("Events over HTTP", database, (t) => {
     expect(await json(editor)).toMatchObject({
       id,
       status: "Draft",
-      values: { organiserGroupId: gigGroup },
-      responses: null
+      values: { organiserGroupId: gigGroup }
     })
     for (const hidden of [foreign, crypto.randomUUID(), "not-an-id"]) {
       expect((await h.request(`/api/v1/events/${hidden}/editor`, { cookie: organiser.cookie })).status).toBe(404)
@@ -366,7 +404,7 @@ describeWithDatabase("Events over HTTP", database, (t) => {
 
     const editor = await json(await h.request(`/api/v1/events/${id}/editor`, { cookie: admin.cookie }))
     expect(editor.impact).toEqual({ responses: 1, registrations: 0, attendance: 0 })
-    expect(editor.responses).toMatchObject({
+    expect(await json(await h.request(`/api/v1/events/${id}/responses`, { cookie: admin.cookie }))).toMatchObject({
       counts: { Yes: 1, No: 0, Maybe: 0 },
       responses: [{ userId: singer.member.id, answer: "Yes", late: false }]
     })

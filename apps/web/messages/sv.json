@@ -1445,6 +1445,8 @@
     },
     "responses": {
       "title": "Svar",
+      "loading": "Läser in svar…",
+      "loadFailed": "Kunde inte läsa in svaren.",
       "counts": "Ja {Yes} · Nej {No} · Kanske {Maybe} · Inte svarat {notAnswered}",
       "none": "Ingen har svarat än.",
       "member": "Medlem",

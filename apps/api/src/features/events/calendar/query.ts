@@ -36,7 +36,7 @@ import {
 } from "@/features/org-structure"
 import { type EventsAccess, eventGroupContext } from "../access"
 import { type AudienceTarget, inAudience } from "../audience"
-import { listActiveAudience, listPickableAbsenceReasons, listResponses } from "../responses"
+import { listPickableAbsenceReasons, listResponses } from "../responses"
 
 /** `group` holds the parts a client names the Target group by. */
 export type CalendarTarget = AudienceTarget & { group: GroupLabelParts | null }
@@ -228,6 +228,16 @@ export async function getEventPage(
 
   return {
     canManage,
+    canViewResponses:
+      canManage &&
+      (collectsResponses(row.participationMode) ||
+        (
+          await database
+            .select({ id: eventResponse.id })
+            .from(eventResponse)
+            .where(eq(eventResponse.eventId, row.id))
+            .limit(1)
+        ).length > 0),
     id: row.id,
     title: row.title,
     type: row.type,
@@ -278,14 +288,8 @@ async function responsesForAudience(
   viewer: { inAudience: boolean; seesAnswers: boolean; now: Date }
 ) {
   const { now } = viewer
-  const [responses, audience] = await Promise.all([
-    listResponses(database, row.id),
-    viewer.seesAnswers ? listActiveAudience(database, row, now) : []
-  ])
+  const responses = await listResponses(database, row.id)
   const own = responses.find(({ userId }) => userId === viewerId) ?? null
-  const answered = new Set(responses.map(({ userId }) => userId))
-  const names = (answer: RsvpAnswer) =>
-    responses.flatMap((response) => (response.answer === answer && response.name ? [response.name] : []))
   return {
     mode: row.participationMode,
     respondBy: row.respondBy,
@@ -301,8 +305,9 @@ async function responsesForAudience(
     reasons: await listPickableAbsenceReasons(database, own?.absenceReasonId ?? null),
     summary: viewer.seesAnswers
       ? {
-          byAnswer: { Yes: names("Yes"), No: names("No"), Maybe: names("Maybe") },
-          notAnswered: audience.filter(({ id }) => !answered.has(id)).length
+          attending: responses.flatMap((response) =>
+            response.answer === "Yes" && response.name ? [response.name] : []
+          )
         }
       : null
   }

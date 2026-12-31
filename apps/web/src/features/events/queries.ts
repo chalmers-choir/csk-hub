@@ -2,6 +2,7 @@ import {
   getEventEditor,
   getEventFormOptions,
   getEventPage,
+  getEventResponses,
   getRehearsalSchedule,
   listAbsenceReasons,
   listLocations,
@@ -126,20 +127,28 @@ export function eventEditorQuery(eventId: string) {
         values: {
           ...editor.values,
           description: editor.values.description as RichTextDocument | null
-        } as EventFormValues,
-        responses: editor.responses && {
-          ...editor.responses,
-          responses: editor.responses.responses.map((response) => ({
-            ...response,
-            respondedAt: new Date(response.respondedAt)
-          }))
-        }
+        } as EventFormValues
       }
     }
   })
 }
 
 export type EventEditor = QueryData<ReturnType<typeof eventEditorQuery>>
+
+export function eventResponsesQuery(eventId: string) {
+  return queryOptions({
+    queryKey: [...eventsQueryKey, "responses", eventId],
+    queryFn: async () => {
+      const view = await read(getEventResponses({ path: { eventId } }))
+      return {
+        ...view,
+        responses: view.responses.map((response) => ({ ...response, respondedAt: new Date(response.respondedAt) }))
+      }
+    }
+  })
+}
+
+export type EventResponsesView = QueryData<ReturnType<typeof eventResponsesQuery>>
 
 export const locationsQuery = queryOptions({
   queryKey: [...eventsQueryKey, "locations"],

@@ -4,17 +4,15 @@ import { useSuspenseQuery } from "@tanstack/react-query"
 import { useTranslations } from "@/core/i18n/translations"
 import { PageBreadcrumb } from "@/core/navigation/PageBreadcrumb"
 import { buttonVariants } from "@/shared/ui/base/button"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/base/tabs"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { updateEventMutation } from "../../mutations"
 import { eventEditorQuery } from "../../queries"
-import { EventResponses } from "../responses/EventResponses"
 import { StatusBadge } from "../StatusBadge"
 import { EventForm } from "./EventForm"
 import { EventLifecycle } from "./EventLifecycle"
 import { FormSkeleton } from "./NewEventScreen"
 
-/** An Event's management page: its lifecycle, its Responses for Admins, and the form. */
+/** An Event's management page: its lifecycle and the form. */
 export function EventScreen({ eventId }: { eventId: string }) {
   const { data: editor } = useSuspenseQuery(eventEditorQuery(eventId))
   const t = useTranslations("Events")
@@ -53,22 +51,7 @@ export function EventScreen({ eventId }: { eventId: string }) {
         </h1>
       </div>
       <EventLifecycle eventId={editor.id} title={editor.title} status={editor.status} impact={editor.impact} />
-      {editor.responses ? (
-        <Tabs defaultValue="edit" className="gap-4">
-          <TabsList className="w-full sm:w-fit" aria-label={t("editPage.sections")}>
-            <TabsTrigger value="edit">{t("editPage.details")}</TabsTrigger>
-            <TabsTrigger value="responses">{t("responses.title")}</TabsTrigger>
-          </TabsList>
-          <TabsContent value="edit" keepMounted>
-            {form}
-          </TabsContent>
-          <TabsContent value="responses">
-            <EventResponses view={editor.responses} />
-          </TabsContent>
-        </Tabs>
-      ) : (
-        form
-      )}
+      {form}
     </main>
   )
 }

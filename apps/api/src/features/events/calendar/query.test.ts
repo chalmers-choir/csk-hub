@@ -300,13 +300,13 @@ describe.skipIf(!database)("calendar reads", () => {
       )
     })
 
-    test("the Event page shows names per answer and who has not answered, never others' comments or reasons", async () => {
+    test("the Event page only shows attending names, never other answers, comments or reasons", async () => {
       const page = await getEventPage(t.db, eventId, { userId: users.Olof as string, isAdmin: false }, NOW)
       expect(page?.responses).toMatchObject({
         mode: "ResponseRequired",
         canRespond: true,
         own: null,
-        summary: { byAnswer: { Yes: [], No: ["Maja"], Maybe: [] }, notAnswered: 1 }
+        summary: { attending: [] }
       })
       expect(JSON.stringify(page)).not.toContain("Private note")
       expect(JSON.stringify(page)).not.toContain("Secret reason")
@@ -353,7 +353,7 @@ describe.skipIf(!database)("calendar reads", () => {
       expect(JSON.stringify(singer)).not.toContain("Maja")
 
       const admin = await getEventPage(t.db, rehearsalId, { userId: users.Admin as string, isAdmin: true }, NOW)
-      expect(admin?.responses?.summary).toEqual({ byAnswer: { Yes: ["Maja"], No: [], Maybe: [] }, notAnswered: 1 })
+      expect(admin?.responses?.summary).toEqual({ attending: ["Maja"] })
     })
 
     test("the list shows each User's own status, and none on Events that take no Responses", async () => {

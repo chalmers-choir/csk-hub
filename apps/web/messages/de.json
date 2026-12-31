@@ -1445,6 +1445,8 @@
     },
     "responses": {
       "title": "Antworten",
+      "loading": "Antworten werden geladen…",
+      "loadFailed": "Antworten konnten nicht geladen werden.",
       "counts": "Ja {Yes} · Nein {No} · Vielleicht {Maybe} · Nicht geantwortet {notAnswered}",
       "none": "Noch niemand hat geantwortet.",
       "member": "Mitglied",

@@ -1445,6 +1445,8 @@
     },
     "responses": {
       "title": "Responses",
+      "loading": "Loading responses…",
+      "loadFailed": "Could not load responses.",
       "counts": "Yes {Yes} · No {No} · Maybe {Maybe} · Not answered {notAnswered}",
       "none": "Nobody has answered yet.",
       "member": "Member",

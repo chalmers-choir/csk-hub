@@ -73,6 +73,7 @@ const EventPageSchema = z
     permissions: z
       .object({
         manage: z.boolean().openapi({ description: "May open the Event's management page." }),
+        viewResponses: z.boolean().openapi({ description: "May open the managing Event responses view." }),
         respond: z.boolean().openapi({ description: "In the Audience of a Published Event that has not started." })
       })
       .openapi({ description: "UI hints; every operation checks again." }),
@@ -86,11 +87,10 @@ const EventPageSchema = z
         }),
         summary: z
           .object({
-            byAnswer: z.object({ Yes: z.array(z.string()), No: z.array(z.string()), Maybe: z.array(z.string()) }),
-            notAnswered: z.int()
+            attending: z.array(z.string())
           })
           .nullable()
-          .openapi({ description: "Names per answer; null on a Rehearsal for those who do not manage it." })
+          .openapi({ description: "Names of attending members; null on a Rehearsal for those who do not manage it." })
       })
       .nullable()
       .openapi({ description: "Null when the Event collects no Responses. Never carries others' comments or reasons." })
@@ -134,14 +134,14 @@ const getEventPage: RouteHandler<typeof getEventPageRoute, MemberEnv> = async (c
   const access = eventsAccess(c.var.services.database, c.var.actor)
   const page = await getCurrentEventPage(access, { eventId: c.req.valid("param").eventId, now: new Date() })
   if (!page) return notFound(c)
-  const { canManage, responses, ...rest } = page
+  const { canManage, canViewResponses, responses, ...rest } = page
   return c.json(
     {
       ...rest,
       startsAt: iso(page.startsAt),
       endsAt: iso(page.endsAt),
       callTime: isoOrNull(page.callTime),
-      permissions: { manage: canManage, respond: responses?.canRespond ?? false },
+      permissions: { manage: canManage, viewResponses: canViewResponses, respond: responses?.canRespond ?? false },
       responses: responses && {
         mode: responses.mode,
         respondBy: isoOrNull(responses.respondBy),
