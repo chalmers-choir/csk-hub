@@ -187,7 +187,7 @@
       "events": {
         "title": "Evenemang och närvaro",
         "body": "För repetitioner och andra evenemang sparar vi svar och svarstidpunkter, kommentarer, förvalda eller egna frånvaroorsaker, anmälningar och tidpunkter för återtagna anmälningar, samt svar på anmälningsfrågor. Vi sparar också registrerad närvaro, vem som registrerade den och när, samt uppgifter om vem som skapade evenemanget, är ledare eller är ansvarig.",
-        "details": "Vårt berättigade intresse enligt artikel 6.1 f är att planera och genomföra evenemang och dokumentera deltagande. Du lämnar dina egna svar och anmälningsuppgifter. Behöriga arrangörer registrerar närvaro och ansvariga. Medlemmar som kan se ett evenemang kan se vilka som har svarat ja, grupperat efter stämma vid körrepetitioner. Arrangörer kan se alla svar och svarstidpunkter. Svarskommentarer och frånvaroorsaker är endast tillgängliga för dig och administratörer. Vissa evenemang kräver ett svar för att du ska kunna anmäla dig eller en frånvaroorsak om du tackar nej. Välj om möjligt en allmän orsak och undvik att lämna känsliga uppgifter, till exempel en diagnos, i fritext."
+        "details": "Vårt berättigade intresse enligt artikel 6.1 f är att planera och genomföra evenemang och dokumentera deltagande. Du lämnar dina egna svar och anmälningsuppgifter. Du kan rapportera din egen närvaro. Behöriga arrangörer och administratörer kan registrera och korrigera närvaro, liksom stämföräldrar för medlemmar i sin stämma vid repetitioner och konserter. Närvaron är bara synlig för dig och dem som har behörighet att hantera den. Medlemmar som kan se ett evenemang kan se vilka som har svarat ja, grupperat efter stämma vid körrepetitioner. Arrangörer kan se alla svar och svarstidpunkter. Svarskommentarer och frånvaroorsaker är endast tillgängliga för dig och administratörer. Vissa evenemang kräver ett svar för att du ska kunna anmäla dig eller en frånvaroorsak om du tackar nej. Välj om möjligt en allmän orsak och undvik att lämna känsliga uppgifter, till exempel en diagnos, i fritext."
       },
       "security": {
         "title": "Inloggning, säkerhet och notiser",
@@ -1093,6 +1093,25 @@
     }
   },
   "Events": {
+    "attendance": {
+      "title": "Närvaro",
+      "question": "Var du där?",
+      "yes": "Ja",
+      "no": "Nej",
+      "Present": "Närvarande",
+      "Absent": "Frånvarande",
+      "Excused": "Giltig frånvaro",
+      "unknown": "Ej registrerad",
+      "selfReported": "Självrapporterad",
+      "staffRecorded": "Registrerad av ansvarig",
+      "recordedCount": "{recorded} av {total} registrerade",
+      "ungrouped": "Övriga",
+      "empty": "Inga medlemmar",
+      "loadFailed": "Kunde inte läsa in närvaron.",
+      "recent": "Tidigare",
+      "upcoming": "Kommande",
+      "noRecent": "Inga senaste evenemang"
+    },
     "working": "Arbetar…",
     "types": {
       "Rehearsal": "Repetition",
@@ -1148,6 +1167,7 @@
       "not-in-audience": "Bara de som evenemanget är till för kan svara.",
       "responses-closed": "Det här evenemanget tar inte emot svar.",
       "event-started": "Evenemanget har börjat, så svaret kan inte längre ändras.",
+      "attendance-not-allowed": "Närvaron kan inte ändras för det här evenemanget eller den här medlemmen.",
       "maybe-not-allowed": "Det här evenemanget kräver ja eller nej.",
       "absence-reason-required": "Välj en anledning, eller beskriv den under Annat.",
       "absence-reason-conflict": "Ange en anledning: en ur listan eller en egen, inte båda.",

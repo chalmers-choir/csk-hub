@@ -8,7 +8,7 @@ import { ContentPage } from "@/shared/layouts/content-page"
 import { buttonVariants } from "@/shared/ui/base/button"
 import { Empty, EmptyHeader, EmptyTitle } from "@/shared/ui/base/empty"
 import { Skeleton } from "@/shared/ui/base/skeleton"
-import { upcomingEventsQuery } from "../queries"
+import { memberEventsQuery } from "../queries"
 import { EventCalendarList, EventCalendarListSkeleton } from "./EventCalendarList"
 import { UpcomingEventEntry } from "./UpcomingEventEntry"
 import { UpcomingEventsFilter } from "./UpcomingEventsFilter"
@@ -25,12 +25,19 @@ function UpcomingEventsHeader({ actions }: { actions?: ReactNode }) {
 }
 
 /** The signed-in User's upcoming Events, by month and day in Europe/Stockholm, optionally of one type. */
-export function UpcomingEventsScreen({ type }: { type: EventType | undefined }) {
+export function UpcomingEventsScreen({
+  type,
+  when = "upcoming"
+}: {
+  type: EventType | undefined
+  when?: "upcoming" | "recent"
+}) {
   const {
     data: { events: upcoming, permissions }
-  } = useSuspenseQuery(upcomingEventsQuery)
+  } = useSuspenseQuery(memberEventsQuery(when))
   const t = useTranslations("Events.calendar")
   const list = useTranslations("Events.list")
+  const attendance = useTranslations("Events.attendance")
   const types = EVENT_TYPES.filter((value) => value === type || upcoming.some((event) => event.type === value))
   const events = type ? upcoming.filter((event) => event.type === type) : upcoming
   const now = new Date()
@@ -40,6 +47,13 @@ export function UpcomingEventsScreen({ type }: { type: EventType | undefined }) 
       <UpcomingEventsHeader
         actions={
           <div className="flex flex-wrap items-center gap-2">
+            <Link
+              to="."
+              search={(previous) => ({ ...previous, when: when === "recent" ? undefined : "recent" })}
+              className={buttonVariants({ variant: when === "recent" ? "default" : "outline", size: "sm" })}
+            >
+              {when === "recent" ? attendance("upcoming") : attendance("recent")}
+            </Link>
             {permissions.create || permissions.administer ? (
               <Link to="/events/manage" className={buttonVariants({ variant: "outline", size: "sm" })}>
                 <ListChecks aria-hidden="true" />
@@ -64,7 +78,9 @@ export function UpcomingEventsScreen({ type }: { type: EventType | undefined }) 
       {events.length === 0 ? (
         <Empty>
           <EmptyHeader>
-            <EmptyTitle>{t(type ? "noMatchTitle" : "emptyTitle")}</EmptyTitle>
+            <EmptyTitle>
+              {when === "recent" ? attendance("noRecent") : t(type ? "noMatchTitle" : "emptyTitle")}
+            </EmptyTitle>
           </EmptyHeader>
         </Empty>
       ) : (

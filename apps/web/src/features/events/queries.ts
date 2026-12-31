@@ -1,4 +1,5 @@
 import {
+  getEventAttendance,
   getEventEditor,
   getEventFormOptions,
   getEventPage,
@@ -34,22 +35,28 @@ export const eventsQueryKey = ["events"] as const
 export const newEventSearch = z.object({ organiser: searchParam(z.union([z.uuid(), z.literal("unassigned")])) })
 
 /** The Events page's address: `?type=` shows only Events of that type. */
-export const upcomingEventsSearch = z.object({ type: firstSearchParam(z.enum(EVENT_TYPES)) })
+export const upcomingEventsSearch = z.object({
+  type: firstSearchParam(z.enum(EVENT_TYPES)),
+  when: firstSearchParam(z.enum(["upcoming", "recent"]))
+})
 
 /** The caller's upcoming Events and their Events capabilities. */
-export const upcomingEventsQuery = queryOptions({
-  queryKey: [...eventsQueryKey, "upcoming"],
-  queryFn: async () => {
-    const upcoming = await read(listUpcomingEvents())
-    return {
-      events: upcoming.items.map((item) => ({
-        ...dated(item),
-        response: item.response && { answer: item.response.answer, respondBy: dateOrNull(item.response.respondBy) }
-      })),
-      permissions: upcoming.permissions
+export const memberEventsQuery = (when: "upcoming" | "recent" = "upcoming") =>
+  queryOptions({
+    queryKey: [...eventsQueryKey, when],
+    queryFn: async () => {
+      const upcoming = await read(listUpcomingEvents({ query: { when } }))
+      return {
+        events: upcoming.items.map((item) => ({
+          ...dated(item),
+          response: item.response && { answer: item.response.answer, respondBy: dateOrNull(item.response.respondBy) }
+        })),
+        permissions: upcoming.permissions
+      }
     }
-  }
-})
+  })
+
+export const upcomingEventsQuery = memberEventsQuery()
 
 export type UpcomingEvent = QueryData<typeof upcomingEventsQuery>["events"][number]
 
@@ -149,6 +156,15 @@ export function eventResponsesQuery(eventId: string) {
     }
   })
 }
+
+export function eventAttendanceQuery(eventId: string) {
+  return queryOptions({
+    queryKey: [...eventsQueryKey, "attendance", eventId],
+    queryFn: () => read(getEventAttendance({ path: { eventId } }))
+  })
+}
+
+export type EventAttendanceRoster = QueryData<ReturnType<typeof eventAttendanceQuery>>
 
 export type EventResponsesView = QueryData<ReturnType<typeof eventResponsesQuery>>
 

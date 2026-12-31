@@ -46,6 +46,7 @@ export const ERROR_FIELD: Record<EventCommandError, EventFormField> = {
   "not-in-audience": "form",
   "responses-closed": "form",
   "event-started": "form",
+  "attendance-not-allowed": "form",
   "maybe-not-allowed": "form",
   "absence-reason-required": "form",
   "absence-reason-conflict": "form",

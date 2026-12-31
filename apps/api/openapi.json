@@ -3514,6 +3514,7 @@
               "NOT_IN_AUDIENCE",
               "RESPONSES_CLOSED",
               "EVENT_STARTED",
+              "ATTENDANCE_NOT_ALLOWED",
               "MAYBE_NOT_ALLOWED",
               "ABSENCE_REASON_REQUIRED",
               "ABSENCE_REASON_CONFLICT",
@@ -4492,6 +4493,131 @@
           "notAnswered"
         ]
       },
+      "EventAttendanceRoster": {
+        "type": "object",
+        "properties": {
+          "canEdit": {
+            "type": "boolean"
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "userId": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "voice": {
+                  "type": "string",
+                  "nullable": true,
+                  "enum": [
+                    "S",
+                    "A",
+                    "T",
+                    "B",
+                    "S1",
+                    "S2",
+                    "A1",
+                    "A2",
+                    "T1",
+                    "T2",
+                    "B1",
+                    "B2",
+                    null
+                  ]
+                },
+                "status": {
+                  "type": "string",
+                  "nullable": true,
+                  "enum": [
+                    "Present",
+                    "Absent",
+                    "Excused",
+                    null
+                  ]
+                },
+                "recordedAt": {
+                  "type": "string",
+                  "nullable": true,
+                  "format": "date-time"
+                },
+                "selfReported": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "userId",
+                "name",
+                "voice",
+                "status",
+                "recordedAt",
+                "selfReported"
+              ]
+            }
+          }
+        },
+        "required": [
+          "canEdit",
+          "members"
+        ]
+      },
+      "EventAttendanceInput": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "self"
+                ]
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "Present",
+                  "Absent"
+                ]
+              }
+            },
+            "required": [
+              "kind",
+              "status"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "management"
+                ]
+              },
+              "subjectId": {
+                "type": "string",
+                "minLength": 1
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "Present",
+                  "Absent",
+                  "Excused"
+                ]
+              }
+            },
+            "required": [
+              "kind",
+              "subjectId",
+              "status"
+            ]
+          }
+        ]
+      },
       "UpcomingEvents": {
         "type": "object",
         "properties": {
@@ -4916,6 +5042,45 @@
             ],
             "description": "UI hints; every operation checks again."
           },
+          "attendance": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "own": {
+                "type": "object",
+                "nullable": true,
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "Present",
+                      "Absent",
+                      "Excused"
+                    ]
+                  },
+                  "selfReported": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "status",
+                  "selfReported"
+                ]
+              },
+              "canSelfReport": {
+                "type": "boolean"
+              },
+              "canManage": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "own",
+              "canSelfReport",
+              "canManage"
+            ],
+            "description": "Only the caller’s own actual attendance and their independently enforced permissions."
+          },
           "responses": {
             "type": "object",
             "nullable": true,
@@ -5072,6 +5237,7 @@
           "costInfo",
           "targets",
           "permissions",
+          "attendance",
           "responses"
         ],
         "description": "An Event as its Audience reads it. A Gig's external contact is never part of it."
@@ -11266,9 +11432,24 @@
       },
       "get": {
         "operationId": "listUpcomingEvents",
-        "summary": "The caller's upcoming Events: Published and Cancelled ones in their Audience, never a Draft.",
+        "summary": "The caller's upcoming or recently ended Events, never a Draft.",
         "tags": [
           "events"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "upcoming",
+                "recent"
+              ],
+              "default": "upcoming"
+            },
+            "required": false,
+            "name": "when",
+            "in": "query"
+          }
         ],
         "responses": {
           "200": {
@@ -12739,6 +12920,141 @@
           },
           "404": {
             "description": "The resource does not exist or is not visible to the current User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/events/{eventId}/attendance": {
+      "get": {
+        "operationId": "getEventAttendance",
+        "tags": [
+          "events"
+        ],
+        "summary": "The attendance roster restricted to authorized managers or the caller's rehearsal section.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "eventId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Attendance records; null status means not recorded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventAttendanceRoster"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource does not exist or is not visible to the current User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "recordEventAttendance",
+        "tags": [
+          "events"
+        ],
+        "summary": "Record or correct the caller's own attendance, or a managed member's attendance.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "eventId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventAttendanceInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Attendance recorded."
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An Events rule refused the operation; nothing was saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventViolation"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
             "content": {
               "application/json": {
                 "schema": {

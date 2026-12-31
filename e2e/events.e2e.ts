@@ -294,3 +294,31 @@ test("a member who organises nothing is refused Event management", async () => {
   await singing.goto("/admin/events/locations")
   await expect(singing.getByRole("heading", { level: 1, name: "No access" })).toBeVisible()
 })
+
+test("a member finds recent events and records actual attendance; a manager can correct it", async () => {
+  const title = `Attendance concert ${run}`
+  const result = await sql(
+    `insert into event (title, type, status, participation_mode, starts_at, ends_at)
+     values ($1, 'Concert', 'Published', 'ResponseRequired', now() - interval '3 hours', now() - interval '1 hour') returning id`,
+    [title]
+  )
+  const eventId = result.rows[0].id
+  const choir = await sql(`select id from "group" where name = $1`, [choirName])
+  await sql(`insert into event_target (event_id, group_id) values ($1, $2)`, [eventId, choir.rows[0].id])
+  await singing.goto("/events")
+  await singing.getByRole("link", { name: "Recent", exact: true }).click()
+  await singing.getByRole("link", { name: new RegExp(title) }).click()
+  await expect(singing.getByText("Were you there?", { exact: true })).toBeVisible()
+  await singing.getByRole("button", { name: "Yes", exact: true }).click()
+  await expect(singing.getByRole("button", { name: "Yes", exact: true })).toHaveAttribute("aria-pressed", "true")
+  await expect(singing.getByRole("button", { name: "Attendance", exact: true })).toHaveCount(0)
+  await administering.goto(`/events/${eventId}`)
+  await administering.getByRole("button", { name: "Attendance", exact: true }).click()
+  const row = administering.getByRole("dialog").getByRole("listitem").filter({ hasText: singer.name })
+  await expect(row.getByText("Self-reported", { exact: true })).toBeVisible()
+  await row.getByRole("button", { name: "Absent", exact: true }).click()
+  await expect(row.getByRole("button", { name: "Absent", exact: true })).toHaveAttribute("aria-pressed", "true")
+  await singing.reload()
+  await expect(singing.getByText("Recorded by staff", { exact: true })).toBeVisible()
+  await expect(singing.getByRole("button", { name: "Yes", exact: true })).toHaveCount(0)
+})

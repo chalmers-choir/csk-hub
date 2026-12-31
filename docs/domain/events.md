@@ -3,7 +3,7 @@
 The CSK calendar: what happens, who it is for, who answers and who manages it. Terms are in the
 [glossary](glossary.md#events).
 
-Hub collects Responses today. Registrations and Attendance have tables but
+Hub collects Responses and Attendance today. Registrations have tables but
 [no workflow yet](#registrations-and-attendance).
 
 ## How it fits together
@@ -106,8 +106,7 @@ A Choir can't manage its own Events, so rehearsals have a grant of their own, at
 
 ## Registrations and Attendance
 
-The tables, constraints and their tests exist, but nothing in the app writes them. These rules were agreed
-for when they are built ([the discussion](https://github.com/chalmers-choir/csk-hub/issues/120)):
+Registration tables and constraints exist; the Attendance workflow uses the existing table. These rules were agreed ([the discussion](https://github.com/chalmers-choir/csk-hub/issues/120)):
 
 - Private Response comments and reasons, and everything in a Registration, also a withdrawn one, are for
   the person who wrote it, Admins and current managers. After Erasure, managers still see the record
@@ -118,7 +117,10 @@ for when they are built ([the discussion](https://github.com/chalmers-choir/csk-
   A current Stämförälder may also record it for Rehearsals and Concerts, for people who were in their
   exact Section when the Event started.
 - Recording Attendance needs a Published Event and a person in its Audience. Records stay readable after a
-  cancellation.
+  cancellation. Members can report Present or Absent for seven days after the event ends; once
+  another authorized person records or corrects attendance, the member cannot overwrite it. Staff may
+  record from the start. Only events collecting participation offer attendance; an RSVP never creates
+  an attendance record. A missing record means unknown.
 - A question that has answers, and an option someone chose, can't be deleted. The check that an answer and
   its question belong to the same Event runs only when the answer is written, so a workflow that moves
   either between Events must keep that true itself.

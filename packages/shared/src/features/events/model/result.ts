@@ -30,6 +30,7 @@ export const EVENT_VIOLATIONS = [
   "not-in-audience",
   "responses-closed",
   "event-started",
+  "attendance-not-allowed",
   "maybe-not-allowed",
   "absence-reason-required",
   "absence-reason-conflict",

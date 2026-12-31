@@ -187,7 +187,7 @@
       "events": {
         "title": "Events and attendance",
         "body": "For rehearsals and other events we store responses and when you responded, comments, preset or free-text absence reasons, registrations and withdrawal dates, and answers to event questions. We also store recorded attendance, who recorded it and when, and assignments such as event creator, leader or responsible member.",
-        "details": "Our legitimate interest under Article 6(1)(f) is to plan and run events and keep participation records. You provide your responses and registration details. Authorised organisers enter attendance and assignments. Members who can view an event can see who has answered yes, grouped by voice for choir rehearsals. Organisers can see all responses and the time of each response. Response comments and absence reasons are available only to you and administrators. Some events require an answer to register or an absence reason when declining. Use a general reason where possible and avoid including sensitive details such as a diagnosis in free text."
+        "details": "Our legitimate interest under Article 6(1)(f) is to plan and run events and keep participation records. You provide your responses and registration details. You can report your own attendance; authorised organisers and administrators can record and correct attendance, and current section parents may do so for members of their section at rehearsals and concerts. Attendance is visible only to you and those authorised to manage it. Members who can view an event can see who has answered yes, grouped by voice for choir rehearsals. Organisers can see all responses and the time of each response. Response comments and absence reasons are available only to you and administrators. Some events require an answer to register or an absence reason when declining. Use a general reason where possible and avoid including sensitive details such as a diagnosis in free text."
       },
       "security": {
         "title": "Sign-in, security and notifications",
@@ -1093,6 +1093,25 @@
     }
   },
   "Events": {
+    "attendance": {
+      "title": "Attendance",
+      "question": "Were you there?",
+      "yes": "Yes",
+      "no": "No",
+      "Present": "Present",
+      "Absent": "Absent",
+      "Excused": "Excused",
+      "unknown": "Not recorded",
+      "selfReported": "Self-reported",
+      "staffRecorded": "Recorded by staff",
+      "recordedCount": "{recorded} of {total} recorded",
+      "ungrouped": "Other",
+      "empty": "No members",
+      "loadFailed": "Could not load attendance.",
+      "recent": "Recent",
+      "upcoming": "Upcoming",
+      "noRecent": "No recent events"
+    },
     "working": "Working…",
     "types": {
       "Rehearsal": "Rehearsal",
@@ -1148,6 +1167,7 @@
       "not-in-audience": "Only the people this Event is for can answer it.",
       "responses-closed": "This Event takes no answers.",
       "event-started": "The Event has started, so answers can no longer be changed.",
+      "attendance-not-allowed": "Attendance cannot be changed for this event or member.",
       "maybe-not-allowed": "This Event needs a Yes or a No.",
       "absence-reason-required": "Choose a reason, or describe one under Other.",
       "absence-reason-conflict": "Give one reason: a listed one or your own, not both.",

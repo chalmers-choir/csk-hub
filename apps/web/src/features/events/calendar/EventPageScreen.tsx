@@ -27,6 +27,7 @@ import { type EventPage, eventPageQuery } from "../queries"
 import { EventResponsesDialog } from "../ui/responses/EventResponses"
 import { StatusBadge } from "../ui/StatusBadge"
 import { eventDays } from "./days"
+import { AttendanceRow } from "./Attendance"
 import { EventKind } from "./EventKind"
 import { ResponseBar } from "./ResponseBar"
 
@@ -71,7 +72,8 @@ export function EventPageScreen({ eventId }: { eventId: string }) {
           </h1>
         </header>
         <EventLogistics page={page} />
-        {page.responses ? (
+        {page.attendance ? <AttendanceRow eventId={page.id} attendance={page.attendance} /> : null}
+        {page.responses && !page.attendance ? (
           <ResponseRow eventId={page.id} canRespond={page.permissions.respond} responses={page.responses} />
         ) : null}
         {page.description ? (

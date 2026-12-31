@@ -11,7 +11,7 @@ import {
 } from "@csk-hub/shared/features/events/model"
 import type { RichTextDocument } from "@csk-hub/shared/features/rich-text/document"
 import type { Voice, VoiceFamily } from "@csk-hub/shared/features/voice/model"
-import { and, asc, eq, gt, inArray, ne } from "drizzle-orm"
+import { and, asc, desc, eq, gt, inArray, lte, ne } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
 import { z } from "zod"
 import { evaluatePermission } from "@/core/authz/policy-registry"
@@ -36,6 +36,8 @@ import {
   lockGroupAuthorizationFacts
 } from "@/features/org-structure"
 import { type EventsAccess, eventGroupContext } from "../access"
+import { attendanceRoster, ownAttendance } from "../attendance"
+import { attendanceReadable, canSelfReportAttendance, SELF_ATTENDANCE_DAYS } from "../attendance-policy"
 import { type AudienceTarget, inAudience } from "../audience"
 import { listPickableAbsenceReasons, listResponses } from "../responses"
 
@@ -73,7 +75,8 @@ export async function listUpcomingEventsForUser(
   database: Database,
   userId: string,
   now: Date,
-  isAdmin = false
+  isAdmin = false,
+  when: "upcoming" | "recent" = "upcoming"
 ): Promise<UpcomingEvents> {
   const rows = await database
     .select({
@@ -95,8 +98,18 @@ export async function listUpcomingEventsForUser(
     .from(event)
     .leftJoin(location, eq(location.id, event.locationId))
     .leftJoin(eventResponse, and(eq(eventResponse.eventId, event.id), eq(eventResponse.userId, userId)))
-    .where(and(ne(event.status, "Draft"), gt(event.endsAt, now)))
-    .orderBy(asc(event.startsAt), asc(event.title), asc(event.id))
+    .where(
+      and(
+        ne(event.status, "Draft"),
+        when === "recent"
+          ? and(
+              lte(event.endsAt, now),
+              gt(event.endsAt, new Date(now.getTime() - SELF_ATTENDANCE_DAYS * 24 * 60 * 60 * 1000))
+            )
+          : gt(event.endsAt, now)
+      )
+    )
+    .orderBy(when === "recent" ? desc(event.startsAt) : asc(event.startsAt), asc(event.title), asc(event.id))
     .for("share", { of: event })
 
   const today = stockholmDate(now)
@@ -144,7 +157,7 @@ export async function listUpcomingEventsForUser(
         allDay: row.allDay,
         location: row.locationText ?? row.locationName,
         response:
-          row.status === "Published" && collectsResponses(row.participationMode) && isInAudience
+          when === "upcoming" && row.status === "Published" && collectsResponses(row.participationMode) && isInAudience
             ? { answer: row.answer, respondBy: row.respondBy }
             : null
       }
@@ -228,6 +241,12 @@ export async function getEventPage(
   }
   if (!evaluatePermission(viewer, { action: "event.view", context })) return null
   const canManage = evaluatePermission(viewer, { action: "event.read", context })
+  const attendanceEvent = { ...row, targets }
+  const own = attendanceReadable(attendanceEvent, now) ? await ownAttendance(database, row.id, viewer.userId) : null
+  const canSelfReport = canSelfReportAttendance(attendanceEvent, memberships, viewer.userId, own, now)
+  const canManageAttendance =
+    attendanceReadable(attendanceEvent, now) &&
+    (canManage || (await attendanceRoster(database, attendanceEvent, viewer, facts, false, now)) !== null)
 
   const details = await database
     .select({ label: eventDetail.label, value: eventDetail.value })
@@ -237,6 +256,14 @@ export async function getEventPage(
 
   return {
     canManage,
+    attendance:
+      own || canSelfReport || canManageAttendance
+        ? {
+            own: own ? { status: own.status, selfReported: own.recordedBy === viewer.userId } : null,
+            canSelfReport,
+            canManage: canManageAttendance
+          }
+        : null,
     canViewResponses:
       canManage &&
       (collectsResponses(row.participationMode) ||
@@ -374,12 +401,16 @@ function minDate(a: string, b: string) {
 }
 
 /** Protected calendar collection: derive fresh active identity instead of accepting browser claims. */
-export async function listCurrentUpcomingEvents({ database, authorize }: EventsAccess, now: Date) {
+export async function listCurrentUpcomingEvents(
+  { database, authorize }: EventsAccess,
+  now: Date,
+  when: "upcoming" | "recent" = "upcoming"
+) {
   return database.transaction(async (tx) => {
     const access = await authorize(tx)
     const actor = access.requirePermission({ action: "app.access" })
     await lockGroupAuthorizationFacts(tx, { userId: actor.userId, groupIds: [] })
-    return listUpcomingEventsForUser(tx, actor.userId, now, actor.isAdmin)
+    return listUpcomingEventsForUser(tx, actor.userId, now, actor.isAdmin, when)
   })
 }
 

@@ -33,7 +33,11 @@ export function UpcomingEventsFilter({ type, types }: { type: EventType | undefi
         <DropdownMenuRadioGroup
           value={type ?? ""}
           onValueChange={(next) =>
-            navigate({ to: ".", search: { type: (next || undefined) as EventType | undefined }, replace: true })
+            navigate({
+              to: ".",
+              search: (prev) => ({ ...prev, type: (next || undefined) as EventType | undefined }),
+              replace: true
+            })
           }
         >
           {options.map(({ value, label }) => (

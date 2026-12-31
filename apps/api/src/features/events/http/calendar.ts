@@ -14,6 +14,7 @@ import { NullableGroupLabelSchema } from "@/features/org-structure"
 import { getEventManagementCapabilities } from "../access"
 import { getCurrentEventPage, listCurrentUpcomingEvents } from "../calendar/query"
 import { eventsAccess, iso, permissionsOf } from "./context"
+import { AttendanceStatusSchema } from "./attendance"
 import { AnswerSchema, OwnResponseSchema } from "./responses"
 import {
   EventTypeSchema,
@@ -85,6 +86,16 @@ const EventPageSchema = z
         respond: z.boolean().openapi({ description: "In the Audience of a Published Event that has not started." })
       })
       .openapi({ description: "UI hints; every operation checks again." }),
+    attendance: z
+      .object({
+        own: z.object({ status: AttendanceStatusSchema, selfReported: z.boolean() }).nullable(),
+        canSelfReport: z.boolean(),
+        canManage: z.boolean()
+      })
+      .nullable()
+      .openapi({
+        description: "Only the caller’s own actual attendance and their independently enforced permissions."
+      }),
     responses: z
       .object({
         mode: ParticipationModeSchema,
@@ -116,7 +127,8 @@ const listUpcomingEventsRoute = createRoute({
   middleware: requireMember,
   path: "/events",
   operationId: "listUpcomingEvents",
-  summary: "The caller's upcoming Events: Published and Cancelled ones in their Audience, never a Draft.",
+  summary: "The caller's upcoming or recently ended Events, never a Draft.",
+  request: { query: z.object({ when: z.enum(["upcoming", "recent"]).default("upcoming") }) },
   tags: ["events"],
   responses: { 200: jsonResponse("The caller's calendar.", UpcomingEventsSchema), 401: errorResponses[401] }
 })
@@ -172,7 +184,7 @@ export const calendarRouter = $(
     .openapi(listUpcomingEventsRoute, async (c) => {
       const access = eventsAccess(c.var.services.database, c.var.actor)
       const [{ events }, capabilities] = await Promise.all([
-        listCurrentUpcomingEvents(access, new Date()),
+        listCurrentUpcomingEvents(access, new Date(), c.req.valid("query").when),
         getEventManagementCapabilities(access)
       ])
       return c.json(
