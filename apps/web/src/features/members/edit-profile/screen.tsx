@@ -1,3 +1,4 @@
+import { AvatarEditor } from "./AvatarEditor"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { ArrowLeft } from "lucide-react"
@@ -19,6 +20,7 @@ export function EditProfileScreen({ memberId }: { memberId: string }) {
         <h1 className="font-heading text-2xl font-semibold">{t("editProfile")}</h1>
         <p className="mt-2 text-sm text-muted-foreground">{t("editProfileDescription")}</p>
       </div>
+      <AvatarEditor memberId={memberId} />
       <EditProfileForm memberId={memberId} initialVoices={voices} />
     </main>
   )

@@ -3,7 +3,7 @@ import { type ApiEnv, createRouter } from "@/core/http"
 import { createRealtimeRouter, type RealtimeRouterOptions } from "@/core/realtime/http"
 import { accountRouter } from "@/features/account/http"
 import { eventsRouter } from "@/features/events/http"
-import { membersRouter } from "@/features/members/http"
+import { avatarRouter, membersRouter } from "@/features/members/http"
 import { conversationActivityPolicy } from "@/features/messaging/activity"
 import { messagingRouter } from "@/features/messaging/http"
 import { broadcastsRouter } from "@/features/notification-broadcast/http"
@@ -24,7 +24,8 @@ export const REALTIME_ACK_PATH = `${REALTIME_PREFIX}/ack`
  * path order.
  *
  * Every operation here declares `requireMember`, which admits only an active User, except
- * `removePushSubscription`, which a User no longer active may still call when signing out.
+ * `removePushSubscription`, which a User no longer active may still call when signing out,
+ * and `getMemberAvatarForService`, which verifies its own service token.
  * Realtime, mounted beside these, resolves the request itself, so it can answer 204 instead of 401.
  */
 export const applicationRoutes = createRouter()
@@ -32,6 +33,7 @@ export const applicationRoutes = createRouter()
   .route("/", accountRouter)
   .route("/", oauthConsentRouter)
   .route("/", oidcClientAdministrationRouter)
+  .route("/", avatarRouter)
   .route("/", membersRouter)
   .route("/", messagingRouter)
   .route("/", postsRouter)

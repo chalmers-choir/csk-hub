@@ -1,3 +1,4 @@
+import { MemberAvatar } from "@/shared/ui/member-avatar"
 import { Link } from "@tanstack/react-router"
 import { LogOutIcon, SettingsIcon, UserRoundIcon } from "lucide-react"
 import { motion } from "motion/react"
@@ -24,11 +25,7 @@ function UserAvatar({ user }: { user: AccountUser }) {
       aria-hidden="true"
       className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted text-muted-foreground"
     >
-      {user.image ? (
-        <img src={user.image} alt="" referrerPolicy="no-referrer" className="size-full object-cover" />
-      ) : (
-        <UserRoundIcon className="size-4" />
-      )}
+      <MemberAvatar name={user.name} image={user.image ?? null} className="size-full" />
     </motion.span>
   )
 }

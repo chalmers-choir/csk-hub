@@ -2431,6 +2431,179 @@ export type UpdateOidcClientResponses = {
 
 export type UpdateOidcClientResponse = UpdateOidcClientResponses[keyof UpdateOidcClientResponses];
 
+export type RemoveAvatarData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/me/avatar';
+};
+
+export type RemoveAvatarErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
+     */
+    413: ApiError;
+    /**
+     * Avatar storage unavailable
+     */
+    503: {
+        code: 'AVATAR_UNAVAILABLE';
+    };
+};
+
+export type RemoveAvatarError = RemoveAvatarErrors[keyof RemoveAvatarErrors];
+
+export type RemoveAvatarResponses = {
+    /**
+     * Profile picture changed
+     */
+    204: void;
+};
+
+export type RemoveAvatarResponse = RemoveAvatarResponses[keyof RemoveAvatarResponses];
+
+export type ReplaceAvatarData = {
+    body: {
+        image: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/me/avatar';
+};
+
+export type ReplaceAvatarErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * Profile picture upload exceeds its bounded limit
+     */
+    413: {
+        code: 'PAYLOAD_TOO_LARGE';
+    };
+    /**
+     * Avatar storage unavailable
+     */
+    503: {
+        code: 'AVATAR_UNAVAILABLE';
+    };
+};
+
+export type ReplaceAvatarError = ReplaceAvatarErrors[keyof ReplaceAvatarErrors];
+
+export type ReplaceAvatarResponses = {
+    /**
+     * Profile picture changed
+     */
+    204: void;
+};
+
+export type ReplaceAvatarResponse = ReplaceAvatarResponses[keyof ReplaceAvatarResponses];
+
+export type GetAvatarData = {
+    body?: never;
+    path: {
+        memberId: string;
+        version: string;
+    };
+    query?: never;
+    url: '/api/v1/members/{memberId}/avatar/{version}';
+};
+
+export type GetAvatarErrors = {
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The resource does not exist or is not visible to the current User.
+     */
+    404: ApiError;
+    /**
+     * Avatar storage unavailable
+     */
+    503: {
+        code: 'AVATAR_UNAVAILABLE';
+    };
+};
+
+export type GetAvatarError = GetAvatarErrors[keyof GetAvatarErrors];
+
+export type GetAvatarResponses = {
+    /**
+     * Private profile picture
+     */
+    200: Blob | File;
+};
+
+export type GetAvatarResponse = GetAvatarResponses[keyof GetAvatarResponses];
+
+export type GetMemberAvatarForServiceData = {
+    body?: never;
+    path: {
+        memberId: string;
+    };
+    query?: never;
+    url: '/api/v1/members/{memberId}/avatar';
+};
+
+export type GetMemberAvatarForServiceErrors = {
+    /**
+     * Invalid or missing service token
+     */
+    401: {
+        code: 'invalid_token';
+    };
+    /**
+     * Missing avatar scope
+     */
+    403: {
+        code: 'insufficient_scope';
+    };
+    /**
+     * The resource does not exist or is not visible to the current User.
+     */
+    404: ApiError;
+    /**
+     * Avatar storage or token verification unavailable
+     */
+    503: {
+        code: 'AVATAR_UNAVAILABLE' | 'hub_unavailable';
+    };
+};
+
+export type GetMemberAvatarForServiceError = GetMemberAvatarForServiceErrors[keyof GetMemberAvatarForServiceErrors];
+
+export type GetMemberAvatarForServiceResponses = {
+    /**
+     * Private profile picture
+     */
+    200: Blob | File;
+};
+
+export type GetMemberAvatarForServiceResponse = GetMemberAvatarForServiceResponses[keyof GetMemberAvatarForServiceResponses];
+
 export type ListMembersData = {
     body?: never;
     path?: never;

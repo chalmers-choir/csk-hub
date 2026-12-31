@@ -100,13 +100,22 @@ const listUsersRoute = createRoute({
   }
 })
 
+// Leave the existing invitation contract intact, but reject an explicitly supplied image.
+function withoutImage<T extends z.ZodObject>(schema: T) {
+  return z.preprocess((input, ctx) => {
+    if (input && typeof input === "object" && Object.hasOwn(input, "image"))
+      ctx.addIssue({ code: "custom", path: ["image"], message: "Use the profile picture editor" })
+    return input
+  }, schema)
+}
+
 const inviteUserRoute = createRoute({
   method: "post",
   path: "/users",
   operationId: "inviteUser",
   summary: "Creates a User without a password and emails the magic link that activates them. Admins only.",
   tags: ["users"],
-  request: jsonBody(addUserSchema.openapi("UserInvitation")),
+  request: jsonBody(withoutImage(addUserSchema).openapi("UserInvitation")),
   responses: {
     201: jsonResponse(
       "Created. `email-failed` means the User exists but the invitation email could not be sent.",
@@ -149,7 +158,7 @@ const importUsersRoute = createRoute({
     z
       .object({
         users: z
-          .array(addUserSchema.extend({ row: z.int().positive() }))
+          .array(withoutImage(addUserSchema.extend({ row: z.int().positive() })))
           .min(1)
           .max(MAX_IMPORT_USERS)
       })
@@ -306,7 +315,15 @@ export const usersRouter = $(createRouter<UsersEnv>().use("/users/*", requireMem
   .openapi(eraseUserRoute, async (c) => {
     const { userId } = c.req.valid("param")
     const { confirmation } = c.req.valid("json")
-    return answer(c, await eraseUserCommand(c.var.administration, { userId, confirmation }))
+    return answer(
+      c,
+      await eraseUserCommand(
+        c.var.administration,
+        { userId, confirmation },
+        c.var.services.storage,
+        c.var.services.publicOrigin
+      )
+    )
   })
   .openapi(resendInvitationRoute, async (c) =>
     answer(c, await resendInvitationCommand(c.var.administration, c.req.valid("param").userId))

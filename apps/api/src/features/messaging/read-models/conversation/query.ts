@@ -1,3 +1,4 @@
+import { avatarFileId } from "@csk-hub/shared/shared/avatar-url"
 import { MessagingAccessError } from "@csk-hub/shared/features/messaging/model/messaging-error"
 import { and, asc, desc, eq, isNull, lt } from "drizzle-orm"
 import { user } from "@/core/db/schema/auth"
@@ -75,7 +76,10 @@ async function getDirectConversationPage(
     conversationId,
     otherMemberName: otherMember?.name ?? null,
     otherMemberProfileId: otherMember && !otherMember.banned ? otherMemberId : null,
-    otherMemberImage: otherMember && !otherMember.banned ? otherMember.image : null,
+    otherMemberImage:
+      otherMember && !otherMember.banned && otherMemberId && avatarFileId(otherMember.image, otherMemberId)
+        ? otherMember.image
+        : null,
     canSend: canReceiveDirectMessages({
       exists: Boolean(otherMember),
       banned: otherMember?.banned ?? false

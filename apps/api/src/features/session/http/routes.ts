@@ -1,3 +1,4 @@
+import { avatarFileId } from "@csk-hub/shared/shared/avatar-url"
 import { locales } from "@csk-hub/shared/core/i18n/locales"
 import { createRoute, z } from "@hono/zod-openapi"
 import { eq } from "drizzle-orm"
@@ -77,7 +78,10 @@ export const currentActorRouter = createRouter()
     const { locale } = await getUserPreferences(c.var.services.database, actor.userId)
     return c.json(
       {
-        user: profile,
+        user: {
+          ...profile,
+          image: avatarFileId(profile.image, profile.id, c.var.services.publicOrigin) ? profile.image : null
+        },
         locale,
         permissions: {
           admin: authorization.can({ action: "admin.access" }),

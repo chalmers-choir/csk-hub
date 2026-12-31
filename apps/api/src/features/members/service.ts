@@ -1,3 +1,4 @@
+import { avatarFileId } from "@csk-hub/shared/shared/avatar-url"
 import type { IsoDate } from "@csk-hub/shared/core/org-structure"
 import { GroupType } from "@csk-hub/shared/core/org-structure"
 import { and, asc, count, eq, ilike, isNull, ne, or } from "drizzle-orm"
@@ -57,6 +58,7 @@ export async function getMemberProfile(
   ])
   return {
     ...member,
+    image: avatarFileId(member.image, member.id) ? member.image : null,
     isOwn: viewerId === memberId,
     email: viewerId === memberId ? member.email : null,
     capabilities,
@@ -97,6 +99,7 @@ export async function listMemberDirectory(
     total: total.count,
     members: members.map((member) => ({
       ...member,
+      image: avatarFileId(member.image, member.id) ? member.image : null,
       choirs: memberships
         .filter((membership) => membership.userId === member.id && membership.type === GroupType.Choir)
         .map((choir) => ({

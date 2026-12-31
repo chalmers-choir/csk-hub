@@ -117,3 +117,70 @@ test("the directory loads another batch when scrolling", async ({ page }) => {
   await page.getByText("Directory singer 24").scrollIntoViewIfNeeded()
   await expect(page.getByText("Directory singer 25")).toBeVisible()
 })
+
+test("a member crops and removes their profile picture on a phone-sized screen", async ({ page, browser }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await signIn(page, alto)
+  await page.goto("/me/edit")
+  const file = page.getByLabel("Choose picture")
+  await file.setInputFiles({ name: "broken.png", mimeType: "image/png", buffer: Buffer.from("invalid") })
+  await expect(page.getByText(/Could not change your picture/)).toBeVisible()
+  const data = await page.evaluate(() => {
+    const canvas = document.createElement("canvas")
+    canvas.width = 600
+    canvas.height = 400
+    const ctx = canvas.getContext("2d")
+    if (ctx) ctx.fillRect(0, 0, 300, 400)
+    return canvas.toDataURL().split(",")[1]
+  })
+  await file.setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: Buffer.from(data, "base64") })
+  const preview = page.locator("main canvas")
+  await expect(preview).toBeVisible()
+  const grid = preview.locator("+ svg")
+  const bounds = await preview.boundingBox()
+  if (!bounds) throw new Error("Missing preview")
+  const before = await preview.evaluate((el: HTMLCanvasElement) => el.toDataURL())
+  await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(bounds.x + bounds.width * 0.7, bounds.y + bounds.height / 2, { steps: 5 })
+  await expect(grid).toHaveCSS("opacity", "1")
+  await page.mouse.up()
+  await expect(grid).toHaveCSS("opacity", "0")
+  expect(await preview.evaluate((el: HTMLCanvasElement) => el.toDataURL())).not.toBe(before)
+  // Playwright's touchscreen exposes only tap. Chromium can send both contacts together.
+  const touch = await page.context().newCDPSession(page)
+  const fingers = (distance: number) =>
+    [-1, 1].map((direction, id) => ({
+      id,
+      x: bounds.x + bounds.width / 2 + direction * distance,
+      y: bounds.y + bounds.height / 2
+    }))
+  await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: fingers(24) })
+  await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: fingers(72) })
+  await expect(grid).toHaveCSS("opacity", "1")
+  await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] })
+  await touch.detach()
+  await expect(grid).toHaveCSS("opacity", "0")
+  await page.getByText("Adjust with sliders").click()
+  await expect(page.getByRole("slider", { name: "Zoom" })).toHaveValue("3")
+  await page.getByRole("slider", { name: "Zoom" }).fill("2")
+  await page.getByRole("button", { name: "Save picture" }).click()
+  await expect(page.locator('main img[src*="/avatar/"]')).toBeVisible()
+  await page.goto("/me")
+  const other = await browser.newPage({ viewport: { width: 390, height: 844 } })
+  await signIn(other, tenor)
+  await other.goto(`/members/${alto.id}`)
+  for (const viewer of [page, other]) {
+    await viewer.getByRole("button", { name: "View profile picture" }).click()
+    const dialog = viewer.getByRole("dialog", { name: alto.name })
+    await expect(dialog.locator("img")).toBeVisible()
+    expect((await dialog.locator("img").boundingBox())?.width).toBeGreaterThan(300)
+    if (viewer === page) await viewer.keyboard.press("Escape")
+    else await viewer.mouse.click(10, 10)
+    await expect(dialog).toBeHidden()
+  }
+  await other.close()
+  await page.goto("/me/edit")
+  await page.getByRole("button", { name: "Remove picture" }).click()
+  await expect(page.locator('main img[src*="/avatar/"]')).toHaveCount(0)
+})

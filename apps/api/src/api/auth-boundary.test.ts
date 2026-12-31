@@ -4,6 +4,7 @@ import { clearedCookies, cookieHeader, createApiHarness, sessionCookieNames, tes
 import { createTestDatabase, describeWithDatabase } from "@test/database"
 import { captureLogs } from "@test/logs"
 import { eq } from "drizzle-orm"
+import sharp from "sharp"
 import { withReleasedClaims } from "@/core/auth/oauth/client-claims"
 import { session, user, verification } from "@/core/db/schema/auth"
 
@@ -430,6 +431,14 @@ describeWithDatabase("Hub as an OIDC provider over HTTP", database, (t) => {
       }
     })
     const { member, cookie } = await hub.signedIn()
+    const image = (
+      await sharp({ create: { width: 30, height: 30, channels: 3, background: "red" } })
+        .png()
+        .toBuffer()
+    ).toString("base64")
+    expect((await hub.request("/api/v1/me/avatar", { cookie, body: { image } })).status).toBe(204)
+    const [profile] = await t.db.select().from(user).where(eq(user.id, member.id))
+    expect(profile.image).toStartWith(`${testOrigin}/api/v1/members/${member.id}/avatar/`)
 
     const authorize = await hub.request(
       `/api/auth/oauth2/authorize?${new URLSearchParams({
@@ -471,16 +480,30 @@ describeWithDatabase("Hub as an OIDC provider over HTTP", database, (t) => {
     const tokens = await token.json()
     expect(tokens.id_token).toBeString()
 
+    const idClaims = JSON.parse(Buffer.from(tokens.id_token.split(".")[1], "base64url").toString())
+    expect(idClaims).toMatchObject({ sub: member.id })
+    expect(idClaims).not.toHaveProperty("picture")
     const userInfo = await hub.request("/api/auth/oauth2/userinfo", {
       headers: { authorization: `Bearer ${tokens.access_token}` },
       origin: null
     })
     expect(userInfo.status).toBe(200)
     const claims = await userInfo.json()
-    expect(claims).toMatchObject({ sub: member.id, email: member.email })
-    expect(claims).not.toHaveProperty("picture")
-    expect(JSON.parse(Buffer.from(tokens.id_token.split(".")[1], "base64url").toString())).not.toHaveProperty("picture")
+    expect(claims).toMatchObject({ sub: member.id, email: member.email, name: member.name })
+    expect(claims.picture).toBe(profile.image)
     expect(cookieHeader(userInfo)).toBe("")
+
+    const picturePath = new URL(profile.image ?? "").pathname
+    expect((await hub.request(picturePath)).status).toBe(401)
+    expect((await hub.request(picturePath, { cookie })).status).toBe(200)
+
+    expect((await hub.request("/api/v1/me/avatar", { cookie, method: "DELETE" })).status).toBe(204)
+    expect((await hub.request(picturePath, { cookie })).status).toBe(404)
+    const removedPicture = await hub.request("/api/auth/oauth2/userinfo", {
+      headers: { authorization: `Bearer ${tokens.access_token}` },
+      origin: null
+    })
+    expect(await removedPicture.json()).not.toHaveProperty("picture")
 
     // An old auth-field image is not shared with a Login Client either.
     await t.db.update(user).set({ image: "/api/v1/members/private/avatar/version" }).where(eq(user.id, member.id))

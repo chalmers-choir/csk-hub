@@ -26,6 +26,8 @@ COPY . .
 
 FROM source AS api-build
 RUN bun run --cwd apps/api build
+# Keep the native decoder and its platform-specific libraries outside the JS bundle.
+RUN mkdir /decoder && cd "$(realpath apps/api/node_modules/sharp)/.." && cp -RL sharp semver detect-libc @img /decoder/
 
 FROM source AS web-build
 ARG APP_VERSION
@@ -49,6 +51,8 @@ TS
 COPY --from=api-build /app/apps/api/dist/api.js /app/apps/api/dist/cli.js \
   /app/apps/api/dist/seed-demo.js ./
 COPY --from=api-build /app/apps/api/drizzle ./drizzle
+COPY --from=api-build /decoder ./node_modules
+RUN bun -e "await require('sharp')({create:{width:2,height:2,channels:3,background:'red'}}).webp().toBuffer()"
 # Bind runtime reporting to this image even if Compose overrides APP_VERSION.
 RUN printf '%s\n' "$APP_VERSION" > /app/build-version.txt
 USER bun
