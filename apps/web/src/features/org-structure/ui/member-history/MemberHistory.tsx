@@ -44,6 +44,8 @@ export function MemberHistoryPanel({ memberId }: { memberId: string }) {
   const { data: history } = useSuspenseQuery(memberHistoryQuery(memberId))
   const t = useTranslations("OrgAdmin.memberHistory")
   const today = cskToday()
+  const shortDate = useShortDate()
+  const cv = useTranslations("MemberCv")
   // The target outlives a close, so the dialog keeps its content while it animates out.
   const [target, setTarget] = useState<Target | null>(null)
   const [open, setOpen] = useState(false)
@@ -59,6 +61,10 @@ export function MemberHistoryPanel({ memberId }: { memberId: string }) {
           <Plus aria-hidden="true" />
           {t("recordPeriod")}
         </Button>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-card px-4 py-3">
+        <span className="font-medium">{cv("joinedCsk")}</span>
+        <span className="text-sm text-muted-foreground tabular-nums">{shortDate(history.joinedAt)}</span>
       </div>
       <Placements
         history={history}
@@ -86,6 +92,7 @@ export function MemberHistorySkeleton() {
   return (
     <div className="flex flex-col gap-8" role="status" aria-label={t("loading")}>
       <Skeleton className="h-12 w-2/3" />
+      <Skeleton className="h-12 w-full rounded-xl" />
       <Skeleton className="h-40 w-full rounded-3xl" />
       <Skeleton className="h-56 w-full rounded-3xl" />
     </div>

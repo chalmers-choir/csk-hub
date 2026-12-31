@@ -35,6 +35,7 @@ const exclusiveEnd = day().nullable().openapi({ description: "Exclusive." })
 export const MemberHistorySchema = z
   .object({
     person: z.object({ id: z.string(), name: z.string() }),
+    joinedAt: day(),
     placements: z.array(
       z
         .object({

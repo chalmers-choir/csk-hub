@@ -991,7 +991,7 @@ export const importUsers = <ThrowOnError extends boolean = false>(options: Optio
 });
 
 /**
- * Corrects the registered name and email. Admins only.
+ * Corrects the registered name, email and organisation join date. Admins only.
  */
 export const updateUserDetails = <ThrowOnError extends boolean = false>(options: Options<UpdateUserDetailsData, ThrowOnError>): RequestResult<UpdateUserDetailsResponses, UpdateUserDetailsErrors, ThrowOnError> => (options.client ?? client).put<UpdateUserDetailsResponses, UpdateUserDetailsErrors, ThrowOnError>({
     url: '/api/v1/users/{userId}/details',

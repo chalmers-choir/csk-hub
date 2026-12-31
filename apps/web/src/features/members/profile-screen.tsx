@@ -214,9 +214,8 @@ function Tenure({ memberId }: { memberId: string }) {
   const duration = useDuration()
   const monthYear = useMonthYear()
   const today = cskToday()
-  const starts = history.placements.map(({ startDate }) => startDate).sort()
   const ends = history.placements.map(({ endDate }) => endDate ?? today).sort()
-  const first = starts[0]
+  const first = history.joinedAt
   const singing = history.placements.some(({ endDate }) => endDate === null || endDate > today)
   return (
     <Link
@@ -227,12 +226,12 @@ function Tenure({ memberId }: { memberId: string }) {
       <span className="flex-1">
         <span className="block text-xs text-muted-foreground">{t("inCskSince")}</span>
         <span className="block font-heading text-lg font-semibold">
-          {first
+          {history.placements.length && first <= (singing ? today : (ends.at(-1) ?? today))
             ? t("tenure", {
                 date: monthYear(first),
                 duration: duration(first, singing ? today : (ends.at(-1) ?? today))
               })
-            : t("notRecorded")}
+            : monthYear(first)}
         </span>
       </span>
       <span className="flex items-center gap-1 text-sm font-medium text-primary">

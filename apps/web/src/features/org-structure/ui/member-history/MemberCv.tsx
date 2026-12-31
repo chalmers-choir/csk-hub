@@ -8,7 +8,7 @@ import { memberHistoryQuery } from "../../queries"
 import { useShortDate } from "../positions/SlotRow"
 import { lastDayOf } from "./history-options"
 
-type Kind = "position" | "choir" | "group"
+type Kind = "joined" | "position" | "choir" | "group"
 
 type Row = {
   key: string
@@ -57,11 +57,9 @@ export function useMonthYear() {
  */
 export function MemberCv({ memberId }: { memberId: string }) {
   const { data: history } = useSuspenseQuery(memberHistoryQuery(memberId))
-  const t = useTranslations("MemberCv")
   const rows = useCvRows(history)
-  const order: Kind[] = ["position", "choir", "group"]
+  const order: Kind[] = ["joined", "position", "choir", "group"]
   const years = [...new Set(rows.map(({ year }) => year))].sort((a, b) => b - a)
-  if (years.length === 0) return <p className="py-2 text-sm text-muted-foreground">{t("nothingRecorded")}</p>
   return (
     <div className="flex flex-col gap-10">
       {years.map((year) => (
@@ -100,6 +98,15 @@ function useCvRows(history: MemberHistory): Row[] {
     year === null && end !== null && end <= today ? t("lasted", { duration: duration(start, end) }) : undefined
 
   return [
+    {
+      key: "joined-csk",
+      year: currentOrganisationYear(history.joinedAt),
+      date: history.joinedAt,
+      kind: "joined",
+      when: shortDate(history.joinedAt),
+      title: t("joinedCsk"),
+      current: false
+    },
     ...choirEvents(history, today).map(({ event, stint, date, current }) => ({
       key: `${stint.key}:${event}`,
       year: currentOrganisationYear(date),
