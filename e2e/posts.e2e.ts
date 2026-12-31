@@ -138,7 +138,7 @@ test("a member publishes to a Choir; its singers see the Post unread, live, and 
   await coEditing.goto("/news")
   await expect(coEditing.getByText(title, { exact: true })).toHaveCount(0)
   await coEditing.goto("/admin")
-  await coEditing.getByRole("link", { name: "All Posts", exact: true }).click()
+  await coEditing.locator('a[href="/admin/all-posts"]').click()
   await expect(coEditing.getByRole("heading", { name: "All Posts", exact: true, level: 1 })).toBeVisible()
   const adminCard = coEditing.getByRole("listitem").filter({ hasText: title })
   await expect(adminCard).toBeVisible()

@@ -143,7 +143,7 @@ test("an organiser creates and publishes an Event, and only its audience sees it
   await expect(administering.getByText("Nothing coming up for you right now.")).toBeVisible()
   await expect(administering.getByRole("link", { name: new RegExp(title) })).toHaveCount(0)
   await administering.getByRole("main").getByRole("link", { name: "Admin", exact: true }).click()
-  await administering.getByRole("link", { name: "All Events", exact: true }).click()
+  await administering.locator('a[href="/admin/all-events"]').click()
   await expect(administering.getByRole("heading", { level: 1, name: "All Events" })).toBeVisible()
   await expect(administering.getByRole("link", { name: new RegExp(title) })).toBeVisible()
   await expect(administering.getByRole("link", { name: new RegExp(title) })).toContainText("Other audience")
