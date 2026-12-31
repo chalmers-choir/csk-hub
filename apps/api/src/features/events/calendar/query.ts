@@ -36,7 +36,7 @@ import {
 } from "@/features/org-structure"
 import { type EventsAccess, eventGroupContext } from "../access"
 import { type AudienceTarget, inAudience } from "../audience"
-import { listActiveAudience, listPickableAbsenceReasons, listResponses } from "../responses"
+import { listPickableAbsenceReasons, listResponses } from "../responses"
 
 /** `group` holds the parts a client names the Target group by. */
 export type CalendarTarget = AudienceTarget & { group: GroupLabelParts | null }
@@ -47,13 +47,17 @@ export type UpcomingEvent = {
   type: EventType
   /** Set exactly on a Rehearsal: how it is labelled instead of its type. */
   rehearsalKind: RehearsalKind | null
+  /** The choir name only when a rehearsal targets exactly one whole choir. */
+  rehearsalChoir: string | null
+  /** True when the Event actually targets this User, separate from management visibility. */
+  inAudience: boolean
   status: Extract<EventStatus, "Published" | "Cancelled">
   startsAt: Date
   endsAt: Date
   allDay: boolean
   /** The Event's own location text when set, otherwise its Location's name. */
   location: string | null
-  /** Set exactly on a Published Event that collects Responses: the User's answer, null before one. */
+  /** Set on Published Events taking Responses for their Audience: the User's answer, null before one. */
   response: { answer: RsvpAnswer | null; respondBy: Date | null } | null
 }
 
@@ -122,20 +126,24 @@ export async function listUpcomingEventsForUser(
       )
     )
       return []
+    const kind = row.type === "Rehearsal" ? rehearsalKind({ seriesId: row.seriesId, targets: eventTargets }) : null
+    const isInAudience = inAudience(memberships, { startsAt: row.startsAt, targets: eventTargets }, now)
     return [
       {
         id: row.id,
         title: row.title,
         type: row.type,
-        rehearsalKind:
-          row.type === "Rehearsal" ? rehearsalKind({ seriesId: row.seriesId, targets: eventTargets }) : null,
+        rehearsalKind: kind,
+        rehearsalChoir:
+          kind === "ChoirRehearsal" || kind === "ExtraRehearsal" ? (eventTargets[0]?.group?.name ?? null) : null,
+        inAudience: isInAudience,
         status: row.status as UpcomingEvent["status"],
         startsAt: row.startsAt,
         endsAt: row.endsAt,
         allDay: row.allDay,
         location: row.locationText ?? row.locationName,
         response:
-          row.status === "Published" && collectsResponses(row.participationMode)
+          row.status === "Published" && collectsResponses(row.participationMode) && isInAudience
             ? { answer: row.answer, respondBy: row.respondBy }
             : null
       }
@@ -228,6 +236,16 @@ export async function getEventPage(
 
   return {
     canManage,
+    canViewResponses:
+      canManage &&
+      (collectsResponses(row.participationMode) ||
+        (
+          await database
+            .select({ id: eventResponse.id })
+            .from(eventResponse)
+            .where(eq(eventResponse.eventId, row.id))
+            .limit(1)
+        ).length > 0),
     id: row.id,
     title: row.title,
     type: row.type,
@@ -278,14 +296,8 @@ async function responsesForAudience(
   viewer: { inAudience: boolean; seesAnswers: boolean; now: Date }
 ) {
   const { now } = viewer
-  const [responses, audience] = await Promise.all([
-    listResponses(database, row.id),
-    viewer.seesAnswers ? listActiveAudience(database, row, now) : []
-  ])
+  const responses = await listResponses(database, row.id)
   const own = responses.find(({ userId }) => userId === viewerId) ?? null
-  const answered = new Set(responses.map(({ userId }) => userId))
-  const names = (answer: RsvpAnswer) =>
-    responses.flatMap((response) => (response.answer === answer && response.name ? [response.name] : []))
   return {
     mode: row.participationMode,
     respondBy: row.respondBy,
@@ -301,8 +313,9 @@ async function responsesForAudience(
     reasons: await listPickableAbsenceReasons(database, own?.absenceReasonId ?? null),
     summary: viewer.seesAnswers
       ? {
-          byAnswer: { Yes: names("Yes"), No: names("No"), Maybe: names("Maybe") },
-          notAnswered: audience.filter(({ id }) => !answered.has(id)).length
+          attending: responses.flatMap((response) =>
+            response.answer === "Yes" && response.name ? [response.name] : []
+          )
         }
       : null
   }

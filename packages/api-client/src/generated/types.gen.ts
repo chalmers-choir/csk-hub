@@ -99,9 +99,13 @@ export type CurrentCapabilities = {
      */
     permissions: {
         /**
-         * May open the administration area.
+         * May access full administration.
          */
         admin: boolean;
+        /**
+         * May use the Rehearsal schedule.
+         */
+        scheduleRehearsals: boolean;
         administerUsers: boolean;
         /**
          * May manage Groups, Memberships and Positions.
@@ -967,34 +971,6 @@ export type EventEditor = {
         registrations: number;
         attendance: number;
     };
-    /**
-     * Every Response with its reason and comment, for Admins only; null for anyone else.
-     */
-    responses: {
-        counts: {
-            Yes: number;
-            No: number;
-            Maybe: number;
-        };
-        responses: Array<{
-            /**
-             * Null after Erasure.
-             */
-            userId: string | null;
-            name: string | null;
-            answer: 'Yes' | 'No' | 'Maybe';
-            comment: string | null;
-            absenceReasonId: string | null;
-            reasonLabel: string | null;
-            reasonText: string | null;
-            respondedAt: string;
-            late: boolean;
-        }>;
-        notAnswered: Array<{
-            id: string;
-            name: string;
-        }>;
-    } | null;
 };
 
 /**
@@ -1182,6 +1158,39 @@ export type EventResponseInput = {
     reasonText?: string;
 };
 
+export type EventResponses = {
+    includesPrivateDetails: boolean;
+    /**
+     * A whole-choir rehearsal; group responses by the voice in that choir.
+     */
+    groupByVoice: boolean;
+    counts: {
+        Yes: number;
+        No: number;
+        Maybe: number;
+    };
+    responses: Array<{
+        /**
+         * Null after Erasure.
+         */
+        userId: string | null;
+        name: string | null;
+        voice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
+        answer: 'Yes' | 'No' | 'Maybe';
+        comment: string | null;
+        absenceReasonId: string | null;
+        reasonLabel: string | null;
+        reasonText: string | null;
+        respondedAt: string;
+        late: boolean;
+    }>;
+    notAnswered: Array<{
+        id: string;
+        name: string;
+        voice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
+    }>;
+};
+
 /**
  * Soonest first; an Event stays upcoming until it has ended.
  */
@@ -1198,6 +1207,14 @@ export type UpcomingEvent = {
      * Set exactly on a Rehearsal.
      */
     rehearsalKind: 'ChoirRehearsal' | 'ExtraRehearsal' | 'SectionalRehearsal' | 'Rehearsal' | null;
+    /**
+     * Name of the single whole choir targeted by a Rehearsal, otherwise null.
+     */
+    rehearsalChoir: string | null;
+    /**
+     * Whether the Event actually targets the caller, independent of management visibility.
+     */
+    inAudience: boolean;
     status: 'Published' | 'Cancelled';
     startsAt: string;
     endsAt: string;
@@ -1207,7 +1224,7 @@ export type UpcomingEvent = {
      */
     location: string | null;
     /**
-     * Set exactly on a Published Event that collects Responses; `answer` is the caller's.
+     * Set on a Published Event taking Responses when the caller is in its Audience; `answer` is the caller's.
      */
     response: {
         answer: 'Yes' | 'No' | 'Maybe' | null;
@@ -1276,6 +1293,10 @@ export type EventPage = {
          */
         manage: boolean;
         /**
+         * May open the managing Event responses view.
+         */
+        viewResponses: boolean;
+        /**
          * In the Audience of a Published Event that has not started.
          */
         respond: boolean;
@@ -1302,15 +1323,10 @@ export type EventPage = {
             label: string;
         }>;
         /**
-         * Names per answer; null on a Rehearsal for those who do not manage it.
+         * Names of attending members; null on a Rehearsal for those who do not manage it.
          */
         summary: {
-            byAnswer: {
-                Yes: Array<string>;
-                No: Array<string>;
-                Maybe: Array<string>;
-            };
-            notAnswered: number;
+            attending: Array<string>;
         } | null;
     } | null;
 };
@@ -3734,6 +3750,10 @@ export type ListManagedEventsData = {
         when?: 'upcoming' | 'past';
         status?: 'Draft' | 'Published' | 'Cancelled';
         type?: 'Rehearsal' | 'Gig' | 'Concert' | 'Social' | 'Rephelg' | 'Körmöte' | 'Booking' | 'Meeting' | 'Other';
+        /**
+         * Mine by default; all requires Admin.
+         */
+        scope?: 'mine' | 'all';
     };
     url: '/api/v1/events/managed';
 };
@@ -3747,6 +3767,10 @@ export type ListManagedEventsErrors = {
      * No active signed-in User.
      */
     401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
 };
 
 export type ListManagedEventsError = ListManagedEventsErrors[keyof ListManagedEventsErrors];
@@ -4602,6 +4626,37 @@ export type RespondToEventResponses = {
 };
 
 export type RespondToEventResponse = RespondToEventResponses[keyof RespondToEventResponses];
+
+export type GetEventResponsesData = {
+    body?: never;
+    path: {
+        eventId: string;
+    };
+    query?: never;
+    url: '/api/v1/events/{eventId}/responses';
+};
+
+export type GetEventResponsesErrors = {
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The resource does not exist or is not visible to the current User.
+     */
+    404: ApiError;
+};
+
+export type GetEventResponsesError = GetEventResponsesErrors[keyof GetEventResponsesErrors];
+
+export type GetEventResponsesResponses = {
+    /**
+     * The Event responses.
+     */
+    200: EventResponses;
+};
+
+export type GetEventResponsesResponse = GetEventResponsesResponses[keyof GetEventResponsesResponses];
 
 export type GetAdminOverviewData = {
     body?: never;

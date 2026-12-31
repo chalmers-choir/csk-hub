@@ -86,10 +86,9 @@ describe("breadcrumbs", () => {
       { label: "adminEvents", to: "/admin/events" },
       { label: "adminEventLocations", to: "/admin/events/locations" }
     ])
-    expect(trailOf("/events/manage/rehearsals")).toEqual([
-      { label: "events", to: "/events" },
-      { label: "eventsManage", to: "/events/manage" },
-      { label: "eventsRehearsals", to: "/events/manage/rehearsals" }
+    expect(trailOf("/admin/rehearsals")).toEqual([
+      { label: "admin", to: "/admin" },
+      { label: "eventsRehearsals", to: "/admin/rehearsals" }
     ])
   })
 
@@ -108,7 +107,7 @@ describe("breadcrumbs", () => {
   })
 
   test("place Events administration's shared Event pages under Manage Events", () => {
-    expect(trailOf("/admin/events").map(({ label }) => label)).toEqual(["events", "eventsManage"])
+    expect(trailOf("/admin/events").map(({ label }) => label)).toEqual(["admin", "adminEvents"])
     expect(trailOf("/admin/events/new")).toEqual([
       { label: "events", to: "/events" },
       { label: "eventsManage", to: "/events/manage" },

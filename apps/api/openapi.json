@@ -349,7 +349,11 @@
             "properties": {
               "admin": {
                 "type": "boolean",
-                "description": "May open the administration area."
+                "description": "May access full administration."
+              },
+              "scheduleRehearsals": {
+                "type": "boolean",
+                "description": "May use the Rehearsal schedule."
               },
               "administerUsers": {
                 "type": "boolean"
@@ -368,6 +372,7 @@
             },
             "required": [
               "admin",
+              "scheduleRehearsals",
               "administerUsers",
               "manageOrganisation",
               "administerEvents",
@@ -3726,114 +3731,6 @@
               "attendance"
             ],
             "description": "What deleting the Event removes with it."
-          },
-          "responses": {
-            "type": "object",
-            "nullable": true,
-            "properties": {
-              "counts": {
-                "type": "object",
-                "properties": {
-                  "Yes": {
-                    "type": "integer"
-                  },
-                  "No": {
-                    "type": "integer"
-                  },
-                  "Maybe": {
-                    "type": "integer"
-                  }
-                },
-                "required": [
-                  "Yes",
-                  "No",
-                  "Maybe"
-                ]
-              },
-              "responses": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "userId": {
-                      "type": "string",
-                      "nullable": true,
-                      "description": "Null after Erasure."
-                    },
-                    "name": {
-                      "type": "string",
-                      "nullable": true
-                    },
-                    "answer": {
-                      "type": "string",
-                      "enum": [
-                        "Yes",
-                        "No",
-                        "Maybe"
-                      ]
-                    },
-                    "comment": {
-                      "type": "string",
-                      "nullable": true
-                    },
-                    "absenceReasonId": {
-                      "type": "string",
-                      "nullable": true
-                    },
-                    "reasonLabel": {
-                      "type": "string",
-                      "nullable": true
-                    },
-                    "reasonText": {
-                      "type": "string",
-                      "nullable": true
-                    },
-                    "respondedAt": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "late": {
-                      "type": "boolean"
-                    }
-                  },
-                  "required": [
-                    "userId",
-                    "name",
-                    "answer",
-                    "comment",
-                    "absenceReasonId",
-                    "reasonLabel",
-                    "reasonText",
-                    "respondedAt",
-                    "late"
-                  ]
-                }
-              },
-              "notAnswered": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string"
-                    },
-                    "name": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "name"
-                  ]
-                }
-              }
-            },
-            "required": [
-              "counts",
-              "responses",
-              "notAnswered"
-            ],
-            "description": "Every Response with its reason and comment, for Admins only; null for anyone else."
           }
         },
         "required": [
@@ -3842,8 +3739,7 @@
           "status",
           "values",
           "options",
-          "impact",
-          "responses"
+          "impact"
         ]
       },
       "EventFormValues": {
@@ -4455,6 +4351,161 @@
           "answer"
         ]
       },
+      "EventResponses": {
+        "type": "object",
+        "properties": {
+          "includesPrivateDetails": {
+            "type": "boolean"
+          },
+          "groupByVoice": {
+            "type": "boolean",
+            "description": "A whole-choir rehearsal; group responses by the voice in that choir."
+          },
+          "counts": {
+            "type": "object",
+            "properties": {
+              "Yes": {
+                "type": "integer"
+              },
+              "No": {
+                "type": "integer"
+              },
+              "Maybe": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "Yes",
+              "No",
+              "Maybe"
+            ]
+          },
+          "responses": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "userId": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "Null after Erasure."
+                },
+                "name": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "voice": {
+                  "type": "string",
+                  "nullable": true,
+                  "enum": [
+                    "S",
+                    "A",
+                    "T",
+                    "B",
+                    "S1",
+                    "S2",
+                    "A1",
+                    "A2",
+                    "T1",
+                    "T2",
+                    "B1",
+                    "B2",
+                    null
+                  ]
+                },
+                "answer": {
+                  "type": "string",
+                  "enum": [
+                    "Yes",
+                    "No",
+                    "Maybe"
+                  ]
+                },
+                "comment": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "absenceReasonId": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "reasonLabel": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "reasonText": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "respondedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "late": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "userId",
+                "name",
+                "voice",
+                "answer",
+                "comment",
+                "absenceReasonId",
+                "reasonLabel",
+                "reasonText",
+                "respondedAt",
+                "late"
+              ]
+            }
+          },
+          "notAnswered": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "voice": {
+                  "type": "string",
+                  "nullable": true,
+                  "enum": [
+                    "S",
+                    "A",
+                    "T",
+                    "B",
+                    "S1",
+                    "S2",
+                    "A1",
+                    "A2",
+                    "T1",
+                    "T2",
+                    "B1",
+                    "B2",
+                    null
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "voice"
+              ]
+            }
+          }
+        },
+        "required": [
+          "includesPrivateDetails",
+          "groupByVoice",
+          "counts",
+          "responses",
+          "notAnswered"
+        ]
+      },
       "UpcomingEvents": {
         "type": "object",
         "properties": {
@@ -4509,6 +4560,15 @@
             ],
             "description": "Set exactly on a Rehearsal."
           },
+          "rehearsalChoir": {
+            "type": "string",
+            "nullable": true,
+            "description": "Name of the single whole choir targeted by a Rehearsal, otherwise null."
+          },
+          "inAudience": {
+            "type": "boolean",
+            "description": "Whether the Event actually targets the caller, independent of management visibility."
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -4556,7 +4616,7 @@
               "answer",
               "respondBy"
             ],
-            "description": "Set exactly on a Published Event that collects Responses; `answer` is the caller's."
+            "description": "Set on a Published Event taking Responses when the caller is in its Audience; `answer` is the caller's."
           }
         },
         "required": [
@@ -4564,6 +4624,8 @@
           "title",
           "type",
           "rehearsalKind",
+          "rehearsalChoir",
+          "inAudience",
           "status",
           "startsAt",
           "endsAt",
@@ -4852,6 +4914,10 @@
                 "type": "boolean",
                 "description": "May open the Event's management page."
               },
+              "viewResponses": {
+                "type": "boolean",
+                "description": "May open the managing Event responses view."
+              },
               "respond": {
                 "type": "boolean",
                 "description": "In the Audience of a Published Event that has not started."
@@ -4859,6 +4925,7 @@
             },
             "required": [
               "manage",
+              "viewResponses",
               "respond"
             ],
             "description": "UI hints; every operation checks again."
@@ -4945,43 +5012,17 @@
                 "type": "object",
                 "nullable": true,
                 "properties": {
-                  "byAnswer": {
-                    "type": "object",
-                    "properties": {
-                      "Yes": {
-                        "type": "array",
-                        "items": {
-                          "type": "string"
-                        }
-                      },
-                      "No": {
-                        "type": "array",
-                        "items": {
-                          "type": "string"
-                        }
-                      },
-                      "Maybe": {
-                        "type": "array",
-                        "items": {
-                          "type": "string"
-                        }
-                      }
-                    },
-                    "required": [
-                      "Yes",
-                      "No",
-                      "Maybe"
-                    ]
-                  },
-                  "notAnswered": {
-                    "type": "integer"
+                  "attending": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
                   }
                 },
                 "required": [
-                  "byAnswer",
-                  "notAnswered"
+                  "attending"
                 ],
-                "description": "Names per answer; null on a Rehearsal for those who do not manage it."
+                "description": "Names of attending members; null on a Rehearsal for those who do not manage it."
               }
             },
             "required": [
@@ -10964,7 +11005,7 @@
     "/api/v1/events/managed": {
       "get": {
         "operationId": "listManagedEvents",
-        "summary": "The Events the caller may manage, upcoming soonest first or past most recent first.",
+        "summary": "The caller’s own managed Events, or every Event for an Admin requesting all.",
         "tags": [
           "events"
         ],
@@ -11013,6 +11054,20 @@
             "required": false,
             "name": "type",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "mine",
+                "all"
+              ],
+              "description": "Mine by default; all requires Admin."
+            },
+            "required": false,
+            "description": "Mine by default; all requires Admin.",
+            "name": "scope",
+            "in": "query"
           }
         ],
         "responses": {
@@ -11038,6 +11093,16 @@
           },
           "401": {
             "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
             "content": {
               "application/json": {
                 "schema": {
@@ -12593,6 +12658,58 @@
           },
           "413": {
             "description": "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/events/{eventId}/responses": {
+      "get": {
+        "operationId": "getEventResponses",
+        "summary": "The responses for those managing the Event; private comments and reasons only for Admins.",
+        "tags": [
+          "events"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "eventId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The Event responses.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventResponses"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource does not exist or is not visible to the current User.",
             "content": {
               "application/json": {
                 "schema": {

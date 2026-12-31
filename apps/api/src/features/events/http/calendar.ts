@@ -31,6 +31,13 @@ const UpcomingEventSchema = z
     title: z.string(),
     type: EventTypeSchema,
     rehearsalKind: RehearsalKindSchema.nullable().openapi({ description: "Set exactly on a Rehearsal." }),
+    rehearsalChoir: z
+      .string()
+      .nullable()
+      .openapi({ description: "Name of the single whole choir targeted by a Rehearsal, otherwise null." }),
+    inAudience: z
+      .boolean()
+      .openapi({ description: "Whether the Event actually targets the caller, independent of management visibility." }),
     status: z.enum(["Published", "Cancelled"]),
     startsAt: instant(),
     endsAt: instant(),
@@ -39,10 +46,10 @@ const UpcomingEventSchema = z
       .string()
       .nullable()
       .openapi({ description: "The Event's own location text when set, otherwise its Location's name." }),
-    response: z
-      .object({ answer: AnswerSchema.nullable(), respondBy: instant().nullable() })
-      .nullable()
-      .openapi({ description: "Set exactly on a Published Event that collects Responses; `answer` is the caller's." })
+    response: z.object({ answer: AnswerSchema.nullable(), respondBy: instant().nullable() }).nullable().openapi({
+      description:
+        "Set on a Published Event taking Responses when the caller is in its Audience; `answer` is the caller's."
+    })
   })
   .openapi("UpcomingEvent")
 
@@ -73,6 +80,7 @@ const EventPageSchema = z
     permissions: z
       .object({
         manage: z.boolean().openapi({ description: "May open the Event's management page." }),
+        viewResponses: z.boolean().openapi({ description: "May open the managing Event responses view." }),
         respond: z.boolean().openapi({ description: "In the Audience of a Published Event that has not started." })
       })
       .openapi({ description: "UI hints; every operation checks again." }),
@@ -86,11 +94,10 @@ const EventPageSchema = z
         }),
         summary: z
           .object({
-            byAnswer: z.object({ Yes: z.array(z.string()), No: z.array(z.string()), Maybe: z.array(z.string()) }),
-            notAnswered: z.int()
+            attending: z.array(z.string())
           })
           .nullable()
-          .openapi({ description: "Names per answer; null on a Rehearsal for those who do not manage it." })
+          .openapi({ description: "Names of attending members; null on a Rehearsal for those who do not manage it." })
       })
       .nullable()
       .openapi({ description: "Null when the Event collects no Responses. Never carries others' comments or reasons." })
@@ -134,14 +141,14 @@ const getEventPage: RouteHandler<typeof getEventPageRoute, MemberEnv> = async (c
   const access = eventsAccess(c.var.services.database, c.var.actor)
   const page = await getCurrentEventPage(access, { eventId: c.req.valid("param").eventId, now: new Date() })
   if (!page) return notFound(c)
-  const { canManage, responses, ...rest } = page
+  const { canManage, canViewResponses, responses, ...rest } = page
   return c.json(
     {
       ...rest,
       startsAt: iso(page.startsAt),
       endsAt: iso(page.endsAt),
       callTime: isoOrNull(page.callTime),
-      permissions: { manage: canManage, respond: responses?.canRespond ?? false },
+      permissions: { manage: canManage, viewResponses: canViewResponses, respond: responses?.canRespond ?? false },
       responses: responses && {
         mode: responses.mode,
         respondBy: isoOrNull(responses.respondBy),

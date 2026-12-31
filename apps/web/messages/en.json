@@ -381,12 +381,12 @@
       "adminUsers": "Members",
       "adminNotifications": "Notifications",
       "adminGigGroups": "Gig groups",
-      "adminEvents": "Events",
+      "adminEvents": "Event settings",
       "adminEventsNew": "New Event",
       "adminEventLocations": "Locations",
       "adminAbsenceReasons": "Absence reasons",
       "eventsNew": "New Event",
-      "eventsManage": "Manage Events",
+      "eventsManage": "My Events",
       "adminOidcClients": "OIDC clients",
       "eventsRehearsals": "Rehearsal schedule",
       "adminChoirs": "Choirs and voices",
@@ -524,7 +524,11 @@
     "sections": {
       "organisation": "Organization",
       "advanced": "Advanced"
-    }
+    },
+    "rehearsalSchedule": "Rehearsal schedule",
+    "rehearsalScheduleDescription": "Plan rehearsal series and publish rehearsals for the choirs.",
+    "eventSettings": "Event settings",
+    "eventSettingsDescription": "Manage locations and absence reasons."
   },
   "Members": {
     "details": "Member details",
@@ -1252,7 +1256,11 @@
       "removeDetail": "Remove detail {number}",
       "addDetail": "Add detail",
       "unsavedRestored": "Your unsaved changes from before were restored.",
-      "discardUnsaved": "Discard changes"
+      "discardUnsaved": "Discard changes",
+      "audienceAndParticipation": "Audience and participation",
+      "advancedTitle": "Advanced settings",
+      "advancedDescription": "Arrival time, response deadline, contacts and practical details",
+      "organisingAs": "Organising as: {name}"
     },
     "lifecycle": {
       "title": "Status",
@@ -1281,10 +1289,16 @@
     "newPage": {
       "title": "New Event",
       "description": "The Event is saved as a Draft. Publish it from its page when it is ready.",
-      "submit": "Save Draft"
+      "submit": "Save Draft",
+      "organiseAs": "Organising as:",
+      "organiseAsDescription": "Choose the group responsible for this event. The audience is chosen separately.",
+      "noOrganisers": "No organising context is available."
     },
     "editPage": {
-      "submit": "Save changes"
+      "submit": "Save changes",
+      "view": "View event",
+      "sections": "Event management",
+      "details": "Edit event"
     },
     "list": {
       "title": "Events",
@@ -1307,7 +1321,10 @@
       "voiceInCsk": "{voice} in CSK",
       "audience": "For {audience}",
       "organisedBy": "Organised by {group}",
-      "rehearsalSchedule": "Rehearsal schedule"
+      "rehearsalSchedule": "Rehearsal schedule",
+      "allEvents": "All events",
+      "filters": "Filters",
+      "mine": "My Events"
     },
     "locations": {
       "title": "Locations",
@@ -1389,7 +1406,12 @@
         "leader": "Led by",
         "responsible": "Responsible",
         "cost": "Cost",
-        "edit": "Edit Event"
+        "edit": "Edit Event",
+        "about": "About this event",
+        "people": "People and audience",
+        "practical": "Good to know",
+        "noPlace": "Location not set",
+        "arriveAt": "Arrive at {time}"
       }
     },
     "respond": {
@@ -1424,7 +1446,10 @@
       "changeAnswer": "Change your answer"
     },
     "responses": {
+      "voiceNotRecorded": "Voice not recorded",
       "title": "Responses",
+      "loading": "Loading responses…",
+      "loadFailed": "Could not load responses.",
       "counts": "Yes {Yes} · No {No} · Maybe {Maybe} · Not answered {notAnswered}",
       "none": "Nobody has answered yet.",
       "member": "Member",
@@ -1487,6 +1512,14 @@
         "explanation": "{count, plural, one {# Draft rehearsal in this list becomes} other {# Draft rehearsals in this list become}} visible to their choir, who can then answer. Published rehearsals can be cancelled later, but never become Drafts again.",
         "done": "The Drafts were published."
       }
+    },
+    "settings": {
+      "title": "Event settings",
+      "description": "Manage shared locations and absence reasons used when creating events.",
+      "locations": "Locations",
+      "locationsDescription": "Saved rehearsal rooms, concert venues and other places.",
+      "absenceReasons": "Absence reasons",
+      "absenceReasonsDescription": "Reasons members can choose when declining an event."
     }
   },
   "Realtime": {

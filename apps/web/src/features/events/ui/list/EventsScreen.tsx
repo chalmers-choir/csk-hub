@@ -1,85 +1,65 @@
-import { addDays, byPresentValue, stockholmDate, stockholmInstant } from "@csk-hub/shared/features/events/model"
+import { byPresentValue } from "@csk-hub/shared/features/events/model"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { CalendarPlus, CalendarRange, ListChecks, MapPin } from "lucide-react"
-import { useFormatter, useTranslations } from "@/core/i18n/translations"
+import { Plus } from "lucide-react"
+import { useTranslations } from "@/core/i18n/translations"
 import { PageBreadcrumb } from "@/core/navigation/PageBreadcrumb"
 import { useGroupLabel } from "@/features/org-structure/group-label"
-import { Badge } from "@/shared/ui/base/badge"
+import { ContentPage } from "@/shared/layouts/content-page"
 import { buttonVariants } from "@/shared/ui/base/button"
-import { Card } from "@/shared/ui/base/card"
+import { Empty, EmptyHeader, EmptyTitle } from "@/shared/ui/base/empty"
 import { Skeleton } from "@/shared/ui/base/skeleton"
+import { choirColor } from "@/shared/ui/choir-colors"
 import { cn } from "@/shared/utils"
+import { useEventTime } from "../../calendar/event-time"
+import { EventCalendarList, EventCalendarListSkeleton } from "../../calendar/EventCalendarList"
 import { type EventListFilters, type ManagedEvent, managedEventsQuery } from "../../queries"
 import { StatusBadge } from "../StatusBadge"
 import { EventFilters } from "./EventFilters"
 
-/** The Events the viewer may manage, filtered by the address. Also the Admin pages' list. */
+/** The Events the viewer may manage, filtered by the address. */
 export function EventsScreen({ filters }: { filters: EventListFilters }) {
   const {
     data: { items, permissions }
   } = useSuspenseQuery(managedEventsQuery(filters))
-  const t = useTranslations("Events")
+  const t = useTranslations("Events.list")
 
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8">
-      <EventsHeader permissions={permissions} />
-      <EventFilters filters={filters} />
+    <ContentPage>
+      <EventsHeader canCreate={permissions.create} />
+      <EventFilters filters={filters} canSeeAll={permissions.administer} />
       {items.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          {t(filters.when === "past" ? "list.noPast" : "list.noUpcoming")}
-        </p>
+        <Empty>
+          <EmptyHeader>
+            <EmptyTitle>{t(filters.when === "past" ? "noPast" : "noUpcoming")}</EmptyTitle>
+          </EmptyHeader>
+        </Empty>
       ) : (
-        <Card className="gap-0 divide-y py-0">
-          {items.map((row) => (
-            <EventRow key={row.id} row={row} />
-          ))}
-        </Card>
+        <EventCalendarList events={items} renderEvent={(row) => <EventRow row={row} />} />
       )}
-    </main>
+    </ContentPage>
   )
 }
 
-function EventsHeader({
-  permissions
-}: {
-  permissions: { create: boolean; administer: boolean; scheduleRehearsals: boolean }
-}) {
-  const t = useTranslations("Events")
+function EventsHeader({ canCreate, loading = false }: { canCreate: boolean; loading?: boolean }) {
+  const t = useTranslations("Events.list")
   return (
     <div className="flex flex-col gap-2">
       <PageBreadcrumb />
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="font-heading text-2xl font-semibold">{t("list.title")}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">{t("list.description")}</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {permissions.scheduleRehearsals ? (
-            <Link to="/events/manage/rehearsals" className={buttonVariants({ variant: "outline" })}>
-              <CalendarRange aria-hidden="true" />
-              {t("list.rehearsalSchedule")}
-            </Link>
-          ) : null}
-          {permissions.administer ? (
-            <Link to="/admin/events/locations" className={buttonVariants({ variant: "outline" })}>
-              <MapPin aria-hidden="true" />
-              {t("list.locations")}
-            </Link>
-          ) : null}
-          {permissions.administer ? (
-            <Link to="/admin/events/absence-reasons" className={buttonVariants({ variant: "outline" })}>
-              <ListChecks aria-hidden="true" />
-              {t("list.absenceReasons")}
-            </Link>
-          ) : null}
-          {permissions.create ? (
-            <Link to="/events/manage/new" className={buttonVariants()}>
-              <CalendarPlus aria-hidden="true" />
-              {t("list.new")}
-            </Link>
-          ) : null}
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="font-heading text-2xl font-semibold">{t("mine")}</h1>
+        {loading ? (
+          <Skeleton className="size-8 rounded-full" aria-hidden="true" />
+        ) : canCreate ? (
+          <Link
+            to="/events/manage/new"
+            aria-label={t("new")}
+            title={t("new")}
+            className={buttonVariants({ size: "icon-sm" })}
+          >
+            <Plus aria-hidden="true" />
+          </Link>
+        ) : null}
       </div>
     </div>
   )
@@ -88,14 +68,8 @@ function EventsHeader({
 function EventRow({ row }: { row: ManagedEvent }) {
   const t = useTranslations("Events.list")
   const types = useTranslations("Events.types")
-  const format = useFormatter()
   const groupLabel = useGroupLabel()
-  // An all-day Event ends at 00:00 after its last day, which is the day to show.
-  const when = row.allDay
-    ? format.dateTimeRange(row.startsAt, stockholmInstant(addDays(stockholmDate(row.endsAt), -1)) as Date, {
-        dateStyle: "medium"
-      })
-    : format.dateTimeRange(row.startsAt, row.endsAt, { dateStyle: "medium", timeStyle: "short" })
+  const { time, until } = useEventTime(row)
   const audience =
     row.targets.length === 0
       ? t("everyoneInCsk")
@@ -109,40 +83,59 @@ function EventRow({ row }: { row: ManagedEvent }) {
           })
           .join(", ")
   const cancelled = row.status === "Cancelled"
+  const target = row.targets.length === 1 ? row.targets[0] : null
+  const color =
+    row.type === "Rehearsal" && target?.group?.type === "choir" && target.voiceFamily === null
+      ? choirColor(target.group.name)
+      : undefined
 
   return (
     <Link
       to="/events/manage/$eventId"
       params={{ eventId: row.id }}
-      className="flex flex-col gap-1 px-4 py-3 transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none"
+      className="flex min-w-0 items-center gap-2 border-s-2 border-transparent px-3 py-2.5 transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none sm:px-4 sm:py-3"
+      style={{ borderInlineStartColor: color }}
     >
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-        <time dateTime={row.startsAt.toISOString()}>{when}</time>
-        {row.allDay ? <span>{t("allDay")}</span> : null}
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
+          <span
+            className={cn(
+              "min-w-0 font-medium leading-snug break-words",
+              cancelled && "text-muted-foreground line-through"
+            )}
+          >
+            {row.title}
+          </span>
+        </div>
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs text-muted-foreground sm:text-sm">
+          <time dateTime={row.startsAt.toISOString()} className="font-medium text-foreground/80 tabular-nums">
+            {time}
+          </time>
+          <span>{types(row.type)}</span>
+          {until ? <span>{until}</span> : null}
+        </div>
+        <div className="flex min-w-0 flex-wrap gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
+          <span>{t("audience", { audience })}</span>
+          {row.organiserGroup ? <span>{t("organisedBy", { group: groupLabel(row.organiserGroup) })}</span> : null}
+        </div>
       </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <span className={cn("font-medium", cancelled && "text-muted-foreground line-through")}>{row.title}</span>
-        <Badge variant="outline">{types(row.type)}</Badge>
-        <StatusBadge status={row.status} />
-      </div>
-      <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
-        <span>{t("audience", { audience })}</span>
-        {row.organiserGroup ? <span>{t("organisedBy", { group: groupLabel(row.organiserGroup) })}</span> : null}
-      </div>
+      <StatusBadge status={row.status} />
     </Link>
   )
 }
 
 export function EventsScreenSkeleton() {
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8" aria-busy="true">
-      <Skeleton className="h-8 w-48" />
-      <Skeleton className="h-9 w-full max-w-xl" />
-      <div className="flex flex-col gap-2">
-        {Array.from({ length: 5 }, (_, index) => (
-          <Skeleton key={index} className="h-20 w-full rounded-xl" />
-        ))}
+    <ContentPage busy>
+      <EventsHeader canCreate={false} loading />
+      <div className="flex flex-wrap items-center justify-between gap-2" aria-hidden="true">
+        <div className="flex gap-1">
+          <Skeleton className="h-8 w-24 rounded-full" />
+          <Skeleton className="h-8 w-16 rounded-full" />
+        </div>
+        <Skeleton className="size-8 rounded-full" />
       </div>
-    </main>
+      <EventCalendarListSkeleton managed />
+    </ContentPage>
   )
 }

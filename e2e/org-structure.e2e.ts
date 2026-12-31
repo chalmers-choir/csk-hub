@@ -324,8 +324,8 @@ test("a member who is not an Admin is refused the organisation pages", async ({ 
   page.on("console", (message) => {
     if (message.type() === "error" || message.type() === "warning") reported.push(message.text())
   })
+  // The Admin overview may contain a rehearsal-only tile for authorised schedulers.
   for (const path of [
-    "/admin",
     "/admin/choirs",
     "/admin/board",
     "/admin/choir-positions",

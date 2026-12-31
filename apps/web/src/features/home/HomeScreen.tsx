@@ -1,6 +1,6 @@
 import { useSession } from "@/core/auth/session"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
-import { ComingUpCard, NextEventCard } from "@/features/events"
+import { ComingUpCard, ComingUpCardSkeleton, NextEventCard, NextEventCardSkeleton } from "@/features/events"
 import { LatestPostsCard } from "@/features/posts"
 import { ContentPage } from "@/shared/layouts/content-page"
 import { OverviewCardSkeleton } from "@/shared/layouts/overview-card"
@@ -54,8 +54,8 @@ export function HomeScreenSkeleton() {
         <Skeleton className="h-4 w-32" />
       </div>
       <div className="grid gap-4 md:grid-cols-2">
-        <OverviewCardSkeleton rows={1} className={WIDE} />
-        <OverviewCardSkeleton rows={4} />
+        <NextEventCardSkeleton className={WIDE} />
+        <ComingUpCardSkeleton />
         <OverviewCardSkeleton />
       </div>
     </ContentPage>

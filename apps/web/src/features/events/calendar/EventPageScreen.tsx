@@ -1,6 +1,17 @@
-import { answersFor, byPresentValue, stockholmInstant } from "@csk-hub/shared/features/events/model"
+import { byPresentValue, stockholmDate, stockholmInstant } from "@csk-hub/shared/features/events/model"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
+import {
+  CalendarDays,
+  Clock3,
+  MapPin,
+  Pencil,
+  Users,
+  UserRound,
+  Wallet,
+  ExternalLink,
+  type LucideIcon
+} from "lucide-react"
 import type { ReactNode } from "react"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
 import { PageBreadcrumb } from "@/core/navigation/PageBreadcrumb"
@@ -12,6 +23,7 @@ import { buttonVariants } from "@/shared/ui/base/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/base/card"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { type EventPage, eventPageQuery } from "../queries"
+import { EventResponsesDialog } from "../ui/responses/EventResponses"
 import { StatusBadge } from "../ui/StatusBadge"
 import { eventDays } from "./days"
 import { EventKind } from "./EventKind"
@@ -38,90 +50,181 @@ export function EventPageScreen({ eventId }: { eventId: string }) {
             params={{ eventId: page.id }}
             className={buttonVariants({ variant: "outline", size: "sm" })}
           >
+            <Pencil aria-hidden="true" />
             {t("edit")}
           </Link>
         ) : null}
       </div>
-      <article className="flex flex-col gap-6">
-        <header className="flex flex-col gap-2">
-          <h1 className="flex flex-wrap items-center gap-2 font-heading text-2xl font-semibold break-words">
-            <span className={page.status === "Cancelled" ? "text-muted-foreground line-through" : undefined}>
-              {page.title}
-            </span>
-            {page.status === "Cancelled" ? <StatusBadge status={page.status} /> : null}
-          </h1>
-          <div>
+      <article className="flex flex-col gap-5">
+        <header className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-center gap-2">
             <Badge variant="outline">
               <EventKind type={page.type} rehearsalKind={page.rehearsalKind} />
             </Badge>
+            {page.status === "Cancelled" ? <StatusBadge status={page.status} /> : null}
           </div>
+          <h1 className="font-heading text-3xl font-semibold leading-tight break-words sm:text-4xl">
+            <span className={page.status === "Cancelled" ? "text-muted-foreground line-through" : undefined}>
+              {page.title}
+            </span>
+          </h1>
         </header>
+        <EventLogistics page={page} />
         {page.responses ? (
           <ResponseRow eventId={page.id} canRespond={page.permissions.respond} responses={page.responses} />
         ) : null}
-        <EventFacts page={page} />
-        {page.description ? <RichTextContent document={page.description} /> : null}
-        {page.responses?.summary ? (
-          <ResponseSummary mode={page.responses.mode} summary={page.responses.summary} />
+        {page.description ? (
+          <section className="flex flex-col gap-2 px-1" aria-labelledby="event-description">
+            <h2 id="event-description" className="font-heading text-lg font-semibold">
+              {t("about")}
+            </h2>
+            <RichTextContent document={page.description} />
+          </section>
+        ) : null}
+        {page.details.length > 0 || page.costInfo ? <PracticalDetails page={page} /> : null}
+        <EventPeople page={page} />
+        {page.responses?.summary || page.permissions.viewResponses ? (
+          <ResponseSummary
+            eventId={page.id}
+            canViewResponses={page.permissions.viewResponses}
+            summary={page.responses?.summary ?? null}
+          />
         ) : null}
       </article>
     </ContentPage>
   )
 }
 
-function EventFacts({ page }: { page: EventPage }) {
+/** Date and place are the information a member needs at a glance, not a property table. */
+function EventLogistics({ page }: { page: EventPage }) {
   const t = useTranslations("Events.calendar.page")
+  const calendar = useTranslations("Events.calendar")
   const format = useFormatter()
-  const audience = useAudienceDescription(page.targets)
-  const groupLabel = useGroupLabel()
   const { firstDay, lastDay } = eventDays(page)
-  const when = page.allDay
-    ? format.dateTimeRange(stockholmInstant(firstDay) as Date, stockholmInstant(lastDay) as Date, {
-        dateStyle: "full"
-      })
-    : format.dateTimeRange(page.startsAt, page.endsAt, { dateStyle: "full", timeStyle: "short" })
+  const singleDay = firstDay === lastDay
+  const first = stockholmInstant(firstDay) as Date
+  const last = stockholmInstant(lastDay) as Date
+  const date = singleDay
+    ? format.dateTime(first, { dateStyle: "full" })
+    : format.dateTimeRange(first, last, { dateStyle: "full" })
+  const time = page.allDay
+    ? calendar("allDay")
+    : singleDay
+      ? format.dateTimeRange(page.startsAt, page.endsAt, { timeStyle: "short" })
+      : format.dateTimeRange(page.startsAt, page.endsAt, { dateStyle: "medium", timeStyle: "short" })
   const place = page.locationText ?? page.location?.name
 
   return (
-    <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-[auto_1fr]">
-      <Fact label={t("when")}>
-        <time dateTime={page.startsAt.toISOString()}>{when}</time>
-      </Fact>
-      {page.callTime ? (
-        <Fact label={t("callTime")}>
-          <time dateTime={page.callTime.toISOString()}>{format.dateTime(page.callTime, { timeStyle: "short" })}</time>
-        </Fact>
-      ) : null}
-      {place ? (
-        <Fact label={t("where")}>
-          <span className="flex flex-col gap-0.5">
-            <span>{place}</span>
-            {page.location?.address ? <span className="text-muted-foreground">{page.location.address}</span> : null}
-            {page.location?.mapUrl ? (
-              <a
-                href={page.location.mapUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-fit underline underline-offset-4"
-              >
-                {t("openMap")}
-              </a>
-            ) : null}
-          </span>
-        </Fact>
-      ) : null}
-      {page.organiserGroup ? <Fact label={t("organiser")}>{groupLabel(page.organiserGroup)}</Fact> : null}
-      <Fact label={t("audience")}>{audience}</Fact>
-      {page.leaderName ? <Fact label={t("leader")}>{page.leaderName}</Fact> : null}
-      {page.responsibleName ? <Fact label={t("responsible")}>{page.responsibleName}</Fact> : null}
-      {page.costInfo ? <Fact label={t("cost")}>{page.costInfo}</Fact> : null}
-      {page.details.map(({ label, value }, index) => (
-        // Labels may repeat, so their place in the order is the key.
-        <Fact key={index} label={label}>
-          {value}
-        </Fact>
-      ))}
-    </dl>
+    <Card size="sm" className="gap-0">
+      <CardContent className="grid gap-4 sm:grid-cols-2">
+        <Information icon={CalendarDays}>
+          <time dateTime={page.startsAt.toISOString()} className="font-semibold">
+            {date}
+          </time>
+          <p className="text-muted-foreground">{time}</p>
+          {page.callTime ? (
+            <p className="mt-1 flex flex-wrap items-center gap-x-1 text-sm">
+              <Clock3 aria-hidden="true" className="size-3.5 shrink-0" />
+              {t("arriveAt", {
+                time: format.dateTime(page.callTime, {
+                  timeStyle: "short",
+                  ...(stockholmDate(page.callTime) === firstDay ? {} : { dateStyle: "medium" })
+                })
+              })}
+            </p>
+          ) : null}
+        </Information>
+        <Information icon={MapPin}>
+          <p className="font-semibold break-words">{place ?? t("noPlace")}</p>
+          {page.location?.address ? <p className="text-muted-foreground break-words">{page.location.address}</p> : null}
+          {page.location?.mapUrl ? (
+            <a
+              href={page.location.mapUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex w-fit items-center gap-1 font-medium text-primary underline-offset-4 hover:underline"
+            >
+              {t("openMap")} <ExternalLink aria-hidden="true" className="size-3.5" />
+            </a>
+          ) : null}
+        </Information>
+      </CardContent>
+    </Card>
+  )
+}
+
+function Information({ icon: Icon, children }: { icon: LucideIcon; children: ReactNode }) {
+  return (
+    <div className="flex min-w-0 items-start gap-3">
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
+        <Icon aria-hidden="true" className="size-5" />
+      </span>
+      <div className="min-w-0 flex-1 space-y-0.5 pt-0.5 break-words">{children}</div>
+    </div>
+  )
+}
+
+function EventPeople({ page }: { page: EventPage }) {
+  const t = useTranslations("Events.calendar.page")
+  const audience = useAudienceDescription(page.targets)
+  const groupLabel = useGroupLabel()
+  return (
+    <section className="flex flex-col gap-3 px-1" aria-labelledby="event-people">
+      <h2 id="event-people" className="font-heading text-lg font-semibold">
+        {t("people")}
+      </h2>
+      <div className="grid gap-3 text-sm sm:grid-cols-2">
+        <Information icon={Users}>
+          <p className="text-xs font-medium text-muted-foreground">{t("audience")}</p>
+          <p className="font-medium">{audience}</p>
+        </Information>
+        {page.organiserGroup ? (
+          <Information icon={Users}>
+            <p className="text-xs font-medium text-muted-foreground">{t("organiser")}</p>
+            <p className="font-medium">{groupLabel(page.organiserGroup)}</p>
+          </Information>
+        ) : null}
+        {page.leaderName ? (
+          <Information icon={UserRound}>
+            <p className="text-xs font-medium text-muted-foreground">{t("leader")}</p>
+            <p className="font-medium">{page.leaderName}</p>
+          </Information>
+        ) : null}
+        {page.responsibleName ? (
+          <Information icon={UserRound}>
+            <p className="text-xs font-medium text-muted-foreground">{t("responsible")}</p>
+            <p className="font-medium">{page.responsibleName}</p>
+          </Information>
+        ) : null}
+      </div>
+    </section>
+  )
+}
+
+function PracticalDetails({ page }: { page: EventPage }) {
+  const t = useTranslations("Events.calendar.page")
+  return (
+    <section className="flex flex-col gap-3" aria-labelledby="event-practical-details">
+      <h2 id="event-practical-details" className="px-1 font-heading text-lg font-semibold">
+        {t("practical")}
+      </h2>
+      <div className="grid gap-2 sm:grid-cols-2">
+        {page.costInfo ? (
+          <div className="rounded-2xl border bg-card p-4 text-sm">
+            <Information icon={Wallet}>
+              <p className="text-xs font-medium text-muted-foreground">{t("cost")}</p>
+              <p className="font-medium whitespace-pre-line">{page.costInfo}</p>
+            </Information>
+          </div>
+        ) : null}
+        {page.details.map(({ label, value }, index) => (
+          <div key={index} className="min-w-0 rounded-2xl border bg-card p-4 text-sm">
+            <p className="text-xs font-medium text-muted-foreground break-words">{label}</p>
+            <p className="mt-1 font-medium whitespace-pre-line break-words">{value}</p>
+          </div>
+        ))}
+      </div>
+    </section>
   )
 }
 
@@ -146,7 +249,7 @@ function ResponseRow({
     : null
 
   return (
-    <section className="rounded-xl border bg-card px-4 py-3 text-sm">
+    <section className="rounded-3xl border border-primary/20 bg-primary/5 px-4 py-4 text-sm">
       {canRespond ? (
         <ResponseBar
           eventId={eventId}
@@ -167,50 +270,42 @@ function ResponseRow({
 }
 
 /**
- * On a Rehearsal only its managers see this. Names only: comments and reasons are for the User and
- * the organisers, and the page never reads anyone else's.
+ * On a Rehearsal only its managers see this. The page lists attending members and links to
+ * a separate response view for managers.
  */
 function ResponseSummary({
-  mode,
+  eventId,
+  canViewResponses,
   summary
 }: {
-  mode: PageResponses["mode"]
-  summary: NonNullable<PageResponses["summary"]>
+  eventId: string
+  canViewResponses: boolean
+  summary: PageResponses["summary"]
 }) {
   const t = useTranslations("Events.respond")
-  const answers = useTranslations("Events.answers")
-  const format = useFormatter()
-  const { byAnswer } = summary
-  // Maybe stays listed if it was given before the mode became strict.
-  const shown = (["Yes", "No", "Maybe"] as const).filter(
-    (answer) => answersFor(mode).includes(answer) || byAnswer[answer].length > 0
-  )
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t("title")}</CardTitle>
+    <Card size="sm">
+      <CardHeader className="flex flex-wrap items-center justify-between gap-2">
+        <CardTitle>{summary ? `${t("title")} (${summary.attending.length})` : t("title")}</CardTitle>
+        {canViewResponses ? <EventResponsesDialog eventId={eventId} /> : null}
       </CardHeader>
-      <CardContent className="flex flex-col gap-3">
-        <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-[auto_1fr]">
-          {shown.map((answer) => (
-            <Fact key={answer} label={t("answerCount", { answer: answers(answer), count: byAnswer[answer].length })}>
-              {byAnswer[answer].length > 0 ? format.list(byAnswer[answer]) : t("nobody")}
-            </Fact>
-          ))}
-        </dl>
-        <p className="text-sm text-muted-foreground">{t("notAnswered", { count: summary.notAnswered })}</p>
-      </CardContent>
+      {summary ? (
+        <CardContent>
+          {summary.attending.length ? (
+            <ul className="list-disc space-y-1 pl-5 text-sm sm:columns-2">
+              {summary.attending.map((name, index) => (
+                <li key={index} className="break-inside-avoid">
+                  {name}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted-foreground">{t("nobody")}</p>
+          )}
+        </CardContent>
+      ) : null}
     </Card>
-  )
-}
-
-function Fact({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="contents">
-      <dt className="font-medium text-muted-foreground">{label}</dt>
-      <dd className="break-words whitespace-pre-line">{children}</dd>
-    </div>
   )
 }
 
@@ -235,15 +330,53 @@ export function EventPageScreenSkeleton() {
   return (
     <ContentPage busy>
       <PageBreadcrumb current={<Skeleton className="h-4 w-32" />} />
-      <div className="flex flex-col gap-4">
-        <Skeleton className="h-8 w-2/3" />
-        <Skeleton className="h-5 w-24" />
-        <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-5" aria-hidden="true">
+        <div className="flex flex-col gap-3">
+          <Skeleton className="h-5 w-24 rounded-full" />
+          <Skeleton className="h-9 w-2/3 sm:h-10" />
+        </div>
+        <Card size="sm" className="gap-0">
+          <CardContent className="grid gap-4 sm:grid-cols-2">
+            <InformationSkeleton />
+            <InformationSkeleton />
+          </CardContent>
+        </Card>
+        <div className="flex flex-col gap-2 rounded-3xl border bg-card px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="space-y-1">
+            <Skeleton className="h-5 w-32" />
+            <Skeleton className="h-3.5 w-24" />
+          </div>
+          <div className="flex gap-2">
+            <Skeleton className="h-8 w-16 rounded-full" />
+            <Skeleton className="h-8 w-16 rounded-full" />
+            <Skeleton className="h-8 w-20 rounded-full" />
+          </div>
+        </div>
+        <div className="flex flex-col gap-3 px-1">
+          <Skeleton className="h-5 w-24" />
           <Skeleton className="h-4 w-full" />
-          <Skeleton className="h-4 w-full" />
-          <Skeleton className="h-4 w-3/4" />
+          <Skeleton className="h-4 w-4/5" />
+        </div>
+        <div className="flex flex-col gap-3 px-1">
+          <Skeleton className="h-5 w-24" />
+          <div className="grid gap-3 sm:grid-cols-2">
+            <InformationSkeleton />
+            <InformationSkeleton />
+          </div>
         </div>
       </div>
     </ContentPage>
+  )
+}
+
+function InformationSkeleton() {
+  return (
+    <div className="flex min-w-0 items-start gap-3">
+      <Skeleton className="size-10 shrink-0 rounded-2xl" />
+      <div className="flex min-w-0 flex-1 flex-col gap-1 pt-0.5">
+        <Skeleton className="h-5 w-3/4 max-w-40" />
+        <Skeleton className="h-4 w-1/2 max-w-24" />
+      </div>
+    </div>
   )
 }

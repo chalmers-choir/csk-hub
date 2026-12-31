@@ -381,12 +381,12 @@
       "adminUsers": "Medlemmar",
       "adminNotifications": "Notiser",
       "adminGigGroups": "Giggrupper",
-      "adminEvents": "Evenemang",
+      "adminEvents": "Evenemangsinställningar",
       "adminEventsNew": "Nytt evenemang",
       "adminEventLocations": "Platser",
       "adminAbsenceReasons": "Frånvaroanledningar",
       "eventsNew": "Nytt evenemang",
-      "eventsManage": "Hantera evenemang",
+      "eventsManage": "Mina event",
       "adminOidcClients": "OIDC-klienter",
       "eventsRehearsals": "Repetitionsschema",
       "adminChoirs": "Körer och stämmor",
@@ -524,7 +524,11 @@
     "sections": {
       "organisation": "Organisation",
       "advanced": "Avancerat"
-    }
+    },
+    "rehearsalSchedule": "Repschema",
+    "rehearsalScheduleDescription": "Planera repserier och publicera repetitioner för körerna.",
+    "eventSettings": "Evenemangsinställningar",
+    "eventSettingsDescription": "Hantera platser och frånvaroorsaker."
   },
   "Members": {
     "details": "Medlemsuppgifter",
@@ -1252,7 +1256,11 @@
       "removeDetail": "Ta bort detalj {number}",
       "addDetail": "Lägg till detalj",
       "unsavedRestored": "Dina osparade ändringar från tidigare har återställts.",
-      "discardUnsaved": "Släng ändringarna"
+      "discardUnsaved": "Släng ändringarna",
+      "audienceAndParticipation": "Målgrupp och deltagande",
+      "advancedTitle": "Avancerade inställningar",
+      "advancedDescription": "Samlingstid, svarstid, kontaktuppgifter och praktisk information",
+      "organisingAs": "Arrangerar som: {name}"
     },
     "lifecycle": {
       "title": "Status",
@@ -1281,10 +1289,16 @@
     "newPage": {
       "title": "Nytt evenemang",
       "description": "Evenemanget sparas som ett utkast. Publicera det från dess sida när det är klart.",
-      "submit": "Spara utkast"
+      "submit": "Spara utkast",
+      "organiseAs": "Arrangerar som:",
+      "organiseAsDescription": "Välj gruppen som ansvarar för evenemanget. Målgruppen väljs separat.",
+      "noOrganisers": "Ingen arrangör är tillgänglig."
     },
     "editPage": {
-      "submit": "Spara ändringar"
+      "submit": "Spara ändringar",
+      "view": "Visa evenemang",
+      "sections": "Evenemangshantering",
+      "details": "Redigera evenemang"
     },
     "list": {
       "title": "Evenemang",
@@ -1307,7 +1321,10 @@
       "voiceInCsk": "{voice} i CSK",
       "audience": "För {audience}",
       "organisedBy": "Arrangeras av {group}",
-      "rehearsalSchedule": "Repetitionsschema"
+      "rehearsalSchedule": "Repetitionsschema",
+      "allEvents": "Alla event",
+      "filters": "Filter",
+      "mine": "Mina event"
     },
     "locations": {
       "title": "Platser",
@@ -1389,7 +1406,12 @@
         "leader": "Leds av",
         "responsible": "Ansvarig",
         "cost": "Kostnad",
-        "edit": "Redigera evenemang"
+        "edit": "Redigera evenemang",
+        "about": "Om evenemanget",
+        "people": "Ansvariga och målgrupp",
+        "practical": "Bra att veta",
+        "noPlace": "Plats ej angiven",
+        "arriveAt": "Samling kl. {time}"
       }
     },
     "respond": {
@@ -1424,7 +1446,10 @@
       "changeAnswer": "Ändra ditt svar"
     },
     "responses": {
+      "voiceNotRecorded": "Stämma saknas",
       "title": "Svar",
+      "loading": "Läser in svar…",
+      "loadFailed": "Kunde inte läsa in svaren.",
       "counts": "Ja {Yes} · Nej {No} · Kanske {Maybe} · Inte svarat {notAnswered}",
       "none": "Ingen har svarat än.",
       "member": "Medlem",
@@ -1487,6 +1512,14 @@
         "explanation": "{count, plural, one {# repetition som är utkast i listan blir synlig} other {# repetitioner som är utkast i listan blir synliga}} för sin kör, som sedan kan svara. Publicerade repetitioner kan ställas in senare, men blir aldrig utkast igen.",
         "done": "Utkasten har publicerats."
       }
+    },
+    "settings": {
+      "title": "Evenemangsinställningar",
+      "description": "Hantera gemensamma platser och frånvaroorsaker när evenemang skapas.",
+      "locations": "Platser",
+      "locationsDescription": "Sparade replokaler, konsertlokaler och andra platser.",
+      "absenceReasons": "Frånvaroorsaker",
+      "absenceReasonsDescription": "Orsaker medlemmar kan välja när de svarar nej."
     }
   },
   "Realtime": {

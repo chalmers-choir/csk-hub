@@ -96,7 +96,7 @@ export function AppNavigation({ unreadSources }: AppNavigationProps) {
     <AppNavigationTemplate
       unreadSources={unreadSources}
       config={{
-        showAdmin: capabilities.permissions.admin,
+        showAdmin: capabilities.permissions.admin || capabilities.permissions.scheduleRehearsals,
         user: { name: capabilities.user.name, image: capabilities.user.image }
       }}
     />

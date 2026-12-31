@@ -3,6 +3,7 @@ import type { EventType } from "@csk-hub/shared/features/events/model"
 import type { VoiceFamily } from "@csk-hub/shared/features/voice/model"
 import { eq } from "drizzle-orm"
 import type { RequestAuthorization } from "@/core/authz"
+import { evaluatePermission } from "@/core/authz/policy-registry"
 import type { Database, Transaction } from "@/core/db"
 import { event, eventTarget } from "@/core/db/schema/events"
 import { getGroupAuthorizationFacts, lockGroupAuthorizationFacts } from "@/features/org-structure"
@@ -23,22 +24,22 @@ type EventAction = "event.read" | "event.update" | "event.changeStatus" | "event
 export async function getEventManagementScope(
   database: Parameters<typeof lockGroupAuthorizationFacts>[0],
   authorize: EventAuthorizer,
-  { includeRehearsalSchedule = false } = {}
+  { includeRehearsalSchedule = false, actualGroupsOnly = false } = {}
 ) {
   const access = await authorize(database)
   const actor = access.requirePermission({ action: "app.access" })
   const initial = await getGroupAuthorizationFacts(database, actor.userId)
   const ids = [
-    ...managedEventGroupIds(access, initial),
+    ...managedEventGroupIds(access, initial, { actualGroupsOnly }),
     ...(includeRehearsalSchedule ? rehearsalGroupIds(initial) : [])
   ]
   const facts = await lockGroupAuthorizationFacts(database, {
     userId: actor.userId,
-    groupIds: actor.isAdmin ? [] : ids
+    groupIds: actor.isAdmin && !actualGroupsOnly ? [] : ids
   })
   // A relationship gained while waiting for the User lock is picked up next time; never
   // grant a collection read for a Group whose archive lock this operation did not acquire.
-  if (!actor.isAdmin) facts.groups = facts.groups.filter(({ id }) => ids.includes(id))
+  if (!actor.isAdmin || actualGroupsOnly) facts.groups = facts.groups.filter(({ id }) => ids.includes(id))
   return { access, facts }
 }
 
@@ -174,15 +175,24 @@ export async function withEventPermission<T>(
 }
 
 /** IDs usable as an SQL collection predicate; no forbidden Event is loaded before filtering. */
-export function managedEventGroupIds(access: EventAccess, facts: GroupFacts) {
+export function managedEventGroupIds(access: EventAccess, facts: GroupFacts, { actualGroupsOnly = false } = {}) {
+  // The admin's Mine filter ignores the global override, while authorization and other uses
+  // of this helper still use their real actor.
+  const actor = actualGroupsOnly && access.actor ? { ...access.actor, isAdmin: false } : access.actor
   return facts.groups
     .filter((group) =>
-      access.can({
+      evaluatePermission(actor, {
         action: "event.create",
         context: { ...eventGroupContext(facts, group.id), group }
       })
     )
     .map(({ id }) => id)
+}
+
+export function mayUseRehearsalSchedule(access: EventAccess, facts: GroupFacts) {
+  return (
+    access.can({ action: "event.scheduleRehearsals", context: facts }) || scheduledChoirIds(access, facts).length > 0
+  )
 }
 
 /** Presentation hints only; command and read entrypoints establish authority independently. */
@@ -192,9 +202,7 @@ export async function getEventManagementCapabilities({ database, authorize }: Ev
     return {
       canCreate: access.actor?.isAdmin === true || managedEventGroupIds(access, facts).length > 0,
       canAdminister: access.can({ action: "event.administer" }),
-      canScheduleRehearsals:
-        access.can({ action: "event.scheduleRehearsals", context: facts }) ||
-        scheduledChoirIds(access, facts).length > 0
+      canScheduleRehearsals: mayUseRehearsalSchedule(access, facts)
     }
   })
 }

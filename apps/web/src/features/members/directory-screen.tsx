@@ -8,6 +8,7 @@ import { buttonVariants } from "@/shared/ui/base/button"
 import { Card, CardContent } from "@/shared/ui/base/card"
 import { Input } from "@/shared/ui/base/input"
 import { Skeleton } from "@/shared/ui/base/skeleton"
+import { choirColor } from "@/shared/ui/choir-colors"
 import { MemberAvatar } from "@/shared/ui/member-avatar"
 import { type DirectorySearch, directoryQuery } from "./queries"
 
@@ -22,8 +23,7 @@ function DirectoryAvatar({
   choirs: string[]
   large: boolean
 }) {
-  const colors: Record<string, string> = { KK: "#2563eb", DK: "#eab308", MK: "#16a34a" }
-  const choirColors = [...new Set(choirs)].map((choir) => colors[choir]).filter(Boolean)
+  const choirColors = [...new Set(choirs)].map(choirColor).filter((color) => color !== undefined)
   const gradient = choirColors.length
     ? `conic-gradient(${choirColors.map((color, index) => `${color} ${(index * 100) / choirColors.length}% ${((index + 1) * 100) / choirColors.length}%`).join(", ")})`
     : undefined

@@ -33,6 +33,7 @@ import { Route as AppAdminEventsRouteRouteImport } from './routes/_app/admin/eve
 import { Route as AppAdminGigGroupsRouteRouteImport } from './routes/_app/admin/gig-groups/route'
 import { Route as AppAdminNotificationsRouteImport } from './routes/_app/admin/notifications'
 import { Route as AppAdminOidcClientsRouteImport } from './routes/_app/admin/oidc-clients'
+import { Route as AppAdminRehearsalsRouteImport } from './routes/_app/admin/rehearsals'
 import { Route as AppAdminUsersRouteImport } from './routes/_app/admin/users'
 import { Route as AppEventsIndexRouteImport } from './routes/_app/events/index'
 import { Route as AppEventsEventIdRouteImport } from './routes/_app/events/$eventId'
@@ -181,6 +182,11 @@ const AppAdminNotificationsRoute = AppAdminNotificationsRouteImport.update({
 const AppAdminOidcClientsRoute = AppAdminOidcClientsRouteImport.update({
   id: '/oidc-clients',
   path: '/oidc-clients',
+  getParentRoute: () => AppAdminRouteRoute,
+} as any)
+const AppAdminRehearsalsRoute = AppAdminRehearsalsRouteImport.update({
+  id: '/rehearsals',
+  path: '/rehearsals',
   getParentRoute: () => AppAdminRouteRoute,
 } as any)
 const AppAdminUsersRoute = AppAdminUsersRouteImport.update({
@@ -373,6 +379,7 @@ export interface FileRoutesByFullPath {
   '/admin/committees': typeof AppAdminCommitteesRoute
   '/admin/notifications': typeof AppAdminNotificationsRoute
   '/admin/oidc-clients': typeof AppAdminOidcClientsRoute
+  '/admin/rehearsals': typeof AppAdminRehearsalsRoute
   '/admin/users': typeof AppAdminUsersRoute
   '/events/$eventId': typeof AppEventsEventIdRoute
   '/me/edit': typeof AppMeEditRoute
@@ -420,6 +427,7 @@ export interface FileRoutesByTo {
   '/admin/committees': typeof AppAdminCommitteesRoute
   '/admin/notifications': typeof AppAdminNotificationsRoute
   '/admin/oidc-clients': typeof AppAdminOidcClientsRoute
+  '/admin/rehearsals': typeof AppAdminRehearsalsRoute
   '/admin/users': typeof AppAdminUsersRoute
   '/events/$eventId': typeof AppEventsEventIdRoute
   '/me/edit': typeof AppMeEditRoute
@@ -479,6 +487,7 @@ export interface FileRoutesById {
   '/_app/admin/committees': typeof AppAdminCommitteesRoute
   '/_app/admin/notifications': typeof AppAdminNotificationsRoute
   '/_app/admin/oidc-clients': typeof AppAdminOidcClientsRoute
+  '/_app/admin/rehearsals': typeof AppAdminRehearsalsRoute
   '/_app/admin/users': typeof AppAdminUsersRoute
   '/_app/events/$eventId': typeof AppEventsEventIdRoute
   '/_app/me/edit': typeof AppMeEditRoute
@@ -536,6 +545,7 @@ export interface FileRouteTypes {
     | '/admin/committees'
     | '/admin/notifications'
     | '/admin/oidc-clients'
+    | '/admin/rehearsals'
     | '/admin/users'
     | '/events/$eventId'
     | '/me/edit'
@@ -583,6 +593,7 @@ export interface FileRouteTypes {
     | '/admin/committees'
     | '/admin/notifications'
     | '/admin/oidc-clients'
+    | '/admin/rehearsals'
     | '/admin/users'
     | '/events/$eventId'
     | '/me/edit'
@@ -641,6 +652,7 @@ export interface FileRouteTypes {
     | '/_app/admin/committees'
     | '/_app/admin/notifications'
     | '/_app/admin/oidc-clients'
+    | '/_app/admin/rehearsals'
     | '/_app/admin/users'
     | '/_app/events/$eventId'
     | '/_app/me/edit'
@@ -850,6 +862,13 @@ declare module '@tanstack/react-router' {
       path: '/oidc-clients'
       fullPath: '/admin/oidc-clients'
       preLoaderRoute: typeof AppAdminOidcClientsRouteImport
+      parentRoute: typeof AppAdminRouteRoute
+    }
+    '/_app/admin/rehearsals': {
+      id: '/_app/admin/rehearsals'
+      path: '/rehearsals'
+      fullPath: '/admin/rehearsals'
+      preLoaderRoute: typeof AppAdminRehearsalsRouteImport
       parentRoute: typeof AppAdminRouteRoute
     }
     '/_app/admin/users': {
@@ -1124,6 +1143,7 @@ interface AppAdminRouteRouteChildren {
   AppAdminCommitteesRoute: typeof AppAdminCommitteesRoute
   AppAdminNotificationsRoute: typeof AppAdminNotificationsRoute
   AppAdminOidcClientsRoute: typeof AppAdminOidcClientsRoute
+  AppAdminRehearsalsRoute: typeof AppAdminRehearsalsRoute
   AppAdminUsersRoute: typeof AppAdminUsersRoute
   AppAdminIndexRoute: typeof AppAdminIndexRoute
 }
@@ -1138,6 +1158,7 @@ const AppAdminRouteRouteChildren: AppAdminRouteRouteChildren = {
   AppAdminCommitteesRoute: AppAdminCommitteesRoute,
   AppAdminNotificationsRoute: AppAdminNotificationsRoute,
   AppAdminOidcClientsRoute: AppAdminOidcClientsRoute,
+  AppAdminRehearsalsRoute: AppAdminRehearsalsRoute,
   AppAdminUsersRoute: AppAdminUsersRoute,
   AppAdminIndexRoute: AppAdminIndexRoute,
 }

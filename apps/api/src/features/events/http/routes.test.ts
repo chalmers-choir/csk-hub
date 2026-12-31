@@ -41,7 +41,7 @@ describeWithDatabase("Events over HTTP", database, (t) => {
     return chair
   }
   /** An Event straight through the module, Published unless asked otherwise. */
-  async function stored(input: Partial<EventInput> & { seriesId?: string } = {}, publish = true) {
+  async function stored(input: Partial<EventInput> & { seriesId?: string; createdBy?: string } = {}, publish = true) {
     const starts = new Date(Date.now() + 7 * 24 * 3600_000)
     const created = expectSuccess(
       await createEvent(t.db, {
@@ -178,7 +178,46 @@ describeWithDatabase("Events over HTTP", database, (t) => {
     expect((await h.request("/api/v1/events")).status).toBe(401)
   })
 
-  test("a member answers No with an Absence reason, and the Event page shows it to them alone", async () => {
+  test("Admin visibility does not confer audience membership or RSVP eligibility", async () => {
+    const choir = await t.choir()
+    const otherChoir = await t.choir()
+    const admin = await h.signedIn({ role: "admin" })
+    await joining(admin.member.id, otherChoir)
+    const targeted = await stored({
+      type: "Gig",
+      participationMode: "ResponseRequired",
+      targets: [{ groupId: choir, voiceFamily: null }]
+    })
+    const ownChoir = await stored({
+      type: "Gig",
+      participationMode: "ResponseRequired",
+      targets: [{ groupId: otherChoir, voiceFamily: null }]
+    })
+    const everyone = await stored({ type: "Gig", participationMode: "ResponseRequired" })
+    const calendar = (await json(await h.request("/api/v1/events", { cookie: admin.cookie }))).items as {
+      id: string
+      response: unknown
+    }[]
+    expect(calendar.find(({ id }) => id === targeted)).toMatchObject({ inAudience: false, response: null })
+    for (const id of [ownChoir, everyone]) {
+      expect(calendar.find((item) => item.id === id)).toMatchObject({ inAudience: true, response: { answer: null } })
+      expect(await json(await h.request(`/api/v1/events/${id}`, { cookie: admin.cookie }))).toMatchObject({
+        permissions: { manage: true, respond: true }
+      })
+    }
+    expect(await json(await h.request(`/api/v1/events/${targeted}`, { cookie: admin.cookie }))).toMatchObject({
+      permissions: { manage: true, respond: false, viewResponses: true },
+      responses: { own: null }
+    })
+    const respond = (eventId: string) =>
+      h.request(`/api/v1/events/${eventId}/response`, { cookie: admin.cookie, body: { answer: "Yes" } })
+    const denied = await respond(targeted)
+    expect(denied.status).toBe(409)
+    expect(await json(denied)).toEqual({ code: "NOT_IN_AUDIENCE" })
+    expect((await respond(ownChoir)).status).toBe(200)
+  })
+
+  test("attendance reveals only Yes names to members, answers to managers and private reasons to Admins", async () => {
     const admin = await h.signedIn({ role: "admin" })
     const reason = await h.request("/api/v1/events/absence-reasons", {
       cookie: admin.cookie,
@@ -201,7 +240,7 @@ describeWithDatabase("Events over HTTP", database, (t) => {
     const page = await json(await h.request(`/api/v1/events/${eventId}`, { cookie: singer.cookie }))
     expect(page).toMatchObject({
       permissions: { manage: false, respond: true },
-      responses: { mode: "ResponseRequiredStrict", own: null, summary: { notAnswered: 2 } }
+      responses: { mode: "ResponseRequiredStrict", own: null, summary: { attending: [] } }
     })
     expect((page.responses as { reasons: { id: string }[] }).reasons.map(({ id }) => id)).toContain(reasonId)
 
@@ -227,16 +266,105 @@ describeWithDatabase("Events over HTTP", database, (t) => {
     const own = await json(await h.request(`/api/v1/events/${eventId}`, { cookie: singer.cookie }))
     expect(own.responses).toMatchObject({
       own: { answer: "No", absenceReasonId: reasonId, comment: "Fever", late: false },
-      summary: { byAnswer: { Yes: [], No: ["Ada Singer"], Maybe: [] }, notAnswered: 1 }
+      summary: { attending: [] }
     })
     const seen = JSON.stringify(await json(await h.request(`/api/v1/events/${eventId}`, { cookie: other.cookie })))
-    expect(seen).toContain("Ada Singer")
+    expect(seen).not.toContain("Ada Singer")
     expect(seen).not.toContain("Fever")
+    const responsePath = `/api/v1/events/${eventId}/responses`
+    expect((await h.request(responsePath, { cookie: other.cookie })).status).toBe(404)
+    expect((await h.request(responsePath)).status).toBe(401)
+    const manager = await h.signedIn({ name: "Organiser" })
+    const organiserGroupId = await t.group("gig-group")
+    await t.representative(manager.member.id, organiserGroupId)
+    await t.db.update(event).set({ organiserGroupId }).where(eq(event.id, eventId))
+    expect(await json(await h.request(responsePath, { cookie: manager.cookie }))).toMatchObject({
+      includesPrivateDetails: false,
+      responses: [
+        {
+          name: "Ada Singer",
+          answer: "No",
+          respondedAt: expect.any(String),
+          comment: null,
+          absenceReasonId: null,
+          reasonLabel: null,
+          reasonText: null
+        }
+      ],
+      notAnswered: expect.arrayContaining([{ name: "Bo Singer", id: other.member.id, voice: null }])
+    })
+    expect(await json(await h.request(responsePath, { cookie: admin.cookie }))).toMatchObject({
+      includesPrivateDetails: true,
+      responses: [{ name: "Ada Singer", answer: "No", comment: "Fever", absenceReasonId: reasonId }]
+    })
+    expect(await json(await h.request(`/api/v1/events/${eventId}`, { cookie: manager.cookie }))).toMatchObject({
+      permissions: { manage: true, viewResponses: true }
+    })
+    expect((await h.request(`/api/v1/events/${eventId}/editor`, { cookie: admin.cookie })).status).toBe(200)
+    expect(
+      await json(await h.request(`/api/v1/events/${eventId}/editor`, { cookie: admin.cookie }))
+    ).not.toHaveProperty("responses")
 
     const calendar = (await (await h.request("/api/v1/events", { cookie: singer.cookie })).json()) as {
       items: { id: string; response: unknown }[]
     }
     expect(calendar.items.find(({ id }) => id === eventId)?.response).toEqual({ answer: "No", respondBy: null })
+    expect(
+      (await h.request(`/api/v1/events/${eventId}/response`, { cookie: other.cookie, body: { answer: "Yes" } })).status
+    ).toBe(200)
+    expect(await json(await h.request(`/api/v1/events/${eventId}`, { cookie: singer.cookie }))).toMatchObject({
+      responses: { summary: { attending: ["Bo Singer"] } }
+    })
+  })
+
+  test("whole-choir rehearsal responses are grouped by voice in the targeted choir on the event date", async () => {
+    const choir = await t.choir()
+    const otherChoir = await t.choir()
+    const section = await t.group("section", choir)
+    const otherSection = await t.group("section", otherChoir)
+    const admin = await h.signedIn({ role: "admin" })
+    const singer = await h.signedIn({ name: "Rehearsal singer" })
+    const waiting = await h.signedIn({ name: "Unanswered singer" })
+    const unassigned = await h.signedIn({ name: "Unassigned singer" })
+    await joining(singer.member.id, choir)
+    await joining(singer.member.id, otherChoir)
+    await joining(waiting.member.id, choir)
+    await joining(unassigned.member.id, choir)
+    await t.db.insert(directMembership).values([
+      { userId: singer.member.id, groupId: section, voice: "B1", startDate: "2020-01-01", endDate: firstDay },
+      { userId: singer.member.id, groupId: section, voice: "B2", startDate: firstDay },
+      { userId: singer.member.id, groupId: otherSection, voice: "B1", startDate: "2020-01-01" },
+      { userId: waiting.member.id, groupId: section, voice: "B1", startDate: "2020-01-01" }
+    ])
+    const rehearsal = await stored({
+      type: "Rehearsal",
+      participationMode: "ResponseRequired",
+      targets: [{ groupId: choir, voiceFamily: null }]
+    })
+    expect(
+      (await h.request(`/api/v1/events/${rehearsal}/response`, { cookie: singer.cookie, body: { answer: "Yes" } }))
+        .status
+    ).toBe(200)
+    const view = await json(await h.request(`/api/v1/events/${rehearsal}/responses`, { cookie: admin.cookie }))
+    expect(view).toMatchObject({
+      groupByVoice: true,
+      responses: [{ userId: singer.member.id, voice: "B2", answer: "Yes" }]
+    })
+    expect(view.notAnswered).toEqual(
+      expect.arrayContaining([
+        { id: waiting.member.id, name: "Unanswered singer", voice: "B1" },
+        { id: unassigned.member.id, name: "Unassigned singer", voice: null }
+      ])
+    )
+    expect((await h.request(`/api/v1/events/${rehearsal}/responses`, { cookie: singer.cookie })).status).toBe(404)
+    const gig = await stored({
+      type: "Gig",
+      participationMode: "ResponseRequired",
+      targets: [{ groupId: choir, voiceFamily: null }]
+    })
+    expect(await json(await h.request(`/api/v1/events/${gig}/responses`, { cookie: admin.cookie }))).toMatchObject({
+      groupByVoice: false
+    })
   })
 
   test("a Response is refused outside the Audience, on an Event that takes none, and once it has started", async () => {
@@ -268,6 +396,34 @@ describeWithDatabase("Events over HTTP", database, (t) => {
     })
     expect(malformed.status).toBe(400)
     expect(await json(malformed)).toMatchObject({ code: "VALIDATION_FAILED" })
+  })
+
+  test("Admin Mine includes personally created and actually delegated events; All requires Admin", async () => {
+    const admin = await h.signedIn({ role: "admin" })
+    const other = await h.signedIn()
+    const ownGroup = await t.group("gig-group")
+    const unrelated = await t.group("gig-group")
+    await t.representative(admin.member.id, ownGroup)
+    const mine = await stored({ createdBy: admin.member.id }, false)
+    const createdByAdminForOtherGroup = await stored({ createdBy: admin.member.id, organiserGroupId: unrelated }, false)
+    const delegated = await stored({ createdBy: other.member.id, organiserGroupId: ownGroup })
+    const foreign = await stored({ createdBy: other.member.id, organiserGroupId: unrelated })
+    const unassigned = await stored({ createdBy: other.member.id })
+    const managedPath = "/api/v1/events/managed"
+    for (const path of [managedPath, `${managedPath}?scope=mine`]) {
+      const response = await h.request(path, { cookie: admin.cookie })
+      expect(response.status).toBe(200)
+      const ids = ((await json(response)).items as { id: string }[]).map(({ id }) => id)
+      expect(ids).toEqual(expect.arrayContaining([mine, delegated, createdByAdminForOtherGroup]))
+      expect(ids).not.toContain(foreign)
+      expect(ids).not.toContain(unassigned)
+    }
+    const all = await json(await h.request(`${managedPath}?scope=all`, { cookie: admin.cookie }))
+    expect((all.items as { id: string }[]).map(({ id }) => id)).toEqual(
+      expect.arrayContaining([mine, delegated, createdByAdminForOtherGroup, foreign, unassigned])
+    )
+    expect((await h.request(`${managedPath}?scope=all`, { cookie: other.cookie })).status).toBe(403)
+    expect((await h.request(`${managedPath}?scope=invalid`, { cookie: admin.cookie })).status).toBe(400)
   })
 
   test("an organiser manages only the Events of the Groups they organise for; an Admin manages every Event", async () => {
@@ -304,7 +460,7 @@ describeWithDatabase("Events over HTTP", database, (t) => {
     const managed = await json(await h.request("/api/v1/events/managed", { cookie: organiser.cookie }))
     expect((managed.items as { id: string }[]).map((item) => item.id)).toEqual([id])
     expect(managed.permissions).toEqual({ create: true, administer: false, scheduleRehearsals: false })
-    const all = await json(await h.request("/api/v1/events/managed", { cookie: admin.cookie }))
+    const all = await json(await h.request("/api/v1/events/managed?scope=all", { cookie: admin.cookie }))
     expect((all.items as { id: string }[]).map((item) => item.id)).toEqual(expect.arrayContaining([id, foreign]))
     expect(all.permissions).toEqual({ create: true, administer: true, scheduleRehearsals: true })
 
@@ -313,8 +469,7 @@ describeWithDatabase("Events over HTTP", database, (t) => {
     expect(await json(editor)).toMatchObject({
       id,
       status: "Draft",
-      values: { organiserGroupId: gigGroup },
-      responses: null
+      values: { organiserGroupId: gigGroup }
     })
     for (const hidden of [foreign, crypto.randomUUID(), "not-an-id"]) {
       expect((await h.request(`/api/v1/events/${hidden}/editor`, { cookie: organiser.cookie })).status).toBe(404)
@@ -366,7 +521,7 @@ describeWithDatabase("Events over HTTP", database, (t) => {
 
     const editor = await json(await h.request(`/api/v1/events/${id}/editor`, { cookie: admin.cookie }))
     expect(editor.impact).toEqual({ responses: 1, registrations: 0, attendance: 0 })
-    expect(editor.responses).toMatchObject({
+    expect(await json(await h.request(`/api/v1/events/${id}/responses`, { cookie: admin.cookie }))).toMatchObject({
       counts: { Yes: 1, No: 0, Maybe: 0 },
       responses: [{ userId: singer.member.id, answer: "Yes", late: false }]
     })
@@ -397,7 +552,8 @@ describeWithDatabase("Events over HTTP", database, (t) => {
 
   test("the Board previews, creates and publishes a Choir's Rehearsal series around the dates already taken", async () => {
     const board = await boardMember()
-    const choir = await t.choir()
+    const choirName = uniqueName("Choir for schedule")
+    const choir = await t.choir(choirName)
     const preview = (cookie: string) =>
       h.request("/api/v1/events/rehearsal-schedule/preview", {
         cookie,
@@ -507,6 +663,17 @@ describeWithDatabase("Events over HTTP", database, (t) => {
       body: { eventIds: [one.id, two.id] }
     })
     expect(await json(published)).toEqual({ published: 2 })
+    const singer = await h.signedIn()
+    await joining(singer.member.id, choir)
+    const calendar = (await json(await h.request("/api/v1/events", { cookie: singer.cookie }))).items as {
+      id: string
+      rehearsalKind: string
+      rehearsalChoir: string | null
+    }[]
+    expect(calendar.find(({ id }) => id === one.id)).toMatchObject({
+      rehearsalKind: "ChoirRehearsal",
+      rehearsalChoir: choirName
+    })
     const cancelled = await h.request(`/api/v1/events/${one.id}/status`, {
       cookie: board.cookie,
       body: { status: "Cancelled" }
@@ -568,6 +735,10 @@ describeWithDatabase("Events over HTTP", database, (t) => {
       false
     )
     const board = await boardMember()
+    expect(
+      (await json(await h.request("/api/v1/me/capabilities", { cookie: board.cookie }))).permissions
+    ).toMatchObject({ admin: false, manageOrganisation: false, scheduleRehearsals: true })
+    expect((await h.request("/api/v1/admin/overview", { cookie: board.cookie })).status).toBe(403)
     const schedule = await json(
       await h.request(`/api/v1/events/rehearsal-schedule?choir=${choir}`, { cookie: board.cookie })
     )
@@ -619,6 +790,12 @@ describeWithDatabase("Events over HTTP", database, (t) => {
       administer: false,
       scheduleRehearsals: true
     })
+    expect((await json(await h.request("/api/v1/me/capabilities", { cookie }))).permissions).toMatchObject({
+      admin: false,
+      manageOrganisation: false,
+      scheduleRehearsals: true
+    })
+    expect((await h.request("/api/v1/admin/overview", { cookie })).status).toBe(403)
     expect((await preview(choir)).status).toBe(403)
     expect((await preview(otherChoir)).status).toBe(403)
     expect((await generate(choir)).status).toBe(403)
@@ -704,6 +881,10 @@ describeWithDatabase("Events over HTTP", database, (t) => {
 
     await t.db.update(positionAppointment).set({ endDate: today }).where(eq(positionAppointment.id, appointmentId))
     expect((await schedule()).status).toBe(403)
+    expect((await json(await h.request("/api/v1/me/capabilities", { cookie }))).permissions).toMatchObject({
+      admin: false,
+      scheduleRehearsals: false
+    })
     expect((await editor(one.id)).status).toBe(404)
 
     await t.db.update(positionAppointment).set({ endDate: null }).where(eq(positionAppointment.id, appointmentId))

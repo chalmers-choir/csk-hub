@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import { stockholmInstant } from "@csk-hub/shared/features/events/model"
-import { eventDays, groupByDay, happensOn } from "./days"
+import { eventDays, groupByDay, happensOn, responseDeadlineState } from "./days"
 
 const at = (value: string) => stockholmInstant(value) as Date
 
@@ -88,5 +88,16 @@ describe("happensOn", () => {
     expect(happensOn(tour, "2026-12-24")).toBe(true)
     expect(happensOn(tour, "2026-12-25")).toBe(true)
     expect(happensOn(tour, "2026-12-26")).toBe(false)
+  })
+})
+
+describe("responseDeadlineState", () => {
+  test("warns exactly three days before a response deadline and becomes overdue after it", () => {
+    const deadline = at("2026-12-20T18:00")
+    expect(responseDeadlineState(null, at("2026-12-20T18:01"))).toBe("pending")
+    expect(responseDeadlineState(deadline, at("2026-12-17T17:59"))).toBe("pending")
+    expect(responseDeadlineState(deadline, at("2026-12-17T18:00"))).toBe("dueSoon")
+    expect(responseDeadlineState(deadline, at("2026-12-20T18:00"))).toBe("dueSoon")
+    expect(responseDeadlineState(deadline, at("2026-12-20T18:01"))).toBe("overdue")
   })
 })
