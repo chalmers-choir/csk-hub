@@ -1,5 +1,4 @@
-import { app } from "@csk-hub/shared/core/config/app"
-import { parseRoles, USER_ROLE } from "@csk-hub/shared/shared/roles"
+import { hasAdminRole, USER_ROLE } from "@csk-hub/shared/shared/roles"
 import { CheckIcon, TriangleAlertIcon } from "lucide-react"
 import { useState } from "react"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
@@ -12,15 +11,6 @@ import { UserDetailsDialog } from "./UserDetailsDialog"
 import { UserActions } from "./UserActions"
 
 type UserStatusFilter = "active" | "deactivated" | "all"
-
-/** A row of the user list: an administered User with their join date parsed. */
-
-function roleLabel(role: UserListItem["role"]) {
-  return parseRoles(role)
-    .filter((value) => value !== USER_ROLE)
-    .map((value) => `${value.slice(0, 1).toUpperCase()}${value.slice(1)}`)
-    .join(", ")
-}
 
 export function UserList({ users }: { users: UserListItem[] }) {
   const t = useTranslations("Members")
@@ -56,12 +46,11 @@ export function UserList({ users }: { users: UserListItem[] }) {
 
       <div className="rounded-lg border bg-card">
         <Table>
-          <TableCaption className="sr-only">{t("description", { appName: app.name })}</TableCaption>
+          <TableCaption className="sr-only">{t("title")}</TableCaption>
           <TableHeader>
             <TableRow>
               <TableHead>{common("name")}</TableHead>
               <TableHead>{common("email")}</TableHead>
-              <TableHead>{t("roles")}</TableHead>
               <TableHead>{t("status")}</TableHead>
               <TableHead>{t("joined")}</TableHead>
               <TableHead className="text-right">
@@ -77,7 +66,10 @@ export function UserList({ users }: { users: UserListItem[] }) {
                 return (
                   <TableRow key={user.id}>
                     <TableCell>
-                      <div className="font-medium">{user.name}</div>
+                      <div className="flex flex-wrap items-center gap-1.5 font-medium">
+                        <span>{user.name}</span>
+                        {hasAdminRole(user.role) ? <Badge variant="secondary">{t("adminBadge")}</Badge> : null}
+                      </div>
                       {user.username ? (
                         <div className="text-sm text-muted-foreground">
                           {t("usernameHandle", { username: user.username })}
@@ -100,14 +92,18 @@ export function UserList({ users }: { users: UserListItem[] }) {
                         )}
                       </div>
                     </TableCell>
-                    <TableCell>{roleLabel(user.role) || "—"}</TableCell>
                     <TableCell>
                       <Badge variant={user.inactive ? "secondary" : hasPassword ? "default" : "outline"}>
                         {user.inactive ? t("inactiveStatus") : hasPassword ? t("activeStatus") : t("pending")}
                       </Badge>
                     </TableCell>
                     <TableCell>
-                      {format.dateTime(user.createdAt, { year: "numeric", month: "2-digit", day: "2-digit" })}
+                      {format.dateTime(new Date(`${user.joinedAt}T12:00:00Z`), {
+                        year: "numeric",
+                        month: "2-digit",
+                        day: "2-digit",
+                        timeZone: "UTC"
+                      })}
                     </TableCell>
                     <TableCell className="text-right">
                       <UserActions
@@ -126,7 +122,7 @@ export function UserList({ users }: { users: UserListItem[] }) {
               })
             ) : (
               <TableRow>
-                <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">
+                <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">
                   {t("noMatches")}
                 </TableCell>
               </TableRow>

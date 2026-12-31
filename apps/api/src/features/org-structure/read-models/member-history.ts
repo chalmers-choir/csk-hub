@@ -4,6 +4,7 @@ import type { VoiceDivision, VoiceFamily } from "@csk-hub/shared/features/voice/
 import { and, asc, desc, eq, isNull, notInArray } from "drizzle-orm"
 import type { Database } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
+import { memberDetails, memberJoinedAt } from "@/core/db/schema/member-details"
 import { group, section } from "@/core/db/schema/org-structure"
 import { listAppointmentsOfUser } from "../appointments"
 import { listDirectMembershipsOfUser } from "../direct-membership"
@@ -20,7 +21,11 @@ const JOINABLE_TYPES = (Object.keys(GROUP_POLICIES) as GroupType[]).filter(
 
 /** One person's whole history, newest first. Null when the person does not exist. */
 export async function getMemberHistory(db: Database, userId: string): Promise<MemberHistory | null> {
-  const [person] = await db.select({ id: user.id, name: user.name }).from(user).where(eq(user.id, userId))
+  const [person] = await db
+    .select({ id: user.id, name: user.name, joinedAt: memberJoinedAt })
+    .from(user)
+    .leftJoin(memberDetails, eq(memberDetails.userId, user.id))
+    .where(eq(user.id, userId))
   if (!person) return null
 
   const [memberships, appointments, sections, choirs, joinable] = await Promise.all([
@@ -80,7 +85,8 @@ export async function getMemberHistory(db: Database, userId: string): Promise<Me
     }))
 
   return {
-    person,
+    person: { id: person.id, name: person.name },
+    joinedAt: person.joinedAt as IsoDate,
     placements,
     appointments: appointments.map((appointment) => ({
       id: appointment.id,

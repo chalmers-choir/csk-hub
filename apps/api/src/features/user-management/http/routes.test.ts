@@ -6,6 +6,7 @@ import {
   eraseUser,
   findExistingUserEmails,
   getCurrentCapabilities,
+  getMemberHistory,
   importUsers,
   inviteUser,
   listUsers,
@@ -18,6 +19,8 @@ import { createTestDatabase, describeWithDatabase } from "@test/database"
 import { captureLogs } from "@test/logs"
 import { and, eq, like, ne, sql } from "drizzle-orm"
 import { account, passkey, session, user, verification } from "@/core/db/schema/auth"
+import { cskToday } from "@csk-hub/shared/core/org-structure"
+import { createChoir, placeSinger } from "@/features/org-structure"
 import { totp } from "../../../../../../e2e/totp"
 
 const database = await createTestDatabase()
@@ -59,6 +62,45 @@ describeWithDatabase("User administration over HTTP", database, (t) => {
       hasPassword: true,
       inactive: false
     })
+  })
+
+  test("edits the organisation join date independently of account creation and choir history", async () => {
+    const admin = await signedInClient({ role: "admin" })
+    const target = await h.createMember()
+    const path = { userId: target.id }
+    const profilePath = { memberId: target.id }
+    const details = { name: target.name, email: target.email }
+    const [before] = await h.db.select({ createdAt: user.createdAt }).from(user).where(eq(user.id, target.id))
+    expect((await listed(admin.client, target.id))?.joinedAt).toBe(cskToday())
+    const choir = await createChoir(h.db, {
+      name: `MK ${crypto.randomUUID()}`,
+      sections: [{ voice: "T1" }, { voice: "T2" }, { voice: "B1" }, { voice: "B2" }]
+    })
+    if (!choir.success) throw new Error(choir.error)
+    const placed = await placeSinger(h.db, {
+      userId: target.id,
+      choirId: choir.data.choirId,
+      voice: "B1",
+      startDate: "2024-09-10"
+    })
+    expect(placed.success).toBe(true)
+    expect((await listed(admin.client, target.id))?.joinedAt).toBe(cskToday())
+    const original = (await getMemberHistory({ client: admin.client, path: profilePath })).data
+    if (!original) throw new Error("Missing member history")
+    expect(original.joinedAt).toBe(cskToday())
+
+    const change = (joinedAt?: string) =>
+      updateUserDetails({ client: admin.client, path, body: { ...details, joinedAt } })
+    expect((await change("2020-02-30")).response?.status).toBe(400)
+    expect((await change("2022-08-15")).response?.status).toBe(204)
+    expect((await listed(admin.client, target.id))?.joinedAt).toBe("2022-08-15")
+    expect((await getMemberHistory({ client: admin.client, path: profilePath })).data).toEqual({
+      ...original,
+      joinedAt: "2022-08-15"
+    })
+    expect((await change()).response?.status).toBe(204)
+    expect((await listed(admin.client, target.id))?.joinedAt).toBe("2022-08-15")
+    expect(await h.db.select({ createdAt: user.createdAt }).from(user).where(eq(user.id, target.id))).toEqual([before])
   })
 
   test("refuses every operation to an ordinary member and to a signed-out caller", async () => {

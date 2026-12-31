@@ -6,12 +6,7 @@ import type { UserListItem } from "./queries"
 export function UserDetailsDialog({ user, onClose }: { user: UserListItem; onClose: () => void }) {
   const t = useTranslations("Members")
   const common = useTranslations("Common")
-  const details = [
-    [t("userId"), user.id],
-    [t("emailVerified"), user.emailVerified ? t("yes") : t("no")],
-    [t("passwordSet"), user.hasPassword ? t("yes") : t("no")],
-    [t("twoFactorStatus"), user.twoFactorEnabled ? t("yes") : t("no")]
-  ]
+
   return (
     <CommandDialog
       open
@@ -19,8 +14,13 @@ export function UserDetailsDialog({ user, onClose }: { user: UserListItem; onClo
         if (!open) onClose()
       }}
       title={t("details")}
-      description={t("detailsDescription")}
-      defaultValues={{ userId: user.id, name: user.name, email: user.email }}
+      defaultValues={{
+        userId: user.id,
+        name: user.name,
+        email: user.email,
+        joinedAt: user.joinedAt,
+        initialJoinedAt: user.joinedAt
+      }}
       mutation={updateUserDetailsMutation}
       submitLabel={common("save")}
       pendingLabel={common("save")}
@@ -36,13 +36,12 @@ export function UserDetailsDialog({ user, onClose }: { user: UserListItem; onClo
               <field.InputField label={common("email")} type="email" description={t("emailChangeWarning")} required />
             )}
           </form.AppField>
+          <form.AppField name="joinedAt">
+            {(field) => <field.InputField label={t("joined")} type="date" required />}
+          </form.AppField>
           <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 border-t pt-4">
-            {details.map(([label, value]) => (
-              <div className="contents" key={label}>
-                <dt className="text-muted-foreground">{label}</dt>
-                <dd className="min-w-0 break-all">{value}</dd>
-              </div>
-            ))}
+            <dt className="text-muted-foreground">{t("userId")}</dt>
+            <dd className="min-w-0 break-all">{user.id}</dd>
           </dl>
         </>
       )}

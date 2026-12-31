@@ -7,6 +7,7 @@ import { DatabaseError } from "pg"
 import type { Database } from "@/core/db"
 import type { ManagedStorage } from "@/core/storage"
 import { account, session, twoFactor, user, verification } from "@/core/db/schema/auth"
+import { memberDetails } from "@/core/db/schema/member-details"
 import type { AuthApi } from "@/core/http"
 import { logger } from "@/core/logging"
 import { sendActivationInvitation } from "./invite-user"
@@ -205,7 +206,7 @@ export async function changeUserRoleCommand(
 export async function updateUserDetailsCommand(
   context: UserAdministration,
   userId: string,
-  details: { name: string; email: string }
+  details: { name: string; email: string; joinedAt?: string }
 ): Promise<"updated" | "user-not-found" | "email-exists" | "unavailable"> {
   try {
     const result = await context.database.transaction(async (tx) => {
@@ -215,8 +216,17 @@ export async function updateUserDetailsCommand(
       const emailChanged = target.email !== details.email
       await tx
         .update(user)
-        .set({ ...details, ...(emailChanged && { emailVerified: false }) })
+        .set({ name: details.name, email: details.email, ...(emailChanged && { emailVerified: false }) })
         .where(eq(user.id, userId))
+      if (details.joinedAt !== undefined) {
+        await tx
+          .insert(memberDetails)
+          .values({ userId, joinedAt: details.joinedAt })
+          .onConflictDoUpdate({
+            target: memberDetails.userId,
+            set: { joinedAt: details.joinedAt }
+          })
+      }
       if (!emailChanged) return "updated" as const
 
       // Password links are bound to the User ID; invalidate them when the registered address changes.

@@ -12,7 +12,6 @@ import {
   domainError,
   domainErrorResponse,
   errorResponses,
-  instant,
   jsonBody,
   jsonResponse,
   type MemberEnv,
@@ -45,7 +44,7 @@ const AdministeredUserSchema = z
     twoFactorEnabled: z.boolean(),
     role: z.string().nullable(),
     inactive: z.boolean().nullable(),
-    createdAt: instant()
+    joinedAt: z.iso.date()
   })
   .openapi("AdministeredUser")
 
@@ -184,9 +183,12 @@ const updateUserDetailsRoute = createRoute({
   method: "put",
   path: "/users/{userId}/details",
   operationId: "updateUserDetails",
-  summary: "Corrects the registered name and email. Admins only.",
+  summary: "Corrects the registered name, email and organisation join date. Admins only.",
   tags: ["users"],
-  request: { params: userParams, ...jsonBody(addUserSchema.openapi("UserDetailsUpdate")) },
+  request: {
+    params: userParams,
+    ...jsonBody(addUserSchema.extend({ joinedAt: z.iso.date().optional() }).openapi("UserDetailsUpdate"))
+  },
   responses: { ...commandResponses("Done."), 404: userNotFound, 409: emailExists, 500: unavailable }
 })
 
@@ -264,8 +266,7 @@ export const usersRouter = $(createRouter<UsersEnv>().use("/users/*", requireMem
         items: users.map((item) => ({
           ...item,
           hasPassword: Boolean(item.hasPassword),
-          twoFactorEnabled: Boolean(item.twoFactorEnabled),
-          createdAt: item.createdAt.toISOString()
+          twoFactorEnabled: Boolean(item.twoFactorEnabled)
         }))
       },
       200

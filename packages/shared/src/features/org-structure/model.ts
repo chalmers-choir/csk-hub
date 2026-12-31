@@ -141,6 +141,7 @@ export type HistoryChoirPlacement = {
 /** Everything one person has been part of, as an Admin records and corrects it. */
 export type MemberHistory = {
   person: { id: string; name: string }
+  joinedAt: IsoDate
   placements: HistoryChoirPlacement[]
   appointments: (Omit<HistoryTenure, "userId" | "name"> & { contextLabel: Required<GroupLabelInput> })[]
   /** Memberships outside the Choirs and their Sections. */

@@ -423,6 +423,7 @@ export type MemberHistory = {
         id: string;
         name: string;
     };
+    joinedAt: string;
     placements: Array<HistoryChoirPlacement>;
     appointments: Array<MemberTenure>;
     /**
@@ -1949,7 +1950,7 @@ export type AdministeredUser = {
     twoFactorEnabled: boolean;
     role: string | null;
     inactive: boolean | null;
-    createdAt: string;
+    joinedAt: string;
 };
 
 export type InvitedUser = {
@@ -2008,6 +2009,7 @@ export type UserNotFound = {
 export type UserDetailsUpdate = {
     name: string;
     email: string;
+    joinedAt?: string;
 };
 
 export type UserCommandViolation = {

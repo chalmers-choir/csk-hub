@@ -1705,6 +1705,10 @@
               "name"
             ]
           },
+          "joinedAt": {
+            "type": "string",
+            "format": "date"
+          },
           "placements": {
             "type": "array",
             "items": {
@@ -1830,6 +1834,7 @@
         },
         "required": [
           "person",
+          "joinedAt",
           "placements",
           "appointments",
           "memberships",
@@ -7381,9 +7386,9 @@
             "type": "boolean",
             "nullable": true
           },
-          "createdAt": {
+          "joinedAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date"
           }
         },
         "required": [
@@ -7396,7 +7401,7 @@
           "twoFactorEnabled",
           "role",
           "inactive",
-          "createdAt"
+          "joinedAt"
         ]
       },
       "InvitedUser": {
@@ -7616,6 +7621,10 @@
           "email": {
             "type": "string",
             "minLength": 1
+          },
+          "joinedAt": {
+            "type": "string",
+            "format": "date"
           }
         },
         "required": [
@@ -15723,7 +15732,7 @@
     "/api/v1/users/{userId}/details": {
       "put": {
         "operationId": "updateUserDetails",
-        "summary": "Corrects the registered name and email. Admins only.",
+        "summary": "Corrects the registered name, email and organisation join date. Admins only.",
         "tags": [
           "users"
         ],

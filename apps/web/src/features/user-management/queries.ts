@@ -2,12 +2,11 @@ import { type AdministeredUser, listUsers, findExistingUserEmails as lookupEmail
 import { queryOptions } from "@tanstack/react-query"
 import { read } from "@/core/api-client/result"
 
-export type UserListItem = Omit<AdministeredUser, "createdAt"> & { createdAt: Date }
+export type UserListItem = AdministeredUser
 
 export const usersQuery = queryOptions({
   queryKey: ["users"],
-  queryFn: async (): Promise<UserListItem[]> =>
-    (await read(listUsers())).items.map((item) => ({ ...item, createdAt: new Date(item.createdAt) }))
+  queryFn: async () => (await read(listUsers())).items
 })
 
 /** Which of the emails already belong to a user, for an import's preview. */
