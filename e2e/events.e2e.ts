@@ -47,6 +47,7 @@ test.beforeAll(async ({ browser }) => {
     `insert into direct_membership (user_id, group_id, start_date, voice) values ($1, $2, '2020-01-01', 'B1')`,
     [singer.id, sectionId]
   )
+  await sql(`insert into voice_capability (user_id, voice) values ($1, 'B1')`, [singer.id])
   await sql(
     `insert into position_appointment (user_id, position_code, context_group_id, start_date)
      values ($1, 'gigledare', $3, '2020-01-01'), ($2, 'dirigent', $4, '2020-01-01')`,
