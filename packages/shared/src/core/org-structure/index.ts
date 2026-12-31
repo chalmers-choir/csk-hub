@@ -29,5 +29,5 @@ export {
   organisationYearPeriod,
   POSITION_DEFINITIONS
 } from "./catalogue"
-export { EXPLICIT_GROUP_NAME_TYPES, groupName, hasExplicitGroupName, sectionName } from "./group-names"
+export { EXPLICIT_GROUP_NAME_TYPES, groupName, hasExplicitGroupName, sectionName, singerLabel } from "./group-names"
 export { formatActingGroupLabel, formatGroupLabel, type GroupLabelInput, groupTypeKey, positionCodeKey } from "./labels"

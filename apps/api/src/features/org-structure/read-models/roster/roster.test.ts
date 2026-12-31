@@ -59,7 +59,7 @@ describe.skipIf(!database)("rosters and Positions by year", () => {
     const people = await listPeople(t.db, TODAY)
     expect(people.find(({ id }) => id === singer)).toMatchObject({
       choirs: [{ name: "MK" }],
-      placements: [{ sectionName: "MKB1", voice: "B1", divided: true, choirSince: "2055-08-20" }],
+      placements: [{ singsAs: "MKB1", voice: "B1", divided: true, choirSince: "2055-08-20" }],
       voices: ["B1", "B2"]
     })
     expect(people.some(({ id }) => id === inactive)).toBe(false)

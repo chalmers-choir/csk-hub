@@ -139,14 +139,14 @@ describe.skipIf(!database)("Member profile and directory reads", () => {
     expect(await ownProfile(singer)).toMatchObject({ groups: [], positions: [] })
   })
 
-  test("the directory names a Section after its Choir, also once the Choir is renamed", async () => {
+  test("the directory names a singer by Choir and own Voice, also once the Choir is renamed", async () => {
     const name = unique("Directory singer")
     const singer = await member(name)
     const { choirId } = await choir("KK")
     success(await placeSinger(db, { userId: singer, choirId, voice: "B2", startDate: "2024-08-01" }))
     success(await renameGroup(db, { groupId: choirId, name: "RKK" }))
     const { members } = await listMemberDirectory(db, { viewerId: await member(), query: name })
-    expect(members).toMatchObject([{ id: singer, choirs: [{ id: choirId, name: "RKK", section: "RKKB" }] }])
+    expect(members).toMatchObject([{ id: singer, choirs: [{ id: choirId, name: "RKK", singsAs: "RKKB2" }] }])
   })
 
   test("directory paging is stable, includes unassigned Users, searches username literally and hides the viewer and inactive Users", async () => {

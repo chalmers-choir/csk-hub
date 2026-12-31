@@ -1,9 +1,9 @@
 import type { IsoDate } from "@csk-hub/shared/core/dates"
-import { GroupType, sectionName } from "@csk-hub/shared/core/org-structure"
+import { GroupType, singerLabel } from "@csk-hub/shared/core/org-structure"
 import { and, asc, eq, inArray } from "drizzle-orm"
 import type { Database } from "@/core/db"
 import { activeOn } from "@/core/db/periods"
-import { directMembership, group, positionAppointment, section } from "@/core/db/schema/org-structure"
+import { directMembership, group, positionAppointment } from "@/core/db/schema/org-structure"
 import { appointmentMemberships } from "../appointment-grants"
 
 /* What members see of each other: the active Groups someone is in, and the Positions they hold. */
@@ -71,7 +71,7 @@ export async function getParticipation(database: Database, { userId, date }: { u
   return { groups, positions }
 }
 
-/** The active Choirs that each of several people is in on a date, with the Section they sing in. */
+/** The active Choirs that each of several people is in on a date, and what they sing as there: KKB2. */
 export async function listChoirsOfUsers(database: Database, { userIds, date }: { userIds: string[]; date: IsoDate }) {
   const memberships = await database
     .select({
@@ -80,11 +80,10 @@ export async function listChoirsOfUsers(database: Database, { userIds, date }: {
       type: group.type,
       name: group.name,
       choirId: group.choirId,
-      sectionVoice: section.voice
+      voice: directMembership.voice
     })
     .from(directMembership)
     .innerJoin(group, eq(group.id, directMembership.groupId))
-    .leftJoin(section, eq(section.groupId, group.id))
     .where(
       and(
         inArray(directMembership.userId, userIds),
@@ -98,6 +97,11 @@ export async function listChoirsOfUsers(database: Database, { userIds, date }: {
     .filter(({ type }) => type === GroupType.Choir)
     .map(({ userId, groupId, name }) => {
       const sung = memberships.find((row) => row.userId === userId && row.choirId === groupId)
-      return { userId, id: groupId, name: name ?? "", section: sung ? sectionName(name, sung.sectionVoice) : null }
+      return {
+        userId,
+        id: groupId,
+        name: name ?? "",
+        singsAs: sung?.voice ? singerLabel(name ?? "", sung.voice) : null
+      }
     })
 }
