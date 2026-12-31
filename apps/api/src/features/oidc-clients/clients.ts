@@ -4,7 +4,7 @@ import {
   signInScope,
   standardLoginScopes
 } from "@csk-hub/shared/core/auth/oauth/catalogue"
-import { eq } from "drizzle-orm"
+import { and, eq } from "drizzle-orm"
 import { tokenExchangeGrant } from "@/core/auth/oauth/token-exchange"
 import { readClientMetadata, readReleasedClaimsByClient, withReleasedClaims } from "@/core/auth/oauth/client-claims"
 import type { Database } from "@/core/db"
@@ -63,6 +63,20 @@ export async function manageOidcClient(
   { authApi, database, headers }: Administration,
   command: ClientCommand
 ): Promise<ClientManagementResult> {
+  if (command.action === "delete") {
+    // Better Auth's deletion endpoint deletes by ID alone. Enforce disabled-only atomically,
+    // including when a concurrent administrator reactivates the registration.
+    const [deleted] = await database
+      .delete(oauthClient)
+      .where(and(eq(oauthClient.clientId, command.clientId), eq(oauthClient.disabled, true)))
+      .returning({ id: oauthClient.id })
+    if (deleted) return
+    const [current] = await database
+      .select({ id: oauthClient.id })
+      .from(oauthClient)
+      .where(eq(oauthClient.clientId, command.clientId))
+    return current ? { issue: "client-must-be-disabled" } : null
+  }
   if (command.action === "rotate") {
     const client = await authApi.rotateClientSecret({ headers, body: { client_id: command.clientId } })
     return { clientId: client.client_id, secret: client.client_secret }

@@ -251,6 +251,9 @@ export type OidcClientCommand = {
     clientId: string;
     disabled: boolean;
 } | {
+    action: 'delete';
+    clientId: string;
+} | {
     name: string;
     identifier: string;
     scopes: Array<string>;

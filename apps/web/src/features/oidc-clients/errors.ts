@@ -20,6 +20,7 @@ export type OidcClientError =
   | "duplicateScope"
   | "scopeAlreadyRegistered"
   | "clientTypeImmutable"
+  | "clientMustBeDisabled"
 
 export function oidcClientError(
   status: number | undefined,
@@ -43,6 +44,8 @@ export function oidcClientError(
   for (const issue of body.issues) {
     if (!issue || typeof issue !== "object" || !Array.isArray(issue.path)) continue
     switch (issue.code) {
+      case "client-must-be-disabled":
+        return "clientMustBeDisabled"
       case "client-type-immutable":
         return "clientTypeImmutable"
       case "resource-already-registered":

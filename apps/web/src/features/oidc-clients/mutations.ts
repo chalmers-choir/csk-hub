@@ -6,7 +6,7 @@ import { oidcClientError, type OidcClientError } from "./errors"
 import { oidcClientsQuery } from "./queries"
 
 /**
- * Creates, edits, rotates or disables an OIDC client; resolves to the credentials to show once,
+ * Manages an OIDC client; resolves to the credentials to show once,
  * if the command issued new ones. The client list refreshes without being awaited.
  */
 export const updateOidcClientMutation = mutationOptions<
@@ -26,10 +26,21 @@ export const updateOidcClientMutation = mutationOptions<
     return result.data.credentials
   },
   onError: (error, _command, _context, { client }) => {
-    if (error.kind === "resourceAlreadyRegistered" || error.kind === "resourceMissing")
+    if (
+      error.kind === "resourceAlreadyRegistered" ||
+      error.kind === "resourceMissing" ||
+      error.kind === "clientMustBeDisabled" ||
+      error.kind === "notFound"
+    )
       void client.invalidateQueries({ queryKey: oidcClientsQuery.queryKey })
   },
-  onSuccess: (_credentials, _command, _context, { client }) => {
+  onSuccess: (_credentials, command, _context, { client }) => {
+    if (command.action === "delete") {
+      client.setQueryData(
+        oidcClientsQuery.queryKey,
+        (previous) => previous && { ...previous, items: previous.items.filter((item) => item.id !== command.clientId) }
+      )
+    }
     void client.invalidateQueries({ queryKey: oidcClientsQuery.queryKey })
   }
 })
