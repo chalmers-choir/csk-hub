@@ -7,7 +7,7 @@ import { loginPath } from "@/core/navigation/navigation-utils"
 import { Alert, AlertDescription } from "@/shared/ui/base/alert"
 import { Badge } from "@/shared/ui/base/badge"
 import { Button } from "@/shared/ui/base/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/base/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/base/card"
 
 type Session = NonNullable<Awaited<ReturnType<typeof authClient.listSessions>>["data"]>[number]
 
@@ -49,16 +49,15 @@ export function SessionsSettings({ currentSessionToken }: { currentSessionToken:
   }
 
   return (
-    <Card>
+    <Card size="sm">
       <CardHeader>
         <CardTitle>{t("sessionsTitle")}</CardTitle>
-        <CardDescription>{t("sessionsDescription")}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {sessions.map((session) => {
           const current = session.token === currentSessionToken
           return (
-            <div key={session.token} className="flex flex-col gap-4 rounded-2xl border p-4">
+            <div key={session.token} className="flex flex-col gap-2 rounded-2xl border p-3">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="wrap-break-word font-medium">{session.userAgent || t("unknownDevice")}</p>
@@ -74,7 +73,7 @@ export function SessionsSettings({ currentSessionToken }: { currentSessionToken:
                   {pendingToken === session.token ? t("signingOut") : current ? t("signOut") : common("delete")}
                 </Button>
               </div>
-              <div className="flex flex-wrap gap-x-6 gap-y-2 border-t pt-3 text-sm text-muted-foreground">
+              <div className="flex flex-wrap gap-x-6 gap-y-2 border-t pt-2 text-sm text-muted-foreground">
                 <p>
                   <span className="font-medium text-foreground">{t("ipAddress")}</span>{" "}
                   {session.ipAddress || t("unknown")}

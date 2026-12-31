@@ -10,6 +10,7 @@ const entryPages = [
   DESTINATIONS.events.href,
   DESTINATIONS.home.href,
   DESTINATIONS.account.href,
+  "/me/settings",
   DESTINATIONS.members.href,
   "/privacy",
   "/support",

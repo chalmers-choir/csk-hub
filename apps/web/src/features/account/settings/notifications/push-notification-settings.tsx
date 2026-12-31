@@ -203,7 +203,7 @@ export function PushNotificationSettings() {
   if (!isSupported) return <p className="text-sm text-muted-foreground">{t("notSupported")}</p>
 
   return (
-    <Card>
+    <Card size="sm">
       <CardHeader>
         <CardTitle>{t("settingsTitle")}</CardTitle>
         <CardDescription>{t("settingsDescription")}</CardDescription>

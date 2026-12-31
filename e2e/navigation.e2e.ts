@@ -139,7 +139,7 @@ test("switching accounts in another tab refreshes the session and cached profile
   await signIn(page, alto)
   await page.goto(`/members/${alto.id}`)
   const heading = page.getByRole("heading", { name: alto.name, exact: true })
-  const editProfile = page.getByRole("link", { name: "Edit profile" })
+  const editProfile = page.getByRole("main").getByRole("link", { name: "Account settings" })
   await expect(heading).toBeVisible()
   await expect(editProfile).toBeVisible()
   await mark(page)
@@ -237,8 +237,13 @@ test("an Admin returning to the member list sees cached Users while a fresh read
 })
 
 test("navigating between pages does not request the session again", async ({ page }) => {
+  const settingsWarm = page.waitForResponse(
+    (response) => response.ok() && new URL(response.url()).pathname === `/api/v1/members/${alto.id}/profile`
+  )
   await signIn(page, alto)
   await expect(greeting(page)).toBeVisible()
+  // Settings warms its separate account-session query once. Navigation should not reload the session.
+  await settingsWarm
 
   const sessionReads: string[] = []
   page.on("request", (request) => {
@@ -292,20 +297,29 @@ test("main tabs are warm before the first tap on a phone", async ({ page }) => {
   const events = "/api/v1/events"
   const ownProfile = `/api/v1/members/${alto.id}`
   const ownHistory = `${ownProfile}/history`
+  const ownEditor = `${ownProfile}/profile`
   await expect
-    .poll(() => [inbox, news, events, ownProfile, ownHistory, "/api/v1/members"].every((path) => loaded.has(path)))
+    .poll(() =>
+      [inbox, news, events, ownProfile, ownHistory, ownEditor, "/api/v1/members"].every((path) => loaded.has(path))
+    )
     .toBe(true)
   // The information pages follow the list preloads and load code, not API data. Wait for
   // background scripts to settle, rather than relying on the names of Vite's generated chunks.
   await expect.poll(() => pendingScripts.size === 0 && Date.now() - lastScriptActivity > 1_000).toBe(true)
-  // Only the list pages and the caller's own profile, not their linked resources or Admin reads.
+  // Only the list pages and the caller's own profile and settings, not linked resources or Admin reads.
   expect(
     reads.filter(
       (path) =>
         /^\/api\/v1\/(conversations|posts|events|members)\//.test(path) &&
-        ![ownProfile, ownHistory, `${inbox}/unread`, `${news}/unread`, `${news}/latest`, `${news}/drafts`].includes(
-          path
-        )
+        ![
+          ownProfile,
+          ownHistory,
+          ownEditor,
+          `${inbox}/unread`,
+          `${news}/unread`,
+          `${news}/latest`,
+          `${news}/drafts`
+        ].includes(path)
     )
   ).toEqual([])
   expect(reads.filter((path) => path.startsWith("/api/v1/admin") || path === "/api/v1/users")).toEqual([])
@@ -328,6 +342,16 @@ test("main tabs are warm before the first tap on a phone", async ({ page }) => {
     }
     await route.continue().catch(() => {})
   })
+  await slowDown(page, ownEditor)
+  await slowDown(page, "/api/auth/get-session")
+  await bar.getByRole("link", { name: "Profile", exact: true }).evaluate((link: HTMLAnchorElement) => link.click())
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: "Account settings" })
+    .evaluate((link: HTMLAnchorElement) => link.click())
+  await expect(page.getByRole("combobox", { name: "Language" })).toBeVisible({ timeout: 1_000 })
+  await expect(skeletons(page)).toHaveCount(0)
+
   await bar.getByRole("link", { name: "Home", exact: true }).click()
   for (const name of ["Privacy policy", "Support", "Release history"]) {
     await page.getByRole("link", { name, exact: true }).evaluate((link: HTMLAnchorElement) => link.click())

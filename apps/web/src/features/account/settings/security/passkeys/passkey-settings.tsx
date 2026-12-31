@@ -5,7 +5,7 @@ import { useFormatter, useTranslations } from "@/core/i18n/translations"
 import { InputField } from "@/shared/forms/fields"
 import { Alert, AlertDescription } from "@/shared/ui/base/alert"
 import { Button } from "@/shared/ui/base/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/base/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/base/card"
 import { FieldGroup } from "@/shared/ui/base/field"
 import { Input } from "@/shared/ui/base/input"
 import { DeletePasskeyDialog } from "./delete-passkey-dialog"
@@ -97,12 +97,11 @@ export function PasskeySettings() {
   }
 
   return (
-    <Card>
+    <Card size="sm">
       <CardHeader>
         <CardTitle>{t("passkeysTitle")}</CardTitle>
-        <CardDescription>{t("passkeysDescription")}</CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col gap-6">
+      <CardContent className="flex flex-col gap-3">
         <div className="flex flex-col gap-3" aria-busy={isLoadingPasskeys}>
           {isLoadingPasskeys ? (
             <p role="status" className="text-sm text-muted-foreground">
