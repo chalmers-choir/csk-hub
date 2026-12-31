@@ -29,7 +29,7 @@ describeWithDatabase("Member directory and profiles over HTTP", database, (t) =>
     return { member, cookie, client: hub.client(cookie) }
   }
 
-  test("lists other active members with their Choir and Section, searching by name", async () => {
+  test("lists other active members with what they sing as, searching by name", async () => {
     const tag = unique()
     const viewer = await signedIn({ name: `Viewer ${tag}` })
     const alto = await hub.createMember({ name: `Alto ${tag}` })
@@ -58,7 +58,7 @@ describeWithDatabase("Member directory and profiles over HTTP", database, (t) =>
           name: `Alto ${tag}`,
           username: null,
           image: null,
-          choirs: [{ id: choir.choirId, name: `KK${tag}`, section: `KK${tag}A` }]
+          choirs: [{ id: choir.choirId, name: `KK${tag}`, singsAs: `KK${tag}A2` }]
         }
       ]
     })

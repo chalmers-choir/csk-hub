@@ -1,5 +1,5 @@
 import type { SingerPlacementInput } from "@csk-hub/api-client"
-import { GroupType, positionCodeKey } from "@csk-hub/shared/core/org-structure"
+import { GroupType, positionCodeKey, singerLabel } from "@csk-hub/shared/core/org-structure"
 import type {
   ChoirStructure,
   DependentAppointment,
@@ -23,11 +23,8 @@ function voiceOptions(choir: ChoirStructure) {
   })
 }
 
-function voiceSelectOptions(choir: ChoirStructure, t: ReturnType<typeof useTranslations<"OrgAdmin.choirs">>) {
-  return voiceOptions(choir).map(({ voice, section }) => ({
-    value: voice,
-    label: section.name.endsWith(voice) ? section.name : t("voiceInSection", { voice, section: section.name })
-  }))
+function voiceSelectOptions(choir: ChoirStructure) {
+  return voiceOptions(choir).map(({ voice }) => ({ value: voice, label: singerLabel(choir.name, voice) }))
 }
 
 /** A Person's first voice the Choir has, or else its first. */
@@ -114,7 +111,7 @@ const PlacementFields = withForm({
         </form.AppField>
         {choir ? (
           <form.AppField name="voice">
-            {(field) => <field.SelectField label={t("voice")} required options={voiceSelectOptions(choir, t)} />}
+            {(field) => <field.SelectField label={t("voice")} required options={voiceSelectOptions(choir)} />}
           </form.AppField>
         ) : null}
       </>
@@ -185,7 +182,7 @@ export function ChangeVoiceDialog({
               const section = sectionOf(field.state.value)
               return (
                 <>
-                  <field.SelectField label={t("voice")} required options={voiceSelectOptions(choir, t)} />
+                  <field.SelectField label={t("voice")} required options={voiceSelectOptions(choir)} />
                   {section && moves(field.state.value) ? (
                     <Notice>{t("movesTo", { section: section.name })}</Notice>
                   ) : null}

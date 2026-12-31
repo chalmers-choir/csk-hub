@@ -11,7 +11,8 @@ import type { Placement } from "./roster"
 export type SingerPlacement = Placement & {
   membershipId: string
   sectionId: string
-  sectionName: string
+  /** What this makes them: KKB2. */
+  singsAs: string
   startDate: IsoDate
   /** The first day of a planned change away from this placement. */
   endDate: IsoDate | null

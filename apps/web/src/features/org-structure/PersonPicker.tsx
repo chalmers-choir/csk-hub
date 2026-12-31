@@ -96,9 +96,7 @@ export function PersonPicker({
 
 /** Where someone sings, or the Choirs they belong to without a Section. */
 export function PersonDetail({ person }: { person: Person }) {
-  const places = person.placements.map(({ sectionName, voice }) =>
-    sectionName.endsWith(voice) ? sectionName : `${sectionName} · ${voice}`
-  )
+  const places = person.placements.map(({ singsAs }) => singsAs)
   const detail = places.length > 0 ? places : person.choirs.map(({ name }) => name)
   return <span className="shrink-0 text-xs text-muted-foreground">{detail.join(", ")}</span>
 }

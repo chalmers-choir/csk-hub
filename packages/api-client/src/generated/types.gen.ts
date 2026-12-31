@@ -301,9 +301,9 @@ export type DirectoryMember = {
         id: string;
         name: string;
         /**
-         * The member's current Section in this Choir.
+         * The Choir and the member's own Voice, such as KKB2.
          */
-        section: string | null;
+        singsAs: string | null;
     }>;
 };
 
@@ -1519,7 +1519,10 @@ export type SingerPlacement = {
      */
     divided: boolean;
     sectionId: string;
-    sectionName: string;
+    /**
+     * The Choir and their own Voice, such as KKB2.
+     */
+    singsAs: string;
     voice: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2';
     /**
      * When they joined the Choir; a Voice change does not restart it.

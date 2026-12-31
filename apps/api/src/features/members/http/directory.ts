@@ -12,7 +12,7 @@ const DirectoryMemberSchema = z
       z.object({
         id: z.string(),
         name: z.string(),
-        section: z.string().nullable().openapi({ description: "The member's current Section in this Choir." })
+        singsAs: z.string().nullable().openapi({ description: "The Choir and the member's own Voice, such as KKB2." })
       })
     )
   })

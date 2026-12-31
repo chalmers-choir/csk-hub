@@ -31,7 +31,7 @@ export function DirectoryEntry({ member, view }: { member: DirectoryMember; view
           <h2 className="font-heading text-lg font-semibold wrap-break-word">{member.name}</h2>
           <ul className="flex flex-wrap gap-x-2 text-sm text-muted-foreground">
             {member.choirs.map((choir) => (
-              <li key={choir.id}>{choir.section || choir.name}</li>
+              <li key={choir.id}>{choir.singsAs ?? choir.name}</li>
             ))}
           </ul>
         </div>

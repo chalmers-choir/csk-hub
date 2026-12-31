@@ -1,6 +1,6 @@
 import type { MemberHistory } from "@csk-hub/api-client"
 import { type IsoDate, stockholmToday } from "@csk-hub/shared/core/dates"
-import { currentOrganisationYear, positionCodeKey, yearLabel } from "@csk-hub/shared/core/org-structure"
+import { currentOrganisationYear, positionCodeKey, singerLabel, yearLabel } from "@csk-hub/shared/core/org-structure"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
 import { lastDayOf, useShortDate } from "@/features/org-structure"
@@ -23,7 +23,7 @@ type Row = {
 }
 
 /** One Voice held in one Section, which is what joining, transferring and leaving are about. */
-type Stint = { key: string; choir: string; section: string; voice: string; start: IsoDate; end: IsoDate | null }
+type Stint = { key: string; choir: string; singsAs: string; start: IsoDate; end: IsoDate | null }
 
 /** Whole months from one date to another, counted by calendar month. */
 function monthsBetween(start: IsoDate, end: IsoDate) {
@@ -115,9 +115,7 @@ function useCvRows(history: MemberHistory): Row[] {
       title:
         event === "left"
           ? t("left", { choir: stint.choir })
-          : t(event === "transferred" ? "transferred" : "joined", { section: stint.section }),
-      // An undivided Section does not name the Voice sung in it.
-      detail: event === "left" || stint.section.endsWith(stint.voice) ? undefined : stint.voice,
+          : t(event === "transferred" ? "transferred" : "joined", { singsAs: stint.singsAs }),
       current
     })),
     ...history.appointments.map((appointment) => {
@@ -165,8 +163,7 @@ function choirEvents(history: MemberHistory, today: IsoDate): ChoirEvent[] {
     return placement.voices.map((voice) => ({
       key: `${placement.membershipId}:${voice.startDate}`,
       choir: choir?.name ?? "",
-      section: `${choir?.name ?? ""}${choir?.sections.find(({ id }) => id === voice.sectionId)?.voice ?? ""}`,
-      voice: voice.voice,
+      singsAs: singerLabel(choir?.name ?? "", voice.voice),
       start: voice.startDate,
       end: voice.endDate ?? placement.endDate
     }))
