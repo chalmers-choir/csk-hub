@@ -36,15 +36,14 @@ export async function listPeople(database: Database, date: IsoDate): Promise<Per
           choirSince: choirs.find((choir) => choir.id === placement.choirId)?.since ?? placement.startDate
         }))
       const current = sung.filter(({ startDate }) => startDate <= date)
-      const declared = capabilities.filter(({ userId }) => userId === id).map(({ voice }) => voice)
-      const voices = new Set([...declared, ...current.map(({ voice }) => voice)])
+      const voices = capabilities.filter(({ userId }) => userId === id).map(({ voice }) => voice)
       return {
         id,
         name,
         choirs,
         placements: current,
         planned: sung.filter(({ startDate }) => startDate > date),
-        voices: [...voices].sort(compareVoices)
+        voices: voices.sort(compareVoices)
       }
     })
     .sort((a, b) => a.name.localeCompare(b.name, "sv"))

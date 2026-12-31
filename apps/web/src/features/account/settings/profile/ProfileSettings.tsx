@@ -12,7 +12,7 @@ export function ProfileSettings({
   member: { id: string; email: string; emailVerified: boolean; username?: string | null }
 }) {
   const common = useTranslations("Common")
-  const { data: voices } = useSuspenseQuery(profileEditorQuery(member.id))
+  const { data: profile } = useSuspenseQuery(profileEditorQuery(member.id))
   return (
     <div className="flex flex-col gap-3">
       <Card size="sm">
@@ -29,7 +29,7 @@ export function ProfileSettings({
           </dl>
         </CardContent>
       </Card>
-      <EditProfileForm memberId={member.id} initialVoices={voices} />
+      <EditProfileForm memberId={member.id} profile={profile} />
     </div>
   )
 }

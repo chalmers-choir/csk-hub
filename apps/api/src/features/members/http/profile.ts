@@ -27,7 +27,9 @@ const MemberProfileSchema = z
     image: z.string().nullable(),
     email: z.string().nullable().openapi({ description: "Present only when the caller may read it." }),
     isOwn: z.boolean(),
-    capabilities: z.array(VoiceDivisionSchema).openapi({ description: "Self-reported voices the member can sing." }),
+    capabilities: z.array(VoiceDivisionSchema).openapi({
+      description: "The voices the member can sing: those they report, and those they are placed to sing."
+    }),
     choirs: z.array(MemberGroupFields.extend({ section: MemberGroupFields.nullable() })),
     groups: z.array(MemberGroupSchema).openapi({ description: "Current Groups outside any Choir." }),
     positions: z.array(

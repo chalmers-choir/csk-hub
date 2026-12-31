@@ -83,7 +83,10 @@ describe.skipIf(!database)("complete local demo seed", () => {
     expect(memberships.filter(({ endDate, voice }) => endDate && voice).length).toBeGreaterThanOrEqual(15)
     const capabilities = await db.select().from(voiceCapability)
     expect(capabilities.length).toBeGreaterThan(100)
-    expect(new Set(capabilities.map(({ userId }) => userId)).size).toBeLessThan(100)
+    const today = stockholmToday()
+    for (const { userId, voice, endDate } of memberships) {
+      if (voice && (!endDate || endDate > today)) expect(capabilities).toContainEqual({ userId, voice })
+    }
   })
 
   test("fills every Position for this year, with the same people every time, and shows who had them before", async () => {

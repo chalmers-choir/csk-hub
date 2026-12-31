@@ -1269,7 +1269,7 @@
                 "B2"
               ]
             },
-            "description": "Self-reported voices the member can sing."
+            "description": "The voices the member can sing: those they report, and those they are placed to sing."
           },
           "choirs": {
             "type": "array",
@@ -2076,10 +2076,40 @@
                 "B2"
               ]
             }
+          },
+          "placed": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "voice": {
+                  "type": "string",
+                  "enum": [
+                    "S1",
+                    "S2",
+                    "A1",
+                    "A2",
+                    "T1",
+                    "T2",
+                    "B1",
+                    "B2"
+                  ]
+                },
+                "singsAs": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "voice",
+                "singsAs"
+              ]
+            },
+            "description": "The voices the member is placed to sing, now or later, which always stay among their voices."
           }
         },
         "required": [
-          "voices"
+          "voices",
+          "placed"
         ]
       },
       "ProfileUpdate": {
@@ -9177,7 +9207,7 @@
       },
       "put": {
         "operationId": "updateProfile",
-        "summary": "Replaces the voices a member can sing. Only the member themself may.",
+        "summary": "Replaces the voices a member can sing, keeping those they are placed to sing. Only the member themself may.",
         "tags": [
           "members"
         ],

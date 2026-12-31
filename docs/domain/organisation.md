@@ -91,11 +91,18 @@ tenure stays in history. For David to continue next year takes a new appointment
   as Board 26/27. The year returns once another Board has taken over, and history always shows it.
 - A Section is named by its Choir and Voice, such as KKB, which holds both B1 and B2 singers. Renaming
   a Choir renames its Sections and changes nothing else.
+- A singer goes by their Choir and own Voice division, such as KKB1, also when the Section is KKB. KKB
+  means the Section as a whole, as when it books a rehearsal.
 
 ### Voices
 
-A Voice is a family (S, A, T, B) or one of its divisions (S1 to B2). What someone can sing is
-self-reported, stored in divisions, edited only by themselves, and separate from their placement.
+A Voice is a family (S, A, T, B) or one of its divisions (S1 to B2). What someone can sing is stored in
+divisions. They tick it themselves, and nobody else can change it, with one exception: being placed in a
+Section ticks the Voice they sing there.
+
+- They cannot untick a Voice while they are placed to sing it, now or from a later date.
+- After they change Voice or leave the Choir it stays ticked, and they may untick it.
+- A placement that is already over when it is recorded ticks nothing.
 
 ### Reminders, not rules
 

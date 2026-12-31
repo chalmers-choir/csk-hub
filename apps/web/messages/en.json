@@ -966,6 +966,7 @@
       "gig": "Gig group"
     },
     "canSing": "Can sing",
+    "placedVoices": "You are placed as {names}, so that always stays ticked.",
     "committee": "Committee",
     "committees": "Committees"
   },
