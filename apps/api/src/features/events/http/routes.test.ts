@@ -645,6 +645,10 @@ describeWithDatabase("Events over HTTP", database, (t) => {
       false
     )
     const board = await boardMember()
+    expect(
+      (await json(await h.request("/api/v1/me/capabilities", { cookie: board.cookie }))).permissions
+    ).toMatchObject({ admin: false, manageOrganisation: false, scheduleRehearsals: true })
+    expect((await h.request("/api/v1/admin/overview", { cookie: board.cookie })).status).toBe(403)
     const schedule = await json(
       await h.request(`/api/v1/events/rehearsal-schedule?choir=${choir}`, { cookie: board.cookie })
     )
@@ -696,6 +700,12 @@ describeWithDatabase("Events over HTTP", database, (t) => {
       administer: false,
       scheduleRehearsals: true
     })
+    expect((await json(await h.request("/api/v1/me/capabilities", { cookie }))).permissions).toMatchObject({
+      admin: false,
+      manageOrganisation: false,
+      scheduleRehearsals: true
+    })
+    expect((await h.request("/api/v1/admin/overview", { cookie })).status).toBe(403)
     expect((await preview(choir)).status).toBe(403)
     expect((await preview(otherChoir)).status).toBe(403)
     expect((await generate(choir)).status).toBe(403)
@@ -781,6 +791,10 @@ describeWithDatabase("Events over HTTP", database, (t) => {
 
     await t.db.update(positionAppointment).set({ endDate: today }).where(eq(positionAppointment.id, appointmentId))
     expect((await schedule()).status).toBe(403)
+    expect((await json(await h.request("/api/v1/me/capabilities", { cookie }))).permissions).toMatchObject({
+      admin: false,
+      scheduleRehearsals: false
+    })
     expect((await editor(one.id)).status).toBe(404)
 
     await t.db.update(positionAppointment).set({ endDate: null }).where(eq(positionAppointment.id, appointmentId))

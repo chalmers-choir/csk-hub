@@ -185,6 +185,12 @@ export function managedEventGroupIds(access: EventAccess, facts: GroupFacts) {
     .map(({ id }) => id)
 }
 
+export function mayUseRehearsalSchedule(access: EventAccess, facts: GroupFacts) {
+  return (
+    access.can({ action: "event.scheduleRehearsals", context: facts }) || scheduledChoirIds(access, facts).length > 0
+  )
+}
+
 /** Presentation hints only; command and read entrypoints establish authority independently. */
 export async function getEventManagementCapabilities({ database, authorize }: EventsAccess) {
   return database.transaction(async (tx) => {
@@ -192,9 +198,7 @@ export async function getEventManagementCapabilities({ database, authorize }: Ev
     return {
       canCreate: access.actor?.isAdmin === true || managedEventGroupIds(access, facts).length > 0,
       canAdminister: access.can({ action: "event.administer" }),
-      canScheduleRehearsals:
-        access.can({ action: "event.scheduleRehearsals", context: facts }) ||
-        scheduledChoirIds(access, facts).length > 0
+      canScheduleRehearsals: mayUseRehearsalSchedule(access, facts)
     }
   })
 }

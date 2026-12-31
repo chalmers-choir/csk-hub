@@ -1,6 +1,6 @@
 import { app } from "@csk-hub/shared/core/config/app"
 import { useSuspenseQuery } from "@tanstack/react-query"
-import { Link, type LinkOptions } from "@tanstack/react-router"
+import { Link, type LinkOptions, useRouteContext } from "@tanstack/react-router"
 import { Bell, CalendarRange, Contact, KeyRound, Landmark, Mic, Music, Settings2, User, Users } from "lucide-react"
 import type { ReactNode } from "react"
 import { useTranslations } from "@/core/i18n/translations"
@@ -64,6 +64,14 @@ function AdminSections({
 
 function useAdminSections(): AdminSection[] {
   const t = useTranslations("Admin")
+  const { fullAdmin } = useRouteContext({ from: "/_app/admin" })
+  const rehearsal: AdminResource = {
+    to: "/admin/rehearsals",
+    title: t("rehearsalSchedule"),
+    description: t("rehearsalScheduleDescription"),
+    icon: CalendarRange
+  }
+  if (!fullAdmin) return [{ id: "hub", title: app.name, resources: [rehearsal] }]
   return [
     {
       id: "organisation",
@@ -86,12 +94,7 @@ function useAdminSections(): AdminSection[] {
       id: "hub",
       title: app.name,
       resources: [
-        {
-          to: "/events/manage/rehearsals",
-          title: t("rehearsalSchedule"),
-          description: t("rehearsalScheduleDescription"),
-          icon: CalendarRange
-        },
+        rehearsal,
         { to: "/admin/events", title: t("eventSettings"), description: t("eventSettingsDescription"), icon: Settings2 }
       ]
     },
@@ -156,13 +159,20 @@ function AdminResources({ sections }: { sections: AdminSection[] }) {
 export function AdminScreen() {
   const t = useTranslations("Admin")
   const sections = useAdminSections()
+  const { fullAdmin } = useRouteContext({ from: "/_app/admin" })
   return (
     <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8">
       <div>
         <h1 className="font-heading text-2xl font-semibold">{t("title")}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{t("description")}</p>
+        {fullAdmin ? <p className="mt-1 text-sm text-muted-foreground">{t("description")}</p> : null}
       </div>
-      <AdminResources sections={sections} />
+      {fullAdmin ? (
+        <AdminResources sections={sections} />
+      ) : (
+        <AdminSections sections={sections}>
+          {(resource) => <AdminResourceCard key={resource.to} resource={resource} />}
+        </AdminSections>
+      )}
     </main>
   )
 }
@@ -170,11 +180,12 @@ export function AdminScreen() {
 export function AdminScreenSkeleton() {
   const t = useTranslations("Admin")
   const sections = useAdminSections()
+  const { fullAdmin } = useRouteContext({ from: "/_app/admin" })
   return (
     <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8">
       <div>
         <h1 className="font-heading text-2xl font-semibold">{t("title")}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{t("description")}</p>
+        {fullAdmin ? <p className="mt-1 text-sm text-muted-foreground">{t("description")}</p> : null}
       </div>
       <AdminResourcesSkeleton sections={sections} />
     </main>

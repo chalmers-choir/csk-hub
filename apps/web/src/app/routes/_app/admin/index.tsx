@@ -5,7 +5,7 @@ import { pageTitle } from "@/core/navigation/page-title"
 import { adminOverviewQuery } from "@/features/org-structure/queries"
 
 export const Route = createFileRoute("/_app/admin/")({
-  loader: ({ context, location }) => load(context, location, adminOverviewQuery),
+  loader: ({ context, location }) => (context.fullAdmin ? load(context, location, adminOverviewQuery) : undefined),
   head: ({ match }) => pageTitle(match, match.context.t("Admin.title")),
   pendingComponent: AdminScreenSkeleton,
   component: AdminScreen

@@ -86,9 +86,9 @@ describe("breadcrumbs", () => {
       { label: "adminEvents", to: "/admin/events" },
       { label: "adminEventLocations", to: "/admin/events/locations" }
     ])
-    expect(trailOf("/events/manage/rehearsals")).toEqual([
-      { label: "events", to: "/events" },
-      { label: "eventsRehearsals", to: "/events/manage/rehearsals" }
+    expect(trailOf("/admin/rehearsals")).toEqual([
+      { label: "admin", to: "/admin" },
+      { label: "eventsRehearsals", to: "/admin/rehearsals" }
     ])
   })
 

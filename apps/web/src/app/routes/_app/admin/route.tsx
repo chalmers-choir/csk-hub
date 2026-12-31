@@ -1,15 +1,22 @@
 import { hasAdminRole } from "@csk-hub/shared/shared/roles"
 import { createFileRoute } from "@tanstack/react-router"
 import { forbidden, MissingOrForbidden } from "@/app/ErrorScreens"
+import { load } from "@/app/pages"
+import { capabilitiesQuery } from "@/core/api-client/capabilities"
 
 /**
- * The Admin overview and its management pages. A non-Admin sees "No access" inside the shell,
- * before any page loads; the API refuses them again. The session's role only shapes navigation.
+ * Full administration remains Admin-only. Existing rehearsal schedulers may also open the
+ * overview and schedule page, but no other Admin route. API authorization is unchanged.
  */
 export const Route = createFileRoute("/_app/admin")({
   staticData: { crumb: "admin" },
-  beforeLoad: ({ context }) => {
-    if (!hasAdminRole(context.session.user.role)) throw forbidden()
+  beforeLoad: async ({ context, location }) => {
+    if (hasAdminRole(context.session.user.role)) return { fullAdmin: true }
+    const path = location.pathname
+    if (path !== "/admin" && path !== "/admin/rehearsals") throw forbidden()
+    await load(context, location, capabilitiesQuery)
+    if (!context.queryClient.getQueryData(capabilitiesQuery.queryKey)?.permissions.scheduleRehearsals) throw forbidden()
+    return { fullAdmin: false }
   },
   notFoundComponent: MissingOrForbidden
 })

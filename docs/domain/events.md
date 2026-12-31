@@ -85,7 +85,7 @@ against both the current and the proposed organiser.
 ### Scheduling Choir rehearsals
 
 A Choir can't manage its own Events, so rehearsals have a grant of their own, at
-`/events/manage/rehearsals`:
+`/admin/rehearsals`:
 
 - **The Board** creates Series of Draft rehearsals, publishes them in bulk, and manages any rehearsal in a
   Series whose only Target is one whole Choir. An update must keep the organiser, type, Series and that

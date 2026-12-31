@@ -5,6 +5,8 @@ import { eq } from "drizzle-orm"
 import { user } from "@/core/db/schema/auth"
 import { createRouter, errorResponses, jsonResponse, requireMember, unauthenticated } from "@/core/http"
 import { getUserPreferences } from "@/core/preferences"
+import { mayUseRehearsalSchedule } from "@/features/events"
+import { getGroupAuthorizationFacts } from "@/features/org-structure"
 
 const CurrentActorSchema = z
   .object({
@@ -39,7 +41,8 @@ const CurrentCapabilitiesSchema = z
       .openapi({ description: "The User's saved locale, or null. A browser's own locale choice takes precedence." }),
     permissions: z
       .object({
-        admin: z.boolean().openapi({ description: "May open the administration area." }),
+        admin: z.boolean().openapi({ description: "May access full administration." }),
+        scheduleRehearsals: z.boolean().openapi({ description: "May use the Rehearsal schedule." }),
         administerUsers: z.boolean(),
         manageOrganisation: z.boolean().openapi({ description: "May manage Groups, Memberships and Positions." }),
         administerEvents: z.boolean().openapi({ description: "May administer all Events and Locations." }),
@@ -76,6 +79,7 @@ export const currentActorRouter = createRouter()
       .where(eq(user.id, actor.userId))
     if (!profile) return unauthenticated(c)
     const { locale } = await getUserPreferences(c.var.services.database, actor.userId)
+    const facts = await getGroupAuthorizationFacts(c.var.services.database, actor.userId)
     return c.json(
       {
         user: {
@@ -85,6 +89,7 @@ export const currentActorRouter = createRouter()
         locale,
         permissions: {
           admin: authorization.can({ action: "admin.access" }),
+          scheduleRehearsals: mayUseRehearsalSchedule(authorization, facts),
           administerUsers: authorization.can({ action: "user.administer" }),
           manageOrganisation: authorization.can({ action: "org.manage" }),
           administerEvents: authorization.can({ action: "event.administer" }),

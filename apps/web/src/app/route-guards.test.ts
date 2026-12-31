@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import { QueryClient } from "@tanstack/react-query"
 import { createMemoryHistory, isNotFound } from "@tanstack/react-router"
 import { registerDom } from "@test/dom"
+import { capabilitiesQuery } from "@/core/api-client/capabilities"
 import { sessionQuery } from "@/core/auth/session"
 import { getTranslator } from "@/core/i18n/messages"
 import { createAppRouter } from "./AppRouter"
@@ -20,9 +21,10 @@ const member = { user: { id: "user-1", role: "user" } }
 const admin = { user: { id: "admin-1", role: "admin" } }
 
 /** Opens `path` with the given session and answers where the router settled. */
-async function open(path: string, session: typeof member | null) {
+async function open(path: string, session: typeof member | null, scheduleRehearsals = false) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   queryClient.setQueryData(sessionQuery.queryKey, session as never)
+  queryClient.setQueryData(capabilitiesQuery.queryKey, { permissions: { scheduleRehearsals } } as never)
   const router = createAppRouter(queryClient, {
     t: getTranslator("en"),
     history: createMemoryHistory({ initialEntries: [path] })
@@ -72,6 +74,22 @@ describe("route guards", () => {
   test("refuse administration to a non-Admin inside the shell", async () => {
     expect(await open("/admin/users", member)).toEqual({ href: "/admin/users", notFound: "forbidden" })
     expect(await open("/admin/no-such-page", member)).toEqual({ href: "/admin/no-such-page", notFound: "forbidden" })
+  })
+
+  test("allow only the overview and rehearsal schedule for a rehearsal scheduler", async () => {
+    expect((await open("/admin", member)).notFound).toBe("forbidden")
+    expect((await open("/admin/rehearsals", member)).notFound).toBe("forbidden")
+    expect((await open("/admin", member, true)).notFound).toBeNull()
+    expect((await open("/admin/rehearsals", member, true)).notFound).toBeNull()
+    expect((await open("/events/manage/rehearsals", member, true)).href).toBe("/admin/rehearsals")
+    for (const path of [
+      "/admin/board",
+      "/admin/gig-groups",
+      "/admin/users",
+      "/admin/events/locations",
+      "/admin/oidc-clients"
+    ])
+      expect((await open(path, member, true)).notFound).toBe("forbidden")
   })
 
   test("redirect a locale prefix or trailing slash to the canonical path", async () => {

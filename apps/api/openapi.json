@@ -349,7 +349,11 @@
             "properties": {
               "admin": {
                 "type": "boolean",
-                "description": "May open the administration area."
+                "description": "May access full administration."
+              },
+              "scheduleRehearsals": {
+                "type": "boolean",
+                "description": "May use the Rehearsal schedule."
               },
               "administerUsers": {
                 "type": "boolean"
@@ -368,6 +372,7 @@
             },
             "required": [
               "admin",
+              "scheduleRehearsals",
               "administerUsers",
               "manageOrganisation",
               "administerEvents",

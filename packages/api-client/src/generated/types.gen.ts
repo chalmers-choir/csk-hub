@@ -99,9 +99,13 @@ export type CurrentCapabilities = {
      */
     permissions: {
         /**
-         * May open the administration area.
+         * May access full administration.
          */
         admin: boolean;
+        /**
+         * May use the Rehearsal schedule.
+         */
+        scheduleRehearsals: boolean;
         administerUsers: boolean;
         /**
          * May manage Groups, Memberships and Positions.
