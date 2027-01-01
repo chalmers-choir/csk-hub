@@ -20571,6 +20571,111 @@
         }
       }
     },
+    "/api/browser-errors": {
+      "post": {
+        "operationId": "reportBrowserError",
+        "tags": [
+          "diagnostics"
+        ],
+        "summary": "Report a sanitized, unexpected browser error",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "Error",
+                          "TypeError",
+                          "ReferenceError",
+                          "RangeError",
+                          "SyntaxError",
+                          "EvalError",
+                          "URIError",
+                          "AggregateError"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "kind"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "Error",
+                          "TypeError",
+                          "ReferenceError",
+                          "RangeError",
+                          "SyntaxError",
+                          "EvalError",
+                          "URIError",
+                          "AggregateError"
+                        ]
+                      },
+                      "asset": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 4294967295
+                      },
+                      "line": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 1000000
+                      },
+                      "column": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 100000000
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "asset",
+                      "line",
+                      "column"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Accepted."
+          },
+          "400": {
+            "description": "Malformed JSON or invalid report."
+          },
+          "403": {
+            "description": "Missing or mismatched Origin."
+          },
+          "408": {
+            "description": "Report body did not arrive in time."
+          },
+          "413": {
+            "description": "Report exceeds 1024 bytes."
+          },
+          "415": {
+            "description": "Unsupported content type."
+          },
+          "429": {
+            "description": "Report limit reached."
+          }
+        }
+      }
+    },
     "/api/ops/maintenance/storage-cleanup": {
       "post": {
         "operationId": "runOpsStorageCleanup",

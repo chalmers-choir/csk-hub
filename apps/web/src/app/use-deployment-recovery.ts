@@ -12,6 +12,10 @@ export function trackPreloadErrors() {
   })
 }
 
+export function isPreloadError(error: unknown): error is Error {
+  return error instanceof Error && preloadErrors.has(error)
+}
+
 async function fetchDeployedEntry() {
   const response = await fetch("/", { cache: "no-store", signal: AbortSignal.timeout(5_000) })
   if (!response.ok) return
@@ -49,7 +53,7 @@ async function reloadIfUpdated(signal: AbortSignal) {
  */
 export function useDeploymentRecovery(error: unknown) {
   const [checkedError, setCheckedError] = useState<Error>()
-  const checking = error instanceof Error && preloadErrors.has(error) && checkedError !== error
+  const checking = isPreloadError(error) && checkedError !== error
 
   useEffect(() => {
     if (!checking) return
