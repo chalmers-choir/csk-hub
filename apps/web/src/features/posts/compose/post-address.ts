@@ -1,4 +1,5 @@
 import type { PostComposeOptions as ApiComposeOptions, PostAudienceTarget } from "@csk-hub/api-client"
+import { useTranslations } from "@/core/i18n/translations"
 import { useActingGroupLabel } from "@/features/org-structure/group-label"
 
 /** Who a Post is from and to, as the form edits it. */
@@ -32,6 +33,11 @@ export function useComposeOptions() {
       audiencesByPublisher: options.audiencesByPublisher
     }
   }
+}
+
+export function usePublisherChoices() {
+  const t = useTranslations("Posts")
+  return (options: PostComposeOptions) => [{ id: "personal", name: t("personalPublisher") }, ...options.publishers]
 }
 
 /** What the address fields can choose from, and what the server said was wrong with the last attempt. */

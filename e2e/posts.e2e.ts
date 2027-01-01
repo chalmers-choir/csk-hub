@@ -78,20 +78,47 @@ async function write(page: Page, title: string, text: string) {
   await page.keyboard.type(text)
 }
 
+test("a member with only their own publishing identity opens the editor directly", async () => {
+  await listening.goto("/news")
+  await listening.getByRole("button", { name: "Write a post" }).click()
+  await expect(listening).toHaveURL(/\/news\/new\?publisher=personal$/)
+  await expect(listening.getByRole("dialog", { name: "Publish as" })).toHaveCount(0)
+  await expect(listening.getByLabel("Title")).toBeVisible()
+})
+
 test("a member publishes to a Choir; its singers see the Post unread, live, and others never see it", async () => {
   const title = `Rehearsal moves to the crypt ${run}`
   await listening.goto("/")
   await mark(listening)
 
-  await writing.goto("/news")
+  const releaseOptions = await holdBack(writing, "/api/v1/posts/compose-options")
+  await writing.goto("/news?query=crypt")
   await expect(writing.getByRole("button", { name: "Drafts", exact: true })).toHaveCount(0)
-  await writing.getByRole("link", { name: "Write a post" }).click()
+  const create = writing.getByRole("button", { name: "Write a post" })
+  await create.click()
+  // A cold options request never navigates to the editor or shows its loading skeleton.
+  await expect(writing).toHaveURL(/\/news\?query=crypt$/)
+  await expect(writing.getByRole("heading", { level: 1, name: "News" })).toBeVisible()
+  releaseOptions()
   const publisher = writing.getByRole("dialog", { name: "Publish as" })
+  await expect(publisher).toBeVisible()
+  await expect(writing).toHaveURL(/\/news\?query=crypt$/)
+  await publisher.getByRole("button", { name: "Close" }).click()
+  await expect(publisher).toBeHidden()
+  await expect(writing).toHaveURL(/\/news\?query=crypt$/)
+  await expect(create).toBeFocused()
+  await create.click()
   await expect(publisher).toBeVisible()
   await expect(writing.getByLabel("Title")).toHaveCount(0)
   await publisher.getByRole("button", { name: "Myself" }).click()
   await expect(publisher).toBeHidden()
   await expect(writing.getByRole("heading", { level: 1, name: "Write a post" })).toBeVisible()
+  await expect(writing).toHaveURL(/\/news\/new\?publisher=personal$/)
+  await writing.goBack()
+  await expect(writing).toHaveURL(/\/news\?query=crypt$/)
+  await expect(publisher).toHaveCount(0)
+  await create.click()
+  await publisher.getByRole("button", { name: "Myself" }).click()
   await write(writing, title, "Bring warm clothes.")
   // A Post without an audience cannot be published, and the Member keeps what they wrote.
   await writing.getByRole("button", { name: "Publish", exact: true }).click()

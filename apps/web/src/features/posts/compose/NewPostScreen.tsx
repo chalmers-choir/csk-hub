@@ -2,13 +2,13 @@ import { useSuspenseQuery } from "@tanstack/react-query"
 import { linkOptions, useNavigate } from "@tanstack/react-router"
 import { useTranslations } from "@/core/i18n/translations"
 import { ContentPage } from "@/shared/layouts/ContentPage"
-import { Button } from "@/shared/ui/base/button"
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/ui/base/dialog"
+import { Dialog } from "@/shared/ui/base/dialog"
+import { IdentityChoiceContent } from "@/shared/ui/CreateAsDialog"
 import { createPostMutation } from "../mutations"
 import { composeOptionsQuery } from "../queries"
 import { PostForm } from "./PostForm"
 import { PostFormSkeleton } from "./PostFormSkeleton"
-import { useComposeOptions } from "./post-address"
+import { useComposeOptions, usePublisherChoices } from "./post-address"
 
 function ComposeHeader() {
   const t = useTranslations("Posts")
@@ -20,7 +20,7 @@ export function NewPostScreen({ publisher }: { publisher?: string }) {
   const options = useComposeOptions()(data)
   const navigate = useNavigate()
   const t = useTranslations("Posts")
-  const choices = [{ id: "personal", name: t("personalPublisher") }, ...options.publishers]
+  const choices = usePublisherChoices()(options)
   const chosen = choices.find(({ id }) => id === publisher) ?? (choices.length === 1 ? choices[0] : undefined)
   return (
     <ContentPage>
@@ -52,24 +52,13 @@ export function NewPostScreen({ publisher }: { publisher?: string }) {
             if (!open) void navigate({ to: "/news", replace: true })
           }}
         >
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>{t("publisherLabel")}</DialogTitle>
-              <DialogDescription className="sr-only">{t("choosePublisher")}</DialogDescription>
-            </DialogHeader>
-            <div className="flex max-h-[60dvh] flex-col gap-2 overflow-y-auto">
-              {choices.map(({ id, name }) => (
-                <Button
-                  key={id}
-                  variant="outline"
-                  className="h-auto min-h-10 justify-start whitespace-normal text-left"
-                  onClick={() => void navigate({ to: "/news/new", search: { publisher: id }, replace: true })}
-                >
-                  {name}
-                </Button>
-              ))}
-            </div>
-          </DialogContent>
+          <IdentityChoiceContent
+            title={t("publisherLabel")}
+            description={t("choosePublisher")}
+            hideDescription
+            choices={choices}
+            onChoose={(id) => void navigate({ to: "/news/new", search: { publisher: id }, replace: true })}
+          />
         </Dialog>
       )}
     </ContentPage>

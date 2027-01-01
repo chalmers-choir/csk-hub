@@ -1,7 +1,7 @@
 import { EVENT_TYPES, type EventType } from "@csk-hub/shared/features/events/model"
 import { useSuspenseInfiniteQuery } from "@tanstack/react-query"
 import { Link, useNavigate } from "@tanstack/react-router"
-import { ListChecks, Plus } from "lucide-react"
+import { ListChecks } from "lucide-react"
 import type { ReactNode } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { ContentPage } from "@/shared/layouts/ContentPage"
@@ -9,6 +9,7 @@ import { buttonVariants } from "@/shared/ui/base/button"
 import { Empty, EmptyHeader, EmptyTitle } from "@/shared/ui/base/empty"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { InfiniteListEnd } from "@/shared/ui/InfiniteListEnd"
+import { NewEventButton } from "../editor/NewEventButton"
 import { memberEventsQuery } from "../queries"
 import { CalendarPeriodToggle } from "./CalendarPeriodToggle"
 import { EventCalendarList, EventCalendarListSkeleton } from "./EventCalendarList"
@@ -62,16 +63,7 @@ export function UpcomingEventsScreen({
               </Link>
             ) : null}
             <UpcomingEventsFilter type={type} types={[...EVENT_TYPES]} />
-            {scope === "personal" && permissions.create ? (
-              <Link
-                to="/events/manage/new"
-                aria-label={list("new")}
-                title={list("new")}
-                className={buttonVariants({ size: "icon-sm" })}
-              >
-                <Plus aria-hidden="true" />
-              </Link>
-            ) : null}
+            {scope === "personal" && permissions.create ? <NewEventButton /> : null}
           </div>
         }
       />
