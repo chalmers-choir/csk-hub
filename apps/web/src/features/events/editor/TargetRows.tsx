@@ -39,16 +39,23 @@ export const TargetRows = withForm({
                       <field.SelectField label={t("targetGroup", { number: index + 1 })} options={groupOptions} />
                     )}
                   </form.AppField>
-                  <TargetVoiceField
-                    label={t("targetVoice")}
-                    anyVoiceLabel={t("anyVoice")}
-                    value={targets.state.value[index]?.voiceCapability || targets.state.value[index]?.voiceFamily || ""}
-                    capabilityLabel={capabilityLabel}
-                    onChange={({ voiceFamily, voiceCapability }) => {
-                      form.setFieldValue(`targets[${index}].voiceFamily`, voiceFamily ?? "")
-                      form.setFieldValue(`targets[${index}].voiceCapability`, voiceCapability ?? "")
-                    }}
-                  />
+                  <form.Field name={`targets[${index}]`}>
+                    {(field) => (
+                      <TargetVoiceField
+                        label={t("targetVoice")}
+                        anyVoiceLabel={t("anyVoice")}
+                        value={field.state.value.voiceCapability || field.state.value.voiceFamily || ""}
+                        capabilityLabel={capabilityLabel}
+                        onChange={({ voiceFamily, voiceCapability }) =>
+                          field.handleChange({
+                            ...field.state.value,
+                            voiceFamily: voiceFamily ?? "",
+                            voiceCapability: voiceCapability ?? ""
+                          })
+                        }
+                      />
+                    )}
+                  </form.Field>
                   <Button
                     type="button"
                     variant="ghost"

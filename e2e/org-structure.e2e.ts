@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto"
 import { type Browser, expect, type Page, test } from "@playwright/test"
-import { fixtures, primaryNavigation, signIn, sql } from "./support"
+import { addSection, fixtures, primaryNavigation, signIn, sql } from "./support"
 
 const { admin, alto } = fixtures
 
@@ -55,10 +55,7 @@ test.beforeAll(async ({ browser }) => {
   const choir = await sql(`insert into "group" (name, type) values ($1, 'choir') returning id`, [choirName])
   const choirId = choir.rows[0].id
   await sql(`insert into choir (group_id) values ($1)`, [choirId])
-  for (const voice of ["S1", "S2", "A1", "A2"]) {
-    const section = await sql(`insert into "group" (type, choir_id) values ('section', $1) returning id`, [choirId])
-    await sql(`insert into section (group_id, voice) values ($1, $2)`, [section.rows[0].id, voice])
-  }
+  for (const voice of ["S1", "S2", "A1", "A2"]) await addSection(choirId, voice)
   await sql(`insert into "user" (id, name, email, email_verified) values ($1, $2, $3, true)`, [
     personId,
     personName,
