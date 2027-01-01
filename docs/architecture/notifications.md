@@ -80,7 +80,8 @@ that sends notifications never does.
 ## Delivery and failures
 
 - **Gone or invalid subscriptions are disabled.** This happens when the provider answers 404 or 410, or
-  the stored data fails validation. Other failures are only counted.
+  the stored data fails validation. Other failures are only counted and never
+  enable a disabled subscription again.
 - **Five sends run at a time**, each for at most 10 seconds, so a large broadcast takes up to about 12
   seconds per five subscriptions.
 - **Accepted stays accepted.** If saving the outcome fails, it is counted as `bookkeeping` and the

@@ -28,7 +28,7 @@ describeWithDatabase("unread Posts", database, ({ db, drop }) => {
   async function publish(publishedAt: Date | null) {
     const [created] = await db
       .insert(post)
-      .values({ title: "Rehearsal moved", body: { type: "doc", content: [] }, publishedAt })
+      .values({ title: "Rehearsal moved", body: { type: "doc", content: [] }, audienceAll: true, publishedAt })
       .returning({ id: post.id })
     return (created as { id: string }).id
   }

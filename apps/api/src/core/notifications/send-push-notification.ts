@@ -157,19 +157,17 @@ async function recordFailure(
     invalidSubscription: "Stored push subscription failed validation",
     subscriptionGone: "Push provider returned HTTP 404 or 410"
   }
-  const disabledReason = disabledReasons[category] ?? null
-  const permanentlyInvalid = disabledReason !== null
+  const disabledReason = disabledReasons[category]
   const now = new Date()
 
   await database
     .update(pushSubscription)
     .set({
-      status: permanentlyInvalid ? "disabled" : "active",
       lastFailureAt: now,
       failureCount: sql`${pushSubscription.failureCount} + 1`,
-      disabledAt: permanentlyInvalid ? now : null,
-      disabledReason,
-      updatedAt: now
+      updatedAt: now,
+      // Other failures leave the status alone: an overlapping send may have disabled the subscription.
+      ...(disabledReason && { status: "disabled", disabledAt: now, disabledReason })
     })
     .where(eq(pushSubscription.id, stored.id))
 }

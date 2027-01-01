@@ -65,6 +65,17 @@ describe.skipIf(!database)("push subscription ownership", () => {
     expect(await t.db.select().from(pushSubscription)).toMatchObject([{ status: "active" }])
   })
 
+  test("a temporary failure leaves a subscription disabled by an overlapping send", async () => {
+    await subscribe(t.db, firstUser, subscription)
+    const disabled = { status: "disabled" as const, disabledAt: new Date(), disabledReason: "Gone" }
+    sendNotification.mockImplementationOnce(async () => {
+      await t.db.update(pushSubscription).set(disabled)
+      throw new Error("Provider unavailable")
+    })
+    expect(await delivery.sendToUser(t.db, firstUser, { body: "Hello" })).toMatchObject({ failed: 1 })
+    expect(await t.db.select().from(pushSubscription)).toMatchObject([{ ...disabled, failureCount: 1 }])
+  })
+
   test("a broadcast skips waiting devices when their User is deactivated during delivery", async () => {
     const endpoints = Array.from({ length: 6 }, (_, index) => `${subscription.endpoint}-${index}`)
     for (const endpoint of endpoints) await subscribe(t.db, firstUser, { ...subscription, endpoint })

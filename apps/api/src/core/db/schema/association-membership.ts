@@ -11,7 +11,7 @@ export const associationStatus = pgEnum("association_status", ASSOCIATION_STATUS
  * external Dirigent or an account awaiting classification. No period begins or ends after today.
  * Every write goes through the org-structure feature.
  *
- * Hand-written in drizzle/20270101022649_add-association-membership/migration.sql: a range exclusion keeps a User's periods apart.
+ * Hand-written in drizzle/20270101023031_add-association-membership/migration.sql: a range exclusion keeps a User's periods apart.
  */
 export const associationMembership = pgTable(
   "association_membership",

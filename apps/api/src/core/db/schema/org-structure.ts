@@ -25,7 +25,7 @@ import { voice, voiceDivision, voiceFamily } from "./voice"
 // NULLS NOT DISTINCT name uniqueness, range exclusions and organisation policy triggers.
 // `drizzle/20261125211225_recruitment-voices-and-continuing-memorisation/migration.sql` replaces the
 // direct Membership function and `drizzle/20261125215928_remove-choir-teams/migration.sql` the Group
-// policies. `drizzle/20270101022651_keep-participation-after-erasure/migration.sql` limits both
+// policies. `drizzle/20270101023033_keep-participation-after-erasure/migration.sql` limits both
 // person triggers to the columns they check. Drizzle neither generates nor diffs these additions; preserve them in later migrations.
 
 export const groupType = pgEnum("group_type", GroupType)
