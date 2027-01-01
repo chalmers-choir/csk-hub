@@ -79,6 +79,7 @@ export function QuickAccessSpacer() {
   return (
     <div
       aria-hidden="true"
+      data-quick-access-spacer=""
       className="shrink-0 max-md:[body:has([data-full-screen])_&]:hidden md:hidden"
       style={{ height: `calc(${BAR_OFFSET} + 1rem)` }}
     />

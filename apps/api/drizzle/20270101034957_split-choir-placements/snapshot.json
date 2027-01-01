@@ -1,0 +1,664 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "0008c9e6-de3a-4754-873e-fca654512b16",
+  "prevIds": [
+    "c3fef381-c244-406e-8b0a-bd1da8e22c0d"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "choir_placement"
+      ],
+      "writes": [
+        "s|tbl|public.choir_placement",
+        "n|tbl|public.choir_placement",
+        "e|tbl|public.choir_placement",
+        "n|rel|public.choir_placement",
+        "n|type|public.choir_placement",
+        "n|rel|public.choir_placement_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "voice_period"
+      ],
+      "writes": [
+        "s|tbl|public.voice_period",
+        "n|tbl|public.voice_period",
+        "e|tbl|public.voice_period",
+        "n|rel|public.voice_period",
+        "n|type|public.voice_period",
+        "n|rel|public.voice_period_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "position_appointment"
+      ],
+      "writes": [
+        "s|fk|public.position_appointment.position_appointment_Y2FLUgdKxazO_fkey",
+        "n|fk|public.position_appointment.position_appointment_Y2FLUgdKxazO_fkey",
+        "e|fk|public.position_appointment.position_appointment_Y2FLUgdKxazO_fkey",
+        "n|con|public.position_appointment.position_appointment_Y2FLUgdKxazO_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.position_appointment",
+        "n|sch|public",
+        "e|col|public.position_appointment.created_membership_id"
+      ]
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "position_appointment",
+        "position_appointment_created_membership_idx"
+      ],
+      "writes": [
+        "s|idx|public.position_appointment_created_membership_idx",
+        "n|idx|public.position_appointment_created_membership_idx",
+        "e|idx|public.position_appointment_created_membership_idx",
+        "n|rel|public.position_appointment_created_membership_idx"
+      ],
+      "reads": [
+        "e|tbl|public.position_appointment",
+        "n|sch|public",
+        "e|col|public.position_appointment.created_membership_id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "position_appointment",
+        "created_membership_id"
+      ],
+      "writes": [
+        "s|col|public.position_appointment.created_membership_id",
+        "n|col|public.position_appointment.created_membership_id",
+        "e|col|public.position_appointment.created_membership_id"
+      ],
+      "reads": [
+        "n|tbl|public.position_appointment",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "choir_placement",
+        "choir_placement_choir_idx"
+      ],
+      "writes": [
+        "s|idx|public.choir_placement_choir_idx",
+        "n|idx|public.choir_placement_choir_idx",
+        "e|idx|public.choir_placement_choir_idx",
+        "n|rel|public.choir_placement_choir_idx"
+      ],
+      "reads": [
+        "n|tbl|public.choir_placement",
+        "n|sch|public",
+        "n|col|public.choir_placement.choir_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "voice_period",
+        "voice_period_start_unique"
+      ],
+      "writes": [
+        "s|idx|public.voice_period_start_unique",
+        "n|idx|public.voice_period_start_unique",
+        "e|idx|public.voice_period_start_unique",
+        "n|rel|public.voice_period_start_unique"
+      ],
+      "reads": [
+        "n|tbl|public.voice_period",
+        "n|sch|public",
+        "n|col|public.voice_period.placement_id",
+        "n|col|public.voice_period.start_date"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "voice_period",
+        "voice_period_section_idx"
+      ],
+      "writes": [
+        "s|idx|public.voice_period_section_idx",
+        "n|idx|public.voice_period_section_idx",
+        "e|idx|public.voice_period_section_idx",
+        "n|rel|public.voice_period_section_idx"
+      ],
+      "reads": [
+        "n|tbl|public.voice_period",
+        "n|sch|public",
+        "n|col|public.voice_period.section_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "choir_placement"
+      ],
+      "writes": [
+        "s|fk|public.choir_placement.choir_placement_user_id_user_id_fkey",
+        "n|fk|public.choir_placement.choir_placement_user_id_user_id_fkey",
+        "e|fk|public.choir_placement.choir_placement_user_id_user_id_fkey",
+        "n|con|public.choir_placement.choir_placement_user_id_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.choir_placement",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.choir_placement.user_id",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "choir_placement"
+      ],
+      "writes": [
+        "s|fk|public.choir_placement.choir_placement_choir_id_choir_group_id_fkey",
+        "n|fk|public.choir_placement.choir_placement_choir_id_choir_group_id_fkey",
+        "e|fk|public.choir_placement.choir_placement_choir_id_choir_group_id_fkey",
+        "n|con|public.choir_placement.choir_placement_choir_id_choir_group_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.choir_placement",
+        "n|sch|public",
+        "n|tbl|public.choir",
+        "n|sch|public",
+        "n|col|public.choir_placement.choir_id",
+        "n|col|public.choir.group_id",
+        "e|uniqueness|public.choir.group_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "voice_period"
+      ],
+      "writes": [
+        "s|fk|public.voice_period.voice_period_placement_id_choir_placement_id_fkey",
+        "n|fk|public.voice_period.voice_period_placement_id_choir_placement_id_fkey",
+        "e|fk|public.voice_period.voice_period_placement_id_choir_placement_id_fkey",
+        "n|con|public.voice_period.voice_period_placement_id_choir_placement_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.voice_period",
+        "n|sch|public",
+        "n|tbl|public.choir_placement",
+        "n|sch|public",
+        "n|col|public.voice_period.placement_id",
+        "n|col|public.choir_placement.id",
+        "e|uniqueness|public.choir_placement.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "voice_period"
+      ],
+      "writes": [
+        "s|fk|public.voice_period.voice_period_section_id_section_group_id_fkey",
+        "n|fk|public.voice_period.voice_period_section_id_section_group_id_fkey",
+        "e|fk|public.voice_period.voice_period_section_id_section_group_id_fkey",
+        "n|con|public.voice_period.voice_period_section_id_section_group_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.voice_period",
+        "n|sch|public",
+        "n|tbl|public.section",
+        "n|sch|public",
+        "n|col|public.voice_period.section_id",
+        "n|col|public.section.group_id",
+        "e|uniqueness|public.section.group_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "choir_placement",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "voice_period",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "choir_placement",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "choir_placement",
+        "name": "user_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "choir_placement",
+        "name": "choir_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "choir_placement",
+        "name": "start_date",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "choir_placement",
+        "name": "end_date",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "voice_period",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "voice_period",
+        "name": "placement_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "voice_period",
+        "name": "start_date",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "voice_period",
+        "name": "section_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "voice_period",
+        "name": "voice",
+        "type": "voice_division",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "choir_placement",
+        "name": "choir_placement_choir_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "choir_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "voice_period",
+        "name": "voice_period_start_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "placement_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "start_date",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "voice_period",
+        "name": "voice_period_section_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "section_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "choir_placement",
+        "name": "choir_placement_user_id_user_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "user_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "choir_placement",
+        "name": "choir_placement_choir_id_choir_group_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "choir_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "choir",
+        "columnsTo": [
+          "group_id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "voice_period",
+        "name": "voice_period_placement_id_choir_placement_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "placement_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "choir_placement",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "voice_period",
+        "name": "voice_period_section_id_section_group_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "section_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "section",
+        "columnsTo": [
+          "group_id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "choir_placement",
+        "name": "choir_placement_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "voice_period",
+        "name": "voice_period_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "choir_placement",
+        "name": "choir_placement_erased_check",
+        "value": "\"user_id\" IS NOT NULL OR \"end_date\" IS NOT NULL",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "choir_placement",
+        "name": "choir_placement_period_check",
+        "value": "\"end_date\" IS NULL OR \"end_date\" > \"start_date\"",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "voice_period",
+        "name": "voice_period_voice_check",
+        "value": "(\"section_id\" IS NULL) = (\"voice\" IS NULL)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"position_appointment\",\"created_membership_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"position_appointment_created_membership_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"position_appointment\",\"position_appointment_Y2FLUgdKxazO_fkey\"]"
+    }
+  ]
+}

@@ -45,7 +45,7 @@ export const PersonSchema = z
     associationStatus: z
       .enum(ASSOCIATION_STATUS_VALUES)
       .nullable()
-      .openapi({ description: "Null without an Association membership, as for an external Dirigent." }),
+      .openapi({ description: "Null without an Association membership, as for an account awaiting classification." }),
     choirs: z.array(z.object({ id: z.string(), name: z.string(), since: day() })),
     placements: z.array(SingerPlacementSchema),
     planned: z.array(SingerPlacementSchema),

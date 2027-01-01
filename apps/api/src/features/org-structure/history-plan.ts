@@ -18,7 +18,7 @@ import { addDirectMembership } from "./direct-membership"
 import { annualGroupId } from "./group-management"
 import { lockPositions, lockUser, nested, RuleViolation, runOrgStructureCommand } from "./operation"
 import { overlaps } from "./period-rules"
-import { listAppointmentsOfUser, listDirectMembershipsOfUser } from "./read-models/user-records"
+import { listAppointmentsOfUser, listRecordedMembershipsOfUser } from "./read-models/user-records"
 
 /*
  * Adding a plan's periods to one person's history. Checking a plan runs the same commands as
@@ -171,7 +171,7 @@ function record(
 
 /** The person's own records, in an order that only a change to them changes. */
 async function recordsOf(tx: Transaction, userId: string) {
-  const memberships = await listDirectMembershipsOfUser(tx, userId)
+  const memberships = await listRecordedMembershipsOfUser(tx, userId)
   const appointments = await listAppointmentsOfUser(tx, userId)
   return {
     memberships: memberships

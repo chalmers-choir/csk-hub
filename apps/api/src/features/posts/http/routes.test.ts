@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, expect, test } from "bun:test"
+import { insertMemberships } from "@test/memberships"
 import {
   createPost,
   discardDraft,
@@ -28,7 +29,7 @@ import { user } from "@/core/db/schema/auth"
 import { post, postRead, postTarget } from "@/core/db/schema/posts"
 import { createApiHarness, testOrigin } from "@test/api"
 import { createTestDatabase, describeWithDatabase } from "@test/database"
-import { choir, directMembership, group, positionAppointment } from "@/core/db/schema/org-structure"
+import { choirPlacement, choir, group, positionAppointment } from "@/core/db/schema/org-structure"
 
 const database = await createTestDatabase()
 const today = stockholmToday()
@@ -47,7 +48,7 @@ describeWithDatabase("Posts and the News feed over HTTP", database, (t) => {
     return { member, cookie, client: h.client(cookie) }
   }
   async function joining(userId: string, groupId: string) {
-    await t.db.insert(directMembership).values({ userId, groupId, startDate: "2020-01-01" })
+    await insertMemberships(t.db, { userId, groupId, startDate: "2020-01-01" })
   }
   async function appointing(userId: string, positionCode: PositionCode) {
     await t.db.insert(positionAppointment).values({
@@ -209,7 +210,7 @@ describeWithDatabase("Posts and the News feed over HTTP", database, (t) => {
 
     const personalAuthor = await kkSinger()
     const personal = await write(personalAuthor, uniqueWord())
-    await t.db.delete(directMembership).where(eq(directMembership.userId, personalAuthor.member.id))
+    await t.db.delete(choirPlacement).where(eq(choirPlacement.userId, personalAuthor.member.id))
     expect(
       names((await getPost({ client: personalAuthor.client, path: { postId: personal.id } })).data?.targets)
     ).toEqual(["KK"])

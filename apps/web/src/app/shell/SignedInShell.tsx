@@ -7,6 +7,7 @@ import { PageBreadcrumb } from "./PageBreadcrumb"
 import { PageScroller } from "./PageScroller"
 import { QuickAccessSpacer } from "./QuickAccessBar"
 import type { UnreadSources } from "./unread-sources"
+import { useMobileTextEditing } from "./use-mobile-text-editing"
 import { ActivitySubscription } from "@/core/realtime/ActivitySubscription"
 import { useConversationUnreadCount } from "@/features/messaging/queries"
 import { usePostUnreadCount } from "@/features/posts/queries"
@@ -14,6 +15,7 @@ import { usePostUnreadCount } from "@/features/posts/queries"
 /** Navigation with unread badges, live updates, then the page. */
 export function SignedInShell({ children }: { children: ReactNode }) {
   useWarmNavigation()
+  useMobileTextEditing()
   const unreadSources = useUnreadSources()
   return (
     <div data-app-shell="" className="contents">

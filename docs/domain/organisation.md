@@ -13,20 +13,26 @@ erDiagram
     CHOIR |o..o{ GROUP : scopes
     GROUP ||..o{ DIRECT_MEMBERSHIP : has
     USER ||..o{ DIRECT_MEMBERSHIP : participates
+    CHOIR ||..o{ CHOIR_PLACEMENT : has
+    USER ||..o{ CHOIR_PLACEMENT : belongs_through
+    CHOIR_PLACEMENT ||--o{ VOICE_PERIOD : divided_into
+    SECTION ||..o{ VOICE_PERIOD : sung_in
     GROUP ||..o{ POSITION_APPOINTMENT : gives_context
     USER ||..o{ POSITION_APPOINTMENT : holds
-    DIRECT_MEMBERSHIP |o..o{ POSITION_APPOINTMENT : created_for
     USER ||--o{ VOICE_CAPABILITY : declares
 ```
 
 - A **Group** is CSK-wide or belongs directly to one Choir. An annual Group is a separate Group for each
   Organisational year; other Groups continue until they are archived.
-- A **direct Membership** records participation in its own right: a singer's placement, or a Helper.
+- A **Choir placement** is one person's period in one Choir. Its **Voice periods** say what they sang from
+  which date, and so in which Section. A Voice period has no end of its own: it lasts until the next one, or as
+  long as the placement. Nobody can therefore be in a Section without being in its Choir, or in two at once.
+- A **direct Membership** records any other participation in its own right, such as a Helper's.
 - A **Position appointment** records one person's tenure in one Position, in the Group that gives it
   its context. The catalogue says which Memberships it brings. Those are **worked out, never stored**,
   so a handover is one change even when it affects several rosters.
-- Someone's **effective Membership** is the two combined. Rosters, audiences and profiles use it. Adding
-  up the two kinds yourself misses Groups or counts people twice.
+- Someone's **effective Membership** is all of these combined. Rosters, audiences and profiles use it. Adding
+  up the kinds yourself misses Groups or counts people twice.
 
 The catalogue's rules also apply to past appointments. A rule without years applies to every year, so **editing
 one in place changes history**. To change a rule and keep earlier years as they were, give it a first or last
@@ -55,7 +61,8 @@ tenure stays in history. For David to continue next year takes a new appointment
 ### Memberships
 
 - Someone's periods in one Group never overlap.
-- A singer has at most one Section in each Choir at a time, and a Choir Membership that covers it.
+- A singer has at most one Section in each Choir at a time, and a placement in the Choir that covers it. A
+  placement may have no Voice, from its start or in between.
 - Section and gig-group Memberships have a Voice division, and Helpers in Rekryteringskommittén a Voice
   family. No other Membership has a Voice. A Section's Voice contains its singers' Voices.
 - Joining a gig group or Rekryteringskommittén, or changing Voice there, takes a matching Voice
@@ -67,11 +74,15 @@ tenure stays in history. For David to continue next year takes a new appointment
 
 - A Position has at most one holder in its context at a time, and a person holds at most one Position on
   the same Board. Positions in different contexts can be combined.
-- Choir, Section and gig-group Positions take a Membership there for the whole tenure, and leave it in
-  place afterwards. A change that would break this is refused, unless the form has named the
+- Choir, Section and gig-group Positions take a placement or Membership there for the whole tenure, and leave
+  it in place afterwards. A change that would break this is refused, unless the form has named the
   appointments that will end.
-- **A Dirigent from outside the Choir is the exception.** Appointing one adds a Choir Membership without
-  a Section for the tenure. Cancelling a planned Dirigent removes it again.
+- **A Dirigent sings in no Choir during the tenure.** They are in the Choir they lead through a placement without
+  a Voice. Appointing a Dirigent, or giving someone a Voice, is refused where the two would overlap. A Voice may
+  end the day a tenure begins, and the other way round. Gig groups aren't covered.
+- Appointing a Dirigent who isn't in the Choir also places them there. From then on that placement is like any
+  other: it stays when the tenure ends or a plan is cancelled, until they leave the Choir or become Former. Only
+  a tenure that is already over places them for no longer than it lasted.
 - Taking a Position ends a Helper period in the Groups it brings. A Helper period that began within a
   backdated tenure refuses the appointment, so history isn't rewritten silently.
 - A Position, and each Membership it brings, can have a first and a last Organisational year, both included. A
@@ -122,7 +133,8 @@ Section ticks the Voice they sing there.
   today; changed again the same day, it replaces the first change. Nothing is planned ahead.
 - Someone whose first status is Active has had it since they joined CSK.
 - **Erasure keeps the periods and drops the person.** It first ends what is current, so that no Position
-  stays taken by nobody. What is left belongs to no one: it gives no access, can't be corrected, and shows
+  stays taken by nobody. Nothing ties one period to another, except that a placement keeps its own Voices. What
+  is left belongs to no one: it gives no access, can't be corrected, and shows
   only in finished years. See
   [ADR 0021](../adr/0021-erasure-keeps-participation-without-the-person.md). Their
   membership status is deleted with them, past periods included.
@@ -157,7 +169,7 @@ position holders and conductors (for their own Choir).
 A member's history is for the past: years before they had an account, or a mistake. Changes from today
 belong on the pages above. Every member can read it; Admins edit it.
 
-- A Choir placement is one Choir Membership with the Voices sung in turn. The Section follows from the
+- A Choir placement is corrected as a whole, with the Voices sung in turn. The Section follows from the
   Voice, so nobody picks one.
 - Membership status in CSK is part of the history. Admins may add, correct and delete earlier periods. Of the
   current one only the first day can be corrected: another status also decides places and access, so it is
@@ -208,6 +220,8 @@ types in [`features/voice/model`](../../packages/shared/src/features/voice/model
   period is never taken for somebody's.
 - **Read who belongs with `listMembershipsOnDate` or `listMembershipsOfUser`.** They include the
   Memberships a Position grants, which are never stored. Permissions use `getGroupAuthorizationFacts`.
+- **`direct_membership` has no Choirs or Sections.** To read everything that is stored about somebody's Groups,
+  use `recordedMemberships`, which adds placements and Voice periods as rows of the same shape.
 - **Each file is one subject.** `singers.ts`, `appointments.ts`, `direct-membership.ts` and
   `group-management.ts` hold the commands, `roster-commands.ts` combines them for the Admin pages, and
   `choir-placements.ts`, `association-periods.ts` and `history-plan.ts` hold the commands that member history offers, here because

@@ -14,9 +14,9 @@ import { appointPosition, correctAppointment } from "./appointments"
 import { createOrganisationGroup } from "./group-management"
 import { listCommittees } from "./read-models/roster/committees"
 import { listPositionSlots } from "./read-models/roster/positions"
-import { addDirectMembership, moveDirectMembership, correctDirectMembership } from "./direct-membership"
-import { placeSinger } from "./singers"
-import { correctChoirPlacement, recordChoirPlacement } from "./choir-placements"
+import { addDirectMembership, correctDirectMembership } from "./direct-membership"
+import { changeVoice, placeSinger } from "./singers"
+import { correctChoirPlacement, deleteChoirPlacement, recordChoirPlacement } from "./choir-placements"
 import { departFromGroups, endParticipation, planDeparture } from "./departure"
 
 const database = await createOrgStructureTestDatabase()
@@ -33,7 +33,7 @@ describe.skipIf(!database)("departure from CSK", () => {
 
   async function periodsOf(userId: string) {
     const [memberships, appointments] = await Promise.all([
-      t.db.select().from(directMembership).where(eq(directMembership.userId, userId)),
+      t.membershipsOf(userId),
       t.db.select().from(positionAppointment).where(eq(positionAppointment.userId, userId))
     ])
     return { memberships, appointments }
@@ -119,17 +119,31 @@ describe.skipIf(!database)("departure from CSK", () => {
   test("removes participation that begins on the day of departure rather than leaving a record of no days", async () => {
     const userId = await t.user()
     const choir = await t.groupId("MK")
-    expectSuccess(await addDirectMembership(t.db, { userId, groupId: choir, startDate: "2071-05-01" }))
+    expectSuccess(await placeSinger(t.db, { userId, choirId: choir, voice: "T1", startDate: "2071-05-01" }))
 
     expect((await planDeparture(t.db, { userId, today: "2071-05-01" })).memberships).toEqual([
+      expect.objectContaining({ outcome: "cancel" }),
       expect.objectContaining({ outcome: "cancel" })
     ])
     expectSuccess(await departFromGroups(t.db, { userId, today: "2071-05-01" }))
     expect((await periodsOf(userId)).memberships).toEqual([])
   })
 
-  test("cancelling a planned Dirigent also removes the Choir Membership created for them", async () => {
-    const userId = await t.user("Visiting conductor")
+  test("a planned change of Voice is cancelled, and the one sung now ends with the placement", async () => {
+    const userId = await t.user()
+    const choirId = await t.groupId("KK")
+    expectSuccess(await placeSinger(t.db, { userId, choirId, voice: "B1", startDate: "2078-01-01" }))
+    expectSuccess(await changeVoice(t.db, { userId, choirId, voice: "T1", date: "2078-09-01" }, "2078-01-01"))
+
+    const plan = expectSuccess(await departFromGroups(t.db, { userId, today: "2078-06-01" }))
+
+    expect(plan.memberships.map(({ outcome }) => outcome)).toEqual(["end", "end", "cancel"])
+    const period = { startDate: "2078-01-01", endDate: "2078-06-01" }
+    expect((await periodsOf(userId)).memberships).toMatchObject([period, period])
+  })
+
+  test("a planned Dirigent who leaves CSK never joins the Choir", async () => {
+    const userId = await t.user()
     const choir = await t.groupId("DK")
     expectSuccess(
       await appointPosition(t.db, {
@@ -179,9 +193,8 @@ describe.skipIf(!database)("departure from CSK", () => {
       const userId = await t.singer("B1")
       const section = await t.groupId("KKB")
       const board = { id: await t.annualGroup(GroupType.Board, 2020) }
-      expectSuccess(
-        await placeSinger(t.db, { userId, choirId: await t.groupId("KK"), voice: "B1", startDate: "2020-01-01" })
-      )
+      const choirId = await t.groupId("KK")
+      expectSuccess(await placeSinger(t.db, { userId, choirId, voice: "B1", startDate: "2020-01-01" }))
       const parent = expectSuccess(
         await appointPosition(t.db, {
           userId,
@@ -202,12 +215,18 @@ describe.skipIf(!database)("departure from CSK", () => {
       )
       expectSuccess(await departFromGroups(t.db, { userId, today: "2021-01-01" }))
       await t.db.insert(associationMembership).values({ userId, status: "former", startDate: "2020-01-01" })
-      const [placement] = (await periodsOf(userId)).memberships.filter((row) => row.groupId === section)
+      const [placement] = (await periodsOf(userId)).memberships.filter((row) => row.groupId === choirId)
       const today = "2021-06-01"
       const correctPlacement = (endDate: string | null) =>
-        correctDirectMembership(
+        correctChoirPlacement(
           t.db,
-          { membershipId: placement.id, groupId: section, startDate: "2020-01-05", endDate, voice: "B1" },
+          {
+            membershipId: placement.id,
+            choirId,
+            startDate: "2020-01-05",
+            endDate,
+            voices: [{ startDate: "2020-01-05", voice: "B1" }]
+          },
           today
         )
       const correctParent = (endDate: string | null) =>
@@ -296,28 +315,11 @@ describe.skipIf(!database)("departure from CSK", () => {
     test("cannot be moved into a new period, though the existing record stays as it is", async () => {
       const userId = await t.singer("T1")
       const choir = await t.groupId("MK")
-      const placed = expectSuccess(
-        await placeSinger(t.db, { userId, choirId: choir, voice: "T1", startDate: "2074-01-01" })
-      )
-      const [membership] = await t.db
-        .select()
-        .from(directMembership)
-        .where(eq(directMembership.groupId, placed.sectionId))
-        .then((rows) => rows.filter((row) => row.userId === userId))
+      expectSuccess(await placeSinger(t.db, { userId, choirId: choir, voice: "T1", startDate: "2074-01-01" }))
       await t.db.insert(associationMembership).values({ userId, status: "former", startDate: "2020-01-01" })
 
       expect(
-        await moveDirectMembership(
-          t.db,
-          {
-            membershipId: membership.id,
-            date: "2074-02-01",
-            groupId: await t.groupId("MKT2", "MK"),
-            endDate: null,
-            voice: "T2"
-          },
-          "2074-03-01"
-        )
+        await changeVoice(t.db, { userId, choirId: choir, voice: "T2", date: "2074-02-01" }, "2074-03-01")
       ).toEqual({ success: false, error: "former-member" })
     })
   })
@@ -365,9 +367,37 @@ describe.skipIf(!database)("departure from CSK", () => {
       expect(userIds).not.toContain(null as never)
     })
 
+    test("keeps the Voices within a placement, which then belongs to nobody", async () => {
+      const userId = await t.user()
+      const choirId = await t.groupId("KK")
+      expectSuccess(await placeSinger(t.db, { userId, choirId, voice: "B1", startDate: "2093-01-01" }))
+      expectSuccess(await changeVoice(t.db, { userId, choirId, voice: "T1", date: "2093-02-01" }, "2093-01-01"))
+      expectSuccess(await changeVoice(t.db, { userId, choirId, voice: "T2", date: "2093-09-01" }, "2093-01-01"))
+      const before = await t.membershipsOf(userId)
+
+      await erase(userId, "2093-06-01")
+
+      const ids = new Set(before.map(({ id }) => id))
+      const left = [
+        ...(await t.membershipsIn(choirId)),
+        ...(await t.membershipsIn(await t.groupId("KKB"))),
+        ...(await t.membershipsIn(await t.groupId("KKT")))
+      ].filter(({ id }) => ids.has(id))
+      expect(left).toMatchObject([
+        { userId: null, groupId: choirId, startDate: "2093-01-01", endDate: "2093-06-01" },
+        { userId: null, voice: "B1", startDate: "2093-01-01", endDate: "2093-02-01" },
+        { userId: null, voice: "T1", startDate: "2093-02-01", endDate: "2093-06-01" }
+      ])
+    })
+
     test("refuses to correct what is left", async () => {
-      const { userId, section, parent, ended } = await longServingSinger(2083)
+      const { userId, choir, section, parent, ended } = await longServingSinger(2083)
+      const placement = (await periodsOf(userId)).memberships.find(({ groupId }) => groupId === choir)
       await erase(userId, "2083-03-01")
+      expect(await deleteChoirPlacement(t.db, { membershipId: placement?.id as string })).toEqual({
+        success: false,
+        error: "not-a-member"
+      })
 
       expect(
         await correctDirectMembership(t.db, {

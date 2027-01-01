@@ -17,12 +17,7 @@ import { eq } from "drizzle-orm"
 import contract from "../../../../openapi.json"
 import { session, user } from "@/core/db/schema/auth"
 import { changeLog } from "@/core/db/schema/change-log"
-import {
-  addDirectMembership,
-  listAppointmentsOfUser,
-  listAssociationPeriods,
-  listDirectMembershipsOfUser
-} from "@/features/org-structure"
+import { addDirectMembership, listAppointmentsOfUser, listAssociationPeriods } from "@/features/org-structure"
 
 const database = await createOrgStructureTestDatabase()
 
@@ -107,6 +102,56 @@ describeWithDatabase("The change log over HTTP", database, (t) => {
     ] as [string, string][])
   })
 
+  test("a change of Voice and a corrected placement say what changed", async () => {
+    const admin = await asAdmin()
+    const choirId = await t.groupId("KK")
+    const userId = await t.user()
+    const lastOf = async (command: string) => (await stored(userId)).filter((entry) => entry.command === command)
+    await send(admin, "POST", `/choirs/${choirId}/singers`, { userId, voice: "B1", startDate: "2020-01-01" })
+    await send(admin, "PUT", `/choirs/${choirId}/singers/${userId}/voice`, { voice: "T1", startDate: today })
+    const [placement, basses] = await t.membershipsOf(userId)
+    expect(basses?.voice).toBe("B1")
+    const changed = await lastOf("changeSingerVoice")
+    expect(changed).toHaveLength(2)
+    expect(changed).toContainEqual(
+      expect.objectContaining({
+        recordKind: "membership",
+        recordId: basses?.id ?? "",
+        before: expect.objectContaining({ voice: "B1", startDate: "2020-01-01", endDate: null }),
+        after: expect.objectContaining({ voice: "B1", startDate: "2020-01-01", endDate: today })
+      })
+    )
+    expect(changed).toContainEqual(
+      expect.objectContaining({
+        before: null,
+        after: expect.objectContaining({ groupId: await t.groupId("KKT"), voice: "T1", startDate: today })
+      })
+    )
+
+    const corrected = await send(admin, "PUT", `/choir-placements/${placement?.id}`, {
+      choirId,
+      startDate: "2020-01-01",
+      voices: [
+        { startDate: "2020-01-01", voice: "B2" },
+        { startDate: today, voice: "T1" }
+      ]
+    })
+    expect(corrected.status).toBe(204)
+    expect(await lastOf("correctChoirPlacement")).toMatchObject([
+      { recordId: basses?.id ?? "", before: { voice: "B1" }, after: { voice: "B2" } }
+    ])
+
+    expect((await send(admin, "DELETE", `/choir-placements/${placement?.id}`)).status).toBe(204)
+    const deleted = await lastOf("deleteChoirPlacement")
+    expect(deleted.map(({ after }) => after)).toEqual([null, null, null])
+
+    const position = { positionCode: PositionCode.Conductor, contextGroupId: choirId }
+    await send(admin, "POST", "/positions", { ...position, userId, startDate: today })
+    const appointed = await lastOf("fillPosition")
+    expect(appointed.map(({ recordKind }) => recordKind).toSorted()).toEqual(["appointment", "membership"])
+    for (const entry of appointed) expect(entry).toMatchObject({ before: null, after: { groupId: choirId } })
+  })
+
   test("a refused command leaves no entry, even after changing something first", async () => {
     const admin = await asAdmin()
     const gigGroup = await t.ongoingGroup(GroupType.GigGroup)
@@ -153,7 +198,7 @@ describeWithDatabase("The change log over HTTP", database, (t) => {
     const userId = await t.singer("B1", "B2")
     const choirId = await t.groupId("MK")
     const memberships = async (groupId: string) =>
-      (await listDirectMembershipsOfUser(t.db, userId)).filter((membership) => membership.groupId === groupId)
+      (await t.membershipsOf(userId)).filter((membership) => membership.groupId === groupId)
     const run = async (method: string, path: string, body?: unknown) => {
       const response = await send(admin, method, path, body)
       expect([path, response.status, await response.text()]).toEqual([path, 204, ""])
@@ -317,7 +362,12 @@ describeWithDatabase("The change log over HTTP", database, (t) => {
     const membership = { groupId, startDate: "2020-01-01" }
     await send(erased, "POST", `/members/${other}/memberships`, membership)
     await send(admin, "POST", `/members/${userId}/memberships`, membership)
-    expect(await stored(userId)).toHaveLength(1)
+    await send(admin, "POST", `/choirs/${await t.groupId("KK")}/singers`, {
+      userId,
+      voice: "B1",
+      startDate: "2020-01-01"
+    })
+    expect(await stored(userId)).toHaveLength(3)
 
     await deactivateUser({ client, path: { userId } })
     const body = { confirmation: "delete Erased Erik" }

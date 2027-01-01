@@ -1,21 +1,20 @@
 import { GroupType } from "@csk-hub/shared/core/org-structure"
-import { and, asc, count, eq, isNull, notExists, or, sql } from "drizzle-orm"
+import { and, asc, desc, eq, isNull, notExists, or, sql } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
 import type { Db } from "@/core/db/client"
 import { user } from "@/core/db/schema/auth"
-import { directMembership, group, section } from "@/core/db/schema/org-structure"
+import { choirPlacement, directMembership, group, section, voicePeriod } from "@/core/db/schema/org-structure"
 import { voiceCapability } from "@/core/db/schema/voice"
-import { placementFor, SEED_USERS, type SeedDatabase } from "./data"
+import { DIRIGENTS, placementFor, SEED_USERS, type SeedDatabase } from "./data"
 import { runSeed } from "./run"
 
 /**
  * Writes the tables directly, so scripts never depend on a feature. The rows keep the org-structure
- * rules: a singer joins the Choir and one of its Sections, with a Voice the Section's Voice
- * contains.
+ * rules: a singer is placed in the Choir with a Voice, in the Section that sings it.
  */
 
 type Database = SeedDatabase
-type Division = NonNullable<typeof directMembership.$inferInsert.voice>
+type Division = NonNullable<typeof voicePeriod.$inferInsert.voice>
 
 const CHOIRS = ["MK", "DK", "KK"]
 
@@ -60,7 +59,8 @@ async function seed(database: Database) {
     .where(
       and(
         or(isNull(user.banned), eq(user.banned, false)),
-        notExists(database.select().from(directMembership).where(eq(directMembership.userId, user.id)))
+        notExists(database.select().from(directMembership).where(eq(directMembership.userId, user.id))),
+        notExists(database.select().from(choirPlacement).where(eq(choirPlacement.userId, user.id)))
       )
     )
     .orderBy(user.createdAt, user.id)
@@ -86,19 +86,26 @@ async function seed(database: Database) {
       slot.divisions.length > 1
         ? slot
         : slots.find((other) => other.choirId === slot.choirId && other.sectionId !== slot.sectionId)
+    const [placement] = await database
+      .insert(choirPlacement)
+      .values({ userId: id, choirId: slot.choirId, startDate })
+      .returning({ id: choirPlacement.id })
+    if (!placement) throw new Error("The placement was not created.")
+    if (DIRIGENTS.includes(id)) continue
     if (changed && previous) {
-      await database.insert(directMembership).values({
-        userId: id,
-        groupId: previous.sectionId,
+      await database.insert(voicePeriod).values({
+        placementId: placement.id,
         startDate,
-        endDate: "2026-02-01",
+        sectionId: previous.sectionId,
         voice: previous === slot ? slot.divisions.find((division) => division !== voice) : previous.divisions[0]
       })
     }
-    await database.insert(directMembership).values([
-      { userId: id, groupId: slot.choirId, startDate },
-      { userId: id, groupId: slot.sectionId, startDate: changed ? "2026-02-01" : startDate, voice }
-    ])
+    await database.insert(voicePeriod).values({
+      placementId: placement.id,
+      startDate: changed ? "2026-02-01" : startDate,
+      sectionId: slot.sectionId,
+      voice
+    })
     const otherVoice = `${voice[0]}${voice.endsWith("1") ? "2" : "1"}` as Division
     const capabilities = singer && index % 3 === 0 ? [voice, otherVoice] : [voice]
     await database
@@ -135,17 +142,18 @@ async function sectionSlots(database: Database) {
       "The three Choirs and their twelve Sections are required; run `bun run ops org bootstrap --yes` first."
     )
   }
-  const sizes = await database
-    .select({ groupId: directMembership.groupId, members: count() })
-    .from(directMembership)
-    .where(isNull(directMembership.endDate))
-    .groupBy(directMembership.groupId)
+  const singers = await database
+    .selectDistinctOn([voicePeriod.placementId], { sectionId: voicePeriod.sectionId })
+    .from(voicePeriod)
+    .innerJoin(choirPlacement, eq(choirPlacement.id, voicePeriod.placementId))
+    .where(isNull(choirPlacement.endDate))
+    .orderBy(voicePeriod.placementId, desc(voicePeriod.startDate))
   return sections.map(({ choirId, choirName, sectionId, voice }) => ({
     choirId,
     choirName,
     sectionId,
     divisions: (voice.length === 1 ? [`${voice}1`, `${voice}2`] : [voice]) as Division[],
-    members: sizes.find(({ groupId }) => groupId === sectionId)?.members ?? 0
+    members: singers.filter((singer) => singer.sectionId === sectionId).length
   }))
 }
 

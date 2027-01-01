@@ -1,11 +1,10 @@
 import type { IsoDate } from "@csk-hub/shared/core/dates"
-import { GroupType } from "@csk-hub/shared/core/org-structure"
 import type { ErasedPeriod } from "@csk-hub/shared/features/org-structure/model"
 import { and, asc, eq, getTableColumns, inArray, isNull } from "drizzle-orm"
 import type { Database } from "@/core/db"
 import { activeOn } from "@/core/db/periods"
 import { user } from "@/core/db/schema/auth"
-import { directMembership, group } from "@/core/db/schema/org-structure"
+import { choirPlacement, directMembership, group } from "@/core/db/schema/org-structure"
 
 /** Every direct Membership of the Groups, of any period, with the Choirs each person is in on a date. */
 export async function listRosterMembers(database: Database, groupIds: string[], choirsOn: IsoDate) {
@@ -21,16 +20,10 @@ export async function listRosterMembers(database: Database, groupIds: string[], 
     .orderBy(asc(user.name), asc(directMembership.startDate))
   const userIds = [...new Set(rows.map(({ membership }) => membership.userId))]
   const choirs = await database
-    .select({ userId: directMembership.userId, id: group.id, name: group.name })
-    .from(directMembership)
-    .innerJoin(group, eq(group.id, directMembership.groupId))
-    .where(
-      and(
-        inArray(directMembership.userId, userIds),
-        eq(group.type, GroupType.Choir),
-        activeOn(directMembership, choirsOn)
-      )
-    )
+    .select({ userId: choirPlacement.userId, id: group.id, name: group.name })
+    .from(choirPlacement)
+    .innerJoin(group, eq(group.id, choirPlacement.choirId))
+    .where(and(inArray(choirPlacement.userId, userIds), activeOn(choirPlacement, choirsOn)))
     .orderBy(asc(group.name))
 
   return rows.map(({ membership, name, banned }) => ({

@@ -1,4 +1,5 @@
 import { afterAll, describe, expect, test } from "bun:test"
+import { recordChoirPlacement } from "./choir-placements"
 import { GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
 import { eq } from "drizzle-orm"
 import { group } from "@/core/db/schema/org-structure"
@@ -34,28 +35,27 @@ describe.skipIf(!database)("filling a year", () => {
     ])
   })
 
-  test("swapping or cancelling a planned Dirigent only removes membership created for that plan", async () => {
+  test("swapping, cancelling or ending a Dirigent leaves everyone in the Choir", async () => {
     const choirId = await t.groupId("DK")
-    const [outsider, member] = [await t.user(), await t.user()]
+    const [newcomer, member] = [await t.user(), await t.user()]
     const startDate = "2061-01-01"
     const slot = { positionCode: PositionCode.Conductor, contextGroupId: choirId, startDate }
-    const existing = expectSuccess(await addDirectMembership(t.db, { userId: member, groupId: choirId, startDate }))
-    const plan = expectSuccess(await fillPosition(t.db, { ...slot, userId: outsider }, TODAY))
-    expect(await t.membershipsOf(outsider)).toMatchObject([{ groupId: choirId, startDate }])
+    const existing = expectSuccess(
+      await recordChoirPlacement(t.db, { userId: member, choirId, startDate, endDate: null, voices: [] })
+    )
+    const plan = expectSuccess(await fillPosition(t.db, { ...slot, userId: newcomer }, TODAY))
+    const placed = [{ groupId: choirId, startDate, endDate: null }]
+    expect(await t.membershipsOf(newcomer)).toMatchObject(placed)
 
     const replacement = expectSuccess(await fillPosition(t.db, { ...slot, userId: member, replaces: plan.id }, TODAY))
-    expect(await listAppointmentsOfUser(t.db, outsider)).toEqual([])
-    expect(await t.membershipsOf(outsider)).toEqual([])
+    expect(await listAppointmentsOfUser(t.db, newcomer)).toEqual([])
+    expect(await t.membershipsOf(newcomer)).toMatchObject(placed)
     expectSuccess(await cancelPreparedAppointment(t.db, { appointmentId: replacement.id, today: TODAY }))
     expect(await t.membershipsOf(member)).toMatchObject([{ id: existing.id }])
 
-    const plannedAgain = expectSuccess(await fillPosition(t.db, { ...slot, userId: outsider }, TODAY))
-    expectSuccess(await cancelPreparedAppointment(t.db, { appointmentId: plannedAgain.id, today: TODAY }))
-    expect(await t.membershipsOf(outsider)).toEqual([])
-
-    const appointed = expectSuccess(await fillPosition(t.db, { ...slot, userId: outsider }, TODAY))
+    const appointed = expectSuccess(await fillPosition(t.db, { ...slot, userId: newcomer }, TODAY))
     expectSuccess(await endAppointment(t.db, { appointmentId: appointed.id, endDate: "2061-02-01" }))
-    expect(await t.membershipsOf(outsider)).toMatchObject([{ groupId: choirId, startDate, endDate: null }])
+    expect(await t.membershipsOf(newcomer)).toMatchObject(placed)
   })
 
   test("a year too far ahead, or a finished one, is never set up", async () => {

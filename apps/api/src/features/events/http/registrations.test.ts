@@ -1,4 +1,6 @@
 import { afterAll, expect, test } from "bun:test"
+import { choirPlacement } from "@/core/db/schema/org-structure"
+import { insertMemberships } from "@test/memberships"
 import { addDays, stockholmDate } from "@csk-hub/shared/core/dates"
 import { createApiHarness } from "@test/api"
 import { describeWithDatabase } from "@test/database"
@@ -9,7 +11,6 @@ import { associationMembership } from "@/core/db/schema/association-membership"
 import { user } from "@/core/db/schema/auth"
 import { event, eventTarget } from "@/core/db/schema/events"
 import { updateUserPreferences } from "@/core/preferences"
-import { directMembership } from "@/core/db/schema/org-structure"
 import { endParticipation } from "@/features/org-structure"
 import { createEventsTestDatabase, uniqueName } from "../test-support"
 
@@ -105,7 +106,7 @@ describeWithDatabase("Registrations over HTTP", database, (t) => {
 
   async function member(choir: string, name = "Singer") {
     const signed = await h.signedIn({ name })
-    await t.db.insert(directMembership).values({ userId: signed.member.id, groupId: choir, startDate: "2020-01-01" })
+    await insertMemberships(t.db, { userId: signed.member.id, groupId: choir, startDate: "2020-01-01" })
     return signed
   }
 
@@ -170,9 +171,10 @@ describeWithDatabase("Registrations over HTTP", database, (t) => {
     const second = await sittning({ questions: form })
     const ada = await member(first.choir, "Ada")
     const bo = await member(first.choir, "Bo")
-    await t.db
-      .insert(directMembership)
-      .values([ada, bo].map(({ member: { id } }) => ({ userId: id, groupId: second.choir, startDate: "2020-01-01" })))
+    await insertMemberships(
+      t.db,
+      ...[ada, bo].map(({ member: { id } }) => ({ userId: id, groupId: second.choir, startDate: "2020-01-01" }))
+    )
     const prefilled = async (cookie: string) => {
       const page = await body<{ registration: { prefilled: Registration["answers"] } }>(
         await h.request(`/api/v1/events/${second.eventId}`, { cookie })
@@ -397,9 +399,9 @@ describeWithDatabase("Registrations over HTTP", database, (t) => {
       expect((await register(eventId, signed.cookie, allergies(questions))).status).toBe(200)
     }
     await t.db
-      .update(directMembership)
+      .update(choirPlacement)
       .set({ endDate: stockholmDate(new Date()) })
-      .where(and(eq(directMembership.userId, departed.member.id), eq(directMembership.groupId, choir)))
+      .where(and(eq(choirPlacement.userId, departed.member.id), eq(choirPlacement.choirId, choir)))
     await t.db.update(user).set({ banned: true }).where(eq(user.id, deactivated.member.id))
     expect(await ownRegistration(eventId, eligible.cookie)).toMatchObject({ status: "Waitlisted", queuePosition: 1 })
 
@@ -460,9 +462,9 @@ describeWithDatabase("Registrations over HTTP", database, (t) => {
     }
     await closeSignUps(eventId)
     await t.db
-      .update(directMembership)
+      .update(choirPlacement)
       .set({ endDate: stockholmDate(new Date()) })
-      .where(and(eq(directMembership.userId, departed.member.id), eq(directMembership.groupId, choir)))
+      .where(and(eq(choirPlacement.userId, departed.member.id), eq(choirPlacement.choirId, choir)))
     expect(
       (
         await h.request(`/api/v1/events/${eventId}/registration`, {

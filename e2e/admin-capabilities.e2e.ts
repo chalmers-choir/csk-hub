@@ -14,7 +14,7 @@ test("a choir gigmaster sees only the gig group Admin page and can manage an exi
   try {
     await sql(`insert into choir (group_id) values ($1)`, [choir.id])
     await sql(
-      `insert into direct_membership (user_id, group_id, start_date) values ($1, $2, (now() at time zone 'Europe/Stockholm')::date)`,
+      `insert into choir_placement (user_id, choir_id, start_date) values ($1, $2, (now() at time zone 'Europe/Stockholm')::date)`,
       [tenor.id, choir.id]
     )
     await sql(
@@ -49,7 +49,7 @@ test("a choir gigmaster sees only the gig group Admin page and can manage an exi
     await expect(page.getByRole("heading", { level: 1, name: "No access" })).toBeVisible()
   } finally {
     await sql(`delete from position_appointment where context_group_id = $1`, [choir.id])
-    await sql(`delete from direct_membership where group_id = $1`, [choir.id])
+    await sql(`delete from choir_placement where choir_id = $1`, [choir.id])
     await sql(`delete from choir where group_id = $1`, [choir.id])
     await sql(`delete from "group" where id in ($1, $2)`, [choir.id, gig.id])
   }

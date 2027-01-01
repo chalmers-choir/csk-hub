@@ -29,8 +29,10 @@ import { voice, voiceDivision, voiceFamily } from "./voice"
 // `drizzle/20270101023033_keep-participation-after-erasure/migration.sql` limits both person triggers to
 // the columns they check, and `drizzle/20270101024101_add-organisation-rule-tables/migration.sql`
 // makes the triggers and the Board exclusion read the rule tables below, and fills those tables.
-// `drizzle/20270101033037_add-rule-years/migration.sql` makes the appointment trigger heed a Position's years. Drizzle
-// neither generates nor diffs these additions; preserve them in later migrations.
+// `drizzle/20270101033037_add-rule-years/migration.sql` makes the appointment trigger heed a Position's years.
+// `drizzle/20270101034957_split-choir-placements/migration.sql` replaces the direct Membership function and adds the
+// overlap exclusion and triggers of Choir placements and their Voice periods. Drizzle neither generates nor
+// diffs these additions; preserve them in later migrations.
 
 export const groupType = pgEnum("group_type", GroupType)
 
@@ -163,7 +165,50 @@ export const section = pgTable("section", {
   voice: voice("voice").notNull()
 })
 
-/** Appointment grants never copy rows here. */
+/** Someone's time in a Choir. Being in one of its Sections is a Voice period within it. */
+export const choirPlacement = pgTable(
+  "choir_placement",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    // Null after Erasure.
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+    choirId: uuid("choir_id")
+      .notNull()
+      .references(() => choir.groupId, { onDelete: "restrict" }),
+    startDate: date("start_date").notNull(),
+    endDate: date("end_date")
+  },
+  (table) => [
+    index("choir_placement_choir_idx").on(table.choirId),
+    check("choir_placement_erased_check", sql`${table.userId} IS NOT NULL OR ${table.endDate} IS NOT NULL`),
+    check("choir_placement_period_check", sql`${table.endDate} IS NULL OR ${table.endDate} > ${table.startDate}`)
+  ]
+)
+
+/**
+ * What a singer sings from a day, until their next Voice or the end of the placement. Without a Voice
+ * they are in the Choir but in none of its Sections from then on.
+ */
+export const voicePeriod = pgTable(
+  "voice_period",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    placementId: uuid("placement_id")
+      .notNull()
+      .references(() => choirPlacement.id, { onDelete: "cascade" }),
+    startDate: date("start_date").notNull(),
+    // Stored rather than found by the Voice, so that dividing a Choir differently leaves its history alone.
+    sectionId: uuid("section_id").references(() => section.groupId, { onDelete: "restrict" }),
+    voice: voiceDivision("voice")
+  },
+  (table) => [
+    uniqueIndex("voice_period_start_unique").on(table.placementId, table.startDate),
+    index("voice_period_section_idx").on(table.sectionId),
+    check("voice_period_voice_check", sql`(${table.sectionId} IS NULL) = (${table.voice} IS NULL)`)
+  ]
+)
+
+/** Membership of every other Group. Appointment grants never copy rows here. */
 export const directMembership = pgTable(
   "direct_membership",
   {
@@ -175,7 +220,7 @@ export const directMembership = pgTable(
       .references(() => group.id, { onDelete: "restrict" }),
     startDate: date("start_date").notNull(),
     endDate: date("end_date"),
-    // Required for Sections and gig groups; null elsewhere, enforced by the policy trigger.
+    // Required for gig groups; null elsewhere, enforced by the policy trigger.
     voice: voiceDivision("voice"),
     // Required for Rekryteringskommittén, whose Helpers are chosen as S, A, T or B; null elsewhere,
     // enforced by the policy trigger.
@@ -205,10 +250,6 @@ export const positionAppointment = pgTable(
     contextGroupId: uuid("context_group_id")
       .notNull()
       .references(() => group.id, { onDelete: "restrict" }),
-    // The Choir Membership created specifically for a Dirigent appointment.
-    createdMembershipId: uuid("created_membership_id").references(() => directMembership.id, {
-      onDelete: "set null"
-    }),
     organisationYear: integer("organisation_year"),
     startDate: date("start_date").notNull(),
     endDate: date("end_date")
@@ -220,7 +261,6 @@ export const positionAppointment = pgTable(
       foreignColumns: [position.code, position.contextType]
     }).onDelete("restrict"),
     index("position_appointment_user_idx").on(table.userId),
-    index("position_appointment_created_membership_idx").on(table.createdMembershipId),
     check("position_appointment_erased_check", sql`${table.userId} IS NOT NULL OR ${table.endDate} IS NOT NULL`),
     check("position_appointment_period_check", sql`${table.endDate} IS NULL OR ${table.endDate} > ${table.startDate}`),
     check(

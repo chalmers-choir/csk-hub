@@ -60,8 +60,11 @@ test("a profile lists each current choir placement separately from singing abili
     await sql(`insert into choir (group_id) values ($1)`, [choirId])
     const sectionId = await addSection(choirId, "B")
     await sql(
-      `insert into direct_membership (user_id, group_id, start_date, voice)
-       values ($1, $2, '2020-01-01', null), ($1, $3, '2020-01-01', 'B1')`,
+      `with placement as (
+         insert into choir_placement (user_id, choir_id, start_date) values ($1, $2, '2020-01-01') returning id
+       )
+       insert into voice_period (placement_id, start_date, section_id, voice)
+       select id, '2020-01-01', $3, 'B1' from placement`,
       [singer.id, choirId, sectionId]
     )
   }

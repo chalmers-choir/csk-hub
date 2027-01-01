@@ -90,7 +90,7 @@ function former(username: string, name: string): SeedUser {
   }
 }
 
-/** Always the same people, so that anyone can sign in as someone with the Position. The Dirigent leads their own Choir. */
+/** Always the same people, so that anyone can sign in as someone with the Position. The Dirigent is the first below. */
 export const POSITION_HOLDERS: Partial<Record<PositionCode, string>> = {
   [PositionCode.Chair]: "csk-seed-singer-011",
   [PositionCode.ViceChair]: "csk-seed-singer-012",
@@ -98,6 +98,9 @@ export const POSITION_HOLDERS: Partial<Record<PositionCode, string>> = {
   [PositionCode.OrganisationGigCoordinator]: "csk-seed-singer-014",
   [PositionCode.Conductor]: "csk-seed-singer-015"
 }
+
+/** One for each Choir, which they are in without a Voice. */
+export const DIRIGENTS = ["csk-seed-singer-015", "csk-seed-singer-016", "csk-seed-singer-017"]
 
 /** A number from 0 up to 1 that is always the same for a key, so the data varies without being random. */
 export function share(key: string) {

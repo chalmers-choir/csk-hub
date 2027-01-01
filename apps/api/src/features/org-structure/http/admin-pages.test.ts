@@ -1,4 +1,5 @@
 import { afterAll, expect, test } from "bun:test"
+import { recordChoirPlacement } from "../choir-placements"
 import { addDays, stockholmToday } from "@csk-hub/shared/core/dates"
 import {
   currentOrganisationYear,
@@ -9,7 +10,6 @@ import {
 import { createApiHarness } from "@test/api"
 import { describeWithDatabase } from "@test/database"
 import { appointPosition } from "../appointments"
-import { addDirectMembership } from "../direct-membership"
 import { createOrganisationGroup } from "../group-management"
 import { listAppointmentsOfUser } from "../read-models/user-records"
 import { createOrgStructureTestDatabase, expectSuccess } from "@test/org-structure"
@@ -123,7 +123,13 @@ describeWithDatabase("Organisation admin over HTTP", database, (t) => {
     const lastDay = addDays(today, 10)
     const endDate = addDays(lastDay, 1)
     expectSuccess(
-      await addDirectMembership(t.db, { userId, groupId: sectionId, voice: "B1", startDate: today, endDate })
+      await recordChoirPlacement(t.db, {
+        userId,
+        choirId,
+        startDate: today,
+        endDate,
+        voices: [{ startDate: today, voice: "B1" }]
+      })
     )
     const response = await h.request(`/api/v1/organisation/choirs/${choirId}/singers/${userId}/leave`, {
       cookie,

@@ -3,6 +3,8 @@ import { GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
 import { eq, sql } from "drizzle-orm"
 import { group } from "@/core/db/schema/org-structure"
 import { appointPosition, correctAppointment, endAppointment, replaceAppointmentHolder } from "./appointments"
+import { recordChoirPlacement } from "./choir-placements"
+import { placeSinger } from "./singers"
 import { addDirectMembership, removeDirectMembership } from "./direct-membership"
 import { archiveGroup, createOrganisationGroup } from "./group-management"
 import { listAppointmentsOfUser } from "./read-models/user-records"
@@ -27,7 +29,7 @@ describe.skipIf(!database)("appointments", () => {
   async function choirMember(choir: string, startDate: string) {
     const userId = await t.user()
     const choirId = await t.groupId(choir)
-    expectSuccess(await addDirectMembership(t.db, { userId, groupId: choirId, startDate }))
+    expectSuccess(await recordChoirPlacement(t.db, { userId, choirId, startDate, endDate: null, voices: [] }))
     return { userId, choirId }
   }
 
@@ -71,7 +73,7 @@ describe.skipIf(!database)("appointments", () => {
       const board = await t.annualGroup(GroupType.Board, 2032)
       const [secretary, parent, section] = [await t.user(), await t.user(), await t.groupId("MKT1")]
       const startDate = "2032-07-01"
-      expectSuccess(await addDirectMembership(t.db, { userId: parent, groupId: section, voice: "T1", startDate }))
+      expectSuccess(await placeSinger(t.db, { userId: parent, choirId: await t.groupId("MK"), voice: "T1", startDate }))
       expectSuccess(
         await appointPosition(t.db, {
           userId: secretary,
@@ -116,13 +118,39 @@ describe.skipIf(!database)("appointments", () => {
       )
     })
 
-    test("a Dirigent from outside joins the Choir for the tenure", async () => {
+    test("a Dirigent who is not in the Choir also joins it, without a Voice, and stays when the tenure ends", async () => {
       const userId = await t.user()
-      const tenure = { startDate: "2035-07-01", endDate: "2036-07-01" }
       const choirId = await t.groupId("MK")
-      const position = { positionCode: PositionCode.Conductor, contextGroupId: choirId }
-      expectSuccess(await appointPosition(t.db, { ...position, ...tenure, userId }))
+      const position = { userId, positionCode: PositionCode.Conductor, contextGroupId: choirId }
+      const tenure = { startDate: "2035-07-01", endDate: "2036-07-01" }
+      expectSuccess(await appointPosition(t.db, { ...position, ...tenure }))
+      const placement = { groupId: choirId, startDate: "2035-07-01", endDate: null, voice: null }
+      expect(await t.membershipsOf(userId)).toMatchObject([placement])
+
+      expectSuccess(await appointPosition(t.db, { ...position, startDate: "2037-01-01" }))
+      expect(await t.membershipsOf(userId)).toMatchObject([placement])
+    })
+
+    test("a Dirigent's tenure that is already over places them for no longer than it lasted", async () => {
+      const userId = await t.user()
+      const choirId = await t.groupId("KK")
+      const tenure = { startDate: "2001-01-01", endDate: "2003-01-01" }
+      const position = { userId, positionCode: PositionCode.Conductor, contextGroupId: choirId }
+      expectSuccess(await appointPosition(t.db, { ...position, ...tenure }))
       expect(await t.membershipsOf(userId)).toMatchObject([{ groupId: choirId, ...tenure }])
+    })
+
+    test("a Dirigent in the Choir for only part of the tenure is refused, when appointing and correcting", async () => {
+      const { userId, choirId } = await choirMember("DK", "2036-01-01")
+      const position = { userId, positionCode: PositionCode.Conductor, contextGroupId: choirId }
+      expect(await appointPosition(t.db, { ...position, startDate: "2035-12-31" })).toEqual(refusal("not-a-member"))
+      const { id: appointmentId } = expectSuccess(
+        await appointPosition(t.db, { ...position, startDate: "2036-01-01", endDate: "2036-03-01" })
+      )
+      for (const correction of [{ startDate: "2035-12-31" }, { userId: await t.user(), startDate: "2036-01-01" }])
+        expect(await correctAppointment(t.db, { appointmentId, ...position, ...correction })).toEqual(
+          refusal("membership-dependency")
+        )
     })
 
     test("Membership must cover the whole tenure, without a day's gap", async () => {
@@ -307,7 +335,7 @@ describe.skipIf(!database)("appointments", () => {
     test("an ongoing tenure stays ongoing when its start is corrected", async () => {
       const [userId, section] = [await t.user(), await t.groupId("KKB")]
       const startDate = "2052-01-01"
-      expectSuccess(await addDirectMembership(t.db, { userId, groupId: section, voice: "B1", startDate }))
+      expectSuccess(await placeSinger(t.db, { userId, choirId: await t.groupId("KK"), voice: "B1", startDate }))
       const tenure = { userId, positionCode: PositionCode.SectionParent, contextGroupId: section }
       const { id: appointmentId } = expectSuccess(await appointPosition(t.db, { ...tenure, startDate: "2052-06-01" }))
       expectSuccess(

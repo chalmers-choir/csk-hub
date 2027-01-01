@@ -4,31 +4,30 @@ import type { VoiceDivision } from "@csk-hub/shared/features/voice/model"
 import { eq } from "drizzle-orm"
 import type { Database, Transaction } from "@/core/db"
 import { directMembership } from "@/core/db/schema/org-structure"
-import { addVoiceCapability } from "@/features/voice"
 import { annualGroupId } from "./group-management"
 import { requireGroup } from "./lookup"
 import {
   endUncoveredAppointments,
-  ensureChoirMembership,
   type MembershipInput,
   type MembershipValues,
   membershipValues,
-  requireAllowedTransfer,
   requireSungVoice,
   validateUserParticipation
 } from "./membership-rules"
 import { lockUser, nested, RuleViolation, requireDate, requireEndedIfFormer, runOrgStructureCommand } from "./operation"
 
-/* Memberships that are stored, as opposed to those a Position grants. */
+/*
+ * Memberships that are stored for a Group itself, as opposed to those a Position grants. Choirs and their
+ * Sections have placements instead.
+ */
 
-/** Adds someone to a Group as a member or Helper. Joining a Section joins its Choir too. */
+/** Adds someone to a Group as a member or Helper. */
 export function addDirectMembership(database: Database, input: MembershipInput, today: IsoDate = stockholmToday()) {
   return runOrgStructureCommand(database, async (tx) => {
     await lockUser(tx, input.userId)
     const values = await membershipValues(tx, input)
     await requireEndedIfFormer(tx, { userId: input.userId, endDate: values.endDate, today })
     await requireSungVoice(tx, values)
-    await ensureChoirMembership(tx, values)
     const created = await insertMembership(tx, values)
     await validateUserParticipation(tx, input.userId)
     return created
@@ -58,12 +57,11 @@ export function correctDirectMembership(
 ) {
   return runOrgStructureCommand(database, async (tx) => {
     const current = await membershipForEdit(tx, membershipId)
-    await requireAllowedTransfer(tx, current.groupId, input.groupId)
+    if (input.groupId !== current.groupId) throw new RuleViolation("section-requires-placement")
     const values = await membershipValues(tx, { ...input, userId: current.userId })
     await requireEndedIfFormer(tx, { userId: current.userId, endDate: values.endDate, stored: current, today })
     if (values.voice !== current.voice || values.voiceFamily !== current.voiceFamily) await requireSungVoice(tx, values)
     await tx.update(directMembership).set(values).where(eq(directMembership.id, current.id))
-    await tickPlacedVoice(tx, values)
     await validateUserParticipation(tx, current.userId)
     return { id: current.id }
   })
@@ -82,55 +80,6 @@ export function changeGigVoice(database: Database, input: { membershipId: string
     if (values.voice !== current.voice) await requireSungVoice(tx, values)
     await tx.update(directMembership).set({ voice: values.voice }).where(eq(directMembership.id, current.id))
     return { id: current.id }
-  })
-}
-
-/**
- * Moves a singer to another Voice or Section from `date`: the current period ends and a new one
- * begins. On the very day the current period begins, it is corrected instead, unless that day has
- * passed. Tenures that need the Membership end with `endAppointments`, and refuse the move without it.
- */
-export function moveDirectMembership(
-  database: Database,
-  input: {
-    membershipId: string
-    date: IsoDate
-    groupId: string
-    endDate: IsoDate | null
-    voice: VoiceDivision
-    endAppointments?: boolean
-  },
-  today: IsoDate = stockholmToday()
-) {
-  return runOrgStructureCommand(database, async (tx) => {
-    const current = await membershipForEdit(tx, input.membershipId)
-    const date = requireDate(input.date)
-    const corrects = date === current.startDate && date >= today
-    const splits = date > current.startDate && (current.endDate === null || date < current.endDate)
-    if (!corrects && !splits) throw new RuleViolation("period-conflict")
-
-    await requireAllowedTransfer(tx, current.groupId, input.groupId)
-    const values = await membershipValues(tx, {
-      userId: current.userId,
-      groupId: input.groupId,
-      startDate: date,
-      endDate: input.endDate,
-      voice: input.voice
-    })
-    await requireEndedIfFormer(tx, { userId: current.userId, endDate: values.endDate, today })
-    const thisMembership = eq(directMembership.id, current.id)
-    let moved = { id: current.id }
-    if (corrects) {
-      await tx.update(directMembership).set(values).where(thisMembership)
-      await tickPlacedVoice(tx, values)
-    } else {
-      await tx.update(directMembership).set({ endDate: date }).where(thisMembership)
-      moved = await insertMembership(tx, values)
-    }
-
-    if (input.endAppointments) await endUncoveredAppointments(tx, current.userId, date, today)
-    await validateUserParticipation(tx, current.userId)
-    return moved
   })
 }
 
@@ -173,7 +122,7 @@ export function deleteDirectMembership(database: Database, input: { membershipId
 }
 
 /** Reads a Membership once its User is locked. Refuses one that an erased User left behind. */
-export async function membershipForEdit(tx: Transaction, id: string) {
+async function membershipForEdit(tx: Transaction, id: string) {
   const [initial] = await tx.select().from(directMembership).where(eq(directMembership.id, id))
   if (!initial || initial.userId === null) throw new RuleViolation("not-a-member")
   await lockUser(tx, initial.userId)
@@ -182,19 +131,8 @@ export async function membershipForEdit(tx: Transaction, id: string) {
   return { ...current, userId: current.userId }
 }
 
-export async function insertMembership(tx: Transaction, values: MembershipValues) {
+async function insertMembership(tx: Transaction, values: MembershipValues) {
   const [created] = await tx.insert(directMembership).values(values).returning({ id: directMembership.id })
   if (!created) throw new Error("Membership creation returned no record.")
-  await tickPlacedVoice(tx, values)
   return created
-}
-
-/**
- * Whoever is placed in a Section can sing its Voice, so it is ticked among what they can sing. A
- * placement already over says nothing about today.
- */
-async function tickPlacedVoice(tx: Transaction, { userId, groupId, voice, endDate }: MembershipValues) {
-  if (voice === null || (endDate !== null && endDate <= stockholmToday())) return
-  const { type } = await requireGroup(tx, groupId)
-  if (type === GroupType.Section) await addVoiceCapability(tx, { userId, voice })
 }

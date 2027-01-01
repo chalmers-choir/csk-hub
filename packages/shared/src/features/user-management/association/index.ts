@@ -1,7 +1,7 @@
 import { z } from "zod"
 import { ASSOCIATION_STATUS_VALUES } from "../../../shared/enum-values"
 
-/** A User's relationship with CSK. A User without one, such as an external Dirigent, has no status. */
+/** A User's relationship with CSK. A User without one, such as an account awaiting classification, has no status. */
 export type AssociationStatus = (typeof ASSOCIATION_STATUS_VALUES)[number]
 
 export const associationStatusSchema = z.enum(ASSOCIATION_STATUS_VALUES).nullable()

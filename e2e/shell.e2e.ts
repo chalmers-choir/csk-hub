@@ -358,3 +358,55 @@ test("install metadata, manifest, icons and service worker are served", async ({
     .poll(() => page.evaluate(async () => Boolean(await navigator.serviceWorker.getRegistration("/"))))
     .toBe(true)
 })
+
+test("on a phone, editing a Post hides quick access and keeps the caret above the keyboard", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await signIn(page, admin)
+  await page.goto("/news/new?publisher=personal")
+  const bar = page.getByRole("navigation", { name: "Quick access" })
+  const editor = page.getByRole("textbox", { name: "Post" })
+  await expect(bar).toBeVisible()
+  await page.getByLabel("Title").fill("Keyboard journey")
+  await expect(bar).toBeHidden()
+  await editor.click()
+  await page.keyboard.type("The caret must remain visible.")
+  // An overlay keyboard reduces only the visual viewport (older iOS), not the page pane.
+  await page.evaluate(() => {
+    const viewport = window.visualViewport
+    if (!viewport) throw new Error("Expected visual viewport")
+    Object.defineProperty(viewport, "height", { configurable: true, value: 440 })
+    viewport.dispatchEvent(new Event("resize"))
+  })
+  await expect
+    .poll(() =>
+      editor.evaluate((element) => {
+        const selection = window.getSelection()
+        if (!selection?.focusNode || !element.contains(selection.focusNode)) return false
+        const caret = document.createRange()
+        caret.setStart(selection.focusNode, selection.focusOffset)
+        caret.collapse(true)
+        const bounds = caret.getBoundingClientRect()
+        return bounds.top >= 50 && bounds.bottom <= 440
+      })
+    )
+    .toBe(true)
+  await expect(bar).toBeHidden()
+  await page.evaluate(() => {
+    const viewport = window.visualViewport
+    if (!viewport) throw new Error("Expected visual viewport")
+    Object.defineProperty(viewport, "height", { configurable: true, value: 844 })
+    viewport.dispatchEvent(new Event("resize"))
+  })
+  await expect(bar).toBeVisible()
+  await expect(editor).toBeFocused()
+
+  // When the browser supports resizes-content, both the layout and visual viewport shrink.
+  await page.evaluate(() => {
+    if (window.visualViewport) Reflect.deleteProperty(window.visualViewport, "height")
+  })
+  await page.setViewportSize({ width: 390, height: 440 })
+  await expect(bar).toBeHidden()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(bar).toBeVisible()
+  await expect(editor).toBeFocused()
+})

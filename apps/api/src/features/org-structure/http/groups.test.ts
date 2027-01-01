@@ -1,4 +1,5 @@
 import { afterAll, expect, test } from "bun:test"
+import { insertMemberships } from "@test/memberships"
 import { addDays, stockholmToday } from "@csk-hub/shared/core/dates"
 import {
   currentOrganisationYear,
@@ -244,8 +245,8 @@ describeWithDatabase("Committees and Other Groups over HTTP", database, (t) => {
     const boardCoordinator = await h.signedIn({ name: "Organisation gigmaster" })
     const conductor = await h.signedIn({ name: "Conductor" })
     const committeeMember = await h.signedIn({ name: "Committee member" })
-    expectSuccess(await addDirectMembership(t.db, { userId: coordinator.member.id, groupId: choir, startDate: today }))
-    expectSuccess(await addDirectMembership(t.db, { userId: conductor.member.id, groupId: choir, startDate: today }))
+    await insertMemberships(t.db, { userId: coordinator.member.id, groupId: choir, startDate: today })
+    await insertMemberships(t.db, { userId: conductor.member.id, groupId: choir, startDate: today })
     const appointment = expectSuccess(
       await fillPosition(t.db, {
         userId: coordinator.member.id,

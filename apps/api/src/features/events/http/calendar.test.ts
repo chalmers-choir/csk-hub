@@ -1,9 +1,9 @@
 import { afterAll, expect, test } from "bun:test"
+import { insertMemberships } from "@test/memberships"
 import { eq } from "drizzle-orm"
 import { getEnv } from "@/core/config/env"
 import { activityDelivery } from "@/core/db/schema/activity"
 import { event, eventTarget } from "@/core/db/schema/events"
-import { directMembership } from "@/core/db/schema/org-structure"
 import { describeWithDatabase } from "@test/database"
 import { associationMembership } from "@/core/db/schema/association-membership"
 import { changeEventStatus } from "../lifecycle"
@@ -341,12 +341,13 @@ describeWithDatabase("the calendar, Responses and attendance over HTTP", databas
     await joining(singer.member.id, otherChoir)
     await joining(waiting.member.id, choir)
     await joining(unassigned.member.id, choir)
-    await t.db.insert(directMembership).values([
+    await insertMemberships(
+      t.db,
       { userId: singer.member.id, groupId: section, voice: "B1", startDate: "2020-01-01", endDate: firstDay },
       { userId: singer.member.id, groupId: section, voice: "B2", startDate: firstDay },
       { userId: singer.member.id, groupId: otherSection, voice: "B1", startDate: "2020-01-01" },
       { userId: waiting.member.id, groupId: section, voice: "B1", startDate: "2020-01-01" }
-    ])
+    )
     const rehearsal = await stored({
       type: "Rehearsal",
       participationMode: "ResponseRequired",

@@ -13,7 +13,7 @@ const inventory = {
     ["delivery", "post_read", "conversation_read_state", "push_subscription", "activity_delivery"]
   ],
   retained: [
-    ["participation", "direct_membership", "position_appointment"],
+    ["participation", "direct_membership", "choir_placement", "voice_period", "position_appointment"],
     ["posts", "post", "post_target"],
     ["messages", "message", "conversation", "direct_conversation", "group_conversation"],
     ["assignments", "event", "rehearsal", "gig"],

@@ -6319,10 +6319,10 @@
               "SECTION_REQUIRES_PLACEMENT",
               "INVALID_MEMBERSHIP_VOICE",
               "VOICE_NOT_SUNG_IN_CHOIR",
-              "VOICE_NOT_SUNG_IN_SECTION",
               "VOICE_NOT_SUNG_BY_MEMBER",
               "ALREADY_IN_SECTION",
               "NOT_A_SINGER",
+              "DIRIGENT_WITHOUT_VOICE",
               "SAME_VOICE",
               "POSITION_NOT_FOUND",
               "POSITION_NOT_ALLOWED",
@@ -6752,7 +6752,7 @@
               "former",
               null
             ],
-            "description": "Null without an Association membership, as for an external Dirigent."
+            "description": "Null without an Association membership, as for an account awaiting classification."
           },
           "choirs": {
             "type": "array",
@@ -8149,10 +8149,10 @@
               "section-requires-placement",
               "invalid-membership-voice",
               "voice-not-sung-in-choir",
-              "voice-not-sung-in-section",
               "voice-not-sung-by-member",
               "already-in-section",
               "not-a-singer",
+              "dirigent-without-voice",
               "same-voice",
               "position-not-found",
               "position-not-allowed",
@@ -16728,7 +16728,7 @@
       "put": {
         "operationId": "correctMembership",
         "summary": "Corrects a mistaken membership record, keeping its identity.",
-        "description": "Only a Section membership can move, to another Section of the same Choir.",
+        "description": "A membership stays in its Group. Choirs and their Sections are corrected as placements.",
         "tags": [
           "org-structure"
         ],
