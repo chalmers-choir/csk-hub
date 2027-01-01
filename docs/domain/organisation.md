@@ -29,8 +29,8 @@ erDiagram
   up the two kinds yourself misses Groups or counts people twice.
 
 The catalogue's current rules also apply to past appointments, so **editing the catalogue can change
-history**. The database repeats some of its rules; see
-[rules that only the SQL knows](../architecture/data-storage.md#rules-that-only-the-sql-knows).
+history**. The database has its rules as rows; see
+[organisation rules as rows](../architecture/data-storage.md#organisation-rules-as-rows).
 
 ## Examples
 
@@ -192,7 +192,7 @@ types in [`features/voice/model`](../../packages/shared/src/features/voice/model
 - **Permission is the route's job.** Commands and read models check none; a middleware on
   `/api/v1/organisation` requires `org.manage`.
 - **Adding a Group type or Position** starts in `identifiers.ts` and `catalogue.ts`, which the typecheck
-  makes you complete. Then update the matching SQL rules in a migration, and the labels in every
+  makes you complete. Then change the matching rows in a migration, and the labels in every
   catalogue. Stored codes are kebab-case and don't change with translations.
 - Tests use a disposable database and skip without PostgreSQL. A skipped run proves nothing about
   migrations or constraints.

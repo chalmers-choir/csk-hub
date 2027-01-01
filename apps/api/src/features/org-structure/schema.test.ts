@@ -1,7 +1,14 @@
 import { afterAll, describe, expect, test } from "bun:test"
 import { GROUP_POLICIES, GroupType, POSITION_DEFINITIONS, PositionCode } from "@csk-hub/shared/core/org-structure"
 import { sql } from "drizzle-orm"
-import { directMembership, group, positionAppointment } from "@/core/db/schema/org-structure"
+import {
+  directMembership,
+  group,
+  groupTypePolicy,
+  position,
+  positionAppointment,
+  positionGrant
+} from "@/core/db/schema/org-structure"
 import { createOrganisationGroup } from "./group-management"
 import { createOrgStructureTestDatabase, expectSuccess } from "@test/org-structure"
 
@@ -11,24 +18,56 @@ describe.skipIf(!database)("final organisation schema", () => {
   const t = database as NonNullable<typeof database>
   afterAll(() => t.drop())
 
-  test("stored Group codes and SQL policies match the complete catalogue", async () => {
+  test("the rule tables match the complete catalogue", async () => {
     const codes = await t.db.execute<{ code: string }>(sql`
       SELECT unnest(enum_range(NULL::group_type))::text AS code
     `)
     expect(codes.rows.map(({ code }) => code)).toEqual(Object.values(GroupType))
-    for (const type of Object.values(GroupType)) {
-      const result = await t.db.execute<{ policy: unknown }>(sql`
-        SELECT organisation_group_policy(${type}) AS policy
-      `)
-      expect(result.rows[0]?.policy).toEqual(GROUP_POLICIES[type])
+
+    const policies = await t.db.select().from(groupTypePolicy)
+    expect(new Map(policies.map(({ type, ...policy }) => [type, policy]))).toEqual(
+      new Map(
+        Object.values(GroupType).map((type) => {
+          const { scope, lifetime, directMembership } = GROUP_POLICIES[type]
+          return [type, { scope, lifetime, directMembership }]
+        })
+      )
+    )
+
+    const positions = await t.db.select().from(position)
+    expect(new Map(positions.map(({ code, ...definition }) => [code, definition]))).toEqual(
+      new Map(
+        Object.values(PositionCode).map((code) => {
+          const { context, endPolicy } = POSITION_DEFINITIONS[code]
+          return [code, { contextType: context, endPolicy }]
+        })
+      )
+    )
+
+    const grants = await t.db.select().from(positionGrant)
+    expect(grants.map((grant) => `${grant.positionCode} ${grant.groupType}`).sort()).toEqual(
+      Object.entries(POSITION_DEFINITIONS)
+        .flatMap(([code, { grants }]) => grants.map((type) => `${code} ${type}`))
+        .sort()
+    )
+  })
+
+  test("one person holds one elected post at a time, whatever the writer says the context is", async () => {
+    const contextGroupId = await t.annualGroup(GroupType.Board, 2045)
+    const appointment = {
+      userId: await t.user(),
+      contextGroupId,
+      organisationYear: 2045,
+      startDate: "2045-07-01",
+      endDate: "2046-07-01"
     }
-    for (const code of Object.values(PositionCode)) {
-      const result = await t.db.execute<{ policy: unknown }>(sql`
-        SELECT organisation_position_policy(${code}) AS policy
-      `)
-      expect(result.rows[0]?.policy).toMatchObject(POSITION_DEFINITIONS[code])
-    }
-    await expect(t.db.execute(sql`SELECT 'Gigmästeri'::group_type`).execute()).rejects.toBeDefined()
+    await t.db.insert(positionAppointment).values({ ...appointment, positionCode: PositionCode.Chair })
+    await expect(
+      t.db
+        .insert(positionAppointment)
+        .values({ ...appointment, positionCode: PositionCode.Treasurer, contextType: GroupType.Choir })
+        .execute()
+    ).rejects.toMatchObject({ cause: { constraint: "position_appointment_board_excl" } })
   })
 
   test("Section Voice containment and direct period overlap are database enforced", async () => {

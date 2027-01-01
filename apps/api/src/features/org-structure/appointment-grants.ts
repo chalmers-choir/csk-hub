@@ -5,17 +5,23 @@ import {
   POSITION_DEFINITIONS,
   type PositionCode
 } from "@csk-hub/shared/core/org-structure"
-import { and, eq, inArray, isNull, or, sql } from "drizzle-orm"
+import { and, eq, inArray, isNull, ne, or, sql } from "drizzle-orm"
 import type { Database, Transaction } from "@/core/db"
 import { overlapping } from "@/core/db/periods"
-import { directMembership, group, positionAppointment } from "@/core/db/schema/org-structure"
+import {
+  directMembership,
+  group,
+  groupTypePolicy,
+  positionAppointment,
+  positionGrant
+} from "@/core/db/schema/org-structure"
 import type { GroupRow } from "./lookup"
 import { RuleViolation } from "./operation"
 import type { Period } from "./period-rules"
 
 /*
- * A Position makes its holder a member of the Groups that POSITION_DEFINITIONS grants. Nothing is
- * stored for these memberships: they follow from the appointment, with its dates.
+ * A Position makes its holder a member of the Groups that the catalogue grants, which reads find in
+ * position_grant. Nothing is stored for these memberships: they follow from the appointment, with its dates.
  */
 
 /**
@@ -24,25 +30,28 @@ import type { Period } from "./period-rules"
  * count, so that archiving one does not rewrite who was in it.
  */
 export function appointmentMemberships(database: Database) {
-  const matches = Object.entries(POSITION_DEFINITIONS).flatMap(([code, definition]) =>
-    definition.grants.map((type) =>
-      and(
-        eq(positionAppointment.positionCode, code as PositionCode),
-        eq(group.type, type),
-        type === definition.context ? eq(group.id, positionAppointment.contextGroupId) : undefined,
-        GROUP_POLICIES[type].lifetime === "annual"
-          ? eq(group.organisationYear, positionAppointment.organisationYear)
-          : isNull(group.organisationYear)
-      )
-    )
-  )
   return database
     .select({
       appointmentId: sql<string>`${positionAppointment.id}`.as("appointment_id"),
       groupId: sql<string>`${group.id}`.as("group_id")
     })
     .from(positionAppointment)
-    .innerJoin(group, or(...matches) ?? sql`false`)
+    .innerJoin(positionGrant, eq(positionGrant.positionCode, positionAppointment.positionCode))
+    .innerJoin(groupTypePolicy, eq(groupTypePolicy.type, positionGrant.groupType))
+    .innerJoin(
+      group,
+      and(
+        eq(group.type, positionGrant.groupType),
+        or(
+          ne(positionGrant.groupType, positionAppointment.contextType),
+          eq(group.id, positionAppointment.contextGroupId)
+        ),
+        or(
+          and(eq(groupTypePolicy.lifetime, "annual"), eq(group.organisationYear, positionAppointment.organisationYear)),
+          and(ne(groupTypePolicy.lifetime, "annual"), isNull(group.organisationYear))
+        )
+      )
+    )
     .as("appointment_memberships")
 }
 
