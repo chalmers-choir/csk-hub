@@ -319,6 +319,7 @@ describeWithDatabase("the calendar, Responses and attendance over HTTP", databas
         {
           userId: singer.member.id,
           name: "Rehearsal singer",
+          associationStatus: null,
           answer: "Yes",
           respondedAt: expect.any(String),
           comment: null,
