@@ -141,10 +141,12 @@ test("an Admin reviews a CSV with an existing email and invites the remaining Us
     name: "members.csv",
     mimeType: "text/csv",
     buffer: Buffer.from(
-      `name,email\nDuplicate,${fixtures.tenor.email.toUpperCase()}\n${name},imported_${unique}@example.test\n`
+      `name,email,membership,joinedAt\nDuplicate,${fixtures.tenor.email.toUpperCase()},,\n${name},imported_${unique}@example.test,passive,2020\n`
     )
   })
   await expect(dialog.getByText("A member with that email already exists.")).toBeVisible()
+  await expect(dialog.getByText("Write the term like VT20 or HT20.")).toBeVisible()
+  await dialog.getByRole("textbox", { name: "Joined" }).last().fill("VT20")
   await expect(dialog.getByText("1 invite(s) ready to send")).toBeVisible()
   const refresh = Promise.withResolvers<void>()
   await page.route(

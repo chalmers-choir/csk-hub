@@ -578,7 +578,17 @@
       "too-many-users": "You can import up to 50 users at a time."
     },
     "csvFile": "CSV file",
-    "csvColumns": "Required columns: name, email. Other columns are ignored.",
+    "csvColumns": "Required columns: name, email. Optional: membership (active or passive), joinedAt (such as VT20 or HT20), section (such as KKB1). Other columns are ignored.",
+    "importColumns": {
+      "membership": "Membership",
+      "joinedAt": "Joined",
+      "section": "Section"
+    },
+    "importCellProblems": {
+      "membership-unknown": "Membership must be active or passive.",
+      "term-unknown": "Write the term like VT20 or HT20.",
+      "section-unknown": "Write an active choir and the voice sung there, like KKB1."
+    },
     "csvExtensionRequired": "Please choose a file with a .csv extension.",
     "csvTooLarge": "The CSV must be 1 MB or smaller.",
     "emailExists": "A member with that email already exists.",

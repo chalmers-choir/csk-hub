@@ -562,7 +562,7 @@
     "inviteNotSentDescription": "Verwende „Einladung senden“ für {email} aus der Mitgliederliste.",
     "usernameHandle": "@{username}",
     "importUsers": "Benutzer importieren",
-    "importDescription": "Lade eine CSV mit Namens- und E-Mail-Spalten hoch und prüfe jede Zeile vor dem Einladen.",
+    "importDescription": "Lade eine CSV mit den Spalten name und email hoch und prüfe jede Zeile vor dem Einladen.",
     "importActionErrors": {
       "invalid-preview": "Die Importvorschau ist ungültig. Bitte lade die CSV-Datei erneut hoch."
     },
@@ -578,7 +578,17 @@
       "too-many-users": "Du kannst höchstens 50 Benutzer auf einmal importieren."
     },
     "csvFile": "CSV-Datei",
-    "csvColumns": "Erforderliche Spalten: Name, E-Mail. Andere Spalten werden ignoriert.",
+    "csvColumns": "Erforderliche Spalten: name, email. Optional: membership (active oder passive), joinedAt (etwa VT20 oder HT20), section (etwa KKB1). Andere Spalten werden ignoriert.",
+    "importColumns": {
+      "membership": "Mitgliedschaft",
+      "joinedAt": "Beitritt",
+      "section": "Stimme"
+    },
+    "importCellProblems": {
+      "membership-unknown": "Die Mitgliedschaft muss active oder passive sein.",
+      "term-unknown": "Schreibe das Semester wie VT20 oder HT20.",
+      "section-unknown": "Schreibe einen aktiven Chor und die Stimme dort, etwa KKB1."
+    },
     "csvExtensionRequired": "Wähle eine Datei mit der Erweiterung .csv.",
     "csvTooLarge": "Die CSV darf höchstens 1 MB groß sein.",
     "emailExists": "Ein Mitglied mit dieser E-Mail-Adresse existiert bereits.",

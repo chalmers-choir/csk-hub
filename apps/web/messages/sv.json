@@ -562,7 +562,7 @@
     "inviteNotSentDescription": "Använd ”Skicka inbjudan” för {email} från medlemslistan.",
     "usernameHandle": "@{username}",
     "importUsers": "Importera användare",
-    "importDescription": "Ladda upp en CSV med kolumnerna namn och e-post och granska sedan varje rad innan du bjuder in.",
+    "importDescription": "Ladda upp en CSV med kolumnerna name och email och granska sedan varje rad innan du bjuder in.",
     "importActionErrors": {
       "invalid-preview": "Importförhandsvisningen är ogiltig. Ladda upp CSV-filen igen."
     },
@@ -578,7 +578,17 @@
       "too-many-users": "Du kan importera högst 50 användare åt gången."
     },
     "csvFile": "CSV-fil",
-    "csvColumns": "Obligatoriska kolumner: namn, e-post. Andra kolumner ignoreras.",
+    "csvColumns": "Obligatoriska kolumner: name, email. Valfria: membership (active eller passive), joinedAt (till exempel VT20 eller HT20), section (till exempel KKB1). Andra kolumner ignoreras.",
+    "importColumns": {
+      "membership": "Medlemskap",
+      "joinedAt": "Gick med",
+      "section": "Stämma"
+    },
+    "importCellProblems": {
+      "membership-unknown": "Medlemskap måste vara active eller passive.",
+      "term-unknown": "Skriv terminen som VT20 eller HT20.",
+      "section-unknown": "Skriv en aktiv kör och rösten där, till exempel KKB1."
+    },
     "csvExtensionRequired": "Välj en fil med filändelsen .csv.",
     "csvTooLarge": "CSV-filen får vara högst 1 MB.",
     "emailExists": "En medlem med den e-postadressen finns redan.",
