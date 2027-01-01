@@ -548,8 +548,6 @@
     "add": "Lägg till medlem",
     "addDescription": "Skapa ett nytt konto för en CSK-medlem.",
     "joinedTerm": "Gick med i CSK (valfritt)",
-    "joinedTermDescription": "Terminen då personen gick med, till exempel VT20 eller HT20. Lämnas det tomt räknas dagens datum.",
-    "sectionDescription": "Personen sjunger där från dagen hen gick med.",
     "noSection": "Ingen stämma",
     "addErrors": {
       "name-required": "Namn måste fyllas i.",
@@ -687,8 +685,7 @@
       "positionIn": "{position}, {context}",
       "keepsAdmin": "{memberName} behåller administratörsrollen. Ändra roller separat vid behov.",
       "historyKept": "Tidigare perioder finns kvar i historiken. Konversationer påverkas inte."
-    },
-    "invitationStatusDescription": "Välj inget föreningsmedlemskap för någon utanför CSK, till exempel en gästdirigent."
+    }
   },
   "AccountSettings": {
     "pageTitle": "Kontoinställningar",

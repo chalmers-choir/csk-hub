@@ -27,7 +27,6 @@ export function InvitationStatusField({
   return (
     <SelectField
       label={t("associationStatus")}
-      description={t("invitationStatusDescription")}
       options={CHOICES.map((choice) => ({ value: choice, label: statusLabel(statusOf(choice)) }))}
       value={value}
       onValueChange={(next) => onChange(next as InvitationChoice)}

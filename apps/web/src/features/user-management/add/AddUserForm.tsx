@@ -81,13 +81,12 @@ export function AddUserForm() {
                 : undefined
           }}
         >
-          {(field) => <field.InputField label={t("joinedTerm")} description={t("joinedTermDescription")} />}
+          {(field) => <field.InputField label={t("joinedTerm")} placeholder="VT20" />}
         </form.AppField>
         <form.AppField name="section">
           {(field) => (
             <field.SelectField
               label={t("importColumns.section")}
-              description={t("sectionDescription")}
               options={[
                 { value: NO_PLACE, label: t("noSection") },
                 ...places.map(({ label }) => ({ value: label, label }))
