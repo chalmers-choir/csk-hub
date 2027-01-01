@@ -66,6 +66,26 @@ describeWithDatabase("an Event for some that everyone in CSK may see", database,
     expect((await respond(eventId, visitor)).status).toBe(200)
   })
 
+  test("an Event that becomes one for a committee loses its extra readers, also when the change doesn't mention them", async () => {
+    const { organiserGroupId, organiser, visitor, targets } = await people()
+    await joining(visitor.member.id, await t.choir("MK"))
+    await t.db
+      .insert(associationMembership)
+      .values({ userId: visitor.member.id, status: "active", startDate: "2020-01-01" })
+    const eventId = await stored({
+      type: "Gig",
+      organiserGroupId,
+      targets,
+      visibility: { csk: true, choirs: [], active: true, passive: true, former: false }
+    })
+    const status = async () => (await h.request(pathOf(eventId), { cookie: visitor.cookie })).status
+    expect(await status()).toBe(200)
+
+    const body = form({ type: "Gig", organiserGroupId, targets: [{ groupId: await t.group("other") }] })
+    expect((await h.request(pathOf(eventId), { method: "PUT", cookie: organiser.cookie, body })).status).toBe(204)
+    expect(await status()).toBe(404)
+  })
+
   test("is listed for everyone, but asks and waits only for those it is for", async () => {
     const { organiserGroupId, organiser, singer, visitor, targets } = await people()
     const gig = { type: "Gig", participationMode: "ResponseRequired" } as const

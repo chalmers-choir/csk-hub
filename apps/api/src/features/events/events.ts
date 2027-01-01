@@ -246,7 +246,7 @@ async function eventValues(tx: Transaction, input: EventInput, current: CurrentR
     locationText: text(input.locationText),
     organiserGroupId,
     audienceMembership: input.audienceMembership,
-    visibility: isPrivate && input.visibility ? visibleToChoirs([]) : input.visibility,
+    visibility: isPrivate ? visibleToChoirs([]) : input.visibility,
     audienceAll,
     includeFormer: audienceAll && Boolean(input.includeFormer)
   }
