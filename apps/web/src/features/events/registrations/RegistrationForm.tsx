@@ -65,7 +65,6 @@ export function RegistrationForm({
       }}
       className="flex flex-col gap-4"
     >
-      {registration.prefilled.length > 0 ? <p className="text-sm text-muted-foreground">{t("prefilled")}</p> : null}
       {registration.questions.map((question, index) => (
         <QuestionField key={question.id} form={form} question={question} index={index} />
       ))}
