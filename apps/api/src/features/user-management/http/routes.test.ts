@@ -564,12 +564,16 @@ describeWithDatabase("User administration over HTTP", database, (t) => {
     const admin = await signedInClient({ role: "admin" })
     const { member, cookie, secret } = await h.signedInWithTotp()
     const path = { userId: member.id }
+    const lastSignIn = async () => (await listed(admin.client, member.id))?.lastSignedInAt
+    const initial = await lastSignIn()
     const challenge = await h.signIn(member)
+    expect(await lastSignIn()).toBe(initial)
     const trusted = await h.request("/api/auth/two-factor/verify-totp", {
       body: { code: totp(secret), trustDevice: true },
       cookie: challenge.cookie
     })
     expect(trusted.status).toBe(200)
+    expect(Date.parse((await lastSignIn()) ?? "")).toBeGreaterThan(Date.parse(initial ?? ""))
     expect(await listed(admin.client, member.id)).toMatchObject({ twoFactorEnabled: true })
     using logs = captureLogs()
 

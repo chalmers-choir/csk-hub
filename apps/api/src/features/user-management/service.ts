@@ -3,7 +3,6 @@ import type { Database } from "@/core/db"
 import { associationMembership, currentAssociationOf } from "@/core/db/schema/association-membership"
 import { account, user } from "@/core/db/schema/auth"
 import { memberDetails, memberJoinedAt } from "@/core/db/schema/member-details"
-
 import { userSignIn } from "@/core/db/schema/user-sign-in"
 
 /** Every User, by name, with their status. The caller authorizes `user.administer`. */
