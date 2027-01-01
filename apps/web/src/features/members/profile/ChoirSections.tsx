@@ -19,14 +19,14 @@ export function ChoirSections({ choirs }: Pick<MemberProfile, "choirs">) {
       : []
   )
   return (
-    <section aria-labelledby="choir-sections-title">
-      <h2 id="choir-sections-title" className="mb-3 font-heading text-lg font-semibold">
+    <section aria-labelledby="choir-sections-title" className="rounded-3xl border bg-card px-6 py-4">
+      <h2 id="choir-sections-title" className="text-xs text-muted-foreground">
         {t("singsIn")}
       </h2>
       {sections.length ? (
-        <ul className="flex flex-wrap gap-2">
+        <ul className="flex flex-wrap items-center gap-x-4 gap-y-1">
           {sections.map(({ id, name, color }) => (
-            <li key={id} className="inline-flex items-center gap-2 rounded-full border px-3 py-1 text-sm font-medium">
+            <li key={id} className="inline-flex items-center gap-2 font-heading text-lg font-semibold">
               {color ? (
                 <span className="size-2 rounded-full" style={{ backgroundColor: color }} aria-hidden="true" />
               ) : null}
@@ -35,7 +35,7 @@ export function ChoirSections({ choirs }: Pick<MemberProfile, "choirs">) {
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-muted-foreground">{t("noCurrentSection")}</p>
+        <p className="font-heading text-lg font-semibold">{t("noCurrentSection")}</p>
       )}
     </section>
   )
