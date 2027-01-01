@@ -1559,7 +1559,7 @@
       "unanswered": "Inte besvarad",
       "savedRegistered": "Du har en plats.",
       "savedWaitlisted": "Du står på reservlistan.",
-      "optional": "{label} (valfritt)",
+      "required": "obligatorisk",
       "privacy": "Dina svar syns bara för dig och evenemangets arrangörer.",
       "yes": "Ja",
       "no": "Nej"

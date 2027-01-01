@@ -1559,7 +1559,7 @@
       "unanswered": "Nicht beantwortet",
       "savedRegistered": "Du hast einen Platz.",
       "savedWaitlisted": "Du stehst auf der Warteliste.",
-      "optional": "{label} (optional)",
+      "required": "Pflichtfrage",
       "privacy": "Deine Antworten sehen nur du und die Organisatoren der Veranstaltung.",
       "yes": "Ja",
       "no": "Nein"

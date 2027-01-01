@@ -1559,7 +1559,7 @@
       "unanswered": "Not answered",
       "savedRegistered": "You have a place.",
       "savedWaitlisted": "You are on the waitlist.",
-      "optional": "{label} (optional)",
+      "required": "required",
       "privacy": "Your answers are visible only to you and the Event's organisers.",
       "yes": "Yes",
       "no": "No"

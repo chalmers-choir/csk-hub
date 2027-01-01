@@ -99,9 +99,9 @@ test("a member registers with their answers, and the organiser sees them on the 
   await expect(singing.getByText("0/40 places taken")).toBeVisible()
 
   // The drink is required.
-  await singing.getByRole("textbox", { name: "Food fuss (optional)" }).fill("No kiwi")
+  await singing.getByRole("textbox", { name: "Food fuss" }).fill("No kiwi")
   await singing.getByRole("button", { name: "Vegetarian" }).click()
-  await expect(singing.getByRole("textbox", { name: "Food fuss (optional)" })).toHaveValue("No kiwi, Vegetarian")
+  await expect(singing.getByRole("textbox", { name: "Food fuss" })).toHaveValue("No kiwi, Vegetarian")
   await singing.getByRole("button", { name: "Sign up" }).click()
   await expect(singing.getByText("Answer every required question.")).toBeVisible()
 

@@ -100,7 +100,16 @@ function QuestionField({
   const locale = useLocale()
   const id = useId()
   const parts = answerParts(question.topic, locale)
-  const label = question.required ? question.label : t("optional", { label: question.label })
+  const label = (
+    <span>
+      {question.label}
+      {question.required ? (
+        <span aria-hidden="true" className="text-warning">
+          {" *"}
+        </span>
+      ) : null}
+    </span>
+  )
 
   if (question.kind === "Text") {
     return (
@@ -154,7 +163,10 @@ function QuestionField({
     <form.Field name={`answers[${index}].optionIds`}>
       {(field) => (
         <FieldSet>
-          <FieldLegend variant="label">{label}</FieldLegend>
+          <FieldLegend variant="label">
+            {label}
+            {question.required ? <span className="sr-only">{` (${t("required")})`}</span> : null}
+          </FieldLegend>
           {question.kind === "SingleChoice" ? (
             <RadioGroup
               value={field.state.value[0] ?? ""}

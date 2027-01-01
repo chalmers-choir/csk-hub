@@ -58,9 +58,9 @@ const STANDARD_QUESTIONS: Record<RegistrationQuestionTopic, StandardQuestion> = 
     kind: "Text",
     required: false,
     text: {
-      en: "I would like to sing the song …",
-      sv: "Jag vill sjunga sången …",
-      de: "Ich möchte dieses Lied singen …"
+      en: "Would you like to start a song?",
+      sv: "Vill du ta upp en låt?",
+      de: "Möchtest du ein Lied anstimmen?"
     },
     options: {}
   }
