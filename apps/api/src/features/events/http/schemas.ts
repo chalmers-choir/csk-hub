@@ -80,7 +80,7 @@ export const RegistrationQuestionSchema = z.object({
   kind: RegistrationQuestionKindSchema,
   required: z.boolean(),
   topic: RegistrationQuestionTopicSchema.nullable().openapi({
-    description: "The next sign-up that asks about the same topic starts from the User's last answer."
+    description: "Set for a standard question, which the Hub words: its label and its options' labels are keys."
   }),
   options: z
     .array(z.object({ id: z.string(), label: z.string() }))

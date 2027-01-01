@@ -78,7 +78,9 @@ test("an organiser prepares a sittning's form and capacity, and publishes it", a
   await organising.getByRole("menuitem", { name: "Meal preference" }).click()
   await organising.getByRole("button", { name: "Add a common question" }).click()
   await organising.getByRole("menuitem", { name: "Dietary needs" }).click()
-  await expect(organising.getByRole("group", { name: "Question 1" }).getByRole("textbox").first()).toHaveValue("Meal")
+  const meal = organising.getByRole("group", { name: "Question 1" })
+  await expect(meal.getByText("What do you eat?")).toBeVisible()
+  await expect(meal.getByRole("textbox")).toHaveCount(0)
 
   await organising.getByRole("button", { name: "Save Draft" }).click()
   await expect(organising).toHaveURL(/\/events\/manage\/[0-9a-f-]{36}$/)
@@ -88,13 +90,13 @@ test("an organiser prepares a sittning's form and capacity, and publishes it", a
   await expect(organising.getByText("Event published.").first()).toBeVisible()
   await organising.goto(managementPath.replace("/manage", ""))
   await organising.getByRole("button", { name: "Registrations", exact: true }).click()
-  await expect(organising.getByText(/0 of 40 places taken/)).toBeVisible()
+  await expect(organising.getByText(/0\/40 places taken/)).toBeVisible()
 })
 
 test("a member registers with their answers, and the organiser sees them on the roster", async () => {
   await singing.goto(managementPath.replace("/manage", ""))
   await expect(singing.getByRole("heading", { level: 1, name: title })).toBeVisible()
-  await expect(singing.getByText("40 of 40 places left")).toBeVisible()
+  await expect(singing.getByText("0/40 places taken")).toBeVisible()
 
   // The meal is required.
   await singing.getByRole("textbox", { name: "Allergies or other dietary needs (optional)" }).fill("Lactose")
@@ -104,7 +106,7 @@ test("a member registers with their answers, and the organiser sees them on the 
   await singing.getByRole("radio", { name: "Vegetarian" }).click()
   await singing.getByRole("button", { name: "Sign up" }).click()
   await expect(singing.getByText("You have a place").first()).toBeVisible()
-  await expect(singing.getByText("39 of 40 places left")).toBeVisible()
+  await expect(singing.getByText("1/40 places taken")).toBeVisible()
   await expect(singing.getByRole("button", { name: "Withdraw" })).toBeVisible()
 
   await organising.goto(managementPath.replace("/manage", ""))

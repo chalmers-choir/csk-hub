@@ -1,4 +1,5 @@
 import type { RegistrationQuestionKind, RegistrationQuestionTopic } from "@csk-hub/shared/features/events/model"
+import { standardQuestion } from "@csk-hub/shared/features/events/standard-questions"
 import { asc, eq, inArray } from "drizzle-orm"
 import type { Database } from "@/core/db"
 import {
@@ -20,40 +21,29 @@ type Question = {
   kind: RegistrationQuestionKind
   required?: boolean
   topic?: RegistrationQuestionTopic
-  options?: readonly string[]
+  options?: readonly { label: string }[]
 }
 
-const ALLERGIES = "Har du några allergier?"
 const SONG = "Jag vill sjunga sången …"
 const COMMENT = "Något annat vi bör veta?"
 const TEAM = "Lagnamn"
 const TEXT_ANSWERS: Record<string, readonly string[]> = {
-  [ALLERGIES]: ["Nötter", "Gluten", "Laktos"],
+  [standardQuestion("diet").label]: ["Nötter", "Gluten", "Laktos"],
   [SONG]: ["Helan går", "Punschvisan", "En egenskriven visa om dirigenten"],
   [COMMENT]: ["Kommer direkt från labbet, runt halv sju", "Sitter gärna med stämman", "Kan stanna och städa"],
   [TEAM]: ["Kubbkören", "Falska kungar", "Basarna bygger torn"]
 }
 
-const DRINK = {
-  label: "Dryck",
-  kind: "SingleChoice",
-  required: true,
-  topic: "alcohol",
-  options: ["Med alkohol", "Alkoholfritt"]
-} as const
-
 export const PARTY_QUESTIONS: readonly Question[] = [
-  {
-    label: "Vad äter du?",
-    kind: "SingleChoice",
-    required: true,
-    topic: "meal",
-    options: ["Allätare", "Vegetariskt", "Veganskt"]
-  },
-  { label: ALLERGIES, kind: "Text", topic: "diet" },
-  { label: "Jag vill ha alkoholfri dryck", kind: "Checkbox" },
-  { label: "Vad kan du hjälpa till med?", kind: "MultipleChoice", options: ["Duka", "Servera", "Städa"] }
+  standardQuestion("meal"),
+  standardQuestion("diet"),
+  { label: "Jag kommer direkt från repet", kind: "Checkbox" },
+  { label: "Vad kan du hjälpa till med?", kind: "MultipleChoice", options: options("Duka", "Servera", "Städa") }
 ]
+
+function options(...labels: string[]) {
+  return labels.map((label) => ({ label }))
+}
 
 type LimitedEvent = {
   title: string
@@ -80,15 +70,9 @@ export const LIMITED_EVENTS: readonly LimitedEvent[] = [
     capacity: 24,
     costInfo: "180 kr inklusive mat",
     questions: [
-      {
-        label: "Mat",
-        kind: "SingleChoice",
-        required: true,
-        topic: "meal",
-        options: ["Kött", "Fisk", "Vegetariskt", "Veganskt"]
-      },
-      { label: ALLERGIES, kind: "Text", topic: "diet" },
-      DRINK,
+      standardQuestion("meal"),
+      standardQuestion("diet"),
+      standardQuestion("alcohol"),
       { label: SONG, kind: "Text" },
       { label: COMMENT, kind: "Text" }
     ],
@@ -103,9 +87,13 @@ export const LIMITED_EVENTS: readonly LimitedEvent[] = [
     capacity: 12,
     costInfo: "150 kr",
     questions: [
-      DRINK,
-      { label: ALLERGIES, kind: "Text", topic: "diet" },
-      { label: "Vad vill du helst prova?", kind: "MultipleChoice", options: ["Hårdost", "Blåmögelost", "Rött", "Vitt"] }
+      standardQuestion("alcohol"),
+      standardQuestion("diet"),
+      {
+        label: "Vad vill du helst prova?",
+        kind: "MultipleChoice",
+        options: options("Hårdost", "Blåmögelost", "Rött", "Vitt")
+      }
     ],
     signUps: { withdrawn: 1, registered: 11, waitlisted: 3 },
     accounts: {}
@@ -118,7 +106,7 @@ export const LIMITED_EVENTS: readonly LimitedEvent[] = [
     capacity: 20,
     costInfo: "Gratis",
     questions: [
-      { label: "Vad vill du spela?", kind: "MultipleChoice", options: ["Brädspel", "Kortspel", "Tv-spel"] },
+      { label: "Vad vill du spela?", kind: "MultipleChoice", options: options("Brädspel", "Kortspel", "Tv-spel") },
       { label: "Jag tar med ett eget spel", kind: "Checkbox" },
       { label: COMMENT, kind: "Text" }
     ],
@@ -149,7 +137,7 @@ export async function addRegistrationQuestions(database: Database, eventId: stri
     if (options.length > 0) {
       await database
         .insert(eventRegistrationQuestionOption)
-        .values(options.map((label, sortOrder) => ({ questionId: row.id, label, sortOrder })))
+        .values(options.map(({ label }, sortOrder) => ({ questionId: row.id, label, sortOrder })))
     }
   }
 }

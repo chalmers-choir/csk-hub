@@ -1,6 +1,8 @@
 import { registrationClosesAt } from "@csk-hub/shared/features/events/model"
+import { localizedQuestions } from "@csk-hub/shared/features/events/standard-questions"
 import { CircleCheck, Hourglass } from "lucide-react"
 import { useState } from "react"
+import { useLocale } from "@/core/i18n/I18nProvider"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
 import { Badge } from "@/shared/ui/base/badge"
 import { Button } from "@/shared/ui/base/button"
@@ -25,6 +27,7 @@ export function RegistrationCard({
 }) {
   const t = useTranslations("Events.registration")
   const format = useFormatter()
+  const questions = localizedQuestions(registration.questions, useLocale())
   const { own, canRegister, canWithdraw } = registration
   const active = own !== null && own.status !== "Withdrawn"
   const [editing, setEditing] = useState(false)
@@ -42,8 +45,11 @@ export function RegistrationCard({
           {registration.capacity !== null ? (
             <span>
               {registration.placesLeft === 0
-                ? t("full", { waitlisted: registration.waitlisted })
-                : t("placesLeft", { placesLeft: registration.placesLeft ?? 0, capacity: registration.capacity })}
+                ? t("full", { capacity: registration.capacity, waitlisted: registration.waitlisted })
+                : t("placesTaken", {
+                    taken: registration.capacity - (registration.placesLeft ?? 0),
+                    capacity: registration.capacity
+                  })}
             </span>
           ) : null}
         </CardDescription>
@@ -53,19 +59,19 @@ export function RegistrationCard({
         {canRegister && (!active || editing) ? (
           <RegistrationForm
             eventId={eventId}
-            registration={registration}
+            registration={{ ...registration, questions }}
             submitLabel={active ? t("save") : full ? t("joinWaitlist") : t("signUp")}
             onSaved={() => setEditing(false)}
             onCancel={active ? () => setEditing(false) : undefined}
           />
         ) : active ? (
-          <AnswerList questions={registration.questions} answers={own.answers} />
+          <AnswerList questions={questions} answers={own.answers} />
         ) : !canRegister && !own ? (
           <p className="text-sm text-muted-foreground">{t("notOpen")}</p>
         ) : null}
         {active && !editing ? (
           <div className="flex flex-wrap gap-2">
-            {canRegister && registration.questions.length > 0 ? (
+            {canRegister && questions.length > 0 ? (
               <Button type="button" variant="outline" size="sm" onClick={() => setEditing(true)}>
                 {t("editAnswers")}
               </Button>

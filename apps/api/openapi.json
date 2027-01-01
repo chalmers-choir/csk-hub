@@ -3784,65 +3784,84 @@
               "questions": {
                 "type": "array",
                 "items": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "format": "uuid",
-                      "description": "A saved question's id; none for a new one."
-                    },
-                    "label": {
-                      "type": "string",
-                      "maxLength": 200
-                    },
-                    "kind": {
-                      "type": "string",
-                      "enum": [
-                        "Text",
-                        "SingleChoice",
-                        "MultipleChoice",
-                        "Checkbox"
-                      ]
-                    },
-                    "required": {
-                      "type": "boolean"
-                    },
-                    "topic": {
-                      "type": "string",
-                      "nullable": true,
-                      "enum": [
-                        "meal",
-                        "diet",
-                        "alcohol",
-                        null
-                      ]
-                    },
-                    "options": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "id": {
-                            "type": "string",
-                            "format": "uuid"
-                          },
-                          "label": {
-                            "type": "string",
-                            "maxLength": 200
-                          }
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "description": "A saved question's id; none for a new one."
                         },
-                        "required": [
-                          "label"
-                        ]
+                        "topic": {
+                          "type": "string",
+                          "enum": [
+                            "meal",
+                            "diet",
+                            "alcohol"
+                          ],
+                          "description": "A standard question, whose text, kind and options the Hub sets."
+                        }
                       },
-                      "maxItems": 20
+                      "required": [
+                        "topic"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "description": "A saved question's id; none for a new one."
+                        },
+                        "topic": {
+                          "nullable": true
+                        },
+                        "label": {
+                          "type": "string",
+                          "maxLength": 200
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "Text",
+                            "SingleChoice",
+                            "MultipleChoice",
+                            "Checkbox"
+                          ]
+                        },
+                        "required": {
+                          "type": "boolean"
+                        },
+                        "options": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "label": {
+                                "type": "string",
+                                "maxLength": 200
+                              }
+                            },
+                            "required": [
+                              "label"
+                            ]
+                          },
+                          "maxItems": 20
+                        }
+                      },
+                      "required": [
+                        "label",
+                        "kind",
+                        "required",
+                        "options"
+                      ]
                     }
-                  },
-                  "required": [
-                    "label",
-                    "kind",
-                    "required",
-                    "options"
                   ]
                 },
                 "maxItems": 30
@@ -4088,7 +4107,7 @@
                     "alcohol",
                     null
                   ],
-                  "description": "The next sign-up that asks about the same topic starts from the User's last answer."
+                  "description": "Set for a standard question, which the Hub words: its label and its options' labels are keys."
                 },
                 "options": {
                   "type": "array",
@@ -4957,7 +4976,7 @@
                     "alcohol",
                     null
                   ],
-                  "description": "The next sign-up that asks about the same topic starts from the User's last answer."
+                  "description": "Set for a standard question, which the Hub words: its label and its options' labels are keys."
                 },
                 "options": {
                   "type": "array",
@@ -5945,7 +5964,7 @@
                         "alcohol",
                         null
                       ],
-                      "description": "The next sign-up that asks about the same topic starts from the User's last answer."
+                      "description": "Set for a standard question, which the Hub words: its label and its options' labels are keys."
                     },
                     "options": {
                       "type": "array",

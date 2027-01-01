@@ -1,4 +1,5 @@
 import type { Locale } from "@csk-hub/shared/core/i18n/locales"
+import { localizedQuestions } from "@csk-hub/shared/features/events/standard-questions"
 import type { EventRegistrationsView } from "./query"
 
 const LABELS: Record<Locale, { name: string; yes: string; no: string }> = {
@@ -13,14 +14,15 @@ const LABELS: Record<Locale, { name: string; yes: string; no: string }> = {
  */
 export function registrationsCsv(view: EventRegistrationsView, locale: Locale) {
   const labels = LABELS[locale]
-  const header = [labels.name, ...view.questions.map(({ label }) => label)]
+  const questions = localizedQuestions(view.questions, locale)
+  const header = [labels.name, ...questions.map(({ label }) => label)]
   const rows = view.confirmed.flatMap((registration) =>
     registration.userId === null
       ? []
       : [
           [
             registration.name ?? "",
-            ...view.questions.map((question) => {
+            ...questions.map((question) => {
               const answer = registration.answers.find(({ questionId }) => questionId === question.id)
               if (!answer) return ""
               if (question.kind === "Text") return answer.text ?? ""

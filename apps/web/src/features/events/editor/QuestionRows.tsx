@@ -14,6 +14,7 @@ import {
 } from "@/shared/ui/base/dropdown-menu"
 import { FieldError } from "@/shared/ui/base/field"
 import { OptionRows } from "./OptionRows"
+import { StandardQuestion } from "./StandardQuestion"
 import { QUESTION_PRESETS, usePresetQuestion } from "./use-preset-question"
 import { useRowKeys } from "./use-row-keys"
 
@@ -38,45 +39,53 @@ export const QuestionRows = withForm({
             {questions.state.value.map((question, index) => (
               <fieldset key={rows.keys[index]} className="flex flex-col gap-3 rounded-xl border p-4">
                 <legend className="px-1 text-sm font-medium">{t("question", { number: index + 1 })}</legend>
-                <div className="grid items-end gap-3 sm:grid-cols-[1fr_12rem]">
-                  <form.AppField name={`questions[${index}].label`}>
-                    {(field) => <field.InputField label={t("label")} maxLength={SHORT_TEXT_MAX_LENGTH} required />}
-                  </form.AppField>
-                  <form.AppField
-                    name={`questions[${index}].kind`}
-                    listeners={{
-                      // A choice question starts with one blank option to fill in.
-                      onChange: ({ value }) => {
-                        const options = form.getFieldValue(`questions[${index}].options`)
-                        if (hasOptions(value) && options.length === 0) {
-                          form.setFieldValue(`questions[${index}].options`, [{ id: "", label: "" }])
-                        }
-                      }
-                    }}
-                  >
-                    {(field) => (
-                      <field.SelectField
-                        label={t("kind")}
-                        options={REGISTRATION_QUESTION_KINDS.map((value) => ({ value, label: kinds(value) }))}
-                        required
-                      />
-                    )}
-                  </form.AppField>
-                </div>
-                {hasOptions(question.kind) ? <OptionRows form={form} index={index} /> : null}
+                {question.topic ? (
+                  <StandardQuestion question={question} />
+                ) : (
+                  <>
+                    <div className="grid items-end gap-3 sm:grid-cols-[1fr_12rem]">
+                      <form.AppField name={`questions[${index}].label`}>
+                        {(field) => <field.InputField label={t("label")} maxLength={SHORT_TEXT_MAX_LENGTH} required />}
+                      </form.AppField>
+                      <form.AppField
+                        name={`questions[${index}].kind`}
+                        listeners={{
+                          // A choice question starts with one blank option to fill in.
+                          onChange: ({ value }) => {
+                            const options = form.getFieldValue(`questions[${index}].options`)
+                            if (hasOptions(value) && options.length === 0) {
+                              form.setFieldValue(`questions[${index}].options`, [{ id: "", label: "" }])
+                            }
+                          }
+                        }}
+                      >
+                        {(field) => (
+                          <field.SelectField
+                            label={t("kind")}
+                            options={REGISTRATION_QUESTION_KINDS.map((value) => ({ value, label: kinds(value) }))}
+                            required
+                          />
+                        )}
+                      </form.AppField>
+                    </div>
+                    {hasOptions(question.kind) ? <OptionRows form={form} index={index} /> : null}
+                  </>
+                )}
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <form.Field name={`questions[${index}].required`}>
-                    {(field) => (
-                      <label className="flex items-center gap-2 text-sm">
-                        <Checkbox
-                          checked={field.state.value}
-                          onCheckedChange={(checked) => field.handleChange(checked === true)}
-                        />
-                        {question.kind === "Checkbox" ? t("requiredCheckbox") : t("required")}
-                      </label>
-                    )}
-                  </form.Field>
-                  <div className="flex gap-1">
+                  {question.topic ? null : (
+                    <form.Field name={`questions[${index}].required`}>
+                      {(field) => (
+                        <label className="flex items-center gap-2 text-sm">
+                          <Checkbox
+                            checked={field.state.value}
+                            onCheckedChange={(checked) => field.handleChange(checked === true)}
+                          />
+                          {question.kind === "Checkbox" ? t("requiredCheckbox") : t("required")}
+                        </label>
+                      )}
+                    </form.Field>
+                  )}
+                  <div className="ms-auto flex gap-1">
                     <Button
                       type="button"
                       variant="ghost"
@@ -147,6 +156,7 @@ export const QuestionRows = withForm({
                     {QUESTION_PRESETS.map((name) => (
                       <DropdownMenuItem
                         key={name}
+                        disabled={questions.state.value.some(({ topic }) => topic === name)}
                         onClick={() => {
                           rows.add()
                           questions.pushValue(presetQuestion(name))

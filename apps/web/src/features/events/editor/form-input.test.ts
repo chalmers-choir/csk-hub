@@ -1,3 +1,4 @@
+import { standardQuestion } from "@csk-hub/shared/features/events/standard-questions"
 import { expect, test } from "bun:test"
 import type { EventFormValues } from "@csk-hub/shared/features/events/form-values"
 import { EMPTY_EVENT_FORM, eventBody } from "./form-input"
@@ -65,7 +66,7 @@ test("a sittning sends its capacity and questions, keeping saved ids and droppin
         label: "Meal",
         kind: "SingleChoice",
         required: true,
-        topic: "meal",
+        topic: null,
         options: [
           { id: "meat", label: "Meat" },
           { id: "", label: "Vegetarian" }
@@ -89,19 +90,24 @@ test("a sittning sends its capacity and questions, keeping saved ids and droppin
         label: "Meal",
         kind: "SingleChoice",
         required: true,
-        topic: "meal",
         options: [
           { id: "meat", label: "Meat" },
           { id: undefined, label: "Vegetarian" }
         ]
       },
-      { id: undefined, label: "Alcohol", kind: "Checkbox", required: false, topic: null, options: [] }
+      { id: undefined, label: "Alcohol", kind: "Checkbox", required: false, options: [] }
     ]
   })
   expect(eventBody({ ...REHEARSAL, participationMode: "Registration" }).registration).toEqual({
     capacity: undefined,
     questions: []
   })
+})
+
+test("a standard question is sent by its topic alone", () => {
+  const question = { ...standardQuestion("diet"), id: "", options: [] }
+  const body = eventBody({ ...REHEARSAL, participationMode: "Registration", questions: [question] })
+  expect(body.registration?.questions).toEqual([{ id: undefined, topic: "diet" }])
 })
 
 test("an all-day Gig sends its days and its contact", () => {

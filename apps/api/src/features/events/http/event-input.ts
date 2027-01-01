@@ -26,6 +26,8 @@ import {
   VoiceFamilySchema
 } from "./schemas"
 
+const savedQuestionId = z.uuid().optional().openapi({ description: "A saved question's id; none for a new one." })
+
 const RegistrationFormBodySchema = z
   .object({
     capacity: z
@@ -36,16 +38,24 @@ const RegistrationFormBodySchema = z
       .openapi({ description: "The most confirmed places; none for no limit." }),
     questions: z
       .array(
-        z.object({
-          id: z.uuid().optional().openapi({ description: "A saved question's id; none for a new one." }),
-          label: z.string().max(SHORT_TEXT_MAX_LENGTH),
-          kind: RegistrationQuestionKindSchema,
-          required: z.boolean(),
-          topic: RegistrationQuestionTopicSchema.nullable().optional(),
-          options: z
-            .array(z.object({ id: z.uuid().optional(), label: z.string().max(SHORT_TEXT_MAX_LENGTH) }))
-            .max(MAX_QUESTION_OPTIONS)
-        })
+        z.union([
+          z.object({
+            id: savedQuestionId,
+            topic: RegistrationQuestionTopicSchema.openapi({
+              description: "A standard question, whose text, kind and options the Hub sets."
+            })
+          }),
+          z.object({
+            id: savedQuestionId,
+            topic: z.null().optional(),
+            label: z.string().max(SHORT_TEXT_MAX_LENGTH),
+            kind: RegistrationQuestionKindSchema,
+            required: z.boolean(),
+            options: z
+              .array(z.object({ id: z.uuid().optional(), label: z.string().max(SHORT_TEXT_MAX_LENGTH) }))
+              .max(MAX_QUESTION_OPTIONS)
+          })
+        ])
       )
       .max(MAX_REGISTRATION_QUESTIONS)
   })

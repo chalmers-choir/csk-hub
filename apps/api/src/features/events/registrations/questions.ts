@@ -3,6 +3,7 @@ import {
   type RegistrationQuestionKind,
   type RegistrationQuestionTopic
 } from "@csk-hub/shared/features/events/model"
+import { standardQuestion } from "@csk-hub/shared/features/events/standard-questions"
 import { asc, eq, inArray } from "drizzle-orm"
 import type { Database, Transaction } from "@/core/db"
 import {
@@ -14,15 +15,17 @@ import {
 import { RuleViolation } from "../operation"
 
 /** A question as the form saves it: one with an `id` is the saved question, one without is new. */
-export type RegistrationQuestionInput = {
-  id?: string | null
-  label: string
-  kind: RegistrationQuestionKind
-  required: boolean
-  topic?: RegistrationQuestionTopic | null
-  /** Only for the choice kinds; ignored otherwise. */
-  options?: { id?: string | null; label: string }[]
-}
+export type RegistrationQuestionInput = { id?: string | null } & (
+  | { topic: RegistrationQuestionTopic }
+  | {
+      topic?: null
+      label: string
+      kind: RegistrationQuestionKind
+      required: boolean
+      /** Only for the choice kinds; ignored otherwise. */
+      options?: { id?: string | null; label: string }[]
+    }
+)
 
 export type RegistrationQuestion = Awaited<ReturnType<typeof listRegistrationQuestions>>[number]
 
@@ -65,11 +68,11 @@ export async function listRegistrationQuestions(database: Database, eventId: str
 /**
  * Replaces the Event's questions with `input`, in its order. A saved question keeps its id and its
  * answers: it may be relabelled, reordered or made required, but once answered it keeps its kind
- * and is not removed, and a chosen option is not removed either.
+ * and is not removed, and a chosen option is not removed either. A standard question can only be reordered.
  */
 export async function saveRegistrationQuestions(tx: Transaction, eventId: string, input: RegistrationQuestionInput[]) {
   const current = await listRegistrationQuestions(tx, eventId)
-  const questions = input.map(trimmedQuestion)
+  const questions = input.map((question) => completedQuestion(question, current))
   requireComplete(questions, current)
   await requireAnswersKept(tx, questions, current)
 
@@ -85,15 +88,26 @@ export async function saveRegistrationQuestions(tx: Transaction, eventId: string
   }
 }
 
-type Question = ReturnType<typeof trimmedQuestion>
+type Question = ReturnType<typeof completedQuestion>
 
-function trimmedQuestion({ id, label, kind, required, topic = null, options = [] }: RegistrationQuestionInput) {
+function completedQuestion(question: RegistrationQuestionInput, current: RegistrationQuestion[]) {
+  const { id } = question
+  if (question.topic) {
+    const standard = standardQuestion(question.topic)
+    const saved = current.find((other) => other.id === id)?.options ?? []
+    const options = standard.options.map(({ label }) => ({
+      id: saved.find((option) => option.label === label)?.id,
+      label
+    }))
+    return { ...standard, id, options }
+  }
+  const { label, kind, required, options = [] } = question
   return {
     id,
     label: label.trim(),
     kind,
     required,
-    topic,
+    topic: null,
     options: hasOptions(kind) ? options.map((option) => ({ ...option, label: option.label.trim() })) : []
   }
 }
@@ -123,7 +137,8 @@ async function requireAnswersKept(tx: Transaction, questions: Question[], curren
   )
   for (const saved of current) {
     const question = questions.find(({ id }) => id === saved.id)
-    if (answered.has(saved.id) && question?.kind !== saved.kind) throw new RuleViolation("question-answered")
+    const sameQuestion = question?.kind === saved.kind && question.topic === saved.topic
+    if (answered.has(saved.id) && !sameQuestion) throw new RuleViolation("question-answered")
     const keptOptions = new Set(question?.options.map(({ id }) => id))
     if (saved.options.some(({ id }) => chosen.has(id) && !keptOptions.has(id))) throw new RuleViolation("option-chosen")
   }

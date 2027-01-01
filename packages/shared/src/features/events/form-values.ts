@@ -9,7 +9,7 @@ export type RegistrationQuestionValues = {
   label: string
   kind: RegistrationQuestionKind
   required: boolean
-  /** Null for a question whose answer is not pre-filled from an earlier sign-up. */
+  /** Set for a standard question, whose text and options the organiser can't change. */
   topic: RegistrationQuestionTopic | null
   options: { id: string; label: string }[]
 }

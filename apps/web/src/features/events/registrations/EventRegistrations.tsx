@@ -1,3 +1,4 @@
+import { localizedQuestions } from "@csk-hub/shared/features/events/standard-questions"
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { Download, ListChecks } from "lucide-react"
@@ -56,8 +57,9 @@ export function EventRegistrationsDialog({ eventId, secondary }: { eventId: stri
 function EventRegistrations({ eventId, roster }: { eventId: string; roster: Roster }) {
   const t = useTranslations("Events.registrations")
   const locale = useLocale()
-  const byName = {
+  const shown = {
     ...roster,
+    questions: localizedQuestions(roster.questions, locale),
     confirmed: roster.confirmed.toSorted((a, b) => (a.name ?? t("erased")).localeCompare(b.name ?? t("erased"), "sv"))
   }
   const next = roster.waitlisted.find(({ queuePosition }) => queuePosition === 1)
@@ -101,7 +103,7 @@ function EventRegistrations({ eventId, roster }: { eventId: string; roster: Rost
           ) : null}
         </div>
         {roster.questions.length === 0 ? (
-          <People roster={byName} />
+          <People roster={shown} />
         ) : (
           <Tabs defaultValue="people" className="gap-4">
             <TabsList>
@@ -109,10 +111,10 @@ function EventRegistrations({ eventId, roster }: { eventId: string; roster: Rost
               <TabsTrigger value="answers">{t("answers")}</TabsTrigger>
             </TabsList>
             <TabsContent value="people">
-              <People roster={byName} />
+              <People roster={shown} />
             </TabsContent>
             <TabsContent value="answers">
-              <AnswerOverview roster={byName} />
+              <AnswerOverview roster={shown} />
             </TabsContent>
           </Tabs>
         )}

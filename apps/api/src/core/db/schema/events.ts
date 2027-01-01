@@ -297,7 +297,7 @@ export const eventRegistrationQuestion = pgTable(
     label: text("label").notNull(),
     kind: registrationQuestionKind("kind").notNull(),
     required: boolean("required").default(false).notNull(),
-    // Links the same question across Events, so the next sign-up starts from the User's last answer.
+    // Set for a standard question. Its label and its options' labels are then keys, not text.
     topic: registrationQuestionTopic("topic"),
     sortOrder: integer("sort_order").notNull()
   },

@@ -148,62 +148,95 @@ describeWithDatabase("Registrations over HTTP", database, (t) => {
     }
   }
 
-  test("a new sign-up starts from the User's last answers about the same topics", async () => {
-    const standing = (meals: string[]) => [
-      { label: "Allergies", kind: "Text", required: false, topic: "diet", options: [] },
-      {
-        label: "Meal",
-        kind: "SingleChoice",
-        required: true,
-        topic: "meal",
-        options: meals.map((label) => ({ label }))
-      },
-      { label: "Song", kind: "Text", required: false, options: [] }
-    ]
-    const answersTo = ([diet, meal, song]: Question[], { text, option }: { text?: string; option: number }) => [
+  test("a new sign-up starts from the User's last answers to the standard questions", async () => {
+    const form = [{ topic: "diet" }, { topic: "meal" }, { label: "Song", kind: "Text", required: false, options: [] }]
+    const answersTo = ([diet, meal, song]: Question[], { text, eats }: { text?: string; eats: string }) => [
       { questionId: diet?.id, text },
-      { questionId: meal?.id, optionIds: [meal?.options[option]?.id] },
+      { questionId: meal?.id, optionIds: [optionId(meal, eats)] },
       { questionId: song?.id, text: "Helan" }
     ]
-    const first = await sittning({ questions: standing(["Meat", "Vegan"]) })
-    const second = await sittning({ questions: standing(["vegan", "Fish"]) })
-    const third = await sittning({ questions: standing(["Meat", "Fish"]) })
+    const optionId = (question: Question | undefined, key: string) =>
+      question?.options.find(({ label }) => label === key)?.id as string
+    const first = await sittning({ questions: form })
+    const second = await sittning({ questions: form.toReversed() })
     const ada = await member(first.choir, "Ada")
     const bo = await member(first.choir, "Bo")
     await t.db
       .insert(directMembership)
-      .values(
-        [second, third].flatMap(({ choir }) =>
-          [ada, bo].map((signed) => ({ userId: signed.member.id, groupId: choir, startDate: "2020-01-01" }))
-        )
-      )
-    const prefilled = async (eventId: string, cookie: string) => {
+      .values([ada, bo].map(({ member: { id } }) => ({ userId: id, groupId: second.choir, startDate: "2020-01-01" })))
+    const prefilled = async (cookie: string) => {
       const page = await body<{ registration: { prefilled: Registration["answers"] } }>(
-        await h.request(`/api/v1/events/${eventId}`, { cookie })
+        await h.request(`/api/v1/events/${second.eventId}`, { cookie })
       )
       return page.registration.prefilled
     }
 
-    expect(await prefilled(first.eventId, ada.cookie)).toEqual([])
-    const signedUp = await register(first.eventId, ada.cookie, answersTo(first.questions, { text: "Nuts", option: 1 }))
-    expect(signedUp.status).toBe(200)
-
-    const [diet, meal] = second.questions
-    expect(await prefilled(second.eventId, ada.cookie)).toEqual([
-      { questionId: diet?.id as string, text: "Nuts", checked: null, optionIds: [] },
-      { questionId: meal?.id as string, text: null, checked: null, optionIds: [meal?.options[0]?.id as string] }
+    const nuts = answersTo(first.questions, { text: "Nuts", eats: "vegan" })
+    expect((await register(first.eventId, ada.cookie, nuts)).status).toBe(200)
+    const [, meal, diet] = second.questions
+    const vegan = { questionId: meal?.id as string, text: null, checked: null, optionIds: [optionId(meal, "vegan")] }
+    expect(await prefilled(ada.cookie)).toEqual([
+      vegan,
+      { questionId: diet?.id as string, text: "Nuts", checked: null, optionIds: [] }
     ])
-    expect(await prefilled(second.eventId, bo.cookie)).toEqual([])
-    // The third menu has no vegan meal, so that question starts blank.
-    expect(await prefilled(third.eventId, ada.cookie)).toMatchObject([{ text: "Nuts" }])
+    expect(await prefilled(bo.cookie)).toEqual([])
 
-    // Leaving the allergies out means there are none now, not that the older answer still holds.
-    const again = await register(second.eventId, ada.cookie, answersTo(second.questions, { option: 1 }))
-    expect(again.status).toBe(200)
-    expect(await prefilled(second.eventId, ada.cookie)).toEqual([])
-    const fish = third.questions[1]
-    expect(await prefilled(third.eventId, ada.cookie)).toEqual([
-      { questionId: fish?.id as string, text: null, checked: null, optionIds: [fish?.options[1]?.id as string] }
+    // Blank allergies replace the earlier ones.
+    expect((await register(first.eventId, ada.cookie, answersTo(first.questions, { eats: "vegan" }))).status).toBe(200)
+    expect(await prefilled(ada.cookie)).toEqual([vegan])
+  })
+
+  test("a standard question keeps its text and options, and the CSV words it in the reader's language", async () => {
+    const { eventId, choir, organiser, organiserGroupId, questions } = await sittning({
+      questions: [{ topic: "meal", label: "Starter", kind: "Text", required: false, options: [] }, { topic: "diet" }]
+    })
+    const [meal, diet] = questions as [Question, Question]
+    expect(meal).toMatchObject({ label: "meal", kind: "SingleChoice", required: true })
+    expect(meal.options.map(({ label }) => label)).toEqual(["omnivore", "pescetarian", "vegetarian", "vegan"])
+
+    const ada = await member(choir, "Ada")
+    const answers = [
+      { questionId: meal.id, optionIds: [meal.options[3]?.id] },
+      { questionId: diet.id, text: "Nuts" }
+    ]
+    expect((await register(eventId, ada.cookie, answers)).status).toBe(200)
+    const save = (edited: unknown[]) =>
+      h.request(`/api/v1/events/${eventId}`, {
+        method: "PUT",
+        cookie: organiser.cookie,
+        body: {
+          type: "Social",
+          title: "Sittning",
+          description: null,
+          schedule: { allDay: false, startsAt: `${day}T18:00`, endsAt: `${day}T23:00` },
+          participationMode: "Registration",
+          organiserGroupId,
+          rehearsal: {},
+          gig: {},
+          social: {},
+          targets: [{ groupId: choir }],
+          details: [],
+          registration: { questions: edited }
+        }
+      })
+    const song = { id: diet.id, label: "Song", kind: "Text", required: false, options: [] }
+    expect(await json(await save([{ id: meal.id, topic: "meal" }, song]))).toEqual({ code: "QUESTION_ANSWERED" })
+    expect(
+      (
+        await save([
+          { id: diet.id, topic: "diet" },
+          { id: meal.id, topic: "meal" }
+        ])
+      ).status
+    ).toBe(204)
+    expect((await roster(eventId, organiser.cookie)).questions).toEqual([diet, meal])
+
+    const csv = await h.request(`/api/v1/events/${eventId}/registrations/export?locale=sv`, {
+      cookie: organiser.cookie
+    })
+    expect((await csv.text()).replace("\uFEFF", "").trim().split("\r\n")).toEqual([
+      '"Namn","Allergier eller annan specialkost","Vad äter du?"',
+      '"Ada","Nuts","Vegan"'
     ])
   })
 

@@ -35,10 +35,11 @@ export function EventPageScreen({ eventId }: { eventId: string }) {
               <Link
                 to="/events/manage/$eventId"
                 params={{ eventId: page.id }}
-                className={buttonVariants({ variant: "outline", size: "sm" })}
+                className={buttonVariants({ variant: "outline", size: "icon-sm" })}
+                aria-label={t("edit")}
+                title={t("edit")}
               >
                 <Pencil aria-hidden="true" />
-                {t("edit")}
               </Link>
             ) : null
           }

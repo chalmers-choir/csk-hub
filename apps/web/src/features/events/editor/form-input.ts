@@ -71,13 +71,18 @@ function registrationBody({ registrationCapacity, questions }: EventFormValues) 
   const capacity = optionalText(registrationCapacity)
   return {
     capacity: capacity === undefined ? undefined : Number(capacity),
-    questions: questions.map(({ id, label, kind, required, topic, options }) => ({
-      id: id || undefined,
-      label,
-      kind,
-      required,
-      topic,
-      options: hasOptions(kind) ? options.map((option) => ({ id: option.id || undefined, label: option.label })) : []
-    }))
+    questions: questions.map(({ id, label, kind, required, topic, options }) =>
+      topic
+        ? { id: id || undefined, topic }
+        : {
+            id: id || undefined,
+            label,
+            kind,
+            required,
+            options: hasOptions(kind)
+              ? options.map((option) => ({ id: option.id || undefined, label: option.label }))
+              : []
+          }
+    )
   }
 }

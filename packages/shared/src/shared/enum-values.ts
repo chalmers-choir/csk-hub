@@ -25,5 +25,5 @@ export const REGISTRATION_STATUS_VALUES = ["Registered", "Waitlisted", "Withdraw
 
 export const REGISTRATION_QUESTION_KIND_VALUES = ["Text", "SingleChoice", "MultipleChoice", "Checkbox"] as const
 
-/** What a Registration question is about, where people seldom change their answer. */
+/** The standard Registration questions, which read the same on every form. */
 export const REGISTRATION_QUESTION_TOPIC_VALUES = ["meal", "diet", "alcohol"] as const

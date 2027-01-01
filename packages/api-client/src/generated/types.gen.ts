@@ -995,10 +995,19 @@ export type EventForm = {
              * A saved question's id; none for a new one.
              */
             id?: string;
+            /**
+             * A standard question, whose text, kind and options the Hub sets.
+             */
+            topic: 'meal' | 'diet' | 'alcohol';
+        } | {
+            /**
+             * A saved question's id; none for a new one.
+             */
+            id?: string;
+            topic?: unknown;
             label: string;
             kind: 'Text' | 'SingleChoice' | 'MultipleChoice' | 'Checkbox';
             required: boolean;
-            topic?: 'meal' | 'diet' | 'alcohol' | null;
             options: Array<{
                 id?: string;
                 label: string;
@@ -1069,7 +1078,7 @@ export type EventFormValues = {
         kind: 'Text' | 'SingleChoice' | 'MultipleChoice' | 'Checkbox';
         required: boolean;
         /**
-         * The next sign-up that asks about the same topic starts from the User's last answer.
+         * Set for a standard question, which the Hub words: its label and its options' labels are keys.
          */
         topic: 'meal' | 'diet' | 'alcohol' | null;
         /**
@@ -1316,7 +1325,7 @@ export type EventRegistrations = {
         kind: 'Text' | 'SingleChoice' | 'MultipleChoice' | 'Checkbox';
         required: boolean;
         /**
-         * The next sign-up that asks about the same topic starts from the User's last answer.
+         * Set for a standard question, which the Hub words: its label and its options' labels are keys.
          */
         topic: 'meal' | 'diet' | 'alcohol' | null;
         /**
@@ -1608,7 +1617,7 @@ export type EventPage = {
             kind: 'Text' | 'SingleChoice' | 'MultipleChoice' | 'Checkbox';
             required: boolean;
             /**
-             * The next sign-up that asks about the same topic starts from the User's last answer.
+             * Set for a standard question, which the Hub words: its label and its options' labels are keys.
              */
             topic: 'meal' | 'diet' | 'alcohol' | null;
             /**
