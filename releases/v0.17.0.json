@@ -1,0 +1,69 @@
+{
+  "version": "0.17.0",
+  "date": "2027-01-02",
+  "locales": {
+    "en": {
+      "summary": "Choose who posts and events are for, pin important news and get notifications from other CSK apps.",
+      "changes": [
+        {
+          "title": "Audience and visibility",
+          "description": "Choose who a post or event is for and, separately, who else may see it. You can reach active, passive or former members, everyone who can sing a certain voice, or past committees."
+        },
+        {
+          "title": "Pinned news",
+          "description": "The Board and conductors can pin important posts at the top of the news feed for the members they are for."
+        },
+        {
+          "title": "Notifications from other apps",
+          "description": "Other CSK apps can now notify you through Hub. You choose which notifications you want in the app that sends them."
+        },
+        {
+          "title": "Administration",
+          "description": "The change log now also shows changes to account roles, access and connected apps."
+        }
+      ]
+    },
+    "sv": {
+      "summary": "Välj vem inlägg och evenemang är till för, fäst viktiga nyheter och få notiser från andra CSK-appar.",
+      "changes": [
+        {
+          "title": "Målgrupp och synlighet",
+          "description": "Välj vem ett inlägg eller evenemang är till för och, separat, vilka andra som får se det. Du kan nå aktiva, passiva eller tidigare medlemmar, alla som kan sjunga en viss stämma eller tidigare kommittéer."
+        },
+        {
+          "title": "Fästa nyheter",
+          "description": "Styrelsen och dirigenterna kan fästa viktiga inlägg överst i nyhetsflödet för de medlemmar de är till för."
+        },
+        {
+          "title": "Notiser från andra appar",
+          "description": "Andra CSK-appar kan nu skicka notiser till dig genom Hub. Du väljer vilka du vill ha i appen som skickar dem."
+        },
+        {
+          "title": "Administration",
+          "description": "Ändringsloggen visar nu även ändringar av kontoroller, åtkomst och anslutna appar."
+        }
+      ]
+    },
+    "de": {
+      "summary": "Zielgruppen für Beiträge und Veranstaltungen wählen, wichtige Neuigkeiten anheften und Mitteilungen anderer CSK-Apps erhalten.",
+      "changes": [
+        {
+          "title": "Zielgruppe und Sichtbarkeit",
+          "description": "Lege fest, für wen ein Beitrag oder eine Veranstaltung gedacht ist und wer sie außerdem sehen darf. Du kannst aktive, passive oder ehemalige Mitglieder, alle, die eine bestimmte Stimme singen können, oder frühere Komitees erreichen."
+        },
+        {
+          "title": "Angeheftete Neuigkeiten",
+          "description": "Vorstand und Dirigenten können wichtige Beiträge für die jeweilige Zielgruppe oben in den Neuigkeiten anheften."
+        },
+        {
+          "title": "Mitteilungen anderer Apps",
+          "description": "Andere CSK-Apps können dich jetzt über Hub benachrichtigen. Welche Mitteilungen du möchtest, wählst du in der App, die sie sendet."
+        },
+        {
+          "title": "Verwaltung",
+          "description": "Das Änderungsprotokoll zeigt jetzt auch Änderungen an Kontorollen, Zugriffen und verbundenen Apps."
+        }
+      ]
+    }
+  }
+}
