@@ -21,8 +21,13 @@ const CHOIRS = ["MK", "DK", "KK"]
 
 const EXAMPLE_GROUPS: { name: string; type: GroupType }[] = [
   { name: "Jubileumskommittén", type: GroupType.Other },
-  { name: "Giggrupp vår", type: GroupType.GigGroup },
-  { name: "Alumnikväll", type: GroupType.GigGroup }
+  { name: "Arvika", type: GroupType.GigGroup },
+  { name: "Borlänge", type: GroupType.GigGroup },
+  { name: "Charlottenberg", type: GroupType.GigGroup },
+  { name: "Degerfors", type: GroupType.GigGroup },
+  { name: "Eskilstuna", type: GroupType.GigGroup },
+  { name: "Falkenberg", type: GroupType.GigGroup },
+  { name: "Gällivare", type: GroupType.GigGroup }
 ]
 
 const SEED_START_DATE = "2025-08-25"

@@ -117,9 +117,22 @@ describe.skipIf(!database)("complete local demo seed", () => {
   test("demo gig groups have a representative lineup", async () => {
     const groups = await db.select().from(group)
     const memberships = (await db.select().from(directMembership)).filter(({ endDate }) => !endDate)
-    for (const gig of groups.filter(({ type }) => type === GroupType.GigGroup)) {
+    const gigs = groups.filter(({ type }) => type === GroupType.GigGroup)
+    expect(gigs.map(({ name }) => name).sort()).toEqual([
+      "Arvika",
+      "Borlänge",
+      "Charlottenberg",
+      "Degerfors",
+      "Eskilstuna",
+      "Falkenberg",
+      "Gällivare"
+    ])
+    const gigMembers = memberships.filter(({ groupId }) => gigs.some(({ id }) => id === groupId))
+    expect(new Set(gigMembers.map(({ userId }) => userId)).size).toBe(gigMembers.length)
+    for (const gig of gigs) {
       const lineup = memberships.filter(({ groupId }) => groupId === gig.id)
       expect(lineup.length).toBeGreaterThanOrEqual(12)
+      expect(lineup.length).toBeLessThanOrEqual(16)
       expect(new Set(lineup.map(({ voice }) => voice)).size).toBe(8)
       const choirIds = new Set(
         memberships

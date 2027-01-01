@@ -12,6 +12,7 @@ import {
   rehearsal,
   socialEvent
 } from "@/core/db/schema/events"
+import { group } from "@/core/db/schema/org-structure"
 import { bootstrapOrgStructure } from "@/features/org-structure/defaults"
 import { createTestDatabase } from "../../../test/database"
 import { seedEvents } from "./events"
@@ -110,6 +111,12 @@ describe.skipIf(!database)("seedEvents", () => {
         .where(eq(eventTarget.eventId, korMote?.id as string))
     ).toEqual([])
     const [alumnikvall] = events.filter(({ title }) => title === "Alumnikväll")
+    const targets = await t.db
+      .select({ name: group.name })
+      .from(eventTarget)
+      .innerJoin(group, eq(eventTarget.groupId, group.id))
+      .where(eq(eventTarget.eventId, alumnikvall?.id as string))
+    expect(targets).toEqual([{ name: "Arvika" }])
     const details = await t.db
       .select({ label: eventDetail.label })
       .from(eventDetail)
