@@ -1,0 +1,63 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "2e981668-a953-4437-b64a-0a9cf4fdf65d",
+  "prevIds": [
+    "42171c4a-2a2a-4caa-845a-96bfa9e16946"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "post_target",
+        "post_target_post_idx"
+      ],
+      "writes": [
+        "s|idx|public.post_target_post_idx",
+        "n|idx|public.post_target_post_idx",
+        "e|idx|public.post_target_post_idx",
+        "n|rel|public.post_target_post_idx"
+      ],
+      "reads": [
+        "e|tbl|public.post_target",
+        "n|sch|public",
+        "e|col|public.post_target.post_id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "post",
+        "audience_all"
+      ],
+      "writes": [
+        "s|colprop|public.post.audience_all.default"
+      ],
+      "reads": [
+        "n|tbl|public.post",
+        "n|sch|public",
+        "n|col|public.post.audience_all"
+      ],
+      "sqlHash": "5e9fb5d039cd675f"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"post_target_post_idx\"]"
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"post\",\"audience_all\"]",
+      "set": {
+        "default": null
+      }
+    }
+  ]
+}
