@@ -29,46 +29,56 @@ function sameScopes(left: string[] | null, right: string[]) {
   return left !== null && left.length === right.length && right.every((scope) => left.includes(scope))
 }
 
-/** The machine client's stored secret uses the OAuth provider's SHA-256/base64url representation. */
-export async function seedOpsServiceClient(tx: Transaction, client: OpsServiceClient | undefined) {
-  if (!client) return { created: 0 }
+/** Register available APIs even when no Ops client is configured. */
+export async function seedApiResourcesAndOpsClient(
+  tx: Transaction,
+  client: OpsServiceClient | undefined,
+  websiteOrigin?: string
+) {
   const diagnostics = targets.map(({ diagnosticScope }) => diagnosticScope)
   const scopes = targets.flatMap(({ diagnosticScope, maintenanceScope }) => [diagnosticScope, maintenanceScope])
-  const hashedSecret = createHash("sha256").update(client.clientSecret).digest("base64url")
+  const hashedSecret = client && createHash("sha256").update(client.clientSecret).digest("base64url")
   // Scope ownership must remain unique across resources, including disabled resources; serialize with Admin writes.
   await tx.execute(sql`lock table oauth_resource, oauth_client in share row exclusive mode`)
   const resources = await tx.select().from(oauthResource)
   const clients = await tx.select().from(oauthClient)
-  const existing = clients.find((row) => row.clientId === client.clientId || row.id === seedClientId)
+  const existing = client && clients.find((row) => row.clientId === client.clientId || row.id === seedClientId)
   if (
-    clients.some((row) => row.id !== seedClientId && row.clientSecret === hashedSecret) ||
-    (existing &&
-      !(
-        existing.id === seedClientId &&
-        existing.clientId === client.clientId &&
-        existing.clientSecret === hashedSecret &&
-        !existing.disabled &&
-        !existing.dpopBoundAccessTokens &&
-        !existing.userId &&
-        existing.applicationType === "web" &&
-        existing.referenceId === "csk-hub" &&
-        existing.tokenEndpointAuthMethod === "client_secret_basic" &&
-        sameScopes(existing.grantTypes, ["client_credentials"]) &&
-        (sameScopes(existing.clientCredentialsScopes, scopes) ||
-          sameScopes(existing.clientCredentialsScopes, diagnostics)) &&
-        sameScopes(existing.scopes, []) &&
-        existing.redirectUris.length === 0 &&
-        !existing.postLogoutRedirectUris?.length &&
-        !existing.backchannelLogoutUri &&
-        !existing.responseTypes?.length &&
-        !(await readClaimSettings(tx, client.clientId))?.releasedClaims.length
-      ))
+    client &&
+    (clients.some((row) => row.id !== seedClientId && row.clientSecret === hashedSecret) ||
+      (existing &&
+        !(
+          existing.id === seedClientId &&
+          existing.clientId === client.clientId &&
+          existing.clientSecret === hashedSecret &&
+          !existing.disabled &&
+          !existing.dpopBoundAccessTokens &&
+          !existing.userId &&
+          existing.applicationType === "web" &&
+          existing.referenceId === "csk-hub" &&
+          existing.tokenEndpointAuthMethod === "client_secret_basic" &&
+          sameScopes(existing.grantTypes, ["client_credentials"]) &&
+          (sameScopes(existing.clientCredentialsScopes, scopes) ||
+            sameScopes(existing.clientCredentialsScopes, diagnostics)) &&
+          sameScopes(existing.scopes, []) &&
+          existing.redirectUris.length === 0 &&
+          !existing.postLogoutRedirectUris?.length &&
+          !existing.backchannelLogoutUri &&
+          !existing.responseTypes?.length &&
+          !(await readClaimSettings(tx, client.clientId))?.releasedClaims.length
+        )))
   )
     throw new Error("DEMO_OPS_SERVICE_CLIENT conflicts with an existing client; no credentials or grants were changed.")
 
   const now = new Date()
-  for (const { app, origin, name, diagnosticScope, maintenanceScope } of targets) {
-    const wanted = [diagnosticScope, maintenanceScope]
+  for (const { app, origin: canonicalOrigin, name, diagnosticScope, maintenanceScope } of targets) {
+    const origin = app === "chalmers-sangkor" ? (websiteOrigin ?? canonicalOrigin) : canonicalOrigin
+    const wanted = [
+      ...(app === "chalmers-sangkor" ? ["api:website.revalidate"] : []),
+      diagnosticScope,
+      maintenanceScope,
+      ...(app === "csk-hub" ? ["api:csk-hub.members.avatar.read"] : [])
+    ]
     const current = resources.find((row) => row.identifier === origin)
     const resourceId = `seed-ops-resource-${app}`
     if (
@@ -102,6 +112,7 @@ export async function seedOpsServiceClient(tx: Transaction, client: OpsServiceCl
         .values({ id: resourceId, identifier: origin, name, allowedScopes: wanted, createdAt: now, updatedAt: now })
     }
   }
+  if (!client) return { created: 0 }
   if (existing) {
     // Upgrade only the exact seed-owned diagnostics client; other grant sets were rejected above.
     if (!sameScopes(existing.clientCredentialsScopes, scopes))

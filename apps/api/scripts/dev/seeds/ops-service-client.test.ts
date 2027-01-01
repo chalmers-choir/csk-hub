@@ -83,7 +83,9 @@ describeWithDatabase("DEV Ops service client seed", database, (t) => {
       expect(current?.allowedScopes).toEqual(
         resource === sites["chalmers-sangkor"]
           ? ["api:website.revalidate", scope, maintenanceScope]
-          : [scope, maintenanceScope]
+          : resource === origin
+            ? [scope, maintenanceScope, "api:csk-hub.members.avatar.read"]
+            : [scope, maintenanceScope]
       )
     }
     expect(await t.db.select().from(oauthClient).where(eq(oauthClient.clientId, "csk-bookie-id"))).toMatchObject([
@@ -279,7 +281,7 @@ describeWithDatabase("DEV Ops service client seed", database, (t) => {
         for (const row of resources) {
           const originalResource = originalResources.find(({ id }) => id === row.id)
           if (!originalResource) throw Error("Unexpected API resource")
-          expect(row.allowedScopes).toEqual(originalResource.allowedScopes)
+          expect(row.allowedScopes?.toSorted()).toEqual(originalResource.allowedScopes?.toSorted())
         }
         expect(await seedDemo(tx, demo)).toMatchObject({ clients: { created: 0 } })
         expect(await tx.select().from(oauthClient)).toEqual(after)

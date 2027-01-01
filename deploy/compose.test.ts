@@ -78,6 +78,14 @@ describe("Compose stack", () => {
     expect(api?.environment?.POSTGRES_RUNTIME_URL).toBeUndefined()
   })
 
+  test("the optional Service Client pair reaches only the API runtime", () => {
+    for (const key of ["API_CLIENT_ID", "API_CLIENT_SECRET"]) {
+      expect(api?.environment?.[key]).toBeDefined()
+      expect(migrate?.environment?.[key]).toBeUndefined()
+      expect(web?.environment?.[key]).toBeUndefined()
+    }
+  })
+
   test("the web server holds no application secrets", () => {
     expect(Object.keys(web?.environment ?? {})).toEqual(["SITE_ADDRESS", "TRUSTED_PROXIES"])
   })

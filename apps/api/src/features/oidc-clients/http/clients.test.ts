@@ -307,6 +307,61 @@ describeWithDatabase("OIDC client administration over HTTP", database, (t) => {
     ).toMatchObject({ scopes: [scope, nextScope] })
   })
 
+  test("a grantless Service Client can be provisioned, granted access and returned to no grants", async () => {
+    const { cookie } = await h.signedIn({ role: "admin" })
+    const identifier = "https://dormant-service.example.test"
+    const scope = "api:dormant-service.read"
+    const save = (body: Record<string, unknown>) => h.request(path, { cookie, body })
+    expect((await save({ action: "registerResource", name: "Dormant service", identifier, scopes: [scope] })).ok).toBe(
+      true
+    )
+    const details = {
+      name: "Ready for later",
+      signIn: false,
+      redirectUrls: [],
+      scopes: [],
+      claimGroups: [],
+      clientCredentialsScopes: []
+    }
+    const created = await save({ action: "create", ...details })
+    expect(created.status).toBe(200)
+    const {
+      credentials: { clientId, secret }
+    } = await created.json()
+    const [registered] = await t.db.select().from(oauthClient).where(eq(oauthClient.clientId, clientId))
+    expect(registered?.clientCredentialsScopes).toEqual([])
+    expect(registered?.scopes?.filter(Boolean)).toEqual([])
+    expect(registered?.grantTypes).toEqual(["client_credentials"])
+    const issue = (requested?: string) =>
+      h.request("/api/auth/oauth2/token", {
+        body: new URLSearchParams({
+          grant_type: "client_credentials",
+          resource: identifier,
+          ...(requested !== undefined ? { scope: requested } : {})
+        }),
+        headers: {
+          "content-type": "application/x-www-form-urlencoded",
+          authorization: `Basic ${Buffer.from(`${clientId}:${secret}`).toString("base64")}`
+        },
+        origin: null
+      })
+    for (const requested of [undefined, "", scope, "openid", " "]) {
+      expect((await issue(requested)).ok).toBe(false)
+    }
+    // The registration remains the same and needs no credential rotation.
+    expect((await save({ action: "edit", ...details, clientId, clientCredentialsScopes: [scope] })).ok).toBe(true)
+    expect((await issue(scope)).ok).toBe(true)
+    expect((await issue("openid")).ok).toBe(false)
+    expect((await save({ action: "edit", ...details, clientId })).ok).toBe(true)
+    const [revoked] = await t.db.select().from(oauthClient).where(eq(oauthClient.clientId, clientId))
+    expect(revoked?.clientCredentialsScopes).toEqual([])
+    expect((await issue(scope)).ok).toBe(false)
+    expect((await issue()).ok).toBe(false)
+    await t.db.update(oauthClient).set({ clientCredentialsScopes: null }).where(eq(oauthClient.clientId, clientId))
+    expect((await issue(scope)).ok).toBe(false)
+    expect((await issue()).ok).toBe(false)
+  })
+
   test("issues only registered grants and stops issuance on resource or client revocation", async () => {
     const { cookie } = await h.signedIn({ role: "admin" })
     const identifier = "https://workshop.example.test"

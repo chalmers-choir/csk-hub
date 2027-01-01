@@ -62,7 +62,7 @@ describe("admin client command schema", () => {
     ).toBe(false)
   })
 
-  test("requires redirect URLs for sign-in and at least one access kind", () => {
+  test("requires redirect URLs for sign-in but accepts a service client with no grants", () => {
     expect(schema.safeParse({ ...base, redirectUrls: [] }).success).toBe(false)
     expect(
       schema.safeParse({
@@ -73,7 +73,7 @@ describe("admin client command schema", () => {
         claimGroups: [],
         clientCredentialsScopes: []
       }).success
-    ).toBe(false)
+    ).toBe(true)
   })
 
   test("rejects login settings when sign-in is off", () => {
