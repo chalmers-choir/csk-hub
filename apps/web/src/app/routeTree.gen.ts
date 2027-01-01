@@ -28,6 +28,7 @@ import { Route as AppAdminSplatRouteImport } from './routes/_app/admin/$'
 import { Route as AppAdminAllEventsRouteImport } from './routes/_app/admin/all-events'
 import { Route as AppAdminAllPostsRouteImport } from './routes/_app/admin/all-posts'
 import { Route as AppAdminBoardRouteImport } from './routes/_app/admin/board'
+import { Route as AppAdminChangeLogRouteImport } from './routes/_app/admin/change-log'
 import { Route as AppAdminChoirPositionsRouteImport } from './routes/_app/admin/choir-positions'
 import { Route as AppAdminChoirsRouteImport } from './routes/_app/admin/choirs'
 import { Route as AppAdminCommitteesRouteImport } from './routes/_app/admin/committees'
@@ -159,6 +160,11 @@ const AppAdminAllPostsRoute = AppAdminAllPostsRouteImport.update({
 const AppAdminBoardRoute = AppAdminBoardRouteImport.update({
   id: '/board',
   path: '/board',
+  getParentRoute: () => AppAdminRouteRoute,
+} as any)
+const AppAdminChangeLogRoute = AppAdminChangeLogRouteImport.update({
+  id: '/change-log',
+  path: '/change-log',
   getParentRoute: () => AppAdminRouteRoute,
 } as any)
 const AppAdminChoirPositionsRoute = AppAdminChoirPositionsRouteImport.update({
@@ -388,6 +394,7 @@ export interface FileRoutesByFullPath {
   '/admin/all-events': typeof AppAdminAllEventsRoute
   '/admin/all-posts': typeof AppAdminAllPostsRoute
   '/admin/board': typeof AppAdminBoardRoute
+  '/admin/change-log': typeof AppAdminChangeLogRoute
   '/admin/choir-positions': typeof AppAdminChoirPositionsRoute
   '/admin/choirs': typeof AppAdminChoirsRoute
   '/admin/committees': typeof AppAdminCommitteesRoute
@@ -438,6 +445,7 @@ export interface FileRoutesByTo {
   '/admin/all-events': typeof AppAdminAllEventsRoute
   '/admin/all-posts': typeof AppAdminAllPostsRoute
   '/admin/board': typeof AppAdminBoardRoute
+  '/admin/change-log': typeof AppAdminChangeLogRoute
   '/admin/choir-positions': typeof AppAdminChoirPositionsRoute
   '/admin/choirs': typeof AppAdminChoirsRoute
   '/admin/committees': typeof AppAdminCommitteesRoute
@@ -500,6 +508,7 @@ export interface FileRoutesById {
   '/_app/admin/all-events': typeof AppAdminAllEventsRoute
   '/_app/admin/all-posts': typeof AppAdminAllPostsRoute
   '/_app/admin/board': typeof AppAdminBoardRoute
+  '/_app/admin/change-log': typeof AppAdminChangeLogRoute
   '/_app/admin/choir-positions': typeof AppAdminChoirPositionsRoute
   '/_app/admin/choirs': typeof AppAdminChoirsRoute
   '/_app/admin/committees': typeof AppAdminCommitteesRoute
@@ -560,6 +569,7 @@ export interface FileRouteTypes {
     | '/admin/all-events'
     | '/admin/all-posts'
     | '/admin/board'
+    | '/admin/change-log'
     | '/admin/choir-positions'
     | '/admin/choirs'
     | '/admin/committees'
@@ -610,6 +620,7 @@ export interface FileRouteTypes {
     | '/admin/all-events'
     | '/admin/all-posts'
     | '/admin/board'
+    | '/admin/change-log'
     | '/admin/choir-positions'
     | '/admin/choirs'
     | '/admin/committees'
@@ -671,6 +682,7 @@ export interface FileRouteTypes {
     | '/_app/admin/all-events'
     | '/_app/admin/all-posts'
     | '/_app/admin/board'
+    | '/_app/admin/change-log'
     | '/_app/admin/choir-positions'
     | '/_app/admin/choirs'
     | '/_app/admin/committees'
@@ -851,6 +863,13 @@ declare module '@tanstack/react-router' {
       path: '/board'
       fullPath: '/admin/board'
       preLoaderRoute: typeof AppAdminBoardRouteImport
+      parentRoute: typeof AppAdminRouteRoute
+    }
+    '/_app/admin/change-log': {
+      id: '/_app/admin/change-log'
+      path: '/change-log'
+      fullPath: '/admin/change-log'
+      preLoaderRoute: typeof AppAdminChangeLogRouteImport
       parentRoute: typeof AppAdminRouteRoute
     }
     '/_app/admin/choir-positions': {
@@ -1178,6 +1197,7 @@ interface AppAdminRouteRouteChildren {
   AppAdminAllEventsRoute: typeof AppAdminAllEventsRoute
   AppAdminAllPostsRoute: typeof AppAdminAllPostsRoute
   AppAdminBoardRoute: typeof AppAdminBoardRoute
+  AppAdminChangeLogRoute: typeof AppAdminChangeLogRoute
   AppAdminChoirPositionsRoute: typeof AppAdminChoirPositionsRoute
   AppAdminChoirsRoute: typeof AppAdminChoirsRoute
   AppAdminCommitteesRoute: typeof AppAdminCommitteesRoute
@@ -1195,6 +1215,7 @@ const AppAdminRouteRouteChildren: AppAdminRouteRouteChildren = {
   AppAdminAllEventsRoute: AppAdminAllEventsRoute,
   AppAdminAllPostsRoute: AppAdminAllPostsRoute,
   AppAdminBoardRoute: AppAdminBoardRoute,
+  AppAdminChangeLogRoute: AppAdminChangeLogRoute,
   AppAdminChoirPositionsRoute: AppAdminChoirPositionsRoute,
   AppAdminChoirsRoute: AppAdminChoirsRoute,
   AppAdminCommitteesRoute: AppAdminCommitteesRoute,

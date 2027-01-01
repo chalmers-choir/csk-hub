@@ -70,8 +70,14 @@ _Avoid_: Inactive, deleted, banned, archived, disabled
 The permanent destruction of a User's record at their request, under GDPR. Distinct
 from becoming a Deactivated User: erasure is irreversible, removes the User's identity
 from retained Messages while preserving shared Conversation history. Past Memberships and Position
-appointments stay without the person, and a finished year shows them as an erased member.
+appointments stay without the person, and a finished year shows them as an erased member. What the Change
+log says about them goes.
 _Avoid_: Delete, purge, GDPR-delete
+
+**Change log**:
+What Admins and gig coordinators changed in the organisation, with who, when, and what each record said
+before and after. Read-only, and only for Admins.
+_Avoid_: Audit log, which is the application's own log; history, which is what was true about a member
 
 **Post**:
 A written announcement a User publishes as themselves or on behalf of a Group. A Post

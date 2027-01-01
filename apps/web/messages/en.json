@@ -160,6 +160,10 @@
           "participation": {
             "label": "Memberships and role appointments",
             "body": "The reference to the person is cleared in choir, section and other group memberships and in role appointments. Current ones end on the day of erasure and planned ones are deleted. The group, role, dates, voice assignment and organisational year remain. Finished years show “Erased member”. Someone who knows who held a role that year can still recognise the person."
+          },
+          "changeLog": {
+            "label": "Change log",
+            "body": "Entries about the person are deleted. In entries about changes they made for others, the reference to them is cleared. One entry records that an account was erased and by whom, without saying whose it was."
           }
         }
       },
@@ -176,7 +180,7 @@
       },
       "choir": {
         "title": "Choir membership and roles",
-        "body": "We record current and past memberships in choirs, sections and other groups, including their start and end dates, voice part where applicable, and role appointments, their dates and their organisational year. We also record whether you are an active, passive or former member of the choir, and when you have been. Signed-in members can see this in your history. The Hub also stores which voice parts you can sing and your saved language preference. You can update some details yourself. Choir administrators and people authorised to manage groups record or update others.",
+        "body": "We record current and past memberships in choirs, sections and other groups, including their start and end dates, voice part where applicable, and role appointments, their dates and their organisational year. We also record whether you are an active, passive or former member of the choir, and when you have been. Signed-in members can see this in your history. The Hub also stores which voice parts you can sing and your saved language preference. You can update some details yourself. Choir administrators and people authorised to manage groups record or update others. When someone changes a membership, role or status, we log who did it, when, and what it said before and after. Only account administrators can read that log.",
         "details": "Our legitimate interest under Article 6(1)(f) is to maintain member and role records, allocate access and plan choir activities. Signed-in members can see profile and choir information made available in the directory. Your email address is hidden from other members’ profile views and is available to authorised account administrators."
       },
       "profilePictures": {
@@ -217,7 +221,7 @@
       "erasure": {
         "title": "What account erasure removes",
         "body": "When an administrator successfully erases a deactivated account, the Hub removes the account and its credentials, two-factor and passkey records, sessions, account-linked grants and tokens, preferences, voice capabilities, membership status, read markers, push subscriptions and the account’s activity deliveries.",
-        "details": "The Hub clears links to your account from shared records such as posts, direct and group messages and event assignments. Shared text and event records can remain. Past memberships and role appointments remain with their group, role and dates but without your name, so that the choir’s history stays complete. A role that one person held can still be recognisable from other records. Event responses keep the response, time and any preset absence reason. Registrations keep their status, timestamps, checkbox answers and selected options. Attendance records retain their status and timestamps. The Hub clears response and registration comments, written absence reasons and free-text registration answers. Content can still identify you by what it says or its context.",
+        "details": "The Hub clears links to your account from shared records such as posts, direct and group messages and event assignments. Shared text and event records can remain. Past memberships and role appointments remain with their group, role and dates but without your name, so that the choir’s history stays complete. A role that one person held can still be recognisable from other records. Event responses keep the response, time and any preset absence reason. Registrations keep their status, timestamps, checkbox answers and selected options. Attendance records retain their status and timestamps. The Hub clears response and registration comments, written absence reasons and free-text registration answers. Content can still identify you by what it says or its context. What the change log says about you is deleted, and your name is removed from changes you made.",
         "limitations": "In a direct conversation, the remaining member can still read old messages and sees you labelled as “Erased member”. The conversation is closed to new messages. If both accounts are erased, the messages can still be stored without either account linked to them. Copies in email, logs, backups, on devices or in connected services are handled separately. Contact us if you want to request removal of specific information."
       },
       "rights": {
@@ -401,7 +405,8 @@
       "adminChoirs": "Choirs and voices",
       "adminBoard": "Board",
       "adminChoirPositions": "Choir Positions",
-      "adminCommittees": "Committees"
+      "adminCommittees": "Committees",
+      "adminChangeLog": "Change log"
     },
     "members": "Members",
     "quickAccess": "Quick access",
@@ -528,7 +533,8 @@
       "advanced": "Advanced"
     },
     "rehearsalSchedule": "Rehearsal schedule",
-    "eventSettings": "Event settings"
+    "eventSettings": "Event settings",
+    "changeLog": "Change log"
   },
   "Members": {
     "details": "Edit member details",
@@ -2010,5 +2016,22 @@
     "passive": "Passive member",
     "former": "Former member",
     "none": "No association membership"
+  },
+  "ChangeLog": {
+    "title": "Change log",
+    "description": "Changes to Groups, Memberships, Positions and membership status. Changes made before the log was introduced are not here, and nothing in it can be edited.",
+    "member": "Member",
+    "everyone": "Everyone",
+    "empty": "No changes yet.",
+    "group": "Group",
+    "erasedAccount": "An erased member",
+    "accountErased": "Account and everything logged about it",
+    "associationStatus": "Membership in CSK: {status}",
+    "archived": "Archived",
+    "before": "Before",
+    "after": "After",
+    "by": "By {actor}",
+    "byAs": "By {actor}, signed in as {user}",
+    "erasedActor": "an erased member"
   }
 }

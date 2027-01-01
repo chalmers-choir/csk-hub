@@ -9056,6 +9056,397 @@
         ],
         "description": "What a client needs to name a Group in its own locale: annual Groups are named by type and year, Sections by Choir and Section Voice."
       },
+      "ChangeLogPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Change"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Pass as `cursor` for the next page; null at the end."
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ]
+      },
+      "Change": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "membership",
+              "appointment",
+              "association",
+              "group",
+              "account"
+            ]
+          },
+          "actor": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "description": "Who made the change; null once they are erased."
+          },
+          "actingAs": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "description": "The User an Admin was signed in as when they made it."
+          },
+          "member": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "description": "Whom it is about; null for a Group, and for an erased account."
+          },
+          "before": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "group": {
+                "type": "object",
+                "nullable": true,
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "choir",
+                      "section",
+                      "board",
+                      "gig-group",
+                      "gig-committee",
+                      "social-committee",
+                      "concert-committee",
+                      "recruitment-committee",
+                      "tour-committee",
+                      "nomination-committee",
+                      "web-team",
+                      "parents-meeting",
+                      "archives",
+                      "memorisation-committee",
+                      "other"
+                    ]
+                  },
+                  "name": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "organisationYear": {
+                    "type": "integer",
+                    "nullable": true
+                  },
+                  "choirName": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "sectionVoice": {
+                    "type": "string",
+                    "nullable": true,
+                    "enum": [
+                      "S",
+                      "A",
+                      "T",
+                      "B",
+                      "S1",
+                      "S2",
+                      "A1",
+                      "A2",
+                      "T1",
+                      "T2",
+                      "B1",
+                      "B2",
+                      null
+                    ]
+                  }
+                },
+                "required": [
+                  "type",
+                  "name",
+                  "organisationYear",
+                  "choirName",
+                  "sectionVoice"
+                ],
+                "description": "Under the name it had then."
+              },
+              "positionCode": {
+                "type": "string",
+                "enum": [
+                  "ordforande",
+                  "vice-ordforande",
+                  "kassor",
+                  "sekreterare",
+                  "pr-mastare",
+                  "forsta-konsertmastare",
+                  "csk-gigmastare",
+                  "sexmastare",
+                  "sexmastarinna",
+                  "ekonomiskt-ansvarig",
+                  "dirigent",
+                  "notfiskal",
+                  "choir-konsertmastare",
+                  "choir-gigmastare",
+                  "stamforalder",
+                  "gigledare"
+                ]
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "active",
+                  "passive",
+                  "former"
+                ]
+              },
+              "voice": {
+                "type": "string",
+                "nullable": true,
+                "enum": [
+                  "S1",
+                  "S2",
+                  "A1",
+                  "A2",
+                  "T1",
+                  "T2",
+                  "B1",
+                  "B2",
+                  null
+                ]
+              },
+              "voiceFamily": {
+                "type": "string",
+                "nullable": true,
+                "enum": [
+                  "S",
+                  "A",
+                  "T",
+                  "B",
+                  null
+                ]
+              },
+              "startDate": {
+                "type": "string",
+                "format": "date"
+              },
+              "endDate": {
+                "type": "string",
+                "nullable": true,
+                "format": "date",
+                "description": "Exclusive."
+              },
+              "active": {
+                "type": "boolean",
+                "description": "False for an archived Group."
+              }
+            },
+            "required": [
+              "group"
+            ],
+            "description": "Null when the record was added. Has only what its kind has."
+          },
+          "after": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "group": {
+                "type": "object",
+                "nullable": true,
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "choir",
+                      "section",
+                      "board",
+                      "gig-group",
+                      "gig-committee",
+                      "social-committee",
+                      "concert-committee",
+                      "recruitment-committee",
+                      "tour-committee",
+                      "nomination-committee",
+                      "web-team",
+                      "parents-meeting",
+                      "archives",
+                      "memorisation-committee",
+                      "other"
+                    ]
+                  },
+                  "name": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "organisationYear": {
+                    "type": "integer",
+                    "nullable": true
+                  },
+                  "choirName": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "sectionVoice": {
+                    "type": "string",
+                    "nullable": true,
+                    "enum": [
+                      "S",
+                      "A",
+                      "T",
+                      "B",
+                      "S1",
+                      "S2",
+                      "A1",
+                      "A2",
+                      "T1",
+                      "T2",
+                      "B1",
+                      "B2",
+                      null
+                    ]
+                  }
+                },
+                "required": [
+                  "type",
+                  "name",
+                  "organisationYear",
+                  "choirName",
+                  "sectionVoice"
+                ],
+                "description": "Under the name it had then."
+              },
+              "positionCode": {
+                "type": "string",
+                "enum": [
+                  "ordforande",
+                  "vice-ordforande",
+                  "kassor",
+                  "sekreterare",
+                  "pr-mastare",
+                  "forsta-konsertmastare",
+                  "csk-gigmastare",
+                  "sexmastare",
+                  "sexmastarinna",
+                  "ekonomiskt-ansvarig",
+                  "dirigent",
+                  "notfiskal",
+                  "choir-konsertmastare",
+                  "choir-gigmastare",
+                  "stamforalder",
+                  "gigledare"
+                ]
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "active",
+                  "passive",
+                  "former"
+                ]
+              },
+              "voice": {
+                "type": "string",
+                "nullable": true,
+                "enum": [
+                  "S1",
+                  "S2",
+                  "A1",
+                  "A2",
+                  "T1",
+                  "T2",
+                  "B1",
+                  "B2",
+                  null
+                ]
+              },
+              "voiceFamily": {
+                "type": "string",
+                "nullable": true,
+                "enum": [
+                  "S",
+                  "A",
+                  "T",
+                  "B",
+                  null
+                ]
+              },
+              "startDate": {
+                "type": "string",
+                "format": "date"
+              },
+              "endDate": {
+                "type": "string",
+                "nullable": true,
+                "format": "date",
+                "description": "Exclusive."
+              },
+              "active": {
+                "type": "boolean",
+                "description": "False for an archived Group."
+              }
+            },
+            "required": [
+              "group"
+            ],
+            "description": "Null when the record was removed."
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "kind",
+          "actor",
+          "actingAs",
+          "member",
+          "before",
+          "after"
+        ]
+      },
       "BroadcastResult": {
         "anyOf": [
           {
@@ -18594,6 +18985,92 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/UserNotFound"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/change-log": {
+      "get": {
+        "operationId": "listChanges",
+        "summary": "Who changed what in the organisation, newest first. Admins only.",
+        "tags": [
+          "change-log"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9]\\d{0,14}$",
+              "description": "The `nextCursor` of the previous page."
+            },
+            "required": false,
+            "description": "The `nextCursor` of the previous page.",
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Only changes about this User."
+            },
+            "required": false,
+            "description": "Only changes about this User.",
+            "name": "userId",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The page.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangeLogPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }

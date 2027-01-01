@@ -1,3 +1,4 @@
+export { changeAuthor } from "./change-author"
 export {
   type ApiErrorCode,
   ApiErrorSchema,

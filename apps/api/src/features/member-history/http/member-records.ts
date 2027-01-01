@@ -112,15 +112,17 @@ export const memberRecordsRouter = createRouter()
   .openapi(recordChoirPlacementRoute, async (c) => {
     const { userId } = c.req.valid("param")
     const input = placement(c.req.valid("json"))
-    return runCommand(c, (database) => recordChoirPlacement(database, { ...input, userId }))
+    return runCommand(c, "recordChoirPlacement", (database) => recordChoirPlacement(database, { ...input, userId }))
   })
   .openapi(correctChoirPlacementRoute, async (c) => {
     const { membershipId } = c.req.valid("param")
     const input = placement(c.req.valid("json"))
-    return runCommand(c, (database) => correctChoirPlacement(database, { ...input, membershipId }))
+    return runCommand(c, "correctChoirPlacement", (database) =>
+      correctChoirPlacement(database, { ...input, membershipId })
+    )
   })
   .openapi(deleteChoirPlacementRoute, async (c) =>
-    runCommand(c, (database) => deleteChoirPlacement(database, c.req.valid("param")))
+    runCommand(c, "deleteChoirPlacement", (database) => deleteChoirPlacement(database, c.req.valid("param")))
   )
   .openapi(recordMemberMembershipRoute, async (c) => {
     const { userId } = c.req.valid("param")
@@ -130,7 +132,7 @@ export const memberRecordsRouter = createRouter()
       groupType !== undefined && organisationYear !== undefined
         ? { groupType, organisationYear }
         : { groupId: groupId as string }
-    return runCommand(c, (database) =>
+    return runCommand(c, "recordMemberMembership", (database) =>
       recordMembership(database, { ...input, userId, target, endDate: lastDay ? dayAfter(lastDay) : undefined })
     )
   })

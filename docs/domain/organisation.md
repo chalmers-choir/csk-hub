@@ -150,6 +150,7 @@ position holders and conductors (for their own Choir).
 | Committees | Rosters, with Positions set elsewhere shown read-only, and other CSK-wide Groups. |
 | Gig groups | Line-ups by Voice, saved as one refill, and Gigledare. |
 | A member's history | One person's past, on their profile: everything above, from their side. |
+| Change log | Read-only: who changed any of this, when, and what it said before and after. |
 
 ### Correcting history
 
@@ -168,8 +169,22 @@ belong on the pages above. Every member can read it; Admins edit it.
   has no membership status. See
   [member history](../operations/member-history.md).
 - Deleting is for a record that should never have existed, and is refused while a Position depends on its
-  dates. **There is no audit trail**, so it can't be traced or undone; see
+  dates. It can't be undone, but the change log keeps what the record said; see
   [ADR 0018](../adr/0018-admins-may-delete-history.md).
+
+### The change log
+
+Every change to a Group, Membership, appointment or membership status is logged with who made it, and what
+the record said before and after. A change and its entry are saved together, or neither is.
+
+- Only Admins can read it, under **Change log** in the Admin menu. Nobody can edit it.
+- One action can give several entries, such as a handover that also ends the earlier tenure.
+- What someone is called comes from their account, so an entry shows today's name.
+- **Erasure deletes what is logged about the person**, and clears them as the one who changed others. What is
+  left says that an Admin erased an account, not whose. See
+  [ADR 0022](../adr/0022-the-change-log-compares-records-and-is-erased-with-the-person.md).
+- It doesn't cover roles, deactivation, two-factor resets, account details or OIDC clients. Those are
+  written to the application's log.
 
 ## Working in the code
 
@@ -183,6 +198,9 @@ types in [`features/voice/model`](../../packages/shared/src/features/voice/model
 - **Write only through org-structure's commands**, from member history too. They lock per User and then per
   Position, and return a typed violation when a rule refuses. Seeds are the deliberate exception and must
   keep the same rules.
+- **Commands log themselves.** `recordChanges` compares what each User had when `lockUser` ran with what they
+  have at the end, and likewise for Groups through `trackGroup`. So lock before the first write, pass a new
+  route's operation ID to `runCommand`, and add a new kind of record to `change-tracking.ts`.
 - **Departure and Association membership status change together**, in one transaction under the same User lock.
   `setAssociationStatus` stores the status alone; `user-management` runs it together with the departure.
 - **Read today's status with `currentAssociationOf`.** It joins the one period without an end.

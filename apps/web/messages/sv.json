@@ -160,6 +160,10 @@
           "participation": {
             "label": "Medlemskap och uppdrag",
             "body": "Referensen till personen rensas från medlemskap i körer, stämmor och andra grupper och från uppdrag. Aktuella avslutas samma dag som raderingen och planerade tas bort. Grupp, uppdrag, datum, stämtillhörighet och verksamhetsår finns kvar. Avslutade år visar ”Raderad medlem”. Den som vet vem som hade ett uppdrag det året kan fortfarande känna igen personen."
+          },
+          "changeLog": {
+            "label": "Ändringslogg",
+            "body": "Poster om personen raderas. I poster om ändringar som personen gjort för andra rensas referensen till personen. En post visar att ett konto har raderats och av vem, men inte vems det var."
           }
         }
       },
@@ -176,7 +180,7 @@
       },
       "choir": {
         "title": "Körmedlemskap och uppdrag",
-        "body": "Vi registrerar nuvarande och tidigare medlemskap i körer, stämmor och andra grupper, inklusive start- och slutdatum och i förekommande fall stämtillhörighet. Vi sparar uppdrag, deras datum och verksamhetsår, vilka stämmor du kan sjunga och det språk du valt att spara. Vi registrerar också om du är aktiv, passiv eller tidigare medlem i kören och när du har varit det. Inloggade medlemmar kan se det i din historik. Vissa uppgifter kan du ändra själv. Andra uppgifter registreras eller uppdateras av körens administratörer och personer med behörighet att hantera grupper.",
+        "body": "Vi registrerar nuvarande och tidigare medlemskap i körer, stämmor och andra grupper, inklusive start- och slutdatum och i förekommande fall stämtillhörighet. Vi sparar uppdrag, deras datum och verksamhetsår, vilka stämmor du kan sjunga och det språk du valt att spara. Vi registrerar också om du är aktiv, passiv eller tidigare medlem i kören och när du har varit det. Inloggade medlemmar kan se det i din historik. Vissa uppgifter kan du ändra själv. Andra uppgifter registreras eller uppdateras av körens administratörer och personer med behörighet att hantera grupper. När någon ändrar ett medlemskap, ett uppdrag eller en status loggar vi vem som gjorde det, när, och vad som stod före och efter. Bara kontoadministratörer kan läsa loggen.",
         "details": "Vårt berättigade intresse enligt artikel 6.1 f är att hålla ordning på medlemskap och uppdrag, tilldela åtkomst och planera körens verksamhet. Inloggade medlemmar kan se de profil- och köruppgifter som visas i medlemsregistret. Din e-postadress döljs när andra medlemmar tittar på din profil och är tillgänglig för behöriga kontoadministratörer."
       },
       "profilePictures": {
@@ -217,7 +221,7 @@
       "erasure": {
         "title": "Vad som tas bort vid radering",
         "body": "När en administratör har raderat ett avaktiverat konto tar Hub bort kontot och dess inloggningsuppgifter, tvåfaktorsuppgifter och nycklar för lösenordsfri inloggning, sessioner, kontots tillstånd och token för anslutna tjänster, inställningar, uppgifter om vilka stämmor du kan sjunga, medlemsstatus, läsmarkeringar, pushprenumerationer och kontots leveransposter.",
-        "details": "Hub tar bort kopplingen till ditt konto från gemensamma poster som inlägg, meddelanden i direkt- och gruppkonversationer och evenemangsuppdrag. Delad text och evenemangsposter kan finnas kvar. Tidigare medlemskap och uppdrag finns kvar med grupp, uppdrag och datum men utan ditt namn, så att körens historik förblir komplett. Ett uppdrag som en enda person haft kan fortfarande gå att känna igen genom andra uppgifter. Evenemangssvar behåller själva svaret, tidpunkten och eventuell förvald frånvaroorsak. Anmälningar behåller status, tidpunkter, kryssrutesvar och valda alternativ. Närvaroposter behåller status och tidpunkter. Hub tar bort svars- och anmälningskommentarer, fritext om frånvaroorsaker och fritextsvar på anmälningsfrågor. Innehåll kan fortfarande identifiera dig genom texten eller sammanhanget.",
+        "details": "Hub tar bort kopplingen till ditt konto från gemensamma poster som inlägg, meddelanden i direkt- och gruppkonversationer och evenemangsuppdrag. Delad text och evenemangsposter kan finnas kvar. Tidigare medlemskap och uppdrag finns kvar med grupp, uppdrag och datum men utan ditt namn, så att körens historik förblir komplett. Ett uppdrag som en enda person haft kan fortfarande gå att känna igen genom andra uppgifter. Evenemangssvar behåller själva svaret, tidpunkten och eventuell förvald frånvaroorsak. Anmälningar behåller status, tidpunkter, kryssrutesvar och valda alternativ. Närvaroposter behåller status och tidpunkter. Hub tar bort svars- och anmälningskommentarer, fritext om frånvaroorsaker och fritextsvar på anmälningsfrågor. Innehåll kan fortfarande identifiera dig genom texten eller sammanhanget. Det som ändringsloggen säger om dig raderas, och ditt namn tas bort från ändringar du har gjort.",
         "limitations": "I en direktkonversation kan den andra medlemmen läsa tidigare meddelanden och ser dig som ”Raderad medlem”. Det går inte längre att skicka nya meddelanden i konversationen. Om båda kontona raderas kan meddelandena finnas kvar utan koppling till något av kontona. Kopior i e-post, loggar, säkerhetskopior, på enheter och i anslutna tjänster hanteras separat. Kontakta oss om du vill begära att en viss uppgift tas bort."
       },
       "rights": {
@@ -401,7 +405,8 @@
       "adminChoirs": "Körer och stämmor",
       "adminBoard": "Styrelsen",
       "adminChoirPositions": "Körposter",
-      "adminCommittees": "Kommittéer"
+      "adminCommittees": "Kommittéer",
+      "adminChangeLog": "Ändringslogg"
     },
     "members": "Medlemmar",
     "quickAccess": "Snabbåtkomst",
@@ -528,7 +533,8 @@
       "advanced": "Avancerat"
     },
     "rehearsalSchedule": "Repschema",
-    "eventSettings": "Evenemangsinställningar"
+    "eventSettings": "Evenemangsinställningar",
+    "changeLog": "Ändringslogg"
   },
   "Members": {
     "details": "Redigera medlemsuppgifter",
@@ -2010,5 +2016,22 @@
     "passive": "Passiv medlem",
     "former": "Före detta medlem",
     "none": "Inget föreningsmedlemskap"
+  },
+  "ChangeLog": {
+    "title": "Ändringslogg",
+    "description": "Ändringar av grupper, medlemskap, poster och medlemsstatus. Ändringar från före loggen finns inte med, och inget i den kan redigeras.",
+    "member": "Medlem",
+    "everyone": "Alla",
+    "empty": "Inga ändringar än.",
+    "group": "Grupp",
+    "erasedAccount": "En raderad medlem",
+    "accountErased": "Kontot och allt som loggats om det",
+    "associationStatus": "Medlemskap i CSK: {status}",
+    "archived": "Arkiverad",
+    "before": "Före",
+    "after": "Efter",
+    "by": "Av {actor}",
+    "byAs": "Av {actor}, inloggad som {user}",
+    "erasedActor": "en raderad medlem"
   }
 }

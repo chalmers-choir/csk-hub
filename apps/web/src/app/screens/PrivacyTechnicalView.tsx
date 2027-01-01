@@ -9,6 +9,7 @@ const inventory = {
     ["credentials", "account", "session", "two_factor", "passkey"],
     ["oauth", "oauth_consent", "oauth_access_token", "oauth_refresh_token", "oauth_client", "oauth_client_resource"],
     ["membership", "association_membership", "voice_capability", "user_preferences", "group_membership"],
+    ["changeLog", "change_log"],
     ["delivery", "post_read", "conversation_read_state", "push_subscription", "activity_delivery"]
   ],
   retained: [

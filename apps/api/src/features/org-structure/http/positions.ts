@@ -89,6 +89,7 @@ export const positionsRouter = createOrganisationRouter()
       requirePositionAuthority(scope, input)
       return runCommand(
         c,
+        "fillPosition",
         (database) => fillPosition(database, { ...input, endDate: lastDay ? dayAfter(lastDay) : undefined }),
         tx
       )
@@ -104,6 +105,7 @@ export const positionsRouter = createOrganisationRouter()
       }
       return runCommand(
         c,
+        "endAppointment",
         (database) =>
           lastDay
             ? endAppointment(database, { appointmentId, endDate: dayAfter(lastDay) })

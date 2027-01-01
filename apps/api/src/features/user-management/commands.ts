@@ -5,6 +5,7 @@ import { getErrorCode, getErrorStatus } from "@csk-hub/shared/shared/errors"
 import { type AccessRole, ADMIN_ROLE, hasAdminRole, USER_ROLE } from "@csk-hub/shared/shared/roles"
 import { and, eq, exists, isNotNull, isNull, like, or } from "drizzle-orm"
 import { DatabaseError } from "pg"
+import { type ChangeAuthor, logChanges } from "@/core/change-log"
 import type { Database } from "@/core/db"
 import type { ManagedStorage } from "@/core/storage"
 import { account, session, twoFactor, user, verification } from "@/core/db/schema/auth"
@@ -24,6 +25,8 @@ export type UserAdministration = {
   authApi: AuthApi
   headers: Headers
   actorId: string
+  /** Whom the change log names. */
+  author: ChangeAuthor
 }
 
 /** `unavailable` when a change fails unexpectedly. */
@@ -145,6 +148,9 @@ export async function eraseUserCommand(
       // Deleting through the foreign keys keeps credentials and sessions in the same write as the User.
       await retireAvatar(tx, storage, publicOrigin, target.id)
       await tx.delete(user).where(eq(user.id, target.id))
+      // That took everything the log said about them. What stays is that an account was erased, not whose.
+      const erased = { kind: "account", recordId: null, subjectUserId: null, before: {}, after: null } as const
+      await logChanges(tx, { ...context.author, command: "eraseUser" }, [erased])
       return { ok: true }
     })
     if (result.ok) logger.audit("user.erased", { userId, actorId: context.actorId })

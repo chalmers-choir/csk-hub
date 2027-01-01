@@ -2,6 +2,7 @@ import { type IsoDate, stockholmToday } from "@csk-hub/shared/core/dates"
 import { type AssociationStatus, keepsHubAccess } from "@csk-hub/shared/features/user-management/association"
 import { hasAdminRole } from "@csk-hub/shared/shared/roles"
 import { eq } from "drizzle-orm"
+import type { ChangeAuthor } from "@/core/change-log"
 import type { Database } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import { logger } from "@/core/logging"
@@ -10,6 +11,7 @@ import {
   getAssociationStatus,
   lockUserParticipation,
   planDeparture,
+  recordChanges,
   setAssociationStatus
 } from "@/features/org-structure"
 
@@ -28,10 +30,10 @@ export async function getDeparturePreview(
  * every Group on `today`; becoming Active or Passive restores withdrawn Hub access.
  */
 export async function changeAssociationStatusCommand(
-  { database, actorId }: { database: Database; actorId: string },
+  { database, actorId, author }: { database: Database; actorId: string; author: ChangeAuthor },
   { userId, status, today = stockholmToday() }: { userId: string; status: AssociationStatus | null; today?: IsoDate }
 ) {
-  const result = await database.transaction(async (tx) => {
+  const result = await recordChanges(database, { ...author, command: "changeAssociationStatus" }, async (tx) => {
     // Keep the participation lock before the User row lock, as with a profile edit.
     await lockUserParticipation(tx, userId)
     const [target] = await tx

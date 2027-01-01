@@ -1,6 +1,6 @@
 import { z } from "@hono/zod-openapi"
 import { defineMiddleware } from "hono/handler"
-import { errorResponses, jsonResponse, type MemberEnv } from "@/core/http"
+import { changeAuthor, errorResponses, jsonResponse, type MemberEnv } from "@/core/http"
 import type { UserAdministration } from "../commands"
 
 export type UsersEnv = { Variables: MemberEnv["Variables"] & { administration: UserAdministration } }
@@ -12,7 +12,8 @@ export const userAdministrator = defineMiddleware<UsersEnv>(async (c, next) => {
     database: c.var.services.database,
     authApi: c.var.services.auth.api,
     headers: c.req.raw.headers,
-    actorId: actor.userId
+    actorId: actor.userId,
+    author: changeAuthor(c)
   })
   await next()
 })

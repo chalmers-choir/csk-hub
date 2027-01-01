@@ -61,19 +61,19 @@ export const singersRouter = createOrganisationRouter()
   .openapi(placeSingerRoute, async (c) => {
     const { choirId } = c.req.valid("param")
     const input = c.req.valid("json")
-    return runCommand(c, (database) => placeSinger(database, { ...input, choirId }))
+    return runCommand(c, "placeSinger", (database) => placeSinger(database, { ...input, choirId }))
   })
   .openapi(changeSingerVoiceRoute, async (c) => {
     const { choirId, userId } = c.req.valid("param")
     const { voice, startDate, endAppointments } = c.req.valid("json")
-    return runCommand(c, (database) =>
+    return runCommand(c, "changeSingerVoice", (database) =>
       changeVoice(database, { userId, choirId, voice, date: startDate, endAppointments: endAppointments === true })
     )
   })
   .openapi(leaveChoirRoute, async (c) => {
     const { choirId, userId } = c.req.valid("param")
     const { lastDay, endAppointments } = c.req.valid("json")
-    return runCommand(c, (database) =>
+    return runCommand(c, "leaveChoir", (database) =>
       leaveChoir(database, {
         userId,
         choirId,

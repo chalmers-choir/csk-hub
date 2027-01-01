@@ -160,6 +160,10 @@
           "participation": {
             "label": "Mitgliedschaften und Ämter",
             "body": "Der Verweis auf die Person wird aus Mitgliedschaften in Chören, Stimmgruppen und anderen Gruppen sowie aus Ämtern entfernt. Aktuelle enden am Tag der Löschung, geplante werden gelöscht. Gruppe, Amt, Datumsangaben, Stimmzuordnung und Organisationsjahr bleiben erhalten. Abgeschlossene Jahre zeigen „Gelöschtes Mitglied“. Wer weiß, wer das Amt in dem Jahr innehatte, kann die Person weiterhin erkennen."
+          },
+          "changeLog": {
+            "label": "Änderungsprotokoll",
+            "body": "Einträge über die Person werden gelöscht. In Einträgen über Änderungen, die sie für andere vorgenommen hat, wird der Verweis auf sie entfernt. Ein Eintrag hält fest, dass ein Konto gelöscht wurde und von wem, aber nicht, wessen."
           }
         }
       },
@@ -176,7 +180,7 @@
       },
       "choir": {
         "title": "Chormitgliedschaft und Aufgaben",
-        "body": "Wir erfassen aktuelle und frühere Mitgliedschaften in Chören, Stimmgruppen und anderen Gruppen mit Beginn, Ende und gegebenenfalls Stimmlage. Wir speichern auch Ämter mit ihren Zeiträumen und Vereinsjahren, die Stimmlagen, die du singen kannst, und deine gespeicherte Spracheinstellung. Außerdem erfassen wir, ob und wann du aktives, passives oder ehemaliges Mitglied des Chors bist oder warst. Angemeldete Mitglieder können das in deinem Verlauf sehen. Manche Angaben kannst du selbst ändern. Andere tragen die Chorverwaltung und Personen mit der entsprechenden Gruppenberechtigung ein.",
+        "body": "Wir erfassen aktuelle und frühere Mitgliedschaften in Chören, Stimmgruppen und anderen Gruppen mit Beginn, Ende und gegebenenfalls Stimmlage. Wir speichern auch Ämter mit ihren Zeiträumen und Vereinsjahren, die Stimmlagen, die du singen kannst, und deine gespeicherte Spracheinstellung. Außerdem erfassen wir, ob und wann du aktives, passives oder ehemaliges Mitglied des Chors bist oder warst. Angemeldete Mitglieder können das in deinem Verlauf sehen. Manche Angaben kannst du selbst ändern. Andere tragen die Chorverwaltung und Personen mit der entsprechenden Gruppenberechtigung ein. Wenn jemand eine Mitgliedschaft, ein Amt oder einen Status ändert, protokollieren wir, wer es wann getan hat und was vorher und nachher dort stand. Nur die Kontoverwaltung kann dieses Protokoll lesen.",
         "details": "Unser berechtigtes Interesse nach Art. 6 Abs. 1 Buchst. f besteht darin, Mitgliedschaften und Ämter zu dokumentieren, Zugänge zu vergeben und Choraktivitäten zu planen. Angemeldete Mitglieder können die im Verzeichnis angezeigten Profil- und Chorinformationen sehen. Andere Mitglieder sehen deine E-Mail-Adresse in der Profilansicht nicht. Die berechtigte Kontoverwaltung kann sie einsehen."
       },
       "profilePictures": {
@@ -217,7 +221,7 @@
       "erasure": {
         "title": "Was bei der Kontolöschung entfernt wird",
         "body": "Wenn die Verwaltung ein deaktiviertes Konto erfolgreich löscht, entfernt der Hub das Konto, seine Zugangsdaten, Zwei-Faktor-Daten und Passkeys, Sitzungen, kontobezogene Freigaben und Token, Einstellungen, singbare Stimmlagen, Mitgliedsstatus, Lesemarkierungen, Push-Abonnements und Zustelldaten des Kontos.",
-        "details": "Der Hub entfernt den Kontobezug aus geteilten Datensätzen wie Beiträgen, Nachrichten in Einzel- und Gruppenunterhaltungen und Veranstaltungsaufgaben. Geteilte Texte und Veranstaltungsdaten können erhalten bleiben. Frühere Mitgliedschaften und Ämter bleiben mit Gruppe, Amt und Datumsangaben, aber ohne deinen Namen erhalten, damit die Geschichte des Chors vollständig bleibt. Ein Amt, das nur eine Person innehatte, kann durch andere Aufzeichnungen weiterhin erkennbar sein. Bei Zu- und Absagen bleiben Antwort, Zeitpunkt und gegebenenfalls der vorgegebene Abwesenheitsgrund erhalten. Bei Anmeldungen bleiben Status, Zeitpunkte, Checkbox-Antworten und ausgewählte Optionen erhalten. Anwesenheitseinträge behalten Status und Zeitpunkte. Der Hub löscht Kommentare zu Anmeldungen und Rückmeldungen, frei formulierte Abwesenheitsgründe und Freitextantworten auf Anmeldefragen. Text oder Kontext kann dich weiterhin identifizieren.",
+        "details": "Der Hub entfernt den Kontobezug aus geteilten Datensätzen wie Beiträgen, Nachrichten in Einzel- und Gruppenunterhaltungen und Veranstaltungsaufgaben. Geteilte Texte und Veranstaltungsdaten können erhalten bleiben. Frühere Mitgliedschaften und Ämter bleiben mit Gruppe, Amt und Datumsangaben, aber ohne deinen Namen erhalten, damit die Geschichte des Chors vollständig bleibt. Ein Amt, das nur eine Person innehatte, kann durch andere Aufzeichnungen weiterhin erkennbar sein. Bei Zu- und Absagen bleiben Antwort, Zeitpunkt und gegebenenfalls der vorgegebene Abwesenheitsgrund erhalten. Bei Anmeldungen bleiben Status, Zeitpunkte, Checkbox-Antworten und ausgewählte Optionen erhalten. Anwesenheitseinträge behalten Status und Zeitpunkte. Der Hub löscht Kommentare zu Anmeldungen und Rückmeldungen, frei formulierte Abwesenheitsgründe und Freitextantworten auf Anmeldefragen. Text oder Kontext kann dich weiterhin identifizieren. Was das Änderungsprotokoll über dich enthält, wird gelöscht, und dein Name wird aus Änderungen entfernt, die du vorgenommen hast.",
         "limitations": "In einer Einzelunterhaltung kann das verbleibende Mitglied frühere Nachrichten weiterhin lesen. Du wirst als „Gelöschtes Mitglied“ angezeigt. Neue Nachrichten sind in der Unterhaltung ausgeschlossen. Wenn beide Konten gelöscht werden, können die Nachrichten ohne Verknüpfung mit den Konten gespeichert bleiben. Für Kopien in E-Mails, Protokollen, Sicherungen, auf Geräten oder bei verbundenen Diensten gelten gesonderte Abläufe. Kontaktiere uns, wenn du bestimmte Angaben entfernen lassen möchtest."
       },
       "rights": {
@@ -401,7 +405,8 @@
       "adminChoirs": "Chöre und Stimmen",
       "adminBoard": "Vorstand",
       "adminChoirPositions": "Chorämter",
-      "adminCommittees": "Ausschüsse"
+      "adminCommittees": "Ausschüsse",
+      "adminChangeLog": "Änderungen"
     },
     "members": "Mitglieder",
     "quickAccess": "Schnellzugriff",
@@ -528,7 +533,8 @@
       "advanced": "Erweitert"
     },
     "rehearsalSchedule": "Probenplan",
-    "eventSettings": "Veranstaltungseinstellungen"
+    "eventSettings": "Veranstaltungseinstellungen",
+    "changeLog": "Änderungen"
   },
   "Members": {
     "details": "Mitgliedsdaten bearbeiten",
@@ -2010,5 +2016,22 @@
     "passive": "Passives Mitglied",
     "former": "Ehemaliges Mitglied",
     "none": "Keine Vereinsmitgliedschaft"
+  },
+  "ChangeLog": {
+    "title": "Änderungen",
+    "description": "Änderungen an Gruppen, Mitgliedschaften, Ämtern und Mitgliedsstatus. Änderungen aus der Zeit vor dem Protokoll fehlen, und nichts darin lässt sich bearbeiten.",
+    "member": "Mitglied",
+    "everyone": "Alle",
+    "empty": "Noch keine Änderungen.",
+    "group": "Gruppe",
+    "erasedAccount": "Ein gelöschtes Mitglied",
+    "accountErased": "Konto und alles, was darüber protokolliert war",
+    "associationStatus": "Mitgliedschaft im CSK: {status}",
+    "archived": "Archiviert",
+    "before": "Vorher",
+    "after": "Nachher",
+    "by": "Von {actor}",
+    "byAs": "Von {actor}, angemeldet als {user}",
+    "erasedActor": "einem gelöschten Mitglied"
   }
 }

@@ -82,6 +82,8 @@ Event rule, check whether SQL repeats it:
   ([migration](../../apps/api/drizzle/20270101033037_add-rule-years/migration.sql)).
 - Association membership: a User has one status at a time
   ([migration](../../apps/api/drizzle/20270101023031_add-association-membership/migration.sql)).
+- Change log: entries can't be changed or deleted, except through the foreign keys at Erasure
+  ([migration](../../apps/api/drizzle/20270101033940_add-change-log/migration.sql)).
 - Events: participation changes, Responses and Erasure
   ([migration](../../apps/api/drizzle/20261008134757_events/migration.sql)), and which Registrations an Event
   accepts and their Erasure ([migration](../../apps/api/drizzle/20270101010219_event-registration-capacity/migration.sql)).

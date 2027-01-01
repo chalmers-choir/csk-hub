@@ -6,8 +6,9 @@ import { defineMiddleware } from "hono/handler"
 import { authorizationForValidatedUser } from "@/core/authz/authorization"
 import type { RequestAuthorization } from "@/core/authz"
 import type { Database, Transaction } from "@/core/db"
+import { recordChanges } from "../change-tracking"
 import { getGroupAuthorizationFacts, lockGroupAuthorizationFacts } from "../read-models/authorization-facts"
-import { createRouter, domainError, errorResponses, type MemberEnv } from "@/core/http"
+import { changeAuthor, createRouter, domainError, errorResponses, type MemberEnv } from "@/core/http"
 
 /*
  * What every `/organisation/*` router shares: the Admin guard, the command runner and the inputs
@@ -96,12 +97,14 @@ export function permissionsOf(c: Context<MemberEnv>) {
   return { manage: c.var.authorization.can({ action: "org.manage" }) }
 }
 
+/** Runs the command of the operation `name`, and logs what it changed. */
 export async function runCommand(
   c: Context<MemberEnv>,
+  name: string,
   command: (database: Database) => Promise<OrgStructureResult<unknown>>,
   database = c.var.services.database
 ) {
-  const result = await command(database)
+  const result = await recordChanges(database, { ...changeAuthor(c), command: name }, command)
   return result.success ? c.body(null, 204) : domainError(c, result.error)
 }
 

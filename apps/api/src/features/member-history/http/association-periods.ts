@@ -70,17 +70,17 @@ export const associationPeriodsRouter = createRouter()
   .openapi(recordAssociationPeriodRoute, async (c) => {
     const { userId } = c.req.valid("param")
     const { lastDay, ...input } = c.req.valid("json")
-    return runCommand(c, (database) =>
+    return runCommand(c, "recordAssociationPeriod", (database) =>
       recordAssociationPeriod(database, { ...input, userId, endDate: dayAfter(lastDay) })
     )
   })
   .openapi(correctAssociationPeriodRoute, async (c) => {
     const { periodId } = c.req.valid("param")
     const { lastDay, ...input } = c.req.valid("json")
-    return runCommand(c, (database) =>
+    return runCommand(c, "correctAssociationPeriod", (database) =>
       correctAssociationPeriod(database, { ...input, periodId, endDate: lastDay ? dayAfter(lastDay) : null })
     )
   })
   .openapi(deleteAssociationPeriodRoute, async (c) =>
-    runCommand(c, (database) => deleteAssociationPeriod(database, c.req.valid("param")))
+    runCommand(c, "deleteAssociationPeriod", (database) => deleteAssociationPeriod(database, c.req.valid("param")))
   )

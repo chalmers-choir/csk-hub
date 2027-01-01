@@ -6,6 +6,7 @@ import {
   CalendarDays,
   CalendarRange,
   Contact,
+  History,
   KeyRound,
   Landmark,
   Mic,
@@ -122,7 +123,8 @@ function useAdminSections(): AdminSection[] {
           to: "/admin/notifications",
           title: t("notifications"),
           icon: Bell
-        }
+        },
+        { to: "/admin/change-log", title: t("changeLog"), icon: History }
       ]
     }
   ]

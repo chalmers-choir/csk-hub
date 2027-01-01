@@ -33,13 +33,13 @@ export const groupsRouter = createOrganisationRouter()
     const { name } = c.req.valid("json")
     return withGigManagement(c, (tx, scope) => {
       scope.requireGigGroup(groupId)
-      return runCommand(c, (database) => renameGroup(database, { groupId, name }), tx)
+      return runCommand(c, "renameGroup", (database) => renameGroup(database, { groupId, name }), tx)
     })
   })
   .openapi(archiveGroupRoute, async (c) => {
     const { groupId } = c.req.valid("param")
     return withGigManagement(c, (tx, scope) => {
       scope.requireGigGroup(groupId)
-      return runCommand(c, (database) => archiveGroup(database, groupId), tx)
+      return runCommand(c, "archiveGroup", (database) => archiveGroup(database, groupId), tx)
     })
   })

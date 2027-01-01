@@ -137,6 +137,7 @@ export type PermissionContext = {
   "org.manageGigGroups": OrganisationFacts
 
   "admin.access": undefined
+  "changeLog.read": undefined
   "user.administer": undefined
   "oidcClient.manage": undefined
   "notification.broadcast": undefined

@@ -122,6 +122,23 @@ test("an Admin places a singer in a Choir and changes their Voice", async () => 
   await expect(sheet.getByRole("heading", { name: `${choirName}S2` })).toBeVisible()
 })
 
+test("an Admin reads in the change log who changed it, and what it was before", async () => {
+  const page = administering
+  await page.goto("/admin")
+  await page.getByRole("link", { name: "Change log" }).click()
+  await expect(page.getByRole("heading", { level: 1, name: "Change log" })).toBeVisible()
+  await page.getByLabel("Member", { exact: true }).selectOption({ label: personName })
+  await expect(page).toHaveURL(new RegExp(`member=${personId}`))
+
+  // Placed in the Choir and its Section. The Voice change began the same day, so it corrected the Section.
+  const entries = page.getByRole("main").getByRole("listitem")
+  await expect(entries).toHaveCount(3)
+  const latest = entries.first()
+  await expect(latest.getByRole("deletion")).toContainText(`${choirName}S1`)
+  await expect(latest.getByRole("insertion")).toContainText(`${choirName}S2`)
+  await expect(latest).toContainText(`By ${admin.name}`)
+})
+
 test("an Admin fills a Board Position for next year and leaves it vacant again", async () => {
   const page = administering
   await page.goto("/admin")
@@ -328,6 +345,7 @@ test("a member who is not an Admin is refused the organisation pages", async ({ 
     "/admin/choir-positions",
     "/admin/committees",
     "/admin/gig-groups",
+    "/admin/change-log",
     `/admin/gig-groups/${randomUUID()}`
   ]) {
     await page.goto(path)

@@ -152,7 +152,7 @@ export const committeesRouter = createOrganisationRouter()
       type !== undefined && organisationYear !== undefined
         ? { groupType: type, organisationYear }
         : { groupId: groupId as string }
-    return runCommand(c, (database) =>
+    return runCommand(c, "addOrganisationGroupMembers", (database) =>
       addGroupMembers(database, {
         target,
         members: userIds.map((userId) => ({ userId, voiceFamily })),
@@ -164,11 +164,13 @@ export const committeesRouter = createOrganisationRouter()
   .openapi(removeGroupMemberRoute, async (c) => {
     const { membershipId } = c.req.valid("param")
     const { lastDay } = c.req.valid("json")
-    return runCommand(c, (database) =>
+    return runCommand(c, "removeGroupMember", (database) =>
       removeDirectMembership(database, { membershipId, date: lastDay ? dayAfter(lastDay) : stockholmToday() })
     )
   })
   .openapi(createOtherGroupRoute, async (c) => {
     const { name } = c.req.valid("json")
-    return runCommand(c, (database) => createOrganisationGroup(database, { name, type: GroupType.Other }))
+    return runCommand(c, "createOtherGroup", (database) =>
+      createOrganisationGroup(database, { name, type: GroupType.Other })
+    )
   })
