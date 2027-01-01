@@ -2,6 +2,7 @@ import { useSuspenseQuery } from "@tanstack/react-query"
 import { TimeInCsk } from "@/features/member-history"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { memberProfileQuery } from "../queries"
+import { ChoirSections } from "./ChoirSections"
 import { CommitteeBanners, OtherGroups } from "./GroupLists"
 import { Identity } from "./Identity"
 import { PositionBanner } from "./PositionBanner"
@@ -17,6 +18,7 @@ export function MemberProfileScreen({ memberId }: { memberId: string }) {
       <PositionBanner positions={profile.positions} />
       <CommitteeBanners groups={profile.groups} />
       <TimeInCsk memberId={profile.id} />
+      <ChoirSections choirs={profile.choirs} />
       <VoiceRange profile={profile} />
       <OtherGroups groups={profile.groups} />
     </main>
@@ -35,6 +37,12 @@ export function MemberProfileSkeleton() {
       </div>
       <Skeleton className="h-24 rounded-4xl" />
       <Skeleton className="h-20 rounded-3xl" />
+      <div className="space-y-3">
+        <Skeleton className="h-6 w-24" />
+        <div className="flex gap-2">
+          <Skeleton className="h-7 w-20 rounded-full" />
+        </div>
+      </div>
       <Skeleton className="h-16 rounded-3xl" />
     </main>
   )

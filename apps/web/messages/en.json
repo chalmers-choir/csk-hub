@@ -957,7 +957,8 @@
     "rangeLow": "low · Bass",
     "canSingVoice": ": can sing",
     "cannotSingVoice": ": not reported",
-    "singsIn": "Sings now in",
+    "singsIn": "Sings in",
+    "noCurrentSection": "No current section",
     "moreGigGroups": "+{count}",
     "reach": {
       "csk": "CSK",
