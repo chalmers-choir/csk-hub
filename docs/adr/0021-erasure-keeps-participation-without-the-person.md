@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 ---
 
 # Erasure keeps Memberships and appointments without the person
@@ -16,5 +16,3 @@ that anyone had held it. Nothing ties one erased period to another, so they don'
 The tradeoff is that a Position with one holder a year can still be recognised from other records, such
 as minutes. The choir's interest in its own history is the reason to keep it, and the privacy policy says
 so. Someone may still ask for a particular record to be removed, which an operator then has to do by hand.
-
-This ADR is proposed for team discussion and is not an accepted decision until agreed.

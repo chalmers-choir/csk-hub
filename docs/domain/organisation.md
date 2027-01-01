@@ -118,7 +118,7 @@ Section ticks the Voice they sing there.
 - **Erasure keeps the periods and drops the person.** It first ends what is current, so that no Position
   stays taken by nobody. What is left belongs to no one: it gives no access, can't be corrected, and shows
   only in finished years. See
-  [ADR 0021](../adr/0021-proposed-erasure-keeps-participation-without-the-person.md). Their
+  [ADR 0021](../adr/0021-erasure-keeps-participation-without-the-person.md). Their
   membership status is deleted with them, past periods included.
 
 ### Reminders, not rules

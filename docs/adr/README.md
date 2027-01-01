@@ -24,7 +24,7 @@ describe how things are now.
 | [0018](0018-admins-may-delete-history.md) | Admins may delete history | Accepted | [A member's history](../domain/organisation.md#correcting-history) |
 | [0019](0019-proposed-association-membership-is-separate-from-hub-access.md) | Association membership is separate from Hub access | Proposed | [Leaving CSK](../domain/organisation.md#leaving-csk) |
 | [0020](0020-messages-are-encrypted-with-a-key-on-the-server.md) | Encrypt Messages with a key on the server | Accepted | [Messaging](../domain/messaging.md#encryption) |
-| [0021](0021-proposed-erasure-keeps-participation-without-the-person.md) | Erasure keeps Memberships and appointments without the person | Proposed | [Leaving CSK](../domain/organisation.md#leaving-csk) |
+| [0021](0021-erasure-keeps-participation-without-the-person.md) | Erasure keeps Memberships and appointments without the person | Accepted | [Leaving CSK](../domain/organisation.md#leaving-csk) |
 
 Every decision except 0001 is in effect in the code. There are no ADRs 0010–0013.
 
