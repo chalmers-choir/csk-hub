@@ -1,0 +1,2 @@
+ALTER TABLE "post" ADD COLUMN "include_former" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "post" ADD CONSTRAINT "post_include_former_check" CHECK ("audience_all" or not "include_former");

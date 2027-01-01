@@ -79,7 +79,7 @@ export function publishedPostAudience(database: Database, actor: AuthorizationAc
     isNotNull(post.publishedAt),
     isNull(post.discardedAt),
     or(
-      post.audienceAll,
+      relationships.isFormer ? and(post.audienceAll, post.includeFormer) : post.audienceAll,
       exists(
         database
           .select({ id: postTarget.postId })

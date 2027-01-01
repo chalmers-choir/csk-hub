@@ -1,8 +1,8 @@
 import { type IsoDate, isIsoDate } from "@csk-hub/shared/core/dates"
 import type { OrgStructureResult, OrgStructureViolation } from "@csk-hub/shared/core/org-structure"
-import { and, eq, sql } from "drizzle-orm"
+import { sql } from "drizzle-orm"
 import type { Database, Transaction } from "@/core/db"
-import { associationMembership } from "@/core/db/schema/association-membership"
+import { getAssociationStatus } from "./read-models/association-periods"
 
 /** Raised inside a command to roll it back; `runOrgStructureCommand` turns it into a result. */
 export class RuleViolation extends Error {
@@ -17,6 +17,9 @@ export class RuleViolation extends Error {
  * A race between two commands ends here rather than in a raw constraint error.
  */
 const CONSTRAINT_VIOLATIONS: Record<string, OrgStructureViolation> = {
+  association_membership_overlap_excl: "period-conflict",
+  association_membership_current_unique: "period-conflict",
+  association_membership_period_check: "period-conflict",
   group_annual_active_check: "annual-group-lifecycle-derived",
   group_annual_identity_unique: "group-name-taken",
   group_continuing_singleton_unique: "group-name-taken",
@@ -101,11 +104,7 @@ export async function lockPositions(tx: Transaction, positions: { contextGroupId
  * lock, so call this after `lockUser`.
  */
 export async function requireNotFormer(tx: Transaction, userId: string) {
-  const [former] = await tx
-    .select({ userId: associationMembership.userId })
-    .from(associationMembership)
-    .where(and(eq(associationMembership.userId, userId), eq(associationMembership.status, "former")))
-  if (former) throw new RuleViolation("former-member")
+  if ((await getAssociationStatus(tx, userId)) === "former") throw new RuleViolation("former-member")
 }
 
 /**

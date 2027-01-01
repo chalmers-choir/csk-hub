@@ -1,11 +1,12 @@
 import type { RichTextDocument } from "@csk-hub/shared/features/rich-text/document"
 import { avatarFileId } from "@csk-hub/shared/shared/avatar-url"
-import { and, eq, inArray, type SQL } from "drizzle-orm"
+import { and, eq, inArray, type SQL, sql } from "drizzle-orm"
 import { alias, type SelectedFields } from "drizzle-orm/pg-core"
 import type { RequestAuthorization } from "@/core/authz"
 import type { PostAttributes, PostAudienceTarget, PostRelationships } from "@/core/authz/model"
 import { matchesPostTarget } from "@/core/authz/post-audience"
 import type { Database } from "@/core/db"
+import { associationMembership, currentAssociationOf } from "@/core/db/schema/association-membership"
 import { user } from "@/core/db/schema/auth"
 import { post, postTarget } from "@/core/db/schema/posts"
 import { type GroupLabelParts, listGroupLabelParts } from "@/features/org-structure"
@@ -19,8 +20,11 @@ export type NewsFeedEntry = {
   title: string
   authorName: string | null
   authorImage: string | null
+  /** The author has since left CSK. */
+  authorIsFormer: boolean
   showAuthor: boolean
   audienceAll: boolean
+  includeFormer: boolean
   /** Complete audience for Post managers; matching targets for other readers. */
   targets: { group: GroupLabelParts | null; voiceFamily: PostAudienceTarget["voiceFamily"] }[]
   publisher: GroupLabelParts | null
@@ -77,6 +81,7 @@ export const publishedPostColumns = {
   authorName: user.name,
   authorImage: user.image,
   authorBanned: user.banned,
+  authorIsFormer: sql<boolean>`${associationMembership.status} is not distinct from 'former'`,
   lastEditorName: editor.name,
   lastEditorRecorded: post.lastEditorRecorded,
   publishedAt: post.publishedAt,
@@ -85,7 +90,8 @@ export const publishedPostColumns = {
   publisherGroupId: post.publisherGroupId,
   firstPublishedAt: post.firstPublishedAt,
   discardedAt: post.discardedAt,
-  audienceAll: post.audienceAll
+  audienceAll: post.audienceAll,
+  includeFormer: post.includeFormer
 }
 
 export function selectPublishedCandidates<Columns extends SelectedFields>(
@@ -97,6 +103,7 @@ export function selectPublishedCandidates<Columns extends SelectedFields>(
     .select({ id: post.id, ...columns })
     .from(post)
     .leftJoin(user, eq(post.authorId, user.id))
+    .leftJoin(associationMembership, currentAssociationOf(user.id))
     .leftJoin(editor, eq(post.lastEditorId, editor.id))
     .where(filter)
 }
@@ -156,6 +163,7 @@ export async function publishedReadModels<Row extends PublishedRow>(
         showAuthor,
         authorName: showAuthor ? row.authorName : null,
         authorImage: showAuthor ? authorImage(row) : null,
+        authorIsFormer: showAuthor && row.authorIsFormer,
         lastEditorName: showEditor ? row.lastEditorName : null,
         lastEditorRecorded: showEditor && row.lastEditorRecorded,
         targets: shownTargets.map(({ groupId, voiceFamily }) => ({ group: labelOf(groupId), voiceFamily }))

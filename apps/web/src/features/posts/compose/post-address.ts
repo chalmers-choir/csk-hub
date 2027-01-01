@@ -2,7 +2,13 @@ import type { PostComposeOptions as ApiComposeOptions, PostAudienceTarget } from
 import { useActingGroupLabel } from "@/features/org-structure/group-label"
 
 /** Who a Post is from and to, as the form edits it. */
-export type PostAddress = { publisherGroupId: string | null; audienceAll: boolean; targets: PostAudienceTarget[] }
+export type PostAddress = {
+  publisherGroupId: string | null
+  audienceAll: boolean
+  /** Only with `audienceAll`, which otherwise leaves out Former members. */
+  includeFormer: boolean
+  targets: PostAudienceTarget[]
+}
 
 export type ComposeGroup = { id: string; active: boolean; name: string }
 

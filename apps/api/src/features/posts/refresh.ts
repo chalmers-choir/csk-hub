@@ -1,7 +1,7 @@
 import { postPath } from "@csk-hub/shared/core/navigation/site"
 import { hasAdminRole } from "@csk-hub/shared/shared/roles"
 import type { PostAttributes, PostAudienceTarget } from "@/core/authz/model"
-import { matchesPostTarget } from "@/core/authz/post-audience"
+import { inPostAudience } from "@/core/authz/post-audience"
 import { postPolicies } from "@/core/authz/post-policies"
 import { getEnv } from "@/core/config/env"
 import type { Transaction } from "@/core/db"
@@ -17,10 +17,11 @@ async function listActiveReaders(tx: Transaction) {
   const { users, groups, memberships, positionAppointments, today } = await getPostRefreshFacts(tx)
   const membershipsByUser = Map.groupBy(memberships, ({ userId }) => userId)
   const appointmentsByUser = Map.groupBy(positionAppointments, ({ userId }) => userId)
-  return users.map(({ id, role }) => ({
+  return users.map(({ id, role, associationStatus }) => ({
     actor: { userId: id, isAdmin: hasAdminRole(role) },
     relationships: {
       today,
+      isFormer: associationStatus === "former",
       groups,
       memberships: membershipsByUser.get(id) ?? [],
       positionAppointments: appointmentsByUser.get(id) ?? []
@@ -62,9 +63,7 @@ export async function queuePostPublication(
   const notified: string[] = []
   const refreshed: string[] = []
   for (const { actor, relationships } of await listActiveReaders(tx)) {
-    const inAudience =
-      publication.post.audienceAll ||
-      publication.targets.some((target) => matchesPostTarget(actor, target, relationships))
+    const inAudience = inPostAudience(actor, publication, relationships)
     if (inAudience && actor.userId !== publisherId) notified.push(actor.userId)
     else if (inAudience || postPolicies["post.read"](actor, { ...publication, relationships }))
       refreshed.push(actor.userId)

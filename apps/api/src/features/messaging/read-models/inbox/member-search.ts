@@ -1,4 +1,5 @@
 import { and, asc, eq, ilike, isNull, ne, or } from "drizzle-orm"
+import { associationMembership, currentAssociationOf } from "@/core/db/schema/association-membership"
 import { user } from "@/core/db/schema/auth"
 import type { MessagingContext } from "../../model/context"
 
@@ -14,8 +15,9 @@ export async function searchMembers(context: MessagingContext, query: string) {
   const pattern = `%${search.replaceAll("\\", "\\\\").replaceAll("%", "\\%").replaceAll("_", "\\_")}%`
 
   return database
-    .select({ id: user.id, name: user.name, username: user.username })
+    .select({ id: user.id, name: user.name, username: user.username, associationStatus: associationMembership.status })
     .from(user)
+    .leftJoin(associationMembership, currentAssociationOf(user.id))
     .where(
       and(
         ne(user.id, userId),

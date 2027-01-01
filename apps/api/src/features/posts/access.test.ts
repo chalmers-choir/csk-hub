@@ -98,6 +98,15 @@ describeWithDatabase("finding a published Post", database, (t) => {
     }
   })
 
+  test("a Post for everyone reaches a Former member only when it includes them", async () => {
+    const former = await t.formerMember()
+    for (const includeFormer of [false, true]) {
+      const postId = await t.publish(admin, { audienceAll: true, includeFormer })
+      expect(await placesShowing(postId, former)).toEqual(includeFormer ? everywhere : nowhere)
+      expect(await policyAllows(postId, former)).toBe(includeFormer)
+    }
+  })
+
   test("the Group's representatives and Admins find a Post that is not addressed to them, but never as unread", async () => {
     const boardId = (await getPostAuthorizationFacts(t.db, chair)).positionAppointments[0]?.contextGroupId as string
     const postId = await t.publish(chair, { publisherGroupId: boardId, targets: [to(null, "B")] })

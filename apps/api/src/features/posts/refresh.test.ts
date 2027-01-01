@@ -82,6 +82,17 @@ describeWithDatabase("telling readers about a Post", database, (t) => {
     expect(refreshed).toEqual([author])
   })
 
+  test("a Post for everyone notifies Former members only when it includes them", async () => {
+    const former = await t.formerMember()
+
+    await t.publish(author, { audienceAll: true })
+    expect((await takeDeliveries()).notified).not.toContain(former)
+    await t.publish(author, { audienceAll: true, includeFormer: true })
+    expect((await takeDeliveries()).notified).toEqual([admin, former, kkSinger, mkSinger].sort())
+
+    await t.db.delete(user).where(eq(user.id, former))
+  })
+
   test("a changed audience refreshes its earlier and its new readers, without notifying anyone", async () => {
     const postId = await t.publish(author, forKk)
     await takeDeliveries()

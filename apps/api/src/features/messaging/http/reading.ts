@@ -1,3 +1,4 @@
+import { ASSOCIATION_STATUS_VALUES } from "@csk-hub/shared/shared/enum-values"
 import { createRoute, z } from "@hono/zod-openapi"
 import { createRouter, errorResponses, instant, jsonResponse, requireMember } from "@/core/http"
 import { getConversationPage } from "../read-models/conversation/query"
@@ -33,6 +34,7 @@ const ConversationPageSchema = z
     kind: z.enum(["direct", "group"]),
     conversationId: z.string(),
     otherMemberName: z.string().nullable(),
+    otherMemberIsFormer: z.boolean().openapi({ description: "Direct only: whether the other member has left CSK." }),
     otherMemberProfileId: z.string().nullable().openapi({ description: "Direct only: the active member's id." }),
     otherMemberImage: z.string().nullable().openapi({ description: "Direct only: the active member's avatar URL." }),
     canSend: z.boolean(),
@@ -95,7 +97,14 @@ const searchMessageRecipientsRoute = createRoute({
       "Up to 20 members.",
       z
         .object({
-          items: z.array(z.object({ id: z.string(), name: z.string(), username: z.string().nullable() }))
+          items: z.array(
+            z.object({
+              id: z.string(),
+              name: z.string(),
+              username: z.string().nullable(),
+              associationStatus: z.enum(ASSOCIATION_STATUS_VALUES).nullable()
+            })
+          )
         })
         .openapi("MessageRecipients")
     ),

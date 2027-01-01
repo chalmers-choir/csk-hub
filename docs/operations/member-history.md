@@ -34,7 +34,7 @@ What Hub says about each entry:
 - **The history has changed since the check.** Someone edited it meanwhile. Go back and check again.
 - **An entry was added by mistake.** Delete it under **Edit history**.
 
-A plan only adds. It never changes or deletes a record, and leaving something out changes nothing. Hub shows
+A plan has no membership status in CSK; add earlier ones under **Edit history**. A plan only adds. It never changes or deletes a record, and leaving something out changes nothing. Hub shows
 the sources but doesn't store them, so keep the plans somewhere private if you may want them later.
 
 ## Instructions for the assistant

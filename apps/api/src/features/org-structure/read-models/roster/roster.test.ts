@@ -57,7 +57,7 @@ describe.skipIf(!database)("rosters and Positions by year", () => {
   })
 
   test("people carry membership status, placements and every Voice they can sing; Deactivated Users are left out", async () => {
-    await t.db.insert(associationMembership).values({ userId: singer, status: "passive" })
+    await t.db.insert(associationMembership).values({ userId: singer, status: "passive", startDate: "2020-01-01" })
     const people = await listPeople(t.db, TODAY)
     expect(people.find(({ id }) => id === singer)).toMatchObject({
       associationStatus: "passive",

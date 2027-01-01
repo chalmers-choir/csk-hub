@@ -6,7 +6,7 @@ import { and, asc, desc, eq, inArray, isNull, or } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
 import type { Database } from "@/core/db"
 import { endsAfter } from "@/core/db/periods"
-import { associationMembership } from "@/core/db/schema/association-membership"
+import { associationMembership, currentAssociationOf } from "@/core/db/schema/association-membership"
 import { user } from "@/core/db/schema/auth"
 import { directMembership, group, positionAppointment, section } from "@/core/db/schema/org-structure"
 import { voiceCapability } from "@/core/db/schema/voice"
@@ -19,7 +19,7 @@ export async function listPeople(database: Database, date: IsoDate): Promise<Per
   const users = await database
     .select({ id: user.id, name: user.name, associationStatus: associationMembership.status })
     .from(user)
-    .leftJoin(associationMembership, eq(associationMembership.userId, user.id))
+    .leftJoin(associationMembership, currentAssociationOf(user.id))
     .where(or(isNull(user.banned), eq(user.banned, false)))
     .orderBy(asc(user.name))
   const choirMemberships = await listChoirMemberships(database, date)

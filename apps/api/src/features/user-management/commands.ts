@@ -12,8 +12,7 @@ import { memberDetails } from "@/core/db/schema/member-details"
 import type { AuthApi } from "@/core/http"
 import { logger } from "@/core/logging"
 import { retireAvatar } from "@/features/members/avatar"
-import { endParticipation, lockUserParticipation } from "@/features/org-structure"
-import { getAssociationStatus } from "./association"
+import { endParticipation, getAssociationStatus, lockUserParticipation } from "@/features/org-structure"
 import { sendActivationInvitation } from "./invite-user"
 
 /**

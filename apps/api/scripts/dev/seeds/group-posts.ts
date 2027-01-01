@@ -7,7 +7,7 @@ import { activeOn } from "@/core/db/periods"
 import { group, positionAppointment, section } from "@/core/db/schema/org-structure"
 import { post, postRead, postTarget } from "@/core/db/schema/posts"
 import { accountId, DEMO_ACCOUNTS } from "./accounts"
-import { type SeedDatabase, seedId } from "./data"
+import { FORMER_MEMBERS, type SeedDatabase, seedId } from "./data"
 import { publishedDaysAgo } from "./posts"
 
 const READ_AFTER_DAYS = 7
@@ -20,10 +20,14 @@ type Fixture = {
   daysAgo: number
   state?: "draft" | "recalled" | "edited"
   /** Whoever holds the Position; an Admin when it is vacant. */
-  author: { account: Parameters<typeof accountId>[0] } | { position: PositionCode; in: string | undefined }
+  author:
+    | { account: Parameters<typeof accountId>[0] }
+    | { position: PositionCode; in: string | undefined }
+    | { member: string }
   publisher?: string
-  /** Everyone in CSK when left out. */
+  /** Everyone in CSK when left out, without those who have left. */
   targets?: { groupId?: string; voiceFamily?: VoiceFamily }[]
+  includeFormer?: boolean
 }
 
 /** Posts that not everyone sees, and one in each state. Every author may publish and address them that way. */
@@ -67,6 +71,24 @@ function fixtures({ annual, choir, sectionOf }: Groups): Fixture[] {
       state: "edited",
       author: { position: PositionCode.Secretary, in: board },
       publisher: board
+    },
+    {
+      title: "Jubileumskonsert: gamla körvänner är också välkomna",
+      paragraphs: [
+        "Till våren sjunger vi tillsammans med dem som har varit med förr. Noterna delas ut på första repetitionen.",
+        "Har du slutat i kören? Hör av dig till styret om du vill vara med."
+      ],
+      daysAgo: 7,
+      author: { position: PositionCode.Chair, in: board },
+      publisher: board,
+      includeFormer: true
+    },
+    {
+      title: "Säljer min gamla körpärm",
+      paragraphs: ["Jag har slutat i kören men har kvar en pärm i fint skick. Skriv till mig om du vill ha den."],
+      daysAgo: 9,
+      author: { member: FORMER_MEMBERS[1].id },
+      includeFormer: true
     },
     {
       title: "Sexmästeriet: vem gör vad på sittningen?",
@@ -113,11 +135,8 @@ function fixtures({ annual, choir, sectionOf }: Groups): Fixture[] {
 export async function seedGroupPosts(database: SeedDatabase) {
   let created = 0
   for (const fixture of fixtures(await listGroups(database))) {
-    const { title, state, publisher, targets = [] } = fixture
-    const authorId =
-      "account" in fixture.author
-        ? accountId(fixture.author.account)
-        : await holderOf(database, fixture.author.position, fixture.author.in)
+    const { title, state, publisher, targets = [], includeFormer = false } = fixture
+    const authorId = await authorOf(database, fixture.author)
     const writtenAt = publishedDaysAgo(fixture.daysAgo)
     const publishedAt = state === "draft" || state === "recalled" ? null : writtenAt
     // Drafts share a title, one for each author.
@@ -132,6 +151,7 @@ export async function seedGroupPosts(database: SeedDatabase) {
         authorId,
         publisherGroupId: publisher ?? null,
         audienceAll: targets.length === 0,
+        includeFormer,
         firstPublishedAt: state === "draft" ? null : writtenAt,
         publishedAt,
         editedAt,
@@ -165,6 +185,12 @@ export async function readOlderPosts(database: SeedDatabase) {
 
 function documentOf(paragraphs: string[]): JSONContent {
   return { type: "doc", content: paragraphs.map((text) => ({ type: "paragraph", content: [{ type: "text", text }] })) }
+}
+
+async function authorOf(database: SeedDatabase, author: Fixture["author"]) {
+  if ("member" in author) return author.member
+  if ("account" in author) return accountId(author.account)
+  return holderOf(database, author.position, author.in)
 }
 
 async function holderOf(database: SeedDatabase, code: PositionCode, contextGroupId: string | undefined) {

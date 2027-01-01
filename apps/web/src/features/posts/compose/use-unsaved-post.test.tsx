@@ -76,6 +76,7 @@ describe("keeping unsaved changes to a Post", () => {
     unsaved.changeAddress({
       publisherGroupId: "board",
       audienceAll: false,
+      includeFormer: false,
       targets: [
         { groupId: "11111111-1111-4111-8111-111111111111", voiceFamily: null },
         { groupId: null, voiceFamily: "B" },
@@ -91,6 +92,7 @@ describe("keeping unsaved changes to a Post", () => {
       title: "Group notice",
       publisherGroupId: "board",
       audienceAll: false,
+      includeFormer: false,
       targets: [
         { groupId: "11111111-1111-4111-8111-111111111111", voiceFamily: null },
         { groupId: null, voiceFamily: "B" },

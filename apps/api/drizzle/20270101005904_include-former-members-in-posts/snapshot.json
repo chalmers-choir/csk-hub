@@ -1,0 +1,77 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "b8363876-3de0-4777-a464-9983e0c76093",
+  "prevIds": [
+    "bc5e2bc0-4336-4c51-b3ce-1cd5fe92c49e"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "post",
+        "include_former"
+      ],
+      "writes": [
+        "s|col|public.post.include_former",
+        "n|col|public.post.include_former",
+        "e|col|public.post.include_former"
+      ],
+      "reads": [
+        "n|tbl|public.post",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "post"
+      ],
+      "writes": [
+        "s|ck|public.post.post_include_former_check",
+        "n|ck|public.post.post_include_former_check",
+        "e|ck|public.post.post_include_former_check",
+        "n|con|public.post.post_include_former_check"
+      ],
+      "reads": [
+        "n|tbl|public.post",
+        "n|sch|public",
+        "n|col|public.post.audience_all",
+        "n|col|public.post.include_former"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "post",
+        "name": "include_former",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "post",
+        "name": "post_include_former_check",
+        "value": "\"audience_all\" or not \"include_former\"",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

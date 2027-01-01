@@ -23,6 +23,7 @@ import {
 } from "@csk-hub/shared/core/org-structure"
 import { avatarUrl } from "@csk-hub/shared/shared/avatar-url"
 import { eq } from "drizzle-orm"
+import { associationMembership } from "@/core/db/schema/association-membership"
 import { user } from "@/core/db/schema/auth"
 import { post, postRead, postTarget } from "@/core/db/schema/posts"
 import { createApiHarness, testOrigin } from "@test/api"
@@ -127,9 +128,11 @@ describeWithDatabase("Posts and the News feed over HTTP", database, (t) => {
           title: word,
           authorName: "Author Anna",
           authorImage: image,
+          authorIsFormer: false,
           showAuthor: true,
           publisher: null,
           audienceAll: false,
+          includeFormer: false,
           targets: [{ group: expect.objectContaining({ name: "KK", type: GroupType.Choir }), voiceFamily: null }],
           lastEditorName: null,
           lastEditorRecorded: false,
@@ -211,6 +214,30 @@ describeWithDatabase("Posts and the News feed over HTTP", database, (t) => {
     expect(
       names((await getPost({ client: personalAuthor.client, path: { postId: personal.id } })).data?.targets)
     ).toEqual(["KK"])
+  })
+
+  test("a Former member writes to everyone in CSK, marked as Former, and reads what includes them", async () => {
+    const former = await signedIn({ name: "Former Frida" })
+    await t.db
+      .insert(associationMembership)
+      .values({ userId: former.member.id, status: "former", startDate: "2020-01-01" })
+    const reader = await signedIn()
+    const word = uniqueWord()
+    const toEveryone = { title: word, body, publisherGroupId: null, audienceAll: true, targets: [], publish: true }
+
+    const own = await createPost({ client: former.client, body: toEveryone })
+    const withoutFormer = await createPost({ client: reader.client, body: toEveryone })
+    const withFormer = await createPost({ client: reader.client, body: { ...toEveryone, includeFormer: true } })
+
+    expect((await feedIds(former, word)).sort()).toEqual([own.data?.id, withFormer.data?.id].sort() as string[])
+    expect(await feedIds(reader, word)).toContain(withoutFormer.data?.id as string)
+    const seen = await getPost({ client: reader.client, path: { postId: own.data?.id ?? "" } })
+    expect(seen.data).toMatchObject({ authorName: "Former Frida", authorIsFormer: true, includeFormer: false })
+    const refused = await createPost({
+      client: reader.client,
+      body: { ...toEveryone, audienceAll: false, includeFormer: true, targets: [{ groupId: null, voiceFamily: "B" }] }
+    })
+    expect(refused.response?.status).toBe(403)
   })
 
   test("the unread overview filters read posts before the limit and preserves audience access", async () => {

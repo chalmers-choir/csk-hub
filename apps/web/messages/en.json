@@ -107,7 +107,7 @@
           },
           "membership": {
             "label": "Membership status and preferences",
-            "body": "Membership status, including when it last changed and who changed it, saved preferences, voice capabilities and current and past group conversation memberships are deleted."
+            "body": "Membership status, past and present with its dates, saved preferences, voice capabilities and current and past group conversation memberships are deleted."
           },
           "delivery": {
             "label": "Read state and notifications",
@@ -176,7 +176,7 @@
       },
       "choir": {
         "title": "Choir membership and roles",
-        "body": "We record current and past memberships in choirs, sections and other groups, including their start and end dates, voice part where applicable, and role appointments, their dates and their organisational year. We also record whether you are an active, passive or former member of the choir. The Hub also stores which voice parts you can sing and your saved language preference. You can update some details yourself. Choir administrators and people authorised to manage groups record or update others.",
+        "body": "We record current and past memberships in choirs, sections and other groups, including their start and end dates, voice part where applicable, and role appointments, their dates and their organisational year. We also record whether you are an active, passive or former member of the choir, and when you have been. Signed-in members can see this in your history. The Hub also stores which voice parts you can sing and your saved language preference. You can update some details yourself. Choir administrators and people authorised to manage groups record or update others.",
         "details": "Our legitimate interest under Article 6(1)(f) is to maintain member and role records, allocate access and plan choir activities. Signed-in members can see profile and choir information made available in the directory. Your email address is hidden from other members’ profile views and is available to authorised account administrators."
       },
       "profilePictures": {
@@ -470,6 +470,8 @@
     "moreTargets": "+{count} more",
     "chooseAudience": "Choose an audience",
     "allCsk": "All CSK",
+    "allCskAndFormer": "All CSK and former members",
+    "includeFormer": "Include former members",
     "archivedGroup": "{name} (archived)",
     "targetNoLongerAvailable": "{name} (no longer available)",
     "commandConflict": "This post changed since you opened it. Reload the page and review the latest version before trying again.",
@@ -1002,6 +1004,7 @@
   },
   "MemberCv": {
     "joinedCsk": "Joined CSK",
+    "leftCsk": "Left CSK",
     "current": "Current",
     "joined": "Joined {singsAs}",
     "transferred": "Transferred to {singsAs}",
@@ -1081,7 +1084,9 @@
       "voice-not-sung-by-member": "They neither declare that Voice nor sing it in a Choir.",
       "group-name-ambiguous": "Several groups have this name. Rename one, or add this by hand.",
       "history-changed": "The history has changed since the plan was checked. Check it again.",
-      "former-member": "This person has left CSK. Make them an Active or Passive member before giving them a new place."
+      "former-member": "This person has left CSK. Make them an Active or Passive member before giving them a new place.",
+      "association-status-changed": "History can't change someone's status today or later. Use Change membership status under Users.",
+      "association-period-not-found": "That membership period could not be found."
     },
     "positionLabels": {
       "Chair": "Chair",
@@ -1787,6 +1792,16 @@
     },
     "memberHistory": {
       "loading": "Loading history",
+      "associationPeriods": "Membership in CSK",
+      "noAssociationPeriods": "No membership status recorded.",
+      "addAssociationPeriod": "Add earlier status",
+      "addAssociation": "Membership status",
+      "associationHint": "Active, Passive or Former, for a time that has passed",
+      "associationStatus": "Membership status",
+      "recordAssociation": "Add missing membership status",
+      "correctAssociation": "Correct {status}",
+      "correctCurrentAssociation": "Corrects the day this status began. To give them another status, use Change membership status under Users.",
+      "correctEarlierAssociation": "Changes the record itself, as if it had always been so.",
       "addPlacement": "Choir placement",
       "addTenure": "Position",
       "addCommittee": "Committee year",

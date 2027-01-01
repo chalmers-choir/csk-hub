@@ -67,16 +67,19 @@ export function PostFields({
       <CardContent>
         <FieldGroup className="gap-4">
           <form.Subscribe
-            selector={({ values }) => [values.publisherGroupId, values.audienceAll, values.targets] as const}
+            selector={({ values }) =>
+              [values.publisherGroupId, values.audienceAll, values.includeFormer, values.targets] as const
+            }
           >
-            {([publisherGroupId, audienceAll, targets]) => (
+            {([publisherGroupId, audienceAll, includeFormer, targets]) => (
               <PostAddressFields
-                value={{ publisherGroupId, audienceAll, targets }}
+                value={{ publisherGroupId, audienceAll, includeFormer, targets }}
                 options={options}
                 identityFixed={identityFixed}
                 onChange={(address) => {
                   form.setFieldValue("publisherGroupId", address.publisherGroupId)
                   form.setFieldValue("audienceAll", address.audienceAll)
+                  form.setFieldValue("includeFormer", address.includeFormer)
                   form.setFieldValue("targets", address.targets)
                   unsaved.changeAddress(address)
                 }}

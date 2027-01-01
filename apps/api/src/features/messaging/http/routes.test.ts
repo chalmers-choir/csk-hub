@@ -322,7 +322,7 @@ describeWithDatabase("Conversations and Messages over HTTP", database, (t) => {
       body: { memberIds: [viewer.member.id], text: "Me", idempotencyKey: crypto.randomUUID() }
     })
 
-    expect(found.data?.items).toEqual([{ id: other.id, name: `Other ${tag}`, username: null }])
+    expect(found.data?.items).toEqual([{ id: other.id, name: `Other ${tag}`, username: null, associationStatus: null }])
     expect(self.response?.status).toBe(400)
     expect(self.error).toEqual({ code: "SELF_RECIPIENT" })
   })

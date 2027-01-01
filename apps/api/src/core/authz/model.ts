@@ -9,7 +9,14 @@ import type { AudienceMembership } from "./event-audience"
 export type PostAttributes = Readonly<
   Pick<
     typeof post.$inferSelect,
-    "id" | "authorId" | "publishedAt" | "discardedAt" | "publisherGroupId" | "firstPublishedAt" | "audienceAll"
+    | "id"
+    | "authorId"
+    | "publishedAt"
+    | "discardedAt"
+    | "publisherGroupId"
+    | "firstPublishedAt"
+    | "audienceAll"
+    | "includeFormer"
   >
 >
 export type GroupAttributes = Readonly<Pick<typeof group.$inferSelect, "id" | "type" | "active" | "organisationYear">>
@@ -23,12 +30,19 @@ export type PositionAppointmentAttributes = Readonly<
 export type PostGroupAttributes = GroupAttributes & Readonly<{ choirId: string | null }>
 export type PostRelationships = Readonly<{
   today: string
+  /** Whether the actor has left CSK. */
+  isFormer: boolean
   groups: readonly PostGroupAttributes[]
   memberships: readonly (Pick<AudienceMembership, "groupId" | "voice" | "startDate" | "endDate"> & { userId: string })[]
   positionAppointments: readonly PositionAppointmentAttributes[]
 }>
 export type PostAudienceTarget = Pick<typeof postTarget.$inferSelect, "groupId" | "voiceFamily">
-export type PostAddress = { publisherGroupId: string | null; audienceAll: boolean; targets: PostAudienceTarget[] }
+export type PostAddress = {
+  publisherGroupId: string | null
+  audienceAll: boolean
+  includeFormer: boolean
+  targets: PostAudienceTarget[]
+}
 type PostContext = Readonly<{
   post: PostAttributes | null
   relationships?: PostRelationships

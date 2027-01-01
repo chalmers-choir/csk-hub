@@ -68,6 +68,7 @@ describe("a Post written from the form", () => {
     body: paragraph,
     publisherGroupId: null,
     audienceAll: false,
+    includeFormer: false,
     targets: [],
     publish: false
   }
@@ -76,7 +77,15 @@ describe("a Post written from the form", () => {
   test("a draft is sent as the form holds it", async () => {
     await expect(save(draft)).resolves.toEqual({ id: "post-1", revision: 1 })
     expect(requests).toEqual([
-      { title: "Notice", body: paragraph, publisherGroupId: null, audienceAll: false, targets: [], publish: false }
+      {
+        title: "Notice",
+        body: paragraph,
+        publisherGroupId: null,
+        audienceAll: false,
+        includeFormer: false,
+        targets: [],
+        publish: false
+      }
     ])
   })
 

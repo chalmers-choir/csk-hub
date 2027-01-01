@@ -66,6 +66,7 @@ rather than writing the rule again.
 
 - Only the Audience of a Published Event answers, and only until it starts. After that, what happened is
   Attendance.
+- An Event for everyone in CSK includes Former members, unlike a Post.
 - Passive and Former members in the Audience may answer, but nobody waits for them: the managers' list of
   Responses leaves them out of who hasn't answered until asked. An answer they give always shows.
 - An answer after the respond-by deadline counts and is marked late. Changing an answer replaces it.

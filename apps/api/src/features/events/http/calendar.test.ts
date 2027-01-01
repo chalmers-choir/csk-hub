@@ -222,8 +222,8 @@ describeWithDatabase("the calendar, Responses and attendance over HTTP", databas
     expect(seen).not.toContain("Ada Singer")
     expect(seen).not.toContain("Fever")
     await t.db.insert(associationMembership).values([
-      { userId: singer.member.id, status: "active" },
-      { userId: other.member.id, status: "passive" }
+      { userId: singer.member.id, status: "active", startDate: "2024-08-20" },
+      { userId: other.member.id, status: "passive", startDate: "2024-08-20" }
     ])
     const responsePath = `/api/v1/events/${eventId}/responses`
     expect((await h.request(responsePath, { cookie: other.cookie })).status).toBe(404)

@@ -26,7 +26,9 @@ chosen, as publisher or audience, only during its Organisational year. A CSK-wid
 
 ## Choosing an audience
 
-Personal Posts and Group Posts may address all CSK. Alternatively, choose one or more
+Personal Posts and Group Posts may address all CSK, and a Former member may too. That leaves out Former
+members unless the author chooses to include them. Users without a membership status, such as an external
+Dirigent, are always included. Alternatively, choose one or more
 Group/Voice-family targets. Targets are OR'ed; Group and Voice family within a target are AND'ed.
 A target may contain a Group, a Voice family (S/A/T/B), or both. The acting Member must qualify
 for **every** selected Group:
@@ -58,7 +60,8 @@ editor no longer belongs to it. Republication requires replacing/removing archiv
 
 ## Reading
 
-A published Post addressed to all CSK is readable by every active Member. For selected
+A published Post addressed to all CSK is readable by every active User except Former members, who read it
+only if it includes them. The status today decides, so someone who leaves loses earlier Posts too. For selected
 targets, matching **any one** target is enough. A Group criterion requires current Membership
 in that exact Group. A Voice-family criterion matches the Voice division in a current Section
 Membership, never self-reported voice capabilities. With a Choir criterion, that Section must
@@ -68,7 +71,8 @@ reading: newcomers see earlier Posts; former Members lose audience-based access.
 Previously reading a Post does not grant continued access after its audience changes.
 
 Feed cards and Post details show the complete audience to Post managers (including personal
-authors and Admins), and only matching targets to other readers. All-CSK Posts show an all-CSK chip.
+authors and Admins), and only matching targets to other readers. All-CSK Posts show an all-CSK chip, which
+says when Former members are included. A personal Post by someone who has since left marks them as Former.
 These labels do not grant any additional readership.
 
 Permission to address a Section does **not** grant readership of that Section's Posts.
@@ -129,7 +133,7 @@ that Group's content. Republication requires an active publisher.
 Meaningful changes to title, body or audience update the edit timestamp on published Posts
 and on Recalled Group Posts. Group Posts also record the acting Member as last editor.
 Group recall and republication preserve editor information. Account inactivation retains
-names. Erasure removes creator/editor identities and displays “former member” while
+names. Erasure removes creator/editor identities and displays “Erased member” while
 preserving timestamps.
 
 An open editor retains its loaded version through background live updates. Saving,

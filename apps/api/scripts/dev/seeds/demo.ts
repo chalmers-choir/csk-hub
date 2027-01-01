@@ -6,6 +6,7 @@ import { bootstrapOrgStructure } from "@/features/org-structure/defaults"
 import { seedBookieServiceClient } from "./bookie-service-client"
 import type { SeedServiceClient } from "./service-client"
 import { DEMO_ACCOUNTS, giveAccountsAccess, seedAccounts } from "./accounts"
+import { seedAssociation } from "./association"
 import { FORMER_MEMBERS, SEED_PASSWORD, SEED_USERS, type SeedDatabase } from "./data"
 import { seedEvents } from "./events"
 import { readOlderPosts, seedGroupPosts } from "./group-posts"
@@ -50,6 +51,7 @@ export async function seedDemo(database: SeedDatabase, shared?: SharedDemo) {
     const accounts = await seedAccounts(tx, shared?.password ?? SEED_PASSWORD)
     const formerMembers = await seedUsers(tx, FORMER_MEMBERS, shared ? null : SEED_PASSWORD)
     if (formerMembers.created > 0) await giveFormerMembersTheirHistory(tx)
+    const association = await seedAssociation(tx)
     const groups = await seedGroups(tx)
     if (accounts.created > 0) await giveAccountsAccess(tx)
     const organisation = await seedOrganisation(tx)
@@ -65,6 +67,7 @@ export async function seedDemo(database: SeedDatabase, shared?: SharedDemo) {
       users,
       accounts,
       formerMembers,
+      association,
       groups,
       organisation,
       posts: { created: posts.created + groupPosts.created },
@@ -90,6 +93,7 @@ export async function runSeedDemo(database: Db) {
   console.log(
     `Login: ${DEMO_ACCOUNTS.map(({ email }) => email).join(", ")}, or singer-001@example.com … singer-100@example.com. Password: ${SEED_PASSWORD}.`
   )
+  console.log(`${FORMER_MEMBERS[1].email} has left CSK and can still sign in, with the same password.`)
 }
 
 if (import.meta.main) await runSeed("seed-demo", runSeedDemo)

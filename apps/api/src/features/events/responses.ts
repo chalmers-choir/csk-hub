@@ -5,7 +5,7 @@ import { and, asc, eq, isNull, or } from "drizzle-orm"
 import type { AudienceTarget } from "@/core/authz/audience-target"
 import { type AudienceMembership, inAudience } from "@/core/authz/event-audience"
 import type { Database, Transaction } from "@/core/db"
-import { associationMembership } from "@/core/db/schema/association-membership"
+import { associationMembership, currentAssociationOf } from "@/core/db/schema/association-membership"
 import { user } from "@/core/db/schema/auth"
 import { absenceReason, event, eventResponse, eventTarget } from "@/core/db/schema/events"
 import { listGroupNames, listMembershipsOfUser, listMembershipsOnDate } from "@/features/org-structure"
@@ -163,7 +163,7 @@ export function listResponses(database: Database, eventId: string) {
     })
     .from(eventResponse)
     .leftJoin(user, eq(user.id, eventResponse.userId))
-    .leftJoin(associationMembership, eq(associationMembership.userId, eventResponse.userId))
+    .leftJoin(associationMembership, currentAssociationOf(eventResponse.userId))
     .leftJoin(absenceReason, eq(absenceReason.id, eventResponse.absenceReasonId))
     .where(eq(eventResponse.eventId, eventId))
     .orderBy(asc(user.name), asc(eventResponse.id))
@@ -191,7 +191,7 @@ export async function listActiveAudience(
   const users = await database
     .select({ id: user.id, name: user.name, associationStatus: associationMembership.status })
     .from(user)
-    .leftJoin(associationMembership, eq(associationMembership.userId, user.id))
+    .leftJoin(associationMembership, currentAssociationOf(user.id))
     .where(or(isNull(user.banned), eq(user.banned, false)))
   // No Targets: everyone in CSK, Membership or not.
   if (targets.length === 0) return users

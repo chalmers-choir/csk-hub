@@ -25,6 +25,7 @@ export type EditablePost = {
   savedAt: Date
   publisherGroupId: string | null
   audienceAll: boolean
+  includeFormer: boolean
   targets: PostAudienceTarget[]
   revision: number
   identityFixed: boolean
@@ -94,6 +95,7 @@ export async function getEditablePost(
         state: published ? "published" : "draft",
         publisherGroupId: row.publisherGroupId,
         audienceAll: row.audienceAll,
+        includeFormer: row.includeFormer,
         targets,
         revision: row.revision,
         identityFixed: everPublished,

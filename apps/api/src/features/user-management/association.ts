@@ -3,18 +3,15 @@ import { type AssociationStatus, keepsHubAccess } from "@csk-hub/shared/features
 import { hasAdminRole } from "@csk-hub/shared/shared/roles"
 import { eq } from "drizzle-orm"
 import type { Database } from "@/core/db"
-import { associationMembership } from "@/core/db/schema/association-membership"
 import { user } from "@/core/db/schema/auth"
 import { logger } from "@/core/logging"
-import { departFromGroups, lockUserParticipation, planDeparture } from "@/features/org-structure"
-
-export async function getAssociationStatus(database: Database, userId: string): Promise<AssociationStatus | null> {
-  const [row] = await database
-    .select({ status: associationMembership.status })
-    .from(associationMembership)
-    .where(eq(associationMembership.userId, userId))
-  return row?.status ?? null
-}
+import {
+  departFromGroups,
+  getAssociationStatus,
+  lockUserParticipation,
+  planDeparture,
+  setAssociationStatus
+} from "@/features/org-structure"
 
 /** What marking a User Former today would end and cancel, and whether they keep the Admin role. */
 export async function getDeparturePreview(
@@ -52,7 +49,7 @@ export async function changeAssociationStatusCommand(
         return { ok: false, error: "unavailable" } as const
       }
     }
-    await writeAssociationStatus(tx, { userId, status, actorId })
+    await setAssociationStatus(tx, { userId, status, today })
 
     // Written here rather than through Better Auth's unbanUser so that it commits with the status.
     const accessRestored = keepsHubAccess(status) && target.banned === true
@@ -62,20 +59,4 @@ export async function changeAssociationStatusCommand(
   })
   if (result.ok) logger.audit("user.association_status_changed", { userId, ...result.change, actorId })
   return result
-}
-
-/** Stores the status alone. Changing one that a User already has also needs `changeAssociationStatusCommand`'s rules. */
-export async function writeAssociationStatus(
-  database: Database,
-  { userId, status, actorId }: { userId: string; status: AssociationStatus | null; actorId: string }
-) {
-  if (status === null) {
-    await database.delete(associationMembership).where(eq(associationMembership.userId, userId))
-    return
-  }
-  const values = { status, changedAt: new Date(), changedBy: actorId }
-  await database
-    .insert(associationMembership)
-    .values({ userId, ...values })
-    .onConflictDoUpdate({ target: associationMembership.userId, set: values })
 }

@@ -9,6 +9,7 @@ import type { Voice, VoiceDivision } from "@csk-hub/shared/features/voice/model"
 import { eq } from "drizzle-orm"
 import { createAuthorization } from "@/core/authz/authorization"
 import type { PostAddress, PostAudienceTarget } from "@/core/authz/model"
+import { associationMembership } from "@/core/db/schema/association-membership"
 import { user } from "@/core/db/schema/auth"
 import { choir, directMembership, group, positionAppointment, section } from "@/core/db/schema/org-structure"
 import { post } from "@/core/db/schema/posts"
@@ -51,6 +52,13 @@ function fixture(database: TestDatabase) {
       const id = crypto.randomUUID()
       await db.insert(user).values({ id, name: id, email: `${id}@example.test`, role })
       return id
+    },
+
+    /** Someone who has left CSK and kept their access. */
+    async formerMember() {
+      const userId = await this.user()
+      await db.insert(associationMembership).values({ userId, status: "former", startDate: "2020-01-01" })
+      return userId
     },
 
     async choir(name: string) {
@@ -107,6 +115,7 @@ export function content(address: Partial<PostAddress> = {}, title = "Notice"): P
     body: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Notice" }] }] },
     publisherGroupId: null,
     audienceAll: false,
+    includeFormer: false,
     targets: [],
     ...address
   }

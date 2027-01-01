@@ -56,6 +56,7 @@ export const postFormSchema = z.object({
     .default("")
     .transform((id) => id || null),
   audienceAll: z.boolean().default(false),
+  includeFormer: z.boolean().default(false),
   targets: postTargetsSchema.default([]),
   revision: postRevisionSchema.optional()
 })

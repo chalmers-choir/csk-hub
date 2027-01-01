@@ -18,7 +18,8 @@ const publicationColumns = {
   firstPublishedAt: post.firstPublishedAt,
   publishedAt: post.publishedAt,
   discardedAt: post.discardedAt,
-  audienceAll: post.audienceAll
+  audienceAll: post.audienceAll,
+  includeFormer: post.includeFormer
 }
 
 function findPublicationForUpdate(tx: Database, id: string) {
@@ -47,8 +48,8 @@ export async function createPost(
   input: { authorId: string; content: PostContent; publish: boolean }
 ): Promise<SavedPost> {
   return database.transaction(async (tx) => {
-    const { targets, title, body, publisherGroupId, audienceAll } = input.content
-    const content = { title, body, publisherGroupId, audienceAll }
+    const { targets, title, body, publisherGroupId, audienceAll, includeFormer } = input.content
+    const content = { title, body, publisherGroupId, audienceAll, includeFormer }
     // Unread Posts compare publication times with the database clock, so it stamps them too.
     const now = input.publish ? sql`now()` : null
     const [created] = await tx
@@ -69,14 +70,15 @@ async function saveContent(
 ): Promise<SavedPost | null> {
   if (!isPostId(input.postId)) return null
   return database.transaction(async (tx) => {
-    const { targets, title, body, publisherGroupId, audienceAll } = input.content
-    const content = { title, body, publisherGroupId, audienceAll }
+    const { targets, title, body, publisherGroupId, audienceAll, includeFormer } = input.content
+    const content = { title, body, publisherGroupId, audienceAll, includeFormer }
     const [previous] = input.draft ? [] : await findPublicationForUpdate(tx, input.postId)
     if (!input.draft && !previous) return null
     const oldTargets = await readTargets(tx, input.postId)
     const audienceChanged = !samePostTargets(oldTargets, targets)
     const changed = sql`(${post.title} is distinct from ${content.title} or ${post.body} is distinct from ${JSON.stringify(content.body)}::jsonb
-      or ${audienceChanged} or ${post.audienceAll} is distinct from ${content.audienceAll})`
+      or ${audienceChanged} or ${post.audienceAll} is distinct from ${content.audienceAll}
+      or ${post.includeFormer} is distinct from ${content.includeFormer})`
     const edited = sql`${changed} and (${post.publishedAt} is not null or (${post.publisherGroupId} is not null and ${post.firstPublishedAt} is not null))`
     const groupEdit = sql`${post.publisherGroupId} is not null and ${edited}`
     const state = input.draft

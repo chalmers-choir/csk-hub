@@ -2,7 +2,7 @@
   "type": "diff",
   "version": "10",
   "dialect": "postgres",
-  "id": "696de569-52f0-49c1-9e8b-4768981cd543",
+  "id": "4b68a8a9-91c4-4862-a4a3-747d7cd7fb5d",
   "prevIds": [
     "42171c4a-2a2a-4caa-845a-96bfa9e16946"
   ],
@@ -45,6 +45,26 @@
       ]
     },
     {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "association_membership",
+        "association_membership_current_unique"
+      ],
+      "writes": [
+        "s|idx|public.association_membership_current_unique",
+        "n|idx|public.association_membership_current_unique",
+        "e|idx|public.association_membership_current_unique",
+        "n|rel|public.association_membership_current_unique"
+      ],
+      "reads": [
+        "n|tbl|public.association_membership",
+        "n|sch|public",
+        "n|col|public.association_membership.user_id"
+      ]
+    },
+    {
       "statementType": "create_fk",
       "statementTarget": [
         "table",
@@ -63,29 +83,6 @@
         "n|tbl|public.user",
         "n|sch|public",
         "n|col|public.association_membership.user_id",
-        "n|col|public.user.id",
-        "e|uniqueness|public.user.id"
-      ]
-    },
-    {
-      "statementType": "create_fk",
-      "statementTarget": [
-        "table",
-        "public",
-        "association_membership"
-      ],
-      "writes": [
-        "s|fk|public.association_membership.association_membership_changed_by_user_id_fkey",
-        "n|fk|public.association_membership.association_membership_changed_by_user_id_fkey",
-        "e|fk|public.association_membership.association_membership_changed_by_user_id_fkey",
-        "n|con|public.association_membership.association_membership_changed_by_user_id_fkey"
-      ],
-      "reads": [
-        "n|tbl|public.association_membership",
-        "n|sch|public",
-        "n|tbl|public.user",
-        "n|sch|public",
-        "n|col|public.association_membership.changed_by",
         "n|col|public.user.id",
         "e|uniqueness|public.user.id"
       ]
@@ -112,6 +109,22 @@
           "former"
         ],
         "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "association_membership",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
       }
     },
     {
@@ -151,12 +164,12 @@
       "row": {
         "schema": "public",
         "table": "association_membership",
-        "name": "changed_at",
-        "type": "timestamp with time zone",
+        "name": "start_date",
+        "type": "date",
         "typeSchema": null,
         "notNull": true,
         "dimensions": 0,
-        "default": "now()",
+        "default": null,
         "generated": null,
         "identity": null,
         "entityType": "columns"
@@ -167,8 +180,8 @@
       "row": {
         "schema": "public",
         "table": "association_membership",
-        "name": "changed_by",
-        "type": "text",
+        "name": "end_date",
+        "type": "date",
         "typeSchema": null,
         "notNull": false,
         "dimensions": 0,
@@ -176,6 +189,29 @@
         "generated": null,
         "identity": null,
         "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "association_membership",
+        "name": "association_membership_current_unique",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"end_date\" IS NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
       }
     },
     {
@@ -203,19 +239,12 @@
       "row": {
         "schema": "public",
         "table": "association_membership",
-        "name": "association_membership_changed_by_user_id_fkey",
-        "nameExplicit": false,
+        "name": "association_membership_pkey",
         "columns": [
-          "changed_by"
-        ],
-        "schemaTo": "public",
-        "tableTo": "user",
-        "columnsTo": [
           "id"
         ],
-        "onUpdate": "NO ACTION",
-        "onDelete": "SET NULL",
-        "entityType": "fks"
+        "nameExplicit": false,
+        "entityType": "pks"
       }
     },
     {
@@ -223,12 +252,9 @@
       "row": {
         "schema": "public",
         "table": "association_membership",
-        "name": "association_membership_pkey",
-        "columns": [
-          "user_id"
-        ],
-        "nameExplicit": false,
-        "entityType": "pks"
+        "name": "association_membership_period_check",
+        "value": "\"end_date\" IS NULL OR \"start_date\" < \"end_date\"",
+        "entityType": "checks"
       }
     }
   ]

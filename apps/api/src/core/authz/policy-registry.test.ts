@@ -38,6 +38,7 @@ const post: PostAttributes = {
   publisherGroupId: null,
   firstPublishedAt: new Date("2026-01-01"),
   audienceAll: true,
+  includeFormer: false,
   authorId: owner.userId,
   publishedAt: new Date("2026-01-01"),
   discardedAt: null

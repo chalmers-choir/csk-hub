@@ -1736,6 +1736,13 @@
             "type": "string",
             "format": "date"
           },
+          "associationPeriods": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssociationPeriod"
+            },
+            "description": "Every membership status in CSK, newest first. The one without an end is today's."
+          },
           "placements": {
             "type": "array",
             "items": {
@@ -1862,11 +1869,44 @@
         "required": [
           "person",
           "joinedAt",
+          "associationPeriods",
           "placements",
           "appointments",
           "memberships",
           "choirs",
           "groups"
+        ]
+      },
+      "AssociationPeriod": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "passive",
+              "former"
+            ]
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "endDate": {
+            "type": "string",
+            "nullable": true,
+            "format": "date",
+            "description": "Exclusive."
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "startDate",
+          "endDate"
         ]
       },
       "HistoryChoirPlacement": {
@@ -2242,12 +2282,23 @@
                 "username": {
                   "type": "string",
                   "nullable": true
+                },
+                "associationStatus": {
+                  "type": "string",
+                  "nullable": true,
+                  "enum": [
+                    "active",
+                    "passive",
+                    "former",
+                    null
+                  ]
                 }
               },
               "required": [
                 "id",
                 "name",
-                "username"
+                "username",
+                "associationStatus"
               ]
             }
           }
@@ -2272,6 +2323,10 @@
           "otherMemberName": {
             "type": "string",
             "nullable": true
+          },
+          "otherMemberIsFormer": {
+            "type": "boolean",
+            "description": "Direct only: whether the other member has left CSK."
           },
           "otherMemberProfileId": {
             "type": "string",
@@ -2365,6 +2420,7 @@
           "kind",
           "conversationId",
           "otherMemberName",
+          "otherMemberIsFormer",
           "otherMemberProfileId",
           "otherMemberImage",
           "canSend",
@@ -2572,6 +2628,9 @@
               "audienceAll": {
                 "type": "boolean"
               },
+              "includeFormer": {
+                "type": "boolean"
+              },
               "targets": {
                 "type": "array",
                 "items": {
@@ -2600,6 +2659,7 @@
               "savedAt",
               "publisherGroupId",
               "audienceAll",
+              "includeFormer",
               "targets",
               "revision",
               "identityFixed",
@@ -2888,6 +2948,10 @@
             "nullable": true,
             "description": "A managed avatar URL for a personal Post by an active member; null for Group Posts."
           },
+          "authorIsFormer": {
+            "type": "boolean",
+            "description": "Whether the author, when shown, has since left CSK."
+          },
           "showAuthor": {
             "type": "boolean"
           },
@@ -2959,6 +3023,10 @@
           "audienceAll": {
             "type": "boolean"
           },
+          "includeFormer": {
+            "type": "boolean",
+            "description": "Whether `audienceAll` reaches Former members too."
+          },
           "lastEditorName": {
             "type": "string",
             "nullable": true
@@ -2993,9 +3061,11 @@
           "title",
           "authorName",
           "authorImage",
+          "authorIsFormer",
           "showAuthor",
           "publisher",
           "audienceAll",
+          "includeFormer",
           "lastEditorName",
           "lastEditorRecorded",
           "publishedAt",
@@ -3062,6 +3132,10 @@
                   "type": "string",
                   "nullable": true,
                   "description": "A managed avatar URL for a personal Post by an active member; null for Group Posts."
+                },
+                "authorIsFormer": {
+                  "type": "boolean",
+                  "description": "Whether the author, when shown, has since left CSK."
                 },
                 "showAuthor": {
                   "type": "boolean"
@@ -3134,6 +3208,10 @@
                 "audienceAll": {
                   "type": "boolean"
                 },
+                "includeFormer": {
+                  "type": "boolean",
+                  "description": "Whether `audienceAll` reaches Former members too."
+                },
                 "lastEditorName": {
                   "type": "string",
                   "nullable": true
@@ -3158,9 +3236,11 @@
                 "title",
                 "authorName",
                 "authorImage",
+                "authorIsFormer",
                 "showAuthor",
                 "publisher",
                 "audienceAll",
+                "includeFormer",
                 "lastEditorName",
                 "lastEditorRecorded",
                 "publishedAt",
@@ -5406,7 +5486,9 @@
               "NOT_HOLDING_POSITION",
               "PERIOD_CONFLICT",
               "HISTORY_CHANGED",
-              "FORMER_MEMBER"
+              "FORMER_MEMBER",
+              "ASSOCIATION_STATUS_CHANGED",
+              "ASSOCIATION_PERIOD_NOT_FOUND"
             ]
           }
         },
@@ -7109,6 +7191,59 @@
           "startDate"
         ]
       },
+      "AssociationPeriodRecord": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "passive",
+              "former"
+            ]
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "lastDay": {
+            "type": "string",
+            "format": "date",
+            "description": "Inclusive, and before today."
+          }
+        },
+        "required": [
+          "status",
+          "startDate",
+          "lastDay"
+        ]
+      },
+      "AssociationPeriodCorrection": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "passive",
+              "former"
+            ]
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "lastDay": {
+            "type": "string",
+            "format": "date",
+            "description": "Inclusive, and before today. Left out for the status today."
+          }
+        },
+        "required": [
+          "status",
+          "startDate"
+        ]
+      },
       "HistoryPlanCheck": {
         "type": "object",
         "properties": {
@@ -7181,6 +7316,8 @@
               "period-conflict",
               "history-changed",
               "former-member",
+              "association-status-changed",
+              "association-period-not-found",
               null
             ]
           }
@@ -10566,6 +10703,11 @@
                   "audienceAll": {
                     "type": "boolean"
                   },
+                  "includeFormer": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Whether `audienceAll` reaches Former members too. Refused without it."
+                  },
                   "targets": {
                     "type": "array",
                     "items": {
@@ -10832,6 +10974,11 @@
                   "audienceAll": {
                     "type": "boolean"
                   },
+                  "includeFormer": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Whether `audienceAll` reaches Former members too. Refused without it."
+                  },
                   "targets": {
                     "type": "array",
                     "items": {
@@ -11007,6 +11154,11 @@
                   },
                   "audienceAll": {
                     "type": "boolean"
+                  },
+                  "includeFormer": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Whether `audienceAll` reaches Former members too. Refused without it."
                   },
                   "targets": {
                     "type": "array",
@@ -15541,6 +15693,252 @@
         "responses": {
           "204": {
             "description": "Recorded."
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An organisation rule refused the change; nothing was saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrgStructureViolation"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisation/members/{userId}/association-periods": {
+      "post": {
+        "operationId": "recordAssociationPeriod",
+        "summary": "Records an earlier period with a membership status in CSK.",
+        "description": "The status today takes `changeAssociationStatus`.",
+        "tags": [
+          "org-structure"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "userId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssociationPeriodRecord"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Recorded."
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An organisation rule refused the change; nothing was saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrgStructureViolation"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisation/association-periods/{periodId}": {
+      "put": {
+        "operationId": "correctAssociationPeriod",
+        "summary": "Corrects a mistaken period with a membership status.",
+        "description": "Of the status today only the first day can be corrected; the rest takes `changeAssociationStatus`.",
+        "tags": [
+          "org-structure"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "periodId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssociationPeriodCorrection"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Corrected."
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An organisation rule refused the change; nothing was saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrgStructureViolation"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteAssociationPeriod",
+        "summary": "Deletes a mistaken earlier period, as if it never existed.",
+        "description": "Refused for the status today.",
+        "tags": [
+          "org-structure"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "periodId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted."
           },
           "400": {
             "description": "The request failed validation.",

@@ -148,7 +148,7 @@ describe.skipIf(!database)("departure from CSK", () => {
   describe("a Former member", () => {
     async function former() {
       const userId = await t.singer("T1")
-      await t.db.insert(associationMembership).values({ userId, status: "former" })
+      await t.db.insert(associationMembership).values({ userId, status: "former", startDate: "2020-01-01" })
       return userId
     }
 
@@ -201,7 +201,7 @@ describe.skipIf(!database)("departure from CSK", () => {
         })
       )
       expectSuccess(await departFromGroups(t.db, { userId, today: "2021-01-01" }))
-      await t.db.insert(associationMembership).values({ userId, status: "former" })
+      await t.db.insert(associationMembership).values({ userId, status: "former", startDate: "2020-01-01" })
       const [placement] = (await periodsOf(userId)).memberships.filter((row) => row.groupId === section)
       const today = "2021-06-01"
       const correctPlacement = (endDate: string | null) =>
@@ -280,7 +280,7 @@ describe.skipIf(!database)("departure from CSK", () => {
       const voices = [{ startDate: "2020-01-01", voice: "B1" as const }]
       const placement = { choirId, startDate: "2020-01-01", voices }
       const today = "2021-06-01"
-      await t.db.insert(associationMembership).values({ userId, status: "former" })
+      await t.db.insert(associationMembership).values({ userId, status: "former", startDate: "2020-01-01" })
       const record = (endDate: string | null) => recordChoirPlacement(t.db, { userId, ...placement, endDate }, today)
       expect(await record(null)).toEqual({ success: false, error: "former-member" })
       expect(await record("2021-07-01")).toEqual({ success: false, error: "former-member" })
@@ -304,7 +304,7 @@ describe.skipIf(!database)("departure from CSK", () => {
         .from(directMembership)
         .where(eq(directMembership.groupId, placed.sectionId))
         .then((rows) => rows.filter((row) => row.userId === userId))
-      await t.db.insert(associationMembership).values({ userId, status: "former" })
+      await t.db.insert(associationMembership).values({ userId, status: "former", startDate: "2020-01-01" })
 
       expect(
         await moveDirectMembership(

@@ -181,10 +181,16 @@ describeWithDatabase("Association membership over HTTP", database, (t) => {
   test("a departure that cannot be recorded with its status changes nothing", async () => {
     const singer = await placedSinger("Rolled back Rut")
 
-    // An actor who does not exist fails the status write after the departure has run.
+    // No command stores a status that ends after today; this one fails the write after the departure has run.
+    await t.db.insert(associationMembership).values({
+      userId: singer.member.id,
+      status: "active",
+      startDate: "2020-01-01",
+      endDate: "2999-01-01"
+    })
     await expect(
       changeAssociationStatusCommand(
-        { database: t.db, actorId: "no-such-admin" },
+        { database: t.db, actorId: "admin" },
         { userId: singer.member.id, status: "former" }
       )
     ).rejects.toThrow()

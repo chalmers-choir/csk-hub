@@ -10,7 +10,7 @@ import type {
   PostGroupAttributes,
   PostRelationships
 } from "./model"
-import { currentPostMemberships, matchesPostTarget, samePostTargets } from "./post-audience"
+import { currentPostMemberships, inPostAudience, samePostTargets } from "./post-audience"
 
 export const postPolicies = {
   "post.create": anyActiveUser,
@@ -32,9 +32,7 @@ function canReadPost(actor: AuthorizationActor, context: PermissionContext["post
   const isOwnPersonalPost = post.publisherGroupId === null && post.authorId === actor.userId
   if (actor.isAdmin || isOwnPersonalPost || managesPublisher(actor, context)) return true
 
-  if (post.audienceAll) return true
-  if (!relationships) return false
-  return targets.some((target) => matchesPostTarget(actor, target, relationships))
+  return relationships !== undefined && inPostAudience(actor, { post, targets }, relationships)
 }
 
 /** Readers see that a Group published a Post; only those who manage that Group see who wrote it. */
@@ -114,6 +112,7 @@ function canChooseAudience(actor: AuthorizationActor, context: PermissionContext
   const { post, proposed, relationships, publishing } = context
   const hasTargets = proposed.targets.length > 0
   if (proposed.audienceAll && hasTargets) return false
+  if (proposed.includeFormer && !proposed.audienceAll) return false
 
   const willBePublished = publishing || (post !== null && post.publishedAt !== null)
   const hasAudience = proposed.audienceAll || hasTargets
@@ -131,6 +130,7 @@ function keepsAddress({ post, targets = [], proposed }: PermissionContext["post.
     post !== null &&
     post.publisherGroupId === proposed.publisherGroupId &&
     post.audienceAll === proposed.audienceAll &&
+    post.includeFormer === proposed.includeFormer &&
     samePostTargets(targets, proposed.targets)
   )
 }

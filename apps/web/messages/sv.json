@@ -107,7 +107,7 @@
           },
           "membership": {
             "label": "Medlemsstatus och inställningar",
-            "body": "Medlemsstatus, inklusive när den senast ändrades och av vem, sparade inställningar, uppgifter om vilka stämmor medlemmen kan sjunga samt aktuella och tidigare medlemskap i gruppkonversationer raderas."
+            "body": "Nuvarande och tidigare medlemsstatus med datum, sparade inställningar, uppgifter om vilka stämmor medlemmen kan sjunga samt aktuella och tidigare medlemskap i gruppkonversationer raderas."
           },
           "delivery": {
             "label": "Lässtatus och aviseringar",
@@ -176,7 +176,7 @@
       },
       "choir": {
         "title": "Körmedlemskap och uppdrag",
-        "body": "Vi registrerar nuvarande och tidigare medlemskap i körer, stämmor och andra grupper, inklusive start- och slutdatum och i förekommande fall stämtillhörighet. Vi sparar uppdrag, deras datum och verksamhetsår, vilka stämmor du kan sjunga och det språk du valt att spara. Vi registrerar också om du är aktiv, passiv eller tidigare medlem i kören. Vissa uppgifter kan du ändra själv. Andra uppgifter registreras eller uppdateras av körens administratörer och personer med behörighet att hantera grupper.",
+        "body": "Vi registrerar nuvarande och tidigare medlemskap i körer, stämmor och andra grupper, inklusive start- och slutdatum och i förekommande fall stämtillhörighet. Vi sparar uppdrag, deras datum och verksamhetsår, vilka stämmor du kan sjunga och det språk du valt att spara. Vi registrerar också om du är aktiv, passiv eller tidigare medlem i kören och när du har varit det. Inloggade medlemmar kan se det i din historik. Vissa uppgifter kan du ändra själv. Andra uppgifter registreras eller uppdateras av körens administratörer och personer med behörighet att hantera grupper.",
         "details": "Vårt berättigade intresse enligt artikel 6.1 f är att hålla ordning på medlemskap och uppdrag, tilldela åtkomst och planera körens verksamhet. Inloggade medlemmar kan se de profil- och köruppgifter som visas i medlemsregistret. Din e-postadress döljs när andra medlemmar tittar på din profil och är tillgänglig för behöriga kontoadministratörer."
       },
       "profilePictures": {
@@ -470,6 +470,8 @@
     "moreTargets": "+{count} till",
     "chooseAudience": "Välj en målgrupp",
     "allCsk": "Hela CSK",
+    "allCskAndFormer": "Hela CSK och före detta medlemmar",
+    "includeFormer": "Ta med före detta medlemmar",
     "archivedGroup": "{name} (arkiverad)",
     "targetNoLongerAvailable": "{name} (inte längre tillgänglig)",
     "commandConflict": "Inlägget har ändrats sedan du öppnade det. Ladda om sidan och granska den senaste versionen innan du försöker igen.",
@@ -1002,6 +1004,7 @@
   },
   "MemberCv": {
     "joinedCsk": "Gick med i CSK",
+    "leftCsk": "Lämnade CSK",
     "current": "Nuvarande",
     "joined": "Gick med i {singsAs}",
     "transferred": "Bytte till {singsAs}",
@@ -1081,7 +1084,9 @@
       "voice-not-sung-by-member": "Personen har varken angett stämman eller sjunger den i en kör.",
       "group-name-ambiguous": "Flera grupper har det här namnet. Byt namn på en av dem eller lägg till det för hand.",
       "history-changed": "Historiken har ändrats sedan planen kontrollerades. Kontrollera den igen.",
-      "former-member": "Personen har lämnat CSK. Gör personen till aktiv eller passiv medlem innan den får en ny plats."
+      "former-member": "Personen har lämnat CSK. Gör personen till aktiv eller passiv medlem innan den får en ny plats.",
+      "association-status-changed": "Historiken kan inte ändra någons status i dag eller framåt. Använd Ändra medlemsstatus under Användare.",
+      "association-period-not-found": "Medlemsperioden kunde inte hittas."
     },
     "positionLabels": {
       "Chair": "Ordförande",
@@ -1787,6 +1792,16 @@
     },
     "memberHistory": {
       "loading": "Laddar historik",
+      "associationPeriods": "Medlemskap i CSK",
+      "noAssociationPeriods": "Ingen medlemsstatus registrerad.",
+      "addAssociationPeriod": "Lägg till tidigare status",
+      "addAssociation": "Medlemsstatus",
+      "associationHint": "Aktiv, passiv eller före detta, för en tid som har passerat",
+      "associationStatus": "Medlemsstatus",
+      "recordAssociation": "Lägg till saknad medlemsstatus",
+      "correctAssociation": "Rätta {status}",
+      "correctCurrentAssociation": "Rättar dagen då statusen började. För att ge personen en annan status, använd Ändra medlemsstatus under Användare.",
+      "correctEarlierAssociation": "Ändrar själva uppgiften, som om den alltid varit så.",
       "addPlacement": "Körplacering",
       "addTenure": "Post",
       "addCommittee": "Kommittéår",

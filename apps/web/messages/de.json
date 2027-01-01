@@ -107,7 +107,7 @@
           },
           "membership": {
             "label": "Mitgliedsstatus und Einstellungen",
-            "body": "Der Mitgliedsstatus samt Zeitpunkt und Urheber der letzten Änderung, gespeicherte Einstellungen, Angaben zu singbaren Stimmlagen und aktuelle sowie frühere Mitgliedschaften in Gruppenunterhaltungen werden gelöscht."
+            "body": "Der heutige und frühere Mitgliedsstatus mit Zeiträumen, gespeicherte Einstellungen, Angaben zu singbaren Stimmlagen und aktuelle sowie frühere Mitgliedschaften in Gruppenunterhaltungen werden gelöscht."
           },
           "delivery": {
             "label": "Lesestatus und Benachrichtigungen",
@@ -176,7 +176,7 @@
       },
       "choir": {
         "title": "Chormitgliedschaft und Aufgaben",
-        "body": "Wir erfassen aktuelle und frühere Mitgliedschaften in Chören, Stimmgruppen und anderen Gruppen mit Beginn, Ende und gegebenenfalls Stimmlage. Wir speichern auch Ämter mit ihren Zeiträumen und Vereinsjahren, die Stimmlagen, die du singen kannst, und deine gespeicherte Spracheinstellung. Außerdem erfassen wir, ob du aktives, passives oder ehemaliges Mitglied des Chors bist. Manche Angaben kannst du selbst ändern. Andere tragen die Chorverwaltung und Personen mit der entsprechenden Gruppenberechtigung ein.",
+        "body": "Wir erfassen aktuelle und frühere Mitgliedschaften in Chören, Stimmgruppen und anderen Gruppen mit Beginn, Ende und gegebenenfalls Stimmlage. Wir speichern auch Ämter mit ihren Zeiträumen und Vereinsjahren, die Stimmlagen, die du singen kannst, und deine gespeicherte Spracheinstellung. Außerdem erfassen wir, ob und wann du aktives, passives oder ehemaliges Mitglied des Chors bist oder warst. Angemeldete Mitglieder können das in deinem Verlauf sehen. Manche Angaben kannst du selbst ändern. Andere tragen die Chorverwaltung und Personen mit der entsprechenden Gruppenberechtigung ein.",
         "details": "Unser berechtigtes Interesse nach Art. 6 Abs. 1 Buchst. f besteht darin, Mitgliedschaften und Ämter zu dokumentieren, Zugänge zu vergeben und Choraktivitäten zu planen. Angemeldete Mitglieder können die im Verzeichnis angezeigten Profil- und Chorinformationen sehen. Andere Mitglieder sehen deine E-Mail-Adresse in der Profilansicht nicht. Die berechtigte Kontoverwaltung kann sie einsehen."
       },
       "profilePictures": {
@@ -470,6 +470,8 @@
     "moreTargets": "+{count} weitere",
     "chooseAudience": "Zielgruppe auswählen",
     "allCsk": "Ganz CSK",
+    "allCskAndFormer": "Ganz CSK und ehemalige Mitglieder",
+    "includeFormer": "Ehemalige Mitglieder einbeziehen",
     "archivedGroup": "{name} (archiviert)",
     "targetNoLongerAvailable": "{name} (nicht mehr verfügbar)",
     "commandConflict": "Dieser Beitrag wurde geändert, seit du ihn geöffnet hast. Lade die Seite neu und prüfe die aktuelle Version, bevor du es erneut versuchst.",
@@ -1002,6 +1004,7 @@
   },
   "MemberCv": {
     "joinedCsk": "CSK beigetreten",
+    "leftCsk": "CSK verlassen",
     "current": "Aktuell",
     "joined": "{singsAs} beigetreten",
     "transferred": "Gewechselt zu {singsAs}",
@@ -1081,7 +1084,9 @@
       "voice-not-sung-by-member": "Die Person hat diese Stimme weder angegeben noch singt sie sie in einem Chor.",
       "group-name-ambiguous": "Mehrere Gruppen haben diesen Namen. Benenne eine um oder füge dies von Hand hinzu.",
       "history-changed": "Der Verlauf hat sich seit der Prüfung des Plans geändert. Prüfe ihn erneut.",
-      "former-member": "Diese Person hat CSK verlassen. Mache sie zu einem aktiven oder passiven Mitglied, bevor sie einen neuen Platz erhält."
+      "former-member": "Diese Person hat CSK verlassen. Mache sie zu einem aktiven oder passiven Mitglied, bevor sie einen neuen Platz erhält.",
+      "association-status-changed": "Der Verlauf kann den Status ab heute nicht ändern. Nutze „Mitgliedsstatus ändern“ unter Benutzer.",
+      "association-period-not-found": "Der Mitgliedszeitraum wurde nicht gefunden."
     },
     "positionLabels": {
       "Chair": "Vorsitzende:r",
@@ -1787,6 +1792,16 @@
     },
     "memberHistory": {
       "loading": "Verlauf wird geladen",
+      "associationPeriods": "Mitgliedschaft in CSK",
+      "noAssociationPeriods": "Kein Mitgliedsstatus erfasst.",
+      "addAssociationPeriod": "Früheren Status hinzufügen",
+      "addAssociation": "Mitgliedsstatus",
+      "associationHint": "Aktiv, passiv oder ehemalig, für eine vergangene Zeit",
+      "associationStatus": "Mitgliedsstatus",
+      "recordAssociation": "Fehlenden Mitgliedsstatus hinzufügen",
+      "correctAssociation": "{status} korrigieren",
+      "correctCurrentAssociation": "Korrigiert den Tag, an dem dieser Status begann. Einen anderen Status vergibst du unter Benutzer mit „Mitgliedsstatus ändern“.",
+      "correctEarlierAssociation": "Ändert den Eintrag selbst, als wäre er immer so gewesen.",
       "addPlacement": "Chorplatzierung",
       "addTenure": "Amt",
       "addCommittee": "Ausschussjahr",

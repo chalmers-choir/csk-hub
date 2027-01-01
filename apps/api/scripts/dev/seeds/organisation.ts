@@ -17,7 +17,7 @@ import { appointPosition } from "@/features/org-structure/appointments"
 import { addDirectMembership } from "@/features/org-structure/direct-membership"
 import { prepareOrganisationYear } from "@/features/org-structure/group-management"
 import { DEMO_ACCOUNTS } from "./accounts"
-import { FORMER_MEMBERS, POSITION_HOLDERS, SEED_USERS, type SeedDatabase } from "./data"
+import { FORMER_MEMBERS, PASSIVE_MEMBERS, POSITION_HOLDERS, SEED_USERS, type SeedDatabase } from "./data"
 
 const EARLIER_YEARS = 2
 const HELPERS = 3
@@ -183,7 +183,10 @@ async function fillYear(database: SeedDatabase, year: number, current: number) {
   return added
 }
 
-/** Active example singers who were in their Choir when the period began and have no other responsibility in it. */
+/**
+ * Example singers with access who never took time off, were in their Choir when the period began and have no
+ * other responsibility in it.
+ */
 async function availableSingers(database: SeedDatabase, { startDate, endDate }: Period) {
   const sectionMembership = alias(directMembership, "section_membership")
   const sectionGroup = alias(group, "section_group")
@@ -212,6 +215,7 @@ async function availableSingers(database: SeedDatabase, { startDate, endDate }: 
           user.id,
           SEED_USERS.map(({ id }) => id)
         ),
+        notInArray(user.id, Object.values(PASSIVE_MEMBERS)),
         or(isNull(user.banned), eq(user.banned, false)),
         isNull(directMembership.endDate),
         isNull(sectionMembership.endDate),

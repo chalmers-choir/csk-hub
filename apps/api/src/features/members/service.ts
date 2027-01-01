@@ -3,7 +3,7 @@ import { avatarFileId } from "@csk-hub/shared/shared/avatar-url"
 import { GroupType } from "@csk-hub/shared/core/org-structure"
 import { and, asc, count, eq, ilike, isNull, ne, or } from "drizzle-orm"
 import type { Database } from "@/core/db"
-import { associationMembership } from "@/core/db/schema/association-membership"
+import { associationMembership, currentAssociationOf } from "@/core/db/schema/association-membership"
 import { user } from "@/core/db/schema/auth"
 import { getParticipation, listChoirsOfUsers, type Participation } from "@/features/org-structure"
 import { listVoiceCapabilities } from "@/features/voice"
@@ -46,7 +46,7 @@ export async function getMemberProfile(
       associationStatus: associationMembership.status
     })
     .from(user)
-    .leftJoin(associationMembership, eq(associationMembership.userId, user.id))
+    .leftJoin(associationMembership, currentAssociationOf(user.id))
     .where(and(eq(user.id, memberId), activeUser()))
     .limit(1)
   if (!member) return null
@@ -108,7 +108,7 @@ export async function listMemberDirectory(
       associationStatus: associationMembership.status
     })
     .from(user)
-    .leftJoin(associationMembership, eq(associationMembership.userId, user.id))
+    .leftJoin(associationMembership, currentAssociationOf(user.id))
     .where(filter)
     .orderBy(asc(user.name), asc(user.username), asc(user.id))
     .limit(DIRECTORY_PAGE_SIZE)

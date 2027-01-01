@@ -36,8 +36,8 @@ _Avoid_: Registration, sign-up, enrolment
 A User's relationship with CSK itself, apart from their Hub access, Group Memberships, Position
 appointments and permission roles. Its status is Active, Passive or Former. A User may have none:
 an external Dirigent who has never been a CSK member, or an account awaiting classification. An
-Admin changes it explicitly, and the change applies on the day it is made. The Hub's copy calls
-its status "Membership status", where the page makes clear it is not a Group's.
+Admin changes it explicitly, and the change applies on the day it is made. Every status is kept with
+its dates, as part of the member's history. The Hub's copy calls its status "Membership status", where the page makes clear it is not a Group's.
 _Avoid_: Membership on its own (which is in a Group), account status
 
 **Active member**:
@@ -54,7 +54,8 @@ Someone who has left CSK. Becoming Former ends their current Memberships and Pos
 appointments that day, cancels planned ones and keeps earlier periods. They keep their Hub access
 and Admin role until an Admin changes them separately, and get no new place in a Group until they
 are Active or Passive again, though past ones can still be recorded. Returning leaves earlier places
-ended.
+ended. They are marked as Former on their profile, in the directory, on their personal Posts and when
+someone writes to them. A Post to everyone in CSK reaches them only when its author includes them.
 _Avoid_: Deactivated, alumni, removed
 
 **Deactivated User**:

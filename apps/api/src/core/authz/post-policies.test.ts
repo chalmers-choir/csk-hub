@@ -29,7 +29,12 @@ type Person = { actor: AuthorizationActor; relationships: PostRelationships }
 
 function person(
   userId: string,
-  { memberOf = [], represents = [], isAdmin = false }: { memberOf?: string[]; represents?: string[]; isAdmin?: boolean }
+  {
+    memberOf = [],
+    represents = [],
+    isAdmin = false,
+    isFormer = false
+  }: { memberOf?: string[]; represents?: string[]; isAdmin?: boolean; isFormer?: boolean }
 ): Person {
   const memberships = [...memberOf, ...represents].map((groupId) => ({
     userId,
@@ -45,7 +50,7 @@ function person(
     startDate: "2026-01-01" as const,
     endDate: null
   }))
-  return { actor: { userId, isAdmin }, relationships: { today, groups, memberships, positionAppointments } }
+  return { actor: { userId, isAdmin }, relationships: { today, isFormer, groups, memberships, positionAppointments } }
 }
 
 function withGroupArchived({ actor, relationships }: Person, groupId: string): Person {
@@ -56,6 +61,7 @@ function withGroupArchived({ actor, relationships }: Person, groupId: string): P
 const author = person("author", { memberOf: ["KK"] })
 const singer = person("singer", { memberOf: ["KK", "KK basses"] })
 const outsider = person("outsider", {})
+const former = person("former", { isFormer: true })
 const admin = person("admin", { isAdmin: true })
 /** Represents the gig group now. The author did when they wrote the Post. */
 const representative = person("representative", { represents: ["Gig group"] })
@@ -69,6 +75,7 @@ function draft(overrides: Partial<PostAttributes> = {}): PostAttributes {
     authorId: "author",
     publisherGroupId: null,
     audienceAll: false,
+    includeFormer: false,
     publishedAt: null,
     firstPublishedAt: null,
     discardedAt: null,
@@ -214,6 +221,13 @@ describe("reading a published Post", () => {
     expect(reads(outsider)).toBe(false)
   })
 
+  test("leaves out Former members when it is addressed to everyone, unless it includes them", () => {
+    expect(can(former, "read", published({ audienceAll: true }))).toBe(false)
+    expect(can(former, "read", published({ audienceAll: true, includeFormer: true }))).toBe(true)
+    expect(can(former, "read", published({ audienceAll: true, authorId: "former" }))).toBe(true)
+    expect(can(singer, "read", published({ audienceAll: true, includeFormer: true }))).toBe(true)
+  })
+
   test("is for the members of a Group it is addressed to", () => {
     expect(reads(singer, to("KK"))).toBe(true)
     expect(reads(singer, to("KK basses"))).toBe(true)
@@ -258,7 +272,7 @@ function mayAddress(
   proposed: Partial<PostAddress>,
   context: { post: PostAttributes | null; publishing: boolean; targets?: PostAudienceTarget[] }
 ) {
-  const address = { publisherGroupId: null, audienceAll: false, targets: [], ...proposed }
+  const address = { publisherGroupId: null, audienceAll: false, includeFormer: false, targets: [], ...proposed }
   return evaluatePermission(actor, {
     action: "post.address",
     context: { relationships, proposed: address, ...context }
@@ -313,6 +327,14 @@ describe("choosing the audience", () => {
     expect(mayPublish(outsider, { audienceAll: true })).toBe(true)
     expect(mayPublish(outsider, { targets: [to(null, "B")] })).toBe(true)
     expect(mayPublish(outsider, { targets: [to(null)] })).toBe(false)
+  })
+
+  test("may include Former members only with everyone in CSK, and is as open to a Former author", () => {
+    for (const author of [singer, former]) {
+      expect(mayPublish(author, { audienceAll: true })).toBe(true)
+      expect(mayPublish(author, { audienceAll: true, includeFormer: true })).toBe(true)
+    }
+    expect(mayPublish(singer, { includeFormer: true, targets: [{ groupId: null, voiceFamily: "B" }] })).toBe(false)
   })
 
   test("may wait while the Post is a Draft, but is needed to publish", () => {

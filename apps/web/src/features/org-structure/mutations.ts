@@ -1,16 +1,20 @@
 import {
   type AppointmentEnd,
   addOrganisationGroupMembers,
+  type AssociationPeriodCorrection,
+  type AssociationPeriodRecord,
   archiveGroup,
   type ChoirDeparture,
   type ChoirPlacementRecord,
   changeSingerVoice,
   correctAppointment,
+  correctAssociationPeriod,
   correctChoirPlacement,
   correctMembership,
   createGigGroup,
   createOtherGroup,
   deleteAppointment,
+  deleteAssociationPeriod,
   deleteChoirPlacement,
   deleteMembership,
   endAppointment,
@@ -25,6 +29,7 @@ import {
   type PositionFill,
   placeSinger,
   recordAppointment,
+  recordAssociationPeriod,
   recordChoirPlacement,
   recordMemberMembership,
   refillGigGroup,
@@ -128,6 +133,23 @@ export const refillGigGroupMutation = organisationMutation(sendRefillGigGroup)
 export const correctMembershipMutation = organisationMutation(
   ({ membershipId, ...correction }: { membershipId: string } & MembershipCorrection) =>
     correctMembership({ path: { membershipId }, body: { ...correction, lastDay: lastDayOf(correction.lastDay) } })
+)
+
+export const recordAssociationPeriodMutation = organisationMutation(
+  ({ userId, ...record }: { userId: string } & AssociationPeriodRecord) =>
+    recordAssociationPeriod({ path: { userId }, body: record })
+)
+
+export const correctAssociationPeriodMutation = organisationMutation(
+  ({ periodId, ...correction }: { periodId: string } & AssociationPeriodCorrection) =>
+    correctAssociationPeriod({
+      path: { periodId },
+      body: { ...correction, lastDay: lastDayOf(correction.lastDay) }
+    })
+)
+
+export const deleteAssociationPeriodMutation = organisationMutation(({ periodId }: { periodId: string }) =>
+  deleteAssociationPeriod({ path: { periodId } })
 )
 
 export const recordTenureMutation = organisationMutation((record: TenureRecord) =>

@@ -1,6 +1,7 @@
 import type { GroupLabel } from "@csk-hub/api-client"
 import { Users } from "lucide-react"
 import { useTranslations } from "@/core/i18n/translations"
+import { AssociationStatusBadge } from "@/features/members/association-status"
 import { useActingGroupLabel } from "@/features/org-structure/group-label"
 import { MemberAvatar } from "@/shared/ui/MemberAvatar"
 import { PostTime } from "./PostTime"
@@ -8,6 +9,7 @@ import { PostTime } from "./PostTime"
 export function PostByline({
   authorName,
   authorImage,
+  authorIsFormer,
   publisher,
   lastEditorName,
   lastEditorRecorded,
@@ -16,6 +18,7 @@ export function PostByline({
 }: {
   authorName: string | null
   authorImage: string | null
+  authorIsFormer: boolean
   publisher: GroupLabel | null
   lastEditorName: string | null
   lastEditorRecorded: boolean
@@ -35,7 +38,9 @@ export function PostByline({
         <MemberAvatar name={author} image={authorImage} small />
       )}
       <span className="min-w-0 break-words">
-        {publisher ? groupLabel(publisher) : author} {t("bylineSeparator")} <PostTime date={publishedAt} />
+        {publisher ? groupLabel(publisher) : author}{" "}
+        {!publisher && authorIsFormer ? <AssociationStatusBadge status="former" /> : null} {t("bylineSeparator")}{" "}
+        <PostTime date={publishedAt} />
         {editedAt ? (
           <>
             {" "}

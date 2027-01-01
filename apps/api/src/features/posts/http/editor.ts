@@ -46,6 +46,7 @@ const EditablePostSchema = z
       savedAt: instant(),
       publisherGroupId: z.string().nullable(),
       audienceAll: z.boolean(),
+      includeFormer: z.boolean(),
       targets: z.array(AudienceTargetSchema),
       revision: z.int(),
       identityFixed: z.boolean().openapi({ description: "Once published, a Post's publisher never changes." }),

@@ -1,3 +1,4 @@
+import { stockholmToday } from "@csk-hub/shared/core/dates"
 import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import type { InvitationStatus } from "@csk-hub/shared/features/user-management/association"
 import { getErrorCode, getErrorStatus } from "@csk-hub/shared/shared/errors"
@@ -7,7 +8,7 @@ import type { Database } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import type { AuthApi } from "@/core/http"
 import { logger } from "@/core/logging"
-import { writeAssociationStatus } from "./association"
+import { setAssociationStatus } from "@/features/org-structure"
 
 /** How an invitation runs: Better Auth's admin operations, as the calling Admin. */
 export type Inviter = { authApi: AuthApi; headers: Headers; actorId: string }
@@ -48,10 +49,10 @@ export async function inviteUser(
       body: { name: input.name, email: input.email, role: USER_ROLE }
     })
     id = created.user.id
-    await writeAssociationStatus(inviter.database, {
+    await setAssociationStatus(inviter.database, {
       userId: id,
       status: input.associationStatus,
-      actorId: inviter.actorId
+      today: stockholmToday()
     })
     logger.audit("user.created", { userId: id, actorId: inviter.actorId })
   } catch (error) {

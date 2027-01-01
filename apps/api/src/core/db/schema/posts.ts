@@ -50,6 +50,8 @@ export const post = pgTable(
     firstPublishedAt: timestamp("first_published_at", { withTimezone: true }),
     // Existing Posts addressed all CSK. New compose forms explicitly choose an audience.
     audienceAll: boolean("audience_all").default(true).notNull(),
+    // Everyone in CSK leaves out Former members unless the author includes them.
+    includeFormer: boolean("include_former").default(false).notNull(),
     revision: integer("revision").default(0).notNull(),
     // Null for private Drafts and shared Recalled Group Posts. Unpublishing clears only this current
     // publication instant; firstPublishedAt preserves the publishing identity. Stored with a zone so the
@@ -71,6 +73,7 @@ export const post = pgTable(
     index("post_published_at_idx").on(table.publishedAt.desc()),
     index("post_body_search_idx").using("gin", table.bodySearch),
     // A published Post is the choir's record, so it is unpublished first, never discarded.
+    check("post_include_former_check", sql`${table.audienceAll} or not ${table.includeFormer}`),
     check("post_discarded_draft_check", sql`${table.discardedAt} is null or ${table.publishedAt} is null`)
   ]
 )

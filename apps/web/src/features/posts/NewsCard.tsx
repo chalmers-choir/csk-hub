@@ -20,11 +20,7 @@ export function NewsCard({ entry }: { entry: NewsFeedItem }) {
         <CardHeader className="gap-1">
           <div className="flex flex-wrap items-start justify-between gap-2 text-xs text-muted-foreground">
             <PostByline {...entry} editedAt={null} />
-            <PostAudience
-              className="ml-auto max-w-full justify-end"
-              audienceAll={entry.audienceAll}
-              targets={namedTargets(entry.targets)}
-            />
+            <PostAudience {...entry} className="ml-auto max-w-full justify-end" targets={namedTargets(entry.targets)} />
           </div>
           <CardTitle
             className={cn(
