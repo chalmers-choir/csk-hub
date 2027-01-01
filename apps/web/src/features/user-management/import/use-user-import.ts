@@ -12,8 +12,7 @@ import { choirsRosterQuery } from "@/features/org-structure/queries"
 import { type InvitationChoice, invitationStatusOf } from "../association/InvitationStatusField"
 import { importUsersMutation } from "../mutations"
 import { findExistingUserEmails } from "../queries"
-import type { RowChange } from "./ImportPreviewTable"
-import { checkRows, type PreviewRow } from "./preview-rows"
+import { checkRows, type PreviewRow, type RowChange } from "./preview-rows"
 
 /** An import from the chosen file to its report: the rows as edited, checked, and sent. */
 export function useUserImport() {

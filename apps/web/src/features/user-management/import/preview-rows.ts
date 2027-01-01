@@ -1,11 +1,26 @@
 import { type ImportInvitation, readInvitation } from "@csk-hub/shared/features/user-management/import/invitation"
-import type { ImportRow } from "@csk-hub/shared/features/user-management/import/schemas"
+import type {
+  ImportColumn,
+  ImportRow,
+  OptionalImportColumn
+} from "@csk-hub/shared/features/user-management/import/schemas"
+import type { ImportReport } from "../mutations"
 
 /** A row of the file as the Admin edits it before anyone is invited. */
 export type PreviewRow = ImportRow & { discarded: boolean }
 
 /** Each row with its invitation, or why there is none: not valid, already a User, or repeating an address further up. */
 export type CheckedRow = PreviewRow & { invitation?: ImportInvitation; error?: string }
+
+export type RowChange = Partial<Pick<PreviewRow, ImportColumn | "discarded">>
+
+export type ImportPreviewProps = {
+  rows: CheckedRow[]
+  optionalColumns: OptionalImportColumn[]
+  report: ImportReport | undefined
+  pending: boolean
+  onChange: (row: number, change: RowChange) => void
+}
 
 export function checkRows(
   rows: PreviewRow[],

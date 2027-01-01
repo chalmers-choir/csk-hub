@@ -13,7 +13,7 @@ import {
 import { FieldError, FieldGroup } from "@/shared/ui/base/field"
 import { Spinner } from "@/shared/ui/base/spinner"
 import { InvitationStatusField } from "../association/InvitationStatusField"
-import { ImportPreviewTable } from "./ImportPreviewTable"
+import { ImportPreview } from "./ImportPreview"
 import { ImportSummary } from "./ImportSummary"
 import { useUserImport } from "./use-user-import"
 
@@ -79,7 +79,7 @@ export function ImportUsersDialog() {
           {rows ? (
             <div className="space-y-3 text-sm">
               <ImportSummary readyCount={readyCount} report={report} />
-              <ImportPreviewTable
+              <ImportPreview
                 rows={rows}
                 optionalColumns={optionalColumns}
                 report={report}
