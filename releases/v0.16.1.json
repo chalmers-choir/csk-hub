@@ -1,0 +1,45 @@
+{
+  "version": "0.16.1",
+  "date": "2027-01-01",
+  "locales": {
+    "en": {
+      "summary": "More comfortable mobile editing and simpler Service Client setup.",
+      "changes": [
+        {
+          "title": "Mobile text editing",
+          "description": "The bottom navigation stays out of the way while typing, and the active text field scrolls into view."
+        },
+        {
+          "title": "Service Clients",
+          "description": "Administrators can prepare Service Clients without granting API access until it is needed."
+        }
+      ]
+    },
+    "sv": {
+      "summary": "Smidigare textredigering på mobilen och enklare konfigurering av tjänsteklienter.",
+      "changes": [
+        {
+          "title": "Textredigering på mobilen",
+          "description": "Navigeringsmenyn längst ned döljs medan du skriver, och det aktiva textfältet rullas fram."
+        },
+        {
+          "title": "Tjänsteklienter",
+          "description": "Administratörer kan förbereda tjänsteklienter utan att ge dem API-åtkomst förrän det behövs."
+        }
+      ]
+    },
+    "de": {
+      "summary": "Angenehmere Texteingabe auf Mobilgeräten und einfachere Einrichtung von Service-Clients.",
+      "changes": [
+        {
+          "title": "Texteingabe auf Mobilgeräten",
+          "description": "Die untere Navigationsleiste wird beim Schreiben ausgeblendet und das aktive Textfeld in den sichtbaren Bereich gescrollt."
+        },
+        {
+          "title": "Service-Clients",
+          "description": "Administratoren können Service-Clients vorbereiten, ohne ihnen vorab API-Zugriff zu gewähren."
+        }
+      ]
+    }
+  }
+}
