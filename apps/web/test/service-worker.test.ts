@@ -27,6 +27,16 @@ async function click(windows: unknown[], url = "/messages/conversation") {
   return openWindow
 }
 
+test("a new worker takes over while Hub is open", () => {
+  const handlers = new Map<string, () => void>()
+  const skipWaiting = mock()
+  runInNewContext(script, {
+    self: { skipWaiting, addEventListener: (name: string, handler: () => void) => handlers.set(name, handler) }
+  })
+  handlers.get("install")?.()
+  expect(skipWaiting).toHaveBeenCalledTimes(1)
+})
+
 test("notification clicks focus before navigating an existing app window", async () => {
   const order: string[] = []
   const navigate = mock(async () => {

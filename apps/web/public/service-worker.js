@@ -1,3 +1,6 @@
+// Otherwise an open Hub window keeps the previous worker, which may not know where a new notification leads.
+self.addEventListener("install", () => self.skipWaiting())
+
 self.addEventListener("push", (event) => {
   if (event.data) {
     const data = event.data.json()
