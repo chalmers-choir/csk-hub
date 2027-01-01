@@ -512,6 +512,7 @@
     "active": "Aktive",
     "passive": "Passive",
     "former": "Ehemalige",
+    "alreadyInAudience": "Bereits in der Zielgruppe: {statuses}",
     "eventVisibilityHelp": "Die Zielgruppe sieht den Termin immer. Wähle, wer ihn zusätzlich sehen darf, ohne antworten zu müssen.",
     "done": "Fertig",
     "editTitle": "Zielgruppe bearbeiten",

@@ -1,9 +1,14 @@
-import { GroupType } from "@csk-hub/shared/core/org-structure"
 import type { EventFormValues } from "@csk-hub/shared/features/events/form-values"
 import { type Visibility, visibilitySchema, visibleToChoirs } from "@csk-hub/shared/shared/visibility"
+import { wholeChoirs } from "@/features/org-structure/audience-editor"
 import type { EventFormOptions } from "../queries"
 
 type Audience = Pick<EventFormValues, "type" | "audienceAll" | "targets">
+
+/** The form's groups by their own name, which is what visibility goes by. */
+export function asNamedGroups(groups: EventFormOptions["groups"]) {
+  return groups.map(({ id, label }) => ({ id, type: label.type, name: label.name }))
+}
 
 /** Passive members may see a Rehearsal that is for their whole Choir, or for all of CSK. Other Events add nobody. */
 export function defaultVisibility(
@@ -13,9 +18,7 @@ export function defaultVisibility(
   if (type !== "Rehearsal") return visibleToChoirs([])
   if (audienceAll) return { ...visibleToChoirs([]), csk: true }
 
-  const wholeGroupIds = targets.filter((row) => !row.voiceFamily && !row.voiceCapability).map(({ groupId }) => groupId)
-  const choirs = groups.filter(({ id, label }) => label.type === GroupType.Choir && wholeGroupIds.includes(id))
-  return visibleToChoirs(choirs.flatMap(({ label }) => label.name ?? []))
+  return visibleToChoirs(wholeChoirs(targets, asNamedGroups(groups)))
 }
 
 /** The default follows the type and audience until someone chooses otherwise. */

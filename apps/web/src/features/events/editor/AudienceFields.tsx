@@ -23,11 +23,12 @@ import {
   audienceMembershipOf,
   type AudienceValue,
   visibilityOf,
-  VisibilityPreferences
+  VisibilityPreferences,
+  wholeChoirs
 } from "@/features/org-structure/audience-editor"
 import { withForm } from "@/shared/forms/Form"
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/base/card"
-import { visibilityAfter } from "./default-visibility"
+import { asNamedGroups, visibilityAfter } from "./default-visibility"
 import { type EventFieldsProps, invalid, targetableGroups, useNamedGroups, useOptionName } from "./form-fields"
 
 const MAX_TARGETS = 50
@@ -57,6 +58,12 @@ export const AudienceFields = withForm({
       label: optionName(group)
     }))
 
+    const membership = audienceMembershipOf({
+      audienceMembership,
+      audienceAll,
+      includeFormer,
+      hasTargets: targets.length > 0
+    })
     const summary = audienceAll
       ? audience("allCsk")
       : targets
@@ -76,6 +83,10 @@ export const AudienceFields = withForm({
           </CardTitle>
           <VisibilityPreferences
             kind="event"
+            inAudience={{
+              scopes: audienceAll ? ["CSK"] : wholeChoirs(targets, asNamedGroups(options.groups)),
+              membership
+            }}
             value={visibility ?? visibilityOf(visibleToAll, includeFormer)}
             onChange={(next) => {
               form.setFieldValue("visibility", next)
@@ -99,12 +110,7 @@ export const AudienceFields = withForm({
                         voiceFamily: row.voiceFamily || null,
                         voiceCapability: row.voiceCapability || null
                       })),
-                      membership: audienceMembershipOf({
-                        audienceMembership,
-                        audienceAll,
-                        includeFormer,
-                        hasTargets: targets.length > 0
-                      })
+                      membership
                     }
                   : null
               )

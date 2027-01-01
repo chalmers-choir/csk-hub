@@ -4,7 +4,13 @@ import { AnimatePresence, motion } from "motion/react"
 import { useId, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { useValidationMessage } from "@/core/i18n/ValidationErrors"
-import { AudienceMembership, VisibilityPreferences, visibilityOf } from "@/features/org-structure/audience-editor"
+import {
+  AudienceMembership,
+  audienceMembershipOf,
+  VisibilityPreferences,
+  visibilityOf,
+  wholeChoirs
+} from "@/features/org-structure/audience-editor"
 import { buttonVariants } from "@/shared/ui/base/button"
 import { Dialog, DialogContent, DialogTrigger } from "@/shared/ui/base/dialog"
 import { Field, FieldError, FieldLabel } from "@/shared/ui/base/field"
@@ -39,6 +45,7 @@ export function PostAddressFields({
   const errorId = useId()
   const [open, setOpen] = useState(false)
   const error = useAddressError(address, props)
+  const hasTargets = address.targets.length > 0
 
   return (
     <>
@@ -49,15 +56,21 @@ export function PostAddressFields({
         </dl>
         <VisibilityPreferences
           kind="post"
-          value={
-            address.visibility ?? visibilityOf(address.audienceAll && address.targets.length > 0, address.includeFormer)
-          }
+          inAudience={{
+            scopes: hasTargets
+              ? wholeChoirs(address.targets, props.options.groups)
+              : address.audienceAll
+                ? ["CSK"]
+                : [],
+            membership: audienceMembershipOf({ ...address, hasTargets })
+          }}
+          value={address.visibility ?? visibilityOf(address.audienceAll && hasTargets, address.includeFormer)}
           onChange={(visibility) =>
             onChange({
               ...address,
               visibility,
               // The choice replaces "everyone may read it". Without targets, both settings describe the audience itself.
-              ...(address.targets.length > 0 ? { audienceAll: false, includeFormer: false } : {})
+              ...(hasTargets ? { audienceAll: false, includeFormer: false } : {})
             })
           }
         />

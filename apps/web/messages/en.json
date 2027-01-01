@@ -512,6 +512,7 @@
     "active": "Active",
     "passive": "Passive",
     "former": "Former",
+    "alreadyInAudience": "Already in the audience: {statuses}",
     "eventVisibilityHelp": "The audience can always see the event. Choose who else can see it without being expected to respond.",
     "done": "Done",
     "editTitle": "Edit audience",

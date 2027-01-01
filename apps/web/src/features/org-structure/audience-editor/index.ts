@@ -1,4 +1,5 @@
 export { AudienceEditor, type AudienceTarget, type AudienceValue } from "./AudienceEditor"
 export { VisibilityPreferences, visibilityOf } from "./VisibilityPreferences"
 export { AudienceMembership, audienceMembershipOf } from "./Membership"
+export { wholeChoirs } from "./whole-choirs"
 export { useGroupedChoices } from "./publisher-choices"

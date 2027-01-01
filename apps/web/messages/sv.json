@@ -512,6 +512,7 @@
     "active": "Aktiva",
     "passive": "Passiva",
     "former": "Tidigare",
+    "alreadyInAudience": "Redan i målgruppen: {statuses}",
     "eventVisibilityHelp": "Målgruppen kan alltid se evenemanget. Välj vilka fler som får se det utan att förväntas svara.",
     "done": "Klar",
     "editTitle": "Redigera målgrupp",

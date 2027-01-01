@@ -1,4 +1,5 @@
 import {
+  type MembershipSelection,
   VISIBILITY_CHOIRS,
   visibilitySchema,
   type Visibility,
@@ -26,12 +27,19 @@ export function visibilityOf(visibleToAll: boolean, former: boolean): Visibility
   return { ...visibleToChoirs([]), csk: visibleToAll, former: visibleToAll && former }
 }
 
+type Scope = "CSK" | Visibility["choirs"][number]
+
+/** Who already has access through the audience, so that a switch that is off doesn't look like no access. */
+type InAudience = { scopes: readonly Scope[]; membership: MembershipSelection }
+
 export function VisibilityPreferences({
   value,
   onChange,
+  inAudience,
   kind
 }: {
   value: Visibility
+  inAudience: InAudience
   onChange: (value: Visibility) => void
   kind: "post" | "event"
 }) {
@@ -48,6 +56,7 @@ export function VisibilityPreferences({
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md">
         <PreferencesFields
           kind={kind}
+          inAudience={inAudience}
           initial={value}
           onDone={(visibility) => {
             onChange(visibility)
@@ -66,10 +75,12 @@ export function VisibilityPreferences({
 
 function PreferencesFields({
   initial,
+  inAudience,
   kind,
   onDone
 }: {
   initial: Visibility
+  inAudience: InAudience
   kind: "post" | "event"
   onDone: (value: Visibility) => void
 }) {
@@ -77,6 +88,8 @@ function PreferencesFields({
   const t = useTranslations("Audience")
   const common = useTranslations("Common")
   const id = useId()
+  const audienceStatuses = useMembershipNames()(inAudience.membership)
+  const isInAudience = (name: Scope) => inAudience.scopes.includes(name) && audienceStatuses !== ""
   const invalid = !visibilitySchema.safeParse(value).success
   return (
     <>
@@ -93,10 +106,16 @@ function PreferencesFields({
           >
             <label className="grow py-1.5" htmlFor={id + name}>
               {name}
+              {isInAudience(name) ? (
+                <span id={`${id}${name}-hint`} className="block text-xs text-muted-foreground">
+                  {t("alreadyInAudience", { statuses: audienceStatuses })}
+                </span>
+              ) : null}
             </label>
             <Switch
               id={id + name}
               aria-label={name}
+              aria-describedby={isInAudience(name) ? `${id}${name}-hint` : undefined}
               disabled={name !== "CSK" && value.csk}
               checked={value.csk || (name !== "CSK" && value.choirs.includes(name))}
               onCheckedChange={(checked) =>

@@ -83,6 +83,9 @@ Choir is, so the initial settings add nobody. A reader needs
 both a selected membership status and a placement in at least one selected Choir today. Selecting
 CSK covers members with or without a Choir. Clearing CSK clears all three Choirs.
 
+A Choir that is a Target as a whole says that it is already in the audience, and with which membership
+statuses. All CSK says the same when it is the audience. The switch still only controls who else has access.
+
 Active and Former together require Passive. Selecting all three is allowed. With no membership
 statuses or no Choirs selected, visibility adds nobody. An account without a status receives no
 extra access through these settings.
