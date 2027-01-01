@@ -1,16 +1,15 @@
-import { useMutation, useQuery, useSuspenseQuery } from "@tanstack/react-query"
+import { useSuspenseQuery } from "@tanstack/react-query"
 import { Link, Outlet, useLocation, useParams } from "@tanstack/react-router"
 import { UserRoundIcon, UsersRoundIcon } from "lucide-react"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
 import { Reveal } from "@/shared/ui/Reveal"
 import { Badge } from "@/shared/ui/base/badge"
-import { Switch } from "@/shared/ui/base/switch"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { cn } from "@/shared/utils"
-import { receiptsMutation } from "../mutations"
-import { inboxQuery, receiptsQuery } from "../queries"
+import { inboxQuery } from "../queries"
 import { formatMessageSentAt, messageAge } from "../message-timestamp"
 import { ConversationScreenSkeleton } from "../conversation/ConversationScreenSkeleton"
+import { ReadReceiptsSwitch } from "./ReadReceiptsSwitch"
 import { StartConversationDialog } from "./StartConversationDialog"
 
 /**
@@ -27,8 +26,6 @@ const iconClass = "flex size-10 shrink-0 items-center justify-center rounded-ful
 
 /** `/messages` and its children: the inbox, beside the conversation the child route shows. */
 export function MessagesLayout() {
-  const receipts = useQuery(receiptsQuery)
-  const update = useMutation(receiptsMutation)
   const { data: conversations } = useSuspenseQuery(inboxQuery)
   const t = useTranslations("Messages")
   const format = useFormatter()
@@ -44,21 +41,7 @@ export function MessagesLayout() {
           </h1>
           <StartConversationDialog />
         </div>
-        {receipts.data && (
-          <label className="flex items-center gap-2 text-sm">
-            <Switch
-              checked={receipts.data.readReceipts}
-              disabled={update.isPending}
-              onCheckedChange={(value) => update.mutate(value)}
-            />
-            {t("readReceipts")}
-          </label>
-        )}
-        {update.isError && (
-          <p role="alert" className="text-sm text-destructive">
-            {t("updateFailed")}
-          </p>
-        )}
+        <ReadReceiptsSwitch />
         {conversations.length ? (
           <ol className={rowsClass} aria-label={t("conversations")}>
             {conversations.map((conversation, order) => {

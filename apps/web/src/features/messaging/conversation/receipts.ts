@@ -1,7 +1,14 @@
 import type { Conversation } from "../queries"
 
-export function latestReceipt({ messages, receipts }: Pick<Conversation, "messages" | "receipts">) {
-  for (const message of messages.toReversed()) {
+type ReceiptWindow = {
+  messages: Pick<Conversation["messages"][number], "sequence" | "sentAt" | "isOwnMessage">[]
+  receipts: Conversation["receipts"]
+}
+
+export function latestReceipt({ messages, receipts }: ReceiptWindow) {
+  if (!receipts.length) return
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const message = messages[i]
     if (!message.isOwnMessage) continue
     const names = receipts
       .filter(

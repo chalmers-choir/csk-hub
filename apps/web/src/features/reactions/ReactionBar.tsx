@@ -2,8 +2,8 @@ import { REACTIONS, type Reaction } from "@csk-hub/shared/shared/reactions"
 import { SmilePlusIcon } from "lucide-react"
 import { useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
-import { Button } from "./base/button"
-import { Popover, PopoverContent, PopoverTrigger } from "./base/popover"
+import { Button } from "@/shared/ui/base/button"
+import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/base/popover"
 
 export function ReactionBar({
   reactions,

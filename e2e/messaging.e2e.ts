@@ -146,7 +146,7 @@ test("two members exchange Messages live", async () => {
   await expect(writing.getByText(/is typing…/)).toBeVisible()
   await reading.getByRole("button", { name: "Send message" }).click()
   await expect(writing.getByText(/is typing…/)).toHaveCount(0)
-  await reading.getByRole("button", { name: new RegExp(question.replace("?", ".")) }).click()
+  await reading.getByRole("button", { name: question }).click()
   await expect(reading.locator('[data-slot="message"]:focus')).toContainText(question)
   if (originalViewport) await reading.setViewportSize(originalViewport)
   await expect(timelineMessage(writing, answer)).toBeVisible({ timeout: 20_000 })
@@ -270,6 +270,23 @@ test("older Messages load above the newest ones, and the member keeps their plac
     await expect(timelineMessage(reading, earlier)).toBeAttached()
     await expect(messagesLink(reading)).not.toContainText("unread")
   }
+
+  // A reply to a Message that isn't loaded: pressing the quote loads back to it.
+  const reply = `Answering the earlier one ${stamp}`
+  await reading
+    .locator('[data-slot="message"]')
+    .filter({ has: reading.getByText(earlier, { exact: true }) })
+    .getByRole("button", { name: "Reply", exact: true })
+    .click()
+  await send(reading, reply)
+  await expect(timelineMessage(reading, reply)).toBeVisible()
+  await reading.reload()
+  await expect(timelineMessage(reading, reply)).toBeVisible()
+  await expect(reading.locator('[data-slot="message"]').getByText(`Part 1 ${stamp}`, { exact: true })).toHaveCount(0)
+  await timeline.getByRole("button", { name: earlier }).click()
+  const original = reading.locator('[data-slot="message"]:focus')
+  await expect(original).toContainText(earlier)
+  await expect(original).toBeInViewport()
 })
 
 test("a member who leaves a Group Conversation keeps the history up to leaving, read-only", async () => {

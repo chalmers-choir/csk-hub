@@ -16,15 +16,16 @@ import {
 } from "@/shared/ui/base/message-scroller"
 import { type Conversation, conversationQuery } from "../queries"
 import { ConversationTopBar } from "./ConversationTopBar"
+import { JumpToMessage } from "./JumpToMessage"
 import { composerClass, paneClass, screenClass, timelineTopClass } from "./layout-classes"
 import { MessageBubble } from "./MessageBubble"
 import { MessageComposer } from "./MessageComposer"
-import { latestReceipt } from "./receipts"
-import { TypingIndicator } from "./TypingIndicator"
 import { ReadMarker } from "./ReadMarker"
+import { latestReceipt } from "./receipts"
 import { getMessageLayout } from "./timeline-layout"
 import { TimelineBreak } from "./TimelineBreak"
 import { createMessageCalendarDayKey } from "./timestamp"
+import { TypingIndicator } from "./TypingIndicator"
 import { useLoadOlderNearTop } from "./use-load-older-near-top"
 import { useVisibleViewport } from "./use-visible-viewport"
 
@@ -47,22 +48,15 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
   const screen = useRef<HTMLElement>(null)
   useVisibleViewport(screen)
 
-  const jumpTo = async (sequence: number) => {
-    let window = conversation
-    while (window.messages.length && window.messages[0].sequence > sequence) {
-      const older = await loadOlder({ cancelRefetch: false })
-      if (!older.data || older.isError || older.data.messages[0]?.sequence >= window.messages[0].sequence) break
-      window = older.data
-    }
-    requestAnimationFrame(() => {
-      const item = screen.current?.querySelector<HTMLElement>(`#message-${sequence}`)
-      item?.focus({ preventScroll: true })
-      item?.scrollIntoView({ block: "center" })
-    })
+  const older = { hasOlder, isFetching, failed: loadOlderFailed, loadOlder }
+  const [jumpTarget, setJumpTarget] = useState<number>()
+  const jumpTo = (sequence: number) => {
+    setJumpTarget(sequence)
+    if (loadOlderFailed) void loadOlder()
   }
 
   const timelineTop = useRef<HTMLDivElement>(null)
-  useLoadOlderNearTop(timelineTop, { hasOlder, isFetching, failed: loadOlderFailed, loadOlder })
+  useLoadOlderNearTop(timelineTop, older)
 
   return (
     <section ref={screen} aria-labelledby="conversation-title" className={screenClass} data-full-screen="">
@@ -113,7 +107,7 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
                         conversationId={conversationId}
                         group={conversation.kind === "group"}
                         readers={receipt?.sequence === item.sequence ? receipt.names : undefined}
-                        onJump={(sequence) => void jumpTo(sequence)}
+                        onJump={jumpTo}
                         onReply={
                           conversation.canSend
                             ? () => {
@@ -140,6 +134,12 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
         <FollowOwnMessage
           sequence={conversation.newestSequence}
           own={conversation.messages.at(-1)?.isOwnMessage ?? false}
+        />
+        <JumpToMessage
+          sequence={jumpTarget}
+          messages={conversation.messages}
+          older={older}
+          onDone={() => setJumpTarget(undefined)}
         />
         <div className={composerClass}>
           {conversation.canSend ? null : <ClosedNotice kind={conversation.kind} />}

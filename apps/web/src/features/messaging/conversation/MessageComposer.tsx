@@ -1,7 +1,6 @@
 import { signalTyping } from "@csk-hub/api-client"
 import { TYPING_INTERVAL_MS } from "@csk-hub/shared/core/realtime/events"
 import { useThrottledCallback } from "@tanstack/react-pacer/throttler"
-import type { Conversation } from "../queries"
 import { MAX_MESSAGE_BODY_LENGTH } from "@csk-hub/shared/features/messaging/model/message-body"
 import { useMutation } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
@@ -14,6 +13,7 @@ import { Textarea } from "@/shared/ui/base/textarea"
 import { sendMessageMutation } from "../mutations"
 import { createMessageIdempotencyKey, nextMessageIdempotencyKey } from "../composer/idempotency-key"
 import { submitOnEnter } from "../composer/submit-on-enter"
+import type { Conversation } from "../queries"
 import { FieldError } from "@/shared/ui/base/field"
 
 export function MessageComposer({

@@ -8,8 +8,8 @@ import {
 
 /** What the stream tells the app, each frame validated against the contract's schemas. */
 export type ActivityStreamHandlers = {
-  /** A change, once per delivery even when a reconnect replays it. */
   typing?: (event: Typing) => void
+  /** A change, once per delivery even when a reconnect replays it. */
   activity: (event: ActivityEvent) => void
   /** The server could not replay what this client missed: every cached read may be stale. */
   reset: () => void

@@ -1,7 +1,7 @@
 import { useThrottledCallback } from "@tanstack/react-pacer/throttler"
 import { type RefObject, useEffect, useRef } from "react"
 
-type OlderPages = {
+export type OlderPages = {
   hasOlder: boolean
   /** Any fetch of the Conversation, including a refetch after a live update. */
   isFetching: boolean

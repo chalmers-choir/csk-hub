@@ -16,6 +16,7 @@ function fakeSource() {
 function listen() {
   const stream = fakeSource()
   const handlers = {
+    typing: mock(() => {}),
     activity: mock((_event: ActivityEvent) => {}),
     reset: mock(() => {}),
     unauthorized: mock(() => {})
@@ -27,6 +28,16 @@ function listen() {
 const id = "0b7e5e5c-3c8a-4f8e-9c55-1d2b3c4d5e6f"
 
 describe("the activity stream", () => {
+  test("expired typing signals never show and fresh ones are separate from notifications", () => {
+    const { send, handlers } = listen()
+    const event = { conversationId: id, userId: "member", expiresAt: Date.now() + 5000 }
+    send("typing", JSON.stringify({ ...event, expiresAt: 0 }))
+    send("typing", "malformed")
+    send("typing", JSON.stringify(event))
+    expect(handlers.typing).toHaveBeenCalledTimes(1)
+    expect(handlers.activity).not.toHaveBeenCalled()
+  })
+
   test("passes each delivery on once, even when a reconnect replays it", () => {
     const { send, handlers } = listen()
     const frame = JSON.stringify({ kind: "posts.changed", id, notify: false })
