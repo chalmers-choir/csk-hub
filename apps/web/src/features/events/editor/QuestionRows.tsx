@@ -63,6 +63,7 @@ export const QuestionRows = withForm({
                     )}
                   </form.AppField>
                 </div>
+                {question.topic ? <p className="text-xs text-muted-foreground">{t("prefilled")}</p> : null}
                 {hasOptions(question.kind) ? <OptionRows form={form} index={index} /> : null}
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <form.Field name={`questions[${index}].required`}>
@@ -128,7 +129,7 @@ export const QuestionRows = withForm({
                   size="sm"
                   onClick={() => {
                     rows.add()
-                    questions.pushValue({ id: "", label: "", kind: "Text", required: false, options: [] })
+                    questions.pushValue({ id: "", label: "", kind: "Text", required: false, topic: null, options: [] })
                   }}
                 >
                   <Plus aria-hidden="true" />

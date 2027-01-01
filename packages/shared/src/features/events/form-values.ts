@@ -1,7 +1,7 @@
 import type { IsoDate, LocalDateTime } from "../../core/dates"
 import type { RichTextDocument } from "../rich-text/document"
 import type { VoiceFamily } from "../voice/model"
-import type { EventType, ParticipationMode, RegistrationQuestionKind } from "./model"
+import type { EventType, ParticipationMode, RegistrationQuestionKind, RegistrationQuestionTopic } from "./model"
 
 /** A question of the Registration form. `id` is empty until it is saved; a saved one keeps its answers. */
 export type RegistrationQuestionValues = {
@@ -9,6 +9,8 @@ export type RegistrationQuestionValues = {
   label: string
   kind: RegistrationQuestionKind
   required: boolean
+  /** Null for a question whose answer is not pre-filled from an earlier sign-up. */
+  topic: RegistrationQuestionTopic | null
   options: { id: string; label: string }[]
 }
 

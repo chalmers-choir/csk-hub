@@ -3,6 +3,7 @@ import {
   EVENT_TYPE_VALUES,
   PARTICIPATION_MODE_VALUES,
   REGISTRATION_QUESTION_KIND_VALUES,
+  REGISTRATION_QUESTION_TOPIC_VALUES,
   REGISTRATION_STATUS_VALUES,
   RSVP_ANSWER_VALUES
 } from "@csk-hub/shared/shared/enum-values"
@@ -53,6 +54,7 @@ export const rsvpAnswer = pgEnum("rsvp_answer", RSVP_ANSWER_VALUES)
 export const attendanceStatus = pgEnum("attendance_status", ["Present", "Excused", "Absent"])
 export const registrationStatus = pgEnum("registration_status", REGISTRATION_STATUS_VALUES)
 export const registrationQuestionKind = pgEnum("registration_question_kind", REGISTRATION_QUESTION_KIND_VALUES)
+export const registrationQuestionTopic = pgEnum("registration_question_topic", REGISTRATION_QUESTION_TOPIC_VALUES)
 
 /** Archived, never deleted. */
 export const location = pgTable(
@@ -295,6 +297,8 @@ export const eventRegistrationQuestion = pgTable(
     label: text("label").notNull(),
     kind: registrationQuestionKind("kind").notNull(),
     required: boolean("required").default(false).notNull(),
+    // Links the same question across Events, so the next sign-up starts from the User's last answer.
+    topic: registrationQuestionTopic("topic"),
     sortOrder: integer("sort_order").notNull()
   },
   (table) => [

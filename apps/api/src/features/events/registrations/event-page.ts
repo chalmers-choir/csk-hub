@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm"
 import type { Database } from "@/core/db"
 import { eventRegistration } from "@/core/db/schema/events"
 import { answersByRegistration } from "./answers"
+import { prefilledAnswers } from "./prefill"
 import { listRegistrationQuestions } from "./questions"
 import { countConfirmed, listWaitlist, type QueuedRegistration, registrationOpen } from "./queue"
 
@@ -21,15 +22,17 @@ export async function getRegistrationForReader(
   const waitlist = await listWaitlist(database, row, now)
   const own = await getOwnRegistration(database, { eventId: row.id, userId, waitlist })
   const active = own !== null && own.status !== "Withdrawn"
+  const canRegister = inAudience && registrationOpen(row, now)
   return {
     respondBy: row.respondBy,
     capacity: row.registrationCapacity,
     placesLeft: row.registrationCapacity === null ? null : Math.max(0, row.registrationCapacity - confirmed),
     waitlisted: waitlist.length,
-    canRegister: inAudience && registrationOpen(row, now),
+    canRegister,
     canWithdraw: active && row.status === "Published" && now < row.startsAt,
     questions,
-    own
+    own,
+    prefilled: canRegister && own === null ? await prefilledAnswers(database, { userId, questions }) : []
   }
 }
 

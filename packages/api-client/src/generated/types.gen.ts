@@ -998,6 +998,7 @@ export type EventForm = {
             label: string;
             kind: 'Text' | 'SingleChoice' | 'MultipleChoice' | 'Checkbox';
             required: boolean;
+            topic?: 'meal' | 'diet' | 'alcohol' | null;
             options: Array<{
                 id?: string;
                 label: string;
@@ -1067,6 +1068,10 @@ export type EventFormValues = {
         label: string;
         kind: 'Text' | 'SingleChoice' | 'MultipleChoice' | 'Checkbox';
         required: boolean;
+        /**
+         * The next sign-up that asks about the same topic starts from the User's last answer.
+         */
+        topic: 'meal' | 'diet' | 'alcohol' | null;
         /**
          * Only for the choice kinds.
          */
@@ -1310,6 +1315,10 @@ export type EventRegistrations = {
         label: string;
         kind: 'Text' | 'SingleChoice' | 'MultipleChoice' | 'Checkbox';
         required: boolean;
+        /**
+         * The next sign-up that asks about the same topic starts from the User's last answer.
+         */
+        topic: 'meal' | 'diet' | 'alcohol' | null;
         /**
          * Only for the choice kinds.
          */
@@ -1599,6 +1608,10 @@ export type EventPage = {
             kind: 'Text' | 'SingleChoice' | 'MultipleChoice' | 'Checkbox';
             required: boolean;
             /**
+             * The next sign-up that asks about the same topic starts from the User's last answer.
+             */
+            topic: 'meal' | 'diet' | 'alcohol' | null;
+            /**
              * Only for the choice kinds.
              */
             options: Array<{
@@ -1624,6 +1637,15 @@ export type EventPage = {
                 optionIds: Array<string>;
             }>;
         } | null;
+        /**
+         * The caller's answers from their last sign-up, to start a new one from. Not saved for this Event.
+         */
+        prefilled: Array<{
+            questionId: string;
+            text: string | null;
+            checked: boolean | null;
+            optionIds: Array<string>;
+        }>;
     } | null;
 };
 

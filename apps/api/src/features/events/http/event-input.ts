@@ -22,6 +22,7 @@ import {
   NullableEventDocumentSchema,
   ParticipationModeSchema,
   RegistrationQuestionKindSchema,
+  RegistrationQuestionTopicSchema,
   VoiceFamilySchema
 } from "./schemas"
 
@@ -40,6 +41,7 @@ const RegistrationFormBodySchema = z
           label: z.string().max(SHORT_TEXT_MAX_LENGTH),
           kind: RegistrationQuestionKindSchema,
           required: z.boolean(),
+          topic: RegistrationQuestionTopicSchema.nullable().optional(),
           options: z
             .array(z.object({ id: z.uuid().optional(), label: z.string().max(SHORT_TEXT_MAX_LENGTH) }))
             .max(MAX_QUESTION_OPTIONS)

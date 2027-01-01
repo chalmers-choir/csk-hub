@@ -16,7 +16,7 @@ import type { EventPage } from "../queries"
 export type PageRegistration = NonNullable<EventPage["registration"]>
 type Question = PageRegistration["questions"][number]
 
-/** The questions in the organiser's order, starting from the answers the viewer already gave. */
+/** The questions in the organiser's order, starting from the answers the viewer already gave, here or last time. */
 export function RegistrationForm({
   eventId,
   registration,
@@ -35,7 +35,7 @@ export function RegistrationForm({
   const errorMessage = useEventErrorMessage()
   const save = useMutation(saveRegistrationMutation)
   const state = commandState(save)
-  const given = registration.own?.answers ?? []
+  const given = registration.own?.answers ?? registration.prefilled
   const defaultValues: RegistrationFormInput = {
     eventId,
     answers: registration.questions.map((question) => {
@@ -65,6 +65,7 @@ export function RegistrationForm({
       }}
       className="flex flex-col gap-4"
     >
+      {registration.prefilled.length > 0 ? <p className="text-sm text-muted-foreground">{t("prefilled")}</p> : null}
       {registration.questions.map((question, index) => (
         <QuestionField key={question.id} form={form} question={question} index={index} />
       ))}

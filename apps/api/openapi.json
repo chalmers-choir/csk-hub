@@ -3807,6 +3807,16 @@
                     "required": {
                       "type": "boolean"
                     },
+                    "topic": {
+                      "type": "string",
+                      "nullable": true,
+                      "enum": [
+                        "meal",
+                        "diet",
+                        "alcohol",
+                        null
+                      ]
+                    },
                     "options": {
                       "type": "array",
                       "items": {
@@ -4069,6 +4079,17 @@
                 "required": {
                   "type": "boolean"
                 },
+                "topic": {
+                  "type": "string",
+                  "nullable": true,
+                  "enum": [
+                    "meal",
+                    "diet",
+                    "alcohol",
+                    null
+                  ],
+                  "description": "The next sign-up that asks about the same topic starts from the User's last answer."
+                },
                 "options": {
                   "type": "array",
                   "items": {
@@ -4094,6 +4115,7 @@
                 "label",
                 "kind",
                 "required",
+                "topic",
                 "options"
               ]
             }
@@ -4926,6 +4948,17 @@
                 "required": {
                   "type": "boolean"
                 },
+                "topic": {
+                  "type": "string",
+                  "nullable": true,
+                  "enum": [
+                    "meal",
+                    "diet",
+                    "alcohol",
+                    null
+                  ],
+                  "description": "The next sign-up that asks about the same topic starts from the User's last answer."
+                },
                 "options": {
                   "type": "array",
                   "items": {
@@ -4951,6 +4984,7 @@
                 "label",
                 "kind",
                 "required",
+                "topic",
                 "options"
               ]
             }
@@ -5902,6 +5936,17 @@
                     "required": {
                       "type": "boolean"
                     },
+                    "topic": {
+                      "type": "string",
+                      "nullable": true,
+                      "enum": [
+                        "meal",
+                        "diet",
+                        "alcohol",
+                        null
+                      ],
+                      "description": "The next sign-up that asks about the same topic starts from the User's last answer."
+                    },
                     "options": {
                       "type": "array",
                       "items": {
@@ -5927,6 +5972,7 @@
                     "label",
                     "kind",
                     "required",
+                    "topic",
                     "options"
                   ]
                 }
@@ -5997,6 +6043,38 @@
                   "queuePosition",
                   "answers"
                 ]
+              },
+              "prefilled": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "questionId": {
+                      "type": "string"
+                    },
+                    "text": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "checked": {
+                      "type": "boolean",
+                      "nullable": true
+                    },
+                    "optionIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "questionId",
+                    "text",
+                    "checked",
+                    "optionIds"
+                  ]
+                },
+                "description": "The caller's answers from their last sign-up, to start a new one from. Not saved for this Event."
               }
             },
             "required": [
@@ -6007,7 +6085,8 @@
               "canRegister",
               "canWithdraw",
               "questions",
-              "own"
+              "own",
+              "prefilled"
             ],
             "description": "Null unless the Event is in Registration mode. Never carries anyone else's answers."
           }

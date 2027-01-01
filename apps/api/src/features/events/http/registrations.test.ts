@@ -148,6 +148,65 @@ describeWithDatabase("Registrations over HTTP", database, (t) => {
     }
   }
 
+  test("a new sign-up starts from the User's last answers about the same topics", async () => {
+    const standing = (meals: string[]) => [
+      { label: "Allergies", kind: "Text", required: false, topic: "diet", options: [] },
+      {
+        label: "Meal",
+        kind: "SingleChoice",
+        required: true,
+        topic: "meal",
+        options: meals.map((label) => ({ label }))
+      },
+      { label: "Song", kind: "Text", required: false, options: [] }
+    ]
+    const answersTo = ([diet, meal, song]: Question[], { text, option }: { text?: string; option: number }) => [
+      { questionId: diet?.id, text },
+      { questionId: meal?.id, optionIds: [meal?.options[option]?.id] },
+      { questionId: song?.id, text: "Helan" }
+    ]
+    const first = await sittning({ questions: standing(["Meat", "Vegan"]) })
+    const second = await sittning({ questions: standing(["vegan", "Fish"]) })
+    const third = await sittning({ questions: standing(["Meat", "Fish"]) })
+    const ada = await member(first.choir, "Ada")
+    const bo = await member(first.choir, "Bo")
+    await t.db
+      .insert(directMembership)
+      .values(
+        [second, third].flatMap(({ choir }) =>
+          [ada, bo].map((signed) => ({ userId: signed.member.id, groupId: choir, startDate: "2020-01-01" }))
+        )
+      )
+    const prefilled = async (eventId: string, cookie: string) => {
+      const page = await body<{ registration: { prefilled: Registration["answers"] } }>(
+        await h.request(`/api/v1/events/${eventId}`, { cookie })
+      )
+      return page.registration.prefilled
+    }
+
+    expect(await prefilled(first.eventId, ada.cookie)).toEqual([])
+    const signedUp = await register(first.eventId, ada.cookie, answersTo(first.questions, { text: "Nuts", option: 1 }))
+    expect(signedUp.status).toBe(200)
+
+    const [diet, meal] = second.questions
+    expect(await prefilled(second.eventId, ada.cookie)).toEqual([
+      { questionId: diet?.id as string, text: "Nuts", checked: null, optionIds: [] },
+      { questionId: meal?.id as string, text: null, checked: null, optionIds: [meal?.options[0]?.id as string] }
+    ])
+    expect(await prefilled(second.eventId, bo.cookie)).toEqual([])
+    // The third menu has no vegan meal, so that question starts blank.
+    expect(await prefilled(third.eventId, ada.cookie)).toMatchObject([{ text: "Nuts" }])
+
+    // Leaving the allergies out means there are none now, not that the older answer still holds.
+    const again = await register(second.eventId, ada.cookie, answersTo(second.questions, { option: 1 }))
+    expect(again.status).toBe(200)
+    expect(await prefilled(second.eventId, ada.cookie)).toEqual([])
+    const fish = third.questions[1]
+    expect(await prefilled(third.eventId, ada.cookie)).toEqual([
+      { questionId: fish?.id as string, text: null, checked: null, optionIds: [fish?.options[1]?.id as string] }
+    ])
+  })
+
   test("a manager prepares the form on a Draft and an Audience member registers with valid answers", async () => {
     const { eventId, choir, organiser, questions } = await sittning({
       capacity: 40,

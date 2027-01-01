@@ -24,3 +24,6 @@ export const RSVP_ANSWER_VALUES = ["Yes", "No", "Maybe"] as const
 export const REGISTRATION_STATUS_VALUES = ["Registered", "Waitlisted", "Withdrawn"] as const
 
 export const REGISTRATION_QUESTION_KIND_VALUES = ["Text", "SingleChoice", "MultipleChoice", "Checkbox"] as const
+
+/** What a Registration question is about, where people seldom change their answer. */
+export const REGISTRATION_QUESTION_TOPIC_VALUES = ["meal", "diet", "alcohol"] as const

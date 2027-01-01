@@ -3,6 +3,7 @@ import type {
   EVENT_TYPE_VALUES,
   PARTICIPATION_MODE_VALUES,
   REGISTRATION_QUESTION_KIND_VALUES,
+  REGISTRATION_QUESTION_TOPIC_VALUES,
   REGISTRATION_STATUS_VALUES,
   RSVP_ANSWER_VALUES
 } from "../../../shared/enum-values"
@@ -17,6 +18,7 @@ export type ParticipationMode = (typeof PARTICIPATION_MODE_VALUES)[number]
 export type RsvpAnswer = (typeof RSVP_ANSWER_VALUES)[number]
 export type RegistrationStatus = (typeof REGISTRATION_STATUS_VALUES)[number]
 export type RegistrationQuestionKind = (typeof REGISTRATION_QUESTION_KIND_VALUES)[number]
+export type RegistrationQuestionTopic = (typeof REGISTRATION_QUESTION_TOPIC_VALUES)[number]
 
 /** The organiser may override the default. */
 export const DEFAULT_PARTICIPATION_MODE: Record<EventType, ParticipationMode> = {

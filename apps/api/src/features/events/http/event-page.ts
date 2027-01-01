@@ -95,7 +95,11 @@ const EventPageSchema = z
             queuePosition: z.int().nullable().openapi({ description: "From 1, while eligible and Waitlisted." }),
             answers: z.array(RegistrationAnswerSchema)
           })
-          .nullable()
+          .nullable(),
+        prefilled: z.array(RegistrationAnswerSchema).openapi({
+          description:
+            "The caller's answers from their last sign-up, to start a new one from. Not saved for this Event."
+        })
       })
       .nullable()
       .openapi({ description: "Null unless the Event is in Registration mode. Never carries anyone else's answers." })

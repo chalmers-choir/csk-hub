@@ -1,4 +1,4 @@
-import type { RegistrationQuestionKind } from "@csk-hub/shared/features/events/model"
+import type { RegistrationQuestionKind, RegistrationQuestionTopic } from "@csk-hub/shared/features/events/model"
 import { asc, eq, inArray } from "drizzle-orm"
 import type { Database } from "@/core/db"
 import {
@@ -15,7 +15,13 @@ import { pick, share } from "./data"
 const HOUR = 60 * 60 * 1000
 const DAY = 24 * HOUR
 
-type Question = { label: string; kind: RegistrationQuestionKind; required?: boolean; options?: readonly string[] }
+type Question = {
+  label: string
+  kind: RegistrationQuestionKind
+  required?: boolean
+  topic?: RegistrationQuestionTopic
+  options?: readonly string[]
+}
 
 const ALLERGIES = "Har du några allergier?"
 const SONG = "Jag vill sjunga sången …"
@@ -32,12 +38,19 @@ const DRINK = {
   label: "Dryck",
   kind: "SingleChoice",
   required: true,
+  topic: "alcohol",
   options: ["Med alkohol", "Alkoholfritt"]
 } as const
 
 export const PARTY_QUESTIONS: readonly Question[] = [
-  { label: "Vad äter du?", kind: "SingleChoice", required: true, options: ["Allätare", "Vegetariskt", "Veganskt"] },
-  { label: ALLERGIES, kind: "Text" },
+  {
+    label: "Vad äter du?",
+    kind: "SingleChoice",
+    required: true,
+    topic: "meal",
+    options: ["Allätare", "Vegetariskt", "Veganskt"]
+  },
+  { label: ALLERGIES, kind: "Text", topic: "diet" },
   { label: "Jag vill ha alkoholfri dryck", kind: "Checkbox" },
   { label: "Vad kan du hjälpa till med?", kind: "MultipleChoice", options: ["Duka", "Servera", "Städa"] }
 ]
@@ -67,8 +80,14 @@ export const LIMITED_EVENTS: readonly LimitedEvent[] = [
     capacity: 24,
     costInfo: "180 kr inklusive mat",
     questions: [
-      { label: "Mat", kind: "SingleChoice", required: true, options: ["Kött", "Fisk", "Vegetariskt", "Veganskt"] },
-      { label: ALLERGIES, kind: "Text" },
+      {
+        label: "Mat",
+        kind: "SingleChoice",
+        required: true,
+        topic: "meal",
+        options: ["Kött", "Fisk", "Vegetariskt", "Veganskt"]
+      },
+      { label: ALLERGIES, kind: "Text", topic: "diet" },
       DRINK,
       { label: SONG, kind: "Text" },
       { label: COMMENT, kind: "Text" }
@@ -85,7 +104,7 @@ export const LIMITED_EVENTS: readonly LimitedEvent[] = [
     costInfo: "150 kr",
     questions: [
       DRINK,
-      { label: ALLERGIES, kind: "Text" },
+      { label: ALLERGIES, kind: "Text", topic: "diet" },
       { label: "Vad vill du helst prova?", kind: "MultipleChoice", options: ["Hårdost", "Blåmögelost", "Rött", "Vitt"] }
     ],
     signUps: { withdrawn: 1, registered: 11, waitlisted: 3 },

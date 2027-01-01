@@ -65,12 +65,20 @@ test("a sittning sends its capacity and questions, keeping saved ids and droppin
         label: "Meal",
         kind: "SingleChoice",
         required: true,
+        topic: "meal",
         options: [
           { id: "meat", label: "Meat" },
           { id: "", label: "Vegetarian" }
         ]
       },
-      { id: "", label: "Alcohol", kind: "Checkbox", required: false, options: [{ id: "", label: "Left over" }] }
+      {
+        id: "",
+        label: "Alcohol",
+        kind: "Checkbox",
+        required: false,
+        topic: null,
+        options: [{ id: "", label: "Left over" }]
+      }
     ]
   })
   expect(sittning.registration).toEqual({
@@ -81,12 +89,13 @@ test("a sittning sends its capacity and questions, keeping saved ids and droppin
         label: "Meal",
         kind: "SingleChoice",
         required: true,
+        topic: "meal",
         options: [
           { id: "meat", label: "Meat" },
           { id: undefined, label: "Vegetarian" }
         ]
       },
-      { id: undefined, label: "Alcohol", kind: "Checkbox", required: false, options: [] }
+      { id: undefined, label: "Alcohol", kind: "Checkbox", required: false, topic: null, options: [] }
     ]
   })
   expect(eventBody({ ...REHEARSAL, participationMode: "Registration" }).registration).toEqual({

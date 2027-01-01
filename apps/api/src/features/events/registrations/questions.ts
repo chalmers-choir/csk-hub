@@ -1,4 +1,8 @@
-import { hasOptions, type RegistrationQuestionKind } from "@csk-hub/shared/features/events/model"
+import {
+  hasOptions,
+  type RegistrationQuestionKind,
+  type RegistrationQuestionTopic
+} from "@csk-hub/shared/features/events/model"
 import { asc, eq, inArray } from "drizzle-orm"
 import type { Database, Transaction } from "@/core/db"
 import {
@@ -15,6 +19,7 @@ export type RegistrationQuestionInput = {
   label: string
   kind: RegistrationQuestionKind
   required: boolean
+  topic?: RegistrationQuestionTopic | null
   /** Only for the choice kinds; ignored otherwise. */
   options?: { id?: string | null; label: string }[]
 }
@@ -28,7 +33,8 @@ export async function listRegistrationQuestions(database: Database, eventId: str
       id: eventRegistrationQuestion.id,
       label: eventRegistrationQuestion.label,
       kind: eventRegistrationQuestion.kind,
-      required: eventRegistrationQuestion.required
+      required: eventRegistrationQuestion.required,
+      topic: eventRegistrationQuestion.topic
     })
     .from(eventRegistrationQuestion)
     .where(eq(eventRegistrationQuestion.eventId, eventId))
@@ -70,8 +76,8 @@ export async function saveRegistrationQuestions(tx: Transaction, eventId: string
   const kept = new Set(questions.map(({ id }) => id))
   const removed = current.filter(({ id }) => !kept.has(id)).map(({ id }) => id)
   await tx.delete(eventRegistrationQuestion).where(inArray(eventRegistrationQuestion.id, removed))
-  for (const [sortOrder, { id, label, kind, required, options }] of questions.entries()) {
-    const values = { label, kind, required, sortOrder }
+  for (const [sortOrder, { id, label, kind, required, topic, options }] of questions.entries()) {
+    const values = { label, kind, required, topic, sortOrder }
     const questionId = id ?? (await createQuestion(tx, { eventId, ...values }))
     if (id) await tx.update(eventRegistrationQuestion).set(values).where(eq(eventRegistrationQuestion.id, id))
     const saved = current.find((question) => question.id === id)
@@ -81,12 +87,13 @@ export async function saveRegistrationQuestions(tx: Transaction, eventId: string
 
 type Question = ReturnType<typeof trimmedQuestion>
 
-function trimmedQuestion({ id, label, kind, required, options = [] }: RegistrationQuestionInput) {
+function trimmedQuestion({ id, label, kind, required, topic = null, options = [] }: RegistrationQuestionInput) {
   return {
     id,
     label: label.trim(),
     kind,
     required,
+    topic,
     options: hasOptions(kind) ? options.map((option) => ({ ...option, label: option.label.trim() })) : []
   }
 }

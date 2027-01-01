@@ -8,7 +8,14 @@ type Answer = EventRegistrations["confirmed"][number]["answers"][number]
 const labels = { yes: "Yes", no: "No" }
 
 function question(kind: Question["kind"], options: string[] = []): Question {
-  return { id: "q", label: "Question", kind, required: false, options: options.map((label) => ({ id: label, label })) }
+  return {
+    id: "q",
+    label: "Question",
+    kind,
+    required: false,
+    topic: null,
+    options: options.map((label) => ({ id: label, label }))
+  }
 }
 
 function registration(name: string, answer?: Partial<Answer>): EventRegistrations["confirmed"][number] {

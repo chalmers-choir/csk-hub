@@ -70,6 +70,7 @@ The API logs which optional features are on when it starts.
   - _Ost- och vinprovning_ has closed, and a late withdrawal left a place to promote someone to.
   - _Spelkväll_ has places left and no deadline.
   - _Kubbturnering_ is Cancelled and keeps its roster.
+  - _Bastukalas_ starts from your earlier answers: sign up as `webmasteriet`.
 - **Messages:** Direct and Group Conversations between the demo accounts, some unread.
 
 Recent events expose the attendance workflow; historical

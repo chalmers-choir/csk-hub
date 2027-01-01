@@ -9,7 +9,11 @@ import {
   REHEARSAL_KINDS
 } from "@csk-hub/shared/features/events/model"
 import { VOICE_FAMILIES } from "@csk-hub/shared/features/voice/model"
-import { REGISTRATION_QUESTION_KIND_VALUES, REGISTRATION_STATUS_VALUES } from "@csk-hub/shared/shared/enum-values"
+import {
+  REGISTRATION_QUESTION_KIND_VALUES,
+  REGISTRATION_QUESTION_TOPIC_VALUES,
+  REGISTRATION_STATUS_VALUES
+} from "@csk-hub/shared/shared/enum-values"
 import { z } from "@hono/zod-openapi"
 import { domainErrorResponse, errorResponses } from "@/core/http"
 import { NullableGroupLabelSchema } from "@/features/org-structure"
@@ -64,6 +68,8 @@ export const TargetSchema = z.object({ group: NullableGroupLabelSchema, voiceFam
 
 export const RegistrationQuestionKindSchema = z.enum(REGISTRATION_QUESTION_KIND_VALUES)
 
+export const RegistrationQuestionTopicSchema = z.enum(REGISTRATION_QUESTION_TOPIC_VALUES)
+
 export const RegistrationStatusSchema = z.enum(REGISTRATION_STATUS_VALUES).openapi({
   description: "Registered holds a confirmed place; Waitlisted waits for one in sign-up order."
 })
@@ -73,6 +79,9 @@ export const RegistrationQuestionSchema = z.object({
   label: z.string(),
   kind: RegistrationQuestionKindSchema,
   required: z.boolean(),
+  topic: RegistrationQuestionTopicSchema.nullable().openapi({
+    description: "The next sign-up that asks about the same topic starts from the User's last answer."
+  }),
   options: z
     .array(z.object({ id: z.string(), label: z.string() }))
     .openapi({ description: "Only for the choice kinds." })

@@ -6,8 +6,10 @@ import {
   PARTICIPATION_MODES,
   type ParticipationMode,
   REGISTRATION_QUESTION_KINDS,
-  type RegistrationQuestionKind
+  type RegistrationQuestionKind,
+  type RegistrationQuestionTopic
 } from "@csk-hub/shared/features/events/model"
+import { REGISTRATION_QUESTION_TOPIC_VALUES } from "@csk-hub/shared/shared/enum-values"
 import { isVoiceFamily } from "@csk-hub/shared/features/voice/model"
 
 const TEXT_FIELDS = [
@@ -35,6 +37,10 @@ function isEventType(value: unknown): value is EventType {
 
 function isQuestionKind(value: unknown): value is RegistrationQuestionKind {
   return REGISTRATION_QUESTION_KINDS.includes(value as RegistrationQuestionKind)
+}
+
+function isQuestionTopic(value: unknown): value is RegistrationQuestionTopic {
+  return REGISTRATION_QUESTION_TOPIC_VALUES.includes(value as RegistrationQuestionTopic)
 }
 
 function rows(value: unknown) {
@@ -89,6 +95,7 @@ export function parseStoredEvent(value: unknown): EventFormValues | null {
               label: string(row.label),
               kind: row.kind,
               required: row.required === true,
+              topic: isQuestionTopic(row.topic) ? row.topic : null,
               options: rows(row.options).map((option) => ({ id: string(option.id), label: string(option.label) }))
             }
           ]
