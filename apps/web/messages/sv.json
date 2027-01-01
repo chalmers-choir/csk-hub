@@ -988,7 +988,8 @@
     "rangeLow": "lågt · Bas",
     "canSingVoice": ": kan sjunga",
     "cannotSingVoice": ": inte angivet",
-    "singsIn": "Sjunger nu i",
+    "singsIn": "Sjunger i",
+    "noCurrentSection": "Ingen aktuell stämplacering",
     "moreGigGroups": "+{count}",
     "reach": {
       "csk": "CSK",

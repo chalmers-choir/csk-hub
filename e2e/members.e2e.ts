@@ -1,5 +1,6 @@
-import { expect, test } from "@playwright/test"
-import { fixtures, primaryNavigation, signIn } from "./support"
+import { expect } from "@playwright/test"
+import { addSection, fixtures, primaryNavigation, signIn, sql } from "./support"
+import { test } from "./user-fixtures"
 
 const { alto, tenor, admin } = fixtures
 
@@ -38,6 +39,35 @@ test("a member searches the directory and opens another member's profile", async
   await expect(page.getByRole("button", { name: "Edit history" })).toHaveCount(0)
   await page.getByRole("link", { name: "Back to profile" }).click()
   await expect(page).toHaveURL(new RegExp(`/members/${tenor.id}$`))
+})
+
+test("a profile lists each current choir placement separately from singing abilities", async ({ page, users }) => {
+  const singer = await users.create("Profile singer")
+  await sql(`insert into voice_capability (user_id, voice) values ($1, 'B2')`, [singer.id])
+  await signIn(page, alto)
+  await page.goto(`/members/${singer.id}`)
+  const sections = page.getByRole("region", { name: "Sings in" })
+  await expect(sections.getByText("No current section")).toBeVisible()
+  await expect(page.getByRole("region", { name: "Range" }).getByText("B2: can sing", { exact: true })).toBeVisible()
+
+  const suffix = crypto.randomUUID().slice(0, 8)
+  const names = [`KK${suffix}`, `MK${suffix}`]
+  for (const name of names) {
+    const { rows } = await sql(`insert into "group" (name, type) values ($1, 'choir') returning id`, [name])
+    const choirId = rows[0].id
+    await sql(`insert into choir (group_id) values ($1)`, [choirId])
+    const sectionId = await addSection(choirId, "B")
+    await sql(
+      `insert into direct_membership (user_id, group_id, start_date, voice)
+       values ($1, $2, '2020-01-01', null), ($1, $3, '2020-01-01', 'B1')`,
+      [singer.id, choirId, sectionId]
+    )
+  }
+  await sql(`insert into voice_capability (user_id, voice) values ($1, 'B1')`, [singer.id])
+  await page.reload()
+  await expect(sections.getByRole("listitem")).toHaveCount(2)
+  for (const name of names) await expect(sections.getByText(`${name}B1`, { exact: true })).toBeVisible()
+  await expect(sections.getByText("No current section")).toHaveCount(0)
 })
 
 test("a member edits their own voices and sees them on their profile", async ({ page }) => {
