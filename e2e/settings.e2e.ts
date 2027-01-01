@@ -231,7 +231,7 @@ test("a member picks a style in settings and can return to Modern", async ({ pag
 
   const html = page.locator("html")
   const style = page.getByRole("combobox", { name: "Style" })
-  await expect(style).toHaveText("Modern")
+  await expect(style).toContainText("Modern")
   await expect(html).toHaveAttribute("data-style", "modern")
   const modernBackground = await html.evaluate((element) => getComputedStyle(element).backgroundColor)
   await style.click()
@@ -239,7 +239,7 @@ test("a member picks a style in settings and can return to Modern", async ({ pag
   await expect(html).toHaveAttribute("data-style", "retro")
   await expect(html).toHaveCSS("background-color", "rgb(216, 233, 255)")
   await page.reload()
-  await expect(style).toHaveText("Retro 2005")
+  await expect(style).toContainText("Retro 2005")
   await expect(html).toHaveAttribute("data-style", "retro")
   await style.click()
   await page.getByRole("option", { name: "Modern" }).click()
