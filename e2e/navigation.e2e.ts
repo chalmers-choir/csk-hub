@@ -425,10 +425,10 @@ test("main tabs are warm before the first tap on a phone", async ({ page }) => {
   await slowDown(page, inbox)
   await slowDown(page, news)
   const bar = page.getByRole("navigation", { name: "Quick access" })
-  await bar.getByRole("link", { name: /^Messages/ }).click()
+  await bar.getByRole("link", { name: /Messages$/ }).click()
   await expect(page.getByRole("heading", { name: "Messages", level: 1 })).toBeVisible({ timeout: 1_000 })
   await expect(skeletons(page)).toHaveCount(0)
-  await bar.getByRole("link", { name: /^News/ }).click()
+  await bar.getByRole("link", { name: /News$/ }).click()
   await expect(page.getByRole("heading", { name: "News", level: 1 })).toBeVisible({ timeout: 1_000 })
   await expect(skeletons(page)).toHaveCount(0)
 

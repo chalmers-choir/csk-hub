@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "sideEffects": false,
   "description": "Code the API and the web app both run, with no server or app dependencies.",
   "scripts": {
     "test": "bun test --parallel",

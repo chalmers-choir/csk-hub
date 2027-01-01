@@ -4,7 +4,8 @@
 #   /api, /api/*, /.well-known/*      the API, which answers unknown API paths itself (404 NOT_FOUND)
 #   a path ending in a file extension that static file, or 404
 #   everything else                   the SPA's index.html (history fallback), so deep links load
-# Nothing is compressed or buffered, so server-sent events stream as they are written.
+# Static files are served as the image build compressed them, and /api/v1 answers are compressed as they
+# are sent. Server-sent events are neither compressed nor buffered, so they stream as they are written.
 {
 	admin off
 	# Locally Caddy issues its own certificate for localhost; installing its root into the
@@ -45,6 +46,10 @@
 			# Better Auth rate-limits and records sessions by this one address.
 			header_up X-Forwarded-For {client_ip}
 		}
+		# Only the data API: sign-in answers carry session tokens, and compressing a secret beside text
+		# the caller chose can reveal it by size.
+		@data path /api/v1/*
+		encode @data gzip
 	}
 
 	handle {
@@ -66,11 +71,15 @@
 
 		@file path_regexp file \.[A-Za-z0-9]+$
 		handle @file {
-			file_server
+			file_server {
+				precompressed br gzip
+			}
 		}
 		handle {
 			try_files {path} /index.html
-			file_server
+			file_server {
+				precompressed br gzip
+			}
 		}
 	}
 }
