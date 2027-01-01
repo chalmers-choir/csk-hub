@@ -33,6 +33,7 @@ export const ORG_STRUCTURE_VIOLATIONS = [
   "same-voice",
   "position-not-found",
   "position-not-allowed",
+  "position-outside-its-years",
   "position-taken",
   "already-holding-position",
   "already-holding-elected-post",

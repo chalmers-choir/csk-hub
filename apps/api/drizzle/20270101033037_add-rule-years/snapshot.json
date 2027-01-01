@@ -1,0 +1,237 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "ffcd11a0-33b1-49dc-976d-095182a25a55",
+  "prevIds": [
+    "544d9b61-1469-47a6-bf84-d1cee6716d83"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_pk",
+      "statementTarget": [
+        "table",
+        "public",
+        "position_grant"
+      ],
+      "writes": [
+        "s|pk|public.position_grant",
+        "n|pk|public.position_grant",
+        "e|pk|public.position_grant",
+        "n|con|public.position_grant.position_grant_pkey",
+        "n|rel|public.position_grant_pkey"
+      ],
+      "reads": [
+        "n|tbl|public.position_grant",
+        "n|sch|public",
+        "e|col|public.position_grant.position_code",
+        "e|col|public.position_grant.group_type"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.position_grant.group_type.position_code"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "position",
+        "first_year"
+      ],
+      "writes": [
+        "s|col|public.position.first_year",
+        "n|col|public.position.first_year",
+        "e|col|public.position.first_year"
+      ],
+      "reads": [
+        "n|tbl|public.position",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "position",
+        "last_year"
+      ],
+      "writes": [
+        "s|col|public.position.last_year",
+        "n|col|public.position.last_year",
+        "e|col|public.position.last_year"
+      ],
+      "reads": [
+        "n|tbl|public.position",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "position_grant",
+        "first_year"
+      ],
+      "writes": [
+        "s|col|public.position_grant.first_year",
+        "n|col|public.position_grant.first_year",
+        "e|col|public.position_grant.first_year"
+      ],
+      "reads": [
+        "n|tbl|public.position_grant",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "position_grant",
+        "last_year"
+      ],
+      "writes": [
+        "s|col|public.position_grant.last_year",
+        "n|col|public.position_grant.last_year",
+        "e|col|public.position_grant.last_year"
+      ],
+      "reads": [
+        "n|tbl|public.position_grant",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "position"
+      ],
+      "writes": [
+        "s|ck|public.position.position_years_check",
+        "n|ck|public.position.position_years_check",
+        "e|ck|public.position.position_years_check",
+        "n|con|public.position.position_years_check"
+      ],
+      "reads": [
+        "n|tbl|public.position",
+        "n|sch|public",
+        "n|col|public.position.first_year",
+        "n|col|public.position.last_year"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "position_grant"
+      ],
+      "writes": [
+        "s|ck|public.position_grant.position_grant_years_check",
+        "n|ck|public.position_grant.position_grant_years_check",
+        "e|ck|public.position_grant.position_grant_years_check",
+        "n|con|public.position_grant.position_grant_years_check"
+      ],
+      "reads": [
+        "n|tbl|public.position_grant",
+        "n|sch|public",
+        "n|col|public.position_grant.first_year",
+        "n|col|public.position_grant.last_year"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "position",
+        "name": "first_year",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "position",
+        "name": "last_year",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "position_grant",
+        "name": "first_year",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "position_grant",
+        "name": "last_year",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "position",
+        "name": "position_years_check",
+        "value": "\"first_year\" BETWEEN 1000 AND 9998 AND \"last_year\" BETWEEN 1000 AND 9998 AND \"first_year\" <= \"last_year\"",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "position_grant",
+        "name": "position_grant_years_check",
+        "value": "\"first_year\" BETWEEN 1000 AND 9998 AND \"last_year\" BETWEEN 1000 AND 9998 AND \"first_year\" <= \"last_year\"",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"position_grant\",\"position_grant_pkey\"]"
+    }
+  ]
+}

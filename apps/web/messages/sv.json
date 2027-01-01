@@ -1083,6 +1083,7 @@
       "same-voice": "Personen sjunger redan den stämman.",
       "position-not-found": "Posten kunde inte hittas.",
       "position-not-allowed": "Posten är inte tillåten i den här typen av grupp.",
+      "position-outside-its-years": "Posten finns inte under hela perioden.",
       "position-taken": "Någon annan har redan posten i gruppen.",
       "already-holding-position": "Personen har redan posten.",
       "already-holding-elected-post": "I den här gruppen har en person bara en post, och personen har redan en.",

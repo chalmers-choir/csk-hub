@@ -35,6 +35,37 @@ foreign keys, the Board exclusion and the query for granted Memberships read the
 source: **change it and its rows together**, with an `INSERT`, `UPDATE` or `DELETE` in a named migration
 (`bun run db:generate --custom --name=...`). A test fails when they differ. Nothing else writes these tables.
 
+#### Changing a rule from a given year
+
+`position` and `position_grant` have a `first_year` and a `last_year`: Organisational years, named by their first
+July and both included, where null means no limit. Don't edit or delete a rule that earlier years followed. End it,
+and add the new one beside it. As an invented example, if the
+Vice ordförande were in Sexmästeriet instead of Rekryteringskommittén from 30/31, the catalogue would say:
+
+```ts
+grants: [
+  { groupType: GroupType.Board },
+  { groupType: GroupType.RecruitmentCommittee, lastYear: 2029 },
+  { groupType: GroupType.SocialCommittee, firstYear: 2030 }
+]
+```
+
+and the migration:
+
+```sql
+UPDATE position_grant SET last_year = 2029
+  WHERE position_code = 'vice-ordforande' AND group_type = 'recruitment-committee';
+INSERT INTO position_grant (position_code, group_type, first_year)
+  VALUES ('vice-ordforande', 'social-committee', 2030);
+```
+
+- Make the change before the new year begins. Someone already appointed for it gets the new rule at once, and a Helper
+  period they have in a Group that the Position now brings must be ended in the same migration.
+- To end a Position, set its own `lastYear`. Existing appointments aren't checked again, so the same migration must
+  end those that run past the last year and delete those that begin after it.
+- Only the Position and its grants have years. Where a Position is held, whether it follows the year and the rules for
+  Group types apply to every year.
+
 ### Rules that only the SQL knows
 
 Some rules are hand-written in the migrations because Drizzle can't express them: triggers, policy
@@ -47,6 +78,8 @@ Event rule, check whether SQL repeats it:
   ([migration](../../apps/api/drizzle/20270101024101_add-organisation-rule-tables/migration.sql)).
   They don't run when Erasure clears the person
   ([migration](../../apps/api/drizzle/20270101023033_keep-participation-after-erasure/migration.sql)).
+  A tenure also lies within its Position's years, and a grant's years don't overlap
+  ([migration](../../apps/api/drizzle/20270101033037_add-rule-years/migration.sql)).
 - Association membership: a User has one status at a time
   ([migration](../../apps/api/drizzle/20270101023031_add-association-membership/migration.sql)).
 - Events: participation changes, Responses and Erasure

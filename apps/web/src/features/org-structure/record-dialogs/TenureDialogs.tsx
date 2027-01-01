@@ -2,6 +2,7 @@ import type { MemberHistory, TenureRecord } from "@csk-hub/api-client"
 import { addDays, type IsoDate } from "@csk-hub/shared/core/dates"
 import {
   currentOrganisationYear,
+  grantsDuring,
   groupTypeKey,
   organisationYearPeriod,
   POSITION_DEFINITIONS,
@@ -24,9 +25,9 @@ import {
   type DialogState,
   gigGroupsSungIn,
   isAnnual,
-  recordableYears,
   sectionsSungIn,
-  yearDates
+  yearDates,
+  yearsOf
 } from "./record-options"
 
 type Appointment = MemberHistory["appointments"][number]
@@ -160,9 +161,21 @@ const TenureFields = withFieldGroup({
     const year = useSelector(group.form.store, () => group.getFieldValue("organisationYear"))
     const kind = contextKind(code)
     const options = contexts(code)
-    const { grants, prerequisite } = POSITION_DEFINITIONS[code]
+    const startDate = useSelector(group.form.store, () => group.getFieldValue("startDate"))
+    const lastDay = useSelector(group.form.store, () => group.getFieldValue("lastDay"))
+    const { prerequisite } = POSITION_DEFINITIONS[code]
     const bounds = year === undefined ? null : organisationYearPeriod(year)
+    const grants = grantsDuring(
+      code,
+      bounds ?? { startDate: startDate || today, endDate: lastDay ? addDays(lastDay, 1) : null }
+    )
     const yearEnd = bounds ? addDays(bounds.endDate, -1) : undefined
+
+    const defaultYear = (next: PositionCode) => {
+      const wanted = year ?? currentOrganisationYear(today)
+      const years = yearsOf(next, today)
+      return years.includes(wanted) ? wanted : (years[0] ?? wanted)
+    }
 
     const changeYear = (next: number) => {
       group.setFieldValue("organisationYear", next)
@@ -181,7 +194,7 @@ const TenureFields = withFieldGroup({
             name="positionCode"
             listeners={{
               onChange: ({ value }) => {
-                const next = tenureDefaults(value, contexts(value), year ?? currentOrganisationYear(today))
+                const next = tenureDefaults(value, contexts(value), defaultYear(value))
                 group.setFieldValue("contextGroupId", next.contextGroupId)
                 group.setFieldValue("organisationYear", next.organisationYear)
                 group.setFieldValue("startDate", next.startDate)
@@ -219,7 +232,7 @@ const TenureFields = withFieldGroup({
             required
             value={String(year)}
             onValueChange={(value) => changeYear(Number(value))}
-            options={recordableYears(today).map((value) => ({ value: String(value), label: yearLabel(value) }))}
+            options={yearsOf(code, today).map((value) => ({ value: String(value), label: yearLabel(value) }))}
           />
         )}
         <div className="grid gap-4 sm:grid-cols-2">
@@ -244,7 +257,7 @@ const TenureFields = withFieldGroup({
             {grants.length > 0 ? (
               <p>
                 {t("alsoMemberOf", {
-                  groups: grants.map((type) => types(`types.${groupTypeKey(type)}`)).join(", ")
+                  groups: grants.map(({ groupType }) => types(`types.${groupTypeKey(groupType)}`)).join(", ")
                 })}
               </p>
             ) : null}

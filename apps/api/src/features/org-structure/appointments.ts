@@ -1,5 +1,5 @@
 import { type IsoDate, periodsCoverPeriod, stockholmToday } from "@csk-hub/shared/core/dates"
-import { isOrganisationYear, POSITION_DEFINITIONS, PositionCode } from "@csk-hub/shared/core/org-structure"
+import { duringYears, isOrganisationYear, POSITION_DEFINITIONS, PositionCode } from "@csk-hub/shared/core/org-structure"
 import { and, eq, gte } from "drizzle-orm"
 import type { Database, Transaction } from "@/core/db"
 import { activeOn, overlapping } from "@/core/db/periods"
@@ -18,7 +18,7 @@ import {
   requireEndedIfFormer,
   runOrgStructureCommand
 } from "./operation"
-import { isOver, type Period, periodToStore, requireOpenGroup, requireValidPeriod } from "./period-rules"
+import { type Period, periodToStore, requireOpenGroup, requireValidPeriod } from "./period-rules"
 
 /*
  * Appointments: who holds which Position, where, and from when to when. POSITION_DEFINITIONS says
@@ -33,7 +33,10 @@ type TenureInput = {
   /** Read only for an annual Position. */
   organisationYear?: number
   startDate: IsoDate
-  /** Exclusive. Without it, an annual tenure runs to the end of its year and another runs on. */
+  /**
+   * Exclusive. Without it, an annual tenure runs to the end of its year and another runs on, or until the
+   * Position's own last year ends.
+   */
   endDate?: IsoDate | null
 }
 
@@ -55,11 +58,8 @@ export function appointPosition(database: Database, input: TenureInput, today: I
     await requireEndedIfFormer(tx, { userId, endDate: tenure.endDate, today })
     requireOpenGroup(context, tenure, today)
     const createdMembershipId = await ensurePrerequisite(tx, { userId, positionCode, contextGroupId }, tenure)
-    const grantedGroupIds = await requireGrantedGroups(tx, positionCode, context, {
-      organisationYear: tenure.organisationYear,
-      over: isOver(tenure, today)
-    })
-    await endHelperPeriods(tx, userId, grantedGroupIds, tenure, today)
+    const granted = await requireGrantedGroups(tx, positionCode, context, tenure, today)
+    await endHelperPeriods(tx, userId, granted, today)
 
     const [created] = await tx
       .insert(positionAppointment)
@@ -93,10 +93,7 @@ export function correctAppointment(
     requireOpenGroup(context, tenure, today)
     if (annual && !(await prerequisiteOf(tx, { userId, positionCode, contextGroupId }, tenure)).met)
       throw new RuleViolation("not-a-member")
-    await requireGrantedGroups(tx, positionCode, context, {
-      organisationYear: tenure.organisationYear,
-      over: isOver(tenure, today)
-    })
+    await requireGrantedGroups(tx, positionCode, context, tenure, today)
 
     // The Membership made for a Dirigent belongs to that very tenure.
     const sameTenure =
@@ -254,8 +251,11 @@ function tenureToStore(input: TenureInput, context: GroupRow): Period & { organi
     if (!known || anotherYear) throw new RuleViolation("period-conflict")
   }
 
-  const period = periodToStore(input, organisationYear)
+  const period = periodToStore(input, organisationYear ?? position.lastYear ?? null)
   requireValidPeriod(period, organisationYear)
+  const allowed = duringYears(position, period)
+  if (allowed?.startDate !== period.startDate || allowed.endDate !== period.endDate)
+    throw new RuleViolation("position-outside-its-years")
   return { organisationYear, ...period }
 }
 

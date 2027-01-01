@@ -1,10 +1,5 @@
 import { addDays, type IsoDate } from "../../core/dates"
-import {
-  type GroupType,
-  organisationYearPeriod,
-  POSITION_DEFINITIONS,
-  type PositionCode
-} from "../../core/org-structure"
+import { type GroupType, grantsDuring, organisationYearPeriod, type PositionCode } from "../../core/org-structure"
 import { familyOf, VOICE_FAMILIES, type VoiceDivision, type VoiceFamily } from "../voice/model"
 
 export type Tenure = { startDate: IsoDate; endDate: IsoDate | null }
@@ -47,10 +42,10 @@ export function isVacant(slot: { holders: Tenure[] }, today: IsoDate) {
   return slot.holders.every((holder) => tenureStatus(holder, today) === "ended")
 }
 
-/** The Positions among `slots` that grant Membership of a `type` Group, in catalogue order. */
-export function slotsGranting<S extends { positionCode: PositionCode }>(slots: S[], type: GroupType) {
+/** The Positions among `slots` that in a year grant Membership of a `type` Group, in catalogue order. */
+export function slotsGranting<S extends { positionCode: PositionCode }>(slots: S[], type: GroupType, year: number) {
   return slots.filter(({ positionCode }) =>
-    (POSITION_DEFINITIONS[positionCode].grants as readonly GroupType[]).includes(type)
+    grantsDuring(positionCode, organisationYearPeriod(year)).some(({ groupType }) => groupType === type)
   )
 }
 

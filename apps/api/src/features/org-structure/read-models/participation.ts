@@ -29,11 +29,11 @@ export async function getParticipation(database: Database, { userId, date }: { u
       .select({
         groupId: grants.groupId,
         appointmentId: grants.appointmentId,
-        startDate: positionAppointment.startDate
+        startDate: grants.startDate
       })
       .from(grants)
       .innerJoin(positionAppointment, eq(positionAppointment.id, grants.appointmentId))
-      .where(and(eq(positionAppointment.userId, userId), activeOn(positionAppointment, date))),
+      .where(and(eq(positionAppointment.userId, userId), activeOn(grants, date))),
     database
       .select({
         id: positionAppointment.id,

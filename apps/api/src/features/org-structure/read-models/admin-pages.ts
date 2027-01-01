@@ -35,11 +35,11 @@ async function screenContext(db: Database, today: IsoDate, requestedYear?: strin
 }
 
 /** The committees where a Position's new holder would stop being a Helper, by Position. */
-function helperCommittees(slots: PositionSlot[], committees: Committee[]): HelperNotices {
+function helperCommittees(slots: PositionSlot[], committees: Committee[], year: number): HelperNotices {
   return Object.fromEntries(
     slots.map((slot) => [
       slot.key,
-      COMMITTEE_TYPES.filter((type) => slotsGranting([slot], type).length > 0).flatMap((type) => {
+      COMMITTEE_TYPES.filter((type) => slotsGranting([slot], type, year).length > 0).flatMap((type) => {
         const helpers = committees.find(({ key }) => key === type)?.members ?? []
         return helpers.map(({ userId }) => ({ userId, type }))
       })
@@ -54,7 +54,7 @@ export async function loadBoard(db: Database, requestedYear?: string, today: Iso
     listCommittees(db, context.year, context.today)
   ])
   const board = slots.filter(({ contextType }) => contextType === GroupType.Board)
-  return { ...context, slots: board, helpers: helperCommittees(board, committees) }
+  return { ...context, slots: board, helpers: helperCommittees(board, committees, context.year) }
 }
 
 export async function loadChoirPositions(db: Database, today: IsoDate = stockholmToday()) {
@@ -72,9 +72,9 @@ export async function loadChoirPositions(db: Database, today: IsoDate = stockhol
     choirs,
     slots: slots.filter(inChoir),
     nextSlots: nextSlots.filter((slot) => inChoir(slot) && slot.organisationYear !== null),
-    parents: slotsGranting(slots, GroupType.ParentsMeeting),
-    helpers: helperCommittees(slots.filter(inChoir), committees),
-    nextHelpers: helperCommittees(nextSlots.filter(inChoir), nextCommittees)
+    parents: slotsGranting(slots, GroupType.ParentsMeeting, context.currentYear),
+    helpers: helperCommittees(slots.filter(inChoir), committees, context.currentYear),
+    nextHelpers: helperCommittees(nextSlots.filter(inChoir), nextCommittees, context.currentYear + 1)
   }
 }
 
@@ -82,10 +82,10 @@ function committeeGaps(
   committee: Committee,
   slots: PositionSlot[],
   choirs: ChoirStructure[],
-  today: string
+  { today, year }: { today: IsoDate; year: number }
 ): CommitteeGaps {
   return {
-    vacant: slotsGranting(slots, committee.type).filter((slot) => isVacant(slot, today)).length,
+    vacant: slotsGranting(slots, committee.type, year).filter((slot) => isVacant(slot, today)).length,
     families: committee.type === GroupType.RecruitmentCommittee ? missingFamilies(committee.members) : [],
     choirs:
       committee.type === GroupType.NominationCommittee
@@ -106,10 +106,10 @@ export async function loadCommittees(db: Database, requestedYear?: string, today
     choirs,
     committees: committees.map((committee) => ({
       ...committee,
-      slots: slotsGranting(slots, committee.type),
-      gaps: committeeGaps(committee, slots, choirs, context.today)
+      slots: slotsGranting(slots, committee.type, context.year),
+      gaps: committeeGaps(committee, slots, choirs, context)
     })),
-    helpers: helperCommittees(slots, committees)
+    helpers: helperCommittees(slots, committees, context.year)
   }
 }
 
@@ -144,7 +144,7 @@ export async function getOrgAttention(db: Database, today: IsoDate = stockholmTo
   ])
   const vacancies = (...types: GroupType[]) =>
     slots.filter((slot) => types.includes(slot.contextType) && isVacant(slot, today)).length
-  const gaps = committees.map((committee) => committeeGaps(committee, slots, choirs, today))
+  const gaps = committees.map((committee) => committeeGaps(committee, slots, choirs, { today, year }))
   return {
     unplaced: people.filter(isUnplaced).length,
     board: vacancies(GroupType.Board),

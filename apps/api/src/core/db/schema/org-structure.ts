@@ -12,7 +12,6 @@ import {
   integer,
   pgEnum,
   pgTable,
-  primaryKey,
   text,
   unique,
   uniqueIndex,
@@ -29,7 +28,8 @@ import { voice, voiceDivision, voiceFamily } from "./voice"
 // NULLS NOT DISTINCT name uniqueness, range exclusions and organisation policy triggers.
 // `drizzle/20270101023033_keep-participation-after-erasure/migration.sql` limits both person triggers to
 // the columns they check, and `drizzle/20270101024101_add-organisation-rule-tables/migration.sql`
-// makes the triggers and the Board exclusion read the rule tables below, and fills those tables. Drizzle
+// makes the triggers and the Board exclusion read the rule tables below, and fills those tables.
+// `drizzle/20270101033037_add-rule-years/migration.sql` makes the appointment trigger heed a Position's years. Drizzle
 // neither generates nor diffs these additions; preserve them in later migrations.
 
 export const groupType = pgEnum("group_type", GroupType)
@@ -45,6 +45,13 @@ export const groupTypePolicy = pgTable("group_type_policy", {
   directMembership: text("direct_membership").$type<GroupPolicy["directMembership"]>().notNull()
 })
 
+/** The first and last Organisational year a rule applies to, both included. Null means no limit. */
+const ruleYears = { firstYear: integer("first_year"), lastYear: integer("last_year") }
+
+function validYears({ firstYear, lastYear }: { firstYear: AnyPgColumn; lastYear: AnyPgColumn }) {
+  return sql`${firstYear} BETWEEN 1000 AND 9998 AND ${lastYear} BETWEEN 1000 AND 9998 AND ${firstYear} <= ${lastYear}`
+}
+
 export const position = pgTable(
   "position",
   {
@@ -52,12 +59,20 @@ export const position = pgTable(
     contextType: groupType("context_type")
       .notNull()
       .references(() => groupTypePolicy.type, { onDelete: "restrict" }),
-    endPolicy: text("end_policy").$type<PositionDefinition["endPolicy"]>().notNull()
+    endPolicy: text("end_policy").$type<PositionDefinition["endPolicy"]>().notNull(),
+    ...ruleYears
   },
-  (table) => [unique("position_code_context_type_unique").on(table.code, table.contextType)]
+  (table) => [
+    unique("position_code_context_type_unique").on(table.code, table.contextType),
+    check("position_years_check", validYears(table))
+  ]
 )
 
-/** The Groups a Position makes its holder a member of. */
+/**
+ * The Groups a Position makes its holder a member of. One Group type may have several rows, for ranges of years that
+ * don't overlap: `position_grant_years_excl`, hand-written in
+ * `drizzle/20270101033037_add-rule-years/migration.sql`, refuses the rest.
+ */
 export const positionGrant = pgTable(
   "position_grant",
   {
@@ -67,9 +82,10 @@ export const positionGrant = pgTable(
       .references(() => position.code, { onDelete: "restrict" }),
     groupType: groupType("group_type")
       .notNull()
-      .references(() => groupTypePolicy.type, { onDelete: "restrict" })
+      .references(() => groupTypePolicy.type, { onDelete: "restrict" }),
+    ...ruleYears
   },
-  (table) => [primaryKey({ columns: [table.positionCode, table.groupType] })]
+  (table) => [check("position_grant_years_check", validYears(table))]
 )
 
 export const group = pgTable(

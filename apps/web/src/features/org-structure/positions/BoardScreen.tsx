@@ -32,7 +32,7 @@ export function BoardScreen({ year }: { year: string | undefined }) {
         <YearBanner year={data.year} today={today} setUp={setUp} />
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {slots.map((slot) => {
-            const committee = COMMITTEE_TYPES.find((type) => slotsGranting([slot], type).length > 0)
+            const committee = COMMITTEE_TYPES.find((type) => slotsGranting([slot], type, data.year).length > 0)
             return (
               <Card key={slot.key}>
                 <CardContent className="flex flex-col gap-2">
