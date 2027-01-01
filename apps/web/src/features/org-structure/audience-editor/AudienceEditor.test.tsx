@@ -1,4 +1,4 @@
-import { GroupType } from "@csk-hub/shared/core/org-structure"
+import { GroupType, type PastGroupType } from "@csk-hub/shared/core/org-structure"
 import { ACTIVE_ONLY, EVERY_STATUS } from "@csk-hub/shared/shared/visibility"
 import { afterEach, expect, test } from "bun:test"
 import { registerDom } from "@test/dom"
@@ -8,6 +8,7 @@ import { createRoot, type Root } from "react-dom/client"
 import { I18nProvider } from "@/core/i18n/I18nProvider"
 import { getMessages } from "@/core/i18n/messages"
 import { AudienceEditor } from "./AudienceEditor"
+import { type AudienceGroup, NO_TARGET } from "./audience-target"
 
 registerDom()
 MotionGlobalConfig.skipAnimations = true
@@ -22,11 +23,11 @@ afterEach(async () => {
   document.body.replaceChildren()
 })
 
-async function open(initial: Value) {
+async function open(initial: Value, groups: AudienceGroup[] = [], pastGroupTypes: PastGroupType[] = [GroupType.Board]) {
   function Form() {
     const [value, setValue] = useState(initial)
     current = value
-    return <AudienceEditor value={value} onChange={setValue} groups={[]} pastGroupTypes={[GroupType.Board]} />
+    return <AudienceEditor value={value} onChange={setValue} groups={groups} pastGroupTypes={pastGroupTypes} />
   }
   const container = document.body.appendChild(document.createElement("div"))
   root = createRoot(container)
@@ -58,4 +59,27 @@ test("statuses chosen for pateter by hand are kept", async () => {
   expect(current.membership).toEqual(ACTIVE_ONLY)
   await choose("CSK")
   expect(current.membership).toEqual(ACTIVE_ONLY)
+})
+
+const offered = () =>
+  [...document.querySelectorAll("[role=radio]")].map((radio) => {
+    const label = document.querySelector(`label[for="${radio.id}"]`) ?? radio.closest("[data-slot=field]")
+    return label?.textContent
+  })
+
+test("a choice with nothing to pick is left out, unless it is what was chosen", async () => {
+  const gigGroup = { value: "gig", label: "Gig", type: GroupType.GigGroup }
+  const closed = { ...gigGroup, unavailableLabel: "Gig (archived)" }
+  await open({ kind: "all", targets: [], membership: ACTIVE_ONLY }, [closed], [])
+  expect(offered()).toEqual(["CSK", "Can sing"])
+  await act(async () => root?.unmount())
+
+  await open({ kind: "all", targets: [], membership: ACTIVE_ONLY }, [gigGroup])
+  expect(offered()).toEqual(["CSK", "Can sing", "Gig group", "Pateter"])
+  await act(async () => root?.unmount())
+
+  const targets = [{ ...NO_TARGET, groupId: "gig" }]
+  await open({ kind: "gigGroups", targets, membership: ACTIVE_ONLY }, [closed], [])
+  await choose("CSK")
+  expect(offered()).toEqual(["CSK", "Can sing", "Gig group"])
 })

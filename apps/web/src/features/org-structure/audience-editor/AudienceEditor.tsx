@@ -11,7 +11,7 @@ import { useTranslations } from "@/core/i18n/translations"
 import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/shared/ui/base/field"
 import { RadioGroup, RadioGroupItem } from "@/shared/ui/base/radio-group"
 import { MembershipFields } from "./Membership"
-import { type AudienceKind, CHECKLIST_KINDS } from "./audience-kind"
+import { type AudienceKind, CHECKLIST_KINDS, hasSomethingToPick, targetsFor } from "./audience-kind"
 import { PateterSelect } from "./PateterSelect"
 import { Unfold } from "./Unfold"
 import { TargetChecklist } from "./TargetChecklist"
@@ -57,13 +57,20 @@ export function AudienceEditor({
     const isUntouched = kind === "pateter" && MEMBERSHIP_STATUSES.every((status) => membership[status])
     onChange({ ...value, kind: next, membership: isUntouched ? membershipElsewhere : membership })
   }
+  // What is already chosen stays, also when the author may no longer pick it.
+  const choices = (["all", ...CHECKLIST_KINDS, "pateter"] as const).filter(
+    (choice) =>
+      choice === kind ||
+      hasSomethingToPick(choice, groups, pastGroupTypes) ||
+      targetsFor(choice, targets, groups).length > 0
+  )
   const invalid = Boolean(error) && kind === ""
   return (
     <div className="flex flex-col gap-4">
       <FieldSet data-invalid={invalid}>
         <FieldLegend variant="label">{t("label")}</FieldLegend>
         <RadioGroup value={kind} onValueChange={(next) => chooseKind(next as AudienceKind)}>
-          {(["all", ...CHECKLIST_KINDS, "pateter"] as const).map((choice) => (
+          {choices.map((choice) => (
             <div key={choice}>
               <Field orientation="horizontal" data-invalid={invalid}>
                 <RadioGroupItem id={id + choice} value={choice} aria-invalid={invalid || undefined} />

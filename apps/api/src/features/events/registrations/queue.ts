@@ -9,7 +9,7 @@ import type { Database, Transaction } from "@/core/db"
 import { event, eventRegistration } from "@/core/db/schema/events"
 import { RuleViolation } from "../operation"
 import { listActiveEligible } from "../responses"
-import { queuePromotionNotice } from "./promotion-notice"
+import { queuePromotionNotice } from "./notices"
 
 export type RegistrationEvent = {
   id: string

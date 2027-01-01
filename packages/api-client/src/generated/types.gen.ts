@@ -47,7 +47,7 @@ export type ActivityStreamFrame = {
  * Literal text, or a translation key with values that are toast text themselves.
  */
 export type ActivityToastText = string | {
-    key: 'newMessage' | 'newPost' | 'notification' | 'groupMessage' | 'registrationConfirmed';
+    key: 'newMessage' | 'newPost' | 'notification' | 'groupMessage' | 'registrationConfirmed' | 'registrationRemoved';
     values?: {
         [key: string]: ActivityToastText;
     };
@@ -1470,6 +1470,10 @@ export type EventRegistrations = {
      * There is room and someone waits; UI hint only.
      */
     canPromote: boolean;
+    /**
+     * People can still be taken off; UI hint only.
+     */
+    canRemove: boolean;
     questions: Array<{
         id: string;
         label: string;
@@ -5697,6 +5701,50 @@ export type ExportEventRegistrationsResponses = {
 };
 
 export type ExportEventRegistrationsResponse = ExportEventRegistrationsResponses[keyof ExportEventRegistrationsResponses];
+
+export type RemoveRegistrationData = {
+    body?: never;
+    path: {
+        eventId: string;
+        registrationId: string;
+    };
+    query?: never;
+    url: '/api/v1/events/{eventId}/registrations/{registrationId}';
+};
+
+export type RemoveRegistrationErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * An Events rule refused the operation; nothing was saved.
+     */
+    409: EventViolation;
+    /**
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
+     */
+    413: ApiError;
+};
+
+export type RemoveRegistrationError = RemoveRegistrationErrors[keyof RemoveRegistrationErrors];
+
+export type RemoveRegistrationResponses = {
+    /**
+     * Removed.
+     */
+    204: void;
+};
+
+export type RemoveRegistrationResponse = RemoveRegistrationResponses[keyof RemoveRegistrationResponses];
 
 export type PromoteRegistrationData = {
     body?: never;

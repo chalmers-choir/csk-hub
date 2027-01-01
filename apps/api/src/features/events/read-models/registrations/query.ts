@@ -51,12 +51,14 @@ export async function getEventRegistrations(
     // Erasure frees the place, though the record stays among the confirmed.
     const placesTaken = confirmed.filter(({ userId }) => userId !== null).length
     const hasFreePlace = row.capacity === null || placesTaken < row.capacity
+    const acceptsChanges = row.status === "Published" && now < row.startsAt
     return {
       title: row.title,
       capacity: row.capacity,
       respondBy: row.respondBy,
       signUpsOpen: registrationOpen(row, now),
-      canPromote: row.status === "Published" && now < row.startsAt && hasFreePlace && waitlist.length > 0,
+      canRemove: acceptsChanges,
+      canPromote: acceptsChanges && hasFreePlace && waitlist.length > 0,
       questions,
       confirmed,
       waitlisted: registrations.filter(({ status, userId }) => status === "Waitlisted" && userId !== null),

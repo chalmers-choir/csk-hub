@@ -1,6 +1,6 @@
 import { stockholmDate } from "@csk-hub/shared/core/dates"
 import { collectsRegistrations, type RegistrationStatus } from "@csk-hub/shared/features/events/model"
-import { and, eq, ne } from "drizzle-orm"
+import { and, eq, ne, type SQL } from "drizzle-orm"
 import { isOpenTo } from "@/core/authz/event-audience"
 import type { Database, Transaction } from "@/core/db"
 import { event, eventRegistration } from "@/core/db/schema/events"
@@ -10,7 +10,8 @@ import { RuleViolation, runEventCommand } from "../operation"
 import { eventRefreshRecipients, queueEventRefresh } from "../refresh"
 import { audienceTargets } from "../responses"
 import { type RegistrationAnswerInput, requireValidAnswers, replaceAnswers } from "./answers"
-import { queuePromotionNotice } from "./promotion-notice"
+import { holdsPlace } from "./places"
+import { queuePromotionNotice, queueRemovalNotice } from "./notices"
 import { listRegistrationQuestions } from "./questions"
 import {
   fillFreedPlaces,
@@ -66,15 +67,36 @@ export function withdrawRegistration(
     const userId = await lockActiveUser(tx, authorize)
     const row = await lockRegistrationEvent(tx, eventId)
     requireRegistrationEvent(row, now)
-    const [withdrawn] = await tx
-      .update(eventRegistration)
-      .set({ status: "Withdrawn", withdrawnAt: now })
-      .where(and(ownRegistration(eventId, userId), ne(eventRegistration.status, "Withdrawn")))
-      .returning({ id: eventRegistration.id })
-    if (!withdrawn) throw new RuleViolation("not-registered")
+    await withdraw(tx, ownRegistration(eventId, userId), now)
     await fillFreedPlaces(tx, row, now)
     await refreshReaders(tx, eventId)
   })
+}
+
+/** Takes someone off the Event for a manager, as if they had withdrawn, and tells them. They may sign up again. */
+export function removeRegistration(
+  database: Database,
+  { eventId, registrationId, now = new Date() }: { eventId: string; registrationId: string; now?: Date }
+) {
+  return runEventCommand(database, async (tx) => {
+    const row = await lockRegistrationEvent(tx, eventId)
+    requireRegistrationEvent(row, now)
+    const registration = and(eq(eventRegistration.id, registrationId), eq(eventRegistration.eventId, eventId))
+    const { userId } = await withdraw(tx, registration, now)
+    if (userId) await queueRemovalNotice(tx, row, userId)
+    await fillFreedPlaces(tx, row, now)
+    await refreshReaders(tx, eventId)
+  })
+}
+
+async function withdraw(tx: Transaction, registration: SQL | undefined, now: Date) {
+  const [withdrawn] = await tx
+    .update(eventRegistration)
+    .set({ status: "Withdrawn", withdrawnAt: now })
+    .where(and(registration, ne(eventRegistration.status, "Withdrawn")))
+    .returning({ userId: eventRegistration.userId })
+  if (!withdrawn) throw new RuleViolation("not-registered")
+  return withdrawn
 }
 
 /** Gives a free place to the first in line, for a manager after the deadline. A retry notifies no one again. */
@@ -100,7 +122,8 @@ async function lockActiveUser(tx: Transaction, authorize: EventAuthorizer) {
 async function requireOpenTo(tx: Transaction, row: RegistrationEvent, { userId, now }: { userId: string; now: Date }) {
   const targets = await audienceTargets(tx, row.id)
   const member = await getAudienceMember(tx, { userId, from: stockholmDate(row.startsAt) })
-  if (!isOpenTo(member, { ...row, targets }, now)) throw new RuleViolation("not-in-audience")
+  const isOpen = isOpenTo(member, { ...row, targets }, now) || (await holdsPlace(tx, { eventId: row.id, userId }))
+  if (!isOpen) throw new RuleViolation("not-in-audience")
 }
 
 /** Registrations change only on a Published Event in Registration mode, and never after it starts. */

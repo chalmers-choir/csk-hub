@@ -44,6 +44,8 @@ The editor for Posts and Events offers the audience as seven choices, one of whi
 | Committees | A checkbox for each other Group the author may address, such as a committee, the Board or Föräldramötet |
 | Pateter | One committee that is over: an annual Group of an earlier year, or an archived book committee, Jubileumskommitté or Other Group. Or every past committee of one type, such as all earlier Boards, with or without the sitting one |
 
+A choice with nothing for the author to pick is left out.
+
 The editor doesn't offer combinations, such as those in KK who can sing B2, or a Section together with a gig
 group. The data model and API still allow them. Editing such an audience means choosing it anew.
 

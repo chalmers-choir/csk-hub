@@ -20,7 +20,12 @@ import {
 import { withEventPermission } from "../access"
 import { registrationsCsv } from "../read-models/registrations/csv"
 import { type EventRegistrationsView, getEventRegistrations } from "../read-models/registrations/query"
-import { promoteRegistration, saveRegistration, withdrawRegistration } from "../registrations/commands"
+import {
+  promoteRegistration,
+  removeRegistration,
+  saveRegistration,
+  withdrawRegistration
+} from "../registrations/commands"
 import { eventChanged, eventsAccess, iso } from "./context"
 import {
   commandFailures,
@@ -69,6 +74,7 @@ const EventRegistrationsSchema = z
     respondBy: instant().nullable(),
     signUpsOpen: z.boolean(),
     canPromote: z.boolean().openapi({ description: "There is room and someone waits; UI hint only." }),
+    canRemove: z.boolean().openapi({ description: "People can still be taken off; UI hint only." }),
     questions: z.array(RegistrationQuestionSchema),
     confirmed: z.array(RosterEntrySchema),
     waitlisted: z.array(RosterEntrySchema).openapi({
@@ -87,7 +93,7 @@ const saveRegistrationRoute = createRoute({
   operationId: "saveRegistration",
   summary: "Signs the caller up, or saves their answers. A full Event puts a new sign-up on the waitlist.",
   description:
-    "Only the Event's Audience, while Registration is open: until the deadline, or the start without one. Rejoining after withdrawing joins the back of the queue.",
+    "Whoever can see the Event as a member, while Registration is open: until the deadline, or the start without one. Rejoining after withdrawing joins the back of the queue.",
   tags: ["events"],
   request: { params: eventIdParams, ...jsonBody(RegistrationBodySchema) },
   responses: {
@@ -154,6 +160,17 @@ const promoteRegistrationRoute = createRoute({
   responses: { ...commandResponses("Promoted."), 409: violations }
 })
 
+const removeRegistrationRoute = createRoute({
+  method: "delete",
+  middleware: requireMember,
+  path: "/events/{eventId}/registrations/{registrationId}",
+  operationId: "removeRegistration",
+  summary: "Takes someone off the Event or its waitlist and tells them, for the Event's managers, until it starts.",
+  tags: ["events"],
+  request: { params: registrationParams },
+  responses: { ...commandResponses("Removed."), 409: violations }
+})
+
 function rosterEntry(entry: EventRegistrationsView["confirmed"][number]) {
   return { ...entry, registeredAt: iso(entry.registeredAt), withdrawnAt: entry.withdrawnAt && iso(entry.withdrawnAt) }
 }
@@ -209,6 +226,14 @@ export const eventRegistrationRouter = createRouter()
     },
     validationHook({ invalidParams: notFound })
   )
+  .openapi(removeRegistrationRoute, async (c) => {
+    const access = eventsAccess(c.var.services.database, c.var.actor)
+    const { eventId, registrationId } = c.req.valid("param")
+    const result = await withEventPermission(access, { action: "event.update", eventId }, (database) =>
+      removeRegistration(database, { eventId, registrationId })
+    )
+    return eventChanged(c, result)
+  })
   .openapi(promoteRegistrationRoute, async (c) => {
     const access = eventsAccess(c.var.services.database, c.var.actor)
     const { eventId, registrationId } = c.req.valid("param")

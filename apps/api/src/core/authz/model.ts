@@ -78,6 +78,8 @@ type EventViewContext = Omit<EventContext, "event"> &
   Readonly<{
     event: EventViewAttributes | null
     member: AudienceMember
+    /** Whether `member` holds a confirmed place, which keeps the Event open to them until they give it up. */
+    holdsPlace: boolean
     now: Date
   }>
 
@@ -94,6 +96,7 @@ type OwnAttendanceContext = Readonly<{
   event: Omit<AttendanceEventAttributes, "id" | "organiserGroupId" | "seriesId"> | null
   targets: readonly AudienceTarget[]
   member: AudienceMember
+  holdsPlace: boolean
   now: Date
 }>
 /** One member's attendance, for the people responsible for the Event or the member. */
@@ -101,6 +104,7 @@ type MemberAttendanceContext = Omit<EventContext, "event"> &
   Readonly<{
     event: AttendanceEventAttributes | null
     member: AudienceMember
+    holdsPlace: boolean
     now: Date
   }>
 

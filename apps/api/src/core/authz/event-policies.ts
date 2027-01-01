@@ -24,14 +24,14 @@ export const eventPolicies = {
   "event.administer": isAdmin
 } satisfies Pick<AuthorizationPolicies, `event.${string}` & keyof AuthorizationPolicies>
 
-/** Managers see every Event they manage, Drafts included. Those it is open to see it once it is published. */
+/** Managers see every Event they manage, Drafts included. Those it is open to, or who hold a place, see it once published. */
 function canViewEvent(actor: AuthorizationActor, context: PermissionContext["event.view"]): boolean {
-  const { event, targets, member, now } = context
+  const { event, targets, member, holdsPlace, now } = context
   if (!event) return false
   if (canManageEvent(actor, context)) return true
   if (event.status === "Draft") return false
 
-  return isOpenTo(member, { ...event, targets }, now)
+  return holdsPlace || isOpenTo(member, { ...event, targets }, now)
 }
 
 /** Whoever speaks for the organiser. A Choir has nobody who does, so its Concerts have a rule of their own. */

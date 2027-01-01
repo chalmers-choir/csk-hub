@@ -126,3 +126,16 @@ test("a member registers with their answers, and the organiser sees them on the 
   await expect(organising.getByRole("listitem").filter({ hasText: "Singer Sixten" })).toBeVisible()
   await expect(organising.getByRole("link", { name: "Download confirmed (CSV)" })).toBeVisible()
 })
+
+test("the organiser unregisters someone, who sees that they no longer have a place", async () => {
+  await organising.getByRole("tab", { name: "People" }).click()
+  const entry = organising.getByRole("button", { name: /Singer Sixten/ })
+  if ((await entry.getAttribute("aria-expanded")) === "false") await entry.click()
+  await organising.getByRole("button", { name: "Unregister" }).click()
+  const confirm = organising.getByRole("dialog", { name: "Unregister Singer Sixten?" })
+  await confirm.getByRole("button", { name: "Unregister" }).click()
+  await expect(organising.getByText("Singer Sixten is no longer registered.").first()).toBeVisible()
+  await expect(organising.getByText("Withdrawn (1)")).toBeVisible()
+
+  await expect(singing.getByText("You are no longer registered.")).toBeVisible()
+})

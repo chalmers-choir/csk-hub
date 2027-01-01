@@ -1291,7 +1291,7 @@
       "not-a-choir": "Choose a choir.",
       "registrations-closed": "This Event takes no registrations.",
       "registration-deadline-passed": "Sign-ups have closed. Ask the organisers if you need to make a change.",
-      "not-registered": "You are not registered for this Event.",
+      "not-registered": "That registration no longer exists.",
       "answer-required": "Answer every required question.",
       "answer-invalid": "Some answers do not fit their questions. Reload the page and try again.",
       "capacity-invalid": "The capacity must be a whole number of at least 1.",
@@ -1663,7 +1663,7 @@
       "registered": "You have a place",
       "waitlisted": "You are on the waitlist",
       "queuePosition": "No. {position}",
-      "withdrawnStatus": "You withdrew your registration.",
+      "withdrawnStatus": "You are no longer registered.",
       "unanswered": "Not answered",
       "savedRegistered": "You have a place.",
       "savedWaitlisted": "You are on the waitlist.",
@@ -1683,6 +1683,10 @@
       "promoteTitle": "Give {name} a place?",
       "promoteExplanation": "Sign-ups have closed, so places no longer fill by themselves. Confirm only if the venue can take one more. They are notified.",
       "promoted": "The place was confirmed.",
+      "remove": "Unregister",
+      "removeTitle": "Unregister {name}?",
+      "removeExplanation": "They get a notification. While registration is open, a freed place goes to the next in line, and they can sign up again if they can see the event.",
+      "removed": "{name} is no longer registered.",
       "erased": "Erased User",
       "confirmedTitle": "Confirmed ({count})",
       "waitlistedTitle": "Waitlist ({count})",
@@ -1701,7 +1705,8 @@
     "newPost": "New Post",
     "notification": "Notification",
     "open": "Open",
-    "registrationConfirmed": "You have a place"
+    "registrationConfirmed": "You have a place",
+    "registrationRemoved": "Your registration was removed"
   },
   "OidcClients": {
     "title": "Clients",

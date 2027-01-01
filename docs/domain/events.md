@@ -91,8 +91,8 @@ started before they left, and loses the coming ones.
 Responses, Registrations and Attendance share them. Use them rather than writing the rules again.
 
 **Switching an Event to its Targets only** hides it from everyone else at once. Answers they gave stay in the
-managers' lists and counts, and confirmed places are kept. They can no longer open the Event to change their answer
-or withdraw.
+managers' lists and counts, but they can no longer open the Event to change them. Whoever holds a confirmed place keeps
+it, and keeps seeing the Event until they withdraw or a manager takes them off.
 
 ## Responses
 
@@ -124,7 +124,9 @@ An Event in Registration mode collects a sign-up form, and can limit its places.
 - **Places go in sign-up order**, with no priority for the Audience over others who can see the Event. A new or returning person joins the back of the queue, and gets a place only when
   nobody eligible waits ahead and there is room. If someone can no longer see the Event, such as by becoming a Former
   member, or loses access while waiting, they no longer compete for a place; their answers stay in the roster.
-  Confirmed places are not revoked automatically.
+  Confirmed places are not revoked automatically, and a confirmed place keeps the Event open to its holder.
+- **Whoever manages the Event can take someone off**, or off the Waitlist, until it starts. It counts as withdrawing:
+  the place is freed, and they may sign up again if they can see the Event. They are notified.
 - **Until the deadline, freed places fill by themselves**, whether from a withdrawal, a raised capacity, a
   later deadline or a reinstated Event. After it, a manager promotes the first in line. Anyone promoted is
   notified; the notification names the Event, never the answers.

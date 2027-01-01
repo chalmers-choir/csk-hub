@@ -8,14 +8,7 @@ import type { AttendanceEventAttributes } from "@/core/authz/model"
 import { evaluatePermission } from "@/core/authz/policy-registry"
 import type { Database } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
-import {
-  event,
-  eventAttendance,
-  eventRegistration,
-  eventResponse,
-  eventTarget,
-  eventTargetColumns
-} from "@/core/db/schema/events"
+import { event, eventAttendance, eventResponse, eventTarget, eventTargetColumns } from "@/core/db/schema/events"
 import {
   audienceMembersOn,
   getAudienceMember,
@@ -25,6 +18,7 @@ import {
 } from "@/features/org-structure"
 import { eventGroupContext, targetFacts, type EventsAccess } from "./access"
 import { RuleViolation, runEventCommand } from "./operation"
+import { holdsPlace, listPlaceHolders } from "./registrations/places"
 
 export type AttendanceStatus = typeof eventAttendance.$inferSelect.status
 
@@ -86,11 +80,19 @@ export function recordAttendance(
     if (!subject) throw new RuleViolation("attendance-not-allowed")
 
     const member = await getAudienceMember(tx, { userId: subjectId, from: stockholmDate(row.startsAt) })
+    const hasPlace = await holdsPlace(tx, { eventId, userId: subjectId })
     const allowed =
       input.kind === "self"
         ? access.can({
             action: "attendance.reportOwn",
-            context: { event: row, targets, member, ownRecord: await ownAttendance(tx, eventId, subjectId), now }
+            context: {
+              event: row,
+              targets,
+              member,
+              holdsPlace: hasPlace,
+              ownRecord: await ownAttendance(tx, eventId, subjectId),
+              now
+            }
           })
         : access.can({
             action: "attendance.record",
@@ -99,6 +101,7 @@ export function recordAttendance(
               event: row,
               targets,
               member,
+              holdsPlace: hasPlace,
               now
             }
           })
@@ -143,7 +146,8 @@ export async function attendanceRoster(
 
   const memberOf = await audienceMembersOn(database, stockholmDate(event.startsAt))
   const records = await attendanceRecords(database, event.id)
-  const joining = await joiningUserIds(database, event.id)
+  const placeHolders = new Set((await listPlaceHolders(database, [event.id])).map(({ userId }) => userId))
+  const joining = placeHolders.union(await comingUserIds(database, event.id))
   const users = await database.select({ userId: user.id, name: user.name }).from(user).orderBy(user.name)
 
   const members = users
@@ -151,7 +155,7 @@ export async function attendanceRoster(
     .filter(({ userId }) =>
       evaluatePermission(actor, {
         action: "attendance.view",
-        context: { ...context, member: memberOf(userId) }
+        context: { ...context, member: memberOf(userId), holdsPlace: placeHolders.has(userId) }
       })
     )
     .map((member) => {
@@ -169,17 +173,13 @@ export async function attendanceRoster(
   return { members, canEdit: acceptsAttendance(event, now) }
 }
 
-/** Who answered Yes or holds a place. */
-async function joiningUserIds(database: Database, eventId: string) {
+/** Who answered Yes. */
+async function comingUserIds(database: Database, eventId: string) {
   const answered = await database
     .select({ userId: eventResponse.userId })
     .from(eventResponse)
     .where(and(eq(eventResponse.eventId, eventId), eq(eventResponse.answer, "Yes")))
-  const registered = await database
-    .select({ userId: eventRegistration.userId })
-    .from(eventRegistration)
-    .where(and(eq(eventRegistration.eventId, eventId), eq(eventRegistration.status, "Registered")))
-  return new Set([...answered, ...registered].map(({ userId }) => userId))
+  return new Set(answered.map(({ userId }) => userId))
 }
 
 async function attendanceRecords(database: Database, eventId: string) {

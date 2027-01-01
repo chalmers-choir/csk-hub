@@ -50,6 +50,7 @@ describe("reporting your own attendance", () => {
           event: rehearsal,
           targets: targetChoir("choir-a"),
           member: { memberships: [choir, section], associationPeriods: [] },
+          holdsPlace: false,
           ownRecord: null,
           now: dayAfter,
           ...changes
@@ -78,6 +79,10 @@ describe("reporting your own attendance", () => {
     const member = { memberships: [], associationPeriods: [] }
     expect(canReport({ member, event: { ...rehearsal, audienceAll: true } })).toBe(true)
   })
+
+  test("stays open to someone who kept their place after losing access", () => {
+    expect(canReport({ member: { memberships: [], associationPeriods: [] }, holdsPlace: true })).toBe(true)
+  })
 })
 
 describe("a Stämförälder and their Section's attendance", () => {
@@ -102,6 +107,7 @@ describe("a Stämförälder and their Section's attendance", () => {
     memberships: [],
     positionAppointments: [sectionParent],
     member: { memberships: [choir, section], associationPeriods: [] },
+    holdsPlace: false,
     now: dayAfter
   }
   const can = (action: "attendance.view" | "attendance.record", changes: Partial<typeof context> = {}) =>

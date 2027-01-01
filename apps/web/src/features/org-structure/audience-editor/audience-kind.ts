@@ -3,7 +3,8 @@ import {
   type CommitteeEnd,
   currentOrganisationYear,
   GroupType,
-  isPastCommittee
+  isPastCommittee,
+  type PastGroupType
 } from "@csk-hub/shared/core/org-structure"
 import type { AudienceTarget } from "./audience-target"
 
@@ -54,4 +55,15 @@ function kindOfTarget(target: AudienceTarget, groups: readonly Group[]): Checkli
   if (target.voiceFamily || target.voiceCapability) return undefined
   const group = groups.find(({ value }) => value === target.groupId)
   return group && kindOfGroup(group)
+}
+
+/** Whether the choice has anything to pick. Everyone may address all of CSK, and a Voice capability across it. */
+export function hasSomethingToPick(
+  kind: Exclude<AudienceKind, "">,
+  groups: readonly (Group & { unavailableLabel?: string })[],
+  pastGroupTypes: readonly PastGroupType[]
+) {
+  if (kind === "all" || kind === "capabilities") return true
+  if (kind === "pateter" && pastGroupTypes.length > 0) return true
+  return groups.some((group) => group.unavailableLabel === undefined && kindOfGroup(group) === kind)
 }

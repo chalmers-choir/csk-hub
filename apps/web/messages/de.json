@@ -1291,7 +1291,7 @@
       "not-a-choir": "Wähle einen Chor.",
       "registrations-closed": "Diese Veranstaltung nimmt keine Anmeldungen an.",
       "registration-deadline-passed": "Die Anmeldung ist geschlossen. Wende dich an die Organisatoren, wenn du etwas ändern musst.",
-      "not-registered": "Du bist für diese Veranstaltung nicht angemeldet.",
+      "not-registered": "Diese Anmeldung besteht nicht mehr.",
       "answer-required": "Beantworte alle Pflichtfragen.",
       "answer-invalid": "Einige Antworten passen nicht zu ihren Fragen. Lade die Seite neu und versuche es erneut.",
       "capacity-invalid": "Die Anzahl der Plätze muss eine ganze Zahl von mindestens 1 sein.",
@@ -1663,7 +1663,7 @@
       "registered": "Du hast einen Platz",
       "waitlisted": "Du stehst auf der Warteliste",
       "queuePosition": "Nr. {position}",
-      "withdrawnStatus": "Du hast dich abgemeldet.",
+      "withdrawnStatus": "Du bist nicht mehr angemeldet.",
       "unanswered": "Nicht beantwortet",
       "savedRegistered": "Du hast einen Platz.",
       "savedWaitlisted": "Du stehst auf der Warteliste.",
@@ -1683,6 +1683,10 @@
       "promoteTitle": "{name} einen Platz geben?",
       "promoteExplanation": "Die Anmeldung ist geschlossen, daher werden Plätze nicht mehr automatisch vergeben. Bestätige nur, wenn der Veranstaltungsort eine weitere Person aufnehmen kann. Die Person wird benachrichtigt.",
       "promoted": "Der Platz ist bestätigt.",
+      "remove": "Abmelden",
+      "removeTitle": "{name} abmelden?",
+      "removeExplanation": "Die Person wird benachrichtigt. Solange die Anmeldung offen ist, geht ein freier Platz an die nächste Person in der Warteliste. Wer die Veranstaltung sehen kann, kann sich erneut anmelden.",
+      "removed": "{name} ist abgemeldet.",
       "erased": "Gelöschte Person",
       "confirmedTitle": "Bestätigt ({count})",
       "waitlistedTitle": "Warteliste ({count})",
@@ -1701,7 +1705,8 @@
     "newPost": "Neuer Beitrag",
     "notification": "Benachrichtigung",
     "open": "Öffnen",
-    "registrationConfirmed": "Du hast einen Platz"
+    "registrationConfirmed": "Du hast einen Platz",
+    "registrationRemoved": "Deine Anmeldung wurde entfernt"
   },
   "OidcClients": {
     "title": "Clients",

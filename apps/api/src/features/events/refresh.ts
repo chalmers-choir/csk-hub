@@ -11,6 +11,7 @@ import { audienceMembersOn, getGroupAuthorizationFacts } from "@/features/org-st
 import type { VoiceDivision } from "@csk-hub/shared/features/voice/model"
 import { listVoiceCapabilitiesByUser, lockVoiceCapabilityAudience } from "@/features/voice"
 import { eventGroupContext, targetFacts } from "./access"
+import { listPlaceHolders } from "./registrations/places"
 
 export async function eventRefreshRecipients(tx: Transaction, selection: SQL) {
   if (!getEnv().REDIS_URL) return []
@@ -63,12 +64,20 @@ export async function eventRefreshRecipients(tx: Transaction, selection: SQL) {
   const appointmentsByUser = Map.groupBy(facts.positionAppointments, ({ userId }) => userId)
   const groupsByUser = Map.groupBy(facts.memberships, ({ userId }) => userId)
   const eventsByDay = Map.groupBy(events, ({ startsAt }) => stockholmDate(startsAt))
+  const holders = Map.groupBy(
+    await listPlaceHolders(
+      tx,
+      events.map(({ id }) => id)
+    ),
+    ({ eventId }) => eventId
+  )
   const recipients = new Set<string>()
   const now = new Date()
   for (const [day, dailyEvents] of eventsByDay) {
     const memberOf = await audienceMembersOn(tx, day, capabilities)
     for (const row of dailyEvents) {
       const audienceTargets = targetFacts(facts, targets.get(row.id) ?? [])
+      const withPlace = new Set(holders.get(row.id)?.map(({ userId }) => userId))
       for (const { id, role } of activeUsers) {
         if (recipients.has(id)) continue
         const actor = { userId: id, isAdmin: hasAdminRole(role) }
@@ -84,6 +93,7 @@ export async function eventRefreshRecipients(tx: Transaction, selection: SQL) {
           event: row,
           targets: audienceTargets,
           member: memberOf(id),
+          holdsPlace: withPlace.has(id),
           now
         }
         if (evaluatePermission(actor, { action: "event.view", context })) recipients.add(id)

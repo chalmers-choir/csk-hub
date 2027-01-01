@@ -21,6 +21,7 @@ import {
 import { type EventsAccess, eventGroupContext } from "../access"
 import { attendanceRoster, ownAttendance } from "../attendance"
 import { getRegistrationForReader } from "../registrations/event-page"
+import { holdsPlace } from "../registrations/places"
 import { listPickableAbsenceReasons, listResponses } from "../responses"
 import { rehearsalKindOf, rehearsedChoir, targetsOf } from "./targets"
 
@@ -46,7 +47,7 @@ export async function getCurrentEventPage(
 
 /**
  * One Event as its readers see it, or null when the viewer may not see it: `eventId` names no
- * Event, it is a Draft, or it is not open to the viewer, who doesn't manage it either. The caller answers
+ * Event, it is a Draft, or it is not open to the viewer, who neither manages it nor holds a place. The caller answers
  * every null the same way, so a hidden Event cannot be told from a missing one. A Gig's external
  * contact is personal data for organisers only and is never read here.
  */
@@ -72,12 +73,13 @@ export async function getEventPage(
     event: row,
     targets,
     member,
+    holdsPlace: await holdsPlace(database, { eventId: row.id, userId: viewer.userId }),
     now
   }
   if (!evaluatePermission(viewer, { action: "event.view", context })) return null
 
   const canManage = evaluatePermission(viewer, { action: "event.manage", context })
-  const mayTakePart = isOpenTo(member, { ...row, targets }, now)
+  const mayTakePart = context.holdsPlace || isOpenTo(member, { ...row, targets }, now)
   const takesResponses = collectsResponses(row.participationMode)
   const organiser = await listGroupLabelParts(database, row.organiserGroupId ? [row.organiserGroupId] : [])
 
@@ -86,7 +88,7 @@ export async function getEventPage(
     const own = recorded ? await ownAttendance(database, row.id, viewer.userId) : null
     const canSelfReport = evaluatePermission(viewer, {
       action: "attendance.reportOwn",
-      context: { event: row, targets, member, ownRecord: own, now }
+      context: { event: row, targets, member, holdsPlace: context.holdsPlace, ownRecord: own, now }
     })
     const canManageAttendance =
       recorded && (canManage || (await attendanceRoster(database, { ...row, targets }, viewer, facts, now)) !== null)

@@ -1291,7 +1291,7 @@
       "not-a-choir": "Välj en kör.",
       "registrations-closed": "Det här evenemanget tar inte emot anmälningar.",
       "registration-deadline-passed": "Anmälan har stängt. Kontakta arrangörerna om du behöver ändra något.",
-      "not-registered": "Du är inte anmäld till det här evenemanget.",
+      "not-registered": "Anmälan finns inte längre.",
       "answer-required": "Svara på alla obligatoriska frågor.",
       "answer-invalid": "Några svar passar inte frågorna. Ladda om sidan och försök igen.",
       "capacity-invalid": "Antalet platser måste vara ett heltal, minst 1.",
@@ -1663,7 +1663,7 @@
       "registered": "Du har en plats",
       "waitlisted": "Du står på reservlistan",
       "queuePosition": "Nr {position}",
-      "withdrawnStatus": "Du har avanmält dig.",
+      "withdrawnStatus": "Du är inte längre anmäld.",
       "unanswered": "Inte besvarad",
       "savedRegistered": "Du har en plats.",
       "savedWaitlisted": "Du står på reservlistan.",
@@ -1683,6 +1683,10 @@
       "promoteTitle": "Ge {name} en plats?",
       "promoteExplanation": "Anmälan har stängt, så platser fylls inte längre av sig själva. Bekräfta bara om lokalen tar emot en till. Personen får ett meddelande.",
       "promoted": "Platsen är bekräftad.",
+      "remove": "Avanmäl",
+      "removeTitle": "Avanmäl {name}?",
+      "removeExplanation": "Personen får en notis. Medan anmälan är öppen går en ledig plats till nästa person i kön, och den som avanmälts kan anmäla sig igen om hen kan se evenemanget.",
+      "removed": "{name} är avanmäld.",
       "erased": "Raderad användare",
       "confirmedTitle": "Bekräftade ({count})",
       "waitlistedTitle": "Reservlista ({count})",
@@ -1701,7 +1705,8 @@
     "newPost": "Nytt inlägg",
     "notification": "Avisering",
     "open": "Öppna",
-    "registrationConfirmed": "Du har fått en plats"
+    "registrationConfirmed": "Du har fått en plats",
+    "registrationRemoved": "Din anmälan har tagits bort"
   },
   "OidcClients": {
     "title": "Klienter",

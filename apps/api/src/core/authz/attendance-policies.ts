@@ -39,9 +39,9 @@ function canReportOwnAttendance(
   actor: AuthorizationActor,
   context: PermissionContext["attendance.reportOwn"]
 ): boolean {
-  const { event, targets, member, ownRecord, now } = context
+  const { event, targets, member, holdsPlace, ownRecord, now } = context
   if (!event || !acceptsAttendance(event, now)) return false
-  if (!isOpenTo(member, { ...event, targets }, now)) return false
+  if (!holdsPlace && !isOpenTo(member, { ...event, targets }, now)) return false
 
   const windowEnds = event.endsAt.getTime() + SELF_REPORT_DAYS * DAY_MS
   const isWithinWindow = now >= event.endsAt && now.getTime() < windowEnds
@@ -56,9 +56,9 @@ function canRecordAttendance(actor: AuthorizationActor, context: PermissionConte
 
 /** Whoever manages the Event sees everyone who may take part, and a Stämförälder the singers in their own Section. */
 function canViewAttendance(actor: AuthorizationActor, context: PermissionContext["attendance.view"]): boolean {
-  const { event, targets, member, now } = context
+  const { event, targets, member, holdsPlace, now } = context
   if (!event || !hasAttendance(event, now)) return false
-  if (!isOpenTo(member, { ...event, targets }, now)) return false
+  if (!holdsPlace && !isOpenTo(member, { ...event, targets }, now)) return false
 
   return eventPolicies["event.manage"](actor, context) || isMembersSectionParent(actor, event, context)
 }

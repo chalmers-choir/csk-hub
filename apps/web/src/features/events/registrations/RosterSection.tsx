@@ -1,6 +1,9 @@
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/shared/ui/base/accordion"
 import { Badge } from "@/shared/ui/base/badge"
+import { Button } from "@/shared/ui/base/button"
+import { EventCommandDialog } from "../EventCommandDialog"
+import { removeRegistrationMutation } from "../mutations"
 import type { EventRegistrations as Roster } from "../queries"
 import { AnswerList } from "./AnswerList"
 
@@ -8,11 +11,14 @@ import { AnswerList } from "./AnswerList"
 export function RosterSection({
   title,
   questions,
-  registrations
+  registrations,
+  removableFrom
 }: {
   title: string
   questions: Roster["questions"]
   registrations: Roster["confirmed"]
+  /** The Event that the viewer may take these people off. */
+  removableFrom?: string
 }) {
   const t = useTranslations("Events.registrations")
   const format = useFormatter()
@@ -40,6 +46,22 @@ export function RosterSection({
                       date: format.dateTime(withdrawnAt ?? registeredAt, { dateStyle: "medium", timeStyle: "short" })
                     })}
                   </p>
+                  {removableFrom && name ? (
+                    <EventCommandDialog
+                      trigger={
+                        <Button type="button" variant="ghost" size="sm" className="self-start text-destructive">
+                          {t("remove")}
+                        </Button>
+                      }
+                      title={t("removeTitle", { name })}
+                      description={t("removeExplanation")}
+                      defaultValues={{ eventId: removableFrom, registrationId: id }}
+                      mutation={removeRegistrationMutation}
+                      submitLabel={t("remove")}
+                      successMessage={t("removed", { name })}
+                      destructive
+                    />
+                  ) : null}
                 </AccordionContent>
               </AccordionItem>
             )

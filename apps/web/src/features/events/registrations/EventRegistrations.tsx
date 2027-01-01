@@ -51,7 +51,7 @@ export function EventRegistrationsDialog({ eventId, secondary }: { eventId: stri
 
 /**
  * The roster for the Event's managers: who holds a place, who waits and in what order, and who
- * withdrew, and how many gave each answer. Read-only apart from promoting the next in line, so a cancelled
+ * withdrew, and how many gave each answer. Read-only apart from promoting the next in line and taking people off, so a cancelled
  * Event keeps showing it.
  */
 function EventRegistrations({ eventId, roster }: { eventId: string; roster: Roster }) {
@@ -103,7 +103,7 @@ function EventRegistrations({ eventId, roster }: { eventId: string; roster: Rost
           ) : null}
         </div>
         {roster.questions.length === 0 ? (
-          <People roster={shown} />
+          <People eventId={eventId} roster={shown} />
         ) : (
           <Tabs defaultValue="people" className="gap-4">
             <TabsList>
@@ -111,7 +111,7 @@ function EventRegistrations({ eventId, roster }: { eventId: string; roster: Rost
               <TabsTrigger value="answers">{t("answers")}</TabsTrigger>
             </TabsList>
             <TabsContent value="people">
-              <People roster={shown} />
+              <People eventId={eventId} roster={shown} />
             </TabsContent>
             <TabsContent value="answers">
               <AnswerOverview roster={shown} />
@@ -123,20 +123,23 @@ function EventRegistrations({ eventId, roster }: { eventId: string; roster: Rost
   )
 }
 
-function People({ roster }: { roster: Roster }) {
+function People({ eventId, roster }: { eventId: string; roster: Roster }) {
   const t = useTranslations("Events.registrations")
   const { questions, confirmed, waitlisted, withdrawn } = roster
+  const removableFrom = roster.canRemove ? eventId : undefined
   return (
     <div className="flex flex-col gap-6">
       <RosterSection
         title={t("confirmedTitle", { count: confirmed.length })}
         questions={questions}
         registrations={confirmed}
+        removableFrom={removableFrom}
       />
       <RosterSection
         title={t("waitlistedTitle", { count: waitlisted.length })}
         questions={questions}
         registrations={waitlisted}
+        removableFrom={removableFrom}
       />
       <RosterSection
         title={t("withdrawnTitle", { count: withdrawn.length })}
