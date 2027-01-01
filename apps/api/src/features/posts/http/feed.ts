@@ -19,6 +19,7 @@ import {
   PostPermissionsSchema,
   postIdParams,
   RichTextDocumentSchema,
+  PastGroupTypeSchema,
   VoiceCapabilitySchema,
   VoiceFamilySchema
 } from "./schemas"
@@ -49,9 +50,14 @@ const ReaderTargetSchema = z
   .object({
     group: NullableGroupLabelSchema,
     voiceFamily: VoiceFamilySchema.nullable(),
-    voiceCapability: VoiceCapabilitySchema.nullable()
+    voiceCapability: VoiceCapabilitySchema.nullable(),
+    pastGroupType: PastGroupTypeSchema.nullable(),
+    includesSitting: z.boolean()
   })
-  .openapi("PostReaderTarget", { description: "An audience target visible to the reader; null group is all CSK." })
+  .openapi("PostReaderTarget", {
+    description:
+      "An audience target visible to the reader; null group is all CSK, unless `pastGroupType` names every past committee of a type."
+  })
 
 const NewsFeedEntrySchema = z
   .object({

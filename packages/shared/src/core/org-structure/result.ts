@@ -15,6 +15,7 @@ export const ORG_STRUCTURE_VIOLATIONS = [
   "group-not-found",
   "group-archived",
   "group-name-taken",
+  "committee-already-active",
   "group-name-ambiguous",
   "choir-created-with-sections",
   "section-count",

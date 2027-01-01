@@ -78,9 +78,15 @@ describe("keeping unsaved changes to a Post", () => {
       audienceAll: false,
       includeFormer: false,
       targets: [
-        { groupId: "11111111-1111-4111-8111-111111111111", voiceFamily: null, voiceCapability: null },
-        { groupId: null, voiceFamily: "B", voiceCapability: null },
-        { groupId: null, voiceFamily: null, voiceCapability: null }
+        {
+          groupId: "11111111-1111-4111-8111-111111111111",
+          voiceFamily: null,
+          voiceCapability: null,
+          pastGroupType: null,
+          includesSitting: false
+        },
+        { groupId: null, voiceFamily: "B", voiceCapability: null, pastGroupType: null, includesSitting: false },
+        { groupId: null, voiceFamily: null, voiceCapability: null, pastGroupType: null, includesSitting: false }
       ]
     })
     unsaved.changeTitle("Group notice")
@@ -94,16 +100,24 @@ describe("keeping unsaved changes to a Post", () => {
       audienceAll: false,
       includeFormer: false,
       targets: [
-        { groupId: "11111111-1111-4111-8111-111111111111", voiceFamily: null, voiceCapability: null },
-        { groupId: null, voiceFamily: "B", voiceCapability: null },
-        { groupId: null, voiceFamily: null, voiceCapability: null }
+        {
+          groupId: "11111111-1111-4111-8111-111111111111",
+          voiceFamily: null,
+          voiceCapability: null,
+          pastGroupType: null,
+          includesSitting: false
+        },
+        { groupId: null, voiceFamily: "B", voiceCapability: null, pastGroupType: null, includesSitting: false },
+        { groupId: null, voiceFamily: null, voiceCapability: null, pastGroupType: null, includesSitting: false }
       ]
     })
   })
 
   test("a copy whose targets can't be read asks for an audience again, instead of reaching everyone", async () => {
     await open()
-    const unreadable = [{ groupId: "not an id", voiceFamily: null, voiceCapability: null }]
+    const unreadable = [
+      { groupId: "not an id", voiceFamily: null, voiceCapability: null, pastGroupType: null, includesSitting: false }
+    ]
     unsaved.changeAddress({
       publisherGroupId: null,
       audienceAll: true,

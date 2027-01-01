@@ -141,7 +141,9 @@ describeWithDatabase("Posts and the News feed over HTTP", database, (t) => {
             {
               group: expect.objectContaining({ name: "KK", type: GroupType.Choir }),
               voiceFamily: null,
-              voiceCapability: null
+              voiceCapability: null,
+              pastGroupType: null,
+              includesSitting: false
             }
           ],
           lastEditorName: null,

@@ -2,13 +2,19 @@ import { associationMembership } from "@/core/db/schema/association-membership"
 import { afterAll, beforeAll, expect, test } from "bun:test"
 import { choirPlacement } from "@/core/db/schema/org-structure"
 import { stockholmToday } from "@csk-hub/shared/core/dates"
-import { PositionCode } from "@csk-hub/shared/core/org-structure"
+import {
+  currentOrganisationYear,
+  GroupType,
+  organisationYearPeriod,
+  PositionCode
+} from "@csk-hub/shared/core/org-structure"
 import { and, eq, inArray, sql } from "drizzle-orm"
 import { evaluatePermission } from "@/core/authz/policy-registry"
-import { post, postTarget } from "@/core/db/schema/posts"
+import { post, postTarget, postTargetColumns } from "@/core/db/schema/posts"
 import { voiceCapability } from "@/core/db/schema/voice"
 import { getPostAuthorizationFacts } from "@/features/org-structure"
 import { describeWithDatabase } from "@test/database"
+import { insertMemberships } from "@test/memberships"
 import { listLatestPosts, listNewsFeed, NEWS_FEED_PAGE_SIZE } from "./news-feed"
 import { getPublishedPost } from "./published"
 import { createPostsTestDatabase, to } from "./test-support"
@@ -62,10 +68,7 @@ describeWithDatabase("finding a published Post", database, (t) => {
   }
 
   async function policyAllows(postId: string, userId: string) {
-    const targets = await t.db
-      .select({ groupId: postTarget.groupId, voiceFamily: postTarget.voiceFamily })
-      .from(postTarget)
-      .where(eq(postTarget.postId, postId))
+    const targets = await t.db.select(postTargetColumns).from(postTarget).where(eq(postTarget.postId, postId))
     const relationships = await getPostAuthorizationFacts(t.db, userId)
     const context = { post: await t.stored(postId), targets, relationships }
 
@@ -119,6 +122,27 @@ describeWithDatabase("finding a published Post", database, (t) => {
         expect(await policyAllows(id, kkBass)).toBe(audienceMembership.active)
         expect(await placesShowing(id, kkBass)).toEqual(audienceMembership.active ? everywhere : nowhere)
       }
+    }
+  })
+
+  test("a Post for every past committee of a type is private, and every query agrees on who its pateter are", async () => {
+    const year = currentOrganisationYear(stockholmToday())
+    const [patet, sitting] = [await t.user(), await t.user()]
+    const lastYears = { groupId: await t.webTeam(year - 1), ...organisationYearPeriod(year - 1) }
+    await insertMemberships(t.db, { userId: patet, ...lastYears })
+    await t.help(sitting, await t.webTeam())
+    const visibility = { active: true, passive: true, former: true, csk: true, choirs: [] }
+    const nowhere = { feed: false, latest: false, page: false, unread: false }
+
+    for (const includesSitting of [false, true]) {
+      const allPast = { groupId: null, voiceFamily: null, pastGroupType: GroupType.WebTeam, includesSitting }
+      const postId = await t.publish(admin, { publisherGroupId: null, targets: [allPast], visibility })
+      expect(await t.stored(postId)).toMatchObject({ visibility: { csk: false, choirs: [] } })
+      expect(await placesShowing(postId, patet)).toEqual(everywhere)
+      expect(await placesShowing(postId, sitting)).toEqual(includesSitting ? everywhere : nowhere)
+      expect(await placesShowing(postId, kkBass)).toEqual(nowhere)
+      for (const userId of [patet, sitting, kkBass])
+        expect(await policyAllows(postId, userId)).toBe((await placesShowing(postId, userId)).page)
     }
   })
 

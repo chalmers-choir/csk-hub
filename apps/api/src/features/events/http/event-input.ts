@@ -21,6 +21,7 @@ import {
   EventTypeSchema,
   NullableEventDocumentSchema,
   ParticipationModeSchema,
+  PastGroupTypeSchema,
   VoiceCapabilitySchema,
   RegistrationQuestionKindSchema,
   RegistrationQuestionTopicSchema,
@@ -65,9 +66,11 @@ const RegistrationFormBodySchema = z
       "In Registration mode, the form's questions in order and the capacity. Answered questions keep their kind and are not removed."
   })
 
-const targetVoiceCriteria = {
+const targetCriteria = {
   voiceFamily: VoiceFamilySchema.optional(),
-  voiceCapability: VoiceCapabilitySchema.optional()
+  voiceCapability: VoiceCapabilitySchema.optional(),
+  pastGroupType: PastGroupTypeSchema.optional(),
+  includesSitting: z.boolean().optional()
 }
 
 export const EventFormBodySchema = z
@@ -93,7 +96,7 @@ export const EventFormBodySchema = z
     }),
     social: z.object({ costInfo: optionalText(LONG_TEXT_MAX_LENGTH) }),
     voiceCapabilityTargetsSupported: z.literal(true).optional(),
-    targets: z.array(z.object({ groupId: z.string().optional(), ...targetVoiceCriteria })).max(50),
+    targets: z.array(z.object({ groupId: z.string().optional(), ...targetCriteria })).max(50),
     audienceAll: z.boolean().openapi({
       description:
         "Whether everyone in CSK may see it. Without targets it is for everyone too; with targets, only for those. An Event needs this, targets or both."
@@ -158,8 +161,11 @@ export const eventFormSchema = z
     targets: z
       .array(
         z
-          .object({ groupId: z.uuid().optional(), ...targetVoiceCriteria })
+          .object({ groupId: z.uuid().optional(), ...targetCriteria })
           .refine(({ voiceFamily, voiceCapability }) => !(voiceFamily && voiceCapability))
+          .refine(({ groupId, voiceFamily, voiceCapability, pastGroupType, includesSitting }) =>
+            pastGroupType ? !(groupId || voiceFamily || voiceCapability) : !includesSitting
+          )
       )
       .max(50),
     audienceAll: z.boolean(),
@@ -173,9 +179,11 @@ export const eventFormSchema = z
   })
   .transform((form): EventInput => ({
     ...form,
-    targets: form.targets.map(({ groupId, voiceFamily, voiceCapability }) => ({
+    targets: form.targets.map(({ groupId, voiceFamily, voiceCapability, pastGroupType, includesSitting }) => ({
       groupId: groupId ?? null,
       voiceFamily: voiceFamily ?? null,
-      voiceCapability: voiceCapability ?? null
+      voiceCapability: voiceCapability ?? null,
+      pastGroupType: pastGroupType ?? null,
+      includesSitting: includesSitting ?? false
     }))
   }))

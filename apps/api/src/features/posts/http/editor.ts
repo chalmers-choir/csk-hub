@@ -5,6 +5,7 @@ import { GroupLabelSchema } from "@/features/org-structure"
 import { getEditablePost, getPostComposeOptions, listOwnDrafts } from "../compose/reads"
 import { postAccess } from "./context"
 import {
+  PastGroupTypeSchema,
   postIdParams,
   PostPermissionsSchema,
   RichTextDocumentSchema,
@@ -16,10 +17,13 @@ const AudienceTargetSchema = z
   .object({
     groupId: z.string().nullable(),
     voiceFamily: VoiceFamilySchema.nullable(),
-    voiceCapability: VoiceCapabilitySchema.nullable()
+    voiceCapability: VoiceCapabilitySchema.nullable(),
+    pastGroupType: PastGroupTypeSchema.nullable(),
+    includesSitting: z.boolean()
   })
   .openapi("PostAudienceTarget", {
-    description: "A Group and a Voice criterion must both match. Any one target is enough."
+    description:
+      "A Group and a Voice criterion must both match. `pastGroupType` stands alone, for every past committee of the type, and the sitting one with `includesSitting`. Any one target is enough."
   })
 
 const OwnDraftsSchema = z
@@ -43,7 +47,10 @@ const ComposeOptionsSchema = z
     publisherIds: z.array(z.string()).openapi({ description: "Groups the caller may publish as." }),
     audiencesByPublisher: z.record(z.string(), z.array(z.string())).openapi({
       description: 'For each publisher id (`""` for personal), the Groups the caller may address.'
-    })
+    }),
+    pastGroupTypes: z
+      .array(PastGroupTypeSchema)
+      .openapi({ description: "The types whose past committees the caller may address all at once." })
   })
   .openapi("PostComposeOptions", { description: "Presentation only; every write validates its address again." })
 

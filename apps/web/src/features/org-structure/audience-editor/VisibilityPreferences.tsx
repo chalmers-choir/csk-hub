@@ -5,7 +5,7 @@ import {
   type Visibility,
   visibleToChoirs
 } from "@csk-hub/shared/shared/visibility"
-import { Settings2Icon } from "lucide-react"
+import { LockIcon, Settings2Icon } from "lucide-react"
 import { useId, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { Button, buttonVariants } from "@/shared/ui/base/button"
@@ -138,5 +138,16 @@ function PreferencesFields({
         </Button>
       </DialogFooter>
     </>
+  )
+}
+
+/** In place of the preferences when an audience is private, as for committees and pateter. */
+export function PrivateAudience({ kind }: { kind: "post" | "event" }) {
+  const t = useTranslations("Audience")
+  return (
+    <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
+      <LockIcon aria-hidden="true" className="size-4" />
+      {t(kind === "post" ? "privatePost" : "privateEvent")}
+    </span>
   )
 }

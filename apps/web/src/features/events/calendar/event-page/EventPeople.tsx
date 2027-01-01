@@ -3,7 +3,7 @@ import { byPresentValue } from "@csk-hub/shared/features/events/model"
 import { UserRound, Users } from "lucide-react"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
 import { AudienceMembership } from "@/features/org-structure/audience-editor"
-import { useActingGroupLabel } from "@/features/org-structure/group-label"
+import { useActingGroupLabel, useTargetGroupLabel } from "@/features/org-structure/group-label"
 import type { EventPage } from "../../queries"
 import { Information } from "./Information"
 
@@ -53,13 +53,13 @@ function useAudienceDescription({ audienceAll, targets }: EventPage) {
   const t = useTranslations("Events.calendar")
   const capabilityLabel = useVoiceCapabilityLabel()
   const format = useFormatter()
-  const groupLabel = useActingGroupLabel()
+  const targetGroupLabel = useTargetGroupLabel()
   if (audienceAll && targets.length === 0) return t("everyoneInCsk")
   const words = targets
-    .map(({ group, voiceFamily, voiceCapability }) => ({
-      group: group ? groupLabel(group) : null,
-      voiceFamily,
-      voiceCapability
+    .map((target) => ({
+      group: targetGroupLabel(target),
+      voiceFamily: target.voiceFamily,
+      voiceCapability: target.voiceCapability
     }))
     .sort((a, b) => byPresentValue(a.group, b.group) || byPresentValue(a.voiceFamily, b.voiceFamily))
     .map(({ group, voiceFamily, voiceCapability }) => {

@@ -1,3 +1,4 @@
+import { PAST_GROUP_TYPES } from "@csk-hub/shared/core/org-structure"
 import { audienceMembershipSchema, visibilitySchema } from "@csk-hub/shared/shared/visibility"
 import { eventDocument } from "@csk-hub/shared/features/events/event-document"
 import type { EventFormValues } from "@csk-hub/shared/features/events/form-values"
@@ -77,10 +78,14 @@ export function parseStoredEvent(value: unknown): EventFormValues | null {
     const capability = row.voiceCapability ?? ""
     if (capability !== "" && !isVoiceDivision(capability)) return null
     if (voice && capability) return null
+    const pastGroupType = row.pastGroupType ? PAST_GROUP_TYPES.find((type) => type === row.pastGroupType) : ""
+    if (pastGroupType === undefined) return null
     targets.push({
       groupId: typeof row.groupId === "string" ? row.groupId : "",
       voiceFamily: voice,
-      voiceCapability: capability
+      voiceCapability: capability,
+      pastGroupType,
+      includesSitting: row.includesSitting === true
     })
   }
 

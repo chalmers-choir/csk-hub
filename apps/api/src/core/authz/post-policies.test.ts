@@ -390,12 +390,12 @@ describe("choosing the audience", () => {
     expect(mayPublish(busy, { ...personal, targets: [to("MK")] })).toBe(false)
   })
 
-  test("covers every active Group when publishing as the Board", () => {
+  test("covers every active Group for the sitting Board, whoever they publish as", () => {
     const chair = person("chair", { represents: ["Board", "Gig group"] })
     const toMkBasses = { targets: [to("MK basses")] }
     expect(mayPublish(chair, { publisherGroupId: "Board", ...toMkBasses })).toBe(true)
-    expect(mayPublish(chair, { ...fromGigGroup, ...toMkBasses })).toBe(false)
-    expect(mayPublish(chair, { ...personal, ...toMkBasses })).toBe(false)
+    expect(mayPublish(chair, { ...fromGigGroup, ...toMkBasses })).toBe(true)
+    expect(mayPublish(chair, { ...personal, ...toMkBasses })).toBe(true)
     expect(mayPublish(withGroupArchived(chair, "MK basses"), { publisherGroupId: "Board", ...toMkBasses })).toBe(false)
   })
 

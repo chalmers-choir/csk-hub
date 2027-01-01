@@ -1,15 +1,24 @@
 import type { Visibility } from "@csk-hub/shared/shared/visibility"
+import { stockholmToday } from "@csk-hub/shared/core/dates"
 import { GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
 import type { EventType } from "@csk-hub/shared/features/events/model"
-import type { VoiceDivision, VoiceFamily } from "@csk-hub/shared/features/voice/model"
+import type { VoiceFamily } from "@csk-hub/shared/features/voice/model"
 import { and, eq, inArray, or } from "drizzle-orm"
 import { AuthorizationDeniedError, type AuthorizationActor, type RequestAuthorization } from "@/core/authz"
+import type { AudienceTarget } from "@/core/authz/audience-target"
 import { canManageConcertsOf } from "@/core/authz/event-policies"
-import { canManageWorkOf, isCurrentGroup } from "@/core/authz/group-policies"
+import {
+  addressablePastTypes,
+  canAddressPateter,
+  canManageWorkOf,
+  isCurrentGroup,
+  isPastGroup
+} from "@/core/authz/group-policies"
 import type { Database, Transaction } from "@/core/db"
-import { event, eventTarget } from "@/core/db/schema/events"
+import { event, eventTarget, eventTargetColumns } from "@/core/db/schema/events"
 import {
   getGroupAuthorizationFacts,
+  listMembershipsOfUser,
   lockGroupAuthorizationFacts,
   lockRepresentationFacts
 } from "@/features/org-structure"
@@ -73,15 +82,52 @@ function scheduledChoirIds(access: EventAccess, facts: GroupFacts) {
     .map(({ id }) => id)
 }
 
-type TargetInput = { groupId: string | null; voiceFamily: string | null; voiceCapability?: VoiceDivision | null }
+type TargetInput = Pick<AudienceTarget, "groupId" | "voiceCapability" | "pastGroupType" | "includesSitting"> & {
+  voiceFamily: string | null
+}
 
 export function targetFacts(facts: GroupFacts, targets: readonly TargetInput[]) {
-  return targets.map(({ groupId, voiceFamily, voiceCapability }) => ({
+  return targets.map(({ groupId, voiceFamily, voiceCapability, pastGroupType, includesSitting }) => ({
     groupId,
     groupType: facts.groups.find(({ id }) => id === groupId)?.type ?? null,
     voiceFamily: voiceFamily as VoiceFamily | null,
-    voiceCapability: voiceCapability ?? null
+    voiceCapability: voiceCapability ?? null,
+    pastGroupType: pastGroupType ?? null,
+    includesSitting: includesSitting ?? false
   }))
+}
+
+/** The past committees whose pateter the actor may make an Event for, one by one and by type. */
+export async function addressablePastGroups(tx: Transaction, actor: AuthorizationActor, facts: GroupFacts) {
+  const { userId } = actor
+  const memberships = await listMembershipsOfUser(tx, { userId, from: stockholmToday() })
+  const own = { groups: facts.groups, memberships: memberships.map((membership) => ({ ...membership, userId })) }
+  return {
+    groupIds: facts.groups.filter((group) => canAddressPateter(actor, group, own)).map(({ id }) => id),
+    types: addressablePastTypes(actor, own)
+  }
+}
+
+/** Whether every past Group or type among the Targets is one the Event already had or one the actor may address. */
+async function mayAddressPastGroups(
+  tx: Transaction,
+  actor: AuthorizationActor,
+  facts: GroupFacts,
+  { proposed = [], stored = [] }: { proposed?: readonly TargetInput[]; stored?: readonly TargetInput[] }
+) {
+  const addedTypes = proposed.flatMap(({ pastGroupType }) =>
+    pastGroupType && !stored.some((target) => target.pastGroupType === pastGroupType) ? [pastGroupType] : []
+  )
+  const added = facts.groups.filter(
+    (group) =>
+      isPastGroup(group) &&
+      proposed.some(({ groupId }) => groupId === group.id) &&
+      !stored.some(({ groupId }) => groupId === group.id)
+  )
+  if (added.length === 0 && addedTypes.length === 0) return true
+
+  const { groupIds, types } = await addressablePastGroups(tx, actor, facts)
+  return added.every(({ id }) => groupIds.includes(id)) && addedTypes.every((type) => types.includes(type))
 }
 
 /**
@@ -130,16 +176,17 @@ export async function withEventPermission<T>(
       : []
     if (action === "event.create") {
       const context = { ...eventGroupContext(facts, proposed?.organiserGroupId), type: proposed?.type ?? "Other" }
-      access.requirePermission({ action, context })
+      const request = { action, context } as const
+      access.requirePermission(request)
+      if (!(await mayAddressPastGroups(tx, actor, facts, { proposed: proposed?.targets })))
+        throw new AuthorizationDeniedError(request, actor)
     } else {
       // If reassigned during lock acquisition, force fresh facts rather than using an unlocked Group.
       const stable = resource && resource.organiserGroupId === observed?.organiserGroupId
       const stored = resource
         ? await tx
             .select({
-              groupId: eventTarget.groupId,
-              voiceFamily: eventTarget.voiceFamily,
-              voiceCapability: eventTarget.voiceCapability
+              ...eventTargetColumns
             })
             .from(eventTarget)
             .where(eq(eventTarget.eventId, resource.id))
@@ -166,6 +213,8 @@ export async function withEventPermission<T>(
           }
         } as const
         access.requirePermission(request)
+        if (!(await mayAddressPastGroups(tx, actor, facts, { proposed: proposed?.targets, stored })))
+          throw new AuthorizationDeniedError(request, actor)
         if (
           proposed?.voiceCapabilityTargetsSupported === false &&
           targets.some(({ voiceCapability }) => voiceCapability)

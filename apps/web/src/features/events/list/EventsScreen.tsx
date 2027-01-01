@@ -3,7 +3,7 @@ import { byPresentValue } from "@csk-hub/shared/features/events/model"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { useTranslations } from "@/core/i18n/translations"
-import { useActingGroupLabel } from "@/features/org-structure/group-label"
+import { useActingGroupLabel, useTargetGroupLabel } from "@/features/org-structure/group-label"
 import { ContentPage } from "@/shared/layouts/ContentPage"
 import { Empty, EmptyHeader, EmptyTitle } from "@/shared/ui/base/empty"
 import { Skeleton } from "@/shared/ui/base/skeleton"
@@ -60,16 +60,17 @@ function EventRow({ row }: { row: ManagedEvent }) {
   const t = useTranslations("Events.list")
   const types = useTranslations("Events.types")
   const capabilityLabel = useVoiceCapabilityLabel()
+  const targetGroupLabel = useTargetGroupLabel()
   const groupLabel = useActingGroupLabel()
   const { time, until } = useEventTime(row)
   const audience =
     row.audienceAll && row.targets.length === 0
       ? t("everyoneInCsk")
       : row.targets
-          .map(({ group, voiceFamily, voiceCapability }) => ({
-            group: group ? groupLabel(group) : null,
-            voiceFamily,
-            voiceCapability
+          .map((target) => ({
+            group: targetGroupLabel(target),
+            voiceFamily: target.voiceFamily,
+            voiceCapability: target.voiceCapability
           }))
           .sort((a, b) => byPresentValue(a.group, b.group) || byPresentValue(a.voiceFamily, b.voiceFamily))
           .map(({ group, voiceFamily, voiceCapability }) => {

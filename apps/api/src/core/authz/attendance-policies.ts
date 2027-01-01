@@ -98,7 +98,8 @@ function isSectionCalled(
   targets: readonly AudienceTarget[],
   capabilities: PermissionContext["attendance.view"]["member"]["voiceCapabilities"]
 ): boolean {
-  return targets.some(({ groupId, groupType, voiceFamily, voiceCapability }) => {
+  return targets.some(({ groupId, groupType, voiceFamily, voiceCapability, pastGroupType }) => {
+    if (pastGroupType) return false
     const callsItsChoir = groupType === GroupType.Choir && groupId === section.choirId
     const callsTheSection = groupType === GroupType.Section && groupId === section.groupId
     const isInScope = groupId === null || callsItsChoir || callsTheSection

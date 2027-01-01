@@ -61,18 +61,12 @@ test.afterAll(async () => {
 const newsLink = (page: Page) => primaryNavigation(page).getByRole("link", { name: /^News/ })
 
 /** Chooses the audience for the selected publisher. */
-async function address(page: Page, { audience, voice }: { audience: string; voice?: string }) {
+async function address(page: Page, { kind, name }: { kind: "Choir" | "Can sing"; name: string }) {
   await page.getByRole("button", { name: "Audience", exact: true }).click()
   const dialog = page.getByRole("dialog", { name: "Edit audience" })
   await expect(dialog.getByRole("combobox", { name: "Publish as" })).toHaveCount(0)
-  await dialog.getByText("Selected audience").click()
-  await dialog.getByRole("button", { name: "Add target" }).click()
-  await dialog.getByRole("combobox", { name: "Group for target 1" }).click()
-  await page.getByRole("option", { name: audience }).click()
-  if (voice) {
-    await dialog.getByRole("combobox", { name: "Voice criterion" }).click()
-    await page.getByRole("option", { name: voice, exact: true }).click()
-  }
+  await dialog.getByRole("radio", { name: kind, exact: true }).click()
+  await dialog.getByRole("checkbox", { name, exact: true }).click()
   await dialog.getByRole("button", { name: "Done" }).click()
   await expect(dialog).toBeHidden()
 }
@@ -130,12 +124,12 @@ test("a member publishes to a Choir; its singers see the Post unread, live, and 
   await expect(writing.getByText("Choose an audience for this post.")).toBeVisible()
   await expect(writing.getByLabel("Title")).toHaveValue(title)
 
-  await address(writing, { audience: choirName, voice: "Can sing B2" })
+  await address(writing, { kind: "Can sing", name: "B2" })
   await writing.getByRole("button", { name: "Publish", exact: true }).click()
   await expect(writing).toHaveURL(/\/news\/[0-9a-f-]+$/)
   personalPost = new URL(writing.url()).pathname
   await expect(writing.getByRole("heading", { level: 1, name: title })).toBeVisible()
-  await expect(writing.getByRole("group", { name: "Audience" })).toContainText(`Can sing B2 in ${choirName}`)
+  await expect(writing.getByRole("group", { name: "Audience" })).toContainText("Can sing B2")
 
   // Without Redis nothing is pushed to the open page; opening it again reads the new state.
   if (!realtime) await listening.reload()
@@ -254,7 +248,7 @@ test("a Group's recalled Post is shared with its co-editors, who can revise and 
   await mark(listening)
   await writing.goto("/news/new")
   await writing.getByRole("dialog", { name: "Publish as" }).getByRole("button", { name: gigName }).click()
-  await address(writing, { audience: choirName })
+  await address(writing, { kind: "Choir", name: choirName })
   await write(writing, title, "Meet at the north pier.")
   await writing.getByRole("button", { name: "Publish", exact: true }).click()
   await expect(writing.getByRole("heading", { level: 1, name: title })).toBeVisible()

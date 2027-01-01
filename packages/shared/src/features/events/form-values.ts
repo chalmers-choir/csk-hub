@@ -1,3 +1,4 @@
+import type { PastGroupType } from "../../core/org-structure"
 import type { MembershipSelection, Visibility } from "../../shared/visibility"
 import type { IsoDate, LocalDateTime } from "../../core/dates"
 import type { RichTextDocument } from "../rich-text/document"
@@ -36,7 +37,14 @@ export type EventFormValues = {
   contactName: string
   contactDetails: string
   costInfo: string
-  targets: { groupId: string; voiceFamily: VoiceFamily | ""; voiceCapability?: VoiceDivision | "" }[]
+  targets: {
+    groupId: string
+    voiceFamily: VoiceFamily | ""
+    voiceCapability?: VoiceDivision | ""
+    /** In place of the rest: every past committee of the type, and with `includesSitting` the sitting one. */
+    pastGroupType?: PastGroupType | ""
+    includesSitting?: boolean
+  }[]
   /** For everyone in CSK, in place of any Targets. */
   audienceAll: boolean
   /** For the Targets, but everyone in CSK may see it. Only counts with Targets. */

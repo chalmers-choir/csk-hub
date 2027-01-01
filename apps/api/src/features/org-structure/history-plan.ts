@@ -2,6 +2,7 @@ import { createHash } from "node:crypto"
 import {
   GROUP_POLICIES,
   GroupType,
+  NAMED_COMMITTEE_TYPES,
   type OrgStructureResult,
   type OrgStructureViolation,
   POSITION_DEFINITIONS,
@@ -252,7 +253,7 @@ function groupOf(tx: Transaction, names: NamedGroup[], entry: HistoryPlanEntry):
     case "choir":
       return findGroup(names, [GroupType.Choir], entry.choir)
     case "group":
-      return findGroup(names, [GroupType.GigGroup, GroupType.Other], entry.group)
+      return findGroup(names, [GroupType.GigGroup, ...NAMED_COMMITTEE_TYPES], entry.group)
     case "committee":
       return typedGroup(tx, entry.committee, entry.year)
     case "position": {

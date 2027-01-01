@@ -69,6 +69,10 @@ tenure stays in history. For David to continue next year takes a new appointment
   capability or a current Section Voice. That is checked only then.
 - An archived Group keeps its history, and past periods can still be recorded or corrected in it.
   Archiving a Choir archives its Sections. Annual Groups end with their year and aren't archived by hand.
+- The book committees, Jubileumskommittéer and Other Groups are appointed when needed. An Admin creates one,
+  renames it once its year is known, and archives it when it is done. At most one committee for each book is active, and
+  there may be none. Each book has a Group type of its own, so that permissions can follow its committee whatever it is
+  called. Every Jubileumskommitté has the same type, and several can be active at once.
 
 ### Positions
 

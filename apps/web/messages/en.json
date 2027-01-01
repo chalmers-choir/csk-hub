@@ -518,18 +518,25 @@
     "editTitle": "Edit audience",
     "label": "Audience",
     "allCsk": "All CSK",
-    "selectedTargets": "Selected audience",
-    "visibility": "Who can see it",
-    "visibleToTargets": "Only the selected",
+    "choose": "Choose an audience",
+    "kinds": {
+      "all": "CSK",
+      "choirs": "Choir",
+      "sections": "Section",
+      "capabilities": "Can sing",
+      "gigGroups": "Gig group",
+      "committees": "Committees",
+      "pateter": "Pateter"
+    },
+    "pastCommittee": "Committee and year",
+    "choosePastCommittee": "Choose a committee",
+    "includeSitting": "Include the sitting one",
+    "privatePost": "Only the audience can read it",
+    "privateEvent": "Only the audience can see it",
+    "nothingToChoose": "There is nothing here you can choose.",
+    "someChoirsUnavailable": "You can't address the greyed-out Choirs here.",
     "visibleToAll": "Everyone in CSK",
-    "includeFormer": "Include former members",
-    "targets": "Audience targets",
-    "targetGroup": "Group for target {number}",
-    "targetVoice": "Voice criterion",
-    "anyGroup": "Any group",
-    "anyVoice": "Any voice",
-    "removeTarget": "Remove target {number}",
-    "addTarget": "Add target"
+    "includeFormer": "Include former members"
   },
   "Theme": {
     "label": "Theme",
@@ -1077,6 +1084,22 @@
     "archive": "Archive",
     "archiveTitle": "Archive {name}?",
     "archiveDescription": "Archiving hides the group. It ends no Membership or Position, and nothing is deleted.",
+    "allPast": {
+      "Board": "All earlier Boards",
+      "SocialCommittee": "All earlier party committees",
+      "GigCommittee": "All earlier gig committees",
+      "ConcertCommittee": "All earlier concert committees",
+      "RecruitmentCommittee": "All earlier recruitment committees",
+      "TourCommittee": "All earlier tour committees",
+      "NominationCommittee": "All earlier nomination committees",
+      "WebTeam": "All earlier web committees",
+      "Archives": "All earlier archivists",
+      "MemorisationCommittee": "All earlier memorisation committees",
+      "GreenBookCommittee": "All earlier Green Book committees",
+      "BlackBookCommittee": "All earlier Black Book committees",
+      "AnniversaryCommittee": "All earlier anniversary committees"
+    },
+    "includingSitting": "{name}, including the sitting one",
     "types": {
       "Choir": "Choir",
       "Section": "Section",
@@ -1092,6 +1115,9 @@
       "ParentsMeeting": "Section parents",
       "Archives": "Archivists",
       "MemorisationCommittee": "Memorisation committee",
+      "GreenBookCommittee": "Green Book committee",
+      "BlackBookCommittee": "Black Book committee",
+      "AnniversaryCommittee": "Anniversary committee",
       "Other": "Other"
     },
     "errors": {
@@ -1100,6 +1126,7 @@
       "annual-group-lifecycle-derived": "Annual groups follow their organisational year and cannot be manually archived.",
       "group-archived": "This group is archived and can no longer be changed.",
       "group-name-taken": "An active group with this name already exists here.",
+      "committee-already-active": "There already is an active one. Archive it first.",
       "choir-created-with-sections": "Choirs and Sections cannot be created here.",
       "section-count": "A Choir needs exactly four Sections.",
       "voice-in-several-sections": "A Voice can belong to only one Section in a Choir.",
@@ -1861,6 +1888,7 @@
       "removeNotBegun": "They had not begun before today, so no record is kept.",
       "lastDay": "Last day",
       "create": "New group",
+      "kind": "Kind",
       "createDescription": "A CSK-wide group outside the fixed committees, without a yearly renewal."
     },
     "choirs": {

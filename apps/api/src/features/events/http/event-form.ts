@@ -28,6 +28,7 @@ import {
   EventTypeSchema,
   NullableEventDocumentSchema,
   ParticipationModeSchema,
+  PastGroupTypeSchema,
   RegistrationQuestionSchema,
   violations,
   VoiceCapabilitySchema,
@@ -40,6 +41,9 @@ const FormOptionsSchema = z
     groups: z
       .array(z.object({ id: z.string(), active: z.boolean(), label: GroupLabelSchema }))
       .openapi({ description: "Every Group the form may name, unsorted: clients sort by their own label." }),
+    pastGroupTypes: z
+      .array(PastGroupTypeSchema)
+      .openapi({ description: "The types whose past committees the Event may be for all at once." }),
     organiserGroupIds: z.array(z.string()).openapi({ description: "The Groups offered as the Organiser group." }),
     concertOrganiserGroupIds: z
       .array(z.string())
@@ -75,7 +79,9 @@ const FormValuesSchema = z
       z.object({
         groupId: z.string(),
         voiceFamily: VoiceFamilySchema.or(z.literal("")),
-        voiceCapability: VoiceCapabilitySchema.or(z.literal(""))
+        voiceCapability: VoiceCapabilitySchema.or(z.literal("")),
+        pastGroupType: PastGroupTypeSchema.or(z.literal("")),
+        includesSitting: z.boolean()
       })
     ),
     audienceAll: z.boolean().openapi({ description: "For everyone in CSK, and so without targets." }),
@@ -187,7 +193,11 @@ export const eventFormRouter = createRouter()
       {
         action: "event.create",
         eventId: null,
-        proposed: { organiserGroupId: input.organiserGroupId ?? null, type: input.type }
+        proposed: {
+          organiserGroupId: input.organiserGroupId ?? null,
+          type: input.type,
+          targets: input.targets ?? []
+        }
       },
       (database, actorId) => createEvent(database, { ...input, createdBy: actorId })
     )
@@ -209,7 +219,9 @@ export const eventFormRouter = createRouter()
             ...editor.values,
             targets: editor.values.targets.map((target) => ({
               ...target,
-              voiceCapability: target.voiceCapability ?? ""
+              voiceCapability: target.voiceCapability ?? "",
+              pastGroupType: target.pastGroupType ?? "",
+              includesSitting: target.includesSitting ?? false
             }))
           },
           options

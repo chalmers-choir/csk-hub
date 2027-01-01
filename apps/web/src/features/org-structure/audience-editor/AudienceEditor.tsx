@@ -1,55 +1,96 @@
-import type { MembershipSelection } from "@csk-hub/shared/shared/visibility"
-import { useId } from "react"
+import type { PastGroupType } from "@csk-hub/shared/core/org-structure"
+import {
+  ACTIVE_ONLY,
+  EVERY_STATUS,
+  MEMBERSHIP_STATUSES,
+  type MembershipSelection
+} from "@csk-hub/shared/shared/visibility"
+import { AnimatePresence } from "motion/react"
+import { useId, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/shared/ui/base/field"
 import { RadioGroup, RadioGroupItem } from "@/shared/ui/base/radio-group"
-import { AnimatePresence } from "motion/react"
 import { MembershipFields } from "./Membership"
-import { type AudienceTarget, type TargetFieldsProps, TargetList } from "./TargetList"
+import { type AudienceKind, CHECKLIST_KINDS } from "./audience-kind"
+import { PateterSelect } from "./PateterSelect"
+import { Unfold } from "./Unfold"
+import { TargetChecklist } from "./TargetChecklist"
+import type { AudienceGroup, AudienceTarget } from "./audience-target"
 
-export type { AudienceTarget }
+export type { AudienceGroup, AudienceTarget }
 
 export type AudienceValue = {
-  /** Blank until someone chooses, for an editor that must not suggest everyone. */
-  kind: "all" | "targets" | ""
-  /** Kept while everyone is chosen, so that changing back loses nothing. */
+  kind: AudienceKind
+  /** Kept while another kind is chosen, so that changing back loses nothing. Save `targetsFor` the kind. */
   targets: AudienceTarget[]
   membership: MembershipSelection
 }
 
-/**
- * Who a Post or an Event is for: everyone in CSK, or chosen Groups and Voices, and the membership statuses among them.
- * The rows keep their own keys, so remount it with a new `key` when the Targets change from outside.
- */
+/** Who a Post or an Event is for: everyone in CSK, whole Groups of one kind, or those who can sing a Voice. */
 export function AudienceEditor({
   value,
   onChange,
-  error,
-  ...targetProps
-}: TargetFieldsProps & {
+  groups,
+  pastGroupTypes,
+  error
+}: {
   value: AudienceValue
   onChange: (value: AudienceValue) => void
+  groups: readonly AudienceGroup[]
+  /** The types whose past committees can be chosen all at once. */
+  pastGroupTypes: readonly PastGroupType[]
   /** What is wrong with the audience as a whole. */
   error?: string
 }) {
   const { kind, targets, membership } = value
+  const t = useTranslations("Audience")
+  const id = useId()
+  const setTargets = (next: AudienceTarget[]) => onChange({ ...value, targets: next })
+  // Pateter have often stopped singing, so they start with every status. Any other choice gets back what it had.
+  const [membershipElsewhere, setMembershipElsewhere] = useState(kind === "pateter" ? ACTIVE_ONLY : membership)
+  function chooseKind(next: AudienceKind) {
+    if (next === "pateter") {
+      setMembershipElsewhere(membership)
+      onChange({ ...value, kind: next, membership: EVERY_STATUS })
+      return
+    }
+    const isUntouched = kind === "pateter" && MEMBERSHIP_STATUSES.every((status) => membership[status])
+    onChange({ ...value, kind: next, membership: isUntouched ? membershipElsewhere : membership })
+  }
+  const invalid = Boolean(error) && kind === ""
   return (
     <div className="flex flex-col gap-4">
-      <AudienceChoice
-        value={kind}
-        invalid={Boolean(error) && kind === ""}
-        onChange={(next) => onChange({ ...value, kind: next })}
-      />
-      <AnimatePresence initial={false}>
-        {kind === "targets" ? (
-          <TargetList
-            key="targets"
-            {...targetProps}
-            targets={targets}
-            onChange={(next) => onChange({ ...value, targets: next })}
-          />
-        ) : null}
-      </AnimatePresence>
+      <FieldSet data-invalid={invalid}>
+        <FieldLegend variant="label">{t("label")}</FieldLegend>
+        <RadioGroup value={kind} onValueChange={(next) => chooseKind(next as AudienceKind)}>
+          {(["all", ...CHECKLIST_KINDS, "pateter"] as const).map((choice) => (
+            <div key={choice}>
+              <Field orientation="horizontal" data-invalid={invalid}>
+                <RadioGroupItem id={id + choice} value={choice} aria-invalid={invalid || undefined} />
+                <FieldLabel htmlFor={id + choice} className="font-normal">
+                  {t(`kinds.${choice}`)}
+                </FieldLabel>
+              </Field>
+              <AnimatePresence initial={false}>
+                {choice === "all" || choice !== kind ? null : (
+                  <Unfold key={choice} className="pl-7">
+                    {choice === "pateter" ? (
+                      <PateterSelect
+                        groups={groups}
+                        pastGroupTypes={pastGroupTypes}
+                        targets={targets}
+                        onChange={setTargets}
+                      />
+                    ) : (
+                      <TargetChecklist kind={choice} groups={groups} targets={targets} onChange={setTargets} />
+                    )}
+                  </Unfold>
+                )}
+              </AnimatePresence>
+            </div>
+          ))}
+        </RadioGroup>
+      </FieldSet>
       <FieldError>{error}</FieldError>
       <MembershipFields
         required
@@ -57,60 +98,5 @@ export function AudienceEditor({
         onChange={(change) => onChange({ ...value, membership: { ...membership, ...change } })}
       />
     </div>
-  )
-}
-
-function AudienceChoice({
-  value,
-  invalid,
-  onChange
-}: {
-  value: AudienceValue["kind"]
-  invalid: boolean
-  onChange: (value: AudienceValue["kind"]) => void
-}) {
-  const t = useTranslations("Audience")
-  return (
-    <Choices
-      legend={t("label")}
-      choices={[
-        { value: "all", label: t("allCsk") },
-        { value: "targets", label: t("selectedTargets") }
-      ]}
-      value={value}
-      invalid={invalid}
-      onChange={(next) => onChange(next as AudienceValue["kind"])}
-    />
-  )
-}
-
-function Choices({
-  legend,
-  choices,
-  value,
-  invalid = false,
-  onChange
-}: {
-  legend: string
-  choices: { value: string; label: string }[]
-  value: string
-  invalid?: boolean
-  onChange: (value: string) => void
-}) {
-  const id = useId()
-  return (
-    <FieldSet data-invalid={invalid}>
-      <FieldLegend variant="label">{legend}</FieldLegend>
-      <RadioGroup value={value} onValueChange={(next) => onChange(String(next))}>
-        {choices.map((choice) => (
-          <Field key={choice.value} orientation="horizontal" data-invalid={invalid}>
-            <RadioGroupItem id={`${id}-${choice.value}`} value={choice.value} aria-invalid={invalid || undefined} />
-            <FieldLabel htmlFor={`${id}-${choice.value}`} className="font-normal">
-              {choice.label}
-            </FieldLabel>
-          </Field>
-        ))}
-      </RadioGroup>
-    </FieldSet>
   )
 }

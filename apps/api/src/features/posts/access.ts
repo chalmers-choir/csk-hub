@@ -1,9 +1,10 @@
 import { audienceStatus } from "@csk-hub/shared/shared/visibility"
+import { PAST_GROUP_TYPES } from "@csk-hub/shared/core/org-structure"
 import { VOICE_FAMILIES } from "@csk-hub/shared/features/voice/model"
 import { and, eq, exists, inArray, isNotNull, isNull, not, or, sql } from "drizzle-orm"
 import { AuthorizationDeniedError, type RequestAuthorization } from "@/core/authz"
 import type { AuthorizationActor, PostAddress, PostRelationships } from "@/core/authz/model"
-import { currentPostMemberships, matchesPostTarget, postReaderChoirs } from "@/core/authz/post-audience"
+import { matchesPostTarget, postReaderChoirs, targetedPostMemberships } from "@/core/authz/post-audience"
 import { canManagePostsOf } from "@/core/authz/post-policies"
 import type { Database, Transaction } from "@/core/db"
 import { post, postTarget } from "@/core/db/schema/posts"
@@ -91,7 +92,7 @@ function openToEveryone({ associationStatus }: PostRelationships) {
 }
 
 function matchesSomeTarget(database: Database, actor: AuthorizationActor, relationships: PostRelationships) {
-  const memberIds = currentPostMemberships(actor, relationships).map((m) => m.groupId)
+  const memberIds = targetedPostMemberships(actor, relationships).map((m) => m.groupId)
   const voiceMatches = VOICE_FAMILIES.map((voiceFamily) => {
     const scopes = relationships.groups
       .filter((g) => matchesPostTarget(actor, { groupId: g.id, voiceFamily }, relationships))
@@ -102,6 +103,10 @@ function matchesSomeTarget(database: Database, actor: AuthorizationActor, relati
       or(cskWide ? isNull(postTarget.groupId) : sql`false`, inArray(postTarget.groupId, scopes))
     )
   })
+  const typesMatched = (includesSitting: boolean) =>
+    PAST_GROUP_TYPES.filter((pastGroupType) =>
+      matchesPostTarget(actor, { groupId: null, voiceFamily: null, pastGroupType, includesSitting }, relationships)
+    )
   return exists(
     database
       .select({ id: postTarget.postId })
@@ -109,6 +114,11 @@ function matchesSomeTarget(database: Database, actor: AuthorizationActor, relati
       .where(
         and(
           eq(postTarget.postId, post.id),
+          or(
+            isNull(postTarget.pastGroupType),
+            inArray(postTarget.pastGroupType, typesMatched(false)),
+            and(postTarget.includesSitting, inArray(postTarget.pastGroupType, typesMatched(true)))
+          ),
           or(isNull(postTarget.groupId), inArray(postTarget.groupId, memberIds)),
           or(isNull(postTarget.voiceFamily), ...voiceMatches),
           or(

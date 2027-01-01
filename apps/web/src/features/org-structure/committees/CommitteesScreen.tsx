@@ -53,7 +53,7 @@ export function CommitteesScreen({
   )
 }
 
-/** An Other Group has a name of its own; the rest are named by their type. */
+/** A committee without a year has a name of its own; the rest are named by their type. */
 function useCommitteeName() {
   const types = useTranslations("Groups.types")
 

@@ -215,8 +215,9 @@ describeWithDatabase("Committees and Other Groups over HTTP", database, (t) => {
 
   test("an Other Group is created, renamed and archived, keeping its members' history", async () => {
     expect((await post("/groups", { name: " " })).status).toBe(400)
-    // The type is fixed: a forged one is ignored.
-    expect((await post("/groups", { name: "Other from HTTP", type: GroupType.Board })).status).toBe(204)
+    // Only a named committee has a type to choose.
+    expect((await post("/groups", { name: "Forged", type: GroupType.Board })).status).toBe(400)
+    expect((await post("/groups", { name: "Other from HTTP" })).status).toBe(204)
     const [row] = await t.db.select().from(group).where(eq(group.name, "Other from HTTP"))
     expect(row).toMatchObject({ type: GroupType.Other, choirId: null, organisationYear: null, active: true })
     const groupId = row?.id as string

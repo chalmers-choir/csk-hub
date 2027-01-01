@@ -102,8 +102,8 @@ a plan for **one person at a time**, as JSON in the format below.
 | --- | --- | --- |
 | `choir` | A period in MK, KK or DK | `voices` in order, the first from the first day. Use `[]` if the Voice is unknown. |
 | `position` | A Position from the list below | `in` or `year`, as the list says |
-| `committee` | A committee from the list below | `year`, or dates for `memorisation-committee`. `voiceFamily` for `recruitment-committee`. |
-| `group` | A gig group or other Group that exists in Hub, by its name | `voice` for a gig group |
+| `committee` | A committee from the list below | `year`. `voiceFamily` for `recruitment-committee`. |
+| `group` | A gig group or other Group that exists in Hub, such as Utantillkommittén 2025, by its name | `voice` for a gig group |
 
 A Voice is S1, S2, A1, A2, T1, T2, B1 or B2, and a Voice family is S, A, T or B.
 
@@ -127,4 +127,3 @@ A Voice is S1, S2, A1, A2, T1, T2, B1 or B2, and a Voice family is S, A, T or B.
 | `nomination-committee` | Valberedningen |
 | `web-team` | Webmästeriet |
 | `archives` | Arkivariet |
-| `memorisation-committee` | Utantillkommittén |

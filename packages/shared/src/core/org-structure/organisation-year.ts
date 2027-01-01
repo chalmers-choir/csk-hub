@@ -1,5 +1,6 @@
 import { addDays, type IsoDate } from "../dates"
-import { organisationYearPeriod } from "./catalogue"
+import { isNamedCommittee, organisationYearPeriod } from "./catalogue"
+import type { GroupType } from "./identifiers"
 
 export function annualAppointmentDefaults(availableYears: readonly number[], today: IsoDate) {
   const year = currentOrganisationYear(today)
@@ -26,6 +27,24 @@ export function currentOrganisationYear(today: IsoDate) {
 /** Whether a Group of this Organisational year has members on the date. A Group without a year always may. */
 export function isInOrganisationYear(organisationYear: number | null, date: IsoDate) {
   return organisationYear === null || organisationYear === currentOrganisationYear(date)
+}
+
+/** Whether the year had ended by the date. */
+export function isPastOrganisationYear(organisationYear: number | null | undefined, date: IsoDate) {
+  return organisationYear != null && organisationYear < currentOrganisationYear(date)
+}
+
+export type CommitteeEnd = {
+  type?: GroupType
+  /** The year of an annual Group. */
+  organisationYear?: number | null
+  archivedOn?: IsoDate | null
+}
+
+/** Whether a committee was over by the date, because its year had ended or it was archived. Its members are pateter. */
+export function isPastCommittee({ type, organisationYear, archivedOn }: CommitteeEnd, date: IsoDate) {
+  if (organisationYear != null) return isPastOrganisationYear(organisationYear, date)
+  return type !== undefined && isNamedCommittee(type) && archivedOn != null && archivedOn <= date
 }
 
 /** A year is named by its first July, in four digits, and so is the July that ends it. */

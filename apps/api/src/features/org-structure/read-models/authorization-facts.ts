@@ -22,7 +22,13 @@ import { listMembershipsOfUser, membershipQuery } from "./dated-memberships"
 export async function getGroupAuthorizationFacts(database: Database, userId?: string) {
   const today = stockholmToday()
   const groups = await database
-    .select({ id: group.id, type: group.type, active: group.active, organisationYear: group.organisationYear })
+    .select({
+      id: group.id,
+      type: group.type,
+      active: group.active,
+      organisationYear: group.organisationYear,
+      archivedOn: group.archivedOn
+    })
     .from(group)
   const memberships = await membershipQuery(database, { userId, within: (period) => activeOn(period, today) })
   return { groups, memberships, positionAppointments: await listAppointments(database, userId) }
@@ -90,7 +96,7 @@ export async function lockCurrentGroupAuthorizationFacts(
   return { ...relationships, groups }
 }
 
-/** Everyone's facts of today, read in one statement so that a Post write sees them all at one moment. */
+/** Everyone's facts of today, with their earlier annual Groups, read in one statement so that a Post write sees them all at one moment. */
 export async function getPostRefreshFacts(database: Database) {
   const today = stockholmToday()
   const users = database
@@ -99,7 +105,7 @@ export async function getPostRefreshFacts(database: Database) {
     .leftJoin(associationMembership, currentAssociationOf(user.id))
     .where(or(eq(user.banned, false), isNull(user.banned)))
   const groups = database.select(postGroupColumns).from(group)
-  const memberships = membershipQuery(database, { within: (period) => activeOn(period, today) })
+  const memberships = membershipQuery(database, { within: (period) => activeOn(period, today), everyPast: true })
   const appointments = database
     .select({
       userId: user.id,
@@ -116,11 +122,11 @@ export async function getPostRefreshFacts(database: Database) {
       users: asJson<Awaited<typeof users>>(users, sql`"id", "role", "associationStatus"`),
       groups: asJson<Awaited<typeof groups>>(
         groups,
-        sql`"name", "id", "type", "active", "choirId", "organisationYear"`
+        sql`"name", "id", "type", "active", "choirId", "organisationYear", "archivedOn"`
       ),
       memberships: asJson<Awaited<typeof memberships>>(
         memberships,
-        sql`"userId", "groupId", "groupType", "groupName", "choirId", "voice", "startDate", "endDate"`
+        sql`"userId", "groupId", "groupType", "groupName", "choirId", "organisationYear", "archivedOn", "voice", "startDate", "endDate"`
       ),
       positionAppointments: asJson<Awaited<typeof appointments>>(
         appointments,
@@ -162,7 +168,8 @@ const postGroupColumns = {
   type: group.type,
   active: group.active,
   choirId: group.choirId,
-  organisationYear: group.organisationYear
+  organisationYear: group.organisationYear,
+  archivedOn: group.archivedOn
 }
 
 function lockGroups(tx: Transaction, filter: SQL | undefined) {

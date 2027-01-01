@@ -71,7 +71,9 @@ export function eventBody(values: EventFormValues): EventForm {
       : values.targets.map((row) => ({
           groupId: row.groupId || undefined,
           voiceFamily: row.voiceFamily || undefined,
-          voiceCapability: row.voiceCapability || undefined
+          voiceCapability: row.voiceCapability || undefined,
+          pastGroupType: row.pastGroupType || undefined,
+          includesSitting: row.includesSitting || undefined
         })),
     visibility: values.visibility,
     audienceMembership: values.audienceMembership,

@@ -1,5 +1,6 @@
 import { audienceMembershipSchema, visibilitySchema } from "../../../shared/visibility"
 import { z } from "zod"
+import { PAST_GROUP_TYPES } from "../../../core/org-structure"
 import { validationMessageIds } from "../../../shared/schemas"
 import { VOICE_DIVISIONS, VOICE_FAMILIES } from "../../voice/model"
 import { postDocument } from "../post-document"
@@ -22,7 +23,9 @@ export const postTargetValuesSchema = z
     z.object({
       groupId: z.uuid().nullable(),
       voiceFamily: z.enum(VOICE_FAMILIES).nullable(),
-      voiceCapability: z.enum(VOICE_DIVISIONS).nullish()
+      voiceCapability: z.enum(VOICE_DIVISIONS).nullish(),
+      pastGroupType: z.enum(PAST_GROUP_TYPES).nullish(),
+      includesSitting: z.boolean().optional()
     })
   )
   .max(100)
@@ -31,8 +34,10 @@ export const postTargetValuesSchema = z
 export const postTargetsSchema = postTargetValuesSchema
   .superRefine((targets, ctx) => {
     targets.forEach((target, index) => {
+      const isNarrowed = target.groupId !== null || target.voiceFamily !== null || Boolean(target.voiceCapability)
       if (target.voiceFamily && target.voiceCapability) ctx.addIssue({ code: "custom", path: [index] })
-      if (target.groupId === null && target.voiceFamily === null && !target.voiceCapability)
+      if (target.pastGroupType ? isNarrowed : target.includesSitting) ctx.addIssue({ code: "custom", path: [index] })
+      if (!isNarrowed && !target.pastGroupType)
         ctx.addIssue({ code: "custom", path: [index], message: validationMessageIds.audienceTargetIncomplete })
     })
   })

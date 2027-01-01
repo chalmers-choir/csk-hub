@@ -42,7 +42,7 @@ describe("the Event form's unsaved copy", () => {
       ...SAVED,
       description: paragraph("Kavaj"),
       audienceMembership: { active: true, passive: false, former: false },
-      targets: [{ groupId: "kk", voiceFamily: "", voiceCapability: "B2" }],
+      targets: [{ groupId: "kk", voiceFamily: "", voiceCapability: "B2", pastGroupType: "", includesSitting: false }],
       audienceAll: false,
       visibleToAll: true,
       includeFormer: true,
@@ -73,7 +73,18 @@ describe("the Event form's unsaved copy", () => {
 
   test("restores only valid voice families without silently broadening the audience", () => {
     for (const voiceFamily of ["S", "A", "T", "B", ""] as const) {
-      const values = { ...SAVED, targets: [{ groupId: "kk", voiceFamily, voiceCapability: "" as const }] }
+      const values = {
+        ...SAVED,
+        targets: [
+          {
+            groupId: "kk",
+            voiceFamily,
+            voiceCapability: "" as const,
+            pastGroupType: "" as const,
+            includesSitting: false
+          }
+        ]
+      }
       expect(parseStoredEvent(values)).toEqual(values)
     }
     for (const voiceFamily of ["B1", "unknown", null, undefined, 1]) {

@@ -1,6 +1,11 @@
-import type { MembershipSelection, Visibility } from "@csk-hub/shared/shared/visibility"
+import { type MembershipSelection, type Visibility, visibleToChoirs } from "@csk-hub/shared/shared/visibility"
 import { addDays, type IsoDate, stockholmDate, stockholmInstant, stockholmToday } from "@csk-hub/shared/core/dates"
-import { isInOrganisationYear } from "@csk-hub/shared/core/org-structure"
+import {
+  isInOrganisationYear,
+  isPastCommittee,
+  isPrivateAudience,
+  type PastGroupType
+} from "@csk-hub/shared/core/org-structure"
 import { eventDocument } from "@csk-hub/shared/features/events/event-document"
 import {
   collectsRegistrations,
@@ -23,7 +28,7 @@ import {
   rehearsal,
   socialEvent
 } from "@/core/db/schema/events"
-import { lockGroupForReference } from "@/features/org-structure"
+import { listGroupNames, lockGroupForReference } from "@/features/org-structure"
 import { RuleViolation, runEventCommand, optionalText as text } from "./operation"
 import { eventRefreshRecipients, queueEventRefresh } from "./refresh"
 import { type RegistrationQuestionInput, saveRegistrationQuestions } from "./registrations/questions"
@@ -42,6 +47,9 @@ export type EventTargetInput = {
   groupId: string | null
   voiceFamily: VoiceFamily | null
   voiceCapability?: VoiceDivision | null
+  /** In place of the rest: every past committee of the type, and with `includesSitting` the sitting one. */
+  pastGroupType?: PastGroupType | null
+  includesSitting?: boolean
 }
 
 /** Such as "Dress code: Kavaj". */
@@ -218,6 +226,11 @@ async function eventValues(tx: Transaction, input: EventInput, current: CurrentR
   const capacity = collectsRegistrations(participationMode) ? (input.registration?.capacity ?? null) : null
   if (capacity !== null && (!Number.isInteger(capacity) || capacity < 1)) throw new RuleViolation("capacity-invalid")
 
+  const groupIds = (input.targets ?? []).flatMap(({ groupId }) => (groupId ? [groupId] : []))
+  // An Event for a committee or for pateter is private: nobody outside its audience may see it.
+  const isPrivate = isPrivateAudience(input.targets ?? [], await listGroupNames(tx, groupIds))
+  const audienceAll = Boolean(input.audienceAll) && !isPrivate
+
   return {
     type: input.type,
     title: input.title.trim(),
@@ -233,9 +246,9 @@ async function eventValues(tx: Transaction, input: EventInput, current: CurrentR
     locationText: text(input.locationText),
     organiserGroupId,
     audienceMembership: input.audienceMembership,
-    visibility: input.visibility,
-    audienceAll: Boolean(input.audienceAll),
-    includeFormer: Boolean(input.audienceAll && input.includeFormer)
+    visibility: isPrivate && input.visibility ? visibleToChoirs([]) : input.visibility,
+    audienceAll,
+    includeFormer: audienceAll && Boolean(input.includeFormer)
   }
 }
 
@@ -283,7 +296,8 @@ async function writeParts(
   const targets = input.targets ?? []
   for (const target of targets) {
     if (target.voiceFamily && target.voiceCapability) throw new RuleViolation("target-voice-conflict")
-    if (!target.groupId && !target.voiceFamily && !target.voiceCapability) throw new RuleViolation("target-empty")
+    if (!target.groupId && !target.voiceFamily && !target.voiceCapability && !target.pastGroupType)
+      throw new RuleViolation("target-empty")
   }
   const groupIds = [...new Set(targets.flatMap(({ groupId }) => (groupId ? [groupId] : [])))]
   for (const groupId of groupIds) {
@@ -351,7 +365,10 @@ async function requireOrganiser(tx: Transaction, groupId: string, alreadyUsed: b
     throw new RuleViolation("organiser-group-other-year")
 }
 
-/** Locked against concurrent archiving. A committee has members only in its own year, so the Event must be in it. */
+/**
+ * Locked against concurrent archiving. A committee has no members before its year. Once it is over, the Event is for
+ * its pateter.
+ */
 async function requireTargetGroup(
   tx: Transaction,
   groupId: string,
@@ -359,7 +376,8 @@ async function requireTargetGroup(
 ) {
   const group = await lockGroupForReference(tx, groupId)
   if (!group) throw new RuleViolation("target-group-not-found")
+  const eventDay = stockholmDate(startsAt)
+  if (isPastCommittee(group, eventDay)) return
   if (!group.active && !alreadyUsed) throw new RuleViolation("target-group-archived")
-  if (!isInOrganisationYear(group.organisationYear, stockholmDate(startsAt)))
-    throw new RuleViolation("target-group-other-year")
+  if (!isInOrganisationYear(group.organisationYear, eventDay)) throw new RuleViolation("target-group-other-year")
 }

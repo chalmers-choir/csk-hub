@@ -1,3 +1,4 @@
+import { PAST_GROUP_TYPES } from "@csk-hub/shared/core/org-structure"
 import {
   EVENT_STATUSES,
   EVENT_TYPES,
@@ -64,12 +65,18 @@ export const ManagementCapabilitiesSchema = z
   })
   .openapi("EventManagementCapabilities", { description: "UI hints; every operation checks again." })
 
+export const PastGroupTypeSchema = z.enum(PAST_GROUP_TYPES)
+
 export const VoiceCapabilitySchema = z.enum(VOICE_DIVISIONS)
 
 export const TargetSchema = z.object({
   group: NullableGroupLabelSchema,
   voiceFamily: VoiceFamilySchema.nullable(),
-  voiceCapability: VoiceCapabilitySchema.nullable()
+  voiceCapability: VoiceCapabilitySchema.nullable(),
+  pastGroupType: PastGroupTypeSchema.nullable().openapi({
+    description: "In place of the rest: every past committee of the type, and with `includesSitting` the sitting one."
+  }),
+  includesSitting: z.boolean()
 })
 
 export const RegistrationQuestionKindSchema = z.enum(REGISTRATION_QUESTION_KIND_VALUES)

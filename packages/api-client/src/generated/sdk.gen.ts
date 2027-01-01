@@ -855,7 +855,7 @@ export const removeGroupMember = <ThrowOnError extends boolean = false>(options:
 });
 
 /**
- * Creates an Other Group.
+ * Creates a committee without a year: one for a book or an anniversary, or without a type an Other Group.
  */
 export const createOtherGroup = <ThrowOnError extends boolean = false>(options: Options<CreateOtherGroupData, ThrowOnError>): RequestResult<CreateOtherGroupResponses, CreateOtherGroupErrors, ThrowOnError> => (options.client ?? client).post<CreateOtherGroupResponses, CreateOtherGroupErrors, ThrowOnError>({
     url: '/api/v1/organisation/groups',

@@ -1,4 +1,5 @@
 import { afterAll, describe, expect, test } from "bun:test"
+import { stockholmToday } from "@csk-hub/shared/core/dates"
 import { GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
 import { eq } from "drizzle-orm"
 import { group } from "@/core/db/schema/org-structure"
@@ -73,7 +74,22 @@ describe.skipIf(!database)("Groups", () => {
     expect(boards).toContainEqual(refusal("group-name-taken"))
 
     expectSuccess(await createOrganisationGroup(t.db, { type: GroupType.ParentsMeeting }))
-    expect(await createOrganisationGroup(t.db, { type: GroupType.ParentsMeeting })).toEqual(refusal("group-name-taken"))
+    expect(await createOrganisationGroup(t.db, { type: GroupType.ParentsMeeting })).toEqual(
+      refusal("committee-already-active")
+    )
+  })
+
+  test("a book committee is appointed again once the last one is archived, and several anniversaries can run", async () => {
+    const appoint = (type: GroupType, name: string) => createOrganisationGroup(t.db, { type, name })
+    const first = expectSuccess(await appoint(GroupType.GreenBookCommittee, "Gröna boken-kommittén 2024"))
+    expect(await appoint(GroupType.GreenBookCommittee, "Too early")).toEqual(refusal("committee-already-active"))
+    expectSuccess(await archiveGroup(t.db, first.id))
+    expectSuccess(await appoint(GroupType.GreenBookCommittee, "Gröna boken-kommittén 2029"))
+
+    expectSuccess(await appoint(GroupType.AnniversaryCommittee, "Jubileumskommittén 155 år"))
+    expectSuccess(await appoint(GroupType.AnniversaryCommittee, "Jubileumskommittén DK 40 år"))
+    const [archived] = await t.db.select().from(group).where(eq(group.id, first.id))
+    expect(archived).toMatchObject({ active: false, archivedOn: stockholmToday() })
     await t.ongoingGroup(GroupType.GigGroup)
     await t.ongoingGroup(GroupType.GigGroup)
   })

@@ -187,9 +187,25 @@ _Avoid_: Calendar year, season
 **Annual group**:
 A Group for one Organisational year, such as Styret 26/27, that year's Sexmästeri, or that
 year's Turnékommitté; the next year's Group is a different Group of the same type.
-Arkivariet and Webmästeriet also renew annually, while Utantillkommittén and gig groups have no
-yearly renewal.
+Arkivariet and Webmästeriet also renew annually, while the book committees,
+Jubileumskommittéer, gig groups and Other Groups have no yearly renewal.
 _Avoid_: Continuing group with yearly editions
+
+**Book committee**:
+Utantillkommittén, Gröna boken-kommittén or Svarta boken-kommittén, each appointed every few years to publish its book,
+with none in between. It becomes known by the year the book came out, such as Utantillkommittén 2025, so it is renamed
+then. The next one is another Group of the same type, and at most one of each type is active.
+_Avoid_: Standing committee
+
+**Jubileumskommitté**:
+A Group appointed for one anniversary, of CSK or of a Choir, and named after it, such as Jubileumskommittén DK 40 år.
+All share one Group type, and several can be active at once.
+
+**Patet** (plural **pateter**):
+Someone who has been in a committee that is over: an annual Group of an earlier year, such as Sexmästeriet 25/26, or
+an archived book committee, Jubileumskommitté or Other Group, such as Utantillkommittén 2025. A Post or
+Event can still be for that Group, and then reaches everyone who was ever in it, also those who left during the year.
+_Avoid_: Former member, which is a membership status
 
 **Föräldramötet**:
 The continuing Group consisting of the current Stämföräldrar and the current Board's

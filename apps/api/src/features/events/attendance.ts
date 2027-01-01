@@ -8,7 +8,14 @@ import type { AttendanceEventAttributes } from "@/core/authz/model"
 import { evaluatePermission } from "@/core/authz/policy-registry"
 import type { Database } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
-import { event, eventAttendance, eventRegistration, eventResponse, eventTarget } from "@/core/db/schema/events"
+import {
+  event,
+  eventAttendance,
+  eventRegistration,
+  eventResponse,
+  eventTarget,
+  eventTargetColumns
+} from "@/core/db/schema/events"
 import {
   audienceMembersOn,
   getAudienceMember,
@@ -70,9 +77,7 @@ export function recordAttendance(
     if (!row || row.organiserGroupId !== observed.organiserGroupId) throw new RuleViolation("attendance-not-allowed")
     const stored = await tx
       .select({
-        groupId: eventTarget.groupId,
-        voiceFamily: eventTarget.voiceFamily,
-        voiceCapability: eventTarget.voiceCapability
+        ...eventTargetColumns
       })
       .from(eventTarget)
       .where(eq(eventTarget.eventId, eventId))
@@ -214,9 +219,7 @@ export async function getAttendanceRoster({ database, authorize }: EventsAccess,
     const facts = await getGroupAuthorizationFacts(tx, actor.userId)
     const targets = await tx
       .select({
-        groupId: eventTarget.groupId,
-        voiceFamily: eventTarget.voiceFamily,
-        voiceCapability: eventTarget.voiceCapability
+        ...eventTargetColumns
       })
       .from(eventTarget)
       .where(eq(eventTarget.eventId, row.id))

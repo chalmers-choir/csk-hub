@@ -5,7 +5,7 @@ import { evaluatePermission } from "@/core/authz/policy-registry"
 import { getEnv } from "@/core/config/env"
 import type { Transaction } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
-import { event, eventTarget } from "@/core/db/schema/events"
+import { event, eventTarget, eventTargetColumns } from "@/core/db/schema/events"
 import { queueActivity } from "@/core/realtime/outbox"
 import { audienceMembersOn, getGroupAuthorizationFacts } from "@/features/org-structure"
 import type { VoiceDivision } from "@csk-hub/shared/features/voice/model"
@@ -39,9 +39,7 @@ export async function eventRefreshRecipients(tx: Transaction, selection: SQL) {
     await tx
       .select({
         eventId: eventTarget.eventId,
-        groupId: eventTarget.groupId,
-        voiceFamily: eventTarget.voiceFamily,
-        voiceCapability: eventTarget.voiceCapability
+        ...eventTargetColumns
       })
       .from(eventTarget)
       .where(

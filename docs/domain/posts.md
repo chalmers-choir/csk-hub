@@ -23,7 +23,7 @@ The publishing identity becomes fixed at first publication, including after reca
 Every member of a committee or the Board represents it, but only the Stämförälder a Section and only
 the Gigledare a gig group: see
 [Acting for a Group](../architecture/authorization.md#acting-for-a-group). An annual Group can be
-chosen, as publisher or audience, only during its Organisational year. A CSK-wide Group has no owning Choir.
+published as only during its Organisational year. After it, those who were in it can choose it as an audience. A CSK-wide Group has no owning Choir.
 
 ## Choosing an audience
 
@@ -32,9 +32,20 @@ members unless the author chooses to include them. Users without a membership st
 Dirigent, are included. The author can also choose one or more Targets. Each can name a Group,
 an assigned Voice family (S/A/T/B), or a Voice capability. Either Voice criterion can be limited to a Group.
 
-**Aim at active members** applies to all CSK or to the selected Targets. A Passive or Former member who
-can read the Post still can, but receives no notification or unread mark. The reader's status today
-counts. Someone without a status still receives Posts addressed to them.
+The editor for Posts and Events offers the audience as seven choices, one of which applies at a time:
+
+| Choice | What it offers |
+| --- | --- |
+| CSK | Everyone |
+| Choir | A checkbox for each Choir, greyed out where the author may not address it |
+| Section | A checkbox for each Section the author may address |
+| Can sing | A checkbox for each Voice capability, across CSK |
+| Gig group | A checkbox for each gig group the author may address |
+| Committees | A checkbox for each other Group the author may address, such as a committee, the Board or Föräldramötet |
+| Pateter | One committee that is over: an annual Group of an earlier year, or an archived book committee, Jubileumskommitté or Other Group. Or every past committee of one type, such as all earlier Boards, with or without the sitting one |
+
+The editor doesn't offer combinations, such as those in KK who can sing B2, or a Section together with a gig
+group. The data model and API still allow them. Editing such an audience means choosing it anew.
 
 The acting Member must qualify for **every** selected Group.
 
@@ -43,17 +54,19 @@ The acting Member must qualify for **every** selected Group.
 | A Group they belong to | Any current Member of that Group |
 | A Section | Any current Member of the Section's Choir |
 | A whole Choir they do not belong to | A representative publishing **on behalf of the specific CSK-wide Group they represent** |
-| Any active Group | A current representative publishing on behalf of the active Board they represent |
-| An archived Group | Nobody may newly select it |
+| A committee of any year, or every past one of its type | Anyone who is or has been in a committee of that type |
+| An Other Group that is archived, for its pateter | Anyone who has been in it |
+| Any of these | Admins, and the members of the sitting Board, also in a personal Post |
+| Any other archived Group | Nobody may newly select it |
 
 The general CSK-wide exception covers whole Choirs only, not their Sections or committees. It
 does not apply to personal Posts or Posts published for a different Group. For example,
-a CSK-wide Board representative can publish as the Board to KK without belonging to KK.
+a member of Sexmästeriet can publish as Sexmästeriet to KK without belonging to KK.
 A KK tenor can personally address the KK sopranos without belonging to that Section.
 
-When publishing on behalf of this year's Board, its members may
-choose any active Group, including Sections and committees.
-Personal Posts and Posts for other Groups follow their ordinary audience-selection rules.
+A Post for a committee or for pateter is private: nobody outside the audience is added as a reader, so Visibility
+can't be chosen. Admins and those who manage the Post can still read it, as with every Post. Pateter start with every membership
+status, as many of them no longer sing.
 
 A Voice-only target is available to every active Member: selecting B with no Group means
 bass singers across CSK. "Can sing B2" reaches everyone who has ticked B2. A Voice filter on a Group
@@ -160,9 +173,11 @@ shared merely because it names a Group as its intended publisher.
 Admins may publish or republish for an active Group without Membership or a Position,
 and may select any active audience. They may manage published and recalled Group content
 without representation. They cannot access another creator's never-published private
-Draft, publish as a Choir, publish as an archived Group, or select an archived audience.
+Draft, publish as a Choir, publish as an archived Group, or select an archived audience other than a
+committee, which stands for its pateter.
 
-Archiving an audience Group preserves historical access for its remaining current Members.
+Archiving an audience Group preserves historical access for its remaining current Members. A
+committee that is archived keeps reaching everyone who was ever in it.
 Archiving a publishing Group preserves its published Posts and attribution, but removes
 representative management rights. Admins may edit, retarget to active audiences and recall
 that Group's content. Republication requires an active publisher.

@@ -74,9 +74,8 @@ test("an organiser prepares a sittning's form and capacity, and publishes it", a
   await organising.getByText("Advanced settings", { exact: true }).click()
   await organising.getByRole("textbox", { name: "Cost" }).fill("Members 250 kr, guests 300 kr")
   await organising.getByRole("button", { name: "Audience", exact: true }).click()
-  await organising.getByRole("radio", { name: "Selected audience" }).click()
-  await organising.getByRole("button", { name: "Add target" }).click()
-  await choose(organising, "Group for target 1", choirName)
+  await organising.getByRole("radio", { name: "Choir", exact: true }).click()
+  await organising.getByRole("dialog").getByRole("checkbox", { name: choirName }).click()
   await organising.getByRole("dialog").getByRole("button", { name: "Done" }).click()
 
   await organising.getByRole("spinbutton", { name: "Places" }).fill("40")

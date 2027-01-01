@@ -1587,6 +1587,9 @@
               "parents-meeting",
               "archives",
               "memorisation-committee",
+              "green-book-committee",
+              "black-book-committee",
+              "anniversary-committee",
               "other"
             ]
           },
@@ -1620,6 +1623,11 @@
               "B2",
               null
             ]
+          },
+          "archivedOn": {
+            "type": "string",
+            "nullable": true,
+            "format": "date"
           }
         },
         "required": [
@@ -1629,7 +1637,7 @@
           "choirName",
           "sectionVoice"
         ],
-        "description": "What a client needs to name a Group in its own locale: annual Groups are named by type and year, Sections by Choir and Section Voice."
+        "description": "What a client needs to name a Group in its own locale: annual Groups are named by type and year, Sections by Choir and Section Voice. `archivedOn` is set on an archived Group."
       },
       "MemberGroup": {
         "type": "object",
@@ -1850,6 +1858,9 @@
                     "parents-meeting",
                     "archives",
                     "memorisation-committee",
+                    "green-book-committee",
+                    "black-book-committee",
+                    "anniversary-committee",
                     "other"
                   ]
                 },
@@ -2065,6 +2076,9 @@
               "parents-meeting",
               "archives",
               "memorisation-committee",
+              "green-book-committee",
+              "black-book-committee",
+              "anniversary-committee",
               "other"
             ]
           },
@@ -2587,12 +2601,35 @@
               }
             },
             "description": "For each publisher id (`\"\"` for personal), the Groups the caller may address."
+          },
+          "pastGroupTypes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "board",
+                "social-committee",
+                "gig-committee",
+                "concert-committee",
+                "recruitment-committee",
+                "tour-committee",
+                "nomination-committee",
+                "web-team",
+                "archives",
+                "memorisation-committee",
+                "green-book-committee",
+                "black-book-committee",
+                "anniversary-committee"
+              ]
+            },
+            "description": "The types whose past committees the caller may address all at once."
           }
         },
         "required": [
           "groups",
           "publisherIds",
-          "audiencesByPublisher"
+          "audiencesByPublisher",
+          "pastGroupTypes"
         ],
         "description": "Presentation only; every write validates its address again."
       },
@@ -2771,14 +2808,39 @@
               "B2",
               null
             ]
+          },
+          "pastGroupType": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "board",
+              "social-committee",
+              "gig-committee",
+              "concert-committee",
+              "recruitment-committee",
+              "tour-committee",
+              "nomination-committee",
+              "web-team",
+              "archives",
+              "memorisation-committee",
+              "green-book-committee",
+              "black-book-committee",
+              "anniversary-committee",
+              null
+            ]
+          },
+          "includesSitting": {
+            "type": "boolean"
           }
         },
         "required": [
           "groupId",
           "voiceFamily",
-          "voiceCapability"
+          "voiceCapability",
+          "pastGroupType",
+          "includesSitting"
         ],
-        "description": "A Group and a Voice criterion must both match. Any one target is enough."
+        "description": "A Group and a Voice criterion must both match. `pastGroupType` stands alone, for every past committee of the type, and the sitting one with `includesSitting`. Any one target is enough."
       },
       "PostPermissions": {
         "type": "object",
@@ -2940,6 +3002,9 @@
                   "parents-meeting",
                   "archives",
                   "memorisation-committee",
+                  "green-book-committee",
+                  "black-book-committee",
+                  "anniversary-committee",
                   "other"
                 ]
               },
@@ -2973,6 +3038,11 @@
                   "B2",
                   null
                 ]
+              },
+              "archivedOn": {
+                "type": "string",
+                "nullable": true,
+                "format": "date"
               }
             },
             "required": [
@@ -3008,14 +3078,39 @@
               "B2",
               null
             ]
+          },
+          "pastGroupType": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "board",
+              "social-committee",
+              "gig-committee",
+              "concert-committee",
+              "recruitment-committee",
+              "tour-committee",
+              "nomination-committee",
+              "web-team",
+              "archives",
+              "memorisation-committee",
+              "green-book-committee",
+              "black-book-committee",
+              "anniversary-committee",
+              null
+            ]
+          },
+          "includesSitting": {
+            "type": "boolean"
           }
         },
         "required": [
           "group",
           "voiceFamily",
-          "voiceCapability"
+          "voiceCapability",
+          "pastGroupType",
+          "includesSitting"
         ],
-        "description": "An audience target visible to the reader; null group is all CSK."
+        "description": "An audience target visible to the reader; null group is all CSK, unless `pastGroupType` names every past committee of a type."
       },
       "NewsFeedEntry": {
         "type": "object",
@@ -3064,6 +3159,9 @@
                   "parents-meeting",
                   "archives",
                   "memorisation-committee",
+                  "green-book-committee",
+                  "black-book-committee",
+                  "anniversary-committee",
                   "other"
                 ]
               },
@@ -3097,6 +3195,11 @@
                   "B2",
                   null
                 ]
+              },
+              "archivedOn": {
+                "type": "string",
+                "nullable": true,
+                "format": "date"
               }
             },
             "required": [
@@ -3265,6 +3368,9 @@
                         "parents-meeting",
                         "archives",
                         "memorisation-committee",
+                        "green-book-committee",
+                        "black-book-committee",
+                        "anniversary-committee",
                         "other"
                       ]
                     },
@@ -3298,6 +3404,11 @@
                         "B2",
                         null
                       ]
+                    },
+                    "archivedOn": {
+                      "type": "string",
+                      "nullable": true,
+                      "format": "date"
                     }
                   },
                   "required": [
@@ -3479,6 +3590,9 @@
                   "parents-meeting",
                   "archives",
                   "memorisation-committee",
+                  "green-book-committee",
+                  "black-book-committee",
+                  "anniversary-committee",
                   "other"
                 ]
               },
@@ -3512,6 +3626,11 @@
                   "B2",
                   null
                 ]
+              },
+              "archivedOn": {
+                "type": "string",
+                "nullable": true,
+                "format": "date"
               }
             },
             "required": [
@@ -3552,6 +3671,9 @@
                         "parents-meeting",
                         "archives",
                         "memorisation-committee",
+                        "green-book-committee",
+                        "black-book-committee",
+                        "anniversary-committee",
                         "other"
                       ]
                     },
@@ -3585,6 +3707,11 @@
                         "B2",
                         null
                       ]
+                    },
+                    "archivedOn": {
+                      "type": "string",
+                      "nullable": true,
+                      "format": "date"
                     }
                   },
                   "required": [
@@ -3620,12 +3747,38 @@
                     "B2",
                     null
                   ]
+                },
+                "pastGroupType": {
+                  "type": "string",
+                  "nullable": true,
+                  "enum": [
+                    "board",
+                    "social-committee",
+                    "gig-committee",
+                    "concert-committee",
+                    "recruitment-committee",
+                    "tour-committee",
+                    "nomination-committee",
+                    "web-team",
+                    "archives",
+                    "memorisation-committee",
+                    "green-book-committee",
+                    "black-book-committee",
+                    "anniversary-committee",
+                    null
+                  ],
+                  "description": "In place of the rest: every past committee of the type, and with `includesSitting` the sitting one."
+                },
+                "includesSitting": {
+                  "type": "boolean"
                 }
               },
               "required": [
                 "group",
                 "voiceFamily",
-                "voiceCapability"
+                "voiceCapability",
+                "pastGroupType",
+                "includesSitting"
               ]
             }
           }
@@ -3714,6 +3867,28 @@
             },
             "description": "Every Group the form may name, unsorted: clients sort by their own label."
           },
+          "pastGroupTypes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "board",
+                "social-committee",
+                "gig-committee",
+                "concert-committee",
+                "recruitment-committee",
+                "tour-committee",
+                "nomination-committee",
+                "web-team",
+                "archives",
+                "memorisation-committee",
+                "green-book-committee",
+                "black-book-committee",
+                "anniversary-committee"
+              ]
+            },
+            "description": "The types whose past committees the Event may be for all at once."
+          },
           "organiserGroupIds": {
             "type": "array",
             "items": {
@@ -3756,6 +3931,7 @@
         "required": [
           "locations",
           "groups",
+          "pastGroupTypes",
           "organiserGroupIds",
           "concertOrganiserGroupIds",
           "users"
@@ -4009,6 +4185,27 @@
                     "B1",
                     "B2"
                   ]
+                },
+                "pastGroupType": {
+                  "type": "string",
+                  "enum": [
+                    "board",
+                    "social-committee",
+                    "gig-committee",
+                    "concert-committee",
+                    "recruitment-committee",
+                    "tour-committee",
+                    "nomination-committee",
+                    "web-team",
+                    "archives",
+                    "memorisation-committee",
+                    "green-book-committee",
+                    "black-book-committee",
+                    "anniversary-committee"
+                  ]
+                },
+                "includesSitting": {
+                  "type": "boolean"
                 }
               }
             },
@@ -4395,12 +4592,45 @@
                       ]
                     }
                   ]
+                },
+                "pastGroupType": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "board",
+                        "social-committee",
+                        "gig-committee",
+                        "concert-committee",
+                        "recruitment-committee",
+                        "tour-committee",
+                        "nomination-committee",
+                        "web-team",
+                        "archives",
+                        "memorisation-committee",
+                        "green-book-committee",
+                        "black-book-committee",
+                        "anniversary-committee"
+                      ]
+                    },
+                    {
+                      "type": "string",
+                      "enum": [
+                        ""
+                      ]
+                    }
+                  ]
+                },
+                "includesSitting": {
+                  "type": "boolean"
                 }
               },
               "required": [
                 "groupId",
                 "voiceFamily",
-                "voiceCapability"
+                "voiceCapability",
+                "pastGroupType",
+                "includesSitting"
               ]
             }
           },
@@ -5995,6 +6225,9 @@
                   "parents-meeting",
                   "archives",
                   "memorisation-committee",
+                  "green-book-committee",
+                  "black-book-committee",
+                  "anniversary-committee",
                   "other"
                 ]
               },
@@ -6028,6 +6261,11 @@
                   "B2",
                   null
                 ]
+              },
+              "archivedOn": {
+                "type": "string",
+                "nullable": true,
+                "format": "date"
               }
             },
             "required": [
@@ -6118,6 +6356,9 @@
                         "parents-meeting",
                         "archives",
                         "memorisation-committee",
+                        "green-book-committee",
+                        "black-book-committee",
+                        "anniversary-committee",
                         "other"
                       ]
                     },
@@ -6151,6 +6392,11 @@
                         "B2",
                         null
                       ]
+                    },
+                    "archivedOn": {
+                      "type": "string",
+                      "nullable": true,
+                      "format": "date"
                     }
                   },
                   "required": [
@@ -6186,12 +6432,38 @@
                     "B2",
                     null
                   ]
+                },
+                "pastGroupType": {
+                  "type": "string",
+                  "nullable": true,
+                  "enum": [
+                    "board",
+                    "social-committee",
+                    "gig-committee",
+                    "concert-committee",
+                    "recruitment-committee",
+                    "tour-committee",
+                    "nomination-committee",
+                    "web-team",
+                    "archives",
+                    "memorisation-committee",
+                    "green-book-committee",
+                    "black-book-committee",
+                    "anniversary-committee",
+                    null
+                  ],
+                  "description": "In place of the rest: every past committee of the type, and with `includesSitting` the sitting one."
+                },
+                "includesSitting": {
+                  "type": "boolean"
                 }
               },
               "required": [
                 "group",
                 "voiceFamily",
-                "voiceCapability"
+                "voiceCapability",
+                "pastGroupType",
+                "includesSitting"
               ]
             },
             "description": "Who the Event is for, unsorted."
@@ -6646,6 +6918,7 @@
               "GROUP_NOT_FOUND",
               "GROUP_ARCHIVED",
               "GROUP_NAME_TAKEN",
+              "COMMITTEE_ALREADY_ACTIVE",
               "GROUP_NAME_AMBIGUOUS",
               "CHOIR_CREATED_WITH_SECTIONS",
               "SECTION_COUNT",
@@ -6942,6 +7215,9 @@
               "parents-meeting",
               "archives",
               "memorisation-committee",
+              "green-book-committee",
+              "black-book-committee",
+              "anniversary-committee",
               "other"
             ]
           },
@@ -7544,6 +7820,9 @@
               "parents-meeting",
               "archives",
               "memorisation-committee",
+              "green-book-committee",
+              "black-book-committee",
+              "anniversary-committee",
               "other"
             ]
           },
@@ -7644,6 +7923,9 @@
                   "parents-meeting",
                   "archives",
                   "memorisation-committee",
+                  "green-book-committee",
+                  "black-book-committee",
+                  "anniversary-committee",
                   "other"
                 ]
               }
@@ -7900,6 +8182,9 @@
               "web-team",
               "archives",
               "memorisation-committee",
+              "green-book-committee",
+              "black-book-committee",
+              "anniversary-committee",
               "other"
             ]
           },
@@ -8000,6 +8285,9 @@
               "parents-meeting",
               "archives",
               "memorisation-committee",
+              "green-book-committee",
+              "black-book-committee",
+              "anniversary-committee",
               "other"
             ]
           },
@@ -8049,6 +8337,28 @@
             "description": "Inclusive. Without it, removes someone who has not begun before today."
           }
         }
+      },
+      "NamedCommitteeInput": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/GroupNameInput"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "memorisation-committee",
+                  "green-book-committee",
+                  "black-book-committee",
+                  "anniversary-committee",
+                  "other"
+                ]
+              }
+            }
+          }
+        ]
       },
       "MembershipCorrection": {
         "type": "object",
@@ -8332,6 +8642,9 @@
               "parents-meeting",
               "archives",
               "memorisation-committee",
+              "green-book-committee",
+              "black-book-committee",
+              "anniversary-committee",
               "other"
             ]
           },
@@ -8476,6 +8789,7 @@
               "group-not-found",
               "group-archived",
               "group-name-taken",
+              "committee-already-active",
               "group-name-ambiguous",
               "choir-created-with-sections",
               "section-count",
@@ -8685,8 +8999,7 @@
                   "tour-committee",
                   "nomination-committee",
                   "web-team",
-                  "archives",
-                  "memorisation-committee"
+                  "archives"
                 ]
               },
               "year": {
@@ -9402,7 +9715,7 @@
             ]
           }
         ],
-        "description": "What a client needs to name a Group in its own locale: annual Groups are named by type and year, Sections by Choir and Section Voice."
+        "description": "What a client needs to name a Group in its own locale: annual Groups are named by type and year, Sections by Choir and Section Voice. `archivedOn` is set on an archived Group."
       },
       "ChangeLogPage": {
         "type": "object",
@@ -9520,6 +9833,9 @@
                       "parents-meeting",
                       "archives",
                       "memorisation-committee",
+                      "green-book-committee",
+                      "black-book-committee",
+                      "anniversary-committee",
                       "other"
                     ]
                   },
@@ -9553,6 +9869,11 @@
                       "B2",
                       null
                     ]
+                  },
+                  "archivedOn": {
+                    "type": "string",
+                    "nullable": true,
+                    "format": "date"
                   }
                 },
                 "required": [
@@ -9664,6 +9985,9 @@
                       "parents-meeting",
                       "archives",
                       "memorisation-committee",
+                      "green-book-committee",
+                      "black-book-committee",
+                      "anniversary-committee",
                       "other"
                     ]
                   },
@@ -9697,6 +10021,11 @@
                       "B2",
                       null
                     ]
+                  },
+                  "archivedOn": {
+                    "type": "string",
+                    "nullable": true,
+                    "format": "date"
                   }
                 },
                 "required": [
@@ -12457,6 +12786,29 @@
                             "B2",
                             null
                           ]
+                        },
+                        "pastGroupType": {
+                          "type": "string",
+                          "nullable": true,
+                          "enum": [
+                            "board",
+                            "social-committee",
+                            "gig-committee",
+                            "concert-committee",
+                            "recruitment-committee",
+                            "tour-committee",
+                            "nomination-committee",
+                            "web-team",
+                            "archives",
+                            "memorisation-committee",
+                            "green-book-committee",
+                            "black-book-committee",
+                            "anniversary-committee",
+                            null
+                          ]
+                        },
+                        "includesSitting": {
+                          "type": "boolean"
                         }
                       },
                       "required": [
@@ -12806,6 +13158,29 @@
                             "B2",
                             null
                           ]
+                        },
+                        "pastGroupType": {
+                          "type": "string",
+                          "nullable": true,
+                          "enum": [
+                            "board",
+                            "social-committee",
+                            "gig-committee",
+                            "concert-committee",
+                            "recruitment-committee",
+                            "tour-committee",
+                            "nomination-committee",
+                            "web-team",
+                            "archives",
+                            "memorisation-committee",
+                            "green-book-committee",
+                            "black-book-committee",
+                            "anniversary-committee",
+                            null
+                          ]
+                        },
+                        "includesSitting": {
+                          "type": "boolean"
                         }
                       },
                       "required": [
@@ -13065,6 +13440,29 @@
                             "B2",
                             null
                           ]
+                        },
+                        "pastGroupType": {
+                          "type": "string",
+                          "nullable": true,
+                          "enum": [
+                            "board",
+                            "social-committee",
+                            "gig-committee",
+                            "concert-committee",
+                            "recruitment-committee",
+                            "tour-committee",
+                            "nomination-committee",
+                            "web-team",
+                            "archives",
+                            "memorisation-committee",
+                            "green-book-committee",
+                            "black-book-committee",
+                            "anniversary-committee",
+                            null
+                          ]
+                        },
+                        "includesSitting": {
+                          "type": "boolean"
                         }
                       },
                       "required": [
@@ -17222,7 +17620,7 @@
     "/api/v1/organisation/groups": {
       "post": {
         "operationId": "createOtherGroup",
-        "summary": "Creates an Other Group.",
+        "summary": "Creates a committee without a year: one for a book or an anniversary, or without a type an Other Group.",
         "tags": [
           "org-structure"
         ],
@@ -17231,7 +17629,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/GroupNameInput"
+                "$ref": "#/components/schemas/NamedCommitteeInput"
               }
             }
           }

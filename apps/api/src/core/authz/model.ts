@@ -3,7 +3,7 @@ import type { VoiceDivision } from "@csk-hub/shared/features/voice/model"
 import type { user } from "@/core/db/schema/auth"
 import type { event } from "@/core/db/schema/events"
 import type { group, positionAppointment } from "@/core/db/schema/org-structure"
-import type { post, postTarget } from "@/core/db/schema/posts"
+import type { post } from "@/core/db/schema/posts"
 import type { AudienceTarget } from "./audience-target"
 import type { AudienceMember, AudienceMembership } from "./event-audience"
 
@@ -15,7 +15,8 @@ export type PostAttributes = Readonly<
       "id" | "authorId" | "status" | "publisherGroupId" | "firstPublishedAt" | "audienceAll" | "includeFormer"
     >
 >
-export type GroupAttributes = Readonly<Pick<typeof group.$inferSelect, "id" | "type" | "active" | "organisationYear">>
+export type GroupAttributes = Readonly<Pick<typeof group.$inferSelect, "id" | "type" | "active" | "organisationYear">> &
+  Readonly<{ archivedOn?: string | null }>
 export type MemberAttributes = Readonly<Pick<typeof user.$inferSelect, "id" | "banned">>
 
 /** Dated appointments use Stockholm calendar dates and exclusive end boundaries. */
@@ -29,12 +30,11 @@ export type PostRelationships = Readonly<{
   today: string
   associationStatus: AssociationStatus | null
   groups: readonly PostGroupAttributes[]
-  memberships: readonly (Pick<AudienceMembership, "groupId" | "voice" | "startDate" | "endDate"> & { userId: string })[]
+  memberships: readonly (Pick<AudienceMembership, "groupId" | "voice" | "organisationYear" | "startDate" | "endDate"> &
+    Partial<Pick<AudienceMembership, "groupType" | "archivedOn">> & { userId: string })[]
   positionAppointments: readonly PositionAppointmentAttributes[]
 }>
-export type PostAudienceTarget = Pick<typeof postTarget.$inferSelect, "groupId" | "voiceFamily"> & {
-  voiceCapability?: VoiceDivision | null
-}
+export type PostAudienceTarget = Omit<AudienceTarget, "groupType">
 export type PostAddress = {
   audienceMembership?: NonNullable<PostAttributes["audienceMembership"]>
   visibility?: NonNullable<PostAttributes["visibility"]>

@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm"
 import { AUTHORIZATION_DENIED, type PermissionRequest } from "@/core/authz"
 import type { PermissionContext } from "@/core/authz/model"
 import type { Database } from "@/core/db"
-import { post, postTarget } from "@/core/db/schema/posts"
+import { post, postTarget, postTargetColumns } from "@/core/db/schema/posts"
 import { logger } from "@/core/logging"
 import { getPostScope, type PostAccess } from "../access"
 import * as lifecycle from "../lifecycle"
@@ -117,9 +117,7 @@ async function lockPost(tx: Database, postId: string) {
   const [resource = null] = await tx.select().from(post).where(eq(post.id, postId)).for("update")
   const targets = await tx
     .select({
-      groupId: postTarget.groupId,
-      voiceFamily: postTarget.voiceFamily,
-      voiceCapability: postTarget.voiceCapability
+      ...postTargetColumns
     })
     .from(postTarget)
     .where(eq(postTarget.postId, postId))

@@ -7,7 +7,7 @@ import { inAudience, isOpenTo } from "@/core/authz/event-audience"
 import type { Database, Transaction } from "@/core/db"
 import { associationMembership, currentAssociationOf } from "@/core/db/schema/association-membership"
 import { user } from "@/core/db/schema/auth"
-import { absenceReason, event, eventResponse, eventTarget } from "@/core/db/schema/events"
+import { absenceReason, event, eventResponse, eventTarget, eventTargetColumns } from "@/core/db/schema/events"
 import { audienceMembersOn, getAudienceMember, listGroupNames } from "@/features/org-structure"
 import { optionalText, RuleViolation, runEventCommand } from "./operation"
 
@@ -225,9 +225,7 @@ async function listActiveUsers(
 export async function audienceTargets(database: Database, eventId: string): Promise<AudienceTarget[]> {
   const rows = await database
     .select({
-      groupId: eventTarget.groupId,
-      voiceFamily: eventTarget.voiceFamily,
-      voiceCapability: eventTarget.voiceCapability
+      ...eventTargetColumns
     })
     .from(eventTarget)
     .where(eq(eventTarget.eventId, eventId))
@@ -235,10 +233,10 @@ export async function audienceTargets(database: Database, eventId: string): Prom
     database,
     rows.flatMap(({ groupId }) => (groupId ? [groupId] : []))
   )
-  return rows.map(({ groupId, voiceFamily, voiceCapability }) => ({
+  return rows.map(({ groupId, voiceFamily, ...target }) => ({
+    ...target,
     groupId,
     groupType: groups.find(({ id }) => id === groupId)?.type ?? null,
-    voiceFamily: voiceFamily as VoiceFamily | null,
-    voiceCapability
+    voiceFamily: voiceFamily as VoiceFamily | null
   }))
 }

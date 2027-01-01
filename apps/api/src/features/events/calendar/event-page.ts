@@ -125,7 +125,7 @@ export async function getEventPage(
     costInfo: row.type === "Social" ? row.costInfo : null,
     audienceAll: row.audienceAll,
     ...(row.audienceMembership ? { audienceMembership: row.audienceMembership } : {}),
-    targets: targets.map(({ group, voiceFamily, voiceCapability }) => ({ group, voiceFamily, voiceCapability })),
+    targets: targets.map(({ groupId: _groupId, groupType: _groupType, ...target }) => target),
     responses: takesResponses
       ? await responsesForReader(database, row, viewer.userId, {
           mayTakePart,

@@ -48,7 +48,10 @@ archived later, so editing an old Event never forces a change.
 
 An annual Group is only for its own year. The Organiser group must be this year's when it is chosen, also
 for an Admin, and stays on the Event afterwards. A Target must be the Group of the year the Event takes place
-in: a party in September is for next year's Sexmästeri, even when this year's plans it in May.
+in: a party in September is for next year's Sexmästeri, even when this year's plans it in May. An earlier year's
+Group, or an archived book committee, Jubileumskommitté or Other Group, stands for its **pateter**. An Event can also be for every
+past committee of one type, with or without the sitting one. Who may choose pateter is decided
+[as for Posts](posts.md#choosing-an-audience), and an Event for a committee or for pateter is private in the same way.
 
 ## The Audience
 

@@ -1,3 +1,9 @@
+import {
+  GroupType,
+  groupTypeKey,
+  NAMED_COMMITTEE_TYPES,
+  type NamedCommitteeType
+} from "@csk-hub/shared/core/org-structure"
 import { NAME_MAX_LENGTH } from "@csk-hub/shared/features/org-structure/limits"
 import type { ReactElement } from "react"
 import { useTranslations } from "@/core/i18n/translations"
@@ -13,14 +19,27 @@ export function CreateOtherGroupDialog({ trigger }: { trigger: ReactElement }) {
       trigger={trigger}
       title={t("create")}
       description={t("createDescription")}
-      defaultValues={{ name: "" }}
+      defaultValues={{ name: "", type: GroupType.Other as NamedCommitteeType }}
       mutation={createOtherGroupMutation}
       submitLabel={groups("create")}
     >
       {(form) => (
-        <form.AppField name="name">
-          {(field) => <field.InputField label={groups("name")} maxLength={NAME_MAX_LENGTH} required />}
-        </form.AppField>
+        <>
+          <form.AppField name="type">
+            {(field) => (
+              <field.SelectField
+                label={t("kind")}
+                options={NAMED_COMMITTEE_TYPES.map((value) => ({
+                  value,
+                  label: groups(`types.${groupTypeKey(value)}`)
+                }))}
+              />
+            )}
+          </form.AppField>
+          <form.AppField name="name">
+            {(field) => <field.InputField label={groups("name")} maxLength={NAME_MAX_LENGTH} required />}
+          </form.AppField>
+        </>
       )}
     </GroupCommandDialog>
   )

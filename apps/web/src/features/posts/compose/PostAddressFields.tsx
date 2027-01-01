@@ -1,3 +1,4 @@
+import { isPrivateAudience } from "@csk-hub/shared/core/org-structure"
 import { validationMessageIds } from "@csk-hub/shared/shared/schemas"
 import { PencilIcon } from "lucide-react"
 import { AnimatePresence, motion } from "motion/react"
@@ -7,10 +8,12 @@ import { useValidationMessage } from "@/core/i18n/ValidationErrors"
 import {
   AudienceMembership,
   audienceMembershipOf,
+  PrivateAudience,
   VisibilityPreferences,
   visibilityOf,
   wholeChoirs
 } from "@/features/org-structure/audience-editor"
+import { usePastGroupsLabel } from "@/features/org-structure/group-label"
 import { buttonVariants } from "@/shared/ui/base/button"
 import { Dialog, DialogContent, DialogTrigger } from "@/shared/ui/base/dialog"
 import { Field, FieldError, FieldLabel } from "@/shared/ui/base/field"
@@ -54,26 +57,30 @@ export function PostAddressFields({
           <dt className="text-muted-foreground">{t("publisherLabel")}</dt>
           <dd className="font-medium">{publisher?.name ?? t("personalPublisher")}</dd>
         </dl>
-        <VisibilityPreferences
-          kind="post"
-          inAudience={{
-            scopes: hasTargets
-              ? wholeChoirs(address.targets, props.options.groups)
-              : address.audienceAll
-                ? ["CSK"]
-                : [],
-            membership: audienceMembershipOf({ ...address, hasTargets })
-          }}
-          value={address.visibility ?? visibilityOf(address.audienceAll && hasTargets, address.includeFormer)}
-          onChange={(visibility) =>
-            onChange({
-              ...address,
-              visibility,
-              // The choice replaces "everyone may read it". Without targets, both settings describe the audience itself.
-              ...(hasTargets ? { audienceAll: false, includeFormer: false } : {})
-            })
-          }
-        />
+        {isPrivateAudience(address.targets, props.options.groups) ? (
+          <PrivateAudience kind="post" />
+        ) : (
+          <VisibilityPreferences
+            kind="post"
+            inAudience={{
+              scopes: hasTargets
+                ? wholeChoirs(address.targets, props.options.groups)
+                : address.audienceAll
+                  ? ["CSK"]
+                  : [],
+              membership: audienceMembershipOf({ ...address, hasTargets })
+            }}
+            value={address.visibility ?? visibilityOf(address.audienceAll && hasTargets, address.includeFormer)}
+            onChange={(visibility) =>
+              onChange({
+                ...address,
+                visibility,
+                // The choice replaces "everyone may read it". Without targets, both settings describe the audience itself.
+                ...(hasTargets ? { audienceAll: false, includeFormer: false } : {})
+              })
+            }
+          />
+        )}
         <FieldError>{lost ? t("publisherNoLongerAvailable", { name: lost.name }) : undefined}</FieldError>
       </div>
       <Field data-invalid={Boolean(error)}>
@@ -127,11 +134,14 @@ function useAddressError(address: PostAddress, props: AddressOptions) {
 
 function AddressSummary({ address, options }: { address: PostAddress; options: PostComposeOptions }) {
   const t = useTranslations("Posts")
+  const pastGroupsLabel = usePastGroupsLabel()
   const groupName = (id: string) => options.groups.find((group) => group.id === id)?.name
   const targets = address.targets
     .filter((target) => !isIncomplete(target))
-    .map(({ groupId, voiceFamily, voiceCapability }) => ({
-      groupName: groupId === null ? null : (groupName(groupId) ?? ""),
+    .map(({ groupId, voiceFamily, voiceCapability, pastGroupType, includesSitting }) => ({
+      groupName: pastGroupType
+        ? pastGroupsLabel(pastGroupType, includesSitting)
+        : groupId && (groupName(groupId) ?? ""),
       voiceFamily,
       voiceCapability
     }))

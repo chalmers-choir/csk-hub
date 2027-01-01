@@ -14,6 +14,9 @@ export const GroupType = {
   ParentsMeeting: "parents-meeting",
   Archives: "archives",
   MemorisationCommittee: "memorisation-committee",
+  GreenBookCommittee: "green-book-committee",
+  BlackBookCommittee: "black-book-committee",
+  AnniversaryCommittee: "anniversary-committee",
   Other: "other"
 } as const
 

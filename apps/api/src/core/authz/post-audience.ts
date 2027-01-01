@@ -2,12 +2,19 @@ import { GroupType } from "@csk-hub/shared/core/org-structure"
 import { audienceStatus, VISIBILITY_CHOIRS } from "@csk-hub/shared/shared/visibility"
 import { postTargetKey } from "@csk-hub/shared/features/posts/compose"
 import { periodIncludes } from "@csk-hub/shared/core/dates"
-import { matchesTarget } from "./audience-target"
+import { countsTowardsTargets, isInPastCommittee, matchesTarget } from "./audience-target"
 import type { AuthorizationActor, PostAttributes, PostAudienceTarget, PostRelationships } from "./model"
 
 /** Memberships effective on this operation's Stockholm calendar date. */
 export function currentPostMemberships(actor: AuthorizationActor, { memberships, today }: PostRelationships) {
   return memberships.filter((membership) => membership.userId === actor.userId && periodIncludes(membership, today))
+}
+
+/** Those Memberships, and the ones in earlier years' annual Groups, which still receive what is for that Group. */
+export function targetedPostMemberships(actor: AuthorizationActor, { memberships, today }: PostRelationships) {
+  return memberships.filter(
+    (membership) => membership.userId === actor.userId && countsTowardsTargets(membership, today)
+  )
 }
 
 type AddressedPost = {
@@ -69,18 +76,24 @@ function isOpenToEveryone(
   return audienceAll && (includeFormer || associationStatus !== "former")
 }
 
-/** Whether the actor's Memberships today put them in this Target. */
+/** A Target that names nobody, as an unfinished one does. */
+export function isEmptyTarget({ groupId, voiceFamily, voiceCapability, pastGroupType }: PostAudienceTarget) {
+  return groupId === null && voiceFamily === null && !voiceCapability && !pastGroupType
+}
+
+/** Whether the actor's Memberships put them in this Target. */
 export function matchesPostTarget(
   actor: AuthorizationActor,
   target: PostAudienceTarget,
   relationships: PostRelationships
 ): boolean {
-  if (target.groupId === null && target.voiceFamily === null && !target.voiceCapability) return false
+  if (isEmptyTarget(target)) return false
 
   const findGroup = (id: string | null) => relationships.groups.find((group) => group.id === id)
-  const memberships = currentPostMemberships(actor, relationships).map(({ groupId, voice }) => {
+  const memberships = targetedPostMemberships(actor, relationships).map(({ groupId, voice }) => {
     const group = findGroup(groupId)
-    return { groupId, voice, groupType: group?.type ?? null, choirId: group?.choirId ?? null }
+    const isPast = group !== undefined && isInPastCommittee({ ...group, groupType: group.type }, relationships.today)
+    return { groupId, voice, groupType: group?.type ?? null, choirId: group?.choirId ?? null, isPast }
   })
 
   return matchesTarget(

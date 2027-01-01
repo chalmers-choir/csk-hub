@@ -518,18 +518,25 @@
     "editTitle": "Zielgruppe bearbeiten",
     "label": "Zielgruppe",
     "allCsk": "Ganz CSK",
-    "selectedTargets": "Ausgewählte Zielgruppe",
-    "visibility": "Wer es sehen kann",
-    "visibleToTargets": "Nur die Ausgewählten",
+    "choose": "Zielgruppe wählen",
+    "kinds": {
+      "all": "CSK",
+      "choirs": "Chor",
+      "sections": "Stimmgruppe",
+      "capabilities": "Kann singen",
+      "gigGroups": "Giggruppe",
+      "committees": "Ausschüsse",
+      "pateter": "Pateter"
+    },
+    "pastCommittee": "Ausschuss und Jahr",
+    "choosePastCommittee": "Ausschuss wählen",
+    "includeSitting": "Amtierende einbeziehen",
+    "privatePost": "Nur die Zielgruppe kann ihn lesen",
+    "privateEvent": "Nur die Zielgruppe kann ihn sehen",
+    "nothingToChoose": "Hier gibt es nichts, was du wählen kannst.",
+    "someChoirsUnavailable": "Die ausgegrauten Chöre kannst du hier nicht wählen.",
     "visibleToAll": "Alle in CSK",
-    "includeFormer": "Ehemalige Mitglieder einbeziehen",
-    "targets": "Zielgruppen",
-    "targetGroup": "Gruppe für Zielgruppe {number}",
-    "targetVoice": "Stimmkriterium",
-    "anyGroup": "Jede Gruppe",
-    "anyVoice": "Alle Stimmen",
-    "removeTarget": "Zielgruppe {number} entfernen",
-    "addTarget": "Zielgruppe hinzufügen"
+    "includeFormer": "Ehemalige Mitglieder einbeziehen"
   },
   "Theme": {
     "label": "Design",
@@ -1077,6 +1084,22 @@
     "archive": "Archivieren",
     "archiveTitle": "{name} archivieren?",
     "archiveDescription": "Archivieren blendet die Gruppe aus. Keine Mitgliedschaft und kein Amt endet, und nichts wird gelöscht.",
+    "allPast": {
+      "Board": "Alle früheren Vorstände",
+      "SocialCommittee": "Alle früheren Festausschüsse",
+      "GigCommittee": "Alle früheren Auftrittsausschüsse",
+      "ConcertCommittee": "Alle früheren Konzertausschüsse",
+      "RecruitmentCommittee": "Alle früheren Rekrutierungsausschüsse",
+      "TourCommittee": "Alle früheren Tourneeausschüsse",
+      "NominationCommittee": "Alle früheren Wahlausschüsse",
+      "WebTeam": "Alle früheren Webausschüsse",
+      "Archives": "Alle früheren Archivare",
+      "MemorisationCommittee": "Alle früheren Auswendiglern-Ausschüsse",
+      "GreenBookCommittee": "Alle früheren Ausschüsse für das Grüne Buch",
+      "BlackBookCommittee": "Alle früheren Ausschüsse für das Schwarze Buch",
+      "AnniversaryCommittee": "Alle früheren Jubiläumsausschüsse"
+    },
+    "includingSitting": "{name}, auch amtierende",
     "types": {
       "Choir": "Chor",
       "Section": "Stimmgruppe",
@@ -1092,6 +1115,9 @@
       "ParentsMeeting": "Stimmeltern",
       "Archives": "Archivare",
       "MemorisationCommittee": "Auswendiglern-Ausschuss",
+      "GreenBookCommittee": "Ausschuss für das Grüne Buch",
+      "BlackBookCommittee": "Ausschuss für das Schwarze Buch",
+      "AnniversaryCommittee": "Jubiläumsausschuss",
       "Other": "Sonstige"
     },
     "errors": {
@@ -1100,6 +1126,7 @@
       "annual-group-lifecycle-derived": "Jahresgruppen folgen ihrem Organisationsjahr und können nicht manuell archiviert werden.",
       "group-archived": "Diese Gruppe ist archiviert und kann nicht mehr geändert werden.",
       "group-name-taken": "Hier gibt es bereits eine aktive Gruppe mit diesem Namen.",
+      "committee-already-active": "Es gibt bereits eine aktive Gruppe dieser Art. Archiviere sie zuerst.",
       "choir-created-with-sections": "Chöre und Stimmgruppen können hier nicht erstellt werden.",
       "section-count": "Ein Chor braucht genau vier Stimmgruppen.",
       "voice-in-several-sections": "Eine Stimme kann in einem Chor nur zu einer Stimmgruppe gehören.",
@@ -1861,6 +1888,7 @@
       "removeNotBegun": "Die Person hatte vor heute nicht begonnen, daher wird nichts gespeichert.",
       "lastDay": "Letzter Tag",
       "create": "Neue Gruppe",
+      "kind": "Art",
       "createDescription": "Eine CSK-weite Gruppe außerhalb der festen Ausschüsse, ohne jährliche Erneuerung."
     },
     "choirs": {

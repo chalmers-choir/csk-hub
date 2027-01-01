@@ -1,4 +1,4 @@
-import { GROUP_POLICIES, GroupType, positionCodeKey } from "@csk-hub/shared/core/org-structure"
+import { GROUP_POLICIES, GroupType, isNamedCommittee, positionCodeKey } from "@csk-hub/shared/core/org-structure"
 import type { CommitteeOverview, ErasedPeriod, PositionSlot } from "@csk-hub/shared/features/org-structure/model"
 import { yearPhase } from "@csk-hub/shared/features/org-structure/roster"
 import { Link, linkOptions } from "@tanstack/react-router"
@@ -52,7 +52,7 @@ function CommitteeHeading({ roster: { year, years, today }, committee, name }: C
     <div className="flex flex-wrap items-center justify-between gap-4">
       <h2 className="font-heading text-xl font-semibold">{name}</h2>
       <div className="flex flex-wrap items-center gap-2">
-        {committee.type === GroupType.Other && committee.groupId ? (
+        {isNamedCommittee(committee.type) && committee.groupId ? (
           <GroupNameActions groupId={committee.groupId} name={name} />
         ) : null}
         {isAnnual ? (

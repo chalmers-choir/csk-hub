@@ -113,7 +113,6 @@ describe.skipIf(!database)("rosters and Positions by year", () => {
     const other = expectSuccess(await createOrganisationGroup(t.db, { name: "Jubilee", type: GroupType.Other })).id
     const committees = await listCommittees(t.db, 2061, TODAY)
     expect(committees.filter(({ organisationYear }) => organisationYear === null).map(({ key }) => key)).toEqual([
-      GroupType.MemorisationCommittee,
       other
     ])
   })

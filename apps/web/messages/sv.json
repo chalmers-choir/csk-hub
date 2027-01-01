@@ -518,18 +518,25 @@
     "editTitle": "Redigera målgrupp",
     "label": "Målgrupp",
     "allCsk": "Hela CSK",
-    "selectedTargets": "Vald målgrupp",
-    "visibility": "Vem kan se det",
-    "visibleToTargets": "Bara de valda",
+    "choose": "Välj målgrupp",
+    "kinds": {
+      "all": "CSK",
+      "choirs": "Delkör",
+      "sections": "Stämma",
+      "capabilities": "Kan sjunga",
+      "gigGroups": "Giggrupp",
+      "committees": "Kommittéer",
+      "pateter": "Pateter"
+    },
+    "pastCommittee": "Kommitté och år",
+    "choosePastCommittee": "Välj kommitté",
+    "includeSitting": "Inkludera sittande",
+    "privatePost": "Bara målgruppen kan läsa",
+    "privateEvent": "Bara målgruppen kan se det",
+    "nothingToChoose": "Det finns inget här som du kan välja.",
+    "someChoirsUnavailable": "Du kan inte rikta dig till de gråade körerna här.",
     "visibleToAll": "Alla i CSK",
-    "includeFormer": "Ta med före detta medlemmar",
-    "targets": "Målgrupper",
-    "targetGroup": "Grupp för målgrupp {number}",
-    "targetVoice": "Stämval",
-    "anyGroup": "Vilken grupp som helst",
-    "anyVoice": "Alla stämmor",
-    "removeTarget": "Ta bort målgrupp {number}",
-    "addTarget": "Lägg till målgrupp"
+    "includeFormer": "Ta med före detta medlemmar"
   },
   "Theme": {
     "label": "Tema",
@@ -1077,6 +1084,22 @@
     "archive": "Arkivera",
     "archiveTitle": "Arkivera {name}?",
     "archiveDescription": "Arkivering döljer gruppen. Inga medlemskap eller poster avslutas och inget raderas.",
+    "allPast": {
+      "Board": "Alla tidigare styren",
+      "SocialCommittee": "Alla tidigare sexmästerier",
+      "GigCommittee": "Alla tidigare gigmästerier",
+      "ConcertCommittee": "Alla tidigare konsertmästerier",
+      "RecruitmentCommittee": "Alla tidigare rekryteringskommittéer",
+      "TourCommittee": "Alla tidigare turnékommittéer",
+      "NominationCommittee": "Alla tidigare valberedningar",
+      "WebTeam": "Alla tidigare webmästerier",
+      "Archives": "Alla tidigare arkivarier",
+      "MemorisationCommittee": "Alla tidigare utantillkommittéer",
+      "GreenBookCommittee": "Alla tidigare Gröna boken-kommittéer",
+      "BlackBookCommittee": "Alla tidigare Svarta boken-kommittéer",
+      "AnniversaryCommittee": "Alla tidigare jubileumskommittéer"
+    },
+    "includingSitting": "{name}, även sittande",
     "types": {
       "Choir": "Kör",
       "Section": "Stämgrupp",
@@ -1092,6 +1115,9 @@
       "ParentsMeeting": "Föräldramötet",
       "Archives": "Arkivariet",
       "MemorisationCommittee": "Utantillkommittén",
+      "GreenBookCommittee": "Gröna boken-kommittén",
+      "BlackBookCommittee": "Svarta boken-kommittén",
+      "AnniversaryCommittee": "Jubileumskommittén",
       "Other": "Övrig"
     },
     "errors": {
@@ -1100,6 +1126,7 @@
       "annual-group-lifecycle-derived": "Årsgrupper följer sitt verksamhetsår och kan inte arkiveras manuellt.",
       "group-archived": "Gruppen är arkiverad och kan inte längre ändras.",
       "group-name-taken": "Det finns redan en aktiv grupp med det namnet här.",
+      "committee-already-active": "Det finns redan en aktiv. Arkivera den först.",
       "choir-created-with-sections": "Körer och stämgrupper kan inte skapas här.",
       "section-count": "En kör behöver exakt fyra stämgrupper.",
       "voice-in-several-sections": "En stämma kan bara höra till en stämgrupp per kör.",
@@ -1861,6 +1888,7 @@
       "removeNotBegun": "Personen hade inte börjat före i dag, så inget sparas.",
       "lastDay": "Sista dag",
       "create": "Ny grupp",
+      "kind": "Typ",
       "createDescription": "En CSK-gemensam grupp utanför de fasta kommittéerna, utan årlig förnyelse."
     },
     "choirs": {

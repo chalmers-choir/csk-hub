@@ -8,7 +8,7 @@ import { matchesPostTarget } from "@/core/authz/post-audience"
 import type { Database } from "@/core/db"
 import { associationMembership, currentAssociationOf } from "@/core/db/schema/association-membership"
 import { user } from "@/core/db/schema/auth"
-import { post, postTarget } from "@/core/db/schema/posts"
+import { post, postTarget, postTargetColumns } from "@/core/db/schema/posts"
 import { type GroupLabelParts, listGroupLabelParts } from "@/features/org-structure"
 import { getPostReadScope, hiddenWhenDenied, POST_READ, type PostAccess, publishedPostVisibility } from "./access"
 import { isPostId } from "./post-id"
@@ -30,6 +30,8 @@ export type NewsFeedEntry = {
     group: GroupLabelParts | null
     voiceFamily: PostAudienceTarget["voiceFamily"]
     voiceCapability: NonNullable<PostAudienceTarget["voiceCapability"]> | null
+    pastGroupType: NonNullable<PostAudienceTarget["pastGroupType"]> | null
+    includesSitting: boolean
   }[]
   publisher: GroupLabelParts | null
   lastEditorName: string | null
@@ -172,11 +174,7 @@ export async function publishedReadModels<Row extends PublishedRow>(
         authorIsFormer: showAuthor && row.authorIsFormer,
         lastEditorName: showEditor ? row.lastEditorName : null,
         lastEditorRecorded: showEditor && row.editedAt !== null,
-        targets: shownTargets.map(({ groupId, voiceFamily, voiceCapability }) => ({
-          group: labelOf(groupId),
-          voiceFamily,
-          voiceCapability
-        }))
+        targets: shownTargets.map(({ postId: _, groupId, ...target }) => ({ ...target, group: labelOf(groupId) }))
       }
     ]
   })
@@ -192,9 +190,7 @@ function listTargets(database: Database, postIds: string[]) {
   return database
     .select({
       postId: postTarget.postId,
-      groupId: postTarget.groupId,
-      voiceFamily: postTarget.voiceFamily,
-      voiceCapability: postTarget.voiceCapability
+      ...postTargetColumns
     })
     .from(postTarget)
     .where(inArray(postTarget.postId, postIds))

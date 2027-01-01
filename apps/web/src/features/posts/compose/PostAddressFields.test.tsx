@@ -40,10 +40,11 @@ registerDom()
 MotionGlobalConfig.skipAnimations = true
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
-const choir = { type: "section" as const, id: "choir", name: "Kammarkören", active: true }
+const choir = { type: "section" as const, id: "choir", name: "Kammarkören", active: true, organisationYear: null }
 const options = {
   groups: [choir],
   publishers: [choir],
+  pastGroupTypes: [],
   audiencesByPublisher: { "": [choir.id], [choir.id]: [choir.id] }
 } as PostComposeOptions
 
@@ -114,13 +115,13 @@ test("the address changes only once the dialog applies it", async () => {
   expect(button("Edit").textContent).not.toContain(choir.name)
   await click(button("Edit"))
   expect(document.querySelector('[role="dialog"]')?.textContent).not.toContain("Publish as")
-  await click(label("All CSK"))
+  await click(label("CSK"))
   await click(button("Cancel"))
   expect(changes).toEqual([])
   expect(button("Edit").textContent).toContain("Choose an audience")
 
   await click(button("Edit"))
-  await click(label("All CSK"))
+  await click(label("CSK"))
   await click(button("Done"))
   expect(changes).toEqual([{ ...UNADDRESSED, audienceAll: true }])
 
@@ -128,7 +129,15 @@ test("the address changes only once the dialog applies it", async () => {
 })
 
 test("preferences apply separately from the chosen targets and require passive between active and former", async () => {
-  const targets = [{ groupId: choir.id, voiceFamily: null, voiceCapability: "B2" as const }]
+  const targets = [
+    {
+      groupId: choir.id,
+      voiceFamily: null,
+      voiceCapability: "B2" as const,
+      pastGroupType: null,
+      includesSitting: false
+    }
+  ]
   const changes = await open({ ...UNADDRESSED, targets })
   await click(button("Preferences"))
   await click(label("Former"))
@@ -163,7 +172,9 @@ test("the audience has the same membership choice, and needs at least one status
 })
 
 test("an earlier Post keeps its readers until its audience is edited, which starts from who it reached", async () => {
-  const targets = [{ groupId: choir.id, voiceFamily: null, voiceCapability: null }]
+  const targets = [
+    { groupId: choir.id, voiceFamily: null, voiceCapability: null, pastGroupType: null, includesSitting: false }
+  ]
   const earlier = { ...UNADDRESSED, audienceMembership: undefined, audienceAll: true, includeFormer: true, targets }
   const changes = await open(earlier)
   await click(button("Edit"))
@@ -177,16 +188,37 @@ test("an earlier Post keeps its readers until its audience is edited, which star
   })
 })
 
-test("removing the last target never addresses everyone", async () => {
-  const targets = [{ groupId: choir.id, voiceFamily: null, voiceCapability: null }]
+test("clearing the last target never addresses everyone", async () => {
+  const targets = [
+    { groupId: choir.id, voiceFamily: null, voiceCapability: null, pastGroupType: null, includesSitting: false }
+  ]
   const changes = await open({ ...UNADDRESSED, targets })
   await click(button("Edit"))
-  const remove = document.querySelector('[aria-label="Remove target 1"]')
-  if (!remove) throw new Error("Missing the button that removes the target")
-  await click(remove)
+  await click(label(choir.name))
+  expect(button("Done").disabled).toBe(true)
+  await click(button("Cancel"))
+  expect(changes).toEqual([])
+})
+
+test("a combination must be replaced by one of the choices", async () => {
+  const targets = [
+    {
+      groupId: choir.id,
+      voiceFamily: null,
+      voiceCapability: "B2" as const,
+      pastGroupType: null,
+      includesSitting: false
+    }
+  ]
+  const changes = await open({ ...UNADDRESSED, targets })
+  await click(button("Edit"))
+  expect(button("Done").disabled).toBe(true)
+  await click(label("Section"))
+  await click(label(choir.name))
   await click(button("Done"))
-  expect(changes.at(-1)).toEqual(UNADDRESSED)
-  expect(button("Edit").textContent).toContain("Choose an audience")
+  expect(changes.at(-1)?.targets).toEqual([
+    { groupId: choir.id, voiceFamily: null, voiceCapability: null, pastGroupType: null, includesSitting: false }
+  ])
 })
 
 test("publishers start with the personal identity and Board, then follow the group headings", async () => {
@@ -200,7 +232,7 @@ test("publishers start with the personal identity and Board, then follow the gro
     "social-committee",
     "other"
   ]
-  const publishers = types.map((type) => ({ id: type, type, name: type, active: true }))
+  const publishers = types.map((type) => ({ id: type, type, name: type, active: true, organisationYear: null }))
   function Choices() {
     const choices = usePublisherChoices()({ ...options, publishers })
     return (

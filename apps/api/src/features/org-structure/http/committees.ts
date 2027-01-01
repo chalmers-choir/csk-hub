@@ -1,5 +1,5 @@
 import { stockholmToday } from "@csk-hub/shared/core/dates"
-import { COMMITTEE_TYPES, GroupType } from "@csk-hub/shared/core/org-structure"
+import { COMMITTEE_TYPES, GroupType, NAMED_COMMITTEE_TYPES } from "@csk-hub/shared/core/org-structure"
 import { createRoute, z } from "@hono/zod-openapi"
 import { commandResponses, errorResponses, jsonBody, jsonResponse } from "@/core/http"
 import { removeDirectMembership } from "../direct-membership"
@@ -34,7 +34,7 @@ import {
 const CommitteeSchema = z
   .object({
     key: z.string().openapi({ description: "The Group type, or an Other Group's id." }),
-    type: z.enum([...COMMITTEE_TYPES, GroupType.Other]),
+    type: z.enum([...COMMITTEE_TYPES, ...NAMED_COMMITTEE_TYPES]),
     groupId: z.string().nullable().openapi({ description: "Null while the year's Group is not set up." }),
     name: z.string().nullable().openapi({ description: "Null for a committee named by its type." }),
     organisationYear: z.int().nullable().openapi({ description: "Null for an ongoing Group." }),
@@ -128,9 +128,11 @@ const createOtherGroupRoute = createRoute({
   method: "post",
   path: "/organisation/groups",
   operationId: "createOtherGroup",
-  summary: "Creates an Other Group.",
+  summary: "Creates a committee without a year: one for a book or an anniversary, or without a type an Other Group.",
   tags: ["org-structure"],
-  request: jsonBody(GroupNameSchema),
+  request: jsonBody(
+    GroupNameSchema.extend({ type: z.enum(NAMED_COMMITTEE_TYPES).optional() }).openapi("NamedCommitteeInput")
+  ),
   responses: { ...commandResponses("Created."), 409: organisationViolations }
 })
 
@@ -169,8 +171,6 @@ export const committeesRouter = createOrganisationRouter()
     )
   })
   .openapi(createOtherGroupRoute, async (c) => {
-    const { name } = c.req.valid("json")
-    return runCommand(c, "createOtherGroup", (database) =>
-      createOrganisationGroup(database, { name, type: GroupType.Other })
-    )
+    const { name, type = GroupType.Other } = c.req.valid("json")
+    return runCommand(c, "createOtherGroup", (database) => createOrganisationGroup(database, { name, type }))
   })

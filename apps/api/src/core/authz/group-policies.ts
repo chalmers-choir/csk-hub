@@ -1,5 +1,12 @@
 import { stockholmToday } from "@csk-hub/shared/core/dates"
-import { currentOrganisationYear, GroupType, isInOrganisationYear } from "@csk-hub/shared/core/org-structure"
+import {
+  currentOrganisationYear,
+  GroupType,
+  isInOrganisationYear,
+  isPastCommittee,
+  isPastOrganisationYear,
+  PAST_GROUP_TYPES
+} from "@csk-hub/shared/core/org-structure"
 import { holdsCurrentPosition, isCurrentMember } from "./current-positions"
 import type {
   AuthorizationActor,
@@ -36,14 +43,59 @@ const REPRESENTATIVES: Record<GroupType, "members" | "position-holders" | "nobod
   [GroupType.NominationCommittee]: "members",
   [GroupType.WebTeam]: "members",
   [GroupType.Archives]: "members",
-  [GroupType.MemorisationCommittee]: "members",
   [GroupType.ParentsMeeting]: "members",
+  [GroupType.MemorisationCommittee]: "members",
+  [GroupType.GreenBookCommittee]: "members",
+  [GroupType.BlackBookCommittee]: "members",
+  [GroupType.AnniversaryCommittee]: "members",
   [GroupType.Other]: "members"
 }
 
 /** Whether something new may name the Group: until it is archived, and an annual Group only during its year. */
 export function isCurrentGroup(group: GroupAttributes, today = stockholmToday()): boolean {
   return group.active && isInOrganisationYear(group.organisationYear, today)
+}
+
+/** A committee that is over, whose members are now its pateter: an earlier year's, or an archived one. */
+export function isPastGroup(group: GroupAttributes, today = stockholmToday()): boolean {
+  return isPastCommittee(group, today)
+}
+
+type AddressingFacts = Pick<RepresentationFacts, "groups" | "memberships" | "today">
+
+/** An Admin and the sitting Board may address anyone. */
+export function canAddressAnyone(actor: AuthorizationActor, facts: AddressingFacts): boolean {
+  const { groups, memberships, today = stockholmToday() } = facts
+  const sittingBoard = groups.find((group) => group.type === GroupType.Board && isCurrentGroup(group, today))
+  return actor.isAdmin || (sittingBoard !== undefined && isCurrentMember(actor, memberships, sittingBoard.id, today))
+}
+
+/** Whoever is or has been in a committee may address every year of it, the sitting one included. */
+export function canAddressEveryYearOf(actor: AuthorizationActor, type: GroupType, facts: AddressingFacts): boolean {
+  if (!PAST_GROUP_TYPES.some((pastType) => pastType === type)) return false
+  if (canAddressAnyone(actor, facts)) return true
+
+  const { groups, today = stockholmToday() } = facts
+  const ids = new Set(groups.filter((group) => group.type === type).map(({ id }) => id))
+  return facts.memberships.some(
+    ({ userId, groupId, startDate }) => userId === actor.userId && ids.has(groupId) && startDate <= today
+  )
+}
+
+/** Whether the actor may address the pateter of a past Group. An Other Group only counts as itself. */
+export function canAddressPateter(actor: AuthorizationActor, group: GroupAttributes, facts: AddressingFacts): boolean {
+  if (!isPastGroup(group, facts.today)) return false
+  const wasInIt = facts.memberships.some(({ userId, groupId }) => userId === actor.userId && groupId === group.id)
+  return wasInIt || canAddressAnyone(actor, facts) || canAddressEveryYearOf(actor, group.type, facts)
+}
+
+/** The types whose past committees the actor may address all at once, leaving out those that have none. */
+export function addressablePastTypes(actor: AuthorizationActor, facts: AddressingFacts) {
+  return PAST_GROUP_TYPES.filter(
+    (type) =>
+      facts.groups.some((group) => group.type === type && isPastGroup(group, facts.today)) &&
+      canAddressEveryYearOf(actor, type, facts)
+  )
 }
 
 /** Whether the actor speaks for the Group today, as when they publish a Post or organise an Event in its name. */
@@ -77,8 +129,7 @@ export function canManageWorkOf(
 /** When an annual Group's year is over, this year's Group of the same type takes over its work. */
 function currentSuccessor(group: GroupAttributes, { groups, today = stockholmToday() }: RepresentationFacts) {
   const currentYear = currentOrganisationYear(today)
-  const isOver = group.organisationYear !== null && group.organisationYear < currentYear
-  if (!isOver) return group
+  if (!isPastOrganisationYear(group.organisationYear, today)) return group
 
   return groups.find(({ type, organisationYear }) => type === group.type && organisationYear === currentYear)
 }

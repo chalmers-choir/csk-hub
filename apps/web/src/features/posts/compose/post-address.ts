@@ -18,7 +18,14 @@ export type PostAddress = {
   targets: PostAudienceTarget[]
 }
 
-export type ComposeGroup = { type: GroupType; id: string; active: boolean; name: string }
+export type ComposeGroup = {
+  type: GroupType
+  id: string
+  active: boolean
+  name: string
+  organisationYear: number | null
+  archivedOn?: string | null
+}
 
 /** The compose options with every Group named in the reader's locale and sorted by that name. */
 export type PostComposeOptions = {
@@ -26,18 +33,28 @@ export type PostComposeOptions = {
   publishers: ComposeGroup[]
   /** For each publisher id (`""` for personal), the Groups it may address. */
   audiencesByPublisher: Record<string, string[]>
+  /** The types whose past committees the Member may address all at once. */
+  pastGroupTypes: ApiComposeOptions["pastGroupTypes"]
 }
 
 export function useComposeOptions() {
   const groupLabel = useActingGroupLabel()
   return (options: ApiComposeOptions): PostComposeOptions => {
     const groups = options.groups
-      .map(({ id, active, label }) => ({ id, active, type: label.type, name: groupLabel(label) }))
+      .map(({ id, active, label }) => ({
+        id,
+        active,
+        type: label.type,
+        name: groupLabel(label),
+        organisationYear: label.organisationYear,
+        archivedOn: label.archivedOn
+      }))
       .sort((a, b) => a.name.localeCompare(b.name))
     return {
       groups,
       publishers: groups.filter((group) => options.publisherIds.includes(group.id)),
-      audiencesByPublisher: options.audiencesByPublisher
+      audiencesByPublisher: options.audiencesByPublisher,
+      pastGroupTypes: options.pastGroupTypes
     }
   }
 }
@@ -61,7 +78,13 @@ export type AddressOptions = {
 }
 
 export function isIncomplete(target: PostAudienceTarget | undefined) {
-  return target !== undefined && target.groupId === null && target.voiceFamily === null && !target.voiceCapability
+  return (
+    target !== undefined &&
+    target.groupId === null &&
+    target.voiceFamily === null &&
+    !target.voiceCapability &&
+    !target.pastGroupType
+  )
 }
 
 /**

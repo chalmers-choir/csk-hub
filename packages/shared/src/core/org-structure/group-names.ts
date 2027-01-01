@@ -1,7 +1,15 @@
 import type { VOICES } from "../../shared/enum-values"
 import { GroupType } from "./identifiers"
 
-export const EXPLICIT_GROUP_NAME_TYPES: readonly GroupType[] = [GroupType.Choir, GroupType.GigGroup, GroupType.Other]
+export const EXPLICIT_GROUP_NAME_TYPES: readonly GroupType[] = [
+  GroupType.Choir,
+  GroupType.GigGroup,
+  GroupType.MemorisationCommittee,
+  GroupType.GreenBookCommittee,
+  GroupType.BlackBookCommittee,
+  GroupType.AnniversaryCommittee,
+  GroupType.Other
+]
 
 export function hasExplicitGroupName(type: GroupType) {
   return EXPLICIT_GROUP_NAME_TYPES.includes(type)

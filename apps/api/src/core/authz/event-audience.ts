@@ -2,7 +2,13 @@ import { audienceStatus, type MembershipSelection, type Visibility } from "@csk-
 import { type IsoDate, periodIncludes, stockholmDate } from "@csk-hub/shared/core/dates"
 import { GroupType } from "@csk-hub/shared/core/org-structure"
 import type { AssociationStatus } from "@csk-hub/shared/features/user-management/association"
-import { type AudienceTarget, matchesTarget, type VoiceDivision } from "./audience-target"
+import {
+  type AudienceTarget,
+  countsTowardsTargets,
+  isInPastCommittee,
+  matchesTarget,
+  type VoiceDivision
+} from "./audience-target"
 
 // Computed from Targets, dated Memberships and Association membership status as of the Event's start date, never stored. Pure so
 // every Target shape can be tested without a database. Positions and permission roles play no part.
@@ -15,6 +21,9 @@ export type AudienceMembership = {
   choirId: string | null
   /** Set exactly on a Section Membership. */
   voice: VoiceDivision | null
+  /** The year of an annual Group. */
+  organisationYear?: number | null
+  archivedOn?: IsoDate | null
   startDate: IsoDate
   /** Exclusive end boundary; null means unbounded. */
   endDate: IsoDate | null
@@ -81,18 +90,25 @@ function isOpenToEveryone(member: AudienceMember, event: AudienceEvent): boolean
 
 function countingMemberships(member: AudienceMember, event: AudienceEvent, now?: Date) {
   const eventDay = stockholmDate(event.startsAt)
-  let counting = member.memberships.filter((membership) => periodIncludes(membership, eventDay))
+  let counting = member.memberships.filter((membership) => countsTowardsTargets(membership, eventDay))
 
   if (now && now < event.startsAt) {
     const today = stockholmDate(now)
-    counting = counting.filter(({ endDate }) => endDate === null || endDate > today)
+    counting = counting.filter(
+      (membership) =>
+        membership.endDate === null || membership.endDate > today || isInPastCommittee(membership, eventDay)
+    )
   }
 
   return counting
 }
 
 function matchesTargets(member: AudienceMember, event: AudienceEvent, now?: Date): boolean {
-  const counting = countingMemberships(member, event, now)
+  const eventDay = stockholmDate(event.startsAt)
+  const counting = countingMemberships(member, event, now).map((membership) => ({
+    ...membership,
+    isPast: isInPastCommittee(membership, eventDay)
+  }))
   return event.targets.some((target) => matchesTarget(target, counting, member.voiceCapabilities))
 }
 

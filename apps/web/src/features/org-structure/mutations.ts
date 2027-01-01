@@ -23,6 +23,7 @@ import {
   type GroupMemberRemoval,
   type GroupMembersInput,
   type GroupNameInput,
+  type NamedCommitteeInput,
   leaveChoir,
   type MemberMembershipRecord,
   type MembershipCorrection,
@@ -108,8 +109,8 @@ export const removeMemberMutation = organisationMutation(
 )
 
 /** A blank name travels empty, so the API refuses it as invalid. */
-export const createOtherGroupMutation = organisationMutation(({ name }: GroupNameInput) =>
-  createOtherGroup({ body: { name: name.trim() } })
+export const createOtherGroupMutation = organisationMutation(({ name, type }: NamedCommitteeInput) =>
+  createOtherGroup({ body: { name: name.trim(), type } })
 )
 
 export const renameGroupMutation = organisationMutation(({ groupId, name }: { groupId: string } & GroupNameInput) =>

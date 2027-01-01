@@ -142,15 +142,15 @@ describeWithDatabase("writing Posts", database, (t) => {
 
     const { audiencesByPublisher } = await getPostComposeOptions(t.access(member))
     expect(audiencesByPublisher[board]).toEqual(expect.arrayContaining([kk, mk, gigGroup]))
-    // Holding a Position on the Board makes them a member of it.
-    expect(audiencesByPublisher[""]?.toSorted()).toEqual([board, gigGroup].toSorted())
+    expect(audiencesByPublisher[""]).toEqual(expect.arrayContaining([board, kk, mk, gigGroup]))
 
     const save = (address: Partial<PostAddress>) =>
       createPostCommand(t.access(member), { content: content(address), publish: true })
     expect((await save({ publisherGroupId: board, targets: [to(mk)] })).status).toBe("success")
-    expect((await save({ targets: [to(mk)] })).status).toBe("unauthorized")
+    expect((await save({ targets: [to(mk)] })).status).toBe("success")
 
     await t.db.delete(positionAppointment).where(eq(positionAppointment.userId, member))
+    expect((await save({ targets: [to(mk)] })).status).toBe("unauthorized")
     expect((await getPostComposeOptions(t.access(member))).audiencesByPublisher[board]).toBeUndefined()
     expect((await save({ publisherGroupId: board, targets: [to(mk)] })).status).toBe("unauthorized")
   })

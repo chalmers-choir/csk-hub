@@ -1,6 +1,6 @@
 import { collectsResponses, type RsvpAnswer } from "@csk-hub/shared/features/events/model"
 import { eq, sql } from "drizzle-orm"
-import { event, eventTarget } from "@/core/db/schema/events"
+import { event, eventTarget, eventTargetColumns } from "@/core/db/schema/events"
 import { getGroupAuthorizationFacts } from "@/features/org-structure"
 import { eventGroupContext, targetFacts, type EventsAccess } from "../../access"
 import { listActiveAudience, listResponses } from "../../responses"
@@ -37,9 +37,7 @@ export async function getEventResponses(
     const facts = await getGroupAuthorizationFacts(tx, actor.userId)
     const targets = await tx
       .select({
-        groupId: eventTarget.groupId,
-        voiceFamily: eventTarget.voiceFamily,
-        voiceCapability: eventTarget.voiceCapability
+        ...eventTargetColumns
       })
       .from(eventTarget)
       .where(eq(eventTarget.eventId, row.id))

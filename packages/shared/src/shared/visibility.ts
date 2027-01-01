@@ -9,6 +9,8 @@ export type MembershipSelection = z.infer<typeof membershipFields>
 
 export const ACTIVE_ONLY: MembershipSelection = { active: true, passive: false, former: false }
 
+export const EVERY_STATUS: MembershipSelection = { active: true, passive: true, former: true }
+
 /** Active and Former without the Passive between them is never meant. */
 export function isValidMembership({ active, passive, former }: MembershipSelection) {
   return !(active && former && !passive)

@@ -1,8 +1,8 @@
 import type { RichTextDocument } from "@csk-hub/shared/features/rich-text/document"
 import { desc, eq } from "drizzle-orm"
-import { isCurrentGroup } from "@/core/authz/group-policies"
+import { addressablePastTypes, isCurrentGroup } from "@/core/authz/group-policies"
 import { canAddressPostGroup, canManagePostsOf, canRepresentPostGroup } from "@/core/authz/post-policies"
-import { post, postTarget } from "@/core/db/schema/posts"
+import { post, postTarget, postTargetColumns } from "@/core/db/schema/posts"
 import { getPostAuthorizationFacts, listGroupLabelParts } from "@/features/org-structure"
 import {
   editableUnpublishedVisibility,
@@ -27,7 +27,7 @@ export type EditablePost = {
   visibility?: NonNullable<typeof post.$inferSelect.visibility>
   audienceAll: boolean
   includeFormer: boolean
-  targets: Pick<typeof postTarget.$inferSelect, "groupId" | "voiceFamily" | "voiceCapability">[]
+  targets: Pick<typeof postTarget.$inferSelect, keyof typeof postTargetColumns>[]
   revision: number
   identityFixed: boolean
   recalled: boolean
@@ -77,9 +77,7 @@ export async function getEditablePost(
 
       const targets = await tx
         .select({
-          groupId: postTarget.groupId,
-          voiceFamily: postTarget.voiceFamily,
-          voiceCapability: postTarget.voiceCapability
+          ...postTargetColumns
         })
         .from(postTarget)
         .where(eq(postTarget.postId, postId))
@@ -144,7 +142,12 @@ export async function getPostComposeOptions(
           .filter((target) => canAddressPostGroup(actor, target, publisher, relationships))
           .map((g) => g.id)
       }
-      return { groups, publisherIds: publishers.map((p) => p.id), audiencesByPublisher }
+      return {
+        groups,
+        publisherIds: publishers.map((p) => p.id),
+        audiencesByPublisher,
+        pastGroupTypes: addressablePastTypes(actor, relationships)
+      }
     },
     database,
     POST_READ

@@ -29,7 +29,12 @@ function parseStoredPost(value: unknown): StoredPost | null {
     ...(typeof includeFormer === "boolean" ? { includeFormer } : {}),
     ...(parsedTargets.success
       ? {
-          targets: parsedTargets.data.map((target) => ({ ...target, voiceCapability: target.voiceCapability ?? null }))
+          targets: parsedTargets.data.map((target) => ({
+            ...target,
+            voiceCapability: target.voiceCapability ?? null,
+            pastGroupType: target.pastGroupType ?? null,
+            includesSitting: target.includesSitting ?? false
+          }))
         }
       : {}),
     // Losing targets that can't be read must not leave a Post for everyone behind.

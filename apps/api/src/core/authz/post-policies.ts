@@ -1,6 +1,13 @@
 import { GroupType } from "@csk-hub/shared/core/org-structure"
 import { anyActiveUser } from "./actors"
-import { canManageWorkOf, groupPolicies, isCurrentGroup } from "./group-policies"
+import {
+  canAddressAnyone,
+  canAddressEveryYearOf,
+  canAddressPateter,
+  canManageWorkOf,
+  groupPolicies,
+  isCurrentGroup
+} from "./group-policies"
 import type {
   AuthorizationActor,
   AuthorizationPolicies,
@@ -9,7 +16,7 @@ import type {
   PostGroupAttributes,
   PostRelationships
 } from "./model"
-import { currentPostMemberships, isPostOpenTo, samePostTargets } from "./post-audience"
+import { currentPostMemberships, isEmptyTarget, isPostOpenTo, samePostTargets } from "./post-audience"
 
 export const postPolicies = {
   "post.create": anyActiveUser,
@@ -139,7 +146,10 @@ function canAddressTarget(
   publisher: PostGroupAttributes | undefined,
   relationships: PostRelationships | undefined
 ): boolean {
-  if (target.groupId === null) return target.voiceFamily !== null || Boolean(target.voiceCapability)
+  if (target.pastGroupType) {
+    return relationships !== undefined && canAddressEveryYearOf(actor, target.pastGroupType, relationships)
+  }
+  if (target.groupId === null) return !isEmptyTarget(target)
 
   const group = findGroup(relationships, target.groupId)
   if (!group || !relationships) return false
@@ -153,8 +163,10 @@ export function canAddressPostGroup(
   publisher: PostGroupAttributes | null | undefined,
   relationships: PostRelationships
 ): boolean {
+  if (canAddressPateter(actor, target, relationships)) return true
   if (!isCurrentGroup(target, relationships.today)) return false
-  if (actor.isAdmin) return true
+  if (canAddressAnyone(actor, relationships)) return true
+  if (canAddressEveryYearOf(actor, target.type, relationships)) return true
 
   const memberships = currentPostMemberships(actor, relationships)
   const isMemberOf = (groupId: string | null) => memberships.some((membership) => membership.groupId === groupId)
@@ -163,7 +175,7 @@ export function canAddressPostGroup(
 
   if (!publisher || !canManagePostsOf(actor, publisher, relationships)) return false
   const isCskWidePublisher = publisher.choirId === null
-  return publisher.type === GroupType.Board || (isCskWidePublisher && target.type === GroupType.Choir)
+  return isCskWidePublisher && target.type === GroupType.Choir
 }
 
 /** Whether the actor may publish as the Group. The publishing rules apply to Admins too. */

@@ -2,8 +2,8 @@ import { addDays, type IsoDate } from "@csk-hub/shared/core/dates"
 import {
   COMMITTEE_TYPES,
   currentOrganisationYear,
-  GROUP_POLICIES,
-  GroupType,
+  isNamedCommittee,
+  NAMED_COMMITTEE_TYPES,
   organisationYearPeriod
 } from "@csk-hub/shared/core/org-structure"
 import type { Committee } from "@csk-hub/shared/features/org-structure/model"
@@ -14,8 +14,7 @@ import { group } from "@/core/db/schema/org-structure"
 import { listErasedMembers, listRosterMembers } from "./members"
 
 /**
- * Every committee of a year with its independent members, then the ongoing Groups: continuing committees
- * and active Other Groups. A committee whose year is not set up is listed without a Group. Deactivated Users
+ * Every committee of a year with its independent members, then the active committees without a year. A committee whose year is not set up is listed without a Group. Deactivated Users
  * are left out, except in a finished year.
  */
 export async function listCommittees(database: Database, year: number, today: IsoDate): Promise<Committee[]> {
@@ -24,7 +23,7 @@ export async function listCommittees(database: Database, year: number, today: Is
     .from(group)
     .where(
       and(
-        inArray(group.type, [...COMMITTEE_TYPES, GroupType.Other]),
+        inArray(group.type, [...COMMITTEE_TYPES, ...NAMED_COMMITTEE_TYPES]),
         or(eq(group.organisationYear, year), and(isNull(group.organisationYear), eq(group.active, true)))
       )
     )
@@ -47,30 +46,23 @@ export async function listCommittees(database: Database, year: number, today: Is
     everyoneIn(groupId).filter((member) => !member.deactivated && tenureStatus(member, today) !== "ended")
 
   const committees = COMMITTEE_TYPES.map((type): Committee => {
-    const annual = GROUP_POLICIES[type].lifetime === "annual"
     const groupId = groups.find((candidate) => candidate.type === type)?.id ?? null
     return {
       key: type,
       type,
       groupId,
       name: null,
-      organisationYear: annual ? year : null,
-      members: annual && finished ? everyoneIn(groupId) : currentIn(groupId),
-      erased: annual ? erased.filter((member) => member.groupId === groupId).map(({ period }) => period) : []
+      organisationYear: year,
+      members: finished ? everyoneIn(groupId) : currentIn(groupId),
+      erased: erased.filter((member) => member.groupId === groupId).map(({ period }) => period)
     }
   })
-  const otherGroups = groups
-    .filter(({ type }) => type === GroupType.Other)
-    .map(({ id, name }): Committee => ({
-      key: id,
-      type: GroupType.Other,
-      groupId: id,
-      name,
-      organisationYear: null,
-      members: currentIn(id),
-      erased: []
-    }))
-  return [...committees, ...otherGroups]
+  const named = groups.flatMap(({ id, type, name }): Committee[] =>
+    isNamedCommittee(type)
+      ? [{ key: id, type, groupId: id, name, organisationYear: null, members: currentIn(id), erased: [] }]
+      : []
+  )
+  return [...committees, ...named]
 }
 
 /** The years an Admin can step through, oldest first: every set-up year, and always the current and next. */

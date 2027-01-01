@@ -264,3 +264,32 @@ describe("inAudience", () => {
     })
   })
 })
+
+describe("an Event for pateter", () => {
+  const boardOf = (organisationYear: number, endDate: string): AudienceMembership => ({
+    ...member(`board ${organisationYear}`, `${organisationYear}-07-01`, endDate),
+    groupType: GroupType.Board,
+    organisationYear
+  })
+  const users = {
+    earlier: [boardOf(2024, "2025-07-01")],
+    leftEarly: [boardOf(2024, "2024-09-01")],
+    sitting: [boardOf(2026, "2027-07-01")],
+    singer: singer("KKB", "B2")
+  }
+  const allPast = { groupId: null, groupType: null, voiceFamily: null, pastGroupType: GroupType.Board } as const
+
+  test("of one year is for everyone who was in that committee", () => {
+    const target = { groupId: "board 2024", groupType: GroupType.Board, voiceFamily: null }
+    expect(audienceOf([target], users)).toEqual(["earlier", "leftEarly"])
+  })
+
+  test("of every year leaves the sitting committee out unless it is included", () => {
+    expect(audienceOf([allPast], users)).toEqual(["earlier", "leftEarly"])
+    expect(audienceOf([{ ...allPast, includesSitting: true }], users)).toEqual(["earlier", "leftEarly", "sitting"])
+  })
+
+  test("counts a committee as over from the Event's own date", () => {
+    expect(audienceOf([allPast], users, new Date("2027-08-01T16:00:00Z"))).toContain("sitting")
+  })
+})
