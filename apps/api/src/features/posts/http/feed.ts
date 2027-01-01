@@ -43,6 +43,7 @@ const PublishedPostFields = {
   lastEditorName: z.string().nullable(),
   lastEditorRecorded: z.boolean().openapi({ description: "Whether the byline names the last editor." }),
   publishedAt: instant(),
+  pinnedAt: instant().nullable().openapi({ description: "When the published Post was pinned, or null." }),
   editedAt: instant().nullable().openapi({ description: "When the content or audience last changed after publishing." })
 }
 
@@ -71,11 +72,17 @@ const NewsFeedEntrySchema = z
   .openapi("NewsFeedEntry")
 
 const NewsFeedSchema = cursorPage("NewsFeedPage", NewsFeedEntrySchema.extend({ unread: z.boolean() }))
-  .extend({ permissions: z.object({ create: z.boolean() }) })
+  .extend({
+    pinnedItems: z.array(NewsFeedEntrySchema.extend({ unread: z.boolean() })).openapi({
+      description:
+        "The normally visible matching pinned Posts on the first personal page only; also retained in ordinary pages for cursor stability."
+    }),
+    permissions: z.object({ create: z.boolean() })
+  })
   .openapi("NewsFeed")
 
 const PostViewSchema = NewsFeedEntrySchema.extend({
-  permissions: PostPermissionsSchema,
+  permissions: PostPermissionsSchema.extend({ pin: z.boolean() }),
   revision: z
     .int()
     .nullable()
@@ -105,6 +112,7 @@ function publishedFields(entry: Omit<NewsFeedEntry, "body" | "targets">) {
     lastEditorName: entry.lastEditorName,
     lastEditorRecorded: entry.lastEditorRecorded,
     publishedAt: iso(entry.publishedAt),
+    pinnedAt: entry.pinnedAt ? iso(entry.pinnedAt) : null,
     editedAt: entry.editedAt ? iso(entry.editedAt) : null
   }
 }
@@ -184,6 +192,7 @@ export const postFeedRouter = createRouter()
     return c.json(
       {
         items: page.entries.map((entry) => ({ ...feedEntry(entry), unread: entry.unread })),
+        pinnedItems: page.pinnedItems.map((entry) => ({ ...feedEntry(entry), unread: entry.unread })),
         nextCursor: page.nextCursor,
         permissions: { create: authorization.can({ action: "post.create" }) }
       },
@@ -207,7 +216,8 @@ export const postFeedRouter = createRouter()
           edit: post.permissions.update,
           publish: false,
           recall: post.permissions.unpublish,
-          discard: false
+          discard: false,
+          pin: post.permissions.pin
         },
         revision: post.manageRevision
       },

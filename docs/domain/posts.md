@@ -211,6 +211,21 @@ Publishing, editing or recalling a published Post sends a content-free refresh t
 Members allowed to read it before or after the change. Readers who lose access still refresh
 so the Post disappears from their open feed. Only the members a Post is for are notified of a new one.
 
+## Pins
+
+The Board can keep two CSK-wide published Posts pinned, and a current Conductor can
+keep one published Post for their entire Choir pinned. Admins may manage both kinds
+of pins within the same limits. The actual audience, not the publisher, determines
+the slot. No other audience (section, voice family, other Group or a mixed audience)
+can be pinned.
+
+The personal News feed shows permitted matching pinned Posts once in a separate
+section above the ordinary feed. Pins do not affect unread counts, read markers,
+publication timestamps or the Admin's chronological All Posts list. When a slot is
+full, replacing its oldest pin requires confirmation for that specific Post; the
+server checks again and changes both state records in the same transaction.
+Pins do not expire. Recalling a Post or changing its audience removes its pin.
+
 Memberships and appointments use Stockholm calendar dates. A term starts on its
 start date and ends before its end date. An annual Group can be newly selected as
 publisher or audience during its organisational year.

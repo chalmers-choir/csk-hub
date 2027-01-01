@@ -2923,6 +2923,43 @@
           "unpublishedTo"
         ]
       },
+      "PostPinLimit": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "POST_PIN_LIMIT"
+            ]
+          },
+          "replacement": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "postId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "pinnedAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "title": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "postId",
+              "pinnedAt",
+              "title"
+            ]
+          }
+        },
+        "required": [
+          "code",
+          "replacement"
+        ]
+      },
       "PostUnread": {
         "type": "object",
         "properties": {
@@ -2961,6 +2998,28 @@
           {
             "type": "object",
             "properties": {
+              "pinnedItems": {
+                "type": "array",
+                "items": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/NewsFeedEntry"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "unread": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "unread"
+                      ]
+                    }
+                  ]
+                },
+                "description": "The normally visible matching pinned Posts on the first personal page only; also retained in ordinary pages for cursor stability."
+              },
               "permissions": {
                 "type": "object",
                 "properties": {
@@ -2974,6 +3033,7 @@
               }
             },
             "required": [
+              "pinnedItems",
               "permissions"
             ]
           }
@@ -3248,6 +3308,12 @@
             "type": "string",
             "format": "date-time"
           },
+          "pinnedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time",
+            "description": "When the published Post was pinned, or null."
+          },
           "editedAt": {
             "type": "string",
             "nullable": true,
@@ -3277,6 +3343,7 @@
           "lastEditorName",
           "lastEditorRecorded",
           "publishedAt",
+          "pinnedAt",
           "editedAt",
           "targets",
           "body"
@@ -3457,6 +3524,12 @@
                   "type": "string",
                   "format": "date-time"
                 },
+                "pinnedAt": {
+                  "type": "string",
+                  "nullable": true,
+                  "format": "date-time",
+                  "description": "When the published Post was pinned, or null."
+                },
                 "editedAt": {
                   "type": "string",
                   "nullable": true,
@@ -3476,6 +3549,7 @@
                 "lastEditorName",
                 "lastEditorRecorded",
                 "publishedAt",
+                "pinnedAt",
                 "editedAt"
               ]
             }
@@ -3495,7 +3569,23 @@
             "type": "object",
             "properties": {
               "permissions": {
-                "$ref": "#/components/schemas/PostPermissions"
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/PostPermissions"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "pin": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "pin"
+                    ]
+                  }
+                ],
+                "description": "UI hints; every command checks again."
               },
               "revision": {
                 "type": "integer",
@@ -13810,6 +13900,136 @@
           },
           "500": {
             "description": "`INTERNAL`: the write failed and nothing was saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/posts/{postId}/pin": {
+      "put": {
+        "operationId": "setPostPin",
+        "summary": "Pin or unpin a published Post within the actor's CSK or Choir allowance.",
+        "tags": [
+          "posts"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "postId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "pinned": {
+                    "type": "boolean"
+                  },
+                  "replacement": {
+                    "type": "object",
+                    "properties": {
+                      "postId": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "pinnedAt": {
+                        "type": "string",
+                        "format": "date-time"
+                      }
+                    },
+                    "required": [
+                      "postId",
+                      "pinnedAt"
+                    ],
+                    "description": "The oldest pin the actor explicitly confirmed replacing."
+                  }
+                },
+                "required": [
+                  "pinned"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Pin state set."
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource does not exist or is not visible to the current User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The scope is full, or the confirmed oldest pin has changed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostPinLimit"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The operation failed on the server.",
             "content": {
               "application/json": {
                 "schema": {

@@ -212,6 +212,46 @@ test("a member shows a Choir's Post to everyone, for whom it is never unread, an
   await expect(outside.getByRole("heading", { level: 1, name: "Page not found" })).toBeVisible()
 })
 
+test("an Admin pins a choir Post once, its audience sees it, and replacement needs confirmation", async () => {
+  await coEditing.goto(personalPost)
+  await coEditing.getByRole("button", { name: "Pin post" }).click()
+  await expect(coEditing.getByRole("button", { name: "Unpin post" })).toBeVisible()
+  await listening.goto("/news")
+  const pinned = listening.getByRole("heading", { name: "Pinned", exact: true })
+  await expect(pinned).toBeVisible()
+  await expect(listening.locator(`a[href="${personalPost}"]`)).toHaveCount(1)
+  await expect(pinned.locator("..").locator(`a[href="${personalPost}"]`)).toBeVisible()
+  await outside.goto("/news")
+  await expect(outside.locator(`a[href="${personalPost}"]`)).toHaveCount(0)
+  await listening.goto(personalPost)
+  await expect(listening.getByRole("button", { name: "Unpin post" })).toHaveCount(0)
+
+  const [audience] = (
+    await sql("select group_id from post_target where post_id = $1", [personalPost.split("/").at(-1)])
+  ).rows
+  const [another] = (
+    await sql(
+      `insert into post (title, body, status, audience_all, author_id, published_at, first_published_at)
+    values ('Second pinned notice', '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"New notice"}]}]}'::jsonb, 'Published', false, $1, now(), now()) returning id`,
+      [admin.id]
+    )
+  ).rows
+  await sql("insert into post_target (post_id, group_id) values ($1, $2)", [another.id, audience.group_id])
+  await coEditing.goto(`/news/${another.id}`)
+  await coEditing.getByRole("button", { name: "Pin post" }).click()
+  const replace = coEditing.getByRole("alertdialog", { name: "Replace the oldest pin?" })
+  await expect(replace).toContainText(`Rehearsal moves to the crypt ${run}`)
+  await replace.getByRole("button", { name: "Replace pin" }).click()
+  await expect(coEditing.getByRole("button", { name: "Unpin post" })).toBeVisible()
+  await listening.goto("/news")
+  await expect(pinned.locator("..").getByText("Second pinned notice")).toBeVisible()
+  await expect(pinned.locator("..").locator(`a[href="${personalPost}"]`)).toHaveCount(0)
+  await coEditing.getByRole("button", { name: "Unpin post" }).click()
+  await expect(coEditing.getByRole("button", { name: "Pin post" })).toBeVisible()
+  // This extra Post belongs only to the pin test; remove it from later feed-count journeys.
+  await sql("delete from post where id = $1", [another.id])
+})
+
 test("searching the feed finds a Post by a word in its text", async () => {
   await listening.goto("/news")
   await listening.getByLabel("Search posts").fill("warm clothes")

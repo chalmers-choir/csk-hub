@@ -16,6 +16,7 @@ const entry = (id: string, unread: boolean) => ({
   lastEditorName: null,
   lastEditorRecorded: false,
   publishedAt: new Date(),
+  pinnedAt: null,
   editedAt: null,
   targets: [],
   body: { type: "doc", content: [] }
@@ -26,7 +27,7 @@ test("Home uses only the newest unread posts from an unsearched personal feed", 
   function cache(items: ReturnType<typeof entry>[], nextCursor: string | null) {
     client.setQueryData(feed.queryKey, {
       pageParams: [undefined],
-      pages: [{ items, nextCursor, permissions: { create: true } }]
+      pages: [{ items, pinnedItems: [], nextCursor, permissions: { create: true } }]
     })
   }
   cache([entry("new", true), entry("old", true)], "more")
@@ -55,7 +56,12 @@ test("Home uses only the newest unread posts from an unsearched personal feed", 
 test("a Post is found on any loaded page of any News feed", () => {
   const client = new QueryClient()
   expect(postFromFeed(client, "older")).toBeUndefined()
-  const page = (id: string) => ({ items: [entry(id, false)], nextCursor: null, permissions: { create: true } })
+  const page = (id: string) => ({
+    items: [entry(id, false)],
+    pinnedItems: [],
+    nextCursor: null,
+    permissions: { create: true }
+  })
   client.setQueryData(feed.queryKey, { pageParams: [undefined], pages: [page("newest")] })
   client.setQueryData(newsFeedQuery("concert", "all").queryKey, {
     pageParams: [undefined, "more"],

@@ -4,6 +4,7 @@ import {
   editPublishedPost,
   type RichTextDocument,
   saveDraft,
+  setPostPin,
   unpublishPost
 } from "@csk-hub/api-client"
 import { type PostFormInput, postFormSchema } from "@csk-hub/shared/features/posts/compose/schemas"
@@ -279,5 +280,21 @@ export function discardDraftMutation(postId: string) {
   return mutationOptions<unknown, CommandError<PostCommandError>, { revision: number }>({
     mutationFn: ({ revision }) => confirm("discard", () => discardDraft({ path: { postId }, body: { revision } })),
     onSuccess: refreshPostsWithout(postId)
+  })
+}
+
+export type PinCandidate = { postId: string; title: string; pinnedAt: string }
+
+export function postPinMutation(postId: string) {
+  return mutationOptions({
+    mutationFn: async (body: { pinned: boolean; replacement?: Omit<PinCandidate, "title"> }) => {
+      const result = await setPostPin({ path: { postId }, body })
+      if (result.response?.ok) return null
+      if (result.error?.code === "POST_PIN_LIMIT" && result.error.replacement) return result.error.replacement
+      throw new CommandError(result.response?.status === 403 ? "writeUnauthorized" : "pinFailed")
+    },
+    onSuccess: (candidate, input, context, mutationContext) => {
+      if (candidate === null) refreshPosts(candidate, input, context, mutationContext)
+    }
   })
 }

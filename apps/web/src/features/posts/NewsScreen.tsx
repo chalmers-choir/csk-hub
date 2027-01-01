@@ -1,4 +1,5 @@
 import { useSuspenseInfiniteQuery } from "@tanstack/react-query"
+import { Pin } from "lucide-react"
 import { Link } from "@tanstack/react-router"
 import { useTranslations } from "@/core/i18n/translations"
 import { ContentPage } from "@/shared/layouts/ContentPage"
@@ -19,16 +20,21 @@ export function NewsScreen({ query, scope = "personal" }: { query: string; scope
   const { data, hasNextPage, fetchNextPage, isFetching, isFetchingNextPage, isFetchNextPageError } =
     useSuspenseInfiniteQuery(newsFeedQuery(query, scope))
   const canPublish = data.pages[0]?.permissions.create ?? false
-  // `order` restarts with each page, so a page loaded later staggers in from its own top.
-  const entries = data.pages.flatMap((page) => page.items.map((entry, order) => ({ entry, order })))
+  const pinned = (data.pages[0]?.pinnedItems ?? []).map((entry, order) => ({ entry, order }))
+  const pinnedIds = new Set(pinned.map(({ entry }) => entry.id))
+  // Pinned Posts may also appear in the ordinary page; show them only in their own section.
+  const entries = data.pages
+    .flatMap((page) => page.items.map((entry, order) => ({ entry, order })))
+    .filter(({ entry }) => !pinnedIds.has(entry.id))
 
   const unread = scope === "personal" ? entries.filter(({ entry }) => entry.unread) : []
-  const sections = unread.length
+  const ordinary = unread.length
     ? [
         { key: "unread", label: t("unreadPosts"), entries: unread },
         { key: "read", label: t("readPosts"), entries: entries.filter(({ entry }) => !entry.unread) }
       ]
     : [{ key: "all", label: null, entries }]
+  const sections = [{ key: "pinned", label: t("pinnedPosts"), entries: pinned }, ...ordinary]
 
   return (
     <ContentPage>
@@ -64,7 +70,7 @@ export function NewsScreen({ query, scope = "personal" }: { query: string; scope
         ) : null}
       </NewsSearchForm>
 
-      {entries.length === 0 ? (
+      {entries.length === 0 && pinned.length === 0 && !hasNextPage ? (
         // Keyed by the query, so a second search with no matches visibly answers again.
         <Reveal key={query}>
           <Empty>
@@ -80,7 +86,10 @@ export function NewsScreen({ query, scope = "personal" }: { query: string; scope
           .map((section) => (
             <section key={section.key} className="flex flex-col gap-3">
               {section.label ? (
-                <h2 className="font-heading text-sm font-semibold text-muted-foreground">{section.label}</h2>
+                <h2 className="font-heading flex items-center gap-1.5 text-sm font-semibold text-muted-foreground">
+                  {section.key === "pinned" ? <Pin className="size-3.5" aria-hidden="true" /> : null}
+                  {section.label}
+                </h2>
               ) : null}
               <ul className="flex flex-col gap-3">
                 {section.entries.map(({ entry, order }) => (

@@ -52,7 +52,7 @@ export function newsFeedQuery(query: string, scope: "personal" | "all" = "person
     initialPageParam: undefined as string | undefined,
     queryFn: async ({ pageParam, signal }) => {
       const page = await read(listNewsFeed({ query: { query: query || undefined, cursor: pageParam, scope }, signal }))
-      return { ...page, items: page.items.map(published) }
+      return { ...page, items: page.items.map(published), pinnedItems: (page.pinnedItems ?? []).map(published) }
     },
     getNextPageParam: (page) => page.nextCursor ?? undefined
   })
@@ -61,9 +61,11 @@ export function newsFeedQuery(query: string, scope: "personal" | "all" = "person
 /** A Post as a News feed already loaded it: all its page shows, except what the reader may do with it. */
 export function postFromFeed(queryClient: QueryClient, postId: string) {
   return queryClient
-    .getQueriesData<InfiniteData<{ items: NewsFeedItem[] }>>({ queryKey: newsFeedQueryKey })
+    .getQueriesData<InfiniteData<{ items: NewsFeedItem[]; pinnedItems?: NewsFeedItem[] }>>({
+      queryKey: newsFeedQueryKey
+    })
     .flatMap(([, feed]) => feed?.pages ?? [])
-    .flatMap((page) => page.items)
+    .flatMap((page) => [...(page.pinnedItems ?? []), ...page.items])
     .find((post) => post.id === postId)
 }
 

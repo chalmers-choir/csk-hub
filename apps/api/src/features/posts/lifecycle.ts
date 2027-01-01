@@ -124,6 +124,8 @@ async function saveContent(
       .update(post)
       .set({
         ...content,
+        // An audience change must not move an occupied pin slot to a different audience.
+        pinnedAt: sql`case when ${audienceChanged} or ${post.audienceAll} is distinct from ${content.audienceAll} or ${post.includeFormer} is distinct from ${content.includeFormer} then null else ${post.pinnedAt} end`,
         editedAt: sql`case when ${edited} then now() else ${post.editedAt} end`,
         lastEditorId: sql`case when ${groupEdit} then ${input.actorId} else ${post.lastEditorId} end`,
         revision: sql`${post.revision} + 1`,
@@ -177,6 +179,7 @@ export async function unpublishPost(
       .set({
         status: previous.publisherGroupId === null ? "Draft" : "Recalled",
         publishedAt: null,
+        pinnedAt: null,
         editedAt: sql`case when ${post.publisherGroupId} is not null then ${post.editedAt} end`,
         revision: sql`${post.revision} + 1`
       })

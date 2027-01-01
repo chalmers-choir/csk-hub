@@ -70,6 +70,7 @@ export const post = pgTable(
     // The current publication, so recalling clears it. Stored with a zone so the instant does not depend
     // on the server's time zone.
     publishedAt: timestamp("published_at", { withTimezone: true }),
+    pinnedAt: timestamp("pinned_at", { withTimezone: true }),
     // Set only when title, body or audience changes after first publication. Unlike `updatedAt`, private
     // Draft saves and publication alone do not set it.
     editedAt: timestamp("edited_at", { withTimezone: true }),
@@ -85,6 +86,7 @@ export const post = pgTable(
   (table) => [
     index("post_published_at_idx").on(table.publishedAt.desc()),
     index("post_body_search_idx").using("gin", table.bodySearch),
+    check("post_pinned_check", sql`${table.pinnedAt} is null or ${table.status} = 'Published'`),
     check("post_include_former_check", sql`${table.audienceAll} or not ${table.includeFormer}`),
     check("post_published_check", sql`(${table.status} = 'Published') = (${table.publishedAt} is not null)`),
     check("post_discarded_check", sql`(${table.status} = 'Discarded') = (${table.discardedAt} is not null)`),
