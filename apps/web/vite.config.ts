@@ -63,7 +63,13 @@ export default defineConfig(({ mode }) => {
           .map((name) => JSON.parse(readFileSync(path(`../../releases/${name}`), "utf8")))
       )
     },
-    build: { outDir: "dist", emptyOutDir: true, sourcemap: true },
+    build: {
+      outDir: "dist",
+      emptyOutDir: true,
+      sourcemap: true,
+      // Without it, the passkey library runs before the polyfill it imports, and the settings page doesn't open.
+      rolldownOptions: { output: { strictExecutionOrder: true } }
+    },
     server: {
       port: Number(env.WEB_DEV_PORT || 3000),
       strictPort: true,
