@@ -29,7 +29,16 @@ describe.skipIf(!database)("seedGroups", () => {
     const users = [await newUser(), await newUser()]
 
     const { created, placed } = await seedGroups(t.db)
-    expect(created).toContain("Giggrupp vår")
+    expect(created).toEqual([
+      "Jubileumskommittén",
+      "Arvika",
+      "Borlänge",
+      "Charlottenberg",
+      "Degerfors",
+      "Eskilstuna",
+      "Falkenberg",
+      "Gällivare"
+    ])
     expect(placed).toBe(2)
 
     for (const userId of users) {

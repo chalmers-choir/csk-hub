@@ -87,7 +87,7 @@ async function seed(database: Database, monday: string, now: Date) {
   const year = currentOrganisationYear(monday)
   const inYear = (month: number, day: number) =>
     `${month >= 7 ? year : year + 1}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`
-  const gigGroup = await requireGroup(database, "Alumnikväll", GroupType.GigGroup)
+  const gigGroup = await requireGroup(database, "Arvika", GroupType.GigGroup)
   const scania = await findOrCreateLocation(database, "Scania", "Chalmersplatsen 1, Göteborg")
   const karrestaurangen = await findOrCreateLocation(database, "Kårrestaurangen", "Chalmersplatsen 1, Göteborg")
   const klok = await findOrCreateLocation(database, "Klok", "Chalmersplatsen 1, Göteborg")

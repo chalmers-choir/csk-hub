@@ -43,7 +43,7 @@ const ANNUAL_CHOIR_POSITIONS = [PositionCode.ChoirConcertMaster, PositionCode.Ch
 const CONTINUING_CHOIR_POSITIONS = [PositionCode.Conductor, PositionCode.MusicLibrarian]
 
 type Period = { startDate: IsoDate; endDate: IsoDate }
-type Singer = Awaited<ReturnType<typeof availableSingers>>[number]
+type Singer = Awaited<ReturnType<typeof choirSingers>>[number]
 
 /** They need a history before the other singers are placed, or they would be placed as well. */
 export async function giveFormerMembersTheirHistory(database: SeedDatabase, today = stockholmToday()) {
@@ -67,7 +67,7 @@ export async function giveFormerMembersTheirHistory(database: SeedDatabase, toda
 
 /**
  * Fills what is vacant: a Position or committee that already has someone is left alone, and nobody gets a
- * second responsibility in the same year.
+ * second committee or Position responsibility in the same year. Gig groups are allocated separately.
  */
 export async function seedOrganisation(database: SeedDatabase, today = stockholmToday()) {
   const current = currentOrganisationYear(today)
@@ -157,43 +157,65 @@ async function fillYear(database: SeedDatabase, year: number, current: number) {
     } else for (let helper = 0; helper < HELPERS; helper++) await join(groupId)
   }
 
-  if (isCurrent) {
-    for (const { id } of await groupsOfType(database, GroupType.GigGroup)) {
-      if (await hasMembers(database, id)) continue
-      const lineUp: Singer[] = []
-      for (let round = 0; round < SINGERS_PER_GIG_VOICE; round++) {
-        for (const voice of GIG_VOICES) {
-          const matching = singers.filter(isFree((candidate) => candidate.voice === voice))
-          const counts = (choirId: string) => lineUp.filter((member) => member.choirId === choirId).length
-          const preferred = matching.sort((a, b) => counts(a.choirId) - counts(b.choirId))[0]
-          const singer = preferred && (await join(id, (candidate) => candidate.userId === preferred.userId, { voice }))
-          if (singer) lineUp.push(singer)
-        }
+  if (isCurrent) added += await fillGigGroups(database, period)
+  return added
+}
+
+/** Spread available singers across the vacant gig groups before giving any group a second singer in a Voice. */
+async function fillGigGroups(database: SeedDatabase, period: Period) {
+  const lineups: { groupId: string; members: Singer[] }[] = []
+  for (const { id } of await groupsOfType(database, GroupType.GigGroup)) {
+    if (!(await hasMembers(database, id))) lineups.push({ groupId: id, members: [] })
+  }
+  if (!lineups.length) return 0
+
+  const alreadySinging = await database
+    .select({ userId: directMembership.userId })
+    .from(directMembership)
+    .innerJoin(group, eq(group.id, directMembership.groupId))
+    .where(and(eq(group.type, GroupType.GigGroup), overlapping(directMembership, period)))
+  const assigned = new Set(alreadySinging.map(({ userId }) => userId))
+  const singers = (await choirSingers(database, period)).filter(({ userId }) => !assigned.has(userId))
+  for (let round = 0; round < SINGERS_PER_GIG_VOICE; round++) {
+    for (const voice of GIG_VOICES) {
+      for (const { members } of [...lineups].sort((a, b) => a.members.length - b.members.length)) {
+        const counts = (choirId: string) => members.filter((member) => member.choirId === choirId).length
+        const preferred = singers
+          .filter((singer) => singer.voice === voice)
+          .sort((a, b) => counts(a.choirId) - counts(b.choirId))[0]
+        const singer = preferred && take(singers, (candidate) => candidate.userId === preferred.userId)
+        if (singer) members.push(singer)
       }
-      const [leader] = lineUp
-      if (!leader) continue
-      must(
-        await appointPosition(database, {
-          userId: leader.userId,
-          positionCode: PositionCode.GigLeader,
-          contextGroupId: id,
-          startDate: period.startDate
-        })
-      )
+    }
+  }
+
+  let added = 0
+  for (const { groupId, members } of lineups) {
+    for (const { userId, voice } of members) {
+      if (!voice) continue
+      must(await addDirectMembership(database, { userId, groupId, voice, startDate: period.startDate }))
       added++
     }
+    const [leader] = members
+    if (!leader) continue
+    must(
+      await appointPosition(database, {
+        userId: leader.userId,
+        positionCode: PositionCode.GigLeader,
+        contextGroupId: groupId,
+        startDate: period.startDate
+      })
+    )
+    added++
   }
   return added
 }
 
-/**
- * Example singers with access who never took time off, were in their Choir when the period began and have no
- * other responsibility in it.
- */
-async function availableSingers(database: SeedDatabase, { startDate, endDate }: Period) {
+/** Example singers with access who never took time off and were in their Choir when the period began. */
+async function choirSingers(database: SeedDatabase, { startDate }: Period) {
   const sectionMembership = alias(directMembership, "section_membership")
   const sectionGroup = alias(group, "section_group")
-  const singers = await database
+  return database
     .select({
       userId: user.id,
       choirId: directMembership.groupId,
@@ -226,20 +248,30 @@ async function availableSingers(database: SeedDatabase, { startDate, endDate }: 
       )
     )
     .orderBy(asc(user.id))
+}
+
+/** Committee and Position incumbents do not receive a second such responsibility in the year. */
+async function availableSingers(database: SeedDatabase, period: Period) {
+  const singers = await choirSingers(database, period)
   const helpers = await database
     .select({ userId: directMembership.userId })
     .from(directMembership)
     .innerJoin(group, eq(group.id, directMembership.groupId))
     .where(
       and(
-        notInArray(group.type, [GroupType.Choir, GroupType.Section]),
-        overlapping(directMembership, { startDate, endDate })
+        notInArray(group.type, [GroupType.Choir, GroupType.Section, GroupType.GigGroup]),
+        overlapping(directMembership, period)
       )
     )
   const holders = await database
     .select({ userId: positionAppointment.userId })
     .from(positionAppointment)
-    .where(overlapping(positionAppointment, { startDate, endDate }))
+    .where(
+      and(
+        overlapping(positionAppointment, period),
+        notInArray(positionAppointment.positionCode, [PositionCode.GigLeader])
+      )
+    )
   const busy = new Set([...helpers, ...holders].map(({ userId }) => userId))
   return singers.filter(({ userId }) => !busy.has(userId))
 }
