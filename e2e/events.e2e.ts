@@ -156,16 +156,14 @@ test("an organiser creates and publishes an Event, and only its audience sees it
   await singing.goto("/admin/all-events")
   await expect(singing.getByRole("heading", { level: 1, name: "No access" })).toBeVisible()
 
-  // Admins start with their own Events, but may explicitly switch to every Event.
+  // My Events stays scoped to the caller's own manageable Events, even at an old bookmarked URL.
   await administering.goto("/events/manage")
-  const allEvents = administering.getByRole("switch", { name: "All events" })
-  await expect(allEvents).toHaveAttribute("aria-checked", "false")
+  await expect(administering.getByRole("heading", { level: 1, name: "My Events" })).toBeVisible()
+  await expect(administering.getByRole("switch", { name: "All events" })).toHaveCount(0)
   await expect(administering.getByRole("link", { name: new RegExp(title) })).toHaveCount(0)
-  await allEvents.click()
-  await expect(allEvents).toHaveAttribute("aria-checked", "true")
-  await expect(administering.getByRole("link", { name: new RegExp(title) })).toBeVisible()
-  await expect(administering).toHaveURL(/scope=all/)
-  await allEvents.click()
+  await administering.goto("/events/manage?scope=all")
+  await expect(administering.getByRole("heading", { level: 1, name: "My Events" })).toBeVisible()
+  await expect(administering.getByRole("switch", { name: "All events" })).toHaveCount(0)
   await expect(administering.getByRole("link", { name: new RegExp(title) })).toHaveCount(0)
 })
 

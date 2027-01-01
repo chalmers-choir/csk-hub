@@ -1362,7 +1362,6 @@
       "audience": "Für {audience}",
       "organisedBy": "Ausgerichtet von {group}",
       "rehearsalSchedule": "Probenplan",
-      "allEvents": "Alle Veranstaltungen",
       "filters": "Filter",
       "mine": "Meine Veranstaltungen"
     },

@@ -1362,7 +1362,6 @@
       "audience": "För {audience}",
       "organisedBy": "Arrangeras av {group}",
       "rehearsalSchedule": "Repetitionsschema",
-      "allEvents": "Alla event",
       "filters": "Filter",
       "mine": "Mina event"
     },

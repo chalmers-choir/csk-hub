@@ -25,7 +25,7 @@ export function EventsScreen({ filters }: { filters: EventListFilters }) {
   return (
     <ContentPage>
       <EventsHeader canCreate={permissions.create} />
-      <EventFilters filters={filters} canSeeAll={permissions.administer} />
+      <EventFilters filters={filters} />
       {items.length === 0 ? (
         <Empty>
           <EmptyHeader>
