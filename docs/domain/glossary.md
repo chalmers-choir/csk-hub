@@ -56,7 +56,7 @@ and Admin role until an Admin changes them separately, and get no new place in a
 are Active or Passive again, though past ones can still be recorded. Returning leaves earlier places
 ended. They are marked as Former on their profile, in the directory, on their personal Posts and when
 someone writes to them. A Post or Event for everyone in CSK reaches them only when it includes them.
-_Avoid_: Deactivated, alumni, removed
+_Avoid_: Deactivated, removed, and alumni except on the Swedish and German tag
 
 **Deactivated User**:
 A User whose Hub access an Admin has withdrawn. They cannot sign in or receive Hub
