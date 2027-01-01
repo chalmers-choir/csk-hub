@@ -8047,11 +8047,11 @@ export type SaveApplicationNotificationChoicesResponse = SaveApplicationNotifica
 
 export type ListAccessHoldersData = {
     body?: never;
-    path: {
-        claimGroup: 'website-access' | 'bookie-access' | 'klokkylen-access' | 'utantill-access';
+    path?: never;
+    query: {
+        app: 'chalmers-sangkor' | 'csk-bookie' | 'klokkylen' | 'utantill';
     };
-    query?: never;
-    url: '/api/v1/access/{claimGroup}';
+    url: '/api/v1/access';
 };
 
 export type ListAccessHoldersErrors = {

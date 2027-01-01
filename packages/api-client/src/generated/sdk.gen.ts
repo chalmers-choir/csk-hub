@@ -1223,7 +1223,7 @@ export const saveApplicationNotificationChoices = <ThrowOnError extends boolean 
 /**
  * Lists the active Users who have a role in an application.
  *
- * Requires the exact api:csk-hub.access.read scope on the Hub API resource. The roles are those the claim group releases at sign-in, and `userId` is the `sub` of that sign-in.
+ * Requires the exact api:csk-hub.access.read scope on the Hub API resource. The roles are those Hub releases when signing in to the application, and `userId` is the `sub` of that sign-in.
  */
 export const listAccessHolders = <ThrowOnError extends boolean = false>(options: Options<ListAccessHoldersData, ThrowOnError>): RequestResult<ListAccessHoldersResponses, ListAccessHoldersErrors, ThrowOnError> => (options.client ?? client).get<ListAccessHoldersResponses, ListAccessHoldersErrors, ThrowOnError>({
     security: [{
@@ -1231,7 +1231,7 @@ export const listAccessHolders = <ThrowOnError extends boolean = false>(options:
             scheme: 'bearer',
             type: 'http'
         }],
-    url: '/api/v1/access/{claimGroup}',
+    url: '/api/v1/access',
     ...options
 });
 

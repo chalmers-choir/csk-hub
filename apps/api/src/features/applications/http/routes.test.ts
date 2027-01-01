@@ -230,8 +230,8 @@ describeWithDatabase("Other CSK applications over HTTP", database, (t) => {
       { userId: helper.id, groupId: committees[0].id, ...organisationYearPeriod(year) },
       { userId: former.id, groupId: committees[1].id, ...organisationYearPeriod(year - 1) }
     ])
-    const holders = async (claimGroup: string) => {
-      const response = await call(`/access/${claimGroup}`, tokens.access)
+    const holders = async (app: string) => {
+      const response = await call(`/access?app=${app}`, tokens.access)
       expect(response.status).toBe(200)
       const { items } = (await response.json()) as { items: { userId: string; roles: string[] }[] }
       const known = [admin.id, helper.id, former.id, deactivated.id]
@@ -239,14 +239,14 @@ describeWithDatabase("Other CSK applications over HTTP", database, (t) => {
         .filter(({ userId }) => known.includes(userId))
         .sort((a, b) => known.indexOf(a.userId) - known.indexOf(b.userId))
     }
-    expect(await holders("klokkylen-access")).toEqual([
+    expect(await holders("klokkylen")).toEqual([
       { userId: admin.id, roles: ["klokkyl_admin"] },
       { userId: helper.id, roles: ["klokkyl_admin"] }
     ])
-    expect(await holders("utantill-access")).toEqual([{ userId: admin.id, roles: ["utantill-admin"] }])
-    expect((await call("/access/klokkylen-access", tokens.klokkylen)).status).toBe(403)
-    expect((await call("/access/unknown", tokens.access)).status).toBe(400)
+    expect(await holders("utantill")).toEqual([{ userId: admin.id, roles: ["utantill-admin"] }])
+    expect((await call("/access?app=klokkylen", tokens.klokkylen)).status).toBe(403)
+    for (const path of ["/access?app=csk-ops", "/access"]) expect((await call(path, tokens.access)).status).toBe(400)
     await t.db.delete(directMembership).where(eq(directMembership.userId, helper.id))
-    expect(await holders("klokkylen-access")).toHaveLength(1)
+    expect(await holders("klokkylen")).toHaveLength(1)
   })
 })
