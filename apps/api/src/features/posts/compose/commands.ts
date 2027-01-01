@@ -2,8 +2,9 @@ import { getErrorCode, getErrorStatus } from "@csk-hub/shared/shared/errors"
 import { eq } from "drizzle-orm"
 import { AUTHORIZATION_DENIED, type PermissionRequest } from "@/core/authz"
 import type { PermissionContext } from "@/core/authz/model"
+import { inPostAudience } from "@/core/authz/post-audience"
 import type { Database } from "@/core/db"
-import { post, postTarget, postTargetColumns } from "@/core/db/schema/posts"
+import { post, postRead, postTarget, postTargetColumns } from "@/core/db/schema/posts"
 import { logger } from "@/core/logging"
 import { getPostScope, type PostAccess } from "../access"
 import * as lifecycle from "../lifecycle"
@@ -90,6 +91,12 @@ async function writePost<Saved extends { id: string }>(
 
       const saved = await save(tx, actor.userId)
       if (!saved) return { status: "unavailable" as const }
+
+      // A publisher has already read what they wrote. Mark only their own audience membership,
+      // in the same transaction so neither the refresh nor a concurrent count sees it as unread.
+      if (publishing && content && inPostAudience(actor, { post: content, targets: content.targets }, relationships)) {
+        await tx.insert(postRead).values({ userId: actor.userId, postId: saved.id }).onConflictDoNothing()
+      }
 
       const { id, ...rest } = saved
       return { status: "success" as const, postId: id, revision: resource ? resource.revision + 1 : 0, ...rest }

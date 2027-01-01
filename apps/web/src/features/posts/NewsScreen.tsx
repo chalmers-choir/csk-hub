@@ -26,6 +26,9 @@ export function NewsScreen({ query, scope = "personal" }: { query: string; scope
   const entries = data.pages
     .flatMap((page) => page.items.map((entry, order) => ({ entry, order })))
     .filter(({ entry }) => !pinnedIds.has(entry.id))
+    .sort(
+      (a, b) => b.entry.publishedAt.getTime() - a.entry.publishedAt.getTime() || b.entry.id.localeCompare(a.entry.id)
+    )
 
   const unread = scope === "personal" ? entries.filter(({ entry }) => entry.unread) : []
   const ordinary = unread.length
