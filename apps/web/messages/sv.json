@@ -2068,7 +2068,7 @@
   },
   "ChangeLog": {
     "title": "Ändringslogg",
-    "description": "Ändringar av grupper, medlemskap, poster och medlemsstatus. Ändringar från före loggen finns inte med, och inget i den kan redigeras.",
+    "description": "Ändringar i organisationen, medlemskap och åtkomst. Ändringar som gjordes innan loggen infördes visas inte, och inget i loggen kan redigeras.",
     "member": "Medlem",
     "everyone": "Alla",
     "empty": "Inga ändringar än.",
@@ -2081,6 +2081,26 @@
     "after": "Efter",
     "by": "Av {actor}",
     "byAs": "Av {actor}, inloggad som {user}",
-    "erasedActor": "en raderad medlem"
+    "erasedActor": "en raderad medlem",
+    "client": "Klient: {name}",
+    "resource": "API-resurs: {name}",
+    "clientUpdated": "Klientinställningar uppdaterade",
+    "secretRotated": "Klienthemlighet bytt",
+    "roles": "Roller: {roles}",
+    "roleAdmin": "Administratör",
+    "roleMember": "Medlem",
+    "accountActive": "Aktivt konto",
+    "accountInactive": "Inaktiverat konto",
+    "twoFactorEnabled": "Tvåfaktorsautentisering aktiverad",
+    "twoFactorDisabled": "Tvåfaktorsautentisering återställd",
+    "loginClient": "Inloggningsklient",
+    "serviceClient": "Tjänsteklient",
+    "enabled": "Aktiverad",
+    "disabled": "Inaktiverad",
+    "redirects": "Omdirigeringar: {values}",
+    "scopes": "Behörigheter: {values}",
+    "claims": "Claim-grupper: {values}",
+    "serviceScopes": "Tjänstebehörigheter: {values}",
+    "none": "Inga"
   }
 }

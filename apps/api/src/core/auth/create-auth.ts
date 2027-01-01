@@ -4,7 +4,7 @@ import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import { type BetterAuthOptions, betterAuth } from "better-auth"
 import { APIError, createAuthMiddleware } from "better-auth/api"
 import { and, eq } from "drizzle-orm"
-import type { Database } from "@/core/db"
+import type { Database, Transaction } from "@/core/db"
 import * as schema from "@/core/db/schema/auth"
 import type { AuthMailer } from "@/core/email"
 import { logger } from "@/core/logging"
@@ -55,7 +55,7 @@ function logBetterAuth(level: "debug" | "info" | "warn" | "error", detail: strin
   logger[level]("auth.library", { detail: detail.split("\nparams:")[0], ...(err && { err }) })
 }
 
-export function createAuth({
+function createAuthInstance({
   database,
   baseURL,
   requireEmailVerification = true,
@@ -77,8 +77,10 @@ export function createAuth({
       "/admin/update-user",
       "/admin/set-user-password",
       // Role changes must not lock out the last Admin; deactivation has no expiry.
+      // Both deactivation and reactivation are audited by Hub.
       "/admin/set-role",
       "/admin/ban-user",
+      "/admin/unban-user",
       // Erasure also removes Hub-owned data.
       "/admin/remove-user",
       // Only the OAuth provider issues access tokens.
@@ -137,6 +139,15 @@ export function createAuth({
     },
     plugins: [...createAuthPlugins(database, allowLocalCallbacks)]
   } satisfies BetterAuthOptions)
+}
+
+/** Native administrative mutations may be bound to the same transaction as their audit entry. */
+export function createAuth(settings: AuthSettings) {
+  const auth = createAuthInstance(settings)
+  return {
+    ...auth,
+    forTransaction: (tx: Transaction) => createAuthInstance({ ...settings, database: tx })
+  }
 }
 
 export type Auth = ReturnType<typeof createAuth>

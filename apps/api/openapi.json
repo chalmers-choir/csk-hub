@@ -9756,8 +9756,13 @@
               "appointment",
               "association",
               "group",
-              "account"
+              "account",
+              "oidc-client",
+              "api-resource"
             ]
+          },
+          "command": {
+            "type": "string"
           },
           "actor": {
             "type": "object",
@@ -9953,8 +9958,67 @@
                 "description": "Exclusive."
               },
               "active": {
-                "type": "boolean",
-                "description": "False for an archived Group."
+                "type": "boolean"
+              },
+              "roles": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "user",
+                    "admin"
+                  ]
+                }
+              },
+              "twoFactorEnabled": {
+                "type": "boolean"
+              },
+              "name": {
+                "type": "string",
+                "nullable": true
+              },
+              "clientType": {
+                "type": "string",
+                "enum": [
+                  "login",
+                  "service"
+                ]
+              },
+              "disabled": {
+                "type": "boolean"
+              },
+              "identifier": {
+                "type": "string"
+              },
+              "redirectUrls": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "scopes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "claimGroups": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "website-access",
+                    "bookie-access",
+                    "klokkylen-access",
+                    "utantill-access"
+                  ]
+                }
+              },
+              "clientCredentialsScopes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
               }
             },
             "required": [
@@ -10105,8 +10169,67 @@
                 "description": "Exclusive."
               },
               "active": {
-                "type": "boolean",
-                "description": "False for an archived Group."
+                "type": "boolean"
+              },
+              "roles": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "user",
+                    "admin"
+                  ]
+                }
+              },
+              "twoFactorEnabled": {
+                "type": "boolean"
+              },
+              "name": {
+                "type": "string",
+                "nullable": true
+              },
+              "clientType": {
+                "type": "string",
+                "enum": [
+                  "login",
+                  "service"
+                ]
+              },
+              "disabled": {
+                "type": "boolean"
+              },
+              "identifier": {
+                "type": "string"
+              },
+              "redirectUrls": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "scopes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "claimGroups": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "website-access",
+                    "bookie-access",
+                    "klokkylen-access",
+                    "utantill-access"
+                  ]
+                }
+              },
+              "clientCredentialsScopes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
               }
             },
             "required": [
@@ -10119,6 +10242,7 @@
           "id",
           "at",
           "kind",
+          "command",
           "actor",
           "actingAs",
           "member",

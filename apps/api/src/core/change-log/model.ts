@@ -1,9 +1,19 @@
+import type { ClaimGroupId } from "@csk-hub/shared/core/auth/oauth/catalogue"
+import type { AccessRole } from "@csk-hub/shared/shared/roles"
 import type { IsoDate } from "@csk-hub/shared/core/dates"
 import type { PositionCode } from "@csk-hub/shared/core/org-structure"
 import type { AssociationStatus } from "@csk-hub/shared/features/user-management/association"
 import type { VoiceDivision, VoiceFamily } from "@csk-hub/shared/features/voice/model"
 
-export const RECORD_KINDS = ["membership", "appointment", "association", "group", "account"] as const
+export const RECORD_KINDS = [
+  "membership",
+  "appointment",
+  "association",
+  "group",
+  "account",
+  "oidc-client",
+  "api-resource"
+] as const
 
 export type RecordKind = (typeof RECORD_KINDS)[number]
 
@@ -21,9 +31,18 @@ export type RecordState = {
   startDate?: IsoDate
   /** Exclusive. */
   endDate?: IsoDate | null
-  /** A Group's own name; null when it is named by its type. */
+  /** A Group's own name or a Client/API resource label; never a person's name. */
   name?: string | null
   active?: boolean
+  roles?: AccessRole[]
+  twoFactorEnabled?: boolean
+  clientType?: "login" | "service"
+  disabled?: boolean
+  identifier?: string
+  redirectUrls?: string[]
+  scopes?: string[]
+  claimGroups?: ClaimGroupId[]
+  clientCredentialsScopes?: string[]
 }
 
 /** Who makes a change, and in which request. */

@@ -2613,7 +2613,8 @@ export type ChangeLogPage = {
 export type Change = {
     id: number;
     at: string;
-    kind: 'membership' | 'appointment' | 'association' | 'group' | 'account';
+    kind: 'membership' | 'appointment' | 'association' | 'group' | 'account' | 'oidc-client' | 'api-resource';
+    command: string;
     /**
      * Who made the change; null once they are erased.
      */
@@ -2659,10 +2660,17 @@ export type Change = {
          * Exclusive.
          */
         endDate?: string | null;
-        /**
-         * False for an archived Group.
-         */
         active?: boolean;
+        roles?: Array<'user' | 'admin'>;
+        twoFactorEnabled?: boolean;
+        name?: string | null;
+        clientType?: 'login' | 'service';
+        disabled?: boolean;
+        identifier?: string;
+        redirectUrls?: Array<string>;
+        scopes?: Array<string>;
+        claimGroups?: Array<'website-access' | 'bookie-access' | 'klokkylen-access' | 'utantill-access'>;
+        clientCredentialsScopes?: Array<string>;
     } | null;
     /**
      * Null when the record was removed.
@@ -2688,10 +2696,17 @@ export type Change = {
          * Exclusive.
          */
         endDate?: string | null;
-        /**
-         * False for an archived Group.
-         */
         active?: boolean;
+        roles?: Array<'user' | 'admin'>;
+        twoFactorEnabled?: boolean;
+        name?: string | null;
+        clientType?: 'login' | 'service';
+        disabled?: boolean;
+        identifier?: string;
+        redirectUrls?: Array<string>;
+        scopes?: Array<string>;
+        claimGroups?: Array<'website-access' | 'bookie-access' | 'klokkylen-access' | 'utantill-access'>;
+        clientCredentialsScopes?: Array<string>;
     } | null;
 };
 

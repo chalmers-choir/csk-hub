@@ -6,8 +6,14 @@ import {
 } from "@csk-hub/shared/core/auth/oauth/catalogue"
 import { and, eq } from "drizzle-orm"
 import { tokenExchangeGrant } from "@/core/auth/oauth/token-exchange"
-import { readClientMetadata, readReleasedClaimsByClient, withReleasedClaims } from "@/core/auth/oauth/client-claims"
-import type { Database } from "@/core/db"
+import {
+  readClaimSettings,
+  readClientMetadata,
+  readReleasedClaimsByClient,
+  withReleasedClaims
+} from "@/core/auth/oauth/client-claims"
+import { type ChangeAuthor, logAccessChange, type RecordState } from "@/core/change-log"
+import type { Database, Transaction } from "@/core/db"
 import { oauthClient } from "@/core/db/schema/auth"
 import type { AuthApi } from "@/core/http"
 import type { ClientCommand } from "./client-command"
@@ -59,7 +65,7 @@ export async function listOidcClients({ authApi, database, headers }: Administra
 
 type ClientManagementResult = { clientId: string; secret?: string | null } | { issue: string } | null | undefined
 
-export async function manageOidcClient(
+async function applyClientCommand(
   { authApi, database, headers }: Administration,
   command: ClientCommand
 ): Promise<ClientManagementResult> {
@@ -152,4 +158,83 @@ export async function manageOidcClient(
     }
   })
   return undefined
+}
+
+async function readClientForAudit(tx: Transaction, clientId: string) {
+  const [row] = await tx
+    .select({
+      id: oauthClient.id,
+      name: oauthClient.name,
+      disabled: oauthClient.disabled,
+      grantTypes: oauthClient.grantTypes,
+      redirectUris: oauthClient.redirectUris,
+      scopes: oauthClient.scopes,
+      clientCredentialsScopes: oauthClient.clientCredentialsScopes
+    })
+    .from(oauthClient)
+    .where(eq(oauthClient.clientId, clientId))
+    .for("update")
+  if (!row) return null
+  const claims = await readClaimSettings(tx, clientId)
+  const signIn = row.grantTypes?.includes("authorization_code") ?? false
+  const redirects = signIn ? (row.redirectUris ?? []) : []
+  const state: RecordState = {
+    name: row.name ?? clientId,
+    clientType: signIn ? "login" : "service",
+    disabled: row.disabled ?? false,
+    redirectUrls: redirects
+      .flatMap((redirect) => {
+        const url = URL.parse(redirect)
+        return url && ["https:", "http:"].includes(url.protocol) ? [url.origin + url.pathname] : []
+      })
+      .sort(),
+    scopes: (row.scopes ?? [])
+      .filter((scope) => scope !== signInScope)
+      .map((scope) => scope.replace("user:delegate:", "user:"))
+      .sort(),
+    claimGroups: [...(claims?.releasedClaims ?? [])].sort(),
+    clientCredentialsScopes: [...(row.clientCredentialsScopes ?? [])].sort()
+  }
+  return { id: row.id, state, redirects: [...redirects].sort() }
+}
+
+/** The caller supplies a native Better Auth API bound to tx; credentials never enter the snapshots. */
+export async function manageOidcClient(
+  tx: Transaction,
+  authApi: AuthApi,
+  headers: Headers,
+  author: ChangeAuthor,
+  command: ClientCommand
+): Promise<ClientManagementResult> {
+  const before = command.action === "create" ? null : await readClientForAudit(tx, command.clientId)
+  const result = await applyClientCommand({ authApi, database: tx, headers }, command)
+  if (result === null || (result && "issue" in result)) return result
+  const clientId = command.action === "create" ? result?.clientId : command.clientId
+  if (!clientId) throw Error("The registered client is missing")
+  const after = await readClientForAudit(tx, clientId)
+  if (command.action !== "delete" && !after) throw Error("The changed client is missing")
+  const recordId = after?.id ?? before?.id
+  if (recordId) {
+    await logAccessChange(
+      tx,
+      {
+        ...author,
+        command:
+          command.action === "disable"
+            ? command.disabled
+              ? "disableClient"
+              : "enableClient"
+            : `${command.action}Client`
+      },
+      {
+        kind: "oidc-client",
+        recordId,
+        subjectUserId: null,
+        before: before?.state ?? null,
+        after: after?.state ?? null
+      },
+      command.action === "rotate" || JSON.stringify(before?.redirects) !== JSON.stringify(after?.redirects)
+    )
+  }
+  return result
 }
