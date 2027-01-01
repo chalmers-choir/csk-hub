@@ -1,3 +1,4 @@
+import { EVERY_STATUS, NOBODY_ELSE } from "@csk-hub/shared/shared/visibility"
 import { addDays, stockholmToday } from "@csk-hub/shared/core/dates"
 import { insertMemberships } from "@test/memberships"
 import { createApiHarness } from "@test/api"
@@ -38,6 +39,8 @@ export function createEventsApi(t: EventsTestDatabase) {
         title: uniqueName("Meeting"),
         schedule: { allDay: false, startsAt: starts, endsAt: new Date(starts.getTime() + 2 * 3600_000) },
         createdBy: null,
+        audienceMembership: EVERY_STATUS,
+        visibility: NOBODY_ELSE,
         audienceAll: !input.targets?.length,
         ...input
       })
@@ -56,6 +59,8 @@ export function createEventsApi(t: EventsTestDatabase) {
       rehearsal: {},
       gig: {},
       social: {},
+      audienceMembership: EVERY_STATUS,
+      visibility: NOBODY_ELSE,
       audienceAll: !(overrides.targets as unknown[] | undefined)?.length,
       targets: [],
       details: [],

@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-import { ACTIVE_ONLY, visibleToChoirs } from "@csk-hub/shared/shared/visibility"
+import { ACTIVE_ONLY, EVERY_STATUS, visibleToChoirs } from "@csk-hub/shared/shared/visibility"
 import { addDays, stockholmToday } from "@csk-hub/shared/core/dates"
 import { timeZone } from "@csk-hub/shared/core/i18n/time-zone"
 import { currentOrganisationYear, GroupType } from "@csk-hub/shared/core/org-structure"
@@ -21,6 +21,7 @@ import {
 import { group, section } from "@/core/db/schema/org-structure"
 import { seedParticipation } from "./event-participation"
 import { addRegistrationQuestions, LIMITED_EVENTS, PARTY_QUESTIONS } from "./event-registrations"
+import { CURRENT_MEMBERS } from "./data"
 import { runSeed } from "./run"
 
 /**
@@ -99,25 +100,23 @@ async function seed(database: Database, monday: string, now: Date) {
   const add = async (
     values: EventValues,
     parts: {
-      targets?: { groupId?: string; voiceFamily?: "S" | "A" | "T" | "B" }[]
+      targets?: { groupId: string }[]
       details?: [string, string][]
       extension?: (eventId: string) => Promise<unknown>
     } = {}
   ) => {
     const [row] = await database
       .insert(event)
-      .values({ ...values, audienceAll: !parts.targets?.length })
+      .values({
+        ...values,
+        audienceMembership: values.audienceMembership ?? CURRENT_MEMBERS,
+        audienceAll: !parts.targets?.length
+      })
       .returning({ id: event.id })
     if (!row) throw new Error(`No Event created for ${values.title}.`)
     await parts.extension?.(row.id)
     if (parts.targets?.length) {
-      await database.insert(eventTarget).values(
-        parts.targets.map((target) => ({
-          eventId: row.id,
-          groupId: target.groupId ?? null,
-          voiceFamily: target.voiceFamily ?? null
-        }))
-      )
+      await database.insert(eventTarget).values(parts.targets.map(({ groupId }) => ({ eventId: row.id, groupId })))
     }
     if (parts.details?.length) {
       await database
@@ -331,11 +330,11 @@ async function seed(database: Database, monday: string, now: Date) {
       end: "01:00",
       overnight: true,
       host: null,
-      includeFormer: true
+      audienceMembership: EVERY_STATUS
     }
   ]
   const hostOrder = ["MK", "KK", "DK"]
-  for (const { name, day, start, end, overnight, host, includeFormer } of parties) {
+  for (const { name, day, start, end, overnight, host, audienceMembership } of parties) {
     if (await missing(name)) {
       // An illustrative rotating host schedule for the four big parties, not a real programme.
       const organiserGroupId =
@@ -353,7 +352,7 @@ async function seed(database: Database, monday: string, now: Date) {
           participationMode: "Registration",
           locationId: karhuset,
           organiserGroupId,
-          includeFormer
+          audienceMembership
         },
         {
           extension: async (eventId) => {

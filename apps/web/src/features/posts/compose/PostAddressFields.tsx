@@ -7,10 +7,8 @@ import { useTranslations } from "@/core/i18n/translations"
 import { useValidationMessage } from "@/core/i18n/ValidationErrors"
 import {
   AudienceMembership,
-  audienceMembershipOf,
   PrivateAudience,
   VisibilityPreferences,
-  visibilityOf,
   wholeChoirs
 } from "@/features/org-structure/audience-editor"
 import { usePastGroupsLabel } from "@/features/org-structure/group-label"
@@ -48,7 +46,6 @@ export function PostAddressFields({
   const errorId = useId()
   const [open, setOpen] = useState(false)
   const error = useAddressError(address, props)
-  const hasTargets = address.targets.length > 0
 
   return (
     <>
@@ -63,22 +60,11 @@ export function PostAddressFields({
           <VisibilityPreferences
             kind="post"
             inAudience={{
-              scopes: hasTargets
-                ? wholeChoirs(address.targets, props.options.groups)
-                : address.audienceAll
-                  ? ["CSK"]
-                  : [],
-              membership: audienceMembershipOf({ ...address, hasTargets })
+              scopes: address.audienceAll ? ["CSK"] : wholeChoirs(address.targets, props.options.groups),
+              membership: address.audienceMembership
             }}
-            value={address.visibility ?? visibilityOf(address.audienceAll && hasTargets, address.includeFormer)}
-            onChange={(visibility) =>
-              onChange({
-                ...address,
-                visibility,
-                // The choice replaces "everyone may read it". Without targets, both settings describe the audience itself.
-                ...(hasTargets ? { audienceAll: false, includeFormer: false } : {})
-              })
-            }
+            value={address.visibility}
+            onChange={(visibility) => onChange({ ...address, visibility })}
           />
         )}
         <FieldError>{lost ? t("publisherNoLongerAvailable", { name: lost.name }) : undefined}</FieldError>
@@ -138,11 +124,10 @@ function AddressSummary({ address, options }: { address: PostAddress; options: P
   const groupName = (id: string) => options.groups.find((group) => group.id === id)?.name
   const targets = address.targets
     .filter((target) => !isIncomplete(target))
-    .map(({ groupId, voiceFamily, voiceCapability, pastGroupType, includesSitting }) => ({
+    .map(({ groupId, voiceCapability, pastGroupType, includesSitting }) => ({
       groupName: pastGroupType
         ? pastGroupsLabel(pastGroupType, includesSitting)
         : groupId && (groupName(groupId) ?? ""),
-      voiceFamily,
       voiceCapability
     }))
   const hiddenTargets = targets.length - SUMMARY_TARGETS

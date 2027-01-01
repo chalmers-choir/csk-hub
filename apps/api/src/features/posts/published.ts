@@ -23,12 +23,11 @@ export type NewsFeedEntry = {
   /** The author has since left CSK. */
   authorIsFormer: boolean
   showAuthor: boolean
-  audienceMembership?: typeof post.$inferSelect.audienceMembership
+  audienceMembership: typeof post.$inferSelect.audienceMembership
   audienceAll: boolean
-  /** The complete audience for Post managers, and for all when everyone may read it; else the matching targets. */
+  /** The complete audience for Post managers, else the matching targets. */
   targets: {
     group: GroupLabelParts | null
-    voiceFamily: PostAudienceTarget["voiceFamily"]
     voiceCapability: NonNullable<PostAudienceTarget["voiceCapability"]> | null
     pastGroupType: NonNullable<PostAudienceTarget["pastGroupType"]> | null
     includesSitting: boolean
@@ -100,8 +99,7 @@ export const publishedPostColumns = {
   status: post.status,
   audienceMembership: post.audienceMembership,
   visibility: post.visibility,
-  audienceAll: post.audienceAll,
-  includeFormer: post.includeFormer
+  audienceAll: post.audienceAll
 }
 
 export function selectPublishedCandidates<Columns extends SelectedFields>(
@@ -152,7 +150,7 @@ export async function publishedReadModels<Row extends PublishedRow>(
 
     const showAuthor = access.can({ action: "post.readAttribution", context })
     const showEditor = showAuthor && row.publisherGroupId !== null
-    const showAllTargets = row.audienceAll || access.can({ action: "post.update", context })
+    const showAllTargets = access.can({ action: "post.update", context })
     const shownTargets = audience.filter(
       (target) => showAllTargets || (access.actor !== null && matchesPostTarget(access.actor, target, relationships))
     )

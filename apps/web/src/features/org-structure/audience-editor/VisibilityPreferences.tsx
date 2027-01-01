@@ -2,8 +2,7 @@ import {
   type MembershipSelection,
   VISIBILITY_CHOIRS,
   visibilitySchema,
-  type Visibility,
-  visibleToChoirs
+  type Visibility
 } from "@csk-hub/shared/shared/visibility"
 import { LockIcon, Settings2Icon } from "lucide-react"
 import { useId, useState } from "react"
@@ -21,11 +20,6 @@ import {
 } from "@/shared/ui/base/dialog"
 import { Switch } from "@/shared/ui/base/switch"
 import { MembershipFields, useMembershipNames } from "./Membership"
-
-/** What an address from before the choice shows to others: nobody, or everyone in CSK. */
-export function visibilityOf(visibleToAll: boolean, former: boolean): Visibility {
-  return { ...visibleToChoirs([]), csk: visibleToAll, former: visibleToAll && former }
-}
 
 type Scope = "CSK" | Visibility["choirs"][number]
 

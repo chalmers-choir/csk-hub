@@ -325,7 +325,6 @@
   },
   "Common": {
     "canSing": "Kan sjunga {voice}",
-    "canSingInGroup": "Kan sjunga {voice} i {group}",
     "cancel": "Avbryt",
     "save": "Spara",
     "delete": "Ta bort",
@@ -491,7 +490,6 @@
     "moreTargets": "+{count} till",
     "chooseAudience": "Välj en målgrupp",
     "allCsk": "CSK",
-    "visibleToAll": "Alla i CSK kan läsa det",
     "archivedGroup": "{name} (arkiverad)",
     "targetNoLongerAvailable": "{name} (inte längre tillgänglig)",
     "commandConflict": "Inlägget har ändrats sedan du öppnade det. Ladda om sidan och granska den senaste versionen innan du försöker igen.",
@@ -504,9 +502,7 @@
     "unpublishedToGroup": "Inlägget har återkallats. Gruppens nuvarande företrädare och administratörer kan ändra eller publicera det igen.",
     "editRecalled": "Ändra återkallat gruppinlägg",
     "saveRecalled": "Spara återkallat inlägg",
-    "cannotRepublish": "Inlägget kan sparas. Gruppen som publicerade det är inte längre aktiv, så inlägget kan inte publiceras på nytt.",
-    "voiceInGroup": "{voice} i {group}",
-    "voiceInCsk": "{voice} i CSK"
+    "cannotRepublish": "Inlägget kan sparas. Gruppen som publicerade det är inte längre aktiv, så inlägget kan inte publiceras på nytt."
   },
   "Audience": {
     "preferences": "Inställningar",
@@ -541,9 +537,7 @@
     "privatePost": "Bara målgruppen kan läsa",
     "privateEvent": "Bara målgruppen kan se det",
     "nothingToChoose": "Det finns inget här som du kan välja.",
-    "someChoirsUnavailable": "Du kan inte rikta dig till de gråade körerna här.",
-    "visibleToAll": "Alla i CSK",
-    "includeFormer": "Ta med före detta medlemmar"
+    "someChoirsUnavailable": "Du kan inte rikta dig till de gråade körerna här."
   },
   "Theme": {
     "label": "Tema",
@@ -1270,8 +1264,8 @@
       "target-group-archived": "En målgrupp anger en arkiverad grupp. Välj en aktiv.",
       "target-group-other-year": "En målgrupp hör till ett annat verksamhetsår än evenemanget. Välj gruppen för rätt år.",
       "audience-choice-required": "Välj hela CSK eller minst en målgrupp.",
-      "target-empty": "Välj en grupp eller ett stämval för varje målgrupp, eller ta bort den tomma målgruppen.",
-      "target-voice-conflict": "Välj antingen en tilldelad stämfamilj eller en sångförmåga för varje målgrupp.",
+      "target-empty": "Välj en grupp eller en sångförmåga för varje målgrupp, eller ta bort den tomma målgruppen.",
+      "target-kinds-mixed": "Välj antingen hela CSK eller målgrupper av ett och samma slag, till exempel bara körer eller bara stämmor.",
       "target-duplicate": "Två målgrupper är likadana. Ta bort en av dem.",
       "detail-incomplete": "Varje detalj behöver både en rubrik och ett värde.",
       "user-not-found": "Användaren finns inte längre.",
@@ -1419,8 +1413,6 @@
       "noPast": "Inga tidigare evenemang matchar.",
       "allDay": "Heldag",
       "everyoneInCsk": "alla i CSK",
-      "voiceInGroup": "{voice} i {group}",
-      "voiceInCsk": "{voice} i CSK",
       "audience": "För {audience}",
       "organisedBy": "Arrangeras av {group}",
       "rehearsalSchedule": "Repetitionsschema",
@@ -1488,15 +1480,7 @@
         "SectionalRehearsal": "Stämrepetition",
         "Rehearsal": "Repetition"
       },
-      "voiceFamilies": {
-        "S": "Sopraner",
-        "A": "Altar",
-        "T": "Tenorer",
-        "B": "Basar"
-      },
       "everyoneInCsk": "Alla i CSK",
-      "voiceInGroup": "{voices} i {group}",
-      "voiceInCsk": "{voices} i CSK",
       "page": {
         "manageParticipation": "Hantera deltagande",
         "when": "När",
@@ -1505,7 +1489,6 @@
         "openMap": "Öppna karta",
         "organiser": "Arrangeras av",
         "audience": "För",
-        "visibleToAll": "Alla i CSK kan se det",
         "leader": "Leds av",
         "responsible": "Ansvarig",
         "cost": "Kostnad",
@@ -1561,9 +1544,7 @@
       "comment": "Kommentar",
       "answeredAt": "Svarade",
       "erased": "Raderad medlem",
-      "late": "Sent",
-      "includePassive": "Visa passiva medlemmar",
-      "includeFormer": "Visa före detta medlemmar"
+      "late": "Sent"
     },
     "schedule": {
       "title": "Repetitionsschema",

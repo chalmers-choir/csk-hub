@@ -38,10 +38,8 @@ const EventPageSchema = z
     leaderName: z.string().nullable(),
     responsibleName: z.string().nullable(),
     costInfo: z.string().nullable(),
-    audienceMembership: audienceMembershipSchema.nullish(),
-    audienceAll: z
-      .boolean()
-      .openapi({ description: "Whether everyone in CSK may see the Event. Without targets it is for them too." }),
+    audienceMembership: audienceMembershipSchema,
+    audienceAll: z.boolean().openapi({ description: "For everyone in CSK, and so without targets." }),
     targets: z.array(TargetSchema).openapi({ description: "Who the Event is for, unsorted." }),
     permissions: z
       .object({

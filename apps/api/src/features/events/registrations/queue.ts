@@ -19,9 +19,8 @@ export type RegistrationEvent = {
   startsAt: Date
   respondBy: Date | null
   audienceAll: boolean
-  audienceMembership?: typeof event.$inferSelect.audienceMembership
-  visibility?: typeof event.$inferSelect.visibility
-  includeFormer: boolean
+  audienceMembership: typeof event.$inferSelect.audienceMembership
+  visibility: typeof event.$inferSelect.visibility
   registrationCapacity: number | null
 }
 
@@ -43,7 +42,6 @@ export async function lockRegistrationEvent(tx: Transaction, eventId: string): P
       audienceMembership: event.audienceMembership,
       visibility: event.visibility,
       audienceAll: event.audienceAll,
-      includeFormer: event.includeFormer,
       registrationCapacity: event.registrationCapacity
     })
     .from(event)
@@ -73,10 +71,7 @@ export function countConfirmed(database: Database, eventId: string) {
 /** Who competes for a free place, first in line first. Whoever can no longer see the Event keeps a record but is skipped. */
 export async function listWaitlist(
   database: Database,
-  row: Pick<
-    RegistrationEvent,
-    "id" | "startsAt" | "audienceMembership" | "visibility" | "audienceAll" | "includeFormer"
-  >,
+  row: Pick<RegistrationEvent, "id" | "startsAt" | "audienceMembership" | "visibility" | "audienceAll">,
   now: Date
 ): Promise<QueuedRegistration[]> {
   const waiting = await database

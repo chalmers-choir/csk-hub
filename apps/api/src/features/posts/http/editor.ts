@@ -9,21 +9,19 @@ import {
   postIdParams,
   PostPermissionsSchema,
   RichTextDocumentSchema,
-  VoiceCapabilitySchema,
-  VoiceFamilySchema
+  VoiceCapabilitySchema
 } from "./schemas"
 
 const AudienceTargetSchema = z
   .object({
     groupId: z.string().nullable(),
-    voiceFamily: VoiceFamilySchema.nullable(),
     voiceCapability: VoiceCapabilitySchema.nullable(),
     pastGroupType: PastGroupTypeSchema.nullable(),
     includesSitting: z.boolean()
   })
   .openapi("PostAudienceTarget", {
     description:
-      "A Group and a Voice criterion must both match. `pastGroupType` stands alone, for every past committee of the type, and the sitting one with `includesSitting`. Any one target is enough."
+      "Names a Group, a Voice capability or, with `pastGroupType`, every past committee of the type, and the sitting one with `includesSitting`. Any one target is enough."
   })
 
 const OwnDraftsSchema = z
@@ -63,10 +61,9 @@ const EditablePostSchema = z
       state: z.enum(["draft", "published"]),
       savedAt: instant(),
       publisherGroupId: z.string().nullable(),
-      audienceMembership: audienceMembershipSchema.optional(),
-      visibility: visibilitySchema.optional(),
+      audienceMembership: audienceMembershipSchema,
+      visibility: visibilitySchema,
       audienceAll: z.boolean(),
-      includeFormer: z.boolean(),
       targets: z.array(AudienceTargetSchema),
       revision: z.int(),
       identityFixed: z.boolean().openapi({ description: "Once published, a Post's publisher never changes." }),

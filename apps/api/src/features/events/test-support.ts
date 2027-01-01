@@ -1,3 +1,4 @@
+import { EVERY_STATUS, NOBODY_ELSE } from "@csk-hub/shared/shared/visibility"
 import { stockholmToday } from "@csk-hub/shared/core/dates"
 import { insertMemberships } from "@test/memberships"
 import {
@@ -140,6 +141,8 @@ export function eventInput(overrides: Partial<EventInput> = {}): EventInput {
       startsAt: new Date("2026-11-03T17:00:00Z"),
       endsAt: new Date("2026-11-03T19:00:00Z")
     },
+    audienceMembership: EVERY_STATUS,
+    visibility: NOBODY_ELSE,
     audienceAll: !overrides.targets?.length,
     ...overrides
   }

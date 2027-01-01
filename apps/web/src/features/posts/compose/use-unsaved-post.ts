@@ -13,7 +13,7 @@ export type UnsavedPost = { title: string; body: RichTextDocument | undefined } 
 
 function parseStoredPost(value: unknown): StoredPost | null {
   if (typeof value !== "object" || value === null) return null
-  const { title, body, publisherGroupId, visibility, audienceAll, audienceMembership, includeFormer, targets } =
+  const { title, body, publisherGroupId, visibility, audienceAll, audienceMembership, targets } =
     value as Partial<StoredPost>
   if (typeof title !== "string") return null
   const parsedVisibility = visibilitySchema.safeParse(visibility)
@@ -26,7 +26,6 @@ function parseStoredPost(value: unknown): StoredPost | null {
     ...(parsedVisibility.success ? { visibility: parsedVisibility.data } : {}),
     ...(typeof audienceAll === "boolean" ? { audienceAll } : {}),
     ...(parsedMembership.success ? { audienceMembership: parsedMembership.data } : {}),
-    ...(typeof includeFormer === "boolean" ? { includeFormer } : {}),
     ...(parsedTargets.success
       ? {
           targets: parsedTargets.data.map((target) => ({
@@ -38,7 +37,7 @@ function parseStoredPost(value: unknown): StoredPost | null {
         }
       : {}),
     // Losing targets that can't be read must not leave a Post for everyone behind.
-    ...(targets !== undefined && !parsedTargets.success ? { audienceAll: false, includeFormer: false } : {})
+    ...(targets !== undefined && !parsedTargets.success ? { audienceAll: false } : {})
   }
 }
 
@@ -64,7 +63,7 @@ export function useUnsavedPost({ slot, version, initial }: { slot: string; versi
   }
 
   // The first edit copies the untouched field from the restored copy or `initial`, so the copy is always whole.
-  const { title: initialTitle, body: initialBody, publisherGroupId, audienceAll, includeFormer, targets } = initial
+  const { title: initialTitle, body: initialBody, publisherGroupId, audienceAll, targets } = initial
   function change(values: Partial<StoredPost>) {
     const base = latest.current ??
       unsaved.restored ?? {
@@ -74,7 +73,6 @@ export function useUnsavedPost({ slot, version, initial }: { slot: string; versi
         ...(initial.visibility ? { visibility: initial.visibility } : {}),
         ...(audienceAll !== undefined ? { audienceAll } : {}),
         ...(initial.audienceMembership ? { audienceMembership: initial.audienceMembership } : {}),
-        ...(includeFormer !== undefined ? { includeFormer } : {}),
         ...(targets ? { targets } : {})
       }
     latest.current = { ...base, ...values }

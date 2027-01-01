@@ -50,13 +50,9 @@ export const EventResponsesSchema = z
         associationStatus: AssociationStatusSchema
       })
     ),
-    allExpected: z.boolean().openapi({
-      description:
-        "Whether the organiser chose the membership statuses, so that everyone in the Audience is expected to answer. Otherwise nobody waits for Passive and Former members."
-    }),
     notAnswered: z
       .array(z.object({ id: z.string(), name: z.string(), associationStatus: AssociationStatusSchema }))
-      .openapi({ description: "Everyone in the Audience who has not answered, Passive and Former members included." })
+      .openapi({ description: "Everyone in the Audience who has not answered." })
   })
   .openapi("EventResponses")
 

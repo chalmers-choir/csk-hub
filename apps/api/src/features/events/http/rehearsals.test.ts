@@ -33,7 +33,7 @@ describeWithDatabase("the rehearsal schedule over HTTP", database, (t) => {
       type: "Rehearsal",
       title: "Extra",
       schedule: { allDay: false, startsAt: new Date(`${busy}T10:00:00Z`), endsAt: new Date(`${busy}T12:00:00Z`) },
-      targets: [{ groupId: choir, voiceFamily: null }]
+      targets: [{ groupId: choir }]
     })
     const again = await json(await preview(board.cookie))
     expect((again.dates as { taken: boolean }[]).map(({ taken }) => taken)).toEqual([false, true, false])
@@ -119,7 +119,7 @@ describeWithDatabase("the rehearsal schedule over HTTP", database, (t) => {
       })
     const save = (body: unknown) => h.request(`/api/v1/events/${one.id}`, { method: "PUT", cookie: board.cookie, body })
     expect((await save(rehearsal())).status).toBe(204)
-    expect((await save(rehearsal({ targets: [{ groupId: choir, voiceFamily: "B" }] }))).status).toBe(403)
+    expect((await save(rehearsal({ targets: [{ voiceCapability: "B2" }] }))).status).toBe(403)
     expect((await save(rehearsal({ type: "Gig" }))).status).toBe(403)
     expect((await save(rehearsal({ organiserGroupId: undefined }))).status).toBe(403)
 
@@ -194,7 +194,7 @@ describeWithDatabase("the rehearsal schedule over HTTP", database, (t) => {
         type: "Rehearsal",
         title: "Sectional",
         organiserGroupId: choir,
-        targets: [{ groupId: section, voiceFamily: null }],
+        targets: [{ groupId: section }],
         seriesId: series.seriesId as string
       },
       false
@@ -272,17 +272,14 @@ describeWithDatabase("the rehearsal schedule over HTTP", database, (t) => {
     expect(otherSeries.status).toBe(201)
     const foreign = await json(await h.request(`${schedulePath}?choir=${otherChoir}`, { cookie: admin.cookie }))
     const [other] = foreign.rehearsals as [{ id: string }]
-    const extra = await stored(
-      { type: "Rehearsal", organiserGroupId: choir, targets: [{ groupId: choir, voiceFamily: null }] },
-      false
-    )
+    const extra = await stored({ type: "Rehearsal", organiserGroupId: choir, targets: [{ groupId: choir }] }, false)
     const section = await t.group("section", choir)
     const sectional = await stored(
       {
         type: "Rehearsal",
         organiserGroupId: choir,
         seriesId,
-        targets: [{ groupId: section, voiceFamily: null }]
+        targets: [{ groupId: section }]
       },
       false
     )
@@ -291,7 +288,7 @@ describeWithDatabase("the rehearsal schedule over HTTP", database, (t) => {
         type: "Rehearsal",
         organiserGroupId: otherChoir,
         seriesId,
-        targets: [{ groupId: choir, voiceFamily: null }]
+        targets: [{ groupId: choir }]
       },
       false
     )

@@ -1,5 +1,5 @@
 import type { PastGroupType } from "@csk-hub/shared/core/org-structure"
-import type { MembershipSelection, Visibility } from "@csk-hub/shared/shared/visibility"
+import { ACTIVE_ONLY, type MembershipSelection, NOBODY_ELSE, type Visibility } from "@csk-hub/shared/shared/visibility"
 import type { JSONContent } from "@tiptap/core"
 import { sql } from "drizzle-orm"
 import {
@@ -19,7 +19,7 @@ import {
 } from "drizzle-orm/pg-core"
 import { user } from "./auth"
 import { group, groupType } from "./org-structure"
-import { voiceDivision, voiceFamily } from "./voice"
+import { voiceDivision } from "./voice"
 
 /** Drizzle has no built-in for Postgres's full-text type. Read only, never written by the app. */
 const tsvector = customType<{ data: string }>({
@@ -58,14 +58,11 @@ export const post = pgTable(
     lastEditorId: text("last_editor_id").references(() => user.id, { onDelete: "set null" }),
     // Preserved through recall: the publisher is fixed from the first publication on.
     firstPublishedAt: timestamp("first_published_at", { withTimezone: true }),
-    // Null on Posts from before the choice, which keep their original rules for access and notifications.
-    audienceMembership: jsonb("audience_membership").$type<MembershipSelection>(),
-    // Null preserves the original target-based visibility of existing posts.
-    visibility: jsonb("visibility").$type<Visibility>(),
+    // The defaults reach the fewest: active members in the audience, and nobody else.
+    audienceMembership: jsonb("audience_membership").$type<MembershipSelection>().default(ACTIVE_ONLY).notNull(),
+    visibility: jsonb("visibility").$type<Visibility>().default(NOBODY_ELSE).notNull(),
     // No database default: a forgotten audience would address all of CSK.
     audienceAll: boolean("audience_all").notNull(),
-    // Everyone in CSK leaves out Former members unless the author includes them.
-    includeFormer: boolean("include_former").default(false).notNull(),
     revision: integer("revision").default(0).notNull(),
     // The current publication, so recalling clears it. Stored with a zone so the instant does not depend
     // on the server's time zone.
@@ -87,7 +84,6 @@ export const post = pgTable(
     index("post_published_at_idx").on(table.publishedAt.desc()),
     index("post_body_search_idx").using("gin", table.bodySearch),
     check("post_pinned_check", sql`${table.pinnedAt} is null or ${table.status} = 'Published'`),
-    check("post_include_former_check", sql`${table.audienceAll} or not ${table.includeFormer}`),
     check("post_published_check", sql`(${table.status} = 'Published') = (${table.publishedAt} is not null)`),
     check("post_discarded_check", sql`(${table.status} = 'Discarded') = (${table.discardedAt} is not null)`),
     check("post_first_published_check", sql`${table.status} <> 'Published' or ${table.firstPublishedAt} is not null`),
@@ -107,7 +103,6 @@ export const postTarget = pgTable(
       .notNull()
       .references(() => post.id, { onDelete: "cascade" }),
     groupId: uuid("group_id").references(() => group.id, { onDelete: "restrict" }),
-    voiceFamily: voiceFamily("voice_family"),
     voiceCapability: voiceDivision("voice_capability"),
     // Every committee of the type that is over, in place of a Group. The sitting one only joins them when asked to.
     pastGroupType: groupType("past_group_type").$type<PastGroupType>(),
@@ -115,33 +110,20 @@ export const postTarget = pgTable(
   },
   (table) => [
     unique("post_target_unique")
-      .on(
-        table.postId,
-        table.groupId,
-        table.voiceFamily,
-        table.voiceCapability,
-        table.pastGroupType,
-        table.includesSitting
-      )
+      .on(table.postId, table.groupId, table.voiceCapability, table.pastGroupType, table.includesSitting)
       .nullsNotDistinct(),
     index("post_target_group_idx").on(table.groupId),
     check(
-      "post_target_not_empty_check",
-      sql`${table.groupId} IS NOT NULL OR ${table.voiceFamily} IS NOT NULL OR ${table.voiceCapability} IS NOT NULL OR ${table.pastGroupType} IS NOT NULL`
+      "post_target_one_criterion_check",
+      sql`num_nonnulls(${table.groupId}, ${table.voiceCapability}, ${table.pastGroupType}) = 1`
     ),
-    check("post_target_voice_criterion_check", sql`${table.voiceFamily} IS NULL OR ${table.voiceCapability} IS NULL`),
-    check(
-      "post_target_past_groups_check",
-      sql`CASE WHEN ${table.pastGroupType} IS NULL THEN NOT ${table.includesSitting}
-        ELSE num_nonnulls(${table.groupId}, ${table.voiceFamily}, ${table.voiceCapability}) = 0 END`
-    )
+    check("post_target_includes_sitting_check", sql`${table.pastGroupType} IS NOT NULL OR NOT ${table.includesSitting}`)
   ]
 )
 
 /** What a Target says, for reading it. */
 export const postTargetColumns = {
   groupId: postTarget.groupId,
-  voiceFamily: postTarget.voiceFamily,
   voiceCapability: postTarget.voiceCapability,
   pastGroupType: postTarget.pastGroupType,
   includesSitting: postTarget.includesSitting

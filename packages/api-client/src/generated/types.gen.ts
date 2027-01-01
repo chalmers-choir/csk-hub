@@ -674,12 +674,12 @@ export type EditablePost = {
         state: 'draft' | 'published';
         savedAt: string;
         publisherGroupId: string | null;
-        audienceMembership?: {
+        audienceMembership: {
             active: boolean;
             passive: boolean;
             former: boolean;
         };
-        visibility?: {
+        visibility: {
             active: boolean;
             passive: boolean;
             former: boolean;
@@ -687,7 +687,6 @@ export type EditablePost = {
             choirs: Array<'MK' | 'DK' | 'KK'>;
         };
         audienceAll: boolean;
-        includeFormer: boolean;
         targets: Array<PostAudienceTarget>;
         revision: number;
         /**
@@ -708,11 +707,10 @@ export type RichTextDocument = {
 };
 
 /**
- * A Group and a Voice criterion must both match. `pastGroupType` stands alone, for every past committee of the type, and the sitting one with `includesSitting`. Any one target is enough.
+ * Names a Group, a Voice capability or, with `pastGroupType`, every past committee of the type, and the sitting one with `includesSitting`. Any one target is enough.
  */
 export type PostAudienceTarget = {
     groupId: string | null;
-    voiceFamily: 'S' | 'A' | 'T' | 'B' | null;
     voiceCapability: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
     pastGroupType: 'board' | 'social-committee' | 'gig-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'archives' | 'memorisation-committee' | 'green-book-committee' | 'black-book-committee' | 'anniversary-committee' | null;
     includesSitting: boolean;
@@ -789,7 +787,7 @@ export type NewsFeed = NewsFeedPage & {
 };
 
 /**
- * An audience target visible to the reader; null group is all CSK, unless `pastGroupType` names every past committee of a type.
+ * An audience target visible to the reader. Without a group it names a Voice capability, or every past committee of a type.
  */
 export type PostReaderTarget = {
     group: {
@@ -800,7 +798,6 @@ export type PostReaderTarget = {
         sectionVoice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
         archivedOn?: string | null;
     } | null;
-    voiceFamily: 'S' | 'A' | 'T' | 'B' | null;
     voiceCapability: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
     pastGroupType: 'board' | 'social-committee' | 'gig-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'archives' | 'memorisation-committee' | 'green-book-committee' | 'black-book-committee' | 'anniversary-committee' | null;
     includesSitting: boolean;
@@ -833,13 +830,13 @@ export type NewsFeedEntry = {
         sectionVoice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
         archivedOn?: string | null;
     } | null;
-    audienceMembership?: {
+    audienceMembership: {
         active: boolean;
         passive: boolean;
         former: boolean;
-    } | null;
+    };
     /**
-     * Whether everyone in CSK may read it.
+     * For everyone in CSK, and so without targets.
      */
     audienceAll: boolean;
     lastEditorName: string | null;
@@ -857,7 +854,7 @@ export type NewsFeedEntry = {
      */
     editedAt: string | null;
     /**
-     * All targets for Post managers, and for every reader with `audienceAll`; else the reader's matching targets.
+     * All targets for Post managers; else the reader's matching targets.
      */
     targets: Array<PostReaderTarget>;
     body: RichTextDocument;
@@ -904,13 +901,13 @@ export type LatestPosts = {
             sectionVoice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
             archivedOn?: string | null;
         } | null;
-        audienceMembership?: {
+        audienceMembership: {
             active: boolean;
             passive: boolean;
             former: boolean;
-        } | null;
+        };
         /**
-         * Whether everyone in CSK may read it.
+         * For everyone in CSK, and so without targets.
          */
         audienceAll: boolean;
         lastEditorName: string | null;
@@ -965,7 +962,7 @@ export type ManagedEvent = {
         archivedOn?: string | null;
     } | null;
     /**
-     * Whether everyone in CSK may see it.
+     * For everyone in CSK, and so without targets.
      */
     audienceAll: boolean;
     targets: Array<{
@@ -977,7 +974,6 @@ export type ManagedEvent = {
             sectionVoice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
             archivedOn?: string | null;
         } | null;
-        voiceFamily: 'S' | 'A' | 'T' | 'B' | null;
         voiceCapability: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
         /**
          * In place of the rest: every past committee of the type, and with `includesSitting` the sitting one.
@@ -1049,7 +1045,7 @@ export type CreatedEvent = {
 };
 
 export type EventViolation = {
-    code: 'EVENT_NOT_FOUND' | 'TITLE_REQUIRED' | 'DESCRIPTION_INVALID' | 'INVALID_DATE' | 'ENDS_BEFORE_START' | 'CALL_TIME_AFTER_START' | 'RESPOND_BY_AFTER_START' | 'RESPOND_BY_WITHOUT_PARTICIPATION' | 'PARTICIPATION_MODE_LOCKED' | 'STATUS_CHANGE_NOT_ALLOWED' | 'LOCATION_NOT_FOUND' | 'LOCATION_ARCHIVED' | 'LOCATION_NAME_REQUIRED' | 'LOCATION_NAME_TAKEN' | 'INVALID_MAP_URL' | 'ORGANISER_GROUP_NOT_FOUND' | 'ORGANISER_GROUP_ARCHIVED' | 'ORGANISER_GROUP_OTHER_YEAR' | 'TARGET_GROUP_NOT_FOUND' | 'TARGET_GROUP_ARCHIVED' | 'TARGET_GROUP_OTHER_YEAR' | 'AUDIENCE_CHOICE_REQUIRED' | 'TARGET_EMPTY' | 'TARGET_VOICE_CONFLICT' | 'TARGET_DUPLICATE' | 'DETAIL_INCOMPLETE' | 'USER_NOT_FOUND' | 'NOT_IN_AUDIENCE' | 'RESPONSES_CLOSED' | 'EVENT_STARTED' | 'ATTENDANCE_NOT_ALLOWED' | 'MAYBE_NOT_ALLOWED' | 'ABSENCE_REASON_REQUIRED' | 'ABSENCE_REASON_CONFLICT' | 'REASON_ONLY_WITH_NO' | 'ABSENCE_REASON_NOT_FOUND' | 'ABSENCE_REASON_ARCHIVED' | 'ABSENCE_REASON_LABEL_REQUIRED' | 'ABSENCE_REASON_LABEL_TAKEN' | 'LAST_DAY_BEFORE_FIRST' | 'DATE_IN_PAST' | 'NO_DATES' | 'TOO_MANY_DATES' | 'SERIES_NAME_REQUIRED' | 'NOT_A_CHOIR' | 'REGISTRATIONS_CLOSED' | 'REGISTRATION_DEADLINE_PASSED' | 'NOT_REGISTERED' | 'ANSWER_REQUIRED' | 'ANSWER_INVALID' | 'CAPACITY_INVALID' | 'CAPACITY_BELOW_CONFIRMED' | 'QUESTION_INCOMPLETE' | 'QUESTION_ANSWERED' | 'OPTION_CHOSEN' | 'NO_PLACE_AVAILABLE' | 'NOT_NEXT_IN_QUEUE';
+    code: 'EVENT_NOT_FOUND' | 'TITLE_REQUIRED' | 'DESCRIPTION_INVALID' | 'INVALID_DATE' | 'ENDS_BEFORE_START' | 'CALL_TIME_AFTER_START' | 'RESPOND_BY_AFTER_START' | 'RESPOND_BY_WITHOUT_PARTICIPATION' | 'PARTICIPATION_MODE_LOCKED' | 'STATUS_CHANGE_NOT_ALLOWED' | 'LOCATION_NOT_FOUND' | 'LOCATION_ARCHIVED' | 'LOCATION_NAME_REQUIRED' | 'LOCATION_NAME_TAKEN' | 'INVALID_MAP_URL' | 'ORGANISER_GROUP_NOT_FOUND' | 'ORGANISER_GROUP_ARCHIVED' | 'ORGANISER_GROUP_OTHER_YEAR' | 'TARGET_GROUP_NOT_FOUND' | 'TARGET_GROUP_ARCHIVED' | 'TARGET_GROUP_OTHER_YEAR' | 'AUDIENCE_CHOICE_REQUIRED' | 'TARGET_EMPTY' | 'TARGET_KINDS_MIXED' | 'TARGET_DUPLICATE' | 'DETAIL_INCOMPLETE' | 'USER_NOT_FOUND' | 'NOT_IN_AUDIENCE' | 'RESPONSES_CLOSED' | 'EVENT_STARTED' | 'ATTENDANCE_NOT_ALLOWED' | 'MAYBE_NOT_ALLOWED' | 'ABSENCE_REASON_REQUIRED' | 'ABSENCE_REASON_CONFLICT' | 'REASON_ONLY_WITH_NO' | 'ABSENCE_REASON_NOT_FOUND' | 'ABSENCE_REASON_ARCHIVED' | 'ABSENCE_REASON_LABEL_REQUIRED' | 'ABSENCE_REASON_LABEL_TAKEN' | 'LAST_DAY_BEFORE_FIRST' | 'DATE_IN_PAST' | 'NO_DATES' | 'TOO_MANY_DATES' | 'SERIES_NAME_REQUIRED' | 'NOT_A_CHOIR' | 'REGISTRATIONS_CLOSED' | 'REGISTRATION_DEADLINE_PASSED' | 'NOT_REGISTERED' | 'ANSWER_REQUIRED' | 'ANSWER_INVALID' | 'CAPACITY_INVALID' | 'CAPACITY_BELOW_CONFIRMED' | 'QUESTION_INCOMPLETE' | 'QUESTION_ANSWERED' | 'OPTION_CHOSEN' | 'NO_PLACE_AVAILABLE' | 'NOT_NEXT_IN_QUEUE';
 };
 
 /**
@@ -1090,34 +1086,28 @@ export type EventForm = {
     social: {
         costInfo?: string;
     };
-    voiceCapabilityTargetsSupported?: true;
     targets: Array<{
         groupId?: string;
-        voiceFamily?: 'S' | 'A' | 'T' | 'B';
         voiceCapability?: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2';
         pastGroupType?: 'board' | 'social-committee' | 'gig-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'archives' | 'memorisation-committee' | 'green-book-committee' | 'black-book-committee' | 'anniversary-committee';
         includesSitting?: boolean;
     }>;
     /**
-     * Whether everyone in CSK may see it. Without targets it is for everyone too; with targets, only for those. An Event needs this, targets or both.
+     * For everyone in CSK. An Event needs either this or targets, which are all of one kind.
      */
     audienceAll: boolean;
-    audienceMembership?: {
+    audienceMembership: {
         active: boolean;
         passive: boolean;
         former: boolean;
     };
-    visibility?: {
+    visibility: {
         active: boolean;
         passive: boolean;
         former: boolean;
         csk: boolean;
         choirs: Array<'MK' | 'DK' | 'KK'>;
     };
-    /**
-     * Whether everyone in CSK includes Former members. Ignored without `audienceAll`.
-     */
-    includeFormer?: boolean;
     details: Array<{
         label: string;
         value: string;
@@ -1202,7 +1192,6 @@ export type EventFormValues = {
     costInfo: string;
     targets: Array<{
         groupId: string;
-        voiceFamily: 'S' | 'A' | 'T' | 'B' | '';
         voiceCapability: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | '';
         pastGroupType: 'board' | 'social-committee' | 'gig-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'archives' | 'memorisation-committee' | 'green-book-committee' | 'black-book-committee' | 'anniversary-committee' | '';
         includesSitting: boolean;
@@ -1211,23 +1200,18 @@ export type EventFormValues = {
      * For everyone in CSK, and so without targets.
      */
     audienceAll: boolean;
-    /**
-     * For the targets, but everyone in CSK may see it. Saved as `audienceAll` together with targets.
-     */
-    visibleToAll: boolean;
-    audienceMembership?: {
+    audienceMembership: {
         active: boolean;
         passive: boolean;
         former: boolean;
     };
-    visibility?: {
+    visibility: {
         active: boolean;
         passive: boolean;
         former: boolean;
         csk: boolean;
         choirs: Array<'MK' | 'DK' | 'KK'>;
     };
-    includeFormer: boolean;
     details: Array<{
         label: string;
         value: string;
@@ -1427,11 +1411,7 @@ export type EventResponses = {
         associationStatus: 'active' | 'passive' | 'former' | null;
     }>;
     /**
-     * Whether the organiser chose the membership statuses, so that everyone in the Audience is expected to answer. Otherwise nobody waits for Passive and Former members.
-     */
-    allExpected: boolean;
-    /**
-     * Everyone in the Audience who has not answered, Passive and Former members included.
+     * Everyone in the Audience who has not answered.
      */
     notAnswered: Array<{
         id: string;
@@ -1703,13 +1683,13 @@ export type EventPage = {
     leaderName: string | null;
     responsibleName: string | null;
     costInfo: string | null;
-    audienceMembership?: {
+    audienceMembership: {
         active: boolean;
         passive: boolean;
         former: boolean;
-    } | null;
+    };
     /**
-     * Whether everyone in CSK may see the Event. Without targets it is for them too.
+     * For everyone in CSK, and so without targets.
      */
     audienceAll: boolean;
     /**
@@ -1724,7 +1704,6 @@ export type EventPage = {
             sectionVoice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
             archivedOn?: string | null;
         } | null;
-        voiceFamily: 'S' | 'A' | 'T' | 'B' | null;
         voiceCapability: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
         /**
          * In place of the rest: every past committee of the type, and with `includesSitting` the sitting one.
@@ -4061,9 +4040,8 @@ export type CreatePostData = {
     body: {
         title: string;
         body: RichTextDocument;
-        voiceCapabilityTargetsSupported?: true;
         publisherGroupId: string | null;
-        audienceMembership?: {
+        audienceMembership: {
             active: boolean;
             passive: boolean;
             former: boolean;
@@ -4071,7 +4049,7 @@ export type CreatePostData = {
         /**
          * Additional readers outside the audience. Active and Former together require Passive.
          */
-        visibility?: {
+        visibility: {
             active: boolean;
             passive: boolean;
             former: boolean;
@@ -4079,19 +4057,14 @@ export type CreatePostData = {
             choirs: Array<'MK' | 'DK' | 'KK'>;
         };
         /**
-         * Whether everyone in CSK may read it. Without targets it is for everyone too; with targets, for those.
+         * For everyone in CSK. Refused together with targets.
          */
         audienceAll: boolean;
         /**
-         * Whether `audienceAll` reaches Former members too. Refused without it.
-         */
-        includeFormer?: boolean;
-        /**
-         * Each target names a Group, an assigned Voice family or a Voice capability. Either Voice criterion may be scoped to a Group.
+         * Each target names one thing: a Group, a Voice capability or a type of past committee. All are of one kind, where every committee counts as the same kind.
          */
         targets: Array<{
             groupId: string | null;
-            voiceFamily: 'S' | 'A' | 'T' | 'B' | null;
             voiceCapability?: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
             pastGroupType?: 'board' | 'social-committee' | 'gig-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'archives' | 'memorisation-committee' | 'green-book-committee' | 'black-book-committee' | 'anniversary-committee' | null;
             includesSitting?: boolean;
@@ -4149,9 +4122,8 @@ export type SaveDraftData = {
     body: {
         title: string;
         body: RichTextDocument;
-        voiceCapabilityTargetsSupported?: true;
         publisherGroupId: string | null;
-        audienceMembership?: {
+        audienceMembership: {
             active: boolean;
             passive: boolean;
             former: boolean;
@@ -4159,7 +4131,7 @@ export type SaveDraftData = {
         /**
          * Additional readers outside the audience. Active and Former together require Passive.
          */
-        visibility?: {
+        visibility: {
             active: boolean;
             passive: boolean;
             former: boolean;
@@ -4167,19 +4139,14 @@ export type SaveDraftData = {
             choirs: Array<'MK' | 'DK' | 'KK'>;
         };
         /**
-         * Whether everyone in CSK may read it. Without targets it is for everyone too; with targets, for those.
+         * For everyone in CSK. Refused together with targets.
          */
         audienceAll: boolean;
         /**
-         * Whether `audienceAll` reaches Former members too. Refused without it.
-         */
-        includeFormer?: boolean;
-        /**
-         * Each target names a Group, an assigned Voice family or a Voice capability. Either Voice criterion may be scoped to a Group.
+         * Each target names one thing: a Group, a Voice capability or a type of past committee. All are of one kind, where every committee counts as the same kind.
          */
         targets: Array<{
             groupId: string | null;
-            voiceFamily: 'S' | 'A' | 'T' | 'B' | null;
             voiceCapability?: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
             pastGroupType?: 'board' | 'social-committee' | 'gig-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'archives' | 'memorisation-committee' | 'green-book-committee' | 'black-book-committee' | 'anniversary-committee' | null;
             includesSitting?: boolean;
@@ -4243,9 +4210,8 @@ export type EditPublishedPostData = {
     body: {
         title: string;
         body: RichTextDocument;
-        voiceCapabilityTargetsSupported?: true;
         publisherGroupId: string | null;
-        audienceMembership?: {
+        audienceMembership: {
             active: boolean;
             passive: boolean;
             former: boolean;
@@ -4253,7 +4219,7 @@ export type EditPublishedPostData = {
         /**
          * Additional readers outside the audience. Active and Former together require Passive.
          */
-        visibility?: {
+        visibility: {
             active: boolean;
             passive: boolean;
             former: boolean;
@@ -4261,19 +4227,14 @@ export type EditPublishedPostData = {
             choirs: Array<'MK' | 'DK' | 'KK'>;
         };
         /**
-         * Whether everyone in CSK may read it. Without targets it is for everyone too; with targets, for those.
+         * For everyone in CSK. Refused together with targets.
          */
         audienceAll: boolean;
         /**
-         * Whether `audienceAll` reaches Former members too. Refused without it.
-         */
-        includeFormer?: boolean;
-        /**
-         * Each target names a Group, an assigned Voice family or a Voice capability. Either Voice criterion may be scoped to a Group.
+         * Each target names one thing: a Group, a Voice capability or a type of past committee. All are of one kind, where every committee counts as the same kind.
          */
         targets: Array<{
             groupId: string | null;
-            voiceFamily: 'S' | 'A' | 'T' | 'B' | null;
             voiceCapability?: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
             pastGroupType?: 'board' | 'social-committee' | 'gig-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'archives' | 'memorisation-committee' | 'green-book-committee' | 'black-book-committee' | 'anniversary-committee' | null;
             includesSitting?: boolean;

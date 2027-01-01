@@ -1,9 +1,12 @@
 import { createHash } from "node:crypto"
 import { PositionCode } from "@csk-hub/shared/core/org-structure"
 import type { VoiceDivision } from "@csk-hub/shared/features/voice/model"
+import type { MembershipSelection } from "@csk-hub/shared/shared/visibility"
 import type { Database } from "@/core/db"
 
 export type SeedDatabase = Database
+
+export const CURRENT_MEMBERS: MembershipSelection = { active: true, passive: true, former: false }
 
 const FIRST_NAMES = {
   upper: ["Elin", "Linnea", "Saga", "Wilma", "Maja", "Tove", "Klara", "Sofia", "Ida", "Hanna"],

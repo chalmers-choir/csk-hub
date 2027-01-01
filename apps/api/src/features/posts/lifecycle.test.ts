@@ -1,3 +1,4 @@
+import { EVERY_STATUS, NOBODY_ELSE } from "@csk-hub/shared/shared/visibility"
 import { afterAll, expect, test } from "bun:test"
 import { eq, sql } from "drizzle-orm"
 import { createAuthorization } from "@/core/authz/authorization"
@@ -16,8 +17,9 @@ function content(title: string, text = "Vi sjunger i Vasakyrkan."): PostContent 
     title,
     body: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text }] }] },
     publisherGroupId: null,
+    audienceMembership: EVERY_STATUS,
+    visibility: NOBODY_ELSE,
     audienceAll: true,
-    includeFormer: false,
     targets: []
   }
 }

@@ -248,7 +248,8 @@ describe.skipIf(!database)("complete local demo seed", () => {
       const proposed = {
         publisherGroupId: row.publisherGroupId,
         audienceAll: row.audienceAll,
-        includeFormer: row.includeFormer,
+        audienceMembership: row.audienceMembership,
+        visibility: row.visibility,
         targets: targets.filter(({ postId }) => postId === row.id)
       }
       const actor = { userId: author?.id as string, isAdmin: author?.role === "admin" }
@@ -269,7 +270,7 @@ describe.skipIf(!database)("complete local demo seed", () => {
       expect(people.every(({ userId }) => userId && audience.has(userId))).toBe(true)
       if (row.startsAt > now) expect(people.some(({ userId }) => userId && accounts.has(userId))).toBe(false)
     }
-    const jubilee = events.find(({ includeFormer }) => includeFormer)
+    const jubilee = events.find(({ audienceMembership }) => audienceMembership.former)
     const invited = await listActiveAudience(db, jubilee as typeof event.$inferSelect)
     expect(invited.some(({ associationStatus }) => associationStatus === "former")).toBe(true)
     const concert = events.find(({ title }) => title.startsWith("CSK:s"))

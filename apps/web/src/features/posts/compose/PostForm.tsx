@@ -1,4 +1,4 @@
-import { ACTIVE_ONLY } from "@csk-hub/shared/shared/visibility"
+import { ACTIVE_ONLY, NOBODY_ELSE } from "@csk-hub/shared/shared/visibility"
 import { type UseMutationOptions, useMutation } from "@tanstack/react-query"
 import { Link, type LinkOptions, useNavigate } from "@tanstack/react-router"
 import { type ReactNode, useState } from "react"
@@ -46,7 +46,7 @@ const NOTHING_WRITTEN = {
   publisherGroupId: null,
   audienceAll: false,
   audienceMembership: ACTIVE_ONLY,
-  includeFormer: false,
+  visibility: NOBODY_ELSE,
   targets: []
 }
 
@@ -128,10 +128,9 @@ export function PostForm({
           title: startedFrom?.title ?? "",
           body: startedFrom?.body,
           publisherGroupId: initial?.publisherGroupId ?? null,
-          visibility: startedFrom?.visibility ?? initial?.visibility,
+          visibility: startedFrom?.visibility ?? initial?.visibility ?? NOBODY_ELSE,
           audienceAll: startedFrom?.audienceAll ?? false,
-          audienceMembership: startedFrom?.audienceMembership ?? initial?.audienceMembership,
-          includeFormer: startedFrom?.includeFormer ?? false,
+          audienceMembership: startedFrom?.audienceMembership ?? initial?.audienceMembership ?? ACTIVE_ONLY,
           targets: startedFrom?.targets ?? []
         }}
         onSave={save}

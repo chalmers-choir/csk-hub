@@ -36,7 +36,7 @@ describeWithDatabase("protected Event calendar", database, (t) => {
     const stored = expectSuccess(
       await createEvent(t.db, {
         ...eventInput({
-          targets: [{ groupId, voiceFamily: null }],
+          targets: [{ groupId }],
           schedule: {
             allDay: false,
             startsAt: new Date("2026-10-01T16:00Z"),

@@ -1,3 +1,4 @@
+import { ACTIVE_ONLY } from "@csk-hub/shared/shared/visibility"
 import { expect, test } from "bun:test"
 import { QueryClient } from "@tanstack/react-query"
 import {
@@ -20,6 +21,7 @@ const entry = (id: string, unread: boolean) => ({
   showAuthor: false,
   publisher: null,
   audienceAll: true,
+  audienceMembership: ACTIVE_ONLY,
   lastEditorName: null,
   lastEditorRecorded: false,
   publishedAt: new Date(),

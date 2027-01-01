@@ -24,8 +24,7 @@ import {
   PastGroupTypeSchema,
   VoiceCapabilitySchema,
   RegistrationQuestionKindSchema,
-  RegistrationQuestionTopicSchema,
-  VoiceFamilySchema
+  RegistrationQuestionTopicSchema
 } from "./schemas"
 
 const savedQuestionId = z.uuid().optional().openapi({ description: "A saved question's id; none for a new one." })
@@ -67,7 +66,6 @@ const RegistrationFormBodySchema = z
   })
 
 const targetCriteria = {
-  voiceFamily: VoiceFamilySchema.optional(),
   voiceCapability: VoiceCapabilitySchema.optional(),
   pastGroupType: PastGroupTypeSchema.optional(),
   includesSitting: z.boolean().optional()
@@ -95,17 +93,12 @@ export const EventFormBodySchema = z
       contactDetails: optionalText(LONG_TEXT_MAX_LENGTH)
     }),
     social: z.object({ costInfo: optionalText(LONG_TEXT_MAX_LENGTH) }),
-    voiceCapabilityTargetsSupported: z.literal(true).optional(),
     targets: z.array(z.object({ groupId: z.string().optional(), ...targetCriteria })).max(50),
     audienceAll: z.boolean().openapi({
-      description:
-        "Whether everyone in CSK may see it. Without targets it is for everyone too; with targets, only for those. An Event needs this, targets or both."
+      description: "For everyone in CSK. An Event needs either this or targets, which are all of one kind."
     }),
-    audienceMembership: audienceMembershipSchema.optional(),
-    visibility: visibilitySchema.optional(),
-    includeFormer: z.boolean().optional().openapi({
-      description: "Whether everyone in CSK includes Former members. Ignored without `audienceAll`."
-    }),
+    audienceMembership: audienceMembershipSchema,
+    visibility: visibilitySchema,
     details: z
       .array(z.object({ label: z.string().max(DETAIL_LABEL_MAX_LENGTH), value: z.string().max(LONG_TEXT_MAX_LENGTH) }))
       .max(50),
@@ -162,16 +155,16 @@ export const eventFormSchema = z
       .array(
         z
           .object({ groupId: z.uuid().optional(), ...targetCriteria })
-          .refine(({ voiceFamily, voiceCapability }) => !(voiceFamily && voiceCapability))
-          .refine(({ groupId, voiceFamily, voiceCapability, pastGroupType, includesSitting }) =>
-            pastGroupType ? !(groupId || voiceFamily || voiceCapability) : !includesSitting
+          .refine(
+            ({ groupId, voiceCapability, pastGroupType }) =>
+              [groupId, voiceCapability, pastGroupType].filter(Boolean).length <= 1
           )
+          .refine(({ pastGroupType, includesSitting }) => pastGroupType || !includesSitting)
       )
       .max(50),
     audienceAll: z.boolean(),
-    audienceMembership: audienceMembershipSchema.optional(),
-    visibility: visibilitySchema.optional(),
-    includeFormer: z.boolean().optional(),
+    audienceMembership: audienceMembershipSchema,
+    visibility: visibilitySchema,
     details: z
       .array(z.object({ label: z.string().max(DETAIL_LABEL_MAX_LENGTH), value: z.string().max(LONG_TEXT_MAX_LENGTH) }))
       .max(50),
@@ -179,9 +172,8 @@ export const eventFormSchema = z
   })
   .transform((form): EventInput => ({
     ...form,
-    targets: form.targets.map(({ groupId, voiceFamily, voiceCapability, pastGroupType, includesSitting }) => ({
+    targets: form.targets.map(({ groupId, voiceCapability, pastGroupType, includesSitting }) => ({
       groupId: groupId ?? null,
-      voiceFamily: voiceFamily ?? null,
       voiceCapability: voiceCapability ?? null,
       pastGroupType: pastGroupType ?? null,
       includesSitting: includesSitting ?? false

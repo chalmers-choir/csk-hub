@@ -33,6 +33,9 @@ export function visibleToChoirs(names: readonly string[]): Visibility {
   return { csk: false, choirs, active: true, passive: true, former: false }
 }
 
+/** Nobody outside the audience, until a Choir is chosen. */
+export const NOBODY_ELSE: Visibility = visibleToChoirs([])
+
 /** Someone without a status, such as an account awaiting classification, counts as active in an audience. */
 export function audienceStatus(status: keyof MembershipSelection | null | undefined) {
   return status ?? "active"

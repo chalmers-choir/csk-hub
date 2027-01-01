@@ -42,4 +42,5 @@ export {
 export { appliesIn, duringYears, grantsDuring } from "./rule-years"
 export { EXPLICIT_GROUP_NAME_TYPES, groupName, hasExplicitGroupName, sectionName, singerLabel } from "./group-names"
 export { formatActingGroupLabel, formatGroupLabel, type GroupLabelInput, groupTypeKey, positionCodeKey } from "./labels"
+export { type AudienceKind, audienceKindOfGroup, isOneAudienceKind } from "./audience-kind"
 export { isPrivateAudience } from "./private-audience"

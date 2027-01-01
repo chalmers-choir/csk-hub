@@ -1,3 +1,4 @@
+import { EVERY_STATUS, NOBODY_ELSE } from "@csk-hub/shared/shared/visibility"
 import { stockholmToday } from "@csk-hub/shared/core/dates"
 import { insertMemberships } from "@test/memberships"
 import {
@@ -116,12 +117,13 @@ export function content(address: Partial<PostAddress> = {}, title = "Notice"): P
     body: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Notice" }] }] },
     publisherGroupId: null,
     audienceAll: false,
-    includeFormer: false,
+    audienceMembership: EVERY_STATUS,
+    visibility: NOBODY_ELSE,
     targets: [],
     ...address
   }
 }
 
-export function to(groupId: string | null, voiceFamily: PostAudienceTarget["voiceFamily"] = null): PostAudienceTarget {
-  return { groupId, voiceFamily }
+export function to(groupId: string): PostAudienceTarget {
+  return { groupId }
 }

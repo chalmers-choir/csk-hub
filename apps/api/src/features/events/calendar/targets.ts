@@ -1,11 +1,6 @@
-import {
-  byPresentValue,
-  type EventType,
-  type RehearsalKind,
-  rehearsalKind
-} from "@csk-hub/shared/features/events/model"
+import { type EventType, type RehearsalKind, rehearsalKind } from "@csk-hub/shared/features/events/model"
 import type { PastGroupType } from "@csk-hub/shared/core/org-structure"
-import type { VoiceDivision, VoiceFamily } from "@csk-hub/shared/features/voice/model"
+import type { VoiceDivision } from "@csk-hub/shared/features/voice/model"
 import { inArray } from "drizzle-orm"
 import type { AudienceTarget } from "@/core/authz/audience-target"
 import type { Database } from "@/core/db"
@@ -48,22 +43,10 @@ export async function targetsOf(database: Database, eventIds: string[]) {
   const groups = await listGroupLabelParts(database, [
     ...new Set(rows.flatMap(({ groupId }) => (groupId ? [groupId] : [])))
   ])
-  // Clients order the Targets by their own labels; only the voice families need an order here.
-  const targets = rows
-    .map(({ groupId, voiceFamily, ...target }) => {
-      const found = groupId ? groups.get(groupId) : undefined
-      return {
-        ...target,
-        groupId,
-        groupType: found?.type ?? null,
-        group: found ?? null,
-        voiceFamily: voiceFamily as VoiceFamily | null
-      }
-    })
-    .sort((a, b) => byPresentValue(a.voiceFamily, b.voiceFamily))
-  for (const { eventId, ...target } of targets) {
+  for (const { eventId, groupId, ...target } of rows) {
+    const found = groupId ? groups.get(groupId) : undefined
     const list = byEvent.get(eventId) ?? []
-    list.push(target)
+    list.push({ ...target, groupId, groupType: found?.type ?? null, group: found ?? null })
     byEvent.set(eventId, list)
   }
   return byEvent

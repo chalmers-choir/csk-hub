@@ -23,11 +23,9 @@ import {
   AudienceEditor,
   AudienceMembership,
   audienceKindOf,
-  audienceMembershipOf,
   pastYearOf,
   type AudienceValue,
   targetsFor,
-  visibilityOf,
   PrivateAudience,
   VisibilityPreferences,
   wholeChoirs
@@ -48,9 +46,7 @@ export const AudienceFields = withForm({
     const optionName = useOptionName()
     const startDay = useSelector(form.store, ({ values }) => (values.allDay ? values.firstDay : values.startsAt))
     const audienceAll = useSelector(form.store, ({ values }) => values.audienceAll)
-    const visibleToAll = useSelector(form.store, ({ values }) => values.visibleToAll)
-    const audienceMembership = useSelector(form.store, ({ values }) => values.audienceMembership)
-    const includeFormer = useSelector(form.store, ({ values }) => values.includeFormer)
+    const membership = useSelector(form.store, ({ values }) => values.audienceMembership)
     const targets = useSelector(form.store, ({ values }) => values.targets)
     const visibility = useSelector(form.store, ({ values }) => values.visibility)
     const audience = useTranslations("Audience")
@@ -69,7 +65,6 @@ export const AudienceFields = withForm({
 
     const chosenTargets = targets.map((row) => ({
       groupId: row.groupId || null,
-      voiceFamily: row.voiceFamily || null,
       voiceCapability: row.voiceCapability || null,
       pastGroupType: row.pastGroupType || null,
       includesSitting: row.includesSitting ?? false
@@ -78,20 +73,13 @@ export const AudienceFields = withForm({
     const canFinish =
       (draft?.kind === "all" || draftTargets.length > 0) &&
       audienceMembershipSchema.safeParse(draft?.membership).success
-    const membership = audienceMembershipOf({
-      audienceMembership,
-      audienceAll,
-      includeFormer,
-      hasTargets: targets.length > 0
-    })
     const summary = audienceAll
       ? audience("allCsk")
       : targets
           .map((row) => {
             if (row.pastGroupType) return pastGroupsLabel(row.pastGroupType, row.includesSitting)
-            const name = groupOptions.find((group) => group.value === row.groupId)?.label ?? null
-            if (row.voiceCapability) return capabilityLabel(row.voiceCapability, name)
-            return [name, row.voiceFamily].filter(Boolean).join(" · ")
+            if (row.voiceCapability) return capabilityLabel(row.voiceCapability)
+            return groupOptions.find((group) => group.value === row.groupId)?.label
           })
           .filter(Boolean)
           .join(", ")
@@ -111,14 +99,8 @@ export const AudienceFields = withForm({
                 scopes: audienceAll ? ["CSK"] : wholeChoirs(targets, asNamedGroups(options.groups)),
                 membership
               }}
-              value={visibility ?? visibilityOf(visibleToAll, includeFormer)}
-              onChange={(next) => {
-                form.setFieldValue("visibility", next)
-                // The choice replaces "everyone may see it". For all of CSK, Former members belong to the audience.
-                if (audienceAll) return
-                form.setFieldValue("visibleToAll", false)
-                form.setFieldValue("includeFormer", false)
-              }}
+              value={visibility}
+              onChange={(next) => form.setFieldValue("visibility", next)}
             />
           )}
         </CardHeader>
@@ -149,7 +131,7 @@ export const AudienceFields = withForm({
               >
                 <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   {summary || audience("choose")}
-                  <AudienceMembership value={audienceMembership} />
+                  <AudienceMembership value={membership} />
                 </span>
                 <span className="flex items-center gap-1.5 font-medium">
                   <PencilIcon aria-hidden="true" />
@@ -180,20 +162,13 @@ export const AudienceFields = withForm({
                     if (!draft) return
                     const nextTargets: EventFormValues["targets"] = draftTargets.map((row) => ({
                       groupId: row.groupId ?? "",
-                      voiceFamily: row.voiceFamily ?? "",
                       voiceCapability: row.voiceCapability ?? "",
                       pastGroupType: row.pastGroupType ?? "",
                       includesSitting: row.includesSitting
                     }))
                     const nextAudience = { audienceAll: draft.kind === "all", targets: nextTargets }
-                    const nextVisibility = visibilityAfter(form.state.values, nextAudience, options.groups)
                     form.setFieldValue("audienceMembership", draft.membership)
-                    form.setFieldValue(
-                      "visibility",
-                      visibleToAll ? (visibility ?? visibilityOf(true, includeFormer)) : nextVisibility
-                    )
-                    form.setFieldValue("visibleToAll", false)
-                    form.setFieldValue("includeFormer", false)
+                    form.setFieldValue("visibility", visibilityAfter(form.state.values, nextAudience, options.groups))
                     form.setFieldValue("audienceAll", nextAudience.audienceAll)
                     form.setFieldValue("targets", nextTargets)
                     setDraft(null)

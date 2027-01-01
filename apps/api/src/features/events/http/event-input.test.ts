@@ -1,8 +1,19 @@
+import { ACTIVE_ONLY, NOBODY_ELSE } from "@csk-hub/shared/shared/visibility"
 import { describe, expect, test } from "bun:test"
 import { eventFormSchema } from "./event-input"
 
 function parse(fields: { schedule: Record<string, unknown>; callTime?: string }) {
-  const blank = { description: null, rehearsal: {}, gig: {}, social: {}, audienceAll: true, targets: [], details: [] }
+  const blank = {
+    description: null,
+    rehearsal: {},
+    gig: {},
+    social: {},
+    audienceAll: true,
+    audienceMembership: ACTIVE_ONLY,
+    visibility: NOBODY_ELSE,
+    targets: [],
+    details: []
+  }
   return eventFormSchema.parse({ type: "Gig", title: "Julkonsert", participationMode: "None", ...blank, ...fields })
 }
 

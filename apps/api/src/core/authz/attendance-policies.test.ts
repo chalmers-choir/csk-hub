@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test"
+import { EVERY_STATUS, NOBODY_ELSE } from "@csk-hub/shared/shared/visibility"
 import { GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
 import type { AudienceMembership } from "./event-audience"
 import type { AttendanceEventAttributes, PermissionContext } from "./model"
@@ -19,7 +20,8 @@ const rehearsal: AttendanceEventAttributes = {
   startsAt: starts,
   endsAt: ends,
   audienceAll: false,
-  includeFormer: false
+  audienceMembership: EVERY_STATUS,
+  visibility: NOBODY_ELSE
 }
 const choir: AudienceMembership = {
   groupId: "choir-a",
@@ -38,7 +40,7 @@ const section: AudienceMembership = {
   startDate: "2026-01-01",
   endDate: "2026-12-15"
 }
-const targetChoir = (groupId: string) => [{ groupId, groupType: GroupType.Choir, voiceFamily: null }]
+const targetChoir = (groupId: string) => [{ groupId, groupType: GroupType.Choir }]
 
 describe("reporting your own attendance", () => {
   const canReport = (changes: Partial<PermissionContext["attendance.reportOwn"]>) =>
@@ -76,8 +78,12 @@ describe("reporting your own attendance", () => {
   })
 
   test("is open to others who came to an Event that everyone may see", () => {
-    const member = { memberships: [], associationPeriods: [] }
-    expect(canReport({ member, event: { ...rehearsal, audienceAll: true } })).toBe(true)
+    const member = {
+      memberships: [],
+      associationPeriods: [{ status: "active" as const, startDate: "2026-01-01", endDate: null }]
+    }
+    const visibleToAll = { ...rehearsal, visibility: { ...EVERY_STATUS, csk: true, choirs: [] } }
+    expect(canReport({ member, event: visibleToAll })).toBe(true)
   })
 
   test("stays open to someone who kept their place after losing access", () => {

@@ -169,7 +169,6 @@ async function readEvents(
       audienceMembership: event.audienceMembership,
       visibility: event.visibility,
       audienceAll: event.audienceAll,
-      includeFormer: event.includeFormer,
       respondBy: event.respondBy,
       answer: eventResponse.answer,
       attendanceId: eventAttendance.id,

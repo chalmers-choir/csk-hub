@@ -27,10 +27,9 @@ published as only during its Organisational year. After it, those who were in it
 
 ## Choosing an audience
 
-Personal Posts and Group Posts may address all CSK, and a Former member may too. That leaves out Former
-members unless the author chooses to include them. Users without a membership status, such as an external
-Dirigent, are included. The author can also choose one or more Targets. Each can name a Group,
-an assigned Voice family (S/A/T/B), or a Voice capability. Either Voice criterion can be limited to a Group.
+Personal Posts and Group Posts may address all CSK, and a Former member may too. Otherwise the author chooses
+one or more Targets. Each names exactly one thing: a Group, a Voice capability, or every past committee of one
+type. All CSK is never combined with Targets.
 
 The editor for Posts and Events offers the audience as seven choices, one of which applies at a time:
 
@@ -46,8 +45,9 @@ The editor for Posts and Events offers the audience as seven choices, one of whi
 
 A choice with nothing for the author to pick is left out.
 
-The editor doesn't offer combinations, such as those in KK who can sing B2, or a Section together with a gig
-group. The data model and API still allow them. Editing such an audience means choosing it anew.
+All Targets in an audience are of one kind, so a Section together with a gig group is refused. The server counts
+Committees and Pateter as one kind, because a committee joins its pateter when its year ends. To let others read
+what KKB is asked about, address KKB and make the Post visible to KK.
 
 The acting Member must qualify for **every** selected Group.
 
@@ -70,10 +70,7 @@ A Post for a committee or for pateter is private: nobody outside the audience is
 can't be chosen. Admins and those who manage the Post can still read it, as with every Post. Pateter start with every membership
 status, as many of them no longer sing.
 
-A Voice-only target is available to every active Member: selecting B with no Group means
-bass singers across CSK. "Can sing B2" reaches everyone who has ticked B2. A Voice filter on a Group
-target narrows its audience without
-changing who may select that Group.
+A Voice capability is available to every active Member: "Can sing B2" reaches everyone in CSK who has ticked B2.
 
 Audience permission is checked at publication, republication and whenever the selected
 publisher or audience changes. An ordinary text edit may retain an existing audience even if the
@@ -86,9 +83,7 @@ A new Post starts with Active only. Only members who match both the targets, or 
 status can read the Post, are notified and see it as unread. Today's status decides. An account without a
 status counts as Active.
 
-Active and Former together require Passive, and at least one status must be chosen. Posts from before this
-choice keep their original rules until someone edits their audience: a target reaches every status, and
-All CSK reaches Former members only if the Post includes them.
+Active and Former together require Passive, and at least one status must be chosen.
 
 ### Visibility preferences
 
@@ -109,23 +104,15 @@ Removing the last Target leaves the audience empty. Visibility alone cannot publ
 ## Reading
 
 A published Post is readable by its audience, in the chosen membership statuses, and by those its
-visibility adds. One from before that choice and addressed to all CSK is readable by every active User except
-Former members, who read it only if it includes them. The status today decides, so someone who leaves loses earlier Posts too. The same
-goes for a Post with targets that is visible to everyone, which whoever a target matches can also read. For selected
-targets, matching **any one** target is enough. A Group criterion requires current Membership
-in that exact Group. A Voice-family criterion matches the Voice division in a current Section
-Membership, never self-reported Voice capabilities. A Voice-capability criterion is the opposite: it
-matches the reader’s current ticks, including those added by Choir placement. With a Voice family
-and a Choir, that Section must
-belong to the Choir; with a Section criterion, it must be that exact Section. Other Groups
-allow Voice matching through any current Section Membership. Membership is checked when
+visibility adds. The status today decides, so someone who leaves loses earlier Posts too. For selected
+targets, matching **any one** target is enough. A Group requires current Membership
+in that exact Group. A Voice capability matches the reader’s current ticks, including those added by Choir
+placement. Membership is checked when
 reading: newcomers see earlier Posts; former Members lose audience-based access.
 Previously reading a Post does not grant continued access after its audience changes.
 
 Feed cards and Post details show all targets to managers and matching targets to other readers.
-Extra readers can read the Post without seeing private target names. Earlier Posts explicitly shared
-with everyone in CSK keep their complete target list and all-CSK label until visibility changes.
-Only the editor tells whether Former members are included. A personal Post by someone who has since left marks
+Extra readers can read the Post without seeing private target names. A personal Post by someone who has since left marks
 them as Former. These labels do not grant any additional readership.
 
 Permission to address a Section does **not** grant readership of that Section's Posts.
@@ -220,7 +207,7 @@ publisher or audience during its organisational year.
 The Board can keep two published Posts for all of CSK pinned, and a current Conductor one published
 Post for their entire Choir. Admins may manage both kinds of pins within the same limits. The
 audience, not the publisher, determines the slot. Its membership statuses must include Active. No other
-audience can be pinned, even by an Admin: a Section, a voice, another Group or a mix.
+audience can be pinned, even by an Admin: a Section, a voice, another Group or several Groups.
 
 The personal News feed shows pinned Posts once, in a separate section above the ordinary feed, and
 search filters them too. Only the audience sees a Post as pinned. Extra readers, and those who only manage

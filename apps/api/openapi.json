@@ -2722,9 +2722,6 @@
               "audienceAll": {
                 "type": "boolean"
               },
-              "includeFormer": {
-                "type": "boolean"
-              },
               "targets": {
                 "type": "array",
                 "items": {
@@ -2752,8 +2749,9 @@
               "state",
               "savedAt",
               "publisherGroupId",
+              "audienceMembership",
+              "visibility",
               "audienceAll",
-              "includeFormer",
               "targets",
               "revision",
               "identityFixed",
@@ -2783,17 +2781,6 @@
           "groupId": {
             "type": "string",
             "nullable": true
-          },
-          "voiceFamily": {
-            "type": "string",
-            "nullable": true,
-            "enum": [
-              "S",
-              "A",
-              "T",
-              "B",
-              null
-            ]
           },
           "voiceCapability": {
             "type": "string",
@@ -2836,12 +2823,11 @@
         },
         "required": [
           "groupId",
-          "voiceFamily",
           "voiceCapability",
           "pastGroupType",
           "includesSitting"
         ],
-        "description": "A Group and a Voice criterion must both match. `pastGroupType` stands alone, for every past committee of the type, and the sitting one with `includesSitting`. Any one target is enough."
+        "description": "Names a Group, a Voice capability or, with `pastGroupType`, every past committee of the type, and the sitting one with `includesSitting`. Any one target is enough."
       },
       "PostPermissions": {
         "type": "object",
@@ -3114,17 +3100,6 @@
               "sectionVoice"
             ]
           },
-          "voiceFamily": {
-            "type": "string",
-            "nullable": true,
-            "enum": [
-              "S",
-              "A",
-              "T",
-              "B",
-              null
-            ]
-          },
           "voiceCapability": {
             "type": "string",
             "nullable": true,
@@ -3166,12 +3141,11 @@
         },
         "required": [
           "group",
-          "voiceFamily",
           "voiceCapability",
           "pastGroupType",
           "includesSitting"
         ],
-        "description": "An audience target visible to the reader; null group is all CSK, unless `pastGroupType` names every past committee of a type."
+        "description": "An audience target visible to the reader. Without a group it names a Voice capability, or every past committee of a type."
       },
       "NewsFeedEntry": {
         "type": "object",
@@ -3274,7 +3248,6 @@
           },
           "audienceMembership": {
             "type": "object",
-            "nullable": true,
             "properties": {
               "active": {
                 "type": "boolean"
@@ -3294,7 +3267,7 @@
           },
           "audienceAll": {
             "type": "boolean",
-            "description": "Whether everyone in CSK may read it."
+            "description": "For everyone in CSK, and so without targets."
           },
           "lastEditorName": {
             "type": "string",
@@ -3325,7 +3298,7 @@
             "items": {
               "$ref": "#/components/schemas/PostReaderTarget"
             },
-            "description": "All targets for Post managers, and for every reader with `audienceAll`; else the reader's matching targets."
+            "description": "All targets for Post managers; else the reader's matching targets."
           },
           "body": {
             "$ref": "#/components/schemas/RichTextDocument"
@@ -3339,6 +3312,7 @@
           "authorIsFormer",
           "showAuthor",
           "publisher",
+          "audienceMembership",
           "audienceAll",
           "lastEditorName",
           "lastEditorRecorded",
@@ -3490,7 +3464,6 @@
                 },
                 "audienceMembership": {
                   "type": "object",
-                  "nullable": true,
                   "properties": {
                     "active": {
                       "type": "boolean"
@@ -3510,7 +3483,7 @@
                 },
                 "audienceAll": {
                   "type": "boolean",
-                  "description": "Whether everyone in CSK may read it."
+                  "description": "For everyone in CSK, and so without targets."
                 },
                 "lastEditorName": {
                   "type": "string",
@@ -3545,6 +3518,7 @@
                 "authorIsFormer",
                 "showAuthor",
                 "publisher",
+                "audienceMembership",
                 "audienceAll",
                 "lastEditorName",
                 "lastEditorRecorded",
@@ -3734,7 +3708,7 @@
           },
           "audienceAll": {
             "type": "boolean",
-            "description": "Whether everyone in CSK may see it."
+            "description": "For everyone in CSK, and so without targets."
           },
           "targets": {
             "type": "array",
@@ -3813,17 +3787,6 @@
                     "sectionVoice"
                   ]
                 },
-                "voiceFamily": {
-                  "type": "string",
-                  "nullable": true,
-                  "enum": [
-                    "S",
-                    "A",
-                    "T",
-                    "B",
-                    null
-                  ]
-                },
                 "voiceCapability": {
                   "type": "string",
                   "nullable": true,
@@ -3866,7 +3829,6 @@
               },
               "required": [
                 "group",
-                "voiceFamily",
                 "voiceCapability",
                 "pastGroupType",
                 "includesSitting"
@@ -4069,7 +4031,7 @@
               "TARGET_GROUP_OTHER_YEAR",
               "AUDIENCE_CHOICE_REQUIRED",
               "TARGET_EMPTY",
-              "TARGET_VOICE_CONFLICT",
+              "TARGET_KINDS_MIXED",
               "TARGET_DUPLICATE",
               "DETAIL_INCOMPLETE",
               "USER_NOT_FOUND",
@@ -4241,12 +4203,6 @@
               }
             }
           },
-          "voiceCapabilityTargetsSupported": {
-            "type": "boolean",
-            "enum": [
-              true
-            ]
-          },
           "targets": {
             "type": "array",
             "items": {
@@ -4254,15 +4210,6 @@
               "properties": {
                 "groupId": {
                   "type": "string"
-                },
-                "voiceFamily": {
-                  "type": "string",
-                  "enum": [
-                    "S",
-                    "A",
-                    "T",
-                    "B"
-                  ]
                 },
                 "voiceCapability": {
                   "type": "string",
@@ -4304,7 +4251,7 @@
           },
           "audienceAll": {
             "type": "boolean",
-            "description": "Whether everyone in CSK may see it. Without targets it is for everyone too; with targets, only for those. An Event needs this, targets or both."
+            "description": "For everyone in CSK. An Event needs either this or targets, which are all of one kind."
           },
           "audienceMembership": {
             "type": "object",
@@ -4360,10 +4307,6 @@
               "csk",
               "choirs"
             ]
-          },
-          "includeFormer": {
-            "type": "boolean",
-            "description": "Whether everyone in CSK includes Former members. Ignored without `audienceAll`."
           },
           "details": {
             "type": "array",
@@ -4495,6 +4438,8 @@
           "social",
           "targets",
           "audienceAll",
+          "audienceMembership",
+          "visibility",
           "details"
         ],
         "description": "The Event form. Times are Stockholm wall-clock `YYYY-MM-DDTHH:mm`, days `YYYY-MM-DD`; a missing field is blank."
@@ -4642,25 +4587,6 @@
                 "groupId": {
                   "type": "string"
                 },
-                "voiceFamily": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "enum": [
-                        "S",
-                        "A",
-                        "T",
-                        "B"
-                      ]
-                    },
-                    {
-                      "type": "string",
-                      "enum": [
-                        ""
-                      ]
-                    }
-                  ]
-                },
                 "voiceCapability": {
                   "anyOf": [
                     {
@@ -4718,7 +4644,6 @@
               },
               "required": [
                 "groupId",
-                "voiceFamily",
                 "voiceCapability",
                 "pastGroupType",
                 "includesSitting"
@@ -4728,10 +4653,6 @@
           "audienceAll": {
             "type": "boolean",
             "description": "For everyone in CSK, and so without targets."
-          },
-          "visibleToAll": {
-            "type": "boolean",
-            "description": "For the targets, but everyone in CSK may see it. Saved as `audienceAll` together with targets."
           },
           "audienceMembership": {
             "type": "object",
@@ -4787,9 +4708,6 @@
               "csk",
               "choirs"
             ]
-          },
-          "includeFormer": {
-            "type": "boolean"
           },
           "details": {
             "type": "array",
@@ -4900,8 +4818,8 @@
           "costInfo",
           "targets",
           "audienceAll",
-          "visibleToAll",
-          "includeFormer",
+          "audienceMembership",
+          "visibility",
           "details",
           "registrationCapacity",
           "questions"
@@ -5466,10 +5384,6 @@
               ]
             }
           },
-          "allExpected": {
-            "type": "boolean",
-            "description": "Whether the organiser chose the membership statuses, so that everyone in the Audience is expected to answer. Otherwise nobody waits for Passive and Former members."
-          },
           "notAnswered": {
             "type": "array",
             "items": {
@@ -5499,13 +5413,12 @@
                 "associationStatus"
               ]
             },
-            "description": "Everyone in the Audience who has not answered, Passive and Former members included."
+            "description": "Everyone in the Audience who has not answered."
           }
         },
         "required": [
           "counts",
           "responses",
-          "allExpected",
           "notAnswered"
         ]
       },
@@ -6404,7 +6317,6 @@
           },
           "audienceMembership": {
             "type": "object",
-            "nullable": true,
             "properties": {
               "active": {
                 "type": "boolean"
@@ -6424,7 +6336,7 @@
           },
           "audienceAll": {
             "type": "boolean",
-            "description": "Whether everyone in CSK may see the Event. Without targets it is for them too."
+            "description": "For everyone in CSK, and so without targets."
           },
           "targets": {
             "type": "array",
@@ -6503,17 +6415,6 @@
                     "sectionVoice"
                   ]
                 },
-                "voiceFamily": {
-                  "type": "string",
-                  "nullable": true,
-                  "enum": [
-                    "S",
-                    "A",
-                    "T",
-                    "B",
-                    null
-                  ]
-                },
                 "voiceCapability": {
                   "type": "string",
                   "nullable": true,
@@ -6556,7 +6457,6 @@
               },
               "required": [
                 "group",
-                "voiceFamily",
                 "voiceCapability",
                 "pastGroupType",
                 "includesSitting"
@@ -6987,6 +6887,7 @@
           "leaderName",
           "responsibleName",
           "costInfo",
+          "audienceMembership",
           "audienceAll",
           "targets",
           "permissions",
@@ -12776,12 +12677,6 @@
                   "body": {
                     "$ref": "#/components/schemas/RichTextDocument"
                   },
-                  "voiceCapabilityTargetsSupported": {
-                    "type": "boolean",
-                    "enum": [
-                      true
-                    ]
-                  },
                   "publisherGroupId": {
                     "type": "string",
                     "nullable": true,
@@ -12845,12 +12740,7 @@
                   },
                   "audienceAll": {
                     "type": "boolean",
-                    "description": "Whether everyone in CSK may read it. Without targets it is for everyone too; with targets, for those."
-                  },
-                  "includeFormer": {
-                    "type": "boolean",
-                    "default": false,
-                    "description": "Whether `audienceAll` reaches Former members too. Refused without it."
+                    "description": "For everyone in CSK. Refused together with targets."
                   },
                   "targets": {
                     "type": "array",
@@ -12861,17 +12751,6 @@
                           "type": "string",
                           "nullable": true,
                           "format": "uuid"
-                        },
-                        "voiceFamily": {
-                          "type": "string",
-                          "nullable": true,
-                          "enum": [
-                            "S",
-                            "A",
-                            "T",
-                            "B",
-                            null
-                          ]
                         },
                         "voiceCapability": {
                           "type": "string",
@@ -12913,12 +12792,11 @@
                         }
                       },
                       "required": [
-                        "groupId",
-                        "voiceFamily"
+                        "groupId"
                       ]
                     },
                     "maxItems": 100,
-                    "description": "Each target names a Group, an assigned Voice family or a Voice capability. Either Voice criterion may be scoped to a Group."
+                    "description": "Each target names one thing: a Group, a Voice capability or a type of past committee. All are of one kind, where every committee counts as the same kind."
                   },
                   "publish": {
                     "type": "boolean"
@@ -12928,6 +12806,8 @@
                   "title",
                   "body",
                   "publisherGroupId",
+                  "audienceMembership",
+                  "visibility",
                   "audienceAll",
                   "targets",
                   "publish"
@@ -13148,12 +13028,6 @@
                   "body": {
                     "$ref": "#/components/schemas/RichTextDocument"
                   },
-                  "voiceCapabilityTargetsSupported": {
-                    "type": "boolean",
-                    "enum": [
-                      true
-                    ]
-                  },
                   "publisherGroupId": {
                     "type": "string",
                     "nullable": true,
@@ -13217,12 +13091,7 @@
                   },
                   "audienceAll": {
                     "type": "boolean",
-                    "description": "Whether everyone in CSK may read it. Without targets it is for everyone too; with targets, for those."
-                  },
-                  "includeFormer": {
-                    "type": "boolean",
-                    "default": false,
-                    "description": "Whether `audienceAll` reaches Former members too. Refused without it."
+                    "description": "For everyone in CSK. Refused together with targets."
                   },
                   "targets": {
                     "type": "array",
@@ -13233,17 +13102,6 @@
                           "type": "string",
                           "nullable": true,
                           "format": "uuid"
-                        },
-                        "voiceFamily": {
-                          "type": "string",
-                          "nullable": true,
-                          "enum": [
-                            "S",
-                            "A",
-                            "T",
-                            "B",
-                            null
-                          ]
                         },
                         "voiceCapability": {
                           "type": "string",
@@ -13285,12 +13143,11 @@
                         }
                       },
                       "required": [
-                        "groupId",
-                        "voiceFamily"
+                        "groupId"
                       ]
                     },
                     "maxItems": 100,
-                    "description": "Each target names a Group, an assigned Voice family or a Voice capability. Either Voice criterion may be scoped to a Group."
+                    "description": "Each target names one thing: a Group, a Voice capability or a type of past committee. All are of one kind, where every committee counts as the same kind."
                   },
                   "publish": {
                     "type": "boolean"
@@ -13305,6 +13162,8 @@
                   "title",
                   "body",
                   "publisherGroupId",
+                  "audienceMembership",
+                  "visibility",
                   "audienceAll",
                   "targets",
                   "publish",
@@ -13430,12 +13289,6 @@
                   "body": {
                     "$ref": "#/components/schemas/RichTextDocument"
                   },
-                  "voiceCapabilityTargetsSupported": {
-                    "type": "boolean",
-                    "enum": [
-                      true
-                    ]
-                  },
                   "publisherGroupId": {
                     "type": "string",
                     "nullable": true,
@@ -13499,12 +13352,7 @@
                   },
                   "audienceAll": {
                     "type": "boolean",
-                    "description": "Whether everyone in CSK may read it. Without targets it is for everyone too; with targets, for those."
-                  },
-                  "includeFormer": {
-                    "type": "boolean",
-                    "default": false,
-                    "description": "Whether `audienceAll` reaches Former members too. Refused without it."
+                    "description": "For everyone in CSK. Refused together with targets."
                   },
                   "targets": {
                     "type": "array",
@@ -13515,17 +13363,6 @@
                           "type": "string",
                           "nullable": true,
                           "format": "uuid"
-                        },
-                        "voiceFamily": {
-                          "type": "string",
-                          "nullable": true,
-                          "enum": [
-                            "S",
-                            "A",
-                            "T",
-                            "B",
-                            null
-                          ]
                         },
                         "voiceCapability": {
                           "type": "string",
@@ -13567,12 +13404,11 @@
                         }
                       },
                       "required": [
-                        "groupId",
-                        "voiceFamily"
+                        "groupId"
                       ]
                     },
                     "maxItems": 100,
-                    "description": "Each target names a Group, an assigned Voice family or a Voice capability. Either Voice criterion may be scoped to a Group."
+                    "description": "Each target names one thing: a Group, a Voice capability or a type of past committee. All are of one kind, where every committee counts as the same kind."
                   },
                   "revision": {
                     "type": "integer",
@@ -13584,6 +13420,8 @@
                   "title",
                   "body",
                   "publisherGroupId",
+                  "audienceMembership",
+                  "visibility",
                   "audienceAll",
                   "targets",
                   "revision"

@@ -20,8 +20,7 @@ import {
   postIdParams,
   RichTextDocumentSchema,
   PastGroupTypeSchema,
-  VoiceCapabilitySchema,
-  VoiceFamilySchema
+  VoiceCapabilitySchema
 } from "./schemas"
 
 const PublishedPostFields = {
@@ -38,8 +37,8 @@ const PublishedPostFields = {
   authorIsFormer: z.boolean().openapi({ description: "Whether the author, when shown, has since left CSK." }),
   showAuthor: z.boolean(),
   publisher: NullableGroupLabelSchema.openapi({ description: "The publishing Group; null for a personal Post." }),
-  audienceMembership: audienceMembershipSchema.nullish(),
-  audienceAll: z.boolean().openapi({ description: "Whether everyone in CSK may read it." }),
+  audienceMembership: audienceMembershipSchema,
+  audienceAll: z.boolean().openapi({ description: "For everyone in CSK, and so without targets." }),
   lastEditorName: z.string().nullable(),
   lastEditorRecorded: z.boolean().openapi({ description: "Whether the byline names the last editor." }),
   publishedAt: instant(),
@@ -50,22 +49,20 @@ const PublishedPostFields = {
 const ReaderTargetSchema = z
   .object({
     group: NullableGroupLabelSchema,
-    voiceFamily: VoiceFamilySchema.nullable(),
     voiceCapability: VoiceCapabilitySchema.nullable(),
     pastGroupType: PastGroupTypeSchema.nullable(),
     includesSitting: z.boolean()
   })
   .openapi("PostReaderTarget", {
     description:
-      "An audience target visible to the reader; null group is all CSK, unless `pastGroupType` names every past committee of a type."
+      "An audience target visible to the reader. Without a group it names a Voice capability, or every past committee of a type."
   })
 
 const NewsFeedEntrySchema = z
   .object({
     ...PublishedPostFields,
     targets: z.array(ReaderTargetSchema).openapi({
-      description:
-        "All targets for Post managers, and for every reader with `audienceAll`; else the reader's matching targets."
+      description: "All targets for Post managers; else the reader's matching targets."
     }),
     body: RichTextDocumentSchema
   })
@@ -107,7 +104,7 @@ function publishedFields(entry: Omit<NewsFeedEntry, "body" | "targets">) {
     authorIsFormer: entry.authorIsFormer,
     showAuthor: entry.showAuthor,
     publisher: entry.publisher,
-    ...(entry.audienceMembership ? { audienceMembership: entry.audienceMembership } : {}),
+    audienceMembership: entry.audienceMembership,
     audienceAll: entry.audienceAll,
     lastEditorName: entry.lastEditorName,
     lastEditorRecorded: entry.lastEditorRecorded,

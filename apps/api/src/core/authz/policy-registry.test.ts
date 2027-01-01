@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test"
+import { EVERY_STATUS, NOBODY_ELSE } from "@csk-hub/shared/shared/visibility"
 import { stockholmToday } from "@csk-hub/shared/core/dates"
 import {
   currentOrganisationYear,
@@ -38,7 +39,8 @@ const post: PostAttributes = {
   publisherGroupId: null,
   firstPublishedAt: new Date("2026-01-01"),
   audienceAll: true,
-  includeFormer: false,
+  audienceMembership: EVERY_STATUS,
+  visibility: NOBODY_ELSE,
   authorId: owner.userId,
   status: "Published"
 }

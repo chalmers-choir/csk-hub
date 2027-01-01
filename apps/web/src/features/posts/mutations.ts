@@ -115,16 +115,7 @@ export function postCommandFailure(result: ApiResult<unknown>, command: PostComm
  * audience; drafts may not. The API checks all of this again.
  */
 function validated(
-  {
-    title,
-    body,
-    publisherGroupId,
-    visibility,
-    audienceAll,
-    audienceMembership,
-    includeFormer,
-    targets
-  }: PostFormValues,
+  { title, body, publisherGroupId, visibility, audienceAll, audienceMembership, targets }: PostFormValues,
   audienceRequired: boolean
 ) {
   const input = postFormSchema.safeParse({
@@ -134,7 +125,6 @@ function validated(
     visibility,
     audienceAll,
     audienceMembership,
-    includeFormer,
     targets
   })
   if (!input.success) {
@@ -157,7 +147,6 @@ function requestBody({
   visibility,
   audienceAll,
   audienceMembership,
-  includeFormer,
   targets
 }: PostFormInput) {
   return {
@@ -167,7 +156,6 @@ function requestBody({
     visibility,
     audienceAll,
     audienceMembership,
-    includeFormer,
     targets
   }
 }
@@ -211,7 +199,7 @@ export function saveDraftMutation(postId: string) {
       return write(() =>
         saveDraft({
           path: { postId },
-          body: { ...body, publish, revision: current, voiceCapabilityTargetsSupported: true }
+          body: { ...body, publish, revision: current }
         })
       )
     },
@@ -228,7 +216,7 @@ export function editPublishedPostMutation(postId: string) {
       return write(() =>
         editPublishedPost({
           path: { postId },
-          body: { ...body, revision: current, voiceCapabilityTargetsSupported: true }
+          body: { ...body, revision: current }
         })
       )
     },

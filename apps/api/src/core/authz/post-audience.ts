@@ -18,23 +18,21 @@ export function targetedPostMemberships(actor: AuthorizationActor, { memberships
 }
 
 type AddressedPost = {
-  post: Pick<PostAttributes, "visibility" | "audienceAll" | "includeFormer" | "audienceMembership">
+  post: Pick<PostAttributes, "visibility" | "audienceAll" | "audienceMembership">
   targets: readonly PostAudienceTarget[]
 }
 
 /**
  * Whether a Post with this address is for the actor, so that they are notified and it counts as unread. With Targets
- * it is for whoever matches one, and without for all of CSK, in the chosen membership statuses. Posts from before that
- * choice have none and keep their original rules.
+ * it is for whoever matches one, and without for all of CSK, in the chosen membership statuses.
  */
 export function inPostAudience(
   actor: AuthorizationActor,
   { post, targets }: AddressedPost,
   relationships: PostRelationships
 ): boolean {
-  const { audienceMembership } = post
-  if (audienceMembership && !audienceMembership[audienceStatus(relationships.associationStatus)]) return false
-  if (targets.length === 0) return audienceMembership ? post.audienceAll : isOpenToEveryone(post, relationships)
+  if (!post.audienceMembership[audienceStatus(relationships.associationStatus)]) return false
+  if (targets.length === 0) return post.audienceAll
   return targets.some((target) => matchesPostTarget(actor, target, relationships))
 }
 
@@ -44,11 +42,7 @@ export function isPostOpenTo(
   address: AddressedPost,
   relationships: PostRelationships
 ): boolean {
-  return (
-    inPostAudience(actor, address, relationships) ||
-    (address.targets.length > 0 && isOpenToEveryone(address.post, relationships)) ||
-    extraReader(actor, address.post.visibility, relationships)
-  )
+  return inPostAudience(actor, address, relationships) || extraReader(actor, address.post.visibility, relationships)
 }
 
 /** Only current Choir placements count. A committee affiliation alone is not a placement. */
@@ -65,20 +59,8 @@ function extraReader(
   relationships: PostRelationships
 ) {
   const status = relationships.associationStatus
-  if (!visibility || !status || !visibility[status]) return false
+  if (!status || !visibility[status]) return false
   return visibility.csk || postReaderChoirs(actor, relationships).some((name) => visibility.choirs.includes(name))
-}
-
-function isOpenToEveryone(
-  { audienceAll, includeFormer }: AddressedPost["post"],
-  { associationStatus }: PostRelationships
-) {
-  return audienceAll && (includeFormer || associationStatus !== "former")
-}
-
-/** A Target that names nobody, as an unfinished one does. */
-export function isEmptyTarget({ groupId, voiceFamily, voiceCapability, pastGroupType }: PostAudienceTarget) {
-  return groupId === null && voiceFamily === null && !voiceCapability && !pastGroupType
 }
 
 /** Whether the actor's Memberships put them in this Target. */
@@ -87,20 +69,13 @@ export function matchesPostTarget(
   target: PostAudienceTarget,
   relationships: PostRelationships
 ): boolean {
-  if (isEmptyTarget(target)) return false
-
-  const findGroup = (id: string | null) => relationships.groups.find((group) => group.id === id)
-  const memberships = targetedPostMemberships(actor, relationships).map(({ groupId, voice }) => {
-    const group = findGroup(groupId)
+  const memberships = targetedPostMemberships(actor, relationships).map(({ groupId }) => {
+    const group = relationships.groups.find(({ id }) => id === groupId)
     const isPast = group !== undefined && isInPastCommittee({ ...group, groupType: group.type }, relationships.today)
-    return { groupId, voice, groupType: group?.type ?? null, choirId: group?.choirId ?? null, isPast }
+    return { groupId, groupType: group?.type ?? null, isPast }
   })
 
-  return matchesTarget(
-    { ...target, groupType: findGroup(target.groupId)?.type ?? null },
-    memberships,
-    relationships.voiceCapabilities
-  )
+  return matchesTarget(target, memberships, relationships.voiceCapabilities)
 }
 
 /** Whether both name the same Targets, in any order. A list with duplicates never matches. */
