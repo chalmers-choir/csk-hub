@@ -1,5 +1,5 @@
 import { GROUP_POLICIES, GroupType, positionCodeKey } from "@csk-hub/shared/core/org-structure"
-import type { CommitteeOverview, PositionSlot } from "@csk-hub/shared/features/org-structure/model"
+import type { CommitteeOverview, ErasedPeriod, PositionSlot } from "@csk-hub/shared/features/org-structure/model"
 import { yearPhase } from "@csk-hub/shared/features/org-structure/roster"
 import { Link, linkOptions } from "@tanstack/react-router"
 import { ChevronLeftIcon } from "lucide-react"
@@ -7,6 +7,7 @@ import { useTranslations } from "@/core/i18n/translations"
 import { Badge } from "@/shared/ui/base/badge"
 import { cn } from "@/shared/utils"
 import { boardLink, committeeLink } from "../command-state"
+import { ErasedPerson } from "../ErasedPerson"
 import { SlotRow } from "../positions/SlotRow"
 import type { CommitteesRoster } from "../queries"
 import { YearBanner, YearStepper } from "../YearStepper"
@@ -38,6 +39,7 @@ export function CommitteeDetails({ className, ...props }: CommitteeProps & { cla
       {isAnnual ? <YearBanner year={year} today={today} setUp={setUp} /> : null}
       {committee.slots.length > 0 ? <CommitteePositions {...props} /> : null}
       <CommitteeMembers {...props} />
+      {committee.erased.length > 0 ? <ErasedMembers periods={committee.erased} /> : null}
     </div>
   )
 }
@@ -126,5 +128,17 @@ function CommitteeMembers({ roster: { choirs, year, today }, committee, name }: 
         <Roster members={members} name={name} editable={editable} showChoirs={representsChoirs} />
       </section>
     </>
+  )
+}
+
+function ErasedMembers({ periods }: { periods: ErasedPeriod[] }) {
+  return (
+    <ul className="divide-y rounded-2xl border">
+      {periods.map((period) => (
+        <li key={period.id} className="flex min-h-12 items-center px-4 py-1">
+          <ErasedPerson period={period} />
+        </li>
+      ))}
+    </ul>
   )
 }

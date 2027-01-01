@@ -106,8 +106,8 @@
             "body": "Kontobezogene OAuth-Freigaben und gespeicherte Zugriffs- und Aktualisierungstoken werden gelöscht. Gehört dem Konto ein OAuth-Client, werden auch der Client und seine abhängigen Freigaben, Token und Ressourcenverknüpfungen gelöscht."
           },
           "membership": {
-            "label": "Mitgliedschaften und Einstellungen",
-            "body": "Aktuelle und frühere Mitgliedschaften in Chören, Stimmgruppen und anderen Gruppen sowie Ämter werden samt Datumsangaben, Stimmzuordnung und Organisationsjahr gelöscht. Gespeicherte Einstellungen, Angaben zu singbaren Stimmlagen und aktuelle sowie frühere Mitgliedschaften in Gruppenunterhaltungen werden ebenfalls gelöscht."
+            "label": "Mitgliedsstatus und Einstellungen",
+            "body": "Der Mitgliedsstatus samt Zeitpunkt und Urheber der letzten Änderung, gespeicherte Einstellungen, Angaben zu singbaren Stimmlagen und aktuelle sowie frühere Mitgliedschaften in Gruppenunterhaltungen werden gelöscht."
           },
           "delivery": {
             "label": "Lesestatus und Benachrichtigungen",
@@ -115,11 +115,11 @@
           },
           "posts": {
             "label": "Beiträge und Entwürfe",
-            "body": "Verweise auf die Person, die den Beitrag erstellt oder zuletzt bearbeitet hat, werden entfernt, wenn sie auf das gelöschte Konto zeigen. Persönliche Beiträge und Gruppenbeiträge behalten Titel, formatierten Text, Suchindex, Zielgruppen, Zeitstempel für Veröffentlichung und Bearbeitung, Beitragsstatus und Revisionsstand. Bei Beiträgen im Namen einer Gruppe bleibt die Gruppe als Herausgeberin eingetragen. Wird die Person angezeigt, erscheint nach der Löschung des Verweises „Ehemaliges Mitglied“. Zurückgezogene Beiträge sowie unveröffentlichte und verworfene Entwürfe bleiben in der Datenbank. Private Entwürfe verlieren ihre Zuordnung und verworfene Entwürfe bleiben verborgen."
+            "body": "Verweise auf die Person, die den Beitrag erstellt oder zuletzt bearbeitet hat, werden entfernt, wenn sie auf das gelöschte Konto zeigen. Persönliche Beiträge und Gruppenbeiträge behalten Titel, formatierten Text, Suchindex, Zielgruppen, Zeitstempel für Veröffentlichung und Bearbeitung, Beitragsstatus und Revisionsstand. Bei Beiträgen im Namen einer Gruppe bleibt die Gruppe als Herausgeberin eingetragen. Wird die Person angezeigt, erscheint nach der Löschung des Verweises „Gelöschtes Mitglied“. Zurückgezogene Beiträge sowie unveröffentlichte und verworfene Entwürfe bleiben in der Datenbank. Private Entwürfe verlieren ihre Zuordnung und verworfene Entwürfe bleiben verborgen."
           },
           "messages": {
             "label": "Einzel- und Gruppenunterhaltungen",
-            "body": "Der Absenderverweis in Einzel- und Gruppennachrichten wird entfernt. Verschlüsselter Nachrichtentext, Zeitstempel, Nachrichtenreihenfolge und Schlüssel für wiederholte Anfragen bleiben erhalten. Gruppenunterhaltungen behalten ihren Namen, die übrigen Mitglieder und die Metadaten zur Erstellung, einschließlich eines eventuell gespeicherten Schlüssels für wiederholte Anfragen und eines Hashs aus dem ursprünglichen Namen und den Mitglieds-IDs. Der Verweis auf das gelöschte Konto, das die Gruppe erstellt hat, wird entfernt. Das verbleibende Mitglied kann den bisherigen Direktverlauf unter „Ehemaliges Mitglied“ lesen. Der Hub sperrt neue Nachrichten in der Unterhaltung. Werden beide Konten gelöscht, entfallen beide Teilnehmerverweise und niemand aus der Unterhaltung kann den gespeicherten Verlauf öffnen."
+            "body": "Der Absenderverweis in Einzel- und Gruppennachrichten wird entfernt. Verschlüsselter Nachrichtentext, Zeitstempel, Nachrichtenreihenfolge und Schlüssel für wiederholte Anfragen bleiben erhalten. Gruppenunterhaltungen behalten ihren Namen, die übrigen Mitglieder und die Metadaten zur Erstellung, einschließlich eines eventuell gespeicherten Schlüssels für wiederholte Anfragen und eines Hashs aus dem ursprünglichen Namen und den Mitglieds-IDs. Der Verweis auf das gelöschte Konto, das die Gruppe erstellt hat, wird entfernt. Das verbleibende Mitglied kann den bisherigen Direktverlauf unter „Gelöschtes Mitglied“ lesen. Der Hub sperrt neue Nachrichten in der Unterhaltung. Werden beide Konten gelöscht, entfallen beide Teilnehmerverweise und niemand aus der Unterhaltung kann den gespeicherten Verlauf öffnen."
           },
           "assignments": {
             "label": "Veranstaltungen und Aufgaben",
@@ -156,6 +156,10 @@
           "copies": {
             "label": "Inhalte, Protokolle, Sicherungen und externe Kopien",
             "body": "Text und Kontext können eine Person in gespeicherten Beiträgen, Nachrichten, Veranstaltungsbeschreibungen und Gruppennamen weiterhin identifizierbar machen. Betriebsprotokolle, Sicherungskopien, E-Mails, zugestellte Push-Nachrichten sowie Daten bei verbundenen Diensten, im Browser und auf Geräten werden separat behandelt. Das gilt auch für Token und Daten, die bereits an einen anderen Dienst übermittelt wurden. Melde dich bei uns, wenn du bestimmte Angaben entfernen lassen möchtest."
+          },
+          "participation": {
+            "label": "Mitgliedschaften und Ämter",
+            "body": "Der Verweis auf die Person wird aus Mitgliedschaften in Chören, Stimmgruppen und anderen Gruppen sowie aus Ämtern entfernt. Aktuelle enden am Tag der Löschung, geplante werden gelöscht. Gruppe, Amt, Datumsangaben, Stimmzuordnung und Organisationsjahr bleiben erhalten. Abgeschlossene Jahre zeigen „Gelöschtes Mitglied“. Wer weiß, wer das Amt in dem Jahr innehatte, kann die Person weiterhin erkennen."
           }
         }
       },
@@ -172,7 +176,7 @@
       },
       "choir": {
         "title": "Chormitgliedschaft und Aufgaben",
-        "body": "Wir erfassen aktuelle und frühere Mitgliedschaften in Chören, Stimmgruppen und anderen Gruppen mit Beginn, Ende und gegebenenfalls Stimmlage. Wir speichern auch Ämter mit ihren Zeiträumen und Vereinsjahren, die Stimmlagen, die du singen kannst, und deine gespeicherte Spracheinstellung. Manche Angaben kannst du selbst ändern. Andere tragen die Chorverwaltung und Personen mit der entsprechenden Gruppenberechtigung ein.",
+        "body": "Wir erfassen aktuelle und frühere Mitgliedschaften in Chören, Stimmgruppen und anderen Gruppen mit Beginn, Ende und gegebenenfalls Stimmlage. Wir speichern auch Ämter mit ihren Zeiträumen und Vereinsjahren, die Stimmlagen, die du singen kannst, und deine gespeicherte Spracheinstellung. Außerdem erfassen wir, ob du aktives, passives oder ehemaliges Mitglied des Chors bist. Manche Angaben kannst du selbst ändern. Andere tragen die Chorverwaltung und Personen mit der entsprechenden Gruppenberechtigung ein.",
         "details": "Unser berechtigtes Interesse nach Art. 6 Abs. 1 Buchst. f besteht darin, Mitgliedschaften und Ämter zu dokumentieren, Zugänge zu vergeben und Choraktivitäten zu planen. Angemeldete Mitglieder können die im Verzeichnis angezeigten Profil- und Chorinformationen sehen. Andere Mitglieder sehen deine E-Mail-Adresse in der Profilansicht nicht. Die berechtigte Kontoverwaltung kann sie einsehen."
       },
       "profilePictures": {
@@ -212,9 +216,9 @@
       },
       "erasure": {
         "title": "Was bei der Kontolöschung entfernt wird",
-        "body": "Wenn die Verwaltung ein deaktiviertes Konto erfolgreich löscht, entfernt der Hub das Konto, seine Zugangsdaten, Zwei-Faktor-Daten und Passkeys, Sitzungen, kontobezogene Freigaben und Token, Einstellungen, singbare Stimmlagen, Mitgliedschaften und Ämter, Lesemarkierungen, Push-Abonnements und Zustelldaten des Kontos.",
-        "details": "Der Hub entfernt den Kontobezug aus geteilten Datensätzen wie Beiträgen, Nachrichten in Einzel- und Gruppenunterhaltungen und Veranstaltungsaufgaben. Geteilte Texte und Veranstaltungsdaten können erhalten bleiben. Bei Zu- und Absagen bleiben Antwort, Zeitpunkt und gegebenenfalls der vorgegebene Abwesenheitsgrund erhalten. Bei Anmeldungen bleiben Status, Zeitpunkte, Checkbox-Antworten und ausgewählte Optionen erhalten. Anwesenheitseinträge behalten Status und Zeitpunkte. Der Hub löscht Kommentare zu Anmeldungen und Rückmeldungen, frei formulierte Abwesenheitsgründe und Freitextantworten auf Anmeldefragen. Text oder Kontext kann dich weiterhin identifizieren.",
-        "limitations": "In einer Einzelunterhaltung kann das verbleibende Mitglied frühere Nachrichten weiterhin lesen. Du wirst als „Ehemaliges Mitglied“ angezeigt. Neue Nachrichten sind in der Unterhaltung ausgeschlossen. Wenn beide Konten gelöscht werden, können die Nachrichten ohne Verknüpfung mit den Konten gespeichert bleiben. Für Kopien in E-Mails, Protokollen, Sicherungen, auf Geräten oder bei verbundenen Diensten gelten gesonderte Abläufe. Kontaktiere uns, wenn du bestimmte Angaben entfernen lassen möchtest."
+        "body": "Wenn die Verwaltung ein deaktiviertes Konto erfolgreich löscht, entfernt der Hub das Konto, seine Zugangsdaten, Zwei-Faktor-Daten und Passkeys, Sitzungen, kontobezogene Freigaben und Token, Einstellungen, singbare Stimmlagen, Mitgliedsstatus, Lesemarkierungen, Push-Abonnements und Zustelldaten des Kontos.",
+        "details": "Der Hub entfernt den Kontobezug aus geteilten Datensätzen wie Beiträgen, Nachrichten in Einzel- und Gruppenunterhaltungen und Veranstaltungsaufgaben. Geteilte Texte und Veranstaltungsdaten können erhalten bleiben. Frühere Mitgliedschaften und Ämter bleiben mit Gruppe, Amt und Datumsangaben, aber ohne deinen Namen erhalten, damit die Geschichte des Chors vollständig bleibt. Ein Amt, das nur eine Person innehatte, kann durch andere Aufzeichnungen weiterhin erkennbar sein. Bei Zu- und Absagen bleiben Antwort, Zeitpunkt und gegebenenfalls der vorgegebene Abwesenheitsgrund erhalten. Bei Anmeldungen bleiben Status, Zeitpunkte, Checkbox-Antworten und ausgewählte Optionen erhalten. Anwesenheitseinträge behalten Status und Zeitpunkte. Der Hub löscht Kommentare zu Anmeldungen und Rückmeldungen, frei formulierte Abwesenheitsgründe und Freitextantworten auf Anmeldefragen. Text oder Kontext kann dich weiterhin identifizieren.",
+        "limitations": "In einer Einzelunterhaltung kann das verbleibende Mitglied frühere Nachrichten weiterhin lesen. Du wirst als „Gelöschtes Mitglied“ angezeigt. Neue Nachrichten sind in der Unterhaltung ausgeschlossen. Wenn beide Konten gelöscht werden, können die Nachrichten ohne Verknüpfung mit den Konten gespeichert bleiben. Für Kopien in E-Mails, Protokollen, Sicherungen, auf Geräten oder bei verbundenen Diensten gelten gesonderte Abläufe. Kontaktiere uns, wenn du bestimmte Angaben entfernen lassen möchtest."
       },
       "rights": {
         "title": "Deine Rechte",
@@ -410,7 +414,7 @@
     "writePost": "Beitrag schreiben",
     "emptyTitle": "Noch keine Beiträge",
     "emptyDescription": "Beiträge des Vorstands werden hier angezeigt.",
-    "formerMember": "Ehemaliges Mitglied",
+    "erasedMember": "Gelöschtes Mitglied",
     "bylineSeparator": "·",
     "unread": "Ungelesen",
     "unreadPosts": "Ungelesen",
@@ -849,7 +853,7 @@
     "title": "Nachrichten",
     "backToInbox": "Zurück zu den Nachrichten",
     "chooseConversation": "Wähle eine Unterhaltung",
-    "formerMember": "Ehemaliges Mitglied",
+    "erasedMember": "Gelöschtes Mitglied",
     "readOnly": "Diese Unterhaltung ist schreibgeschützt.",
     "ageNow": "jetzt",
     "ageMinutes": "{count}Min",
@@ -1676,7 +1680,8 @@
       "fromDate": "{name} ab {date}",
       "startsOn": "ab {date}",
       "period": "{start} – {end}",
-      "deactivated": "Deaktiviert"
+      "deactivated": "Deaktiviert",
+      "erased": "Gelöschtes Mitglied"
     },
     "board": {
       "title": "Vorstand",

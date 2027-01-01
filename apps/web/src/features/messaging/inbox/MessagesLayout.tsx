@@ -76,7 +76,7 @@ export function MessagesLayout() {
                         <div className="min-w-0 flex-1">
                           <div className="flex items-baseline justify-between gap-2">
                             <p className={cn("truncate text-base leading-5 font-medium", unread && "font-semibold")}>
-                              {conversation.otherMemberName ?? t("formerMember")}
+                              {conversation.otherMemberName ?? t("erasedMember")}
                             </p>
                             <time
                               className={cn(

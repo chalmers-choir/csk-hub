@@ -1,12 +1,12 @@
 import { expectedToRespond } from "@csk-hub/shared/features/user-management/association"
-import { Checkbox } from "@/shared/ui/base/checkbox"
-import { AssociationStatusBadge } from "@/features/members/association-status"
 import { useQuery } from "@tanstack/react-query"
 import { ListChecks } from "lucide-react"
 import { useId, useState } from "react"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
+import { AssociationStatusBadge } from "@/features/members/association-status"
 import { Badge } from "@/shared/ui/base/badge"
 import { Button } from "@/shared/ui/base/button"
+import { Checkbox } from "@/shared/ui/base/checkbox"
 import {
   Dialog,
   DialogContent,
@@ -33,7 +33,6 @@ export function EventResponsesDialog({ eventId, secondary }: { eventId: string; 
         (includePassive && associationStatus === "passive") ||
         (includeFormer && associationStatus === "former")
     ) ?? []
-  const id = useId()
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger render={<Button type="button" variant={secondary ? "outline" : "default"} size="sm" />}>
@@ -56,14 +55,8 @@ export function EventResponsesDialog({ eventId, secondary }: { eventId: string; 
         ) : query.data ? (
           <>
             <div className="flex flex-wrap gap-4 text-sm">
-              <label htmlFor={`${id}-passive`} className="flex items-center gap-2">
-                <Checkbox id={`${id}-passive`} checked={includePassive} onCheckedChange={setIncludePassive} />
-                {t("includePassive")}
-              </label>
-              <label htmlFor={`${id}-former`} className="flex items-center gap-2">
-                <Checkbox id={`${id}-former`} checked={includeFormer} onCheckedChange={setIncludeFormer} />
-                {t("includeFormer")}
-              </label>
+              <IncludeStatus label={t("includePassive")} checked={includePassive} onChange={setIncludePassive} />
+              <IncludeStatus label={t("includeFormer")} checked={includeFormer} onChange={setIncludeFormer} />
             </div>
             <EventResponses view={{ ...query.data, notAnswered }} />
           </>
@@ -81,6 +74,24 @@ export function EventResponsesDialog({ eventId, secondary }: { eventId: string; 
         )}
       </DialogContent>
     </Dialog>
+  )
+}
+
+function IncludeStatus({
+  label,
+  checked,
+  onChange
+}: {
+  label: string
+  checked: boolean
+  onChange: (checked: boolean) => void
+}) {
+  const id = useId()
+  return (
+    <div className="flex items-center gap-2">
+      <Checkbox id={id} checked={checked} onCheckedChange={onChange} />
+      <label htmlFor={id}>{label}</label>
+    </div>
   )
 }
 

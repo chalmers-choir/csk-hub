@@ -1,12 +1,6 @@
 export { appointPosition, correctAppointment, deleteAppointment, endAppointment } from "./appointments"
 export { correctChoirPlacement, deleteChoirPlacement, recordChoirPlacement } from "./choir-placements"
-export {
-  type DepartureGroup,
-  type DepartureOutcome,
-  type DeparturePlan,
-  departFromGroups,
-  planDeparture
-} from "./departure"
+export { departFromGroups, endParticipation, planDeparture } from "./departure"
 export {
   addDirectMembership,
   correctDirectMembership,
@@ -23,6 +17,7 @@ export {
 } from "./group-management"
 export { applyHistoryPlan, checkHistoryPlan } from "./history-plan"
 export { GroupLabelSchema, NullableGroupLabelSchema } from "./http/group-label"
+export { lockUser as lockUserParticipation } from "./operation"
 export {
   getGroupAuthorizationFacts,
   getPostAuthorizationFacts,
@@ -43,5 +38,3 @@ export { getParticipation, listChoirsOfUsers, type Participation } from "./read-
 export { listPlacedVoices, lockPlacedVoices, type PlacedVoice } from "./read-models/placed-voices"
 export { listAppointmentsOfUser, listDirectMembershipsOfUser } from "./read-models/user-records"
 export { changeVoice, leaveChoir, placeSinger } from "./singers"
-
-export { lockUser as lockUserParticipation } from "./operation"

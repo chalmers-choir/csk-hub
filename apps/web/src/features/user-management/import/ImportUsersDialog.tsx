@@ -1,4 +1,3 @@
-import { InvitationStatusField } from "../association/InvitationStatusField"
 import { useRef, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { InputField } from "@/shared/forms/Fields"
@@ -13,6 +12,7 @@ import {
 } from "@/shared/ui/base/dialog"
 import { FieldError, FieldGroup } from "@/shared/ui/base/field"
 import { Spinner } from "@/shared/ui/base/spinner"
+import { InvitationStatusField } from "../association/InvitationStatusField"
 import { ImportPreviewTable } from "./ImportPreviewTable"
 import { ImportSummary } from "./ImportSummary"
 import { useUserImport } from "./use-user-import"

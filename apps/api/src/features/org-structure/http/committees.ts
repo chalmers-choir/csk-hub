@@ -17,6 +17,7 @@ import {
   yearQuery
 } from "./organisation"
 import {
+  ErasedPeriodSchema,
   ChoirStructureSchema,
   day,
   GroupNameSchema,
@@ -38,6 +39,9 @@ const CommitteeSchema = z
     name: z.string().nullable().openapi({ description: "Null for a committee named by its type." }),
     organisationYear: z.int().nullable().openapi({ description: "Null for an ongoing Group." }),
     members: z.array(RosterMemberSchema),
+    erased: z
+      .array(ErasedPeriodSchema)
+      .openapi({ description: "In a finished year, the members who have been erased." }),
     slots: z.array(PositionSlotSchema).openapi({ description: "The Positions that grant the committee." }),
     gaps: z.object({ vacant: z.int(), families: z.array(z.string()), choirs: z.array(z.string()) })
   })

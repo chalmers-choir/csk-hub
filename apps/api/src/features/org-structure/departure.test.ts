@@ -1,20 +1,23 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import { GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
-import { eq } from "drizzle-orm"
-import { associationMembership } from "@/core/db/schema/association-membership"
-import { directMembership, positionAppointment } from "@/core/db/schema/org-structure"
-import { appointPosition, correctAppointment } from "./appointments"
-import { createOrganisationGroup } from "./group-management"
-import { departFromGroups, planDeparture } from "./departure"
-import { addDirectMembership, moveDirectMembership, correctDirectMembership } from "./direct-membership"
-import { correctChoirPlacement, recordChoirPlacement } from "./choir-placements"
-import { placeSinger } from "./singers"
 import {
   createOrgStructureTestDatabase,
   expectSuccess,
   type OrgStructureTestDatabase,
   uniqueName
 } from "@test/org-structure"
+import { eq, sql } from "drizzle-orm"
+import { associationMembership } from "@/core/db/schema/association-membership"
+import { user } from "@/core/db/schema/auth"
+import { directMembership, positionAppointment } from "@/core/db/schema/org-structure"
+import { appointPosition, correctAppointment } from "./appointments"
+import { createOrganisationGroup } from "./group-management"
+import { listCommittees } from "./read-models/roster/committees"
+import { listPositionSlots } from "./read-models/roster/positions"
+import { addDirectMembership, moveDirectMembership, correctDirectMembership } from "./direct-membership"
+import { placeSinger } from "./singers"
+import { correctChoirPlacement, recordChoirPlacement } from "./choir-placements"
+import { departFromGroups, endParticipation, planDeparture } from "./departure"
 
 const database = await createOrgStructureTestDatabase()
 describe.skipIf(!database)("departure from CSK", () => {
@@ -316,6 +319,129 @@ describe.skipIf(!database)("departure from CSK", () => {
           "2074-03-01"
         )
       ).toEqual({ success: false, error: "former-member" })
+    })
+  })
+
+  describe("once the person is erased", () => {
+    async function erase(userId: string, today: string) {
+      await t.db.transaction(async (tx) => {
+        await endParticipation(tx, { userId, today })
+        await tx.delete(user).where(eq(user.id, userId))
+      })
+    }
+
+    test("keeps past periods without the person, and frees the Position", async () => {
+      const { userId, section, parent, ended, future } = await longServingSinger(2080)
+
+      await erase(userId, "2080-03-01")
+
+      const find = async (id: string) =>
+        (await t.db.select().from(directMembership).where(eq(directMembership.id, id))).at(0)
+      expect(await find(ended.id)).toMatchObject({ userId: null, startDate: "2080-01-15", endDate: "2080-02-15" })
+      expect(await find(future.id)).toBeUndefined()
+      const [tenure] = await t.db.select().from(positionAppointment).where(eq(positionAppointment.id, parent.id))
+      expect(tenure).toMatchObject({ userId: null, startDate: "2080-02-01", endDate: "2080-03-01" })
+
+      const successor = await t.singer("B1")
+      expectSuccess(
+        await placeSinger(t.db, {
+          userId: successor,
+          choirId: await t.groupId("KK"),
+          voice: "B1",
+          startDate: "2080-01-10"
+        })
+      )
+      expectSuccess(
+        await appointPosition(t.db, {
+          userId: successor,
+          positionCode: PositionCode.SectionParent,
+          contextGroupId: section,
+          startDate: "2080-03-01",
+          endDate: "2081-01-01"
+        })
+      )
+      const userIds = (await t.membersOn(section, "2080-02-10")).map((membership) => membership.userId)
+      expect(userIds).toContain(successor)
+      expect(userIds).not.toContain(null as never)
+    })
+
+    test("refuses to correct what is left", async () => {
+      const { userId, section, parent, ended } = await longServingSinger(2083)
+      await erase(userId, "2083-03-01")
+
+      expect(
+        await correctDirectMembership(t.db, {
+          membershipId: ended.id,
+          groupId: section,
+          startDate: "2083-01-16",
+          endDate: "2083-02-15",
+          voice: "B1"
+        })
+      ).toEqual({ success: false, error: "not-a-member" })
+      expect(
+        await correctAppointment(t.db, {
+          appointmentId: parent.id,
+          userId: await t.singer("B1"),
+          positionCode: PositionCode.SectionParent,
+          contextGroupId: section,
+          startDate: "2083-02-02",
+          endDate: "2083-03-01"
+        })
+      ).toEqual({ success: false, error: "not-holding-position" })
+    })
+
+    test("shows in a finished year that someone held the office or was a Helper", async () => {
+      const chair = await t.user()
+      const helper = await t.user()
+      const board = await t.annualGroup(GroupType.Board, 2085)
+      const committee = await t.annualGroup(GroupType.SocialCommittee, 2085)
+      const dates = { startDate: "2085-07-01", endDate: "2086-07-01" }
+      expectSuccess(
+        await appointPosition(t.db, {
+          userId: chair,
+          positionCode: PositionCode.Chair,
+          contextGroupId: board,
+          organisationYear: 2085,
+          ...dates
+        })
+      )
+      expectSuccess(await addDirectMembership(t.db, { userId: helper, groupId: committee, ...dates }))
+      await erase(chair, "2086-09-01")
+      await erase(helper, "2086-09-01")
+
+      const slots = await listPositionSlots(t.db, 2085, "2086-09-01")
+      expect(slots.find(({ positionCode }) => positionCode === PositionCode.Chair)).toMatchObject({
+        holders: [],
+        erased: [dates]
+      })
+      const committees = await listCommittees(t.db, 2085, "2086-09-01")
+      expect(committees.find(({ type }) => type === GroupType.SocialCommittee)).toMatchObject({
+        members: [],
+        erased: [dates]
+      })
+    })
+
+    test("a period recorded under earlier rules does not stop the Erasure", async () => {
+      const userId = await t.user()
+      const board = await t.annualGroup(GroupType.Board, 2088)
+      await t.db.transaction(async (tx) => {
+        await tx.execute(sql`alter table direct_membership disable trigger direct_membership_policy_check`)
+        await tx
+          .insert(directMembership)
+          .values({ userId, groupId: board, startDate: "2088-07-01", endDate: "2089-07-01" })
+        await tx.execute(sql`alter table direct_membership enable trigger direct_membership_policy_check`)
+      })
+
+      await erase(userId, "2090-01-01")
+
+      const left = await t.db.select().from(directMembership).where(eq(directMembership.groupId, board))
+      expect(left).toMatchObject([{ userId: null }])
+    })
+
+    test("the database refuses an open-ended period that belongs to nobody", async () => {
+      const { userId } = await longServingSinger(2091)
+      await expect(t.db.delete(user).where(eq(user.id, userId)).execute()).rejects.toThrow()
+      expect((await periodsOf(userId)).memberships).not.toHaveLength(0)
     })
   })
 })

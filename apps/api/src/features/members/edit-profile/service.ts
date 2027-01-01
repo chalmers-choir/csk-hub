@@ -35,7 +35,7 @@ export async function saveOwnVoiceCapabilities(
       const voices = VOICE_DIVISIONS.filter(
         (voice) => input.includes(voice) || placed.some((placement) => placement.voice === voice)
       )
-      // Coordinate with deactivation so an deactivated account cannot submit a stale edit form.
+      // Coordinate with deactivation so a deactivated account cannot submit a stale edit form.
       const member = await requireActiveViewer(tx, actor.userId, true)
       await authorize({ action: "member.editProfile", context: { member } }, tx)
       const result = await setVoiceCapabilities(tx, { userId: actor.userId, voices })

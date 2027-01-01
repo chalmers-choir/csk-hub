@@ -5725,6 +5725,13 @@
               "$ref": "#/components/schemas/SlotHolder"
             },
             "description": "Earliest first."
+          },
+          "erased": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ErasedPeriod"
+            },
+            "description": "Earlier holders who have been erased."
           }
         },
         "required": [
@@ -5735,7 +5742,8 @@
           "choir",
           "section",
           "organisationYear",
-          "holders"
+          "holders",
+          "erased"
         ],
         "description": "One Position in its context, vacant or held."
       },
@@ -5773,6 +5781,29 @@
           "startDate",
           "endDate"
         ]
+      },
+      "ErasedPeriod": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date",
+            "description": "Exclusive."
+          }
+        },
+        "required": [
+          "id",
+          "startDate",
+          "endDate"
+        ],
+        "description": "What remains of a tenure or Membership once its person is erased."
       },
       "OrganisationPerson": {
         "type": "object",
@@ -6626,6 +6657,13 @@
               "$ref": "#/components/schemas/RosterMember"
             }
           },
+          "erased": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ErasedPeriod"
+            },
+            "description": "In a finished year, the members who have been erased."
+          },
           "slots": {
             "type": "array",
             "items": {
@@ -6666,6 +6704,7 @@
           "name",
           "organisationYear",
           "members",
+          "erased",
           "slots",
           "gaps"
         ]
@@ -7788,6 +7827,33 @@
           "code"
         ]
       },
+      "UserErasure": {
+        "type": "object",
+        "properties": {
+          "confirmation": {
+            "type": "string"
+          }
+        }
+      },
+      "UserRoles": {
+        "type": "object",
+        "properties": {
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "user",
+                "admin"
+              ]
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "roles"
+        ]
+      },
       "AssociationStatusChange": {
         "type": "object",
         "properties": {
@@ -7817,8 +7883,43 @@
                 "id": {
                   "type": "string"
                 },
+                "startDate": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "endDate": {
+                  "type": "string",
+                  "nullable": true,
+                  "format": "date"
+                },
+                "outcome": {
+                  "type": "string",
+                  "enum": [
+                    "end",
+                    "cancel"
+                  ],
+                  "description": "`end` closes the period today; `cancel` removes one that would begin today or later."
+                },
                 "group": {
                   "$ref": "#/components/schemas/DepartureGroup"
+                }
+              },
+              "required": [
+                "id",
+                "startDate",
+                "endDate",
+                "outcome",
+                "group"
+              ]
+            }
+          },
+          "appointments": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
                 },
                 "startDate": {
                   "type": "string",
@@ -7836,24 +7937,6 @@
                     "cancel"
                   ],
                   "description": "`end` closes the period today; `cancel` removes one that would begin today or later."
-                }
-              },
-              "required": [
-                "id",
-                "group",
-                "startDate",
-                "endDate",
-                "outcome"
-              ]
-            }
-          },
-          "appointments": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string"
                 },
                 "positionCode": {
                   "type": "string",
@@ -7882,33 +7965,16 @@
                 "organisationYear": {
                   "type": "integer",
                   "nullable": true
-                },
-                "startDate": {
-                  "type": "string",
-                  "format": "date"
-                },
-                "endDate": {
-                  "type": "string",
-                  "nullable": true,
-                  "format": "date"
-                },
-                "outcome": {
-                  "type": "string",
-                  "enum": [
-                    "end",
-                    "cancel"
-                  ],
-                  "description": "`end` closes the period today; `cancel` removes one that would begin today or later."
                 }
               },
               "required": [
                 "id",
-                "positionCode",
-                "context",
-                "organisationYear",
                 "startDate",
                 "endDate",
-                "outcome"
+                "outcome",
+                "positionCode",
+                "context",
+                "organisationYear"
               ]
             }
           },
@@ -7940,33 +8006,6 @@
           }
         ],
         "description": "What a client needs to name a Group in its own locale: annual Groups are named by type and year, Sections by Choir and Section Voice."
-      },
-      "UserErasure": {
-        "type": "object",
-        "properties": {
-          "confirmation": {
-            "type": "string"
-          }
-        }
-      },
-      "UserRoles": {
-        "type": "object",
-        "properties": {
-          "roles": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "enum": [
-                "user",
-                "admin"
-              ]
-            },
-            "minItems": 1
-          }
-        },
-        "required": [
-          "roles"
-        ]
       },
       "BroadcastResult": {
         "anyOf": [
@@ -16122,174 +16161,6 @@
         }
       }
     },
-    "/api/v1/users/{userId}/association-status": {
-      "post": {
-        "operationId": "changeAssociationStatus",
-        "summary": "Sets a User's Association membership status, or clears it. Admins only.",
-        "description": "Becoming `former` ends the User's current Group Memberships and Position appointments today and cancels later ones, all with the status change. Becoming `active` or `passive` restores withdrawn Hub access.",
-        "tags": [
-          "users"
-        ],
-        "parameters": [
-          {
-            "schema": {
-              "type": "string",
-              "minLength": 1
-            },
-            "required": true,
-            "name": "userId",
-            "in": "path"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AssociationStatusChange"
-              }
-            }
-          }
-        },
-        "responses": {
-          "204": {
-            "description": "Done."
-          },
-          "400": {
-            "description": "The request failed validation.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ValidationError"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "No active signed-in User.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "The current User may not perform this operation.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "No such User.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UserNotFound"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "A domain rule refused the operation.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UserCommandViolation"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "The change could not be made; nothing says whether trying again will help.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UserAdministrationUnavailable"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/users/{userId}/departure": {
-      "get": {
-        "operationId": "getDeparturePreview",
-        "summary": "What marking a User Former today would end and cancel. Admins only.",
-        "tags": [
-          "users"
-        ],
-        "parameters": [
-          {
-            "schema": {
-              "type": "string",
-              "minLength": 1
-            },
-            "required": true,
-            "name": "userId",
-            "in": "path"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "The Memberships and appointments that departure changes, and whether the User keeps the Admin role.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DeparturePreview"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "No active signed-in User.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "The current User may not perform this operation.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "No such User.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UserNotFound"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/v1/users/{userId}/reactivate": {
       "post": {
         "operationId": "reactivateUser",
@@ -16873,6 +16744,164 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/UserAdministrationUnavailable"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/{userId}/association-status": {
+      "post": {
+        "operationId": "changeAssociationStatus",
+        "summary": "Sets a User's Association membership status, or clears it. Admins only.",
+        "description": "Becoming `former` ends the User's current Group Memberships and Position appointments today and cancels later ones, all with the status change. Becoming `active` or `passive` restores withdrawn Hub access.",
+        "tags": [
+          "users"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "userId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssociationStatusChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserNotFound"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The change could not be made; nothing says whether trying again will help.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserAdministrationUnavailable"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/{userId}/departure": {
+      "get": {
+        "operationId": "getDeparturePreview",
+        "summary": "What marking a User Former today would end and cancel. Admins only.",
+        "tags": [
+          "users"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "userId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The Memberships and appointments that departure changes, and whether the User keeps the Admin role.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeparturePreview"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserNotFound"
                 }
               }
             }

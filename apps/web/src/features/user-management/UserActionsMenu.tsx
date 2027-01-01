@@ -10,7 +10,7 @@ import {
 } from "@/shared/ui/base/dropdown-menu"
 import type { UserAction } from "./mutations"
 
-/** The actions that apply to a User as they are now. Only an deactivated User can be deleted. */
+/** The actions that apply to a User as they are now. Only a deactivated User can be deleted. */
 export function UserActionsMenu({
   userName,
   deactivated,

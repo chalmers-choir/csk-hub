@@ -113,11 +113,11 @@ test("an Admin invites a User who activates, then erases them with their Convers
     await witnessPage.goto(historyPath)
     const history = witnessPage.locator("section[data-full-screen]").getByRole("region", { name: "Messages" })
     await expect(history.getByText(message)).toBeVisible()
-    await expect(history.getByText("Former member", { exact: true })).toBeVisible()
+    await expect(history.getByText("Erased member", { exact: true })).toBeVisible()
 
     await witnessPage.goto(directPath)
     const directHistory = witnessPage.locator("section[data-full-screen]")
-    await expect(directHistory.getByRole("heading", { name: "Former member" })).toBeVisible()
+    await expect(directHistory.getByRole("heading", { name: "Erased member" })).toBeVisible()
     await expect(directHistory.getByRole("region", { name: "Messages" }).getByText(directMessage)).toBeVisible()
     await expect(directHistory.getByText("This conversation is read-only.")).toBeVisible()
     await expect(directHistory.getByRole("button", { name: "Send message" })).toHaveCount(0)

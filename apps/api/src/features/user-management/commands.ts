@@ -1,5 +1,5 @@
+import { stockholmToday } from "@csk-hub/shared/core/dates"
 import { keepsHubAccess } from "@csk-hub/shared/features/user-management/association"
-import { retireAvatar } from "@/features/members/avatar"
 import type { UserCommandViolation } from "@csk-hub/shared/features/user-management/violations"
 import { getErrorCode, getErrorStatus } from "@csk-hub/shared/shared/errors"
 import { type AccessRole, ADMIN_ROLE, hasAdminRole, USER_ROLE } from "@csk-hub/shared/shared/roles"
@@ -11,6 +11,8 @@ import { account, session, twoFactor, user, verification } from "@/core/db/schem
 import { memberDetails } from "@/core/db/schema/member-details"
 import type { AuthApi } from "@/core/http"
 import { logger } from "@/core/logging"
+import { retireAvatar } from "@/features/members/avatar"
+import { endParticipation, lockUserParticipation } from "@/features/org-structure"
 import { getAssociationStatus } from "./association"
 import { sendActivationInvitation } from "./invite-user"
 
@@ -126,6 +128,8 @@ export async function eraseUserCommand(
 ) {
   try {
     const result = await context.database.transaction(async (tx): Promise<UserCommandResult> => {
+      // Keep the participation lock before the User row lock, as with a profile edit.
+      await lockUserParticipation(tx, userId)
       const [target] = await tx
         .select({ id: user.id, banned: user.banned, name: user.name, role: user.role })
         .from(user)
@@ -137,6 +141,8 @@ export async function eraseUserCommand(
       if (await isLastAdmin(tx, target)) return refuse("last-admin")
       if (confirmation !== `delete ${target.name}`) return refuse("confirmation-mismatch")
 
+      // What the foreign keys then leave without a person must be over, or it would hold its Position for good.
+      await endParticipation(tx, { userId: target.id, today: stockholmToday() })
       // Deleting through the foreign keys keeps credentials and sessions in the same write as the User.
       await retireAvatar(tx, storage, publicOrigin, target.id)
       await tx.delete(user).where(eq(user.id, target.id))

@@ -1,4 +1,3 @@
-import { associationMembership } from "@/core/db/schema/association-membership"
 import type { IsoDate } from "@csk-hub/shared/core/dates"
 import { GroupType, POSITION_DEFINITIONS, singerLabel } from "@csk-hub/shared/core/org-structure"
 import type { DependentAppointment, Person, SingerPlacement } from "@csk-hub/shared/features/org-structure/model"
@@ -7,6 +6,7 @@ import { and, asc, desc, eq, inArray, isNull, or } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
 import type { Database } from "@/core/db"
 import { endsAfter } from "@/core/db/periods"
+import { associationMembership } from "@/core/db/schema/association-membership"
 import { user } from "@/core/db/schema/auth"
 import { directMembership, group, positionAppointment, section } from "@/core/db/schema/org-structure"
 import { voiceCapability } from "@/core/db/schema/voice"
@@ -100,13 +100,14 @@ async function listPlacements(database: Database, date: IsoDate) {
 export async function listDependentAppointments(database: Database, today: IsoDate): Promise<DependentAppointment[]> {
   const rows = await database
     .select({
-      userId: positionAppointment.userId,
+      userId: user.id,
       positionCode: positionAppointment.positionCode,
       contextGroupId: positionAppointment.contextGroupId,
       contextType: group.type,
       choirId: group.choirId
     })
     .from(positionAppointment)
+    .innerJoin(user, eq(user.id, positionAppointment.userId))
     .innerJoin(group, eq(group.id, positionAppointment.contextGroupId))
     .where(and(inArray(group.type, [GroupType.Choir, GroupType.Section]), endsAfter(positionAppointment, today)))
     .orderBy(desc(positionAppointment.startDate))

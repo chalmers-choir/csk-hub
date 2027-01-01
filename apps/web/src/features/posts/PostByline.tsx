@@ -24,7 +24,7 @@ export function PostByline({
 }) {
   const t = useTranslations("Posts")
   const groupLabel = useActingGroupLabel()
-  const author = authorName ?? t("formerMember")
+  const author = authorName ?? t("erasedMember")
   return (
     <span className="inline-flex min-w-0 items-center gap-2 align-middle">
       {publisher ? (
@@ -40,7 +40,7 @@ export function PostByline({
           <>
             {" "}
             {t("bylineSeparator")}{" "}
-            {lastEditorRecorded ? t("lastEditedBy", { name: lastEditorName ?? t("formerMember") }) : t("edited")}{" "}
+            {lastEditorRecorded ? t("lastEditedBy", { name: lastEditorName ?? t("erasedMember") }) : t("edited")}{" "}
             <PostTime date={editedAt} withTime />
           </>
         ) : null}

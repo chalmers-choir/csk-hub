@@ -1,16 +1,16 @@
-import { INVITATION_STATUSES } from "@csk-hub/shared/features/user-management/association"
+import { INVITATION_STATUSES, type InvitationStatus } from "@csk-hub/shared/features/user-management/association"
 import { useTranslations } from "@/core/i18n/translations"
 import { useAssociationStatusLabel } from "@/features/members/association-status"
 import { SelectField } from "@/shared/forms/Fields"
-import { type StatusChoice, statusOf } from "./status-choice"
+import { statusOf } from "./status-choice"
 
 /** What an invitation can make someone: a current member, or a User without an Association membership. */
-export type InvitationChoice = Exclude<StatusChoice, "former">
+export type InvitationChoice = InvitationStatus | "none"
 
 const CHOICES: InvitationChoice[] = [...INVITATION_STATUSES, "none"]
 
-export function invitationStatusOf(choice: InvitationChoice) {
-  return statusOf(choice) as (typeof INVITATION_STATUSES)[number] | null
+export function invitationStatusOf(choice: InvitationChoice): InvitationStatus | null {
+  return choice === "none" ? null : choice
 }
 
 export function InvitationStatusField({

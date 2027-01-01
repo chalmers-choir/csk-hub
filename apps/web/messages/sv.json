@@ -106,8 +106,8 @@
             "body": "Kontots OAuth-medgivanden och sparade åtkomst- och uppdateringstoken raderas. Om kontot äger en OAuth-klient raderas även klienten och dess tillhörande medgivanden, token och resurskopplingar."
           },
           "membership": {
-            "label": "Medlemskap och inställningar",
-            "body": "Aktuella och tidigare medlemskap i körer, stämmor och andra grupper samt uppdrag raderas, inklusive datum, stämtillhörighet och verksamhetsår. Sparade inställningar, uppgifter om vilka stämmor medlemmen kan sjunga samt aktuella och tidigare medlemskap i gruppkonversationer raderas också."
+            "label": "Medlemsstatus och inställningar",
+            "body": "Medlemsstatus, inklusive när den senast ändrades och av vem, sparade inställningar, uppgifter om vilka stämmor medlemmen kan sjunga samt aktuella och tidigare medlemskap i gruppkonversationer raderas."
           },
           "delivery": {
             "label": "Lässtatus och aviseringar",
@@ -115,11 +115,11 @@
           },
           "posts": {
             "label": "Inlägg och utkast",
-            "body": "Referenser till skribent och senaste redigerare rensas där de pekar på det raderade kontot. Personliga inlägg och gruppinlägg behåller rubrik, formaterad text, sökindex, målgrupper, tidsstämplar för publicering och redigering, inläggets status samt revisionsnummer. Inlägg som publicerats för en grupp behåller gruppen som avsändare. Om skribenten eller redigeraren visas står det ”Tidigare medlem” när referensen har rensats. Återkallade inlägg och opublicerade eller kasserade utkast finns också kvar i databasen. Privata utkast förlorar sin ägare och kasserade utkast förblir dolda."
+            "body": "Referenser till skribent och senaste redigerare rensas där de pekar på det raderade kontot. Personliga inlägg och gruppinlägg behåller rubrik, formaterad text, sökindex, målgrupper, tidsstämplar för publicering och redigering, inläggets status samt revisionsnummer. Inlägg som publicerats för en grupp behåller gruppen som avsändare. Om skribenten eller redigeraren visas står det ”Raderad medlem” när referensen har rensats. Återkallade inlägg och opublicerade eller kasserade utkast finns också kvar i databasen. Privata utkast förlorar sin ägare och kasserade utkast förblir dolda."
           },
           "messages": {
             "label": "Direkt- och gruppkonversationer",
-            "body": "Avsändarreferensen rensas från direkt- och gruppmeddelanden. Krypterad text, tidsstämplar, meddelandenas ordning och nycklar för upprepade anrop finns kvar. Gruppkonversationen behåller sitt namn, återstående medlemmar och uppgifter om hur den skapades, inklusive eventuell nyckel för upprepade anrop och en hash av det ursprungliga namnet och medlems-id:n. Referensen till den raderade skaparen rensas. Den andra deltagaren kan läsa den tidigare direktkonversationen under ”Tidigare medlem”. Hub spärrar nya meddelanden i konversationen. Om båda kontona raderas rensas båda deltagarreferenserna och historiken finns kvar i databasen utan att någon deltagare kan öppna den."
+            "body": "Avsändarreferensen rensas från direkt- och gruppmeddelanden. Krypterad text, tidsstämplar, meddelandenas ordning och nycklar för upprepade anrop finns kvar. Gruppkonversationen behåller sitt namn, återstående medlemmar och uppgifter om hur den skapades, inklusive eventuell nyckel för upprepade anrop och en hash av det ursprungliga namnet och medlems-id:n. Referensen till den raderade skaparen rensas. Den andra deltagaren kan läsa den tidigare direktkonversationen under ”Raderad medlem”. Hub spärrar nya meddelanden i konversationen. Om båda kontona raderas rensas båda deltagarreferenserna och historiken finns kvar i databasen utan att någon deltagare kan öppna den."
           },
           "assignments": {
             "label": "Evenemang och uppdrag",
@@ -156,6 +156,10 @@
           "copies": {
             "label": "Innehåll, loggar, säkerhetskopior och externa kopior",
             "body": "Text och sammanhang kan fortfarande identifiera en person i sparade inlägg, meddelanden, evenemangsbeskrivningar och gruppnamn. Loggar, säkerhetskopior, e-post, levererade pushaviseringar, anslutna tjänster samt data i webbläsare och på enheter hanteras separat. Det gäller även token och uppgifter som redan lämnats ut till en annan tjänst. Kontakta oss om du vill att en viss uppgift ska tas bort."
+          },
+          "participation": {
+            "label": "Medlemskap och uppdrag",
+            "body": "Referensen till personen rensas från medlemskap i körer, stämmor och andra grupper och från uppdrag. Aktuella avslutas samma dag som raderingen och planerade tas bort. Grupp, uppdrag, datum, stämtillhörighet och verksamhetsår finns kvar. Avslutade år visar ”Raderad medlem”. Den som vet vem som hade ett uppdrag det året kan fortfarande känna igen personen."
           }
         }
       },
@@ -172,7 +176,7 @@
       },
       "choir": {
         "title": "Körmedlemskap och uppdrag",
-        "body": "Vi registrerar nuvarande och tidigare medlemskap i körer, stämmor och andra grupper, inklusive start- och slutdatum och i förekommande fall stämtillhörighet. Vi sparar uppdrag, deras datum och verksamhetsår, vilka stämmor du kan sjunga och det språk du valt att spara. Vissa uppgifter kan du ändra själv. Andra uppgifter registreras eller uppdateras av körens administratörer och personer med behörighet att hantera grupper.",
+        "body": "Vi registrerar nuvarande och tidigare medlemskap i körer, stämmor och andra grupper, inklusive start- och slutdatum och i förekommande fall stämtillhörighet. Vi sparar uppdrag, deras datum och verksamhetsår, vilka stämmor du kan sjunga och det språk du valt att spara. Vi registrerar också om du är aktiv, passiv eller tidigare medlem i kören. Vissa uppgifter kan du ändra själv. Andra uppgifter registreras eller uppdateras av körens administratörer och personer med behörighet att hantera grupper.",
         "details": "Vårt berättigade intresse enligt artikel 6.1 f är att hålla ordning på medlemskap och uppdrag, tilldela åtkomst och planera körens verksamhet. Inloggade medlemmar kan se de profil- och köruppgifter som visas i medlemsregistret. Din e-postadress döljs när andra medlemmar tittar på din profil och är tillgänglig för behöriga kontoadministratörer."
       },
       "profilePictures": {
@@ -212,9 +216,9 @@
       },
       "erasure": {
         "title": "Vad som tas bort vid radering",
-        "body": "När en administratör har raderat ett avaktiverat konto tar Hub bort kontot och dess inloggningsuppgifter, tvåfaktorsuppgifter och nycklar för lösenordsfri inloggning, sessioner, kontots tillstånd och token för anslutna tjänster, inställningar, uppgifter om vilka stämmor du kan sjunga, medlemskap och uppdrag, läsmarkeringar, pushprenumerationer och kontots leveransposter.",
-        "details": "Hub tar bort kopplingen till ditt konto från gemensamma poster som inlägg, meddelanden i direkt- och gruppkonversationer och evenemangsuppdrag. Delad text och evenemangsposter kan finnas kvar. Evenemangssvar behåller själva svaret, tidpunkten och eventuell förvald frånvaroorsak. Anmälningar behåller status, tidpunkter, kryssrutesvar och valda alternativ. Närvaroposter behåller status och tidpunkter. Hub tar bort svars- och anmälningskommentarer, fritext om frånvaroorsaker och fritextsvar på anmälningsfrågor. Innehåll kan fortfarande identifiera dig genom texten eller sammanhanget.",
-        "limitations": "I en direktkonversation kan den andra medlemmen läsa tidigare meddelanden och ser dig som ”Tidigare medlem”. Det går inte längre att skicka nya meddelanden i konversationen. Om båda kontona raderas kan meddelandena finnas kvar utan koppling till något av kontona. Kopior i e-post, loggar, säkerhetskopior, på enheter och i anslutna tjänster hanteras separat. Kontakta oss om du vill begära att en viss uppgift tas bort."
+        "body": "När en administratör har raderat ett avaktiverat konto tar Hub bort kontot och dess inloggningsuppgifter, tvåfaktorsuppgifter och nycklar för lösenordsfri inloggning, sessioner, kontots tillstånd och token för anslutna tjänster, inställningar, uppgifter om vilka stämmor du kan sjunga, medlemsstatus, läsmarkeringar, pushprenumerationer och kontots leveransposter.",
+        "details": "Hub tar bort kopplingen till ditt konto från gemensamma poster som inlägg, meddelanden i direkt- och gruppkonversationer och evenemangsuppdrag. Delad text och evenemangsposter kan finnas kvar. Tidigare medlemskap och uppdrag finns kvar med grupp, uppdrag och datum men utan ditt namn, så att körens historik förblir komplett. Ett uppdrag som en enda person haft kan fortfarande gå att känna igen genom andra uppgifter. Evenemangssvar behåller själva svaret, tidpunkten och eventuell förvald frånvaroorsak. Anmälningar behåller status, tidpunkter, kryssrutesvar och valda alternativ. Närvaroposter behåller status och tidpunkter. Hub tar bort svars- och anmälningskommentarer, fritext om frånvaroorsaker och fritextsvar på anmälningsfrågor. Innehåll kan fortfarande identifiera dig genom texten eller sammanhanget.",
+        "limitations": "I en direktkonversation kan den andra medlemmen läsa tidigare meddelanden och ser dig som ”Raderad medlem”. Det går inte längre att skicka nya meddelanden i konversationen. Om båda kontona raderas kan meddelandena finnas kvar utan koppling till något av kontona. Kopior i e-post, loggar, säkerhetskopior, på enheter och i anslutna tjänster hanteras separat. Kontakta oss om du vill begära att en viss uppgift tas bort."
       },
       "rights": {
         "title": "Dina rättigheter",
@@ -410,7 +414,7 @@
     "writePost": "Skriv ett inlägg",
     "emptyTitle": "Inget har publicerats ännu",
     "emptyDescription": "Inlägg från styrelsen visas här.",
-    "formerMember": "Tidigare medlem",
+    "erasedMember": "Raderad medlem",
     "bylineSeparator": "·",
     "unread": "Oläst",
     "unreadPosts": "Olästa",
@@ -849,7 +853,7 @@
     "title": "Meddelanden",
     "backToInbox": "Tillbaka till meddelanden",
     "chooseConversation": "Välj en konversation",
-    "formerMember": "Tidigare medlem",
+    "erasedMember": "Raderad medlem",
     "readOnly": "Den här konversationen är skrivskyddad.",
     "ageNow": "nu",
     "ageMinutes": "{count}min",
@@ -1676,7 +1680,8 @@
       "fromDate": "{name} från {date}",
       "startsOn": "från {date}",
       "period": "{start} – {end}",
-      "deactivated": "Inaktiverad"
+      "deactivated": "Inaktiverad",
+      "erased": "Raderad medlem"
     },
     "board": {
       "title": "Styrelsen",

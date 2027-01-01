@@ -1497,6 +1497,10 @@ export type PositionSlot = {
      * Earliest first.
      */
     holders: Array<SlotHolder>;
+    /**
+     * Earlier holders who have been erased.
+     */
+    erased: Array<ErasedPeriod>;
 };
 
 export type SlotHolder = {
@@ -1509,6 +1513,18 @@ export type SlotHolder = {
      * Exclusive.
      */
     endDate: string | null;
+};
+
+/**
+ * What remains of a tenure or Membership once its person is erased.
+ */
+export type ErasedPeriod = {
+    id: string;
+    startDate: string;
+    /**
+     * Exclusive.
+     */
+    endDate: string;
 };
 
 /**
@@ -1787,6 +1803,10 @@ export type CommitteeOverview = {
     organisationYear: number | null;
     members: Array<RosterMember>;
     /**
+     * In a finished year, the members who have been erased.
+     */
+    erased: Array<ErasedPeriod>;
+    /**
      * The Positions that grant the committee.
      */
     slots: Array<PositionSlot>;
@@ -2053,6 +2073,14 @@ export type UserCommandViolation = {
     code: 'NOT_DEACTIVATED' | 'ALREADY_DEACTIVATED' | 'ALREADY_ACTIVATED' | 'TWO_FACTOR_NOT_ENABLED' | 'CANNOT_CHANGE_SELF' | 'LAST_ADMIN' | 'DEACTIVATE_FIRST' | 'CONFIRMATION_MISMATCH' | 'MEMBER_KEEPS_ACCESS';
 };
 
+export type UserErasure = {
+    confirmation?: string;
+};
+
+export type UserRoles = {
+    roles: Array<'user' | 'admin'>;
+};
+
 export type AssociationStatusChange = {
     status: 'active' | 'passive' | 'former' | null;
 };
@@ -2060,25 +2088,25 @@ export type AssociationStatusChange = {
 export type DeparturePreview = {
     memberships: Array<{
         id: string;
-        group: DepartureGroup;
         startDate: string;
         endDate: string | null;
         /**
          * `end` closes the period today; `cancel` removes one that would begin today or later.
          */
         outcome: 'end' | 'cancel';
+        group: DepartureGroup;
     }>;
     appointments: Array<{
         id: string;
-        positionCode: 'ordforande' | 'vice-ordforande' | 'kassor' | 'sekreterare' | 'pr-mastare' | 'forsta-konsertmastare' | 'csk-gigmastare' | 'sexmastare' | 'sexmastarinna' | 'ekonomiskt-ansvarig' | 'dirigent' | 'notfiskal' | 'choir-konsertmastare' | 'choir-gigmastare' | 'stamforalder' | 'gigledare';
-        context: DepartureGroup;
-        organisationYear: number | null;
         startDate: string;
         endDate: string | null;
         /**
          * `end` closes the period today; `cancel` removes one that would begin today or later.
          */
         outcome: 'end' | 'cancel';
+        positionCode: 'ordforande' | 'vice-ordforande' | 'kassor' | 'sekreterare' | 'pr-mastare' | 'forsta-konsertmastare' | 'csk-gigmastare' | 'sexmastare' | 'sexmastarinna' | 'ekonomiskt-ansvarig' | 'dirigent' | 'notfiskal' | 'choir-konsertmastare' | 'choir-gigmastare' | 'stamforalder' | 'gigledare';
+        context: DepartureGroup;
+        organisationYear: number | null;
     }>;
     keepsAdminRole: boolean;
 };
@@ -2088,14 +2116,6 @@ export type DeparturePreview = {
  */
 export type DepartureGroup = GroupLabel & {
     id: string;
-};
-
-export type UserErasure = {
-    confirmation?: string;
-};
-
-export type UserRoles = {
-    roles: Array<'user' | 'admin'>;
 };
 
 export type BroadcastResult = {
@@ -6292,92 +6312,6 @@ export type UpdateUserDetailsResponses = {
 
 export type UpdateUserDetailsResponse = UpdateUserDetailsResponses[keyof UpdateUserDetailsResponses];
 
-export type ChangeAssociationStatusData = {
-    body: AssociationStatusChange;
-    path: {
-        userId: string;
-    };
-    query?: never;
-    url: '/api/v1/users/{userId}/association-status';
-};
-
-export type ChangeAssociationStatusErrors = {
-    /**
-     * The request failed validation.
-     */
-    400: ValidationError;
-    /**
-     * No active signed-in User.
-     */
-    401: ApiError;
-    /**
-     * The current User may not perform this operation.
-     */
-    403: ApiError;
-    /**
-     * No such User.
-     */
-    404: UserNotFound;
-    /**
-     * A domain rule refused the operation.
-     */
-    409: UserCommandViolation;
-    /**
-     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
-     */
-    413: ApiError;
-    /**
-     * The change could not be made; nothing says whether trying again will help.
-     */
-    500: UserAdministrationUnavailable;
-};
-
-export type ChangeAssociationStatusError = ChangeAssociationStatusErrors[keyof ChangeAssociationStatusErrors];
-
-export type ChangeAssociationStatusResponses = {
-    /**
-     * Done.
-     */
-    204: void;
-};
-
-export type ChangeAssociationStatusResponse = ChangeAssociationStatusResponses[keyof ChangeAssociationStatusResponses];
-
-export type GetDeparturePreviewData = {
-    body?: never;
-    path: {
-        userId: string;
-    };
-    query?: never;
-    url: '/api/v1/users/{userId}/departure';
-};
-
-export type GetDeparturePreviewErrors = {
-    /**
-     * No active signed-in User.
-     */
-    401: ApiError;
-    /**
-     * The current User may not perform this operation.
-     */
-    403: ApiError;
-    /**
-     * No such User.
-     */
-    404: UserNotFound;
-};
-
-export type GetDeparturePreviewError = GetDeparturePreviewErrors[keyof GetDeparturePreviewErrors];
-
-export type GetDeparturePreviewResponses = {
-    /**
-     * The Memberships and appointments that departure changes, and whether the User keeps the Admin role.
-     */
-    200: DeparturePreview;
-};
-
-export type GetDeparturePreviewResponse = GetDeparturePreviewResponses[keyof GetDeparturePreviewResponses];
-
 export type ReactivateUserData = {
     body?: never;
     path: {
@@ -6683,6 +6617,88 @@ export type ChangeUserRolesResponses = {
 };
 
 export type ChangeUserRolesResponse = ChangeUserRolesResponses[keyof ChangeUserRolesResponses];
+
+export type ChangeAssociationStatusData = {
+    body: AssociationStatusChange;
+    path: {
+        userId: string;
+    };
+    query?: never;
+    url: '/api/v1/users/{userId}/association-status';
+};
+
+export type ChangeAssociationStatusErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * No such User.
+     */
+    404: UserNotFound;
+    /**
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
+     */
+    413: ApiError;
+    /**
+     * The change could not be made; nothing says whether trying again will help.
+     */
+    500: UserAdministrationUnavailable;
+};
+
+export type ChangeAssociationStatusError = ChangeAssociationStatusErrors[keyof ChangeAssociationStatusErrors];
+
+export type ChangeAssociationStatusResponses = {
+    /**
+     * Done.
+     */
+    204: void;
+};
+
+export type ChangeAssociationStatusResponse = ChangeAssociationStatusResponses[keyof ChangeAssociationStatusResponses];
+
+export type GetDeparturePreviewData = {
+    body?: never;
+    path: {
+        userId: string;
+    };
+    query?: never;
+    url: '/api/v1/users/{userId}/departure';
+};
+
+export type GetDeparturePreviewErrors = {
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * No such User.
+     */
+    404: UserNotFound;
+};
+
+export type GetDeparturePreviewError = GetDeparturePreviewErrors[keyof GetDeparturePreviewErrors];
+
+export type GetDeparturePreviewResponses = {
+    /**
+     * The Memberships and appointments that departure changes, and whether the User keeps the Admin role.
+     */
+    200: DeparturePreview;
+};
+
+export type GetDeparturePreviewResponse = GetDeparturePreviewResponses[keyof GetDeparturePreviewResponses];
 
 export type SendBroadcastData = {
     body: {

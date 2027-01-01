@@ -1,13 +1,13 @@
-import type { AssociationStatus } from "@csk-hub/shared/features/user-management/association"
-import { recordInvitedStatus } from "./association"
 import { ROUTES } from "@csk-hub/shared/core/navigation/site"
+import type { InvitationStatus } from "@csk-hub/shared/features/user-management/association"
 import { getErrorCode, getErrorStatus } from "@csk-hub/shared/shared/errors"
 import { USER_ROLE } from "@csk-hub/shared/shared/roles"
-import { inArray } from "drizzle-orm"
+import { eq, inArray } from "drizzle-orm"
 import type { Database } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import type { AuthApi } from "@/core/http"
 import { logger } from "@/core/logging"
+import { writeAssociationStatus } from "./association"
 
 /** How an invitation runs: Better Auth's admin operations, as the calling Admin. */
 export type Inviter = { authApi: AuthApi; headers: Headers; actorId: string }
@@ -26,7 +26,7 @@ const INVITE_CONCURRENCY = 5
 /** Invites Users a few at a time, answering each in input order. The caller authorizes. */
 export async function inviteUsers(
   inviter: InvitingAdmin,
-  { users: inputs, associationStatus }: { users: InviteUserInput[]; associationStatus: AssociationStatus | null }
+  { users: inputs, associationStatus }: { users: InviteUserInput[]; associationStatus: InvitationStatus | null }
 ): Promise<InviteUserResult[]> {
   const results: InviteUserResult[] = []
   for (let index = 0; index < inputs.length; index += INVITE_CONCURRENCY) {
@@ -39,15 +39,20 @@ export async function inviteUsers(
 /** Creates a User without a password and sends the link to set their first password. The caller authorizes. */
 export async function inviteUser(
   inviter: InvitingAdmin,
-  input: InviteUserInput & { associationStatus: AssociationStatus | null }
+  input: InviteUserInput & { associationStatus: InvitationStatus | null }
 ): Promise<InviteUserResult> {
-  let id: string
+  let id: string | undefined
   try {
     const created = await inviter.authApi.createUser({
       headers: inviter.headers,
       body: { name: input.name, email: input.email, role: USER_ROLE }
     })
     id = created.user.id
+    await writeAssociationStatus(inviter.database, {
+      userId: id,
+      status: input.associationStatus,
+      actorId: inviter.actorId
+    })
     logger.audit("user.created", { userId: id, actorId: inviter.actorId })
   } catch (error) {
     if (getErrorCode(error) === "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL") return { kind: "already-exists" }
@@ -57,12 +62,21 @@ export async function inviteUser(
       status: getErrorStatus(error),
       err: error
     })
+    if (id !== undefined) await discardUninvited(inviter.database, id)
     return { kind: "creation-failed" }
   }
 
-  await recordInvitedStatus(inviter.database, { userId: id, status: input.associationStatus, actorId: inviter.actorId })
   const sent = await sendActivationInvitation(inviter, { ...input, id })
   return { kind: sent ? "sent" : "email-failed", id }
+}
+
+/** Better Auth creates the User outside our transaction; one left behind would refuse the next attempt's email. */
+async function discardUninvited(database: Database, userId: string) {
+  try {
+    await database.delete(user).where(eq(user.id, userId))
+  } catch (error) {
+    logger.error("admin.users.discard-failed", { userId, err: error })
+  }
 }
 
 export async function sendActivationInvitation(

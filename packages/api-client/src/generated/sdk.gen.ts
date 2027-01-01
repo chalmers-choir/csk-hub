@@ -1003,25 +1003,6 @@ export const updateUserDetails = <ThrowOnError extends boolean = false>(options:
 });
 
 /**
- * Sets a User's Association membership status, or clears it. Admins only.
- *
- * Becoming `former` ends the User's current Group Memberships and Position appointments today and cancels later ones, all with the status change. Becoming `active` or `passive` restores withdrawn Hub access.
- */
-export const changeAssociationStatus = <ThrowOnError extends boolean = false>(options: Options<ChangeAssociationStatusData, ThrowOnError>): RequestResult<ChangeAssociationStatusResponses, ChangeAssociationStatusErrors, ThrowOnError> => (options.client ?? client).post<ChangeAssociationStatusResponses, ChangeAssociationStatusErrors, ThrowOnError>({
-    url: '/api/v1/users/{userId}/association-status',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * What marking a User Former today would end and cancel. Admins only.
- */
-export const getDeparturePreview = <ThrowOnError extends boolean = false>(options: Options<GetDeparturePreviewData, ThrowOnError>): RequestResult<GetDeparturePreviewResponses, GetDeparturePreviewErrors, ThrowOnError> => (options.client ?? client).get<GetDeparturePreviewResponses, GetDeparturePreviewErrors, ThrowOnError>({ url: '/api/v1/users/{userId}/departure', ...options });
-
-/**
  * Reactivates a deactivated User. Admins only.
  */
 export const reactivateUser = <ThrowOnError extends boolean = false>(options: Options<ReactivateUserData, ThrowOnError>): RequestResult<ReactivateUserResponses, ReactivateUserErrors, ThrowOnError> => (options.client ?? client).post<ReactivateUserResponses, ReactivateUserErrors, ThrowOnError>({ url: '/api/v1/users/{userId}/reactivate', ...options });
@@ -1064,6 +1045,25 @@ export const changeUserRoles = <ThrowOnError extends boolean = false>(options: O
         ...options.headers
     }
 });
+
+/**
+ * Sets a User's Association membership status, or clears it. Admins only.
+ *
+ * Becoming `former` ends the User's current Group Memberships and Position appointments today and cancels later ones, all with the status change. Becoming `active` or `passive` restores withdrawn Hub access.
+ */
+export const changeAssociationStatus = <ThrowOnError extends boolean = false>(options: Options<ChangeAssociationStatusData, ThrowOnError>): RequestResult<ChangeAssociationStatusResponses, ChangeAssociationStatusErrors, ThrowOnError> => (options.client ?? client).post<ChangeAssociationStatusResponses, ChangeAssociationStatusErrors, ThrowOnError>({
+    url: '/api/v1/users/{userId}/association-status',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * What marking a User Former today would end and cancel. Admins only.
+ */
+export const getDeparturePreview = <ThrowOnError extends boolean = false>(options: Options<GetDeparturePreviewData, ThrowOnError>): RequestResult<GetDeparturePreviewResponses, GetDeparturePreviewErrors, ThrowOnError> => (options.client ?? client).get<GetDeparturePreviewResponses, GetDeparturePreviewErrors, ThrowOnError>({ url: '/api/v1/users/{userId}/departure', ...options });
 
 /**
  * Sends an Admin broadcast to every active User or to the selected Users.

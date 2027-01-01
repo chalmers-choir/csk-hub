@@ -89,6 +89,10 @@ const SlotHolderSchema = z
   })
   .openapi("SlotHolder")
 
+export const ErasedPeriodSchema = z
+  .object({ id: z.string(), startDate: day(), endDate: day().openapi({ description: "Exclusive." }) })
+  .openapi("ErasedPeriod", { description: "What remains of a tenure or Membership once its person is erased." })
+
 export const PositionSlotSchema = z
   .object({
     key: z.string(),
@@ -101,7 +105,8 @@ export const PositionSlotSchema = z
     choir: IdName.nullable(),
     section: IdName.nullable(),
     organisationYear: z.int().nullable(),
-    holders: z.array(SlotHolderSchema).openapi({ description: "Earliest first." })
+    holders: z.array(SlotHolderSchema).openapi({ description: "Earliest first." }),
+    erased: z.array(ErasedPeriodSchema).openapi({ description: "Earlier holders who have been erased." })
   })
   .openapi("PositionSlot", { description: "One Position in its context, vacant or held." })
 

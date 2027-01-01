@@ -9,6 +9,8 @@ export const associationStatusSchema = z.enum(ASSOCIATION_STATUS_VALUES).nullabl
 /** Someone invited is a current member or has no Association membership; nobody is invited as Former. */
 export const INVITATION_STATUSES = ["active", "passive"] as const satisfies readonly AssociationStatus[]
 
+export type InvitationStatus = (typeof INVITATION_STATUSES)[number]
+
 export const invitationStatusSchema = z.enum(INVITATION_STATUSES).nullable()
 
 /** Active and Passive members keep their Hub access. */

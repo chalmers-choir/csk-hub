@@ -1,6 +1,6 @@
 import { stockholmToday } from "@csk-hub/shared/core/dates"
 import { currentOrganisationYear, GroupType } from "@csk-hub/shared/core/org-structure"
-import { and, asc, eq, inArray, isNull, lt, or, type SQL, type SQLWrapper, sql } from "drizzle-orm"
+import { and, asc, eq, getTableColumns, inArray, isNull, lt, or, type SQL, type SQLWrapper, sql } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
 import type { Database, Transaction } from "@/core/db"
 import { activeOn } from "@/core/db/periods"
@@ -98,13 +98,14 @@ export async function getPostRefreshFacts(database: Database) {
   const memberships = membershipQuery(database, { within: (period) => activeOn(period, today) })
   const appointments = database
     .select({
-      userId: positionAppointment.userId,
+      userId: user.id,
       contextGroupId: positionAppointment.contextGroupId,
       positionCode: positionAppointment.positionCode,
       startDate: positionAppointment.startDate,
       endDate: positionAppointment.endDate
     })
     .from(positionAppointment)
+    .innerJoin(user, eq(user.id, positionAppointment.userId))
     .where(activeOn(positionAppointment, today))
   const [snapshot] = await database
     .select({
@@ -136,8 +137,9 @@ async function postRelationships(database: Database, userId: string) {
 
 function listAppointments(database: Database, userId?: string) {
   return database
-    .select()
+    .select({ ...getTableColumns(positionAppointment), userId: user.id })
     .from(positionAppointment)
+    .innerJoin(user, eq(user.id, positionAppointment.userId))
     .where(userId === undefined ? undefined : eq(positionAppointment.userId, userId))
 }
 

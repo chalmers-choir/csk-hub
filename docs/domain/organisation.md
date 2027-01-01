@@ -104,6 +104,19 @@ Section ticks the Voice they sing there.
 - After they change Voice or leave the Choir it stays ticked, and they may untick it.
 - A placement that is already over when it is recorded ticks nothing.
 
+### Leaving CSK
+
+- Marking someone Former ends their Memberships and Position appointments today, removes those that would
+  begin today or later, and keeps earlier periods.
+- A Former member gets no new place, and a correction can't reopen an old one past today. Periods that are
+  already over can still be recorded.
+- Returning as Active or Passive restores access but no places.
+- Becoming Passive changes no place at all.
+- **Erasure keeps the periods and drops the person.** It first ends what is current, so that no Position
+  stays taken by nobody. What is left belongs to no one: it gives no access, can't be corrected, and shows
+  only in finished years. See
+  [ADR 0021](../adr/0021-proposed-erasure-keeps-participation-without-the-person.md).
+
 ### Reminders, not rules
 
 Missing Voices, Choirs and holders are pointed out and never refuse a change. A Deactivated User is left
@@ -156,7 +169,9 @@ types in [`features/voice/model`](../../packages/shared/src/features/voice/model
 - **Write only through org-structure's commands**, from member history too. They lock per User and then per
   Position, and return a typed violation when a rule refuses. Seeds are the deliberate exception and must
   keep the same rules.
-- **Departure and Association membership status change together.** Departing ends or cancels the relevant periods under the same User lock.
+- **Departure and Association membership status change together**, in one transaction under the same User lock.
+- **A period's `user_id` is null after Erasure.** Join `user` when you read who belongs, so that such a
+  period is never taken for somebody's.
 - **Read who belongs with `listMembershipsOnDate` or `listMembershipsOfUser`.** They include the
   Memberships a Position grants, which are never stored. Permissions use `getGroupAuthorizationFacts`.
 - **Each file is one subject.** `singers.ts`, `appointments.ts`, `direct-membership.ts` and

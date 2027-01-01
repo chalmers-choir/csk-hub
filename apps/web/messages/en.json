@@ -106,8 +106,8 @@
             "body": "Account-linked OAuth consents and stored access and refresh tokens are deleted. If the account owns an OAuth client, that client and its dependent grants, tokens and resource associations are deleted too."
           },
           "membership": {
-            "label": "Membership and preferences",
-            "body": "Current and historical choir, section and other group memberships and role appointments, including dates, voice assignment and organisational year, are deleted. Saved preferences, voice capabilities and current and past group conversation memberships are also deleted."
+            "label": "Membership status and preferences",
+            "body": "Membership status, including when it last changed and who changed it, saved preferences, voice capabilities and current and past group conversation memberships are deleted."
           },
           "delivery": {
             "label": "Read state and notifications",
@@ -115,11 +115,11 @@
           },
           "posts": {
             "label": "Posts and drafts",
-            "body": "The author and last editor references are cleared wherever they point to the erased account. Personal and group posts retain their title, rich text, search index, audience and targets, publication and edit timestamps, lifecycle status and revision. Posts published on behalf of a group keep the group as publisher. Where a cleared author or editor is shown, the byline uses “Former member”. Recalled posts and unpublished or discarded drafts also remain stored. Private drafts lose their owner and discarded drafts stay hidden."
+            "body": "The author and last editor references are cleared wherever they point to the erased account. Personal and group posts retain their title, rich text, search index, audience and targets, publication and edit timestamps, lifecycle status and revision. Posts published on behalf of a group keep the group as publisher. Where a cleared author or editor is shown, the byline uses “Erased member”. Recalled posts and unpublished or discarded drafts also remain stored. Private drafts lose their owner and discarded drafts stay hidden."
           },
           "messages": {
             "label": "Direct and group conversations",
-            "body": "The sender reference is cleared in direct and group messages. Encrypted text, timestamps, message order and retry keys remain. Group chats keep their name, remaining members and creation metadata, including any retry key and hash of the original name and member IDs, while the erased creator reference is cleared. The remaining participant can read direct history under “Former member” and the Hub blocks new messages in that conversation. If both accounts are erased, both participant references are cleared and the history remains stored without a participant who can open it."
+            "body": "The sender reference is cleared in direct and group messages. Encrypted text, timestamps, message order and retry keys remain. Group chats keep their name, remaining members and creation metadata, including any retry key and hash of the original name and member IDs, while the erased creator reference is cleared. The remaining participant can read direct history under “Erased member” and the Hub blocks new messages in that conversation. If both accounts are erased, both participant references are cleared and the history remains stored without a participant who can open it."
           },
           "assignments": {
             "label": "Events and assignments",
@@ -156,6 +156,10 @@
           "copies": {
             "label": "Content, logs, backups and external copies",
             "body": "Text and context can still identify someone in retained posts, messages, event descriptions or group names. Account erasure also leaves copies in operational logs, backups, email, delivered push notifications, connected services and browser or device storage to their own handling. This includes tokens or data already issued to another service. Contact us about removal of specific information."
+          },
+          "participation": {
+            "label": "Memberships and role appointments",
+            "body": "The reference to the person is cleared in choir, section and other group memberships and in role appointments. Current ones end on the day of erasure and planned ones are deleted. The group, role, dates, voice assignment and organisational year remain. Finished years show “Erased member”. Someone who knows who held a role that year can still recognise the person."
           }
         }
       },
@@ -172,7 +176,7 @@
       },
       "choir": {
         "title": "Choir membership and roles",
-        "body": "We record current and past memberships in choirs, sections and other groups, including their start and end dates, voice part where applicable, and role appointments, their dates and their organisational year. The Hub also stores which voice parts you can sing and your saved language preference. You can update some details yourself. Choir administrators and people authorised to manage groups record or update others.",
+        "body": "We record current and past memberships in choirs, sections and other groups, including their start and end dates, voice part where applicable, and role appointments, their dates and their organisational year. We also record whether you are an active, passive or former member of the choir. The Hub also stores which voice parts you can sing and your saved language preference. You can update some details yourself. Choir administrators and people authorised to manage groups record or update others.",
         "details": "Our legitimate interest under Article 6(1)(f) is to maintain member and role records, allocate access and plan choir activities. Signed-in members can see profile and choir information made available in the directory. Your email address is hidden from other members’ profile views and is available to authorised account administrators."
       },
       "profilePictures": {
@@ -212,9 +216,9 @@
       },
       "erasure": {
         "title": "What account erasure removes",
-        "body": "When an administrator successfully erases a deactivated account, the Hub removes the account and its credentials, two-factor and passkey records, sessions, account-linked grants and tokens, preferences, voice capabilities, membership and appointment records, read markers, push subscriptions and the account’s activity deliveries.",
-        "details": "The Hub clears links to your account from shared records such as posts, direct and group messages and event assignments. Shared text and event records can remain. Event responses keep the response, time and any preset absence reason. Registrations keep their status, timestamps, checkbox answers and selected options. Attendance records retain their status and timestamps. The Hub clears response and registration comments, written absence reasons and free-text registration answers. Content can still identify you by what it says or its context.",
-        "limitations": "In a direct conversation, the remaining member can still read old messages and sees you labelled as “Former member”. The conversation is closed to new messages. If both accounts are erased, the messages can still be stored without either account linked to them. Copies in email, logs, backups, on devices or in connected services are handled separately. Contact us if you want to request removal of specific information."
+        "body": "When an administrator successfully erases a deactivated account, the Hub removes the account and its credentials, two-factor and passkey records, sessions, account-linked grants and tokens, preferences, voice capabilities, membership status, read markers, push subscriptions and the account’s activity deliveries.",
+        "details": "The Hub clears links to your account from shared records such as posts, direct and group messages and event assignments. Shared text and event records can remain. Past memberships and role appointments remain with their group, role and dates but without your name, so that the choir’s history stays complete. A role that one person held can still be recognisable from other records. Event responses keep the response, time and any preset absence reason. Registrations keep their status, timestamps, checkbox answers and selected options. Attendance records retain their status and timestamps. The Hub clears response and registration comments, written absence reasons and free-text registration answers. Content can still identify you by what it says or its context.",
+        "limitations": "In a direct conversation, the remaining member can still read old messages and sees you labelled as “Erased member”. The conversation is closed to new messages. If both accounts are erased, the messages can still be stored without either account linked to them. Copies in email, logs, backups, on devices or in connected services are handled separately. Contact us if you want to request removal of specific information."
       },
       "rights": {
         "title": "Your rights",
@@ -410,7 +414,7 @@
     "writePost": "Write a post",
     "emptyTitle": "Nothing posted yet",
     "emptyDescription": "Posts from the board will show up here.",
-    "formerMember": "Former member",
+    "erasedMember": "Erased member",
     "bylineSeparator": "·",
     "unread": "Unread",
     "unreadPosts": "Unread",
@@ -849,7 +853,7 @@
     "title": "Messages",
     "backToInbox": "Back to messages",
     "chooseConversation": "Choose a conversation",
-    "formerMember": "Former member",
+    "erasedMember": "Erased member",
     "readOnly": "This conversation is read-only.",
     "ageNow": "now",
     "ageMinutes": "{count}m",
@@ -1676,7 +1680,8 @@
       "fromDate": "{name} from {date}",
       "startsOn": "from {date}",
       "period": "{start} – {end}",
-      "deactivated": "Deactivated"
+      "deactivated": "Deactivated",
+      "erased": "Erased member"
     },
     "board": {
       "title": "Board",

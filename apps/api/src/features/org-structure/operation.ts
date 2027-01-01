@@ -1,8 +1,8 @@
 import { type IsoDate, isIsoDate } from "@csk-hub/shared/core/dates"
 import type { OrgStructureResult, OrgStructureViolation } from "@csk-hub/shared/core/org-structure"
 import { and, eq, sql } from "drizzle-orm"
-import { associationMembership } from "@/core/db/schema/association-membership"
 import type { Database, Transaction } from "@/core/db"
+import { associationMembership } from "@/core/db/schema/association-membership"
 
 /** Raised inside a command to roll it back; `runOrgStructureCommand` turns it into a result. */
 export class RuleViolation extends Error {

@@ -1,10 +1,10 @@
-import { AssociationStatusBadge } from "../association-status"
 import type { DirectoryMember } from "@csk-hub/api-client"
 import { Link } from "@tanstack/react-router"
 import { ChevronRight } from "lucide-react"
 import { useTranslations } from "@/core/i18n/translations"
 import { choirColor } from "@/shared/ui/choir-colors"
 import { MemberAvatar } from "@/shared/ui/MemberAvatar"
+import { AssociationStatusBadge } from "../association-status"
 
 export type View = "roster" | "tiles"
 

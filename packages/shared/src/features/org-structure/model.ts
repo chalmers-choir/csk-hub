@@ -41,6 +41,9 @@ export type SlotHolder = {
   endDate: IsoDate | null
 }
 
+/** What remains of a tenure or Membership once its person is erased. It is always over. */
+export type ErasedPeriod = { id: string; startDate: IsoDate; endDate: IsoDate }
+
 export type PositionSlot = {
   key: string
   positionCode: PositionCode
@@ -51,6 +54,8 @@ export type PositionSlot = {
   section: { id: string; name: string } | null
   organisationYear: number | null
   holders: SlotHolder[]
+  /** Earlier holders who have been erased. */
+  erased: ErasedPeriod[]
 }
 
 /** Who would stop being a Helper, and where, by the key of the Position they would take. */
@@ -84,6 +89,8 @@ export type Committee = {
   name: string | null
   organisationYear: number | null
   members: RosterMember[]
+  /** In a finished year, the members who have been erased. */
+  erased: ErasedPeriod[]
 }
 
 /** What a committee is missing in a year: vacant Positions, then its own composition. */

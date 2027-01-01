@@ -25,7 +25,8 @@ import { voice, voiceDivision, voiceFamily } from "./voice"
 // NULLS NOT DISTINCT name uniqueness, range exclusions and organisation policy triggers.
 // `drizzle/20261125211225_recruitment-voices-and-continuing-memorisation/migration.sql` replaces the
 // direct Membership function and `drizzle/20261125215928_remove-choir-teams/migration.sql` the Group
-// policies. Drizzle neither generates nor diffs these additions; preserve them in later migrations.
+// policies. `drizzle/20270101003618_keep-participation-after-erasure/migration.sql` limits both
+// person triggers to the columns they check. Drizzle neither generates nor diffs these additions; preserve them in later migrations.
 
 export const groupType = pgEnum("group_type", GroupType)
 
@@ -107,9 +108,8 @@ export const directMembership = pgTable(
   "direct_membership",
   {
     id: uuid("id").defaultRandom().primaryKey(),
-    userId: text("user_id")
-      .notNull()
-      .references(() => user.id, { onDelete: "cascade" }),
+    // Null after Erasure.
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
     groupId: uuid("group_id")
       .notNull()
       .references(() => group.id, { onDelete: "restrict" }),
@@ -123,6 +123,8 @@ export const directMembership = pgTable(
   },
   (table) => [
     index("direct_membership_group_idx").on(table.groupId),
+    // Nobody could end a period without a person, so it must already have an end.
+    check("direct_membership_erased_check", sql`${table.userId} IS NOT NULL OR ${table.endDate} IS NOT NULL`),
     check("direct_membership_period_check", sql`${table.endDate} IS NULL OR ${table.endDate} > ${table.startDate}`)
   ]
 )
@@ -132,9 +134,8 @@ export const positionAppointment = pgTable(
   "position_appointment",
   {
     id: uuid("id").defaultRandom().primaryKey(),
-    userId: text("user_id")
-      .notNull()
-      .references(() => user.id, { onDelete: "cascade" }),
+    // Null after Erasure.
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
     positionCode: text("position_code").$type<PositionCode>().notNull(),
     contextGroupId: uuid("context_group_id")
       .notNull()
@@ -150,6 +151,7 @@ export const positionAppointment = pgTable(
   (table) => [
     index("position_appointment_user_idx").on(table.userId),
     index("position_appointment_created_membership_idx").on(table.createdMembershipId),
+    check("position_appointment_erased_check", sql`${table.userId} IS NOT NULL OR ${table.endDate} IS NOT NULL`),
     check("position_appointment_period_check", sql`${table.endDate} IS NULL OR ${table.endDate} > ${table.startDate}`),
     check(
       "position_appointment_year_check",

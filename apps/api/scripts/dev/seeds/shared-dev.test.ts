@@ -5,6 +5,7 @@ import { createTestDatabase, describeWithDatabase } from "@test/database"
 import { eq, like } from "drizzle-orm"
 import { runCli } from "@/cli/test-support"
 import { account, oauthClient, user } from "@/core/db/schema/auth"
+import { directMembership, positionAppointment } from "@/core/db/schema/org-structure"
 import { DEMO_ACCOUNTS } from "./accounts"
 import { seedDemo } from "./demo"
 import { parseSignInClients } from "./sign-in-clients"
@@ -91,6 +92,8 @@ describeWithDatabase("demo data for shared dev", database, (t) => {
 
   test("refuses a database that someone else uses", async () => {
     await hub.signedIn()
+    await t.db.delete(positionAppointment)
+    await t.db.delete(directMembership)
     await t.db.delete(user).where(like(user.id, "csk-seed-%"))
     const before = await t.db.select().from(user)
     await expect(seedDemo(t.db, { password, signInClients: parseSignInClients(clientsSetting) })).rejects.toThrow(

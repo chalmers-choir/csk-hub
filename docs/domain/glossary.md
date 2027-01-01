@@ -68,7 +68,8 @@ _Avoid_: Inactive, deleted, banned, archived, disabled
 **Erasure**:
 The permanent destruction of a User's record at their request, under GDPR. Distinct
 from becoming a Deactivated User: erasure is irreversible, removes the User's identity
-from retained Messages while preserving shared Conversation history.
+from retained Messages while preserving shared Conversation history. Past Memberships and Position
+appointments stay without the person, and a finished year shows them as an erased member.
 _Avoid_: Delete, purge, GDPR-delete
 
 **Post**:

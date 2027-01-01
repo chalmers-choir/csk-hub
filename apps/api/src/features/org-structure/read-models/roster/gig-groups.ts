@@ -36,7 +36,8 @@ export async function getGigGroup(database: Database, groupId: string, today: Is
       choir: null,
       section: null,
       organisationYear: null,
-      holders: leaders.map(({ holder }) => holder)
+      holders: leaders.map(({ holder }) => holder),
+      erased: []
     }
   }
 }

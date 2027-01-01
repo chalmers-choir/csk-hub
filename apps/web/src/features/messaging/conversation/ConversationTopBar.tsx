@@ -15,7 +15,7 @@ export function ConversationTopBar({
   conversation: Conversation
 }) {
   const t = useTranslations("Messages")
-  const title = conversation.otherMemberName ?? t("formerMember")
+  const title = conversation.otherMemberName ?? t("erasedMember")
   const titleContent = (
     <>
       {conversation.kind === "direct" ? (

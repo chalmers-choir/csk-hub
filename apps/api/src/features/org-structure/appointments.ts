@@ -172,12 +172,12 @@ export async function replaceAppointmentHolder(
   async function replace(tx: Transaction) {
     const startDate = requireDate(input.startDate)
     const [expected] = await holderOn(tx, input, startDate)
-    const userIds = expected ? [input.userId, expected.userId] : [input.userId]
+    const userIds = expected?.userId ? [input.userId, expected.userId] : [input.userId]
     await lockUsers(tx, userIds)
     await lockPositions(tx, [input])
 
     const [predecessor] = await holderOn(tx, input, startDate).for("update")
-    if (predecessor && !userIds.includes(predecessor.userId)) {
+    if (predecessor?.userId && !userIds.includes(predecessor.userId)) {
       holderChanged = true
       throw new RuleViolation("position-taken")
     }
@@ -190,7 +190,8 @@ export async function replaceAppointmentHolder(
     }
 
     const appointment = await nested(appointPosition(tx, input, today))
-    if (predecessor && predecessor.userId !== input.userId) await validateUserParticipation(tx, predecessor.userId)
+    if (predecessor?.userId && predecessor.userId !== input.userId)
+      await validateUserParticipation(tx, predecessor.userId)
     return appointment
   }
 
@@ -218,7 +219,7 @@ async function deletePreparedAppointment(tx: Transaction, id: string, today: Iso
     .where(and(eq(positionAppointment.id, id), gte(positionAppointment.startDate, today)))
     .returning()
   if (!deleted) throw new RuleViolation("period-conflict")
-  if (!deleted.createdMembershipId) return
+  if (!deleted.createdMembershipId || !deleted.userId) return
 
   // A Membership corrected since then is no longer the one made for the tenure.
   await tx

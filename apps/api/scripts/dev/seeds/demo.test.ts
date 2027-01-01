@@ -85,7 +85,7 @@ describe.skipIf(!database)("complete local demo seed", () => {
     expect(capabilities.length).toBeGreaterThan(100)
     const today = stockholmToday()
     for (const { userId, voice, endDate } of memberships) {
-      if (voice && (!endDate || endDate > today)) expect(capabilities).toContainEqual({ userId, voice })
+      if (userId && voice && (!endDate || endDate > today)) expect(capabilities).toContainEqual({ userId, voice })
     }
   })
 

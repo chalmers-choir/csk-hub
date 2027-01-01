@@ -18,7 +18,7 @@ export function MessageBubble({
     <Message align={message.isOwnMessage ? "end" : "start"}>
       <MessageContent className="w-fit! max-w-[85%]">
         {showsAuthor ? (
-          <p className="text-xs text-muted-foreground">{message.authorName ?? t("formerMember")}</p>
+          <p className="text-xs text-muted-foreground">{message.authorName ?? t("erasedMember")}</p>
         ) : null}
         <div
           className="w-fit max-w-full self-start rounded-2xl border bg-muted px-3.5 py-2.5 group-data-[align=end]/message:self-end group-data-[align=end]/message:bg-primary group-data-[align=end]/message:text-primary-foreground"

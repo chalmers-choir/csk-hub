@@ -1,6 +1,7 @@
 import { $ } from "@hono/zod-openapi"
 import { createRouter, requireMember } from "@/core/http"
 import { accountsRouter } from "./accounts"
+import { associationRouter } from "./association"
 import { type UsersEnv, userAdministrator } from "./context"
 import { invitationsRouter } from "./invitations"
 import { userListRouter } from "./list"
@@ -10,3 +11,4 @@ export const usersRouter = $(createRouter<UsersEnv>().use("/users/*", requireMem
   .route("/", userListRouter)
   .route("/", invitationsRouter)
   .route("/", accountsRouter)
+  .route("/", associationRouter)

@@ -172,14 +172,14 @@ export function deleteDirectMembership(database: Database, input: { membershipId
   })
 }
 
-/** Reads a Membership once its User is locked. */
+/** Reads a Membership once its User is locked. Refuses one that an erased User left behind. */
 export async function membershipForEdit(tx: Transaction, id: string) {
   const [initial] = await tx.select().from(directMembership).where(eq(directMembership.id, id))
-  if (!initial) throw new RuleViolation("not-a-member")
+  if (!initial || initial.userId === null) throw new RuleViolation("not-a-member")
   await lockUser(tx, initial.userId)
   const [current] = await tx.select().from(directMembership).where(eq(directMembership.id, id)).for("update")
-  if (!current) throw new RuleViolation("not-a-member")
-  return current
+  if (!current || current.userId === null) throw new RuleViolation("not-a-member")
+  return { ...current, userId: current.userId }
 }
 
 export async function insertMembership(tx: Transaction, values: MembershipValues) {

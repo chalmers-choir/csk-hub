@@ -1,4 +1,3 @@
-import { associationMembership } from "@/core/db/schema/association-membership"
 import { afterAll, expect, test } from "bun:test"
 import { getMemberHistory, getMemberProfile, getProfileEditor, listMembers, updateProfile } from "@csk-hub/api-client"
 import { stockholmToday } from "@csk-hub/shared/core/dates"
@@ -10,6 +9,7 @@ import {
 } from "@csk-hub/shared/core/org-structure"
 import { createApiHarness } from "@test/api"
 import { createTestDatabase, describeWithDatabase } from "@test/database"
+import { associationMembership } from "@/core/db/schema/association-membership"
 import { conversation, directConversation } from "@/core/db/schema/messaging"
 import {
   appointPosition,

@@ -2,6 +2,7 @@ import { afterAll, expect, test } from "bun:test"
 import {
   changeAssociationStatus,
   deactivateUser,
+  eraseUser,
   getCurrentCapabilities,
   getDeparturePreview,
   importUsers,
@@ -13,7 +14,8 @@ import { stockholmToday } from "@csk-hub/shared/core/dates"
 import { PositionCode } from "@csk-hub/shared/core/org-structure"
 import { createApiHarness } from "@test/api"
 import { createTestDatabase, describeWithDatabase } from "@test/database"
-import { eq } from "drizzle-orm"
+import { captureLogs } from "@test/logs"
+import { eq, sql } from "drizzle-orm"
 import { associationMembership } from "@/core/db/schema/association-membership"
 import { user } from "@/core/db/schema/auth"
 import { directMembership, positionAppointment } from "@/core/db/schema/org-structure"
@@ -191,5 +193,57 @@ describeWithDatabase("Association membership over HTTP", database, (t) => {
     expect(memberships.map(({ endDate }) => endDate)).toEqual([null, null])
     const [stored] = await t.db.select({ banned: user.banned }).from(user).where(eq(user.id, singer.member.id))
     expect(stored?.banned).toBe(false)
+  })
+
+  test("records who changed a status, from what, and whether access came back", async () => {
+    const actor = await h.signedIn({ role: "admin" })
+    const client = h.client(actor.cookie)
+    const member = await h.createMember()
+    await deactivateUser({ client, path: { userId: member.id } })
+
+    using logs = captureLogs()
+    expect((await setStatus(client, member.id, "active")).response?.status).toBe(204)
+
+    expect(logs.audit).toHaveBeenCalledWith("user.association_status_changed", {
+      userId: member.id,
+      previous: null,
+      status: "active",
+      accessRestored: true,
+      actorId: actor.member.id
+    })
+  })
+
+  test("an invitation whose status can't be saved leaves no User behind, so it can be sent again", async () => {
+    const client = await admin()
+    const person = invitee("Retried Rut")
+    await t.db.execute(sql`alter table association_membership rename to association_membership_away`)
+    try {
+      const failed = await inviteUser({ client, body: { ...person, associationStatus: "active" } })
+      expect(failed.response?.ok).toBe(false)
+    } finally {
+      await t.db.execute(sql`alter table association_membership_away rename to association_membership`)
+    }
+    expect(await t.db.select().from(user).where(eq(user.email, person.email))).toEqual([])
+
+    const retried = await inviteUser({ client, body: { ...person, associationStatus: "active" } })
+    expect(retried.response?.ok).toBe(true)
+  })
+
+  test("erasing a placed User ends their Position and keeps their history without them", async () => {
+    const client = await admin()
+    const { member, appointmentId, sectionId } = await placedSinger("Erased Elsa")
+    await deactivateUser({ client, path: { userId: member.id } })
+
+    const erased = await eraseUser({
+      client,
+      path: { userId: member.id },
+      body: { confirmation: `delete ${member.name}` }
+    })
+
+    expect(erased.response?.status).toBe(204)
+    const [appointment] = await t.db.select().from(positionAppointment).where(eq(positionAppointment.id, appointmentId))
+    expect(appointment).toMatchObject({ userId: null, startDate: "2020-02-01", endDate: stockholmToday() })
+    const placements = await t.db.select().from(directMembership).where(eq(directMembership.groupId, sectionId))
+    expect(placements).toMatchObject([{ userId: null, endDate: stockholmToday() }])
   })
 })

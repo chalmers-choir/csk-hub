@@ -1,4 +1,3 @@
-import { AssociationStatusDialog } from "./association/AssociationStatusDialog"
 import { ADMIN_ROLE, hasAdminRole, USER_ROLE } from "@csk-hub/shared/shared/roles"
 import { useSelector } from "@tanstack/react-form"
 import { useMutation } from "@tanstack/react-query"
@@ -11,6 +10,7 @@ import { toast } from "@/shared/ui/base/toast"
 import { ConfirmDialog } from "@/shared/ui/ConfirmDialog"
 import { type UserAction, userActionMutation } from "./mutations"
 import { UserActionsMenu } from "./UserActionsMenu"
+import { AssociationStatusDialog } from "./association/AssociationStatusDialog"
 import { useUserActionCopy } from "./user-action-copy"
 
 type UserActionsProps = Omit<ComponentProps<typeof UserActionsMenu>, "onAction" | "onChangeStatus"> & {

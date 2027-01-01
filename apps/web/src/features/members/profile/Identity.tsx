@@ -1,4 +1,3 @@
-import { AssociationStatusBadge } from "../association-status"
 import type { MemberProfile, MemberProfileView } from "@csk-hub/api-client"
 import { Link } from "@tanstack/react-router"
 import { MessageCircle, Settings, Sparkles } from "lucide-react"
@@ -9,6 +8,7 @@ import { useGroupLabel } from "@/features/org-structure/group-label"
 import { buttonVariants } from "@/shared/ui/base/button"
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/shared/ui/base/dialog"
 import { MemberAvatar } from "@/shared/ui/MemberAvatar"
+import { AssociationStatusBadge } from "../association-status"
 
 const iconButton = buttonVariants({ variant: "outline", size: "icon" })
 

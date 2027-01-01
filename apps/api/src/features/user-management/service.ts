@@ -1,6 +1,6 @@
-import { associationMembership } from "@/core/db/schema/association-membership"
 import { and, asc, eq, exists, isNotNull } from "drizzle-orm"
 import type { Database } from "@/core/db"
+import { associationMembership } from "@/core/db/schema/association-membership"
 import { account, user } from "@/core/db/schema/auth"
 import { memberDetails, memberJoinedAt } from "@/core/db/schema/member-details"
 

@@ -19,8 +19,9 @@ export async function lockAppointment(tx: Transaction, appointmentId: string) {
   return appointment
 }
 
+/** Refuses one that an erased User left behind, since there is no person to lock or check. */
 export async function requireAppointment(tx: Transaction, appointmentId: string) {
   const appointment = await lockAppointment(tx, appointmentId)
-  if (!appointment) throw new RuleViolation("not-holding-position")
-  return appointment
+  if (!appointment || appointment.userId === null) throw new RuleViolation("not-holding-position")
+  return { ...appointment, userId: appointment.userId }
 }

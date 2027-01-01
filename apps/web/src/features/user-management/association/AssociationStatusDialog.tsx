@@ -105,7 +105,9 @@ function StatusForm({
             </p>
           )
         ) : null}
-        <FieldError>{change.error ? errors(change.error.kind) : undefined}</FieldError>
+        <FieldError>
+          {change.error ? errors(change.error.kind === "user-not-found" ? "userNotFound" : "unavailable") : undefined}
+        </FieldError>
       </FieldGroup>
       <div className="flex flex-wrap items-center gap-3">
         <Button

@@ -1,8 +1,8 @@
 import {
   type AdministeredUser,
+  findExistingUserEmails as lookupEmails,
   getDeparturePreview,
-  listUsers,
-  findExistingUserEmails as lookupEmails
+  listUsers
 } from "@csk-hub/api-client"
 import { queryOptions } from "@tanstack/react-query"
 import { read } from "@/core/api-client/result"
@@ -19,12 +19,10 @@ export async function findExistingUserEmails(emails: string[]) {
   return (await read(lookupEmails({ body: { emails } }))).emails
 }
 
-export const departurePreviewQueryKey = ["users", "departure"] as const
-
 /** What marking the User Former today would end and cancel. */
 export function departurePreviewQuery(userId: string) {
   return queryOptions({
-    queryKey: [...departurePreviewQueryKey, userId],
+    queryKey: [...usersQuery.queryKey, "departure", userId],
     queryFn: () => read(getDeparturePreview({ path: { userId } })),
     staleTime: 0
   })
