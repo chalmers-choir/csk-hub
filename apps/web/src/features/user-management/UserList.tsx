@@ -136,9 +136,7 @@ export function UserList({ users }: { users: UserListItem[] }) {
                       })}
                     </TableCell>
                     <TableCell>
-                      {user.lastSignedInAt
-                        ? format.dateTime(new Date(user.lastSignedInAt), { dateStyle: "short", timeStyle: "short" })
-                        : t("noSignIn")}
+                      <LastSignIn user={user} />
                     </TableCell>
                     <TableCell className="text-right">
                       <UserActions
@@ -171,4 +169,12 @@ export function UserList({ users }: { users: UserListItem[] }) {
       )}
     </>
   )
+}
+
+function LastSignIn({ user }: { user: UserListItem }) {
+  const t = useTranslations("Members")
+  const format = useFormatter()
+  if (user.neverSignedIn) return t("neverSignedIn")
+  if (!user.lastSignedInAt) return t("signInUnknown")
+  return format.dateTime(new Date(user.lastSignedInAt), { dateStyle: "short", timeStyle: "short" })
 }

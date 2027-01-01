@@ -7,7 +7,7 @@ import { logger } from "@/core/logging"
 
 const signInPath = /^\/(sign-in\/|two-factor\/verify|passkey\/verify-authentication)/
 
-/** Logs who signed in and which sign-ins were refused, by Better Auth's path and the User's ID. */
+/** Logs who signed in and which sign-ins were refused, and records each User's last sign-in. */
 export function logSignIns(database: Database) {
   return {
     id: "log-sign-ins",
@@ -21,17 +21,7 @@ export function logSignIns(database: Database) {
             if (session) return
             if (newSession) {
               logger.audit("auth.signed_in", { method: ctx.path, actorId: newSession.user.id })
-              try {
-                await database
-                  .insert(userSignIn)
-                  .values({ userId: newSession.user.id, lastSignedInAt: sql`now()` })
-                  .onConflictDoUpdate({
-                    target: userSignIn.userId,
-                    set: { lastSignedInAt: sql`greatest(${userSignIn.lastSignedInAt}, now())` }
-                  })
-              } catch (err) {
-                logger.warn("auth.sign_in_record_failed", { err })
-              }
+              await recordSignIn(database, newSession.user.id)
               return
             }
             if (!isAPIError(returned)) return
@@ -45,4 +35,16 @@ export function logSignIns(database: Database) {
       ]
     }
   } satisfies BetterAuthPlugin
+}
+
+/** A failed write never stops the sign-in. */
+async function recordSignIn(database: Database, userId: string) {
+  try {
+    await database
+      .insert(userSignIn)
+      .values({ userId, lastSignedInAt: sql`now()` })
+      .onConflictDoUpdate({ target: userSignIn.userId, set: { lastSignedInAt: sql`now()` } })
+  } catch (err) {
+    logger.warn("auth.sign_in_record_failed", { err })
+  }
 }

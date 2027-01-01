@@ -16,7 +16,10 @@ const AdministeredUserSchema = z
     role: z.string().nullable(),
     deactivated: z.boolean().nullable(),
     associationStatus: z.enum(ASSOCIATION_STATUS_VALUES).nullable(),
-    lastSignedInAt: instant().nullable(),
+    lastSignedInAt: instant()
+      .nullable()
+      .openapi({ description: "Null when the time is unknown or they never signed in." }),
+    neverSignedIn: z.boolean(),
     joinedAt: z.iso.date()
   })
   .openapi("AdministeredUser")

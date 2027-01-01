@@ -2464,7 +2464,11 @@ export type AdministeredUser = {
     role: string | null;
     deactivated: boolean | null;
     associationStatus: 'active' | 'passive' | 'former' | null;
+    /**
+     * Null when the time is unknown or they never signed in.
+     */
     lastSignedInAt: string | null;
+    neverSignedIn: boolean;
     joinedAt: string;
 };
 

@@ -2,7 +2,7 @@
   "type": "diff",
   "version": "10",
   "dialect": "postgres",
-  "id": "74bf9baa-4e64-445a-a161-d578ed3ab333",
+  "id": "8b2fc96c-8e9a-40e6-b8e2-b229ac54776b",
   "prevIds": [
     "b44b351d-dc9a-4f53-9082-793931f78ddb",
     "bc181d30-1542-4884-be86-234daa585430"
@@ -85,7 +85,7 @@
         "name": "last_signed_in_at",
         "type": "timestamp with time zone",
         "typeSchema": null,
-        "notNull": true,
+        "notNull": false,
         "dimensions": 0,
         "default": null,
         "generated": null,

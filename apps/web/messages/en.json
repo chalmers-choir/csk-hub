@@ -99,7 +99,7 @@
           },
           "credentials": {
             "label": "Credentials and sessions",
-            "body": "Credential and linked sign-in records, including the password hash and any stored provider tokens. Session tokens, timestamps, expiry, IP address and browser information are removed with their session rows. Two-factor secrets, recovery codes and verification state, and passkey public keys, credential IDs and device metadata are deleted."
+            "body": "Credential and linked sign-in records, including the password hash and any stored provider tokens. Session tokens, timestamps, expiry, IP address and browser information are removed with their session rows. The time of the last sign-in is deleted. Two-factor secrets, recovery codes and verification state, and passkey public keys, credential IDs and device metadata are deleted."
           },
           "oauth": {
             "label": "Connected-service access",
@@ -147,7 +147,7 @@
           },
           "redis": {
             "label": "Live delivery broker",
-            "body": "Where Redis is enabled, the stream for the account may still hold delivery IDs under a key derived from the account ID. The stream expires 24 hours after its last write."
+            "body": "Where Redis is enabled, the stream for the account may still hold delivery IDs under a key derived from the account ID. The stream expires 24 hours after its last write. The marker that someone is online is kept under a key derived from the session ID and expires after 90 seconds."
           },
           "profilePictures": {
             "label": "Profile picture files",
@@ -578,7 +578,8 @@
     "emailChangeWarning": "A changed email address must be verified again.",
     "sortBy": "Sort by",
     "lastSignIn": "Last sign-in",
-    "noSignIn": "No recorded sign-in",
+    "neverSignedIn": "Never signed in",
+    "signInUnknown": "Unknown",
     "userId": "User ID",
     "title": "Members",
     "loading": "Loading members",

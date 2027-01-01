@@ -99,7 +99,7 @@
           },
           "credentials": {
             "label": "Zugangsdaten und Sitzungen",
-            "body": "Zugangsdaten und verknüpfte Anmeldedatensätze einschließlich Passwort-Hash und gespeicherter Token von Anmeldeanbietern. Sitzungstoken, Zeitstempel, Ablaufdatum, IP-Adresse und Browserdaten werden mit den Sitzungen gelöscht. Zwei-Faktor-Geheimnisse, Wiederherstellungscodes und Verifizierungsstatus sowie öffentliche Passkey-Schlüssel, Anmeldedaten-IDs und Gerätemetadaten werden gelöscht."
+            "body": "Zugangsdaten und verknüpfte Anmeldedatensätze einschließlich Passwort-Hash und gespeicherter Token von Anmeldeanbietern. Sitzungstoken, Zeitstempel, Ablaufdatum, IP-Adresse und Browserdaten werden mit den Sitzungen gelöscht. Der Zeitpunkt der letzten Anmeldung wird gelöscht. Zwei-Faktor-Geheimnisse, Wiederherstellungscodes und Verifizierungsstatus sowie öffentliche Passkey-Schlüssel, Anmeldedaten-IDs und Gerätemetadaten werden gelöscht."
           },
           "oauth": {
             "label": "Zugriff für verbundene Dienste",
@@ -147,7 +147,7 @@
           },
           "redis": {
             "label": "Echtzeit-Zustellung",
-            "body": "Wenn Redis aktiv ist, kann der Stream des Kontos weiterhin Zustell-IDs unter einem Schlüssel enthalten, der von der Konto-ID abgeleitet ist. Der Stream läuft 24 Stunden nach dem letzten Schreibvorgang ab."
+            "body": "Wenn Redis aktiv ist, kann der Stream des Kontos weiterhin Zustell-IDs unter einem Schlüssel enthalten, der von der Konto-ID abgeleitet ist. Der Stream läuft 24 Stunden nach dem letzten Schreibvorgang ab. Die Markierung, dass jemand online ist, liegt unter einem aus der Sitzungs-ID abgeleiteten Schlüssel und läuft nach 90 Sekunden ab."
           },
           "profilePictures": {
             "label": "Profilbilddateien",
@@ -578,7 +578,8 @@
     "emailChangeWarning": "Eine geänderte E-Mail-Adresse muss erneut bestätigt werden.",
     "sortBy": "Sortieren nach",
     "lastSignIn": "Letzte Anmeldung",
-    "noSignIn": "Keine Anmeldung erfasst",
+    "neverSignedIn": "Nie angemeldet",
+    "signInUnknown": "Unbekannt",
     "userId": "Benutzer-ID",
     "title": "Mitglieder",
     "loading": "Mitglieder werden geladen",

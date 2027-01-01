@@ -9184,7 +9184,11 @@
           "lastSignedInAt": {
             "type": "string",
             "nullable": true,
-            "format": "date-time"
+            "format": "date-time",
+            "description": "Null when the time is unknown or they never signed in."
+          },
+          "neverSignedIn": {
+            "type": "boolean"
           },
           "joinedAt": {
             "type": "string",
@@ -9203,6 +9207,7 @@
           "deactivated",
           "associationStatus",
           "lastSignedInAt",
+          "neverSignedIn",
           "joinedAt"
         ]
       },

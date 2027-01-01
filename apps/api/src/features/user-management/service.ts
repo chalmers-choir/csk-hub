@@ -1,4 +1,4 @@
-import { and, asc, eq, exists, isNotNull } from "drizzle-orm"
+import { and, asc, eq, exists, isNotNull, isNull } from "drizzle-orm"
 import type { Database } from "@/core/db"
 import { associationMembership, currentAssociationOf } from "@/core/db/schema/association-membership"
 import { account, user } from "@/core/db/schema/auth"
@@ -25,6 +25,7 @@ export async function listUsers(database: Database) {
       deactivated: user.banned,
       associationStatus: associationMembership.status,
       lastSignedInAt: userSignIn.lastSignedInAt,
+      neverSignedIn: isNull(userSignIn.userId).mapWith(Boolean),
       joinedAt: memberJoinedAt
     })
     .from(user)

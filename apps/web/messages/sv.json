@@ -99,7 +99,7 @@
           },
           "credentials": {
             "label": "Inloggningsuppgifter och sessioner",
-            "body": "Inloggningsuppgifter och länkade inloggningsposter, inklusive lösenordshash och eventuella sparade token från inloggningsleverantörer. Sessionstoken, tidsstämplar, giltighetstid, IP-adress och webbläsaruppgifter försvinner med sessionerna. Tvåfaktorshemligheter, återställningskoder och verifieringsstatus samt passkeys med publika nycklar, uppgifts-id och enhetsmetadata raderas."
+            "body": "Inloggningsuppgifter och länkade inloggningsposter, inklusive lösenordshash och eventuella sparade token från inloggningsleverantörer. Sessionstoken, tidsstämplar, giltighetstid, IP-adress och webbläsaruppgifter försvinner med sessionerna. Tidpunkten för senaste inloggningen raderas. Tvåfaktorshemligheter, återställningskoder och verifieringsstatus samt passkeys med publika nycklar, uppgifts-id och enhetsmetadata raderas."
           },
           "oauth": {
             "label": "Åtkomst för anslutna tjänster",
@@ -147,7 +147,7 @@
           },
           "redis": {
             "label": "Realtidsleverans",
-            "body": "Om Redis används kan kontots ström fortfarande innehålla leverans-id:n under en nyckel som härletts från kontots id. Strömmen löper ut 24 timmar efter den senaste skrivningen."
+            "body": "Om Redis används kan kontots ström fortfarande innehålla leverans-id:n under en nyckel som härletts från kontots id. Strömmen löper ut 24 timmar efter den senaste skrivningen. Markeringen att någon är online ligger under en nyckel som härletts från sessionens id och löper ut efter 90 sekunder."
           },
           "profilePictures": {
             "label": "Profilbildsfiler",
@@ -578,7 +578,8 @@
     "emailChangeWarning": "En ändrad e-postadress måste verifieras på nytt.",
     "sortBy": "Sortera efter",
     "lastSignIn": "Senaste inloggning",
-    "noSignIn": "Ingen registrerad inloggning",
+    "neverSignedIn": "Aldrig inloggad",
+    "signInUnknown": "Okänd",
     "userId": "Användar-ID",
     "title": "Medlemmar",
     "loading": "Laddar medlemmar",
