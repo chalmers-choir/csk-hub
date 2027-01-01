@@ -824,7 +824,7 @@ export const leaveChoir = <ThrowOnError extends boolean = false>(options: Option
 });
 
 /**
- * Every committee of a year with its members and what it is missing, then the ongoing Groups.
+ * Every committee of a year with its members and what it is missing, then the ongoing Groups: those active now, or in a finished year those that had members then.
  */
 export const getCommitteesRoster = <ThrowOnError extends boolean = false>(options?: Options<GetCommitteesRosterData, ThrowOnError>): RequestResult<GetCommitteesRosterResponses, GetCommitteesRosterErrors, ThrowOnError> => (options?.client ?? client).get<GetCommitteesRosterResponses, GetCommitteesRosterErrors, ThrowOnError>({ url: '/api/v1/organisation/committees', ...options });
 

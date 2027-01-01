@@ -25,7 +25,7 @@ export function GigGroupScreen({ groupId }: { groupId: string }) {
           </h1>
           {gigGroup.active ? (
             <div className="flex flex-wrap gap-2">
-              <GroupNameActions groupId={gigGroup.id} name={gigGroup.name} />
+              <GroupNameActions groupId={gigGroup.id} name={gigGroup.name} active={gigGroup.active} />
             </div>
           ) : null}
         </div>

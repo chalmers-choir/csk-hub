@@ -104,6 +104,9 @@ tenure stays in history. For David to continue next year takes a new appointment
 - Only this Organisational year and the next can be set up in advance. The window moves on 1 July.
   Setting up a year creates its Groups and copies no people. The first person planned in a year sets up
   all of its Groups.
+- The committees page shows one year at a time and steps over years that nothing is recorded in. This year and the
+  next list the book committees, Jubileumskommittéer and Other Groups that are active. A finished year lists those
+  that had members then, archived or not.
 
 ### Names
 

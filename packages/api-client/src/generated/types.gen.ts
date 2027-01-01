@@ -2222,6 +2222,10 @@ export type CommitteeOverview = {
      * Null for an ongoing Group.
      */
     organisationYear: number | null;
+    /**
+     * False once an ongoing Group is archived.
+     */
+    active: boolean;
     members: Array<RosterMember>;
     /**
      * In a finished year, the members who have been erased.

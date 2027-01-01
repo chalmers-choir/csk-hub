@@ -31,7 +31,8 @@ function account(name: AccountName, displayName: string, role: SeedUser["role"] 
     username: name,
     name: displayName,
     role,
-    joined: "2025-08-25"
+    // Before every committee in `seedArchivedCommittees`.
+    joined: "2019-08-25"
   }
 }
 
@@ -99,30 +100,55 @@ export async function giveAccountsTheirHistory(database: SeedDatabase) {
  * book committee has been appointed since.
  */
 export async function seedArchivedCommittees(database: SeedDatabase) {
-  const { startDate: thisYear } = organisationYearPeriod(currentOrganisationYear(stockholmToday()))
   const [, former] = FORMER_MEMBERS
-  for (const { type, name, members } of [
-    { type: GroupType.MemorisationCommittee, name: "Utantillkommittén 2025", members: ["medlem", "sexmasteriet"] },
-    { type: GroupType.GreenBookCommittee, name: "Gröna boken-kommittén 2024", members: ["medlem", "konsertmastare"] },
-    { type: GroupType.BlackBookCommittee, name: "Svarta boken-kommittén 2022", members: ["sexmasteriet"] },
-    { type: GroupType.AnniversaryCommittee, name: "Jubileumskommittén 2023", members: ["medlem", "webmasteriet"] }
+  for (const { type, name, from, until, members } of [
+    {
+      type: GroupType.MemorisationCommittee,
+      name: "Utantillkommittén 2025",
+      from: "2022-09-01",
+      until: "2025-06-01",
+      members: ["medlem", "sexmasteriet"]
+    },
+    {
+      type: GroupType.GreenBookCommittee,
+      name: "Gröna boken-kommittén 2024",
+      from: "2021-09-01",
+      until: "2024-06-01",
+      members: ["medlem", "konsertmastare"]
+    },
+    {
+      type: GroupType.BlackBookCommittee,
+      name: "Svarta boken-kommittén 2022",
+      from: "2020-09-01",
+      until: "2022-06-01",
+      members: ["sexmasteriet"]
+    },
+    {
+      type: GroupType.AnniversaryCommittee,
+      name: "Jubileumskommittén 2023",
+      from: "2022-01-15",
+      until: "2023-12-01",
+      members: ["medlem", "webmasteriet"]
+    }
   ] as const) {
     const [archived] = await database
       .insert(group)
-      .values({ type, name, active: false, archivedOn: thisYear })
+      .values({ type, name, active: false, archivedOn: until })
       .returning({ id: group.id })
     if (!archived) throw new Error("The archived committee was not created.")
 
     const people = [former, ...DEMO_ACCOUNTS.filter(({ id }) => members.some((member) => id === accountId(member)))]
-    for (const { id, joined } of people)
+    for (const { id, joined } of people) {
+      if (joined >= until) continue
       must(
         await addDirectMembership(database, {
           userId: id,
           groupId: archived.id,
-          startDate: joined,
-          endDate: thisYear
+          startDate: joined > from ? joined : from,
+          endDate: until
         })
       )
+    }
   }
 }
 

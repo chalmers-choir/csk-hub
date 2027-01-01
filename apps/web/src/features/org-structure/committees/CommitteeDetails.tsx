@@ -6,11 +6,11 @@ import { ChevronLeftIcon } from "lucide-react"
 import { useTranslations } from "@/core/i18n/translations"
 import { Badge } from "@/shared/ui/base/badge"
 import { cn } from "@/shared/utils"
-import { boardLink, committeeLink } from "../command-state"
+import { boardLink } from "../command-state"
 import { ErasedPerson } from "../ErasedPerson"
 import { SlotRow } from "../positions/SlotRow"
 import type { CommitteesRoster } from "../queries"
-import { YearBanner, YearStepper } from "../YearStepper"
+import { YearBanner } from "../YearStepper"
 import { ChoirCoverage, RecruitmentRoster, Roster } from "./CommitteeRoster"
 import { GroupNameActions } from "./GroupNameDialogs"
 import { AddMembersDialog } from "./MemberDialogs"
@@ -23,6 +23,7 @@ export function CommitteeDetails({ className, ...props }: CommitteeProps & { cla
   const { year, today, setUp } = roster
   const t = useTranslations("OrgAdmin.committees")
   const isAnnual = committee.organisationYear !== null
+  const isFinished = yearPhase(year, today) === "ended"
 
   return (
     <div className={cn("flex min-w-0 flex-col gap-5", className)}>
@@ -36,7 +37,7 @@ export function CommitteeDetails({ className, ...props }: CommitteeProps & { cla
         {t("all")}
       </Link>
       <CommitteeHeading {...props} />
-      {isAnnual ? <YearBanner year={year} today={today} setUp={setUp} /> : null}
+      {isAnnual || isFinished ? <YearBanner year={year} today={today} setUp={setUp} /> : null}
       {committee.slots.length > 0 ? <CommitteePositions {...props} /> : null}
       <CommitteeMembers {...props} />
       {committee.erased.length > 0 ? <ErasedMembers periods={committee.erased} /> : null}
@@ -44,27 +45,20 @@ export function CommitteeDetails({ className, ...props }: CommitteeProps & { cla
   )
 }
 
-function CommitteeHeading({ roster: { year, years, today }, committee, name }: CommitteeProps) {
+function CommitteeHeading({ committee, name }: CommitteeProps) {
   const t = useTranslations("OrgAdmin.committees")
-  const isAnnual = committee.organisationYear !== null
+  const groups = useTranslations("Groups")
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-4">
       <h2 className="font-heading text-xl font-semibold">{name}</h2>
       <div className="flex flex-wrap items-center gap-2">
         {isNamedCommittee(committee.type) && committee.groupId ? (
-          <GroupNameActions groupId={committee.groupId} name={name} />
+          <>
+            <GroupNameActions groupId={committee.groupId} name={name} active={committee.active} />
+            <Badge variant="outline">{committee.active ? t("ongoing") : groups("archived")}</Badge>
+          </>
         ) : null}
-        {isAnnual ? (
-          <YearStepper
-            year={year}
-            years={years}
-            today={today}
-            link={(target) => committeeLink(committee.key, target)}
-          />
-        ) : (
-          <Badge variant="outline">{t("ongoing")}</Badge>
-        )}
       </div>
     </div>
   )
@@ -107,8 +101,7 @@ function CommitteePositions({ roster: { year, helpers }, committee }: CommitteeP
 function CommitteeMembers({ roster: { choirs, year, today }, committee, name }: CommitteeProps) {
   const t = useTranslations("OrgAdmin.committees")
   const { type, slots, members } = committee
-  const isAnnual = committee.organisationYear !== null
-  const editable = isAnnual ? yearPhase(year, today) !== "ended" : committee.groupId !== null
+  const editable = committee.active && yearPhase(year, today) !== "ended"
 
   if (type === GroupType.RecruitmentCommittee) {
     return <RecruitmentRoster committee={committee} name={name} slots={slots} editable={editable} />

@@ -38,6 +38,7 @@ const CommitteeSchema = z
     groupId: z.string().nullable().openapi({ description: "Null while the year's Group is not set up." }),
     name: z.string().nullable().openapi({ description: "Null for a committee named by its type." }),
     organisationYear: z.int().nullable().openapi({ description: "Null for an ongoing Group." }),
+    active: z.boolean().openapi({ description: "False once an ongoing Group is archived." }),
     members: z.array(RosterMemberSchema),
     erased: z
       .array(ErasedPeriodSchema)
@@ -51,7 +52,8 @@ const getCommitteesRosterRoute = createRoute({
   method: "get",
   path: "/organisation/committees",
   operationId: "getCommitteesRoster",
-  summary: "Every committee of a year with its members and what it is missing, then the ongoing Groups.",
+  summary:
+    "Every committee of a year with its members and what it is missing, then the ongoing Groups: those active now, or in a finished year those that had members then.",
   tags: ["org-structure"],
   request: { query: yearQuery },
   responses: {

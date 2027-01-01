@@ -7,7 +7,7 @@ import { useFormatter, useTranslations } from "@/core/i18n/translations"
 import { buttonVariants } from "@/shared/ui/base/button"
 import { cn } from "@/shared/utils"
 
-/** Each year is its own address. */
+/** Each year is its own address. Steps over years that nothing is recorded in. `years` is oldest first. */
 export function YearStepper({
   year,
   years,
@@ -21,8 +21,10 @@ export function YearStepper({
   link: (year: number) => LinkOptions
 }) {
   const t = useTranslations("OrgAdmin.year")
-  const step = (to: number, label: string, Icon: typeof ChevronLeftIcon) =>
-    years.includes(to) ? (
+  const previous = years.findLast((other) => other < year)
+  const next = years.find((other) => other > year)
+  const step = (to: number | undefined, label: string, Icon: typeof ChevronLeftIcon) =>
+    to !== undefined ? (
       <Link {...link(to)} aria-label={label} className={cn(buttonVariants({ variant: "outline", size: "icon" }))}>
         <Icon aria-hidden="true" />
       </Link>
@@ -33,11 +35,11 @@ export function YearStepper({
     )
   return (
     <nav aria-label={t("label")} className="flex items-center gap-2">
-      {step(year - 1, t("previous"), ChevronLeftIcon)}
+      {step(previous, t("previous"), ChevronLeftIcon)}
       <span className="min-w-28 text-center text-sm font-medium tabular-nums" aria-live="polite">
         {t(yearPhase(year, today), { year: yearLabel(year) })}
       </span>
-      {step(year + 1, t("next"), ChevronRightIcon)}
+      {step(next, t("next"), ChevronRightIcon)}
     </nav>
   )
 }

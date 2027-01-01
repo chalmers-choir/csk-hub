@@ -45,7 +45,7 @@ export function CreateOtherGroupDialog({ trigger }: { trigger: ReactElement }) {
   )
 }
 
-export function GroupNameActions({ groupId, name }: { groupId: string; name: string }) {
+export function GroupNameActions({ groupId, name, active }: { groupId: string; name: string; active: boolean }) {
   const t = useTranslations("Groups")
   return (
     <>
@@ -66,19 +66,21 @@ export function GroupNameActions({ groupId, name }: { groupId: string; name: str
           </form.AppField>
         )}
       </GroupCommandDialog>
-      <GroupCommandDialog
-        trigger={
-          <Button type="button" variant="ghost" size="sm">
-            {t("archive")}
-          </Button>
-        }
-        title={t("archiveTitle", { name })}
-        description={t("archiveDescription")}
-        defaultValues={{ groupId }}
-        mutation={archiveGroupMutation}
-        submitLabel={t("archive")}
-        destructive
-      />
+      {active ? (
+        <GroupCommandDialog
+          trigger={
+            <Button type="button" variant="ghost" size="sm">
+              {t("archive")}
+            </Button>
+          }
+          title={t("archiveTitle", { name })}
+          description={t("archiveDescription")}
+          defaultValues={{ groupId }}
+          mutation={archiveGroupMutation}
+          submitLabel={t("archive")}
+          destructive
+        />
+      ) : null}
     </>
   )
 }

@@ -8203,6 +8203,10 @@
             "nullable": true,
             "description": "Null for an ongoing Group."
           },
+          "active": {
+            "type": "boolean",
+            "description": "False once an ongoing Group is archived."
+          },
           "members": {
             "type": "array",
             "items": {
@@ -8255,6 +8259,7 @@
           "groupId",
           "name",
           "organisationYear",
+          "active",
           "members",
           "erased",
           "slots",
@@ -17397,7 +17402,7 @@
     "/api/v1/organisation/committees": {
       "get": {
         "operationId": "getCommitteesRoster",
-        "summary": "Every committee of a year with its members and what it is missing, then the ongoing Groups.",
+        "summary": "Every committee of a year with its members and what it is missing, then the ongoing Groups: those active now, or in a finished year those that had members then.",
         "tags": [
           "org-structure"
         ],

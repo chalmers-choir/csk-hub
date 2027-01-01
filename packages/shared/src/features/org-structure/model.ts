@@ -88,6 +88,8 @@ export type Committee = {
   groupId: string | null
   name: string | null
   organisationYear: number | null
+  /** False once a committee without a year is archived. */
+  active: boolean
   members: RosterMember[]
   /** In a finished year, the members who have been erased. */
   erased: ErasedPeriod[]
