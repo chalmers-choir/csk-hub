@@ -1,0 +1,69 @@
+{
+  "version": "0.16.0",
+  "date": "2027-01-01",
+  "locales": {
+    "en": {
+      "summary": "Event sign-ups, clearer member profiles and smoother everyday navigation.",
+      "changes": [
+        {
+          "title": "Event registration",
+          "description": "Sign up for events with registration forms, limited places and waiting lists. Organizers can manage registrations, see participants' answers and export lists."
+        },
+        {
+          "title": "Membership and choir history",
+          "description": "See your current choir sections, singing abilities and when you joined CSK. Membership status and choir placements now have their own history."
+        },
+        {
+          "title": "News and events",
+          "description": "Unread posts appear first. Choose who you publish or organize as before opening the editor, and navigate more smoothly between lists and details."
+        },
+        {
+          "title": "Administration",
+          "description": "Invite or import members with their joining term and choir section, manage membership status, and see recorded changes to the organization. Relevant organizers can access the administration pages they need."
+        }
+      ]
+    },
+    "sv": {
+      "summary": "Evenemangsanmälningar, tydligare medlemsprofiler och smidigare navigering.",
+      "changes": [
+        {
+          "title": "Evenemangsanmälan",
+          "description": "Anmäl dig till evenemang med anmälningsformulär, begränsat antal platser och väntelistor. Arrangörer kan hantera anmälningar, se deltagarnas svar och exportera listor."
+        },
+        {
+          "title": "Medlemskap och körhistorik",
+          "description": "Se vilka stämmor du sjunger i, vilka stämmor du kan sjunga och när du gick med i CSK. Medlemsstatus och körplaceringar har nu en egen historik."
+        },
+        {
+          "title": "Nyheter och evenemang",
+          "description": "Olästa inlägg visas först. Välj vem du publicerar eller arrangerar som innan redigeraren öppnas, och navigera smidigare mellan listor och detaljer."
+        },
+        {
+          "title": "Administration",
+          "description": "Bjud in eller importera medlemmar med inträdestermin och stämma, hantera medlemsstatus och se ändringar i organisationens historik. Ansvariga arrangörer får åtkomst till de administrationssidor de behöver."
+        }
+      ]
+    },
+    "de": {
+      "summary": "Veranstaltungsanmeldungen, übersichtlichere Mitgliederprofile und flüssigere Navigation.",
+      "changes": [
+        {
+          "title": "Veranstaltungsanmeldung",
+          "description": "Melde dich zu Veranstaltungen mit Anmeldeformularen, begrenzten Plätzen und Wartelisten an. Organisatoren können Anmeldungen verwalten, Antworten einsehen und Listen exportieren."
+        },
+        {
+          "title": "Mitgliedschaft und Chorverlauf",
+          "description": "Sieh deine aktuellen Stimmgruppen, deine stimmlichen Möglichkeiten und wann du CSK beigetreten bist. Mitgliedschaftsstatus und Chorzugehörigkeit haben jetzt einen eigenen Verlauf."
+        },
+        {
+          "title": "Neuigkeiten und Veranstaltungen",
+          "description": "Ungelesene Beiträge stehen zuerst. Wähle vor dem Öffnen des Editors, in wessen Namen du veröffentlichst oder organisierst, und wechsle flüssiger zwischen Listen und Detailseiten."
+        },
+        {
+          "title": "Administration",
+          "description": "Lade Mitglieder mit Eintrittssemester und Stimmgruppe ein oder importiere sie, verwalte den Mitgliedschaftsstatus und sieh Änderungen der Organisation ein. Verantwortliche Organisatoren erhalten Zugriff auf die benötigten Verwaltungsseiten."
+        }
+      ]
+    }
+  }
+}
