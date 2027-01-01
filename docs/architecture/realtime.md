@@ -102,7 +102,7 @@ or credentials.
 
 ## The event stream
 
-Redis needs `EVAL`, `XADD`, `XREAD`, `XREVRANGE` and `EXPIRE`; see
+Redis needs `EVAL`, `XADD`, `XREAD`, `XREVRANGE`, `EXPIRE`, `SET` and `MGET`; see
 [configuration](../operations/configuration.md#live-updates) for setting it up. Each open browser
 stream owns a blocking Redis connection. Browser delivery uses independent cursors, not a consumer
 group that would divide events between a User's tabs.
@@ -169,7 +169,7 @@ can still refresh the view.
 
 ## Online presence
 
-A visible tab reports recent input to `POST /api/realtime/presence` every 45 seconds until
+How Hub decides who is [Online](../domain/glossary.md). A visible tab reports recent input to `POST /api/realtime/presence` every 45 seconds until
 five minutes of inactivity. Redis holds a 90-second flag per session. Tabs share it and
 each device renews its own. Sign-out or revocation removes the session from lookups immediately.
 An open stream alone never makes someone online.
@@ -177,12 +177,7 @@ An open stream alone never makes someone online.
 Profiles and Conversations poll `POST /api/realtime/presence/lookup` once a minute in batches
 of up to 100 IDs. Only enabled accounts with a valid, non-impersonated session can report or
 read presence. As in the directory, Former members with access qualify and deactivated accounts
-stay hidden. Redis needs SET and MGET. When it is unavailable the app shows no indicators.
-
-Only Admins can read the last successful sign-in. Hub records it separately because signing out
-removes a session and renewing one says nothing about a new sign-in. A missing timestamp means
-there is no recorded sign-in, including accounts used before recording began. A failed write
-logs a warning and leaves sign-in available.
+stay hidden. Members can't hide that they are online. When Redis is unavailable the app shows no indicators.
 
 ## The web app's connection
 

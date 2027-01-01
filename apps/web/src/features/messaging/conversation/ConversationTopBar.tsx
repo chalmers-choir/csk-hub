@@ -1,7 +1,7 @@
-import { OnlineIndicator, useOnlineMembers } from "@/core/realtime/OnlineIndicator"
 import { Link } from "@tanstack/react-router"
 import { ChevronLeftIcon } from "lucide-react"
 import { useTranslations } from "@/core/i18n/translations"
+import { useOnlineMembers, WithOnlineIndicator } from "@/core/realtime/OnlineIndicator"
 import { AssociationStatusBadge } from "@/features/members/association-status"
 import { MemberAvatar } from "@/shared/ui/MemberAvatar"
 import { cn } from "@/shared/utils"
@@ -22,12 +22,9 @@ export function ConversationTopBar({
   const titleContent = (
     <>
       {conversation.kind === "direct" ? (
-        <span className="relative shrink-0">
+        <WithOnlineIndicator online={isOnline(conversation.otherMemberProfileId)}>
           <MemberAvatar small name={title} image={conversation.otherMemberImage} />
-          <span className="absolute right-0 bottom-0 flex">
-            <OnlineIndicator online={isOnline(conversation.otherMemberProfileId)} />
-          </span>
-        </span>
+        </WithOnlineIndicator>
       ) : null}
       <span className="truncate">{title}</span>
       {conversation.otherMemberIsFormer ? <AssociationStatusBadge status="former" /> : null}

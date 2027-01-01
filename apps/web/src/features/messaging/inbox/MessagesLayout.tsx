@@ -1,8 +1,8 @@
-import { OnlineIndicator, useOnlineMembers } from "@/core/realtime/OnlineIndicator"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { Link, Outlet, useLocation, useParams } from "@tanstack/react-router"
 import { UserRoundIcon, UsersRoundIcon } from "lucide-react"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
+import { useOnlineMembers, WithOnlineIndicator } from "@/core/realtime/OnlineIndicator"
 import { Reveal } from "@/shared/ui/Reveal"
 import { Badge } from "@/shared/ui/base/badge"
 import { Skeleton } from "@/shared/ui/base/skeleton"
@@ -63,23 +63,24 @@ export function MessagesLayout() {
                       )}
                     >
                       <div className={rowContentClass}>
-                        <span
-                          role="img"
-                          className={cn(iconClass, "bg-muted text-muted-foreground")}
-                          aria-label={t(conversation.kind === "group" ? "groupConversation" : "directConversation")}
-                          title={t(conversation.kind === "group" ? "groupConversation" : "directConversation")}
-                        >
-                          {conversation.kind === "group" ? (
-                            <UsersRoundIcon className="size-5" aria-hidden="true" />
-                          ) : (
-                            <UserRoundIcon className="size-5" aria-hidden="true" />
-                          )}
-                        </span>
+                        <WithOnlineIndicator online={isOnline(conversation.otherMemberProfileId)}>
+                          <span
+                            role="img"
+                            className={cn(iconClass, "bg-muted text-muted-foreground")}
+                            aria-label={t(conversation.kind === "group" ? "groupConversation" : "directConversation")}
+                            title={t(conversation.kind === "group" ? "groupConversation" : "directConversation")}
+                          >
+                            {conversation.kind === "group" ? (
+                              <UsersRoundIcon className="size-5" aria-hidden="true" />
+                            ) : (
+                              <UserRoundIcon className="size-5" aria-hidden="true" />
+                            )}
+                          </span>
+                        </WithOnlineIndicator>
                         <div className="min-w-0 flex-1">
                           <div className="flex items-baseline justify-between gap-2">
                             <p className={cn("truncate text-base leading-5 font-medium", unread && "font-semibold")}>
-                              {conversation.otherMemberName ?? t("erasedMember")}{" "}
-                              <OnlineIndicator online={isOnline(conversation.otherMemberProfileId)} />
+                              {conversation.otherMemberName ?? t("erasedMember")}
                             </p>
                             <time
                               className={cn(

@@ -17,13 +17,32 @@ test("members can see who is online but only an Admin sees the last sign-in", as
     expect((await phone.request.get("/api/v1/users")).status()).toBe(403)
 
     await signIn(page, fixtures.admin)
+    const online = page.getByRole("img", { name: "Online", exact: true })
     await page.goto(`/members/${member.id}`)
-    await expect(page.getByRole("img", { name: "Online", exact: true })).toBeVisible()
+    await expect(online).toBeVisible()
+    await page.getByRole("button", { name: "Message" }).click()
+    const dialog = page.getByRole("dialog")
+    await dialog.getByLabel("First message").fill("Are you there?")
+    await dialog.getByRole("button", { name: "Send message" }).click()
+    await expect(page).toHaveURL(/\/messages\/[0-9a-f-]+$/)
+    await expect(
+      page.getByRole("list", { name: "Conversations" }).getByRole("listitem").filter({ has: online })
+    ).toHaveText(new RegExp(member.name))
+    await expect(page.locator("section[data-full-screen]").getByRole("img", { name: "Online" })).toBeVisible()
+
     await page.goto("/admin/users")
     const row = page.getByRole("row").filter({ hasText: member.email })
     await expect(row).toBeVisible()
-    await expect(row).not.toContainText("No recorded sign-in")
+    await expect(row).not.toContainText(/Never signed in|Unknown/)
     await expect(page.getByRole("columnheader", { name: "Last sign-in" })).toBeVisible()
+
+    await phone.getByRole("button", { name: "My account" }).click()
+    await phone.getByRole("button", { name: "Sign out", exact: true }).click()
+    await expect(phone).toHaveURL(/\/login/)
+    const lookup = page.waitForResponse((response) => response.url().endsWith("/presence/lookup"))
+    await page.goto(`/members/${member.id}`)
+    await lookup
+    await expect(online).toBeHidden()
   } finally {
     await device.close()
   }

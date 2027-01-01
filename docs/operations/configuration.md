@@ -59,10 +59,10 @@ The [shared sender](https://github.com/chalmers-choir/csk-shared/tree/main/packa
 
 ## Live updates
 
-Set `REDIS_URL` to a Redis 7+ server to enable live updates and the push notifications that follow a
-Message. Use `rediss://` for a remote server, and give each environment its own database and
+Set `REDIS_URL` to a Redis 7+ server to enable live updates, the push notifications that follow a
+Message, and showing who is online. Use `rediss://` for a remote server, and give each environment its own database and
 `REDIS_KEY_PREFIX`. Without `REDIS_URL` the app works, but pages update only when they are loaded
-again, and only an Admin's broadcasts and test notifications are pushed.
+again, nobody is shown as online, and only an Admin's broadcasts and test notifications are pushed.
 
 Each open browser tab holds a Redis connection of its own, so size the server's connection limit for
 concurrent tabs.
