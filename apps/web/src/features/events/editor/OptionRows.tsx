@@ -5,7 +5,7 @@ import { Plus, X } from "lucide-react"
 import { useTranslations } from "@/core/i18n/translations"
 import { withForm } from "@/shared/forms/Form"
 import { Button } from "@/shared/ui/base/button"
-import { useRowKeys } from "./use-row-keys"
+import { useRowKeys } from "@/shared/hooks/use-row-keys"
 
 /** What a choice question offers, in order; it always offers something. */
 export const OptionRows = withForm({

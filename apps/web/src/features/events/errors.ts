@@ -41,6 +41,7 @@ export const ERROR_FIELD: Record<EventCommandError, EventFormField> = {
   "target-group-not-found": "targets",
   "target-group-archived": "targets",
   "target-group-other-year": "targets",
+  "audience-choice-required": "targets",
   "target-empty": "targets",
   "target-duplicate": "targets",
   "detail-incomplete": "details",

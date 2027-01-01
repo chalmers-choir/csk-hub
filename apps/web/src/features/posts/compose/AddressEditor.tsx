@@ -1,20 +1,15 @@
-import type { PostAudienceTarget } from "@csk-hub/api-client"
 import { validationMessageIds } from "@csk-hub/shared/shared/schemas"
-import { AnimatePresence } from "motion/react"
-import { useId, useState } from "react"
+import { useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { useValidationMessage } from "@/core/i18n/ValidationErrors"
+import { AudienceEditor, type AudienceTarget, type AudienceValue } from "@/features/org-structure/audience-editor"
 import { SelectField } from "@/shared/forms/Fields"
 import { Button } from "@/shared/ui/base/button"
-import { Checkbox } from "@/shared/ui/base/checkbox"
 import { DialogClose, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/base/dialog"
-import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/shared/ui/base/field"
-import { RadioGroup, RadioGroupItem } from "@/shared/ui/base/radio-group"
-import { AudienceTargets, type TargetRow } from "./AudienceTargets"
+import { Field, FieldLabel } from "@/shared/ui/base/field"
 import { type AddressOptions, lostPublisher, type PostAddress } from "./post-address"
 
-/** Nothing is chosen until the Member picks one, so nobody publishes to everyone by accident. */
-type AudienceKind = "all" | "targets" | ""
+const MAX_TARGETS = 100
 
 /** Mounts each time the dialog opens, so Cancel leaves nothing behind. */
 export function AddressEditor({
@@ -25,27 +20,38 @@ export function AddressEditor({
   const { options, targetErrors, audienceInvalid } = props
   const t = useTranslations("Posts")
   const common = useTranslations("Common")
+  const formatValidation = useValidationMessage()
   const [publisherGroupId, setPublisherGroupId] = useState(initial.publisherGroupId)
-  const [audience, setAudience] = useState<AudienceKind>(initialAudience(initial))
-  const [includeFormer, setIncludeFormer] = useState(initial.includeFormer)
-  const [rows, setRows] = useState<TargetRow[]>(() =>
-    initial.targets.map((target, index) => ({ ...target, key: String(index) }))
-  )
+  const [audience, setAudience] = useState<AudienceValue>(() => initialAudience(initial))
+  const allowedGroupIds = options.audiencesByPublisher[publisherGroupId ?? ""] ?? []
+  const isAudienceMissing = Boolean(audienceInvalid) && audience.kind === ""
 
   function changePublisher(next: string) {
     // Targets the new publisher may not address would fail on save; drop them now.
     const usable = options.audiencesByPublisher[next] ?? []
-    setRows(rows.filter((row) => row.groupId === null || usable.includes(row.groupId)))
+    setAudience({
+      ...audience,
+      targets: audience.targets.filter(({ groupId }) => groupId === null || usable.includes(groupId))
+    })
     setPublisherGroupId(next || null)
   }
 
+  /** A Group chosen earlier stays readable once the publisher may no longer address it. */
+  function groupOptions({ groupId }: AudienceTarget) {
+    return options.groups.flatMap(({ id, name, active }) => {
+      if (allowedGroupIds.includes(id)) return [{ value: id, label: name }]
+      if (id !== groupId) return []
+      return [{ value: id, label: t(active ? "targetNoLongerAvailable" : "archivedGroup", { name }), disabled: true }]
+    })
+  }
+
   function done() {
-    const targets: PostAudienceTarget[] = rows.map(({ groupId, voiceFamily }) => ({ groupId, voiceFamily }))
+    const isForAll = audience.kind === "all"
     onDone({
       publisherGroupId,
-      audienceAll: audience === "all",
-      includeFormer: audience === "all" && includeFormer,
-      targets: audience === "targets" ? targets : []
+      audienceAll: isForAll,
+      includeFormer: isForAll && audience.includeFormer,
+      targets: audience.kind === "targets" ? audience.targets : []
     })
   }
 
@@ -56,20 +62,15 @@ export function AddressEditor({
       </DialogHeader>
       <div className="flex flex-col gap-4">
         <Publisher {...props} publisherGroupId={publisherGroupId} onChange={changePublisher} />
-        <AudienceChoice value={audience} missing={Boolean(audienceInvalid) && audience === ""} onChange={setAudience} />
-        {audience === "all" ? <IncludeFormer checked={includeFormer} onChange={setIncludeFormer} /> : null}
-        <AnimatePresence initial={false}>
-          {audience === "targets" ? (
-            <AudienceTargets
-              key="targets"
-              rows={rows}
-              onChange={setRows}
-              groups={options.groups}
-              allowedGroupIds={options.audiencesByPublisher[publisherGroupId ?? ""] ?? []}
-              targetErrors={targetErrors}
-            />
-          ) : null}
-        </AnimatePresence>
+        <AudienceEditor
+          key={publisherGroupId}
+          value={audience}
+          onChange={setAudience}
+          groupOptions={groupOptions}
+          maxTargets={MAX_TARGETS}
+          incompleteTargets={targetErrors}
+          error={isAudienceMissing ? formatValidation({ message: validationMessageIds.audienceRequired }) : undefined}
+        />
       </div>
       <DialogFooter>
         <DialogClose render={<Button type="button" variant="outline" />}>{common("cancel")}</DialogClose>
@@ -81,23 +82,10 @@ export function AddressEditor({
   )
 }
 
-/** Everyone in CSK leaves out those who have left, unless the Member includes them. */
-function IncludeFormer({ checked, onChange }: { checked: boolean; onChange: (checked: boolean) => void }) {
-  const t = useTranslations("Posts")
-  const id = useId()
-  return (
-    <Field orientation="horizontal">
-      <Checkbox id={id} checked={checked} onCheckedChange={onChange} />
-      <FieldLabel htmlFor={id} className="font-normal">
-        {t("includeFormer")}
-      </FieldLabel>
-    </Field>
-  )
-}
-
-function initialAudience({ audienceAll, targets }: PostAddress): AudienceKind {
-  if (audienceAll) return "all"
-  return targets.length ? "targets" : ""
+/** Nothing is chosen until the Member picks one, so nobody publishes to everyone by accident. */
+function initialAudience({ audienceAll, includeFormer, targets }: PostAddress): AudienceValue {
+  if (audienceAll) return { kind: "all", includeFormer, targets }
+  return { kind: targets.length ? "targets" : "", includeFormer, targets }
 }
 
 function Publisher({
@@ -133,42 +121,5 @@ function Publisher({
       ]}
       onValueChange={onChange}
     />
-  )
-}
-
-function AudienceChoice({
-  value,
-  missing,
-  onChange
-}: {
-  value: AudienceKind
-  missing: boolean
-  onChange: (value: AudienceKind) => void
-}) {
-  const t = useTranslations("Posts")
-  const formatValidation = useValidationMessage()
-  const id = useId()
-  const choices = [
-    { value: "all", label: t("allCsk") },
-    { value: "targets", label: t("selectedTargets") }
-  ]
-
-  return (
-    <FieldSet data-invalid={missing}>
-      <FieldLegend variant="label">{t("audienceLabel")}</FieldLegend>
-      <RadioGroup value={value} onValueChange={(next) => onChange(next as AudienceKind)}>
-        {choices.map((choice) => (
-          <Field key={choice.value} orientation="horizontal" data-invalid={missing}>
-            <RadioGroupItem id={`${id}-${choice.value}`} value={choice.value} aria-invalid={missing || undefined} />
-            <FieldLabel htmlFor={`${id}-${choice.value}`} className="font-normal">
-              {choice.label}
-            </FieldLabel>
-          </Field>
-        ))}
-      </RadioGroup>
-      <FieldError>
-        {missing ? formatValidation({ message: validationMessageIds.audienceRequired }) : undefined}
-      </FieldError>
-    </FieldSet>
   )
 }

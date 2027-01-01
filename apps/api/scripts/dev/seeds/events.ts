@@ -28,7 +28,7 @@ import { runSeed } from "./run"
  */
 
 // Column values may be SQL, so the database can read Stockholm wall-clock times.
-type EventValues = PgInsertValue<typeof event> & { title: string }
+type EventValues = Omit<PgInsertValue<typeof event>, "audienceAll"> & { title: string }
 
 const PAST_WEEKS = 4
 const COMING_WEEKS = 4
@@ -103,7 +103,10 @@ async function seed(database: Database, monday: string, now: Date) {
       extension?: (eventId: string) => Promise<unknown>
     } = {}
   ) => {
-    const [row] = await database.insert(event).values(values).returning({ id: event.id })
+    const [row] = await database
+      .insert(event)
+      .values({ ...values, audienceAll: !parts.targets?.length })
+      .returning({ id: event.id })
     if (!row) throw new Error(`No Event created for ${values.title}.`)
     await parts.extension?.(row.id)
     if (parts.targets?.length) {

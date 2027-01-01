@@ -13,6 +13,7 @@ const event = {
   seriesId: null,
   status: "Published" as const,
   startsAt: new Date("2026-10-01T16:00Z"),
+  audienceAll: false,
   includeFormer: false
 }
 const organiser = { id: "organiser", type: GroupType.Board, active: true, organisationYear: null }

@@ -26,6 +26,7 @@ const CONSTRAINT_VIOLATIONS: Record<string, EventViolation> = {
   event_organiser_group_id_group_id_fk: "organiser-group-not-found",
   event_detail_event_id_event_id_fk: "event-not-found",
   event_detail_label_not_blank_check: "detail-incomplete",
+  event_include_former_check: "audience-choice-required",
   event_target_event_id_event_id_fk: "event-not-found",
   event_target_group_id_group_id_fk: "target-group-not-found",
   event_target_not_empty_check: "target-empty",

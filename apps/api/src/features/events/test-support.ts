@@ -139,6 +139,7 @@ export function eventInput(overrides: Partial<EventInput> = {}): EventInput {
       startsAt: new Date("2026-11-03T17:00:00Z"),
       endsAt: new Date("2026-11-03T19:00:00Z")
     },
+    audienceAll: !overrides.targets?.length,
     ...overrides
   }
 }

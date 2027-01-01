@@ -893,6 +893,7 @@ export type ManagedEvent = {
         choirName: string | null;
         sectionVoice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
     } | null;
+    audienceAll: boolean;
     targets: Array<{
         group: {
             type: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'other';
@@ -963,7 +964,7 @@ export type CreatedEvent = {
 };
 
 export type EventViolation = {
-    code: 'EVENT_NOT_FOUND' | 'TITLE_REQUIRED' | 'DESCRIPTION_INVALID' | 'INVALID_DATE' | 'ENDS_BEFORE_START' | 'CALL_TIME_AFTER_START' | 'RESPOND_BY_AFTER_START' | 'RESPOND_BY_WITHOUT_PARTICIPATION' | 'PARTICIPATION_MODE_LOCKED' | 'STATUS_CHANGE_NOT_ALLOWED' | 'LOCATION_NOT_FOUND' | 'LOCATION_ARCHIVED' | 'LOCATION_NAME_REQUIRED' | 'LOCATION_NAME_TAKEN' | 'INVALID_MAP_URL' | 'ORGANISER_GROUP_NOT_FOUND' | 'ORGANISER_GROUP_ARCHIVED' | 'ORGANISER_GROUP_OTHER_YEAR' | 'TARGET_GROUP_NOT_FOUND' | 'TARGET_GROUP_ARCHIVED' | 'TARGET_GROUP_OTHER_YEAR' | 'TARGET_EMPTY' | 'TARGET_DUPLICATE' | 'DETAIL_INCOMPLETE' | 'USER_NOT_FOUND' | 'NOT_IN_AUDIENCE' | 'RESPONSES_CLOSED' | 'EVENT_STARTED' | 'ATTENDANCE_NOT_ALLOWED' | 'MAYBE_NOT_ALLOWED' | 'ABSENCE_REASON_REQUIRED' | 'ABSENCE_REASON_CONFLICT' | 'REASON_ONLY_WITH_NO' | 'ABSENCE_REASON_NOT_FOUND' | 'ABSENCE_REASON_ARCHIVED' | 'ABSENCE_REASON_LABEL_REQUIRED' | 'ABSENCE_REASON_LABEL_TAKEN' | 'LAST_DAY_BEFORE_FIRST' | 'DATE_IN_PAST' | 'NO_DATES' | 'TOO_MANY_DATES' | 'SERIES_NAME_REQUIRED' | 'NOT_A_CHOIR' | 'REGISTRATIONS_CLOSED' | 'REGISTRATION_DEADLINE_PASSED' | 'NOT_REGISTERED' | 'ANSWER_REQUIRED' | 'ANSWER_INVALID' | 'CAPACITY_INVALID' | 'CAPACITY_BELOW_CONFIRMED' | 'QUESTION_INCOMPLETE' | 'QUESTION_ANSWERED' | 'OPTION_CHOSEN' | 'NO_PLACE_AVAILABLE' | 'NOT_NEXT_IN_QUEUE';
+    code: 'EVENT_NOT_FOUND' | 'TITLE_REQUIRED' | 'DESCRIPTION_INVALID' | 'INVALID_DATE' | 'ENDS_BEFORE_START' | 'CALL_TIME_AFTER_START' | 'RESPOND_BY_AFTER_START' | 'RESPOND_BY_WITHOUT_PARTICIPATION' | 'PARTICIPATION_MODE_LOCKED' | 'STATUS_CHANGE_NOT_ALLOWED' | 'LOCATION_NOT_FOUND' | 'LOCATION_ARCHIVED' | 'LOCATION_NAME_REQUIRED' | 'LOCATION_NAME_TAKEN' | 'INVALID_MAP_URL' | 'ORGANISER_GROUP_NOT_FOUND' | 'ORGANISER_GROUP_ARCHIVED' | 'ORGANISER_GROUP_OTHER_YEAR' | 'TARGET_GROUP_NOT_FOUND' | 'TARGET_GROUP_ARCHIVED' | 'TARGET_GROUP_OTHER_YEAR' | 'AUDIENCE_CHOICE_REQUIRED' | 'TARGET_EMPTY' | 'TARGET_DUPLICATE' | 'DETAIL_INCOMPLETE' | 'USER_NOT_FOUND' | 'NOT_IN_AUDIENCE' | 'RESPONSES_CLOSED' | 'EVENT_STARTED' | 'ATTENDANCE_NOT_ALLOWED' | 'MAYBE_NOT_ALLOWED' | 'ABSENCE_REASON_REQUIRED' | 'ABSENCE_REASON_CONFLICT' | 'REASON_ONLY_WITH_NO' | 'ABSENCE_REASON_NOT_FOUND' | 'ABSENCE_REASON_ARCHIVED' | 'ABSENCE_REASON_LABEL_REQUIRED' | 'ABSENCE_REASON_LABEL_TAKEN' | 'LAST_DAY_BEFORE_FIRST' | 'DATE_IN_PAST' | 'NO_DATES' | 'TOO_MANY_DATES' | 'SERIES_NAME_REQUIRED' | 'NOT_A_CHOIR' | 'REGISTRATIONS_CLOSED' | 'REGISTRATION_DEADLINE_PASSED' | 'NOT_REGISTERED' | 'ANSWER_REQUIRED' | 'ANSWER_INVALID' | 'CAPACITY_INVALID' | 'CAPACITY_BELOW_CONFIRMED' | 'QUESTION_INCOMPLETE' | 'QUESTION_ANSWERED' | 'OPTION_CHOSEN' | 'NO_PLACE_AVAILABLE' | 'NOT_NEXT_IN_QUEUE';
 };
 
 /**
@@ -1008,6 +1009,10 @@ export type EventForm = {
         groupId?: string;
         voiceFamily?: 'S' | 'A' | 'T' | 'B';
     }>;
+    /**
+     * For everyone in CSK, in place of targets. An Event needs one or the other.
+     */
+    audienceAll: boolean;
     /**
      * Whether everyone in CSK includes Former members. Ignored with targets.
      */
@@ -1098,6 +1103,7 @@ export type EventFormValues = {
         groupId: string;
         voiceFamily: 'S' | 'A' | 'T' | 'B' | '';
     }>;
+    audienceAll: boolean;
     includeFormer: boolean;
     details: Array<{
         label: string;
@@ -1566,7 +1572,11 @@ export type EventPage = {
     responsibleName: string | null;
     costInfo: string | null;
     /**
-     * Unsorted; empty means everyone in CSK.
+     * Whether the Event is for everyone in CSK.
+     */
+    audienceAll: boolean;
+    /**
+     * Unsorted.
      */
     targets: Array<{
         group: {

@@ -2,7 +2,7 @@ import { afterAll, expect, test } from "bun:test"
 import { eq } from "drizzle-orm"
 import { getEnv } from "@/core/config/env"
 import { activityDelivery } from "@/core/db/schema/activity"
-import { event } from "@/core/db/schema/events"
+import { event, eventTarget } from "@/core/db/schema/events"
 import { directMembership } from "@/core/db/schema/org-structure"
 import { describeWithDatabase } from "@test/database"
 import { associationMembership } from "@/core/db/schema/association-membership"
@@ -115,6 +115,34 @@ describeWithDatabase("the calendar, Responses and attendance over HTTP", databas
     expect(await save({ includeFormer: true })).toBe(true)
     expect(await reaches(former)).toBe(true)
     expect(await save({ includeFormer: true, targets: [{ groupId: await t.choir() }] })).toBe(false)
+  })
+
+  test("an Event that loses its Target is hidden from Members, not shown to everyone", async () => {
+    const member = await h.signedIn()
+    const choirId = await t.choir()
+    await t.member(member.member.id, choirId)
+    const eventId = await stored({
+      participationMode: "ResponseRequired",
+      targets: [{ groupId: choirId, voiceFamily: null }]
+    })
+    const path = `/api/v1/events/${eventId}`
+    expect((await h.request(path, { cookie: member.cookie })).status).toBe(200)
+
+    await t.db.delete(eventTarget).where(eq(eventTarget.eventId, eventId))
+    expect((await h.request(path, { cookie: member.cookie })).status).toBe(404)
+    const answer = await h.request(`${path}/response`, { cookie: member.cookie, body: { answer: "Yes" } })
+    expect(answer.ok).toBe(false)
+    const calendar = await json(await h.request("/api/v1/events", { cookie: member.cookie }))
+    expect((calendar.items as { id: string }[]).map(({ id }) => id)).not.toContain(eventId)
+  })
+
+  test("the Event form must say who the Event is for", async () => {
+    const admin = await h.signedIn({ role: "admin" })
+    const create = (body: object) => h.request("/api/v1/events", { cookie: admin.cookie, body })
+    const { audienceAll: _, ...unsaid } = form()
+    expect((await create(unsaid)).status).toBe(400)
+    const refused = await create(form({ audienceAll: false }))
+    expect((await json(refused)).code).toBe("AUDIENCE_CHOICE_REQUIRED")
   })
 
   test("an Event reaches its Audience's calendar and page, and stays hidden from everyone else", async () => {

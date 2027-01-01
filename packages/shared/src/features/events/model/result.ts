@@ -25,6 +25,7 @@ export const EVENT_VIOLATIONS = [
   "target-group-not-found",
   "target-group-archived",
   "target-group-other-year",
+  "audience-choice-required",
   "target-empty",
   "target-duplicate",
   "detail-incomplete",

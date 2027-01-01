@@ -41,7 +41,8 @@ export async function listManagedEvents(
         startsAt: event.startsAt,
         endsAt: event.endsAt,
         allDay: event.allDay,
-        organiserGroupId: event.organiserGroupId
+        organiserGroupId: event.organiserGroupId,
+        audienceAll: event.audienceAll
       })
       .from(event)
       .where(

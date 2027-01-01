@@ -88,8 +88,9 @@ test("an organiser creates and publishes an Event, and only its audience sees it
   await pickNextMonth(organising, "Starts")
   await organising.getByRole("textbox", { name: "Starts Time" }).fill("18:00")
   await expect(organising.getByText(`Organising as: ${gigName}`, { exact: true })).toBeVisible()
-  await organising.getByRole("button", { name: "Add Target" }).click()
-  await choose(organising, "Target 1 group", choirName)
+  await organising.getByRole("radio", { name: "Selected groups / voice families" }).click()
+  await organising.getByRole("button", { name: "Add target" }).click()
+  await choose(organising, "Group for target 1", choirName)
   await choose(organising, "Voice family", "B")
   await expect(organising.getByRole("combobox", { name: "Voice family" })).toContainText("B")
   await choose(organising, "Voice family", "Any voice")
@@ -334,8 +335,8 @@ test("a member finds recent events and records actual attendance; a manager can 
     singing.getByRole("region", { name: "Range" }).getByText("B2: not reported", { exact: true })
   ).toBeVisible()
   const result = await sql(
-    `insert into event (title, type, status, participation_mode, starts_at, ends_at)
-     values ($1, 'Concert', 'Published', 'ResponseRequiredStrict', now() - interval '3 hours', now() - interval '1 hour') returning id`,
+    `insert into event (title, type, status, participation_mode, audience_all, starts_at, ends_at)
+     values ($1, 'Concert', 'Published', 'ResponseRequiredStrict', false, now() - interval '3 hours', now() - interval '1 hour') returning id`,
     [title]
   )
   const eventId = result.rows[0].id
@@ -347,8 +348,8 @@ test("a member finds recent events and records actual attendance; a manager can 
     [eventId, singer.id]
   )
   const older = await sql(
-    `insert into event (title, type, status, participation_mode, starts_at, ends_at)
-     select $1 || n, 'Concert', 'Published', 'ResponseRequiredStrict',
+    `insert into event (title, type, status, participation_mode, audience_all, starts_at, ends_at)
+     select $1 || n, 'Concert', 'Published', 'ResponseRequiredStrict', false,
             now() - (n + 3) * interval '1 hour', now() - (n + 2) * interval '1 hour'
      from generate_series(1, 4) n returning id, title`,
     [`Past attendance ${run} `]
@@ -416,8 +417,8 @@ test("both calendar periods are prefetched and scroll through further pages with
     ["Past", -1]
   ] as const) {
     const inserted = await sql(
-      `insert into event (title, type, status, participation_mode, starts_at, ends_at)
-       select $1 || ' ' || number, 'Meeting', 'Published', 'None',
+      `insert into event (title, type, status, participation_mode, audience_all, starts_at, ends_at)
+       select $1 || ' ' || number, 'Meeting', 'Published', 'None', false,
               now() + $2 * (number + 30) * interval '1 day',
               now() + $2 * (number + 30) * interval '1 day' + interval '1 hour'
        from generate_series(1, 21) number returning id`,

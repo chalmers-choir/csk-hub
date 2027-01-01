@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test"
 import { eventFormSchema } from "./event-input"
 
 function parse(fields: { schedule: Record<string, unknown>; callTime?: string }) {
-  const blank = { description: null, rehearsal: {}, gig: {}, social: {}, targets: [], details: [] }
+  const blank = { description: null, rehearsal: {}, gig: {}, social: {}, audienceAll: true, targets: [], details: [] }
   return eventFormSchema.parse({ type: "Gig", title: "Julkonsert", participationMode: "None", ...blank, ...fields })
 }
 

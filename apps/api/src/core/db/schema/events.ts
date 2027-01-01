@@ -115,8 +115,10 @@ export const event = pgTable(
     participationMode: participationMode("participation_mode").notNull(),
     // Decides who may edit; not the audience.
     organiserGroupId: uuid("organiser_group_id").references(() => group.id, { onDelete: "restrict" }),
-    // Everyone in CSK leaves out Former members unless the organiser includes them. That it is only set on an Event
-    // without Targets is the app's job.
+    // No database default: a forgotten audience would address all of CSK. Without this and without Targets the
+    // Event is for nobody, so a Target that goes missing hides the Event instead of showing it to everyone.
+    audienceAll: boolean("audience_all").notNull(),
+    // Everyone in CSK leaves out Former members unless the organiser includes them.
     includeFormer: boolean("include_former").default(false).notNull(),
     // The most confirmed Registrations; null for no limit.
     registrationCapacity: integer("registration_capacity"),
@@ -131,6 +133,7 @@ export const event = pgTable(
     index("event_starts_at_idx").on(table.startsAt),
     index("event_series_id_idx").on(table.seriesId),
     index("event_organiser_group_id_idx").on(table.organiserGroupId),
+    check("event_include_former_check", sql`${table.audienceAll} or not ${table.includeFormer}`),
     check("event_title_not_blank_check", sql`length(btrim(${table.title})) > 0`),
     check("event_period_check", sql`${table.endsAt} > ${table.startsAt}`),
     check("event_call_time_check", sql`${table.callTime} IS NULL OR ${table.callTime} <= ${table.startsAt}`),
@@ -211,9 +214,9 @@ export const socialEvent = pgTable(
 )
 
 /**
- * Several rows are OR'ed; inside a row, the group and the Voice family are AND'ed. An Event with no
- * rows is for everyone in CSK. The audience is computed from these and dated Memberships, never
- * stored.
+ * Several rows are OR'ed; inside a row, the group and the Voice family are AND'ed. Everyone in CSK
+ * is said on the Event, never by having no rows. The audience is computed from these and dated
+ * Memberships, never stored.
  */
 export const eventTarget = pgTable(
   "event_target",

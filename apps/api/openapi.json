@@ -3393,6 +3393,9 @@
               "sectionVoice"
             ]
           },
+          "audienceAll": {
+            "type": "boolean"
+          },
           "targets": {
             "type": "array",
             "items": {
@@ -3490,6 +3493,7 @@
           "endsAt",
           "allDay",
           "organiserGroup",
+          "audienceAll",
           "targets"
         ]
       },
@@ -3650,6 +3654,7 @@
               "TARGET_GROUP_NOT_FOUND",
               "TARGET_GROUP_ARCHIVED",
               "TARGET_GROUP_OTHER_YEAR",
+              "AUDIENCE_CHOICE_REQUIRED",
               "TARGET_EMPTY",
               "TARGET_DUPLICATE",
               "DETAIL_INCOMPLETE",
@@ -3843,6 +3848,10 @@
             },
             "maxItems": 50
           },
+          "audienceAll": {
+            "type": "boolean",
+            "description": "For everyone in CSK, in place of targets. An Event needs one or the other."
+          },
           "includeFormer": {
             "type": "boolean",
             "description": "Whether everyone in CSK includes Former members. Ignored with targets."
@@ -3976,6 +3985,7 @@
           "gig",
           "social",
           "targets",
+          "audienceAll",
           "details"
         ],
         "description": "The Event form. Times are Stockholm wall-clock `YYYY-MM-DDTHH:mm`, days `YYYY-MM-DD`; a missing field is blank."
@@ -4149,6 +4159,9 @@
               ]
             }
           },
+          "audienceAll": {
+            "type": "boolean"
+          },
           "includeFormer": {
             "type": "boolean"
           },
@@ -4260,6 +4273,7 @@
           "contactDetails",
           "costInfo",
           "targets",
+          "audienceAll",
           "includeFormer",
           "details",
           "registrationCapacity",
@@ -5743,6 +5757,10 @@
             "type": "string",
             "nullable": true
           },
+          "audienceAll": {
+            "type": "boolean",
+            "description": "Whether the Event is for everyone in CSK."
+          },
           "targets": {
             "type": "array",
             "items": {
@@ -5829,7 +5847,7 @@
                 "voiceFamily"
               ]
             },
-            "description": "Unsorted; empty means everyone in CSK."
+            "description": "Unsorted."
           },
           "permissions": {
             "type": "object",
@@ -6253,6 +6271,7 @@
           "leaderName",
           "responsibleName",
           "costInfo",
+          "audienceAll",
           "targets",
           "permissions",
           "attendance",

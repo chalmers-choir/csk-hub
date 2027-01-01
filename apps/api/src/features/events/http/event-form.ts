@@ -70,6 +70,7 @@ const FormValuesSchema = z
     contactDetails: z.string(),
     costInfo: z.string(),
     targets: z.array(z.object({ groupId: z.string(), voiceFamily: VoiceFamilySchema.or(z.literal("")) })),
+    audienceAll: z.boolean(),
     includeFormer: z.boolean(),
     details: z.array(z.object({ label: z.string(), value: z.string() })),
     registrationCapacity: z.string().openapi({ description: "Blank for no limit." }),

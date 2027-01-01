@@ -26,14 +26,15 @@ export type AudienceMember = {
 
 export type AudienceEvent = {
   startsAt: Date
-  /** Only matters without Targets. */
+  audienceAll: boolean
+  /** Only matters when it is for everyone. */
   includeFormer: boolean
   targets: readonly AudienceTarget[]
 }
 
 /**
- * Whether someone is in the Event's Audience. An Event without Targets is for everyone in CSK, where Former members
- * only count when it includes them, and one with several is for whoever matches any of them.
+ * Whether someone is in the Event's Audience. One for everyone in CSK leaves out Former members unless it
+ * includes them, and any other is for whoever matches one of its Targets. Without any it is for nobody.
  *
  * Memberships and status count on the day the Event starts, in Stockholm time. Pass `now` when deciding who may see the Event:
  * until it starts, a Membership that has already ended then gives no access. From the start on it does again, so
@@ -41,7 +42,7 @@ export type AudienceEvent = {
  */
 export function inAudience(member: AudienceMember, event: AudienceEvent, now?: Date): boolean {
   const eventDay = stockholmDate(event.startsAt)
-  if (event.targets.length === 0) return event.includeFormer || !isFormerOn(member, eventDay)
+  if (event.audienceAll) return event.includeFormer || !isFormerOn(member, eventDay)
 
   let counting = member.memberships.filter((membership) => periodIncludes(membership, eventDay))
 

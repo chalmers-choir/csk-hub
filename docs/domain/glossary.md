@@ -305,12 +305,12 @@ _Avoid_: Host, owner, Audience
 
 **Target**:
 One rule for who an Event is for: a Group, a Voice family, or both together, as in "B in KK".
-Several Targets add up; an Event with none is for everyone in CSK, Former members only when it includes them.
+Several Targets add up. An Event for everyone in CSK says so itself and has none.
 _Avoid_: Invitee, recipient, filter
 
 **Audience**:
 The Users an Event is for, worked out from its Targets and the Memberships and status on
-the Event's date, never stored. Without Targets it is everyone in CSK, whatever their Memberships.
+the Event's date, never stored. It can instead be everyone in CSK, whatever their Memberships, with Former members only when it includes them.
 _Avoid_: Invitees, guest list, attendees
 
 **Participation mode**:
