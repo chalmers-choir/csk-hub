@@ -54,16 +54,20 @@ the five named accounts can sign in. Their password is in csk-infra's `secrets/d
 | `DEMO_SIGN_IN_CLIENTS` | The other applications' sign-in clients, separated by spaces: `<application>,<origin>,<client ID>,<client secret>` |
 | `DEMO_BOOKIE_SERVICE_CLIENT` | JSON object with distinct `clientId` and `clientSecret`, matching Bookie service credentials; required when Bookie login is seeded |
 | `DEMO_OPS_SERVICE_CLIENT` | Optional JSON object with `clientId` and `clientSecret`, matching the `development` credentials in staging Ops |
+| `DEMO_SERVICE_CLIENTS` | Optional JSON object keyed by `csk-hub`, `klokkylen`, `utantill` and `chalmers-sangkor`; each entry holds the distinct `clientId` and `clientSecret` matching its runtime credentials |
 
 The command also refuses a database with anyone in it who isn't a demo person, and then adds nothing.
 
 The clients live in Hub's database, so without them nobody could sign in to the other applications on dev
 after a reset. When an application's callback or access changes, also change `sign-in-clients.ts` beside
 the seeds. Bookie has a separate service identity for Website revalidation. The configured
-`DEMO_BOOKIE_SERVICE_CLIENT` is required when Bookie login is configured. When the optional Ops
-service client is configured, the seed also registers the five DEV API origins and
-their read-only diagnostics scopes. It preserves existing scopes (including website revalidation), refuses incompatible
-existing clients or resources, and never prints the credential pair. Keep the pair in encrypted infrastructure settings.
+`DEMO_BOOKIE_SERVICE_CLIENT` is required when Bookie login is configured. The shared DEV seed registers
+the five API origins and their supported scopes, independently of the configured clients. Ops retains its
+diagnostics and maintenance grants. The other configured Service Clients begin with no grants; a fresh
+reset recreates their credentials without grants, while reseeding preserves existing Admin grants and
+deactivation. Conflicting registrations are refused and credentials are never printed. Keep the pairs
+in encrypted infrastructure settings. Configure only `API_CLIENT_ID` and `API_CLIENT_SECRET` on Hub's
+API runtime if it will make outbound API calls; the seed configuration belongs only to shared DEV.
 
 ## Run the local stack
 

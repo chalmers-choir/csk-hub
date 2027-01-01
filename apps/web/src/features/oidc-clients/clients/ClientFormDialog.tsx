@@ -117,7 +117,7 @@ function ClientForm({ client, resources, pending, error, onSubmit }: ClientFormP
       </FieldSet>
       {signIn ? null : <ServiceAccessFields resources={resources} scopes={apiScopes} onScopesChange={setApiScopes} />}
       <FieldError>{error}</FieldError>
-      <Button type="submit" disabled={pending || (!signIn && apiScopes.length === 0)}>
+      <Button type="submit" disabled={pending}>
         {t("save")}
       </Button>
     </form>

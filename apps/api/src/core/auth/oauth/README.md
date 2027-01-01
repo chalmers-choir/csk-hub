@@ -15,7 +15,8 @@ A Login Client uses authorization code and PKCE, redirects, Login Claims and opt
 User scopes. A Service Client uses client credentials and explicit machine scopes, no redirects,
 Login Claims or delegated grants. Register two credentials if an application uses both. A saved
 client's type cannot change, combined registrations are refused, and only a Service Client may
-obtain a client-credentials token.
+obtain a client-credentials token. A Service Client can be provisioned without any grants;
+it cannot obtain a token until an Admin explicitly grants an API scope.
 
 Deactivate a client before retiring it. Admins can permanently delete a deactivated client;
 its stored grants, tokens and consents are removed, but other applications' sessions and

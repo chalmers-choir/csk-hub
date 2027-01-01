@@ -133,7 +133,7 @@ test("an Admin reads in the change log who changed it, and what it was before", 
   await page.goto("/admin")
   await page.getByRole("link", { name: "Change log" }).click()
   await expect(page.getByRole("heading", { level: 1, name: "Change log" })).toBeVisible()
-  await page.getByLabel("Member", { exact: true }).selectOption({ label: personName })
+  await choose(page, "Member", personName)
   await expect(page).toHaveURL(new RegExp(`member=${personId}`))
 
   // Placed in the Choir and its Section. The Voice change began the same day, so it corrected the Section.
