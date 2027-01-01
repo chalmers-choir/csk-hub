@@ -330,9 +330,11 @@ test("a member who organises nothing is refused Event management", async () => {
 test("a member finds recent events and records actual attendance; a manager can correct it", async () => {
   const title = `Attendance concert ${run}`
   await singing.goto("/me")
-  await expect(singing.getByRole("region", { name: "Range" }).getByText("B1: can sing", { exact: true })).toBeVisible()
   await expect(
-    singing.getByRole("region", { name: "Range" }).getByText("B2: not reported", { exact: true })
+    singing.getByRole("region", { name: "Sings", exact: true }).getByText("B1: can sing", { exact: true })
+  ).toBeVisible()
+  await expect(
+    singing.getByRole("region", { name: "Sings", exact: true }).getByText("B2: not reported", { exact: true })
   ).toBeVisible()
   const result = await sql(
     `insert into event (title, type, status, participation_mode, audience_all, starts_at, ends_at)

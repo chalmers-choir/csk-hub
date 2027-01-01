@@ -48,7 +48,9 @@ test("a profile lists each current choir placement separately from singing abili
   await page.goto(`/members/${singer.id}`)
   const sections = page.getByRole("region", { name: "Sings in" })
   await expect(sections.getByText("No current section")).toBeVisible()
-  await expect(page.getByRole("region", { name: "Range" }).getByText("B2: can sing", { exact: true })).toBeVisible()
+  await expect(
+    page.getByRole("region", { name: "Sings", exact: true }).getByText("B2: can sing", { exact: true })
+  ).toBeVisible()
 
   const suffix = crypto.randomUUID().slice(0, 8)
   const names = [`KK${suffix}`, `MK${suffix}`]
@@ -66,7 +68,14 @@ test("a profile lists each current choir placement separately from singing abili
   await sql(`insert into voice_capability (user_id, voice) values ($1, 'B1')`, [singer.id])
   await page.reload()
   await expect(sections.getByRole("listitem")).toHaveCount(2)
-  for (const name of names) await expect(sections.getByText(`${name}B1`, { exact: true })).toBeVisible()
+  const range = page.getByRole("region", { name: "Sings", exact: true })
+  const b1 = range.getByRole("listitem").filter({ hasText: "B1: can sing" })
+  const b2 = range.getByRole("listitem").filter({ hasText: "B2: can sing" })
+  for (const name of names) {
+    await expect(sections.getByText(`${name}B1`, { exact: true })).toBeVisible()
+    await expect(b1.getByText(name, { exact: true })).toBeVisible()
+    await expect(b2.getByText(name, { exact: true })).toHaveCount(0)
+  }
   await expect(sections.getByText("No current section")).toHaveCount(0)
 })
 
@@ -92,7 +101,7 @@ test("a member edits their own voices and sees them on their profile", async ({ 
 
   await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "My account" }).click()
   await expect(page).toHaveURL(/\/me$/)
-  const range = page.getByRole("region", { name: "Range" })
+  const range = page.getByRole("region", { name: "Sings", exact: true })
   await expect(range.getByText(wanted ? "A2: can sing" : "A2: not reported", { exact: true })).toBeVisible()
 })
 

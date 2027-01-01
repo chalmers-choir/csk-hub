@@ -4,7 +4,7 @@ import { cn } from "@/shared/utils"
 
 const DIVISIONS: MemberProfile["capabilities"] = ["S1", "S2", "A1", "A2", "T1", "T2", "B1", "B2"]
 
-/** The Voices they can sing, high to low. */
+/** The Voices they can sing, high to low, with current Choir placements. */
 export function VoiceRange({ profile }: { profile: MemberProfile }) {
   const t = useTranslations("MemberProfiles")
   return (
@@ -17,8 +17,9 @@ export function VoiceRange({ profile }: { profile: MemberProfile }) {
       <ul className="flex items-stretch gap-1">
         {DIVISIONS.map((division) => {
           const can = profile.capabilities.includes(division)
+          const choirs = profile.choirs.filter((choir) => choir.section?.voice === division && choir.label.name)
           return (
-            <li key={division} className="flex flex-1 flex-col items-center gap-1.5">
+            <li key={division} className="flex min-w-0 flex-1 flex-col items-center gap-1.5">
               <span
                 className={cn(
                   "h-3 w-full",
@@ -31,6 +32,19 @@ export function VoiceRange({ profile }: { profile: MemberProfile }) {
                 {division}
                 <span className="sr-only">{can ? t("canSingVoice") : t("cannotSingVoice")}</span>
               </span>
+              {choirs.map(({ label, groupId }) => (
+                <span
+                  key={groupId}
+                  className="max-w-full truncate rounded-full bg-foreground px-1.5 text-[0.6rem] text-background"
+                  title={label.name ?? undefined}
+                >
+                  <span className="sr-only">
+                    {t("singsIn")}
+                    {": "}
+                  </span>
+                  <span>{label.name}</span>
+                </span>
+              ))}
             </li>
           )
         })}

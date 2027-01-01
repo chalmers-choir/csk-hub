@@ -37,12 +37,7 @@ export function MemberProfileSkeleton() {
       </div>
       <Skeleton className="h-24 rounded-4xl" />
       <Skeleton className="h-20 rounded-3xl" />
-      <div className="space-y-3">
-        <Skeleton className="h-6 w-24" />
-        <div className="flex gap-2">
-          <Skeleton className="h-7 w-20 rounded-full" />
-        </div>
-      </div>
+      <Skeleton className="h-20 rounded-3xl" />
       <Skeleton className="h-16 rounded-3xl" />
     </main>
   )
