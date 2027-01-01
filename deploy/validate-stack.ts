@@ -216,6 +216,21 @@ const checks: Array<[string, () => Promise<void>]> = [
     }
   ],
   [
+    "pages and scripts are sent compressed, and sign-in answers are not",
+    async () => {
+      const encoding = async (path: string) =>
+        (await request(path, { headers: { "accept-encoding": "br, gzip" } })).headers.get("content-encoding")
+      const script = (await (await request("/")).text()).match(/src="(\/assets\/[^"]+\.js)"/)?.[1]
+      check(script, "index.html names no script")
+      for (const path of ["/", script]) {
+        const actual = await encoding(path)
+        check(actual === "br", `${path} has content-encoding: ${actual}`)
+      }
+      const signIn = await encoding("/api/auth/.well-known/openid-configuration")
+      check(!signIn, `the sign-in API has content-encoding: ${signIn}`)
+    }
+  ],
+  [
     "pages, API responses and the service worker carry their security headers",
     async () => {
       for (const path of ["/", "/api/auth/ok", "/service-worker.js"]) {
