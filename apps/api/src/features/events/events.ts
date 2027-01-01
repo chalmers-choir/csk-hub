@@ -62,7 +62,10 @@ export type EventInput = {
   rehearsal?: { leaderUserId?: string | null }
   gig?: { responsibleUserId?: string | null; contactName?: string | null; contactDetails?: string | null }
   social?: { costInfo?: string | null }
-  /** Either everyone in CSK or at least one Target; an Event with neither or both is refused. */
+  /**
+   * Everyone in CSK may see it. Without Targets it is for everyone too, and with Targets for those only. An Event
+   * with neither is refused.
+   */
   audienceAll?: boolean
   targets?: EventTargetInput[]
   /** Kept only with everyone in CSK. */
@@ -202,7 +205,7 @@ async function eventValues(tx: Transaction, input: EventInput, current: CurrentR
   }
 
   const hasTargets = Boolean(input.targets?.length)
-  if (Boolean(input.audienceAll) === hasTargets) throw new RuleViolation("audience-choice-required")
+  if (!input.audienceAll && !hasTargets) throw new RuleViolation("audience-choice-required")
 
   const participationMode = input.participationMode ?? DEFAULT_PARTICIPATION_MODE[input.type]
   const capacity = collectsRegistrations(participationMode) ? (input.registration?.capacity ?? null) : null

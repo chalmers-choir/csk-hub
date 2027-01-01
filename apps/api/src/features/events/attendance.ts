@@ -3,12 +3,12 @@ import { GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
 import { and, eq, sql } from "drizzle-orm"
 import type { AuthorizationActor } from "@/core/authz"
 import { acceptsAttendance, hasAttendance } from "@/core/authz/attendance-policies"
-import type { AudienceMember } from "@/core/authz/event-audience"
+import { type AudienceMember, inAudience } from "@/core/authz/event-audience"
 import type { AttendanceEventAttributes } from "@/core/authz/model"
 import { evaluatePermission } from "@/core/authz/policy-registry"
 import type { Database } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
-import { event, eventAttendance, eventTarget } from "@/core/db/schema/events"
+import { event, eventAttendance, eventRegistration, eventResponse, eventTarget } from "@/core/db/schema/events"
 import {
   audienceMembersOn,
   getAudienceMember,
@@ -113,6 +113,7 @@ type AttendanceEvent = AttendanceEventAttributes & { targets: ReturnType<typeof 
 
 /**
  * The members whose attendance the actor may see, or null when there are none and the actor doesn't manage the Event.
+ * Everyone it is for, and of the others it is open to only those who said they would come or have a record.
  * Evaluated on the Event's date, not on today's choir placement.
  */
 export async function attendanceRoster(
@@ -133,9 +134,11 @@ export async function attendanceRoster(
 
   const memberOf = await audienceMembersOn(database, stockholmDate(event.startsAt))
   const records = await attendanceRecords(database, event.id)
+  const joining = await joiningUserIds(database, event.id)
   const users = await database.select({ userId: user.id, name: user.name }).from(user).orderBy(user.name)
 
   const members = users
+    .filter(({ userId }) => inAudience(memberOf(userId), event, now) || joining.has(userId) || records.has(userId))
     .filter(({ userId }) =>
       evaluatePermission(actor, {
         action: "attendance.view",
@@ -155,6 +158,19 @@ export async function attendanceRoster(
 
   if (!canManage && members.length === 0) return null
   return { members, canEdit: acceptsAttendance(event, now) }
+}
+
+/** Who answered Yes or holds a place. */
+async function joiningUserIds(database: Database, eventId: string) {
+  const answered = await database
+    .select({ userId: eventResponse.userId })
+    .from(eventResponse)
+    .where(and(eq(eventResponse.eventId, eventId), eq(eventResponse.answer, "Yes")))
+  const registered = await database
+    .select({ userId: eventRegistration.userId })
+    .from(eventRegistration)
+    .where(and(eq(eventRegistration.eventId, eventId), eq(eventRegistration.status, "Registered")))
+  return new Set([...answered, ...registered].map(({ userId }) => userId))
 }
 
 async function attendanceRecords(database: Database, eventId: string) {

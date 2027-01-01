@@ -24,7 +24,7 @@ export type NewsFeedEntry = {
   authorIsFormer: boolean
   showAuthor: boolean
   audienceAll: boolean
-  /** Complete audience for Post managers; matching targets for other readers. */
+  /** The complete audience for Post managers, and for all when everyone may read it; else the matching targets. */
   targets: { group: GroupLabelParts | null; voiceFamily: PostAudienceTarget["voiceFamily"] }[]
   publisher: GroupLabelParts | null
   lastEditorName: string | null
@@ -140,7 +140,7 @@ export async function publishedReadModels<Row extends PublishedRow>(
 
     const showAuthor = access.can({ action: "post.readAttribution", context })
     const showEditor = showAuthor && row.publisherGroupId !== null
-    const showAllTargets = access.can({ action: "post.update", context })
+    const showAllTargets = row.audienceAll || access.can({ action: "post.update", context })
     const shownTargets = audience.filter(
       (target) => showAllTargets || (access.actor !== null && matchesPostTarget(access.actor, target, relationships))
     )

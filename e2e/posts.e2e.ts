@@ -176,6 +176,31 @@ test("a member publishes to a Choir; its singers see the Post unread, live, and 
   await expect(outside.getByRole("heading", { name: "No access" })).toBeVisible()
 })
 
+test("a member shows a Choir's Post to everyone, for whom it is never unread, and takes that back", async () => {
+  async function showTo(choice: string) {
+    await writing.goto(`${personalPost}/edit`)
+    await writing.getByRole("button", { name: /Publish as/ }).click()
+    const dialog = writing.getByRole("dialog", { name: "Publisher and audience" })
+    await dialog.getByRole("radio", { name: choice, exact: true }).click()
+    await dialog.getByRole("button", { name: "Done" }).click()
+    await expect(dialog).toBeHidden()
+    await writing.getByRole("button", { name: "Save changes", exact: true }).click()
+    await expect(writing).toHaveURL(personalPost)
+  }
+
+  await showTo("Everyone in CSK")
+  await outside.goto("/news")
+  const card = outside.getByRole("listitem").filter({ hasText: "Rehearsal moves to the crypt" })
+  await expect(card).toContainText(choirName)
+  await expect(card.getByRole("img", { name: "Unread" })).toHaveCount(0)
+  await card.getByRole("link").click()
+  await expect(outside.getByText("Everyone in CSK can read it", { exact: true })).toBeVisible()
+
+  await showTo("Only the selected")
+  await outside.goto(personalPost)
+  await expect(outside.getByRole("heading", { level: 1, name: "Page not found" })).toBeVisible()
+})
+
 test("searching the feed finds a Post by a word in its text", async () => {
   await listening.goto("/news")
   await listening.getByLabel("Search posts").fill("warm clothes")

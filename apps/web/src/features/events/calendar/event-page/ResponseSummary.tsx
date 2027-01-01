@@ -3,8 +3,10 @@ import { useTranslations } from "@/core/i18n/translations"
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/base/card"
 import type { PageResponses } from "./ResponseRow"
 
+type Summary = NonNullable<PageResponses["summary"]>
+
 /** Attending members only; managers open Responses separately in the page actions. */
-export function ResponseSummary({ summary }: { summary: PageResponses["summary"] }) {
+export function ResponseSummary({ summary }: { summary: Summary }) {
   const t = useTranslations("Events.respond")
   return (
     <Card size="sm">
@@ -22,7 +24,7 @@ export function ResponseSummary({ summary }: { summary: PageResponses["summary"]
   )
 }
 
-function AttendingMembers({ summary }: { summary: PageResponses["summary"] }) {
+function AttendingMembers({ summary }: { summary: Summary }) {
   const t = useTranslations("Events.responses")
   const list = (members: typeof summary.attending) => (
     <ul className="list-disc space-y-1 pl-5 text-sm">

@@ -58,10 +58,16 @@ Audience permission is checked at publication, republication and whenever the se
 publisher or audience changes. An ordinary text edit may retain an existing audience even if the
 editor no longer belongs to it. Republication requires replacing/removing archived targets.
 
+A Post with targets can also be made visible to everyone in CSK. It is then still **for** its targets, and
+the rules above decide who may select them; being visible to everyone gives no right to address a Group. An
+author chooses this in the editor, where a Post that has lost its last target asks for an audience again and never
+becomes a Post for everyone.
+
 ## Reading
 
 A published Post addressed to all CSK is readable by every active User except Former members, who read it
-only if it includes them. The status today decides, so someone who leaves loses earlier Posts too. For selected
+only if it includes them. The status today decides, so someone who leaves loses earlier Posts too. The same
+goes for a Post with targets that is visible to everyone, which whoever a target matches can also read. For selected
 targets, matching **any one** target is enough. A Group criterion requires current Membership
 in that exact Group. A Voice-family criterion matches the Voice division in a current Section
 Membership, never self-reported voice capabilities. With a Choir criterion, that Section must
@@ -71,7 +77,9 @@ reading: newcomers see earlier Posts; former Members lose audience-based access.
 Previously reading a Post does not grant continued access after its audience changes.
 
 Feed cards and Post details show the complete audience to Post managers (including personal
-authors and Admins), and only matching targets to other readers. All-CSK Posts show an all-CSK chip.
+authors and Admins), and only matching targets to other readers. All-CSK Posts show an all-CSK chip. A Post with
+targets that is visible to everyone shows all its targets to every reader, and its own page says that everyone in
+CSK can read it.
 Only the editor tells whether Former members are included. A personal Post by someone who has since left marks
 them as Former. These labels do not grant any additional readership.
 
@@ -88,8 +96,9 @@ There are three additional grounds for access:
 Historical credit grants no special access to a Group Post: a former representative
 must qualify through the audience or current management authority.
 
-These readership rules apply equally to the feed, direct links, unread counts, unread IDs
-and unread expiry information. The editor requires the editing authority shown below.
+These readership rules apply equally to the feed, search and direct links. Unread counts, unread IDs
+and unread expiry information cover only the Posts that are for the member, so a Post with targets is never unread
+for others who can read it. The editor requires the editing authority shown below.
 
 ## Editing, recall and discard
 
@@ -153,7 +162,7 @@ A new announcement should be a new Post.
 
 Publishing, editing or recalling a published Post sends a content-free refresh to active
 Members allowed to read it before or after the change. Readers who lose access still refresh
-so the Post disappears from their open feed.
+so the Post disappears from their open feed. Only the members a Post is for are notified of a new one.
 
 Memberships and appointments use Stockholm calendar dates. A term starts on its
 start date and ends before its end date. An annual Group can be newly selected as

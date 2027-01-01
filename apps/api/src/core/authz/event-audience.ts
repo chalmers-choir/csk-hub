@@ -26,24 +26,41 @@ export type AudienceMember = {
 
 export type AudienceEvent = {
   startsAt: Date
+  /** Everyone in CSK may see it. Without Targets it is for them too. */
   audienceAll: boolean
-  /** Only matters when it is for everyone. */
+  /** Only matters when everyone may see it. */
   includeFormer: boolean
   targets: readonly AudienceTarget[]
 }
 
 /**
- * Whether someone is in the Event's Audience. One for everyone in CSK leaves out Former members unless it
- * includes them, and any other is for whoever matches one of its Targets. Without any it is for nobody.
- *
- * Memberships and status count on the day the Event starts, in Stockholm time. Pass `now` when deciding who may see the Event:
- * until it starts, a Membership that has already ended then gives no access. From the start on it does again, so
- * someone who took part keeps their access after leaving.
+ * Whether the Event is for someone, so that they are asked to answer and counted when they don't. It is for whoever
+ * matches one of its Targets, and without Targets for everyone who may see it. Never use this to decide who may see
+ * an Event or take part in it: `isOpenTo` does that, and takes the same `now`.
  */
 export function inAudience(member: AudienceMember, event: AudienceEvent, now?: Date): boolean {
-  const eventDay = stockholmDate(event.startsAt)
-  if (event.audienceAll) return event.includeFormer || !isFormerOn(member, eventDay)
+  return event.targets.length > 0 ? matchesTargets(member, event, now) : isOpenToEveryone(member, event)
+}
 
+/**
+ * Whether someone may see the Event once it is published, and answer or register: its Audience, and everyone in CSK
+ * when it says so. Everyone leaves out Former members unless the Event includes them, but never someone its Targets
+ * match. With neither Targets nor everyone it is open to nobody.
+ *
+ * Memberships and status count on the day the Event starts, in Stockholm time. Pass `now` when deciding on access:
+ * until the Event starts, a Membership that has already ended then gives none. From the start on it does again, so
+ * someone who took part keeps their access after leaving.
+ */
+export function isOpenTo(member: AudienceMember, event: AudienceEvent, now?: Date): boolean {
+  return isOpenToEveryone(member, event) || matchesTargets(member, event, now)
+}
+
+function isOpenToEveryone(member: AudienceMember, { startsAt, audienceAll, includeFormer }: AudienceEvent): boolean {
+  return audienceAll && (includeFormer || !isFormerOn(member, stockholmDate(startsAt)))
+}
+
+function matchesTargets(member: AudienceMember, event: AudienceEvent, now: Date | undefined): boolean {
+  const eventDay = stockholmDate(event.startsAt)
   let counting = member.memberships.filter((membership) => periodIncludes(membership, eventDay))
 
   if (now && now < event.startsAt) {

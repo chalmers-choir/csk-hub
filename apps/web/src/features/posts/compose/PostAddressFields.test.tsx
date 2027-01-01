@@ -65,14 +65,16 @@ const label = (name: string) => {
   return found
 }
 
+const UNADDRESSED: PostAddress = {
+  publisherGroupId: choir.id,
+  audienceAll: false,
+  includeFormer: false,
+  targets: []
+}
+
 /** Holds the address as the Post form does. */
-function Address({ changes }: { changes: PostAddress[] }) {
-  const [address, setAddress] = useState<PostAddress>({
-    publisherGroupId: choir.id,
-    audienceAll: false,
-    includeFormer: false,
-    targets: []
-  })
+function Address({ changes, initial }: { changes: PostAddress[]; initial: PostAddress }) {
+  const [address, setAddress] = useState(initial)
   return (
     <PostAddressFields
       value={address}
@@ -86,7 +88,8 @@ function Address({ changes }: { changes: PostAddress[] }) {
   )
 }
 
-test("the address changes only once the dialog applies it", async () => {
+/** The addresses the form is given, in order. */
+async function open(initial = UNADDRESSED) {
   container = document.createElement("div")
   document.body.appendChild(container)
   root = createRoot(container)
@@ -94,10 +97,15 @@ test("the address changes only once the dialog applies it", async () => {
   await act(async () =>
     root?.render(
       <I18nProvider initial={{ locale: "en", messages: getMessages("en") }}>
-        <Address changes={changes} />
+        <Address changes={changes} initial={initial} />
       </I18nProvider>
     )
   )
+  return changes
+}
+
+test("the address changes only once the dialog applies it", async () => {
+  const changes = await open()
   expect(button("Edit").textContent).toContain("Choose an audience")
 
   await click(button("Edit"))
@@ -116,4 +124,23 @@ test("the address changes only once the dialog applies it", async () => {
   await click(button("Done"))
   expect(changes.at(-1)).toEqual({ publisherGroupId: choir.id, audienceAll: true, includeFormer: true, targets: [] })
   expect(button("Edit").textContent).toContain("All CSKFormer")
+})
+
+test("a Post for a Choir can be shown to everyone, but losing its last target doesn't address everyone", async () => {
+  const targets = [{ groupId: choir.id, voiceFamily: null }]
+  const changes = await open({ ...UNADDRESSED, targets })
+
+  await click(button("Edit"))
+  await click(label("Everyone in CSK"))
+  await click(button("Done"))
+  expect(changes.at(-1)).toEqual({ ...UNADDRESSED, audienceAll: true, targets })
+  expect(button("Edit").textContent).toContain("KammarkörenEveryone in CSK can read it")
+
+  await click(button("Edit"))
+  const remove = document.querySelector('[aria-label="Remove target 1"]')
+  if (!remove) throw new Error("Missing the button that removes the target")
+  await click(remove)
+  await click(button("Done"))
+  expect(changes.at(-1)).toEqual(UNADDRESSED)
+  expect(button("Edit").textContent).toContain("Choose an audience")
 })

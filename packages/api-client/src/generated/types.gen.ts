@@ -793,6 +793,9 @@ export type NewsFeedEntry = {
         choirName: string | null;
         sectionVoice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
     } | null;
+    /**
+     * Whether everyone in CSK may read it.
+     */
     audienceAll: boolean;
     lastEditorName: string | null;
     /**
@@ -805,7 +808,7 @@ export type NewsFeedEntry = {
      */
     editedAt: string | null;
     /**
-     * All targets for Post managers; matching targets for other readers.
+     * All targets for Post managers, and for every reader with `audienceAll`; else the reader's matching targets.
      */
     targets: Array<PostReaderTarget>;
     body: RichTextDocument;
@@ -851,6 +854,9 @@ export type LatestPosts = {
             choirName: string | null;
             sectionVoice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
         } | null;
+        /**
+         * Whether everyone in CSK may read it.
+         */
         audienceAll: boolean;
         lastEditorName: string | null;
         /**
@@ -893,6 +899,9 @@ export type ManagedEvent = {
         choirName: string | null;
         sectionVoice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
     } | null;
+    /**
+     * Whether everyone in CSK may see it.
+     */
     audienceAll: boolean;
     targets: Array<{
         group: {
@@ -1010,11 +1019,11 @@ export type EventForm = {
         voiceFamily?: 'S' | 'A' | 'T' | 'B';
     }>;
     /**
-     * For everyone in CSK, in place of targets. An Event needs one or the other.
+     * Whether everyone in CSK may see it. Without targets it is for everyone too; with targets, only for those. An Event needs this, targets or both.
      */
     audienceAll: boolean;
     /**
-     * Whether everyone in CSK includes Former members. Ignored with targets.
+     * Whether everyone in CSK includes Former members. Ignored without `audienceAll`.
      */
     includeFormer?: boolean;
     details: Array<{
@@ -1103,7 +1112,14 @@ export type EventFormValues = {
         groupId: string;
         voiceFamily: 'S' | 'A' | 'T' | 'B' | '';
     }>;
+    /**
+     * For everyone in CSK, and so without targets.
+     */
     audienceAll: boolean;
+    /**
+     * For the targets, but everyone in CSK may see it. Saved as `audienceAll` together with targets.
+     */
+    visibleToAll: boolean;
     includeFormer: boolean;
     details: Array<{
         label: string;
@@ -1512,7 +1528,7 @@ export type UpcomingEvent = {
      */
     rehearsalChoir: string | null;
     /**
-     * Whether the Event actually targets the caller, independent of management visibility.
+     * Whether the Event is for the caller, and not just one they manage or that everyone may see.
      */
     inAudience: boolean;
     status: 'Published' | 'Cancelled';
@@ -1524,7 +1540,7 @@ export type UpcomingEvent = {
      */
     location: string | null;
     /**
-     * Set on a Published Event taking Responses when the caller is in its Audience; `answer` is the caller's.
+     * Set on a Published Event taking Responses when it is for the caller or they have answered; `answer` is the caller's.
      */
     response: {
         answer: 'Yes' | 'No' | 'Maybe' | null;
@@ -1572,11 +1588,11 @@ export type EventPage = {
     responsibleName: string | null;
     costInfo: string | null;
     /**
-     * Whether the Event is for everyone in CSK.
+     * Whether everyone in CSK may see the Event. Without targets it is for them too.
      */
     audienceAll: boolean;
     /**
-     * Unsorted.
+     * Who the Event is for, unsorted.
      */
     targets: Array<{
         group: {
@@ -1601,7 +1617,7 @@ export type EventPage = {
          */
         viewResponses: boolean;
         /**
-         * In the Audience of a Published Event that has not started.
+         * May answer: the Event is open to the caller, is Published and has not started.
          */
         respond: boolean;
     };
@@ -1638,7 +1654,7 @@ export type EventPage = {
             label: string;
         }>;
         /**
-         * Attending names and, for a whole-choir rehearsal, their voice on the event date.
+         * Attending names and, for a whole-choir rehearsal, their voice on the event date. Null on a Rehearsal the caller may see but that is for others.
          */
         summary: {
             groupByVoice: boolean;
@@ -1646,7 +1662,7 @@ export type EventPage = {
                 name: string;
                 voice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
             }>;
-        };
+        } | null;
     } | null;
     /**
      * Null unless the Event is in Registration mode. Never carries anyone else's answers.
@@ -1663,7 +1679,7 @@ export type EventPage = {
         placesLeft: number | null;
         waitlisted: number;
         /**
-         * May sign up or edit their answers: in the Audience while Registration is open.
+         * May sign up or edit their answers: the Event is open to the caller and so is Registration.
          */
         canRegister: boolean;
         canWithdraw: boolean;
@@ -3908,6 +3924,9 @@ export type CreatePostData = {
         title: string;
         body: RichTextDocument;
         publisherGroupId: string | null;
+        /**
+         * Whether everyone in CSK may read it. Without targets it is for everyone too; with targets, for those.
+         */
         audienceAll: boolean;
         /**
          * Whether `audienceAll` reaches Former members too. Refused without it.
@@ -3974,6 +3993,9 @@ export type SaveDraftData = {
         title: string;
         body: RichTextDocument;
         publisherGroupId: string | null;
+        /**
+         * Whether everyone in CSK may read it. Without targets it is for everyone too; with targets, for those.
+         */
         audienceAll: boolean;
         /**
          * Whether `audienceAll` reaches Former members too. Refused without it.
@@ -4046,6 +4068,9 @@ export type EditPublishedPostData = {
         title: string;
         body: RichTextDocument;
         publisherGroupId: string | null;
+        /**
+         * Whether everyone in CSK may read it. Without targets it is for everyone too; with targets, for those.
+         */
         audienceAll: boolean;
         /**
          * Whether `audienceAll` reaches Former members too. Refused without it.

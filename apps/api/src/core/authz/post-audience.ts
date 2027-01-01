@@ -7,17 +7,35 @@ export function currentPostMemberships(actor: AuthorizationActor, { memberships,
   return memberships.filter((membership) => membership.userId === actor.userId && periodIncludes(membership, today))
 }
 
-/** Whether a Post with this address is for the actor, as opposed to one they may read because they manage it. */
+type AddressedPost = {
+  post: Pick<PostAttributes, "audienceAll" | "includeFormer">
+  targets: readonly PostAudienceTarget[]
+}
+
+/**
+ * Whether a Post with this address is for the actor, so that they are notified and it counts as unread. With Targets
+ * it is for whoever matches one, and without for everyone who may read it.
+ */
 export function inPostAudience(
   actor: AuthorizationActor,
-  {
-    post,
-    targets
-  }: { post: Pick<PostAttributes, "audienceAll" | "includeFormer">; targets: readonly PostAudienceTarget[] },
+  { post, targets }: AddressedPost,
   relationships: PostRelationships
 ): boolean {
-  if (post.audienceAll) return post.includeFormer || !relationships.isFormer
+  if (targets.length === 0) return isOpenToEveryone(post, relationships)
   return targets.some((target) => matchesPostTarget(actor, target, relationships))
+}
+
+/** Whether the address lets the actor read the Post, as opposed to reading it because they manage it. */
+export function isPostOpenTo(
+  actor: AuthorizationActor,
+  address: AddressedPost,
+  relationships: PostRelationships
+): boolean {
+  return isOpenToEveryone(address.post, relationships) || inPostAudience(actor, address, relationships)
+}
+
+function isOpenToEveryone({ audienceAll, includeFormer }: AddressedPost["post"], { isFormer }: PostRelationships) {
+  return audienceAll && (includeFormer || !isFormer)
 }
 
 /** Whether the actor's Memberships today put them in this Target. */

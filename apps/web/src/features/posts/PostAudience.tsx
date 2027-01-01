@@ -14,18 +14,25 @@ export function useNamedTargets() {
     targets.map(({ group, voiceFamily }) => ({ groupName: group ? groupLabel(group) : null, voiceFamily }))
 }
 
-/** The API supplies the complete audience for Post managers and matching targets for other readers. */
+/**
+ * Who the Post is for. The API supplies the complete audience for Post managers and for a Post everyone may read, and
+ * matching targets for other readers.
+ */
 export function PostAudience({
   audienceAll,
   targets,
+  showVisibility = false,
   className
 }: {
   audienceAll: boolean
   targets: NamedTarget[]
+  /** Also says when everyone may read a Post that is for these targets. */
+  showVisibility?: boolean
   className?: string
 }) {
   const t = useTranslations("Posts")
-  const labels = audienceAll
+  const isForAll = audienceAll && targets.length === 0
+  const labels = isForAll
     ? [t("allCsk")]
     : targets.map(({ groupName, voiceFamily }) => {
         if (voiceFamily)
@@ -36,7 +43,7 @@ export function PostAudience({
       })
   if (labels.length === 0) return null
   return (
-    <div role="group" aria-label={t("audienceLabel")} className={cn("flex flex-wrap gap-1.5", className)}>
+    <div role="group" aria-label={t("audienceLabel")} className={cn("flex flex-wrap items-center gap-1.5", className)}>
       {labels.map((label, index) => (
         <Badge
           key={index}
@@ -46,6 +53,9 @@ export function PostAudience({
           {label}
         </Badge>
       ))}
+      {showVisibility && audienceAll && !isForAll ? (
+        <span className="text-xs text-muted-foreground">{t("visibleToAll")}</span>
+      ) : null}
     </div>
   )
 }

@@ -2,7 +2,7 @@ import { GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
 import { isAdmin } from "./actors"
 import { currentPositions } from "./current-positions"
 import type { AudienceTarget } from "./audience-target"
-import { inAudience } from "./event-audience"
+import { isOpenTo } from "./event-audience"
 import { canManageWorkOf, canRepresentGroup } from "./group-policies"
 import type {
   AuthorizationActor,
@@ -23,14 +23,14 @@ export const eventPolicies = {
   "event.administer": isAdmin
 } satisfies Pick<AuthorizationPolicies, `event.${string}` & keyof AuthorizationPolicies>
 
-/** Managers see every Event they manage, Drafts included. The Audience sees it once it is published. */
+/** Managers see every Event they manage, Drafts included. Those it is open to see it once it is published. */
 function canViewEvent(actor: AuthorizationActor, context: PermissionContext["event.view"]): boolean {
   const { event, targets, member, now } = context
   if (!event) return false
   if (canManageEvent(actor, context)) return true
   if (event.status === "Draft") return false
 
-  return inAudience(member, { ...event, targets }, now)
+  return isOpenTo(member, { ...event, targets }, now)
 }
 
 /** Whoever speaks for the organiser. A Choir has nobody who does, so its Concerts have a rule of their own. */
@@ -63,6 +63,11 @@ function canUpdateEvent(actor: AuthorizationActor, context: PermissionContext["e
   const organiserGroupId = proposedOrganiser?.id ?? null
   if (organiserGroupId === event.organiserGroupId) {
     const changed = { ...event, type: proposedEvent.type }
+    const opensToEveryone = proposedEvent.audienceAll && !event.audienceAll
+    // Scheduling a Choir's rehearsals doesn't include showing them to the rest of CSK.
+    if (opensToEveryone) {
+      return managesOrganisersWork(actor, context, changed) || canManageConcert(actor, context, changed)
+    }
     return canManageEvent(actor, {
       ...context,
       group: proposedOrganiser,

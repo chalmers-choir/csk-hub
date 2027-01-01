@@ -35,7 +35,9 @@ import { postIdParams, RichTextDocumentSchema } from "./schemas"
 
 const PostAddressFields = {
   publisherGroupId: z.uuid().nullable(),
-  audienceAll: z.boolean(),
+  audienceAll: z.boolean().openapi({
+    description: "Whether everyone in CSK may read it. Without targets it is for everyone too; with targets, for those."
+  }),
   includeFormer: z.boolean().default(false).openapi({
     description: "Whether `audienceAll` reaches Former members too. Refused without it."
   }),

@@ -18,6 +18,9 @@ export function EventPeople({ page }: { page: EventPage }) {
         <Information icon={Users}>
           <p className="text-xs font-medium text-muted-foreground">{t("audience")}</p>
           <p className="font-medium">{audience}</p>
+          {page.audienceAll && page.targets.length > 0 ? (
+            <p className="text-muted-foreground">{t("visibleToAll")}</p>
+          ) : null}
         </Information>
         {page.organiserGroup ? (
           <Information icon={Users}>
@@ -47,7 +50,7 @@ function useAudienceDescription({ audienceAll, targets }: EventPage) {
   const t = useTranslations("Events.calendar")
   const format = useFormatter()
   const groupLabel = useActingGroupLabel()
-  if (audienceAll) return t("everyoneInCsk")
+  if (audienceAll && targets.length === 0) return t("everyoneInCsk")
   const words = targets
     .map(({ group, voiceFamily }) => ({ group: group ? groupLabel(group) : null, voiceFamily }))
     .sort((a, b) => byPresentValue(a.group, b.group) || byPresentValue(a.voiceFamily, b.voiceFamily))

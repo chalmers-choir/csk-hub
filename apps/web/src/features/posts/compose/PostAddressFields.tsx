@@ -115,7 +115,7 @@ function AddressSummary({ address, options }: { address: PostAddress; options: P
         <span className="text-muted-foreground">{t("audienceLabel")}</span>
         {address.audienceAll || targets.length ? (
           <span className="flex flex-wrap items-center gap-1.5">
-            <PostAudience {...address} targets={targets.slice(0, SUMMARY_TARGETS)} />
+            <PostAudience {...address} targets={targets.slice(0, SUMMARY_TARGETS)} showVisibility />
             {address.includeFormer ? <AssociationStatusBadge status="former" /> : null}
             {hiddenTargets > 0 ? (
               <span className="text-muted-foreground">{t("moreTargets", { count: hiddenTargets })}</span>

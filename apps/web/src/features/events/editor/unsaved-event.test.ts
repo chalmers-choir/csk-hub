@@ -24,6 +24,7 @@ const SAVED: EventFormValues = {
   costInfo: "",
   targets: [],
   audienceAll: true,
+  visibleToAll: false,
   includeFormer: false,
   details: [],
   registrationCapacity: "",
@@ -41,6 +42,8 @@ describe("the Event form's unsaved copy", () => {
       ...SAVED,
       description: paragraph("Kavaj"),
       targets: [{ groupId: "kk", voiceFamily: "" }],
+      audienceAll: false,
+      visibleToAll: true,
       includeFormer: true,
       registrationCapacity: "40",
       questions: [

@@ -307,15 +307,11 @@ describe.skipIf(!database)("Events commands", () => {
           createdBy: null
         })
       ).toEqual({ success: false, error: "target-duplicate" })
-      for (const audience of [
-        { audienceAll: false, targets: [] },
-        { audienceAll: true, targets: [{ groupId: kk, voiceFamily: null }] }
-      ]) {
-        expect(await createEvent(t.db, { ...eventInput(audience), createdBy: null })).toEqual({
-          success: false,
-          error: "audience-choice-required"
-        })
-      }
+      const forNobody = eventInput({ audienceAll: false, targets: [] })
+      expect(await createEvent(t.db, { ...forNobody, createdBy: null })).toEqual({
+        success: false,
+        error: "audience-choice-required"
+      })
 
       const archived = await t.group("gig-group")
       await t.archiveGroup(archived)

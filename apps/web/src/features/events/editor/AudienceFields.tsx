@@ -20,6 +20,7 @@ export const AudienceFields = withForm({
     const optionName = useOptionName()
     const startDay = useSelector(form.store, ({ values }) => (values.allDay ? values.firstDay : values.startsAt))
     const audienceAll = useSelector(form.store, ({ values }) => values.audienceAll)
+    const visibleToAll = useSelector(form.store, ({ values }) => values.visibleToAll)
     const includeFormer = useSelector(form.store, ({ values }) => values.includeFormer)
     const targets = useSelector(form.store, ({ values }) => values.targets)
     const chosenIds = targets.map(({ groupId }) => groupId)
@@ -40,11 +41,13 @@ export const AudienceFields = withForm({
           <AudienceEditor
             value={{
               kind: audienceAll ? "all" : "targets",
+              visibleToAll,
               includeFormer,
               targets: targets.map((row) => ({ groupId: row.groupId || null, voiceFamily: row.voiceFamily || null }))
             }}
             onChange={(next) => {
               form.setFieldValue("audienceAll", next.kind === "all")
+              form.setFieldValue("visibleToAll", next.visibleToAll)
               form.setFieldValue("includeFormer", next.includeFormer)
               form.setFieldValue(
                 "targets",

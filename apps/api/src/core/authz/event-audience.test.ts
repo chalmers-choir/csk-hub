@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test"
 import { GroupType } from "@csk-hub/shared/core/org-structure"
 import type { VoiceDivision } from "@csk-hub/shared/features/voice/model"
 import type { AudienceTarget } from "./audience-target"
-import { type AudienceMembership, inAudience } from "./event-audience"
+import { type AudienceMembership, inAudience, isOpenTo } from "./event-audience"
 
 // The scheme's "Targets and audience" examples, without a database. Groups are named by id.
 
@@ -175,6 +175,41 @@ describe("inAudience", () => {
       const returned = { status: "passive", startDate: "2026-10-07", endDate: null } as const
       const associationPeriods = [active, { ...former, endDate: "2026-10-07" }, returned]
       expect(inAudience({ memberships: [], associationPeriods }, everyone)).toBe(true)
+    })
+  })
+
+  describe("an Event with Targets that everyone in CSK may see", () => {
+    const former = { status: "former", startDate: "2020-01-01", endDate: null } as const
+    const open = { startsAt: OCTOBER_7, audienceAll: true, includeFormer: false, targets: [choir("KK")] }
+    const someone = (memberships: AudienceMembership[], associationPeriods: (typeof former)[] = []) => ({
+      memberships,
+      associationPeriods
+    })
+
+    test("is for its Targets alone, and open to the rest", () => {
+      expect(inAudience(someone(SINGERS.kkBass), open)).toBe(true)
+      for (const memberships of [SINGERS.mkTenor, []]) {
+        expect(inAudience(someone(memberships), open)).toBe(false)
+        expect(isOpenTo(someone(memberships), open)).toBe(true)
+        expect(isOpenTo(someone(memberships), { ...open, audienceAll: false })).toBe(false)
+      }
+    })
+
+    test("is open to other Former members only when it includes them, and never for them", () => {
+      for (const includeFormer of [false, true]) {
+        expect(isOpenTo(someone([], [former]), { ...open, includeFormer })).toBe(includeFormer)
+        expect(inAudience(someone([], [former]), { ...open, includeFormer })).toBe(false)
+        expect(isOpenTo(someone(SINGERS.kkBass, [former]), { ...open, includeFormer })).toBe(true)
+      }
+    })
+
+    test("is no longer for someone whose Membership ends before it, but stays open to them", () => {
+      const leaving = someone(SINGERS.kkBass.map((membership) => ({ ...membership, endDate: "2026-10-08" })))
+      const beforeStart = new Date("2026-10-07T08:00:00Z")
+      expect(inAudience(leaving, open, beforeStart)).toBe(true)
+      const ended = someone(SINGERS.kkBass.map((membership) => ({ ...membership, endDate: "2026-10-01" })))
+      expect(inAudience(ended, open, beforeStart)).toBe(false)
+      expect(isOpenTo(ended, open, beforeStart)).toBe(true)
     })
   })
 })

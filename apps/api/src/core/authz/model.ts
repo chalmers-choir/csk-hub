@@ -59,6 +59,7 @@ type EventContext = GroupWorkContext & Readonly<{ event: EventAttributes | null;
 /** What an update would make the Event, for checking that a scheduling grant still applies. */
 export type ProposedEventAttributes = Readonly<{
   type: (typeof event.$inferSelect)["type"]
+  audienceAll: boolean
   targets: readonly AudienceTarget[]
 }>
 
@@ -123,7 +124,11 @@ export type PermissionContext = {
   "event.view": EventViewContext
   "event.manage": EventContext
   "event.update": EventContext &
-    Readonly<{ proposedOrganiser: GroupAttributes | null; proposedEvent: ProposedEventAttributes }>
+    Readonly<{
+      event: Readonly<{ audienceAll: boolean }> | null
+      proposedOrganiser: GroupAttributes | null
+      proposedEvent: ProposedEventAttributes
+    }>
   "event.changeStatus": EventContext
   "event.delete": EventContext
   "event.administer": undefined

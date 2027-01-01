@@ -3022,7 +3022,8 @@
             "description": "The publishing Group; null for a personal Post."
           },
           "audienceAll": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Whether everyone in CSK may read it."
           },
           "lastEditorName": {
             "type": "string",
@@ -3047,7 +3048,7 @@
             "items": {
               "$ref": "#/components/schemas/PostReaderTarget"
             },
-            "description": "All targets for Post managers; matching targets for other readers."
+            "description": "All targets for Post managers, and for every reader with `audienceAll`; else the reader's matching targets."
           },
           "body": {
             "$ref": "#/components/schemas/RichTextDocument"
@@ -3202,7 +3203,8 @@
                   "description": "The publishing Group; null for a personal Post."
                 },
                 "audienceAll": {
-                  "type": "boolean"
+                  "type": "boolean",
+                  "description": "Whether everyone in CSK may read it."
                 },
                 "lastEditorName": {
                   "type": "string",
@@ -3394,7 +3396,8 @@
             ]
           },
           "audienceAll": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Whether everyone in CSK may see it."
           },
           "targets": {
             "type": "array",
@@ -3850,11 +3853,11 @@
           },
           "audienceAll": {
             "type": "boolean",
-            "description": "For everyone in CSK, in place of targets. An Event needs one or the other."
+            "description": "Whether everyone in CSK may see it. Without targets it is for everyone too; with targets, only for those. An Event needs this, targets or both."
           },
           "includeFormer": {
             "type": "boolean",
-            "description": "Whether everyone in CSK includes Former members. Ignored with targets."
+            "description": "Whether everyone in CSK includes Former members. Ignored without `audienceAll`."
           },
           "details": {
             "type": "array",
@@ -4160,7 +4163,12 @@
             }
           },
           "audienceAll": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "For everyone in CSK, and so without targets."
+          },
+          "visibleToAll": {
+            "type": "boolean",
+            "description": "For the targets, but everyone in CSK may see it. Saved as `audienceAll` together with targets."
           },
           "includeFormer": {
             "type": "boolean"
@@ -4274,6 +4282,7 @@
           "costInfo",
           "targets",
           "audienceAll",
+          "visibleToAll",
           "includeFormer",
           "details",
           "registrationCapacity",
@@ -5505,7 +5514,7 @@
           },
           "inAudience": {
             "type": "boolean",
-            "description": "Whether the Event actually targets the caller, independent of management visibility."
+            "description": "Whether the Event is for the caller, and not just one they manage or that everyone may see."
           },
           "status": {
             "type": "string",
@@ -5554,7 +5563,7 @@
               "answer",
               "respondBy"
             ],
-            "description": "Set on a Published Event taking Responses when the caller is in its Audience; `answer` is the caller's."
+            "description": "Set on a Published Event taking Responses when it is for the caller or they have answered; `answer` is the caller's."
           }
         },
         "required": [
@@ -5759,7 +5768,7 @@
           },
           "audienceAll": {
             "type": "boolean",
-            "description": "Whether the Event is for everyone in CSK."
+            "description": "Whether everyone in CSK may see the Event. Without targets it is for them too."
           },
           "targets": {
             "type": "array",
@@ -5847,7 +5856,7 @@
                 "voiceFamily"
               ]
             },
-            "description": "Unsorted."
+            "description": "Who the Event is for, unsorted."
           },
           "permissions": {
             "type": "object",
@@ -5862,7 +5871,7 @@
               },
               "respond": {
                 "type": "boolean",
-                "description": "In the Audience of a Published Event that has not started."
+                "description": "May answer: the Event is open to the caller, is Published and has not started."
               }
             },
             "required": [
@@ -5991,6 +6000,7 @@
               },
               "summary": {
                 "type": "object",
+                "nullable": true,
                 "properties": {
                   "groupByVoice": {
                     "type": "boolean"
@@ -6034,7 +6044,7 @@
                   "groupByVoice",
                   "attending"
                 ],
-                "description": "Attending names and, for a whole-choir rehearsal, their voice on the event date."
+                "description": "Attending names and, for a whole-choir rehearsal, their voice on the event date. Null on a Rehearsal the caller may see but that is for others."
               }
             },
             "required": [
@@ -6070,7 +6080,7 @@
               },
               "canRegister": {
                 "type": "boolean",
-                "description": "May sign up or edit their answers: in the Audience while Registration is open."
+                "description": "May sign up or edit their answers: the Event is open to the caller and so is Registration."
               },
               "canWithdraw": {
                 "type": "boolean"
@@ -12004,7 +12014,8 @@
                     "format": "uuid"
                   },
                   "audienceAll": {
-                    "type": "boolean"
+                    "type": "boolean",
+                    "description": "Whether everyone in CSK may read it. Without targets it is for everyone too; with targets, for those."
                   },
                   "includeFormer": {
                     "type": "boolean",
@@ -12275,7 +12286,8 @@
                     "format": "uuid"
                   },
                   "audienceAll": {
-                    "type": "boolean"
+                    "type": "boolean",
+                    "description": "Whether everyone in CSK may read it. Without targets it is for everyone too; with targets, for those."
                   },
                   "includeFormer": {
                     "type": "boolean",
@@ -12456,7 +12468,8 @@
                     "format": "uuid"
                   },
                   "audienceAll": {
-                    "type": "boolean"
+                    "type": "boolean",
+                    "description": "Whether everyone in CSK may read it. Without targets it is for everyone too; with targets, for those."
                   },
                   "includeFormer": {
                     "type": "boolean",

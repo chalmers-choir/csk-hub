@@ -18,7 +18,7 @@ async function withReader<T>(
   database: Database,
   userId: string,
   empty: T,
-  work: (tx: Transaction, visible: ReturnType<typeof publishedPostAudience>) => Promise<T>
+  work: (tx: Transaction, addressed: ReturnType<typeof publishedPostAudience>) => Promise<T>
 ): Promise<T> {
   return database.transaction(async (tx) => {
     await tx.execute(sql`SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY`)
@@ -29,28 +29,28 @@ async function withReader<T>(
   })
 }
 
-/** Visible unread announcements only. */
+/** Only Posts that are for the User: one they merely may read is never unread. */
 export async function countUnreadPosts(database: Database, userId: string): Promise<number> {
-  return withReader(database, userId, 0, async (tx, visible) => {
+  return withReader(database, userId, 0, async (tx, addressed) => {
     const [row] = await tx
       .select({ unread: count() })
       .from(post)
-      .where(and(visible, unreadBy(tx, userId)))
+      .where(and(addressed, unreadBy(tx, userId)))
     return row?.unread ?? 0
   })
 }
 
 export async function listUnreadPostIds(database: Database, userId: string): Promise<Set<string>> {
-  return withReader(database, userId, new Set<string>(), async (tx, visible) => {
+  return withReader(database, userId, new Set<string>(), async (tx, addressed) => {
     const rows = await tx
       .select({ id: post.id })
       .from(post)
-      .where(and(visible, unreadBy(tx, userId)))
+      .where(and(addressed, unreadBy(tx, userId)))
     return new Set(rows.map((row) => row.id))
   })
 }
 
-/** Inserts nothing for missing, recalled, discarded or forbidden Posts. Existing markers survive edits. */
+/** Inserts nothing for missing, recalled, discarded or forbidden Posts, or those for others. Existing markers survive edits. */
 export async function markPostRead(
   database: Database,
   { userId, postId }: { userId: string; postId: string }
@@ -60,13 +60,13 @@ export async function markPostRead(
     const [reader] = await findReader(tx, userId).for("share")
     if (!reader || reader.banned) return false
     const relationships = await lockCurrentGroupAuthorizationFacts(tx, { userId: userId, selectedGroupIds: [] })
-    const visible = publishedPostAudience(tx, { userId, isAdmin: false }, relationships)
-    const matches = and(eq(post.id, postId), visible)
+    const addressed = publishedPostAudience(tx, { userId, isAdmin: false }, relationships)
+    const matches = and(eq(post.id, postId), addressed)
     const [locked] = await tx.select({ id: post.id }).from(post).where(matches).for("share")
     if (!locked) return false
     // The second statement sees audience changes committed before the Post lock was acquired.
-    const [readable] = await tx.select({ id: post.id }).from(post).where(matches)
-    if (!readable) return false
+    const [stillAddressed] = await tx.select({ id: post.id }).from(post).where(matches)
+    if (!stillAddressed) return false
     const inserted = await tx
       .insert(postRead)
       .values({ userId, postId })
@@ -79,7 +79,7 @@ export async function markPostRead(
 
 /** Next visible publication/expiry, without leaking the existence of restricted Posts. */
 export async function nextUnreadPostChangeAt(database: Database, userId: string): Promise<number | null> {
-  return withReader<number | null>(database, userId, null, async (tx, visible) => {
+  return withReader<number | null>(database, userId, null, async (tx, addressed) => {
     const [row] = await tx
       .select({
         at: sql<
@@ -89,7 +89,7 @@ export async function nextUnreadPostChangeAt(database: Database, userId: string)
       .from(post)
       .where(
         and(
-          visible,
+          addressed,
           gt(post.publishedAt, sql`now() - interval '30 days'`),
           notExists(
             tx

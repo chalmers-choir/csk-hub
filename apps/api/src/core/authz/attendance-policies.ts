@@ -3,7 +3,7 @@ import { GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
 import { collectsParticipation } from "@csk-hub/shared/features/events/model"
 import type { AudienceTarget } from "./audience-target"
 import { holdsCurrentPosition } from "./current-positions"
-import { type AudienceMembership, inAudience } from "./event-audience"
+import { type AudienceMembership, isOpenTo } from "./event-audience"
 import { eventPolicies } from "./event-policies"
 import type {
   AttendanceEventAttributes,
@@ -41,7 +41,7 @@ function canReportOwnAttendance(
 ): boolean {
   const { event, targets, member, ownRecord, now } = context
   if (!event || !acceptsAttendance(event, now)) return false
-  if (!inAudience(member, { ...event, targets }, now)) return false
+  if (!isOpenTo(member, { ...event, targets }, now)) return false
 
   const windowEnds = event.endsAt.getTime() + SELF_REPORT_DAYS * DAY_MS
   const isWithinWindow = now >= event.endsAt && now.getTime() < windowEnds
@@ -54,11 +54,11 @@ function canRecordAttendance(actor: AuthorizationActor, context: PermissionConte
   return event !== null && acceptsAttendance(event, now) && canViewAttendance(actor, context)
 }
 
-/** Whoever manages the Event sees everyone in its Audience, and a Stämförälder the singers in their own Section. */
+/** Whoever manages the Event sees everyone who may take part, and a Stämförälder the singers in their own Section. */
 function canViewAttendance(actor: AuthorizationActor, context: PermissionContext["attendance.view"]): boolean {
   const { event, targets, member, now } = context
   if (!event || !hasAttendance(event, now)) return false
-  if (!inAudience(member, { ...event, targets }, now)) return false
+  if (!isOpenTo(member, { ...event, targets }, now)) return false
 
   return eventPolicies["event.manage"](actor, context) || isMembersSectionParent(actor, event, context)
 }
@@ -76,6 +76,7 @@ function isMembersSectionParent(
 
   const eventDay = stockholmDate(event.startsAt)
   const today = stockholmDate(now)
+  const isForEveryone = event.audienceAll && targets.length === 0
   const sectionParentAppointments = positionAppointments.filter(
     ({ positionCode }) => positionCode === PositionCode.SectionParent
   )
@@ -83,7 +84,7 @@ function isMembersSectionParent(
   return member.memberships
     .filter((membership) => membership.groupType === GroupType.Section && periodIncludes(membership, eventDay))
     .filter((section) => isActiveSection(groups, section.groupId))
-    .filter((section) => event.audienceAll || isSectionCalled(section, targets))
+    .filter((section) => isForEveryone || isSectionCalled(section, targets))
     .some((section) => holdsCurrentPosition(actor, sectionParentAppointments, section.groupId, today))
 }
 

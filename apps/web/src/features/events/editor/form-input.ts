@@ -23,6 +23,7 @@ export const EMPTY_EVENT_FORM: Omit<EventFormValues, "type" | "participationMode
   costInfo: "",
   targets: [],
   audienceAll: true,
+  visibleToAll: false,
   includeFormer: false,
   details: [],
   registrationCapacity: "",
@@ -37,6 +38,8 @@ export const EMPTY_EVENT_FORM: Omit<EventFormValues, "type" | "participationMode
  */
 export function eventBody(values: EventFormValues): EventForm {
   const { type, allDay } = values
+  // Without a Target left, "everyone may see it" would make the Event one for everyone.
+  const openToAll = values.audienceAll || (values.visibleToAll && values.targets.length > 0)
   const shown = (value: string, when: boolean) => (when ? optionalText(value) : undefined)
   return {
     type: values.type,
@@ -59,14 +62,14 @@ export function eventBody(values: EventFormValues): EventForm {
       contactDetails: shown(values.contactDetails, type === "Gig")
     },
     social: { costInfo: shown(values.costInfo, type === "Social") },
-    audienceAll: values.audienceAll,
+    audienceAll: openToAll,
     targets: values.audienceAll
       ? []
       : values.targets.map((row) => ({
           groupId: row.groupId || undefined,
           voiceFamily: row.voiceFamily || undefined
         })),
-    includeFormer: values.audienceAll && values.includeFormer,
+    includeFormer: openToAll && values.includeFormer,
     details: values.details.map(({ label, value }) => ({ label, value })),
     registration: collectsRegistrations(values.participationMode) ? registrationBody(values) : undefined
   }

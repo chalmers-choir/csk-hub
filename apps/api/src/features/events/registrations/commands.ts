@@ -1,7 +1,7 @@
 import { stockholmDate } from "@csk-hub/shared/core/dates"
 import { collectsRegistrations, type RegistrationStatus } from "@csk-hub/shared/features/events/model"
 import { and, eq, ne } from "drizzle-orm"
-import { inAudience } from "@/core/authz/event-audience"
+import { isOpenTo } from "@/core/authz/event-audience"
 import type { Database, Transaction } from "@/core/db"
 import { event, eventRegistration } from "@/core/db/schema/events"
 import { getAudienceMember, lockGroupAuthorizationFacts } from "@/features/org-structure"
@@ -33,7 +33,7 @@ export function saveRegistration(
   return runEventCommand(database, async (tx) => {
     const userId = await lockActiveUser(tx, authorize)
     const row = await lockRegistrationEvent(tx, eventId)
-    await requireInAudience(tx, row, { userId, now })
+    await requireOpenTo(tx, row, { userId, now })
     requireRegistrationEvent(row, now)
     if (!registrationOpen(row, now)) throw new RuleViolation("registration-deadline-passed")
 
@@ -97,14 +97,10 @@ async function lockActiveUser(tx: Transaction, authorize: EventAuthorizer) {
   return access.requirePermission({ action: "app.access" }).userId
 }
 
-async function requireInAudience(
-  tx: Transaction,
-  row: RegistrationEvent,
-  { userId, now }: { userId: string; now: Date }
-) {
+async function requireOpenTo(tx: Transaction, row: RegistrationEvent, { userId, now }: { userId: string; now: Date }) {
   const targets = await audienceTargets(tx, row.id)
   const member = await getAudienceMember(tx, { userId, from: stockholmDate(row.startsAt) })
-  if (!inAudience(member, { ...row, targets }, now)) throw new RuleViolation("not-in-audience")
+  if (!isOpenTo(member, { ...row, targets }, now)) throw new RuleViolation("not-in-audience")
 }
 
 /** Registrations change only on a Published Event in Registration mode, and never after it starts. */

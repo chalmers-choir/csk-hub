@@ -229,6 +229,17 @@ describe("reading a published Post", () => {
     expect(can(singer, "read", published({ audienceAll: true, includeFormer: true }))).toBe(true)
   })
 
+  test("with Targets and everyone, is open to everyone, and to a Former member it includes or is addressed to", () => {
+    const open = published({ audienceAll: true })
+    expect(can(outsider, "read", open, [to("KK")])).toBe(true)
+    expect(can(outsider, "update", open, [to("KK")])).toBe(false)
+    expect(can(former, "read", open, [to("KK")])).toBe(false)
+    expect(can(former, "read", { ...open, includeFormer: true }, [to("KK")])).toBe(true)
+
+    const formerInKk = person("former in KK", { isFormer: true, memberOf: ["KK"] })
+    expect(can(formerInKk, "read", open, [to("KK")])).toBe(true)
+  })
+
   test("is for the members of a Group it is addressed to", () => {
     expect(reads(singer, to("KK"))).toBe(true)
     expect(reads(singer, to("KK basses"))).toBe(true)
@@ -342,7 +353,12 @@ describe("choosing the audience", () => {
     expect(mayAddress(author, {}, { post: null, publishing: false })).toBe(true)
     expect(mayPublish(author, {})).toBe(false)
     expect(mayAddress(author, {}, { post: published(), publishing: false })).toBe(false)
-    expect(mayPublish(author, { audienceAll: true, targets: [to("KK")] })).toBe(false)
+  })
+
+  test("showing it to everyone gives no right to address a Target", () => {
+    expect(mayPublish(author, { audienceAll: true, targets: [to("KK")] })).toBe(true)
+    expect(mayPublish(author, { audienceAll: true, includeFormer: true, targets: [to("KK")] })).toBe(true)
+    expect(mayPublish(author, { audienceAll: true, targets: [to("MK")] })).toBe(false)
   })
 
   test("covers your own Groups and every Section in your own Choir", () => {

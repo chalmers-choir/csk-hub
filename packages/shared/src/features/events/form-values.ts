@@ -38,7 +38,9 @@ export type EventFormValues = {
   targets: { groupId: string; voiceFamily: VoiceFamily | "" }[]
   /** For everyone in CSK, in place of any Targets. */
   audienceAll: boolean
-  /** Only counts when it is for everyone. */
+  /** For the Targets, but everyone in CSK may see it. Only counts with Targets. */
+  visibleToAll: boolean
+  /** Only counts when everyone may see it. */
   includeFormer: boolean
   details: { label: string; value: string }[]
   /** Blank for no limit. */

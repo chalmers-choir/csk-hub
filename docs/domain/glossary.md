@@ -81,7 +81,7 @@ _Avoid_: Audit log, which is the application's own log; history, which is what w
 
 **Post**:
 A written announcement a User publishes as themselves or on behalf of a Group. A Post
-may target an audience, which restricts who may read it.
+may target an audience, which restricts who may read it unless the Post is also visible to everyone in CSK.
 _Avoid_: Article, news item, blog post, announcement email
 
 **Draft**:
@@ -300,7 +300,7 @@ _Avoid_: Category, tag
 
 **Event Draft**:
 An Event that is not yet published, visible only to those who may edit it. Publishing makes it
-visible to its Audience, and a published Event never becomes a Draft again; it is cancelled
+visible to its Audience, or to everyone in CSK, and a published Event never becomes a Draft again; it is cancelled
 instead, and stays visible, struck through. Distinct from a Post's Draft.
 _Avoid_: Unpublished event, hidden event
 
@@ -311,12 +311,13 @@ _Avoid_: Host, owner, Audience
 
 **Target**:
 One rule for who an Event is for: a Group, a Voice family, or both together, as in "B in KK".
-Several Targets add up. An Event for everyone in CSK says so itself and has none.
+Several Targets add up. An Event for everyone in CSK has none. One with Targets can still be visible to everyone.
 _Avoid_: Invitee, recipient, filter
 
 **Audience**:
 The Users an Event is for, worked out from its Targets and the Memberships and status on
-the Event's date, never stored. It can instead be everyone in CSK, whatever their Memberships, with Former members only when it includes them.
+the Event's date, never stored. Without Targets it can be everyone in CSK, whatever their Memberships, with Former
+members only when it includes them. Others may be able to see an Event without being in its Audience.
 _Avoid_: Invitees, guest list, attendees
 
 **Participation mode**:
@@ -327,16 +328,16 @@ _Avoid_: RSVP type, invitation type
 
 **Response**:
 A User's answer in advance to an Event in one of the two response modes: Yes, No or Maybe, or
-strictly Yes or No, where a No needs an Absence reason. Only the Audience answers, and only
-until the Event starts; an answer after the respond-by deadline counts but is late. Who
-answered what is visible to the Audience, except on a Rehearsal, where only those who manage it
+strictly Yes or No, where a No needs an Absence reason. Anyone the Event is visible to as a member may answer, but
+only the Audience is asked to, and only until the Event starts; an answer after the respond-by deadline counts but is late. Who
+answered what is visible to those who can see the Event, except on a Rehearsal, where only those who manage it
 see it; a comment or reason only to the User and the organisers.
 No Response means "not answered yet", never a No. Shown as "RSVP" in the Hub.
 _Avoid_: RSVP (outside the Hub's copy), reply, Registration, Attendance
 
 **Registration**:
 A User's sign-up for an Event in Registration mode, with their answers to the organiser's
-questions. Only the Audience signs up, for themselves, once, until the sign-up deadline (or
+questions. Anyone the Event is visible to as a member signs up, for themselves, once, until the sign-up deadline (or
 the start without one); they may edit their answers until then and withdraw until the start.
 A Registration either holds a confirmed place or waits on the Waitlist. Withdrawing keeps the
 row and its answers; the answers are visible only to the User and the Event's managers.

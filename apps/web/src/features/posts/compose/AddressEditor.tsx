@@ -46,13 +46,10 @@ export function AddressEditor({
   }
 
   function done() {
-    const isForAll = audience.kind === "all"
-    onDone({
-      publisherGroupId,
-      audienceAll: isForAll,
-      includeFormer: isForAll && audience.includeFormer,
-      targets: audience.kind === "targets" ? audience.targets : []
-    })
+    const targets = audience.kind === "targets" ? audience.targets : []
+    // Without a Target left, "everyone may see it" would make the Post one for everyone.
+    const audienceAll = audience.kind === "all" || (audience.visibleToAll && targets.length > 0)
+    onDone({ publisherGroupId, audienceAll, includeFormer: audienceAll && audience.includeFormer, targets })
   }
 
   return (
@@ -84,8 +81,8 @@ export function AddressEditor({
 
 /** Nothing is chosen until the Member picks one, so nobody publishes to everyone by accident. */
 function initialAudience({ audienceAll, includeFormer, targets }: PostAddress): AudienceValue {
-  if (audienceAll) return { kind: "all", includeFormer, targets }
-  return { kind: targets.length ? "targets" : "", includeFormer, targets }
+  if (targets.length > 0) return { kind: "targets", visibleToAll: audienceAll, includeFormer, targets }
+  return { kind: audienceAll ? "all" : "", visibleToAll: false, includeFormer, targets }
 }
 
 function Publisher({

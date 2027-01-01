@@ -16,7 +16,7 @@ const ManagedEventSchema = z
     endsAt: instant(),
     allDay: z.boolean(),
     organiserGroup: NullableGroupLabelSchema,
-    audienceAll: z.boolean(),
+    audienceAll: z.boolean().openapi({ description: "Whether everyone in CSK may see it." }),
     targets: z.array(TargetSchema)
   })
   .openapi("ManagedEvent")

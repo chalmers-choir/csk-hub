@@ -215,6 +215,33 @@ describeWithDatabase("Posts and the News feed over HTTP", database, (t) => {
     ).toEqual(["KK"])
   })
 
+  test("a Post for KK that everyone may read says so to them, until it is for KK only", async () => {
+    const author = await kkSinger()
+    const singer = await kkSinger()
+    const outsider = await signedIn()
+    const word = uniqueWord()
+    const address = { title: word, body, publisherGroupId: null, audienceAll: true, targets: toKk }
+    const created = await createPost({ client: author.client, body: { ...address, publish: true } })
+    const path = { postId: created.data?.id ?? "" }
+    const unread = async ({ client }: Caller) =>
+      (await listNewsFeed({ client, query: { query: word } })).data?.items.map((item) => item.unread)
+
+    expect(await unread(singer)).toEqual([true])
+    expect(await unread(outsider)).toEqual([false])
+    const page = await getPost({ client: outsider.client, path })
+    expect(page.data).toMatchObject({ audienceAll: true, targets: [{ group: { name: "KK" } }] })
+    expect(page.data?.permissions).toMatchObject({ edit: false, recall: false })
+
+    const revision = created.data?.revision ?? 0
+    const foreign = { ...address, targets: audience(mk), revision }
+    expect((await editPublishedPost({ client: author.client, path, body: foreign })).response?.status).toBe(403)
+    const restricted = { ...address, audienceAll: false, revision }
+    expect((await editPublishedPost({ client: author.client, path, body: restricted })).response?.status).toBe(200)
+    expect((await getPost({ client: outsider.client, path })).response?.status).toBe(404)
+    expect(await unread(outsider)).toEqual([])
+    expect(await unread(singer)).toEqual([true])
+  })
+
   test("a Former member writes to everyone in CSK, marked as Former, and reads what includes them", async () => {
     const former = await signedIn({ name: "Former Frida" })
     await t.db

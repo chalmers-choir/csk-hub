@@ -30,7 +30,7 @@ const PublishedPostFields = {
   authorIsFormer: z.boolean().openapi({ description: "Whether the author, when shown, has since left CSK." }),
   showAuthor: z.boolean(),
   publisher: NullableGroupLabelSchema.openapi({ description: "The publishing Group; null for a personal Post." }),
-  audienceAll: z.boolean(),
+  audienceAll: z.boolean().openapi({ description: "Whether everyone in CSK may read it." }),
   lastEditorName: z.string().nullable(),
   lastEditorRecorded: z.boolean().openapi({ description: "Whether the byline names the last editor." }),
   publishedAt: instant(),
@@ -44,9 +44,10 @@ const ReaderTargetSchema = z
 const NewsFeedEntrySchema = z
   .object({
     ...PublishedPostFields,
-    targets: z
-      .array(ReaderTargetSchema)
-      .openapi({ description: "All targets for Post managers; matching targets for other readers." }),
+    targets: z.array(ReaderTargetSchema).openapi({
+      description:
+        "All targets for Post managers, and for every reader with `audienceAll`; else the reader's matching targets."
+    }),
     body: RichTextDocumentSchema
   })
   .openapi("NewsFeedEntry")

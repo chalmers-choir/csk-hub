@@ -85,6 +85,7 @@ export function parseStoredEvent(value: unknown): EventFormValues | null {
     targets,
     // A copy from before everyone was a choice of its own must be given an audience again, not shown to everyone.
     audienceAll: stored.audienceAll === true,
+    visibleToAll: stored.visibleToAll === true,
     includeFormer: stored.includeFormer === true,
     details: list("details").map((row) => ({
       label: typeof row.label === "string" ? row.label : "",

@@ -148,7 +148,8 @@ export async function getEventEditor(access: EventsAccess, eventId: string) {
         groupId: groupId ?? "",
         voiceFamily: voiceFamily ?? ""
       })),
-      audienceAll: stored.audienceAll,
+      audienceAll: stored.audienceAll && targets.length === 0,
+      visibleToAll: stored.audienceAll && targets.length > 0,
       includeFormer: stored.includeFormer,
       details,
       registrationCapacity: stored.registrationCapacity === null ? "" : String(stored.registrationCapacity),

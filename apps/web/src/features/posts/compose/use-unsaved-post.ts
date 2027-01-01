@@ -21,7 +21,9 @@ function parseStoredPost(value: unknown): StoredPost | null {
     ...(publisherGroupId === null || typeof publisherGroupId === "string" ? { publisherGroupId } : {}),
     ...(typeof audienceAll === "boolean" ? { audienceAll } : {}),
     ...(typeof includeFormer === "boolean" ? { includeFormer } : {}),
-    ...(parsedTargets.success ? { targets: parsedTargets.data } : {})
+    ...(parsedTargets.success ? { targets: parsedTargets.data } : {}),
+    // Losing targets that can't be read must not leave a Post for everyone behind.
+    ...(targets !== undefined && !parsedTargets.success ? { audienceAll: false, includeFormer: false } : {})
   }
 }
 

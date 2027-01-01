@@ -87,7 +87,7 @@ export function targetFacts(facts: GroupFacts, targets: readonly TargetInput[]) 
  * observing an Event, recheck its locked organiser so a concurrent reassignment cannot grant
  * access. A changed organiser fails closed; the caller can retry with current facts.
  * Supplying a proposed organiser checks both sides of an update, including removing one. An
- * update that proposes no type or Targets keeps the Event's own.
+ * update that proposes no type, visibility or Targets keeps the Event's own.
  */
 export async function withEventPermission<T>(
   { database, authorize }: EventsAccess,
@@ -98,7 +98,12 @@ export async function withEventPermission<T>(
   }: {
     action: EventAction | "event.create"
     eventId: string | null
-    proposed?: { organiserGroupId: string | null; type?: EventType; targets?: readonly TargetInput[] }
+    proposed?: {
+      organiserGroupId: string | null
+      type?: EventType
+      audienceAll?: boolean
+      targets?: readonly TargetInput[]
+    }
   },
   work: (database: Transaction, actorId: string) => Promise<T>
 ): Promise<T> {
@@ -146,6 +151,7 @@ export async function withEventPermission<T>(
             // Without a stored Event the policy denies before reading this; "Other" only fills the shape.
             proposedEvent: {
               type: proposed?.type ?? resource?.type ?? "Other",
+              audienceAll: proposed?.audienceAll ?? resource?.audienceAll ?? false,
               targets: proposed?.targets ? targetFacts(facts, proposed.targets) : targets
             }
           }

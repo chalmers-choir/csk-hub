@@ -67,6 +67,17 @@ test("an Event for everyone in CSK sends no Targets, even those chosen before ch
   })
 })
 
+test("an Event for its Targets that everyone may see sends both, and never everyone alone once the Targets are gone", () => {
+  const visible = { ...REHEARSAL, visibleToAll: true }
+  const { targets } = eventBody(REHEARSAL)
+  expect(eventBody(visible)).toMatchObject({ audienceAll: true, targets, includeFormer: true })
+  expect(eventBody({ ...visible, targets: [] })).toMatchObject({
+    audienceAll: false,
+    targets: [],
+    includeFormer: false
+  })
+})
+
 test("a sittning sends its capacity and questions, keeping saved ids and dropping options a kind has none of", () => {
   const sittning = eventBody({
     ...REHEARSAL,

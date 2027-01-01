@@ -1,5 +1,5 @@
 import { VOICE_FAMILIES } from "@csk-hub/shared/features/voice/model"
-import { and, eq, exists, inArray, isNull, or, sql } from "drizzle-orm"
+import { and, eq, exists, inArray, isNull, notExists, or, sql } from "drizzle-orm"
 import { AuthorizationDeniedError, type RequestAuthorization } from "@/core/authz"
 import type { AuthorizationActor, PostAddress, PostRelationships } from "@/core/authz/model"
 import { currentPostMemberships, matchesPostTarget } from "@/core/authz/post-audience"
@@ -62,8 +62,23 @@ export function managedPostGroupIds(actor: AuthorizationActor, relationships: Po
   return relationships.groups.filter((g) => canManagePostsOf(actor, g, relationships)).map((g) => g.id)
 }
 
-/** The actual audience, independently of authorship or management authority. */
+/** The published Posts that are for the actor, as `inPostAudience` decides, whoever wrote or manages them. */
 export function publishedPostAudience(database: Database, actor: AuthorizationActor, relationships: PostRelationships) {
+  const targetsOfPost = database
+    .select({ id: postTarget.postId })
+    .from(postTarget)
+    .where(eq(postTarget.postId, post.id))
+  return and(
+    eq(post.status, "Published"),
+    or(and(openToEveryone(relationships), notExists(targetsOfPost)), matchesSomeTarget(database, actor, relationships))
+  )
+}
+
+function openToEveryone({ isFormer }: PostRelationships) {
+  return isFormer ? and(post.audienceAll, post.includeFormer) : post.audienceAll
+}
+
+function matchesSomeTarget(database: Database, actor: AuthorizationActor, relationships: PostRelationships) {
   const memberIds = currentPostMemberships(actor, relationships).map((m) => m.groupId)
   const voiceMatches = VOICE_FAMILIES.map((voiceFamily) => {
     const scopes = relationships.groups
@@ -75,23 +90,17 @@ export function publishedPostAudience(database: Database, actor: AuthorizationAc
       or(cskWide ? isNull(postTarget.groupId) : sql`false`, inArray(postTarget.groupId, scopes))
     )
   })
-  return and(
-    eq(post.status, "Published"),
-    or(
-      relationships.isFormer ? and(post.audienceAll, post.includeFormer) : post.audienceAll,
-      exists(
-        database
-          .select({ id: postTarget.postId })
-          .from(postTarget)
-          .where(
-            and(
-              eq(postTarget.postId, post.id),
-              or(isNull(postTarget.groupId), inArray(postTarget.groupId, memberIds)),
-              or(isNull(postTarget.voiceFamily), ...voiceMatches)
-            )
-          )
+  return exists(
+    database
+      .select({ id: postTarget.postId })
+      .from(postTarget)
+      .where(
+        and(
+          eq(postTarget.postId, post.id),
+          or(isNull(postTarget.groupId), inArray(postTarget.groupId, memberIds)),
+          or(isNull(postTarget.voiceFamily), ...voiceMatches)
+        )
       )
-    )
   )
 }
 
@@ -108,7 +117,8 @@ export function publishedPostVisibility(
       : or(
           and(isNull(post.publisherGroupId), eq(post.authorId, actor.userId)),
           inArray(post.publisherGroupId, managedPostGroupIds(actor, relationships)),
-          publishedPostAudience(database, actor, relationships)
+          openToEveryone(relationships),
+          matchesSomeTarget(database, actor, relationships)
         )
   )
 }

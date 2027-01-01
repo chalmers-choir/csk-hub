@@ -19,9 +19,9 @@ function checkInterface(
   access.requirePermission({ action: "post.update", context: { post } })
   const organiser = { group, groups: [group], memberships: [], positionAppointments: [] }
   access.can({ action: "group.manageEvents", context: organiser })
-  const event = { id: "event", organiserGroupId: group.id, type: "Gig" as const, seriesId: null }
+  const event = { id: "event", organiserGroupId: group.id, type: "Gig" as const, seriesId: null, audienceAll: false }
   const instance = { ...organiser, targets: [], event }
-  const proposedEvent = { type: "Gig" as const, targets: [] }
+  const proposedEvent = { type: "Gig" as const, audienceAll: false, targets: [] }
   access.can({ action: "event.create", context: { ...organiser, type: "Gig" } })
   access.can({ action: "event.manage", context: instance })
   access.can({ action: "event.update", context: { ...instance, proposedOrganiser: group, proposedEvent } })

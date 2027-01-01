@@ -98,6 +98,20 @@ describeWithDatabase("finding a published Post", database, (t) => {
     }
   })
 
+  test("a Post for one Choir that everyone may read is found by all, and unread only for the Choir", async () => {
+    const former = await t.formerMember()
+    const postId = await t.publish(admin, { audienceAll: true, targets: [to(kk)] })
+
+    expect(await placesShowing(postId, kkBass)).toEqual(everywhere)
+    for (const userId of [mkBass, outsider]) {
+      expect(await placesShowing(postId, userId)).toEqual({ ...everywhere, unread: false })
+      expect(await policyAllows(postId, userId)).toBe(true)
+      expect(await markPostRead(t.db, { userId, postId })).toBe(false)
+    }
+    expect(await placesShowing(postId, former)).toEqual(nowhere)
+    expect(await policyAllows(postId, former)).toBe(false)
+  })
+
   test("a Post for everyone reaches a Former member only when it includes them", async () => {
     const former = await t.formerMember()
     for (const includeFormer of [false, true]) {

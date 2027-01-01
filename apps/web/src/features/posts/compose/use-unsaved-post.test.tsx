@@ -101,6 +101,15 @@ describe("keeping unsaved changes to a Post", () => {
     })
   })
 
+  test("a copy whose targets can't be read asks for an audience again, instead of reaching everyone", async () => {
+    await open()
+    const unreadable = [{ groupId: "not an id", voiceFamily: null }]
+    unsaved.changeAddress({ publisherGroupId: null, audienceAll: true, includeFormer: true, targets: unreadable })
+    await open()
+    expect(unsaved.restored).toMatchObject({ audienceAll: false, includeFormer: false })
+    expect(unsaved.restored?.targets).toBeUndefined()
+  })
+
   test("warns before leaving only while there are unsaved changes", async () => {
     await open()
     expect(leavingIsWarned()).toBe(false)

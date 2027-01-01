@@ -73,6 +73,11 @@ describe("reporting your own attendance", () => {
     expect(canReport({ member: { memberships: [], associationPeriods: [] } })).toBe(false)
     expect(canReport({ event: { ...rehearsal, status: "Cancelled" } })).toBe(false)
   })
+
+  test("is open to others who came to an Event that everyone may see", () => {
+    const member = { memberships: [], associationPeriods: [] }
+    expect(canReport({ member, event: { ...rehearsal, audienceAll: true } })).toBe(true)
+  })
 })
 
 describe("a Stämförälder and their Section's attendance", () => {
@@ -129,5 +134,7 @@ describe("a Stämförälder and their Section's attendance", () => {
     ).toBe(false)
     expect(canRecord({ targets: targetChoir("choir-b") })).toBe(false)
     expect(canRecord({ targets: [] })).toBe(false)
+    // Everyone may see it, but it still doesn't call this Section.
+    expect(canRecord({ event: { ...rehearsal, audienceAll: true }, targets: targetChoir("choir-b") })).toBe(false)
   })
 })

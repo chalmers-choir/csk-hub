@@ -82,6 +82,14 @@ describeWithDatabase("telling readers about a Post", database, (t) => {
     expect(refreshed).toEqual([author])
   })
 
+  test("a Post for a Choir that everyone may read notifies the Choir, and only refreshes the rest", async () => {
+    await t.publish(author, { ...forKk, audienceAll: true })
+
+    const { notified, refreshed } = await takeDeliveries()
+    expect(notified).toEqual([kkSinger])
+    expect(refreshed).toEqual([admin, author, mkSinger].sort())
+  })
+
   test("a Post for everyone notifies Former members only when it includes them", async () => {
     const former = await t.formerMember()
 

@@ -8,7 +8,7 @@ import {
 } from "@csk-hub/shared/features/events/model"
 import { and, asc, desc, eq, gt, isNull, lte, ne, type SQL } from "drizzle-orm"
 import { SELF_REPORT_DAYS } from "@/core/authz/attendance-policies"
-import { inAudience } from "@/core/authz/event-audience"
+import { inAudience, isOpenTo } from "@/core/authz/event-audience"
 import { evaluatePermission } from "@/core/authz/policy-registry"
 import type { Database } from "@/core/db"
 import { event, eventAttendance, eventResponse, location } from "@/core/db/schema/events"
@@ -31,7 +31,7 @@ export type UpcomingEvent = {
   rehearsalKind: RehearsalKind | null
   /** The choir name only when a rehearsal targets exactly one whole choir. */
   rehearsalChoir: string | null
-  /** True when the Event actually targets this User, separate from management visibility. */
+  /** True when the Event is for this User, and not just one they manage or that everyone may see. */
   inAudience: boolean
   status: Extract<EventStatus, "Published" | "Cancelled">
   startsAt: Date
@@ -39,7 +39,10 @@ export type UpcomingEvent = {
   allDay: boolean
   /** The Event's own location text when set, otherwise its Location's name. */
   location: string | null
-  /** Set on Published Events taking Responses for their Audience: the User's answer, null before one. */
+  /**
+   * Set on Published Events taking Responses for their Audience: the User's answer, null before one. Someone it isn't
+   * for is never asked, so for them it is set only once they have answered.
+   */
   response: { answer: RsvpAnswer | null; respondBy: Date | null } | null
 }
 
@@ -213,16 +216,23 @@ async function visibleTo(database: Database, { viewer, facts, now }: Calendar, r
       action: "attendance.reportOwn",
       context: { event: row, targets, member, ownRecord: null, now }
     })
-    const pending = row.participationMode === "ResponseRequiredStrict" && row.attendanceId === null && mayReportOwn
-
     const isInAudience = inAudience(member, { ...row, targets }, now)
-    return [{ item: toUpcomingEvent(row, targets, isInAudience, now), pending, cursor: cursorOf(row) }]
+    const answeredAnyway = row.answer !== null && isOpenTo(member, { ...row, targets }, now)
+    const pending =
+      isInAudience && row.participationMode === "ResponseRequiredStrict" && row.attendanceId === null && mayReportOwn
+
+    const item = toUpcomingEvent(row, targets, { isInAudience, showsAnswer: isInAudience || answeredAnyway, now })
+    return [{ item, pending, cursor: cursorOf(row) }]
   })
 }
 
-function toUpcomingEvent(row: EventRow, targets: CalendarTarget[], isInAudience: boolean, now: Date): UpcomingEvent {
+function toUpcomingEvent(
+  row: EventRow,
+  targets: CalendarTarget[],
+  { isInAudience, showsAnswer, now }: { isInAudience: boolean; showsAnswer: boolean; now: Date }
+): UpcomingEvent {
   const takesResponse =
-    isInAudience && row.status === "Published" && row.endsAt > now && collectsResponses(row.participationMode)
+    showsAnswer && row.status === "Published" && row.endsAt > now && collectsResponses(row.participationMode)
 
   return {
     id: row.id,

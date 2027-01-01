@@ -9,7 +9,7 @@ import type {
   PostGroupAttributes,
   PostRelationships
 } from "./model"
-import { currentPostMemberships, inPostAudience, samePostTargets } from "./post-audience"
+import { currentPostMemberships, isPostOpenTo, samePostTargets } from "./post-audience"
 
 export const postPolicies = {
   "post.create": anyActiveUser,
@@ -22,7 +22,7 @@ export const postPolicies = {
   "post.discard": canDiscardPost
 } satisfies Pick<AuthorizationPolicies, `post.${string}` & keyof AuthorizationPolicies>
 
-/** A published Post is for its audience and whoever manages it. Anything else is only for those who may edit it. */
+/** A published Post is for those its address lets read it and whoever manages it. Anything else is only for those who may edit it. */
 function canReadPost(actor: AuthorizationActor, context: PermissionContext["post.read"]): boolean {
   const { post, relationships, targets = [] } = context
   if (!post) return false
@@ -31,7 +31,7 @@ function canReadPost(actor: AuthorizationActor, context: PermissionContext["post
   const isOwnPersonalPost = post.publisherGroupId === null && post.authorId === actor.userId
   if (actor.isAdmin || isOwnPersonalPost || managesPublisher(actor, context)) return true
 
-  return relationships !== undefined && inPostAudience(actor, { post, targets }, relationships)
+  return relationships !== undefined && isPostOpenTo(actor, { post, targets }, relationships)
 }
 
 /** Readers see that a Group published a Post; only those who manage that Group see who wrote it. */
@@ -99,11 +99,13 @@ function canChoosePublisher(
   return canRepresentPostGroup(actor, findGroup(relationships, proposed.publisherGroupId), relationships)
 }
 
-/** Everyone in CSK, or Targets that the actor may address. Only a Draft may leave the audience open. */
+/**
+ * Everyone in CSK, Targets that the actor may address, or both: then everyone may read a Post that is for the
+ * Targets. Only a Draft may leave the audience open.
+ */
 function canChooseAudience(actor: AuthorizationActor, context: PermissionContext["post.address"]): boolean {
   const { post, proposed, relationships, publishing } = context
   const hasTargets = proposed.targets.length > 0
-  if (proposed.audienceAll && hasTargets) return false
   if (proposed.includeFormer && !proposed.audienceAll) return false
 
   const willBePublished = publishing || post?.status === "Published"

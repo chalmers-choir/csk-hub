@@ -88,10 +88,11 @@ export const EventFormBodySchema = z
     social: z.object({ costInfo: optionalText(LONG_TEXT_MAX_LENGTH) }),
     targets: z.array(z.object({ groupId: z.string().optional(), voiceFamily: VoiceFamilySchema.optional() })).max(50),
     audienceAll: z.boolean().openapi({
-      description: "For everyone in CSK, in place of targets. An Event needs one or the other."
+      description:
+        "Whether everyone in CSK may see it. Without targets it is for everyone too; with targets, only for those. An Event needs this, targets or both."
     }),
     includeFormer: z.boolean().optional().openapi({
-      description: "Whether everyone in CSK includes Former members. Ignored with targets."
+      description: "Whether everyone in CSK includes Former members. Ignored without `audienceAll`."
     }),
     details: z
       .array(z.object({ label: z.string().max(DETAIL_LABEL_MAX_LENGTH), value: z.string().max(LONG_TEXT_MAX_LENGTH) }))

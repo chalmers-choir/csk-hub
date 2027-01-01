@@ -5,6 +5,7 @@ import { useActingGroupLabel } from "@/features/org-structure/group-label"
 /** Who a Post is from and to, as the form edits it. */
 export type PostAddress = {
   publisherGroupId: string | null
+  /** Everyone may read it. Without targets it is for everyone too. */
   audienceAll: boolean
   /** Only with `audienceAll`, which otherwise leaves out Former members. */
   includeFormer: boolean
