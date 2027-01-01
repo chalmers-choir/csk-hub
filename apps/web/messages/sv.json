@@ -1570,7 +1570,7 @@
       "withdrawn": "Du har avanmält dig.",
       "registered": "Du har en plats",
       "waitlisted": "Du står på reservlistan",
-      "queuePosition": "Nummer {position}",
+      "queuePosition": "Nr {position}",
       "withdrawnStatus": "Du har avanmält dig.",
       "unanswered": "Inte besvarad",
       "savedRegistered": "Du har en plats.",
@@ -1598,9 +1598,9 @@
       "none": "Ingen.",
       "registeredAt": "Anmäld {date}",
       "withdrawnAt": "Avanmäld {date}",
-      "afterDeadline": "Efter sista dag",
+      "afterDeadline": "Sent",
       "loadFailed": "Kunde inte läsa in anmälningarna.",
-      "notEligible": "Inte behörig"
+      "notEligible": "Tillhör inte längre målgruppen och hoppas över i kön."
     }
   },
   "Realtime": {

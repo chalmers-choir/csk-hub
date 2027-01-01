@@ -1570,7 +1570,7 @@
       "withdrawn": "You have withdrawn.",
       "registered": "You have a place",
       "waitlisted": "You are on the waitlist",
-      "queuePosition": "Number {position}",
+      "queuePosition": "No. {position}",
       "withdrawnStatus": "You withdrew your registration.",
       "unanswered": "Not answered",
       "savedRegistered": "You have a place.",
@@ -1598,9 +1598,9 @@
       "none": "Nobody.",
       "registeredAt": "Signed up {date}",
       "withdrawnAt": "Withdrew {date}",
-      "afterDeadline": "After the deadline",
+      "afterDeadline": "Late",
       "loadFailed": "Could not load registrations.",
-      "notEligible": "Not eligible"
+      "notEligible": "No longer in the audience, so skipped in the queue."
     }
   },
   "Realtime": {

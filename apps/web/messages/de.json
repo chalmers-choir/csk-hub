@@ -1570,7 +1570,7 @@
       "withdrawn": "Du hast dich abgemeldet.",
       "registered": "Du hast einen Platz",
       "waitlisted": "Du stehst auf der Warteliste",
-      "queuePosition": "Nummer {position}",
+      "queuePosition": "Nr. {position}",
       "withdrawnStatus": "Du hast dich abgemeldet.",
       "unanswered": "Nicht beantwortet",
       "savedRegistered": "Du hast einen Platz.",
@@ -1598,9 +1598,9 @@
       "none": "Niemand.",
       "registeredAt": "Angemeldet am {date}",
       "withdrawnAt": "Abgemeldet am {date}",
-      "afterDeadline": "Nach der Frist",
+      "afterDeadline": "Spät",
       "loadFailed": "Anmeldungen konnten nicht geladen werden.",
-      "notEligible": "Nicht berechtigt"
+      "notEligible": "Gehört nicht mehr zur Zielgruppe und wird in der Warteliste übersprungen."
     }
   },
   "Realtime": {

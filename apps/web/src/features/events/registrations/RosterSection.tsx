@@ -29,12 +29,11 @@ export function RosterSection({
               <AccordionItem key={id} value={id}>
                 <AccordionTrigger className="items-center gap-3 px-4 py-3">
                   <span className="min-w-0 break-words">{name ?? t("erased")}</span>
-                  {status === "Waitlisted" ? (
-                    <Badge variant="outline">{queuePosition ?? t("notEligible")}</Badge>
-                  ) : null}
+                  {queuePosition === null ? null : <Badge variant="outline">{queuePosition}</Badge>}
                   {withdrawnAfterDeadline ? <Badge variant="destructive">{t("afterDeadline")}</Badge> : null}
                 </AccordionTrigger>
                 <AccordionContent className="flex flex-col gap-3">
+                  {status === "Waitlisted" && queuePosition === null ? <p>{t("notEligible")}</p> : null}
                   <AnswerList questions={questions} answers={answers} />
                   <p className="text-muted-foreground">
                     {t(withdrawnAt ? "withdrawnAt" : "registeredAt", {
