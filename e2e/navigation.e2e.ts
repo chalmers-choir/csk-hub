@@ -1,6 +1,6 @@
 import { expect, type Page, type Request } from "@playwright/test"
 import firstRelease from "../releases/v0.6.0.json"
-import { chooseLocale, fixtures, mark, marker, primaryNavigation, signIn, skeletons, sql } from "./support"
+import { chooseLocale, fixtures, holdBack, mark, marker, primaryNavigation, signIn, skeletons, sql } from "./support"
 import { test } from "./user-fixtures"
 
 const { admin, alto, tenor } = fixtures
@@ -253,12 +253,14 @@ test("Home uses a complete cached News feed on its first visit", async ({ page }
   // A fresh document has the News feed cached and has never loaded Home.
   await page.goto("/news")
   await expect(page.getByRole("heading", { level: 1, name: "News", exact: true })).toBeVisible()
-  await slowDown(page, "/api/v1/posts/latest")
+  // Held until Home has shown, so only the cached feed can fill it, however slow the machine is.
+  const answer = await holdBack(page, "/api/v1/posts/latest")
   await startPage(page).click()
 
-  await expect(page.getByRole("heading", { name: "Latest news", exact: true })).toBeVisible({ timeout: 1_000 })
-  await expect(page.getByText("No unread posts.")).toBeVisible({ timeout: 1_000 })
+  await expect(page.getByRole("heading", { name: "Latest news", exact: true })).toBeVisible()
+  await expect(page.getByText("No unread posts.")).toBeVisible()
   await expect(skeletons(page)).toHaveCount(0)
+  answer()
 })
 
 test("Admin navigation cards are usable before attention counts arrive", async ({ page }) => {

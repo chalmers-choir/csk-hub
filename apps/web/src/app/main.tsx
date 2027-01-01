@@ -36,17 +36,19 @@ const queryClient = createQueryClient()
 watchTheme()
 
 /**
- * The signed-in User's saved locale, or null when signed out or when it can't be read in time.
- * Reads the session too, at the same time, so the router finds it cached.
+ * Reads the session before the router starts, so the router finds it cached. A router that waits for it shows its
+ * plain spinner, and keeps that in place of the page's own loading state until the whole page has loaded.
  */
+async function loadSession() {
+  await queryClient.query({ ...sessionQuery, staleTime: "static", retry: false }).catch(() => null)
+}
+
+/** The signed-in User's saved locale, or null when signed out or when it can't be read in time. */
 async function loadSavedLocale() {
-  const [, capabilities] = await Promise.all([
-    queryClient.query({ ...sessionQuery, staleTime: "static", retry: false }).catch(() => null),
+  const capabilities = await queryClient
+    .query({ ...capabilitiesQuery, staleTime: "static", retry: false, networkMode: "always" })
     // A signed-out caller is answered 401, which means no saved locale.
-    queryClient
-      .query({ ...capabilitiesQuery, staleTime: "static", retry: false, networkMode: "always" })
-      .catch(() => null)
-  ])
+    .catch(() => null)
   return capabilities?.locale ?? null
 }
 
@@ -61,6 +63,7 @@ async function resolveInitialLocale() {
 
 async function startApp() {
   const root = createRoot(document.getElementById("root") as HTMLElement)
+  const sessionLoaded = loadSession()
   const locale = await resolveInitialLocale()
 
   let messages: Messages
@@ -73,6 +76,7 @@ async function startApp() {
     return
   }
   applyDocumentLocale(locale, messages)
+  await sessionLoaded
 
   const router = createAppRouter(queryClient, { t: createTranslator({ locale, messages, timeZone }) })
   movePages(router)
