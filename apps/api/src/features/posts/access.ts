@@ -1,8 +1,10 @@
+import { audienceStatus } from "@csk-hub/shared/shared/visibility"
+import { PAST_GROUP_TYPES } from "@csk-hub/shared/core/org-structure"
 import { VOICE_FAMILIES } from "@csk-hub/shared/features/voice/model"
-import { and, eq, exists, inArray, isNull, or, sql } from "drizzle-orm"
+import { and, eq, exists, inArray, isNotNull, isNull, not, or, sql } from "drizzle-orm"
 import { AuthorizationDeniedError, type RequestAuthorization } from "@/core/authz"
 import type { AuthorizationActor, PostAddress, PostRelationships } from "@/core/authz/model"
-import { currentPostMemberships, matchesPostTarget } from "@/core/authz/post-audience"
+import { matchesPostTarget, postReaderChoirs, targetedPostMemberships } from "@/core/authz/post-audience"
 import { canManagePostsOf } from "@/core/authz/post-policies"
 import type { Database, Transaction } from "@/core/db"
 import { post, postTarget } from "@/core/db/schema/posts"
@@ -62,9 +64,35 @@ export function managedPostGroupIds(actor: AuthorizationActor, relationships: Po
   return relationships.groups.filter((g) => canManagePostsOf(actor, g, relationships)).map((g) => g.id)
 }
 
-/** The actual audience, independently of authorship or management authority. */
+/** The published Posts that are for the actor, as `inPostAudience` decides, whoever wrote or manages them. */
 export function publishedPostAudience(database: Database, actor: AuthorizationActor, relationships: PostRelationships) {
-  const memberIds = currentPostMemberships(actor, relationships).map((m) => m.groupId)
+  return and(eq(post.status, "Published"), inAudience(database, actor, relationships))
+}
+
+function inAudience(database: Database, actor: AuthorizationActor, relationships: PostRelationships) {
+  const status = { [audienceStatus(relationships.associationStatus)]: true }
+  return and(
+    or(isNull(post.audienceMembership), sql`${post.audienceMembership} @> ${JSON.stringify(status)}::jsonb`),
+    or(
+      and(
+        not(hasTargets(database)),
+        or(openToEveryone(relationships), and(isNotNull(post.audienceMembership), post.audienceAll))
+      ),
+      matchesSomeTarget(database, actor, relationships)
+    )
+  )
+}
+
+function hasTargets(database: Database) {
+  return exists(database.select({ id: postTarget.postId }).from(postTarget).where(eq(postTarget.postId, post.id)))
+}
+
+function openToEveryone({ associationStatus }: PostRelationships) {
+  return associationStatus === "former" ? and(post.audienceAll, post.includeFormer) : post.audienceAll
+}
+
+function matchesSomeTarget(database: Database, actor: AuthorizationActor, relationships: PostRelationships) {
+  const memberIds = targetedPostMemberships(actor, relationships).map((m) => m.groupId)
   const voiceMatches = VOICE_FAMILIES.map((voiceFamily) => {
     const scopes = relationships.groups
       .filter((g) => matchesPostTarget(actor, { groupId: g.id, voiceFamily }, relationships))
@@ -75,23 +103,41 @@ export function publishedPostAudience(database: Database, actor: AuthorizationAc
       or(cskWide ? isNull(postTarget.groupId) : sql`false`, inArray(postTarget.groupId, scopes))
     )
   })
-  return and(
-    eq(post.status, "Published"),
-    or(
-      relationships.isFormer ? and(post.audienceAll, post.includeFormer) : post.audienceAll,
-      exists(
-        database
-          .select({ id: postTarget.postId })
-          .from(postTarget)
-          .where(
-            and(
-              eq(postTarget.postId, post.id),
-              or(isNull(postTarget.groupId), inArray(postTarget.groupId, memberIds)),
-              or(isNull(postTarget.voiceFamily), ...voiceMatches)
-            )
-          )
-      )
+  const typesMatched = (includesSitting: boolean) =>
+    PAST_GROUP_TYPES.filter((pastGroupType) =>
+      matchesPostTarget(actor, { groupId: null, voiceFamily: null, pastGroupType, includesSitting }, relationships)
     )
+  return exists(
+    database
+      .select({ id: postTarget.postId })
+      .from(postTarget)
+      .where(
+        and(
+          eq(postTarget.postId, post.id),
+          or(
+            isNull(postTarget.pastGroupType),
+            inArray(postTarget.pastGroupType, typesMatched(false)),
+            and(postTarget.includesSitting, inArray(postTarget.pastGroupType, typesMatched(true)))
+          ),
+          or(isNull(postTarget.groupId), inArray(postTarget.groupId, memberIds)),
+          or(isNull(postTarget.voiceFamily), ...voiceMatches),
+          or(
+            isNull(postTarget.voiceCapability),
+            inArray(sql`${postTarget.voiceCapability}::voice`, relationships.voiceCapabilities ?? [])
+          )
+        )
+      )
+  )
+}
+
+/** Additional readers never participate in the unread predicate. */
+function extraReader(actor: AuthorizationActor, relationships: PostRelationships) {
+  const status = relationships.associationStatus
+  if (!status) return sql`false`
+  const contains = (fields: object) => sql`${post.visibility} @> ${JSON.stringify(fields)}::jsonb`
+  return and(
+    contains({ [status]: true }),
+    or(contains({ csk: true }), ...postReaderChoirs(actor, relationships).map((name) => contains({ choirs: [name] })))
   )
 }
 
@@ -108,7 +154,9 @@ export function publishedPostVisibility(
       : or(
           and(isNull(post.publisherGroupId), eq(post.authorId, actor.userId)),
           inArray(post.publisherGroupId, managedPostGroupIds(actor, relationships)),
-          publishedPostAudience(database, actor, relationships)
+          inAudience(database, actor, relationships),
+          and(hasTargets(database), openToEveryone(relationships)),
+          extraReader(actor, relationships)
         )
   )
 }

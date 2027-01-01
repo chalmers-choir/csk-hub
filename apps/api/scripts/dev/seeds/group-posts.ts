@@ -1,6 +1,6 @@
 import { stockholmToday } from "@csk-hub/shared/core/dates"
 import { currentOrganisationYear, GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
-import type { VoiceFamily } from "@csk-hub/shared/features/voice/model"
+import type { VoiceDivision } from "@csk-hub/shared/features/voice/model"
 import type { JSONContent } from "@tiptap/core"
 import { and, eq, lt } from "drizzle-orm"
 import { activeOn } from "@/core/db/periods"
@@ -26,7 +26,7 @@ type Fixture = {
     | { member: string }
   publisher?: string
   /** Everyone in CSK when left out, without those who have left. */
-  targets?: { groupId?: string; voiceFamily?: VoiceFamily }[]
+  targets?: { groupId?: string; voiceCapability?: VoiceDivision }[]
   includeFormer?: boolean
 }
 
@@ -66,7 +66,7 @@ function fixtures({ annual, choir, sectionOf }: Groups): Fixture[] {
       paragraphs: ["Vi är för få basar till nästa gig. Hör av dig om du kan, vilken kör du än sjunger i."],
       daysAgo: 4,
       author: { position: PositionCode.OrganisationGigCoordinator, in: board },
-      targets: [{ voiceFamily: "B" }]
+      targets: [{ voiceCapability: "B1" }, { voiceCapability: "B2" }]
     },
     {
       title: "Styret har haft möte",

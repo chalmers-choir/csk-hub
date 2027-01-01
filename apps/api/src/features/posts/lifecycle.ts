@@ -1,14 +1,19 @@
 import type { RichTextDocument } from "@csk-hub/shared/features/rich-text/document"
+import { isPrivateAudience } from "@csk-hub/shared/core/org-structure"
+import { visibleToChoirs } from "@csk-hub/shared/shared/visibility"
 import { and, eq, or, sql } from "drizzle-orm"
 import type { PostAddress, PostAudienceTarget } from "@/core/authz/model"
 import { samePostTargets } from "@/core/authz/post-audience"
 import type { Database } from "@/core/db"
-import { post, postTarget } from "@/core/db/schema/posts"
+import { post, postTarget, postTargetColumns } from "@/core/db/schema/posts"
+import { listGroupNames } from "@/features/org-structure"
 import { queuePostPublication, queuePostRefresh } from "./refresh"
 import { isPostId } from "./post-id"
 
 /** Validated content with its publisher and audience, which never default to all of CSK. */
-export type PostContent = { title: string; body: RichTextDocument } & PostAddress
+export type PostContent = { title: string; body: RichTextDocument } & PostAddress & {
+    voiceCapabilityTargetsSupported?: boolean
+  }
 type SavedPost = { id: string }
 
 const publicationColumns = {
@@ -18,6 +23,8 @@ const publicationColumns = {
   firstPublishedAt: post.firstPublishedAt,
   publishedAt: post.publishedAt,
   status: post.status,
+  audienceMembership: post.audienceMembership,
+  visibility: post.visibility,
   audienceAll: post.audienceAll,
   includeFormer: post.includeFormer
 }
@@ -32,7 +39,9 @@ function findPublicationForUpdate(tx: Database, id: string) {
 
 function readTargets(tx: Database, id: string) {
   return tx
-    .select({ groupId: postTarget.groupId, voiceFamily: postTarget.voiceFamily })
+    .select({
+      ...postTargetColumns
+    })
     .from(postTarget)
     .where(eq(postTarget.postId, id))
 }
@@ -42,14 +51,32 @@ async function replaceTargets(database: Database, postId: string, targets: PostA
   if (targets.length) await database.insert(postTarget).values(targets.map((target) => ({ postId, ...target })))
 }
 
+/** A Post for a committee or for pateter is private: nobody outside its audience is added as a reader. */
+async function storedContent(tx: Database, content: PostContent) {
+  const { title, body, publisherGroupId, audienceMembership = null } = content
+  const groupIds = content.targets.flatMap(({ groupId }) => (groupId ? [groupId] : []))
+  const isPrivate = isPrivateAudience(content.targets, await listGroupNames(tx, groupIds))
+  const visibility = content.visibility ?? null
+  return {
+    title,
+    body,
+    publisherGroupId,
+    audienceMembership,
+    audienceAll: content.audienceAll && !isPrivate,
+    includeFormer: content.includeFormer && !isPrivate,
+    visibility: isPrivate && visibility ? visibleToChoirs([]) : visibility
+  }
+}
+
 /** Persistence only: callers authorize and lock organisational facts in the enclosing transaction. */
 export async function createPost(
   database: Database,
   input: { authorId: string; content: PostContent; publish: boolean }
 ): Promise<SavedPost> {
   return database.transaction(async (tx) => {
-    const { targets, title, body, publisherGroupId, audienceAll, includeFormer } = input.content
-    const content = { title, body, publisherGroupId, audienceAll, includeFormer }
+    const { targets } = input.content
+    const content = await storedContent(tx, input.content)
+    const { title } = content
     // Unread Posts compare publication times with the database clock, so it stamps them too.
     const now = input.publish ? sql`now()` : null
     const [created] = await tx
@@ -76,13 +103,16 @@ async function saveContent(
 ): Promise<SavedPost | null> {
   if (!isPostId(input.postId)) return null
   return database.transaction(async (tx) => {
-    const { targets, title, body, publisherGroupId, audienceAll, includeFormer } = input.content
-    const content = { title, body, publisherGroupId, audienceAll, includeFormer }
+    const { targets } = input.content
+    const content = await storedContent(tx, input.content)
+    const { title } = content
     const [previous] = input.draft ? [] : await findPublicationForUpdate(tx, input.postId)
     if (!input.draft && !previous) return null
     const oldTargets = await readTargets(tx, input.postId)
     const audienceChanged = !samePostTargets(oldTargets, targets)
     const changed = sql`(${post.title} is distinct from ${content.title} or ${post.body} is distinct from ${JSON.stringify(content.body)}::jsonb
+      or ${post.audienceMembership} is distinct from ${content.audienceMembership ? JSON.stringify(content.audienceMembership) : null}::jsonb
+      or ${post.visibility} is distinct from ${content.visibility ? JSON.stringify(content.visibility) : null}::jsonb
       or ${audienceChanged} or ${post.audienceAll} is distinct from ${content.audienceAll}
       or ${post.includeFormer} is distinct from ${content.includeFormer})`
     const edited = sql`${changed} and ${post.status} <> 'Draft'`

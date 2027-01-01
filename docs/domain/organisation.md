@@ -69,6 +69,10 @@ tenure stays in history. For David to continue next year takes a new appointment
   capability or a current Section Voice. That is checked only then.
 - An archived Group keeps its history, and past periods can still be recorded or corrected in it.
   Archiving a Choir archives its Sections. Annual Groups end with their year and aren't archived by hand.
+- The book committees, Jubileumskommittéer and Other Groups are appointed when needed. An Admin creates one,
+  renames it once its year is known, and archives it when it is done. At most one committee for each book is active, and
+  there may be none. Each book has a Group type of its own, so that permissions can follow its committee whatever it is
+  called. Every Jubileumskommitté has the same type, and several can be active at once.
 
 ### Positions
 
@@ -100,6 +104,9 @@ tenure stays in history. For David to continue next year takes a new appointment
 - Only this Organisational year and the next can be set up in advance. The window moves on 1 July.
   Setting up a year creates its Groups and copies no people. The first person planned in a year sets up
   all of its Groups.
+- The committees page shows one year at a time and steps over years that nothing is recorded in. This year and the
+  next list the book committees, Jubileumskommittéer and Other Groups that are active. A finished year lists those
+  that had members then, archived or not.
 
 ### Names
 
@@ -119,6 +126,7 @@ Section ticks the Voice they sing there.
 
 - They cannot untick a Voice while they are placed to sing it, now or from a later date.
 - After they change Voice or leave the Choir it stays ticked, and they may untick it.
+- Voice capability Targets on Posts and Events use these ticks, including those added by placements.
 - A placement that is already over when it is recorded ticks nothing.
 
 ### Leaving CSK

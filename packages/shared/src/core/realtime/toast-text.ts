@@ -1,6 +1,13 @@
 import { z } from "zod"
 
-const translationKeySchema = z.enum(["newMessage", "newPost", "notification", "groupMessage", "registrationConfirmed"])
+const translationKeySchema = z.enum([
+  "newMessage",
+  "newPost",
+  "notification",
+  "groupMessage",
+  "registrationConfirmed",
+  "registrationRemoved"
+])
 type TranslationKey = z.infer<typeof translationKeySchema>
 
 /** Serializable toast text, resolved in the viewing browser's locale. Values may contain translated fallbacks. */

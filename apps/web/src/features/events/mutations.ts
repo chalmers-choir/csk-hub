@@ -15,6 +15,7 @@ import {
   type PublishRehearsalDraftsInput,
   previewRehearsalSeries,
   promoteRegistration,
+  removeRegistration,
   publishRehearsalDrafts,
   type RehearsalSeriesInput,
   type RehearsalSeriesPreview,
@@ -138,6 +139,11 @@ export const withdrawRegistrationMutation = eventMutation(({ eventId }: { eventI
 export const promoteRegistrationMutation = eventMutation(
   ({ eventId, registrationId }: { eventId: string; registrationId: string }) =>
     promoteRegistration({ path: { eventId, registrationId } })
+)
+
+export const removeRegistrationMutation = eventMutation(
+  ({ eventId, registrationId }: { eventId: string; registrationId: string }) =>
+    removeRegistration({ path: { eventId, registrationId } })
 )
 
 /** Only the name is required. */

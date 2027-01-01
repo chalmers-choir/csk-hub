@@ -4,15 +4,21 @@ import {
   type RehearsalKind,
   rehearsalKind
 } from "@csk-hub/shared/features/events/model"
-import type { VoiceFamily } from "@csk-hub/shared/features/voice/model"
+import type { PastGroupType } from "@csk-hub/shared/core/org-structure"
+import type { VoiceDivision, VoiceFamily } from "@csk-hub/shared/features/voice/model"
 import { inArray } from "drizzle-orm"
 import type { AudienceTarget } from "@/core/authz/audience-target"
 import type { Database } from "@/core/db"
-import { eventTarget } from "@/core/db/schema/events"
+import { eventTarget, eventTargetColumns } from "@/core/db/schema/events"
 import { type GroupLabelParts, listGroupLabelParts } from "@/features/org-structure"
 
 /** `group` holds the parts a client names the Target group by. */
-export type CalendarTarget = AudienceTarget & { group: GroupLabelParts | null }
+export type CalendarTarget = AudienceTarget & {
+  group: GroupLabelParts | null
+  voiceCapability: VoiceDivision | null
+  pastGroupType: PastGroupType | null
+  includesSitting: boolean
+}
 
 /** Null for anything but a Rehearsal. */
 export function rehearsalKindOf(
@@ -32,7 +38,10 @@ export async function targetsOf(database: Database, eventIds: string[]) {
   const byEvent = new Map<string, CalendarTarget[]>()
   if (eventIds.length === 0) return byEvent
   const rows = await database
-    .select({ eventId: eventTarget.eventId, groupId: eventTarget.groupId, voiceFamily: eventTarget.voiceFamily })
+    .select({
+      eventId: eventTarget.eventId,
+      ...eventTargetColumns
+    })
     .from(eventTarget)
     .where(inArray(eventTarget.eventId, eventIds))
   // Through org-structure, which alone reads its tables.
@@ -41,10 +50,10 @@ export async function targetsOf(database: Database, eventIds: string[]) {
   ])
   // Clients order the Targets by their own labels; only the voice families need an order here.
   const targets = rows
-    .map(({ eventId, groupId, voiceFamily }) => {
+    .map(({ groupId, voiceFamily, ...target }) => {
       const found = groupId ? groups.get(groupId) : undefined
       return {
-        eventId,
+        ...target,
         groupId,
         groupType: found?.type ?? null,
         group: found ?? null,

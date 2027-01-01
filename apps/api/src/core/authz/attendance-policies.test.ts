@@ -50,6 +50,7 @@ describe("reporting your own attendance", () => {
           event: rehearsal,
           targets: targetChoir("choir-a"),
           member: { memberships: [choir, section], associationPeriods: [] },
+          holdsPlace: false,
           ownRecord: null,
           now: dayAfter,
           ...changes
@@ -72,6 +73,15 @@ describe("reporting your own attendance", () => {
   test("is for the Audience of an Event that took place", () => {
     expect(canReport({ member: { memberships: [], associationPeriods: [] } })).toBe(false)
     expect(canReport({ event: { ...rehearsal, status: "Cancelled" } })).toBe(false)
+  })
+
+  test("is open to others who came to an Event that everyone may see", () => {
+    const member = { memberships: [], associationPeriods: [] }
+    expect(canReport({ member, event: { ...rehearsal, audienceAll: true } })).toBe(true)
+  })
+
+  test("stays open to someone who kept their place after losing access", () => {
+    expect(canReport({ member: { memberships: [], associationPeriods: [] }, holdsPlace: true })).toBe(true)
   })
 })
 
@@ -97,6 +107,7 @@ describe("a Stämförälder and their Section's attendance", () => {
     memberships: [],
     positionAppointments: [sectionParent],
     member: { memberships: [choir, section], associationPeriods: [] },
+    holdsPlace: false,
     now: dayAfter
   }
   const can = (action: "attendance.view" | "attendance.record", changes: Partial<typeof context> = {}) =>
@@ -129,5 +140,7 @@ describe("a Stämförälder and their Section's attendance", () => {
     ).toBe(false)
     expect(canRecord({ targets: targetChoir("choir-b") })).toBe(false)
     expect(canRecord({ targets: [] })).toBe(false)
+    // Everyone may see it, but it still doesn't call this Section.
+    expect(canRecord({ event: { ...rehearsal, audienceAll: true }, targets: targetChoir("choir-b") })).toBe(false)
   })
 })

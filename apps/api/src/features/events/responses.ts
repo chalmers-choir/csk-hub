@@ -3,11 +3,11 @@ import { collectsResponses, type ParticipationMode, type RsvpAnswer } from "@csk
 import type { VoiceFamily } from "@csk-hub/shared/features/voice/model"
 import { and, asc, eq, isNull, or } from "drizzle-orm"
 import type { AudienceTarget } from "@/core/authz/audience-target"
-import { inAudience } from "@/core/authz/event-audience"
+import { inAudience, isOpenTo } from "@/core/authz/event-audience"
 import type { Database, Transaction } from "@/core/db"
 import { associationMembership, currentAssociationOf } from "@/core/db/schema/association-membership"
 import { user } from "@/core/db/schema/auth"
-import { absenceReason, event, eventResponse, eventTarget } from "@/core/db/schema/events"
+import { absenceReason, event, eventResponse, eventTarget, eventTargetColumns } from "@/core/db/schema/events"
 import { audienceMembersOn, getAudienceMember, listGroupNames } from "@/features/org-structure"
 import { optionalText, RuleViolation, runEventCommand } from "./operation"
 
@@ -32,11 +32,16 @@ export function respondToEvent(
   }: { userId: string; eventId: string; response: ResponseInput; now?: Date }
 ) {
   return runEventCommand(database, async (tx) => {
+    // A concurrent capability edit must not invalidate the response eligibility check.
+    const [reader] = await tx.select({ banned: user.banned }).from(user).where(eq(user.id, userId)).for("share")
+    if (!reader || reader.banned) throw new RuleViolation("not-in-audience")
     const [row] = await tx
       .select({
         status: event.status,
         participationMode: event.participationMode,
         startsAt: event.startsAt,
+        audienceMembership: event.audienceMembership,
+        visibility: event.visibility,
         audienceAll: event.audienceAll,
         includeFormer: event.includeFormer,
         respondBy: event.respondBy
@@ -47,7 +52,7 @@ export function respondToEvent(
     if (!row) throw new RuleViolation("event-not-found")
     const targets = await audienceTargets(tx, eventId)
     const member = await getAudienceMember(tx, { userId, from: stockholmDate(row.startsAt) })
-    if (!inAudience(member, { ...row, targets }, now)) throw new RuleViolation("not-in-audience")
+    if (!isOpenTo(member, { ...row, targets }, now)) throw new RuleViolation("not-in-audience")
     if (row.status !== "Published" || !collectsResponses(row.participationMode)) {
       throw new RuleViolation("responses-closed")
     }
@@ -180,13 +185,31 @@ export function listPickableAbsenceReasons(database: Database, keptId: string | 
 }
 
 /**
- * The Users in an Event's Audience, by the rule `inAudience` applies to one User, with their
+ * The Users an Event is for, by the rule `inAudience` applies to one User, with their
  * Association membership status. Deactivated Users are left out: they can no longer answer.
  */
-export async function listActiveAudience(
+export function listActiveAudience(database: Database, eventRow: AudienceRow, now: Date = new Date()) {
+  return listActiveUsers(database, eventRow, { rule: inAudience, now })
+}
+
+/** The Users who may take part in an Event, whether or not it is for them, by the rule of `isOpenTo`. */
+export function listActiveEligible(database: Database, eventRow: AudienceRow, now: Date) {
+  return listActiveUsers(database, eventRow, { rule: isOpenTo, now })
+}
+
+type AudienceRow = {
+  audienceMembership?: typeof event.$inferSelect.audienceMembership
+  visibility?: typeof event.$inferSelect.visibility
+  id: string
+  startsAt: Date
+  audienceAll: boolean
+  includeFormer: boolean
+}
+
+async function listActiveUsers(
   database: Database,
-  eventRow: { id: string; startsAt: Date; audienceAll: boolean; includeFormer: boolean },
-  now: Date = new Date()
+  eventRow: AudienceRow,
+  { rule, now }: { rule: typeof inAudience; now: Date }
 ) {
   const targets = await audienceTargets(database, eventRow.id)
   // shortcut: reads every active User; fine at CSK's size, narrow by Membership if it grows.
@@ -196,19 +219,22 @@ export async function listActiveAudience(
     .leftJoin(associationMembership, currentAssociationOf(user.id))
     .where(or(isNull(user.banned), eq(user.banned, false)))
   const memberOf = await audienceMembersOn(database, stockholmDate(eventRow.startsAt))
-  return users.filter(({ id }) => inAudience(memberOf(id), { ...eventRow, targets }, now))
+  return users.filter(({ id }) => rule(memberOf(id), { ...eventRow, targets }, now))
 }
 
 export async function audienceTargets(database: Database, eventId: string): Promise<AudienceTarget[]> {
   const rows = await database
-    .select({ groupId: eventTarget.groupId, voiceFamily: eventTarget.voiceFamily })
+    .select({
+      ...eventTargetColumns
+    })
     .from(eventTarget)
     .where(eq(eventTarget.eventId, eventId))
   const groups = await listGroupNames(
     database,
     rows.flatMap(({ groupId }) => (groupId ? [groupId] : []))
   )
-  return rows.map(({ groupId, voiceFamily }) => ({
+  return rows.map(({ groupId, voiceFamily, ...target }) => ({
+    ...target,
     groupId,
     groupType: groups.find(({ id }) => id === groupId)?.type ?? null,
     voiceFamily: voiceFamily as VoiceFamily | null

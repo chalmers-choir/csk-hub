@@ -1,5 +1,4 @@
-import { stockholmToday } from "@csk-hub/shared/core/dates"
-import { GroupType, isInOrganisationYear } from "@csk-hub/shared/core/org-structure"
+import { GroupType, isInOrganisationYear, isPastCommittee } from "@csk-hub/shared/core/org-structure"
 import { EVENT_TYPES, type EventType } from "@csk-hub/shared/features/events/model"
 import { useTranslations } from "@/core/i18n/translations"
 import { useActingGroupLabel } from "@/features/org-structure/group-label"
@@ -25,7 +24,14 @@ const GROUP_TYPE_ORDER: Partial<Record<string, number>> = { [GroupType.Choir]: 0
 export function useNamedGroups(groups: EventFormOptions["groups"]) {
   const groupLabel = useActingGroupLabel()
   return groups
-    .map((group) => ({ id: group.id, active: group.active, type: group.label.type, name: groupLabel(group.label) }))
+    .map((group) => ({
+      id: group.id,
+      active: group.active,
+      type: group.label.type,
+      organisationYear: group.label.organisationYear,
+      archivedOn: group.label.archivedOn,
+      name: groupLabel(group.label)
+    }))
     .sort(
       (a, b) => (GROUP_TYPE_ORDER[a.type] ?? 2) - (GROUP_TYPE_ORDER[b.type] ?? 2) || a.name.localeCompare(b.name, "sv")
     )
@@ -46,13 +52,15 @@ export function typesFor(options: EventFormOptions, organiserGroupId: string): r
 }
 
 /**
- * The Groups an Event on this day can be for: a committee has members only in its own year. A Group that is already
- * chosen stays, so that changing the date never clears it unseen.
+ * The Groups an Event on this day can be for: a committee has no members before its year, and pateter once it is over. A
+ * Group that is already chosen stays, so that changing the date never clears it unseen.
  */
-export function targetableGroups(groups: EventFormOptions["groups"], day: string, chosenIds: readonly string[]) {
-  const eventDay = day.slice(0, 10) || stockholmToday()
+export function targetableGroups(groups: EventFormOptions["groups"], eventDay: string, chosenIds: readonly string[]) {
   return groups.filter(
-    ({ id, label }) => chosenIds.includes(id) || isInOrganisationYear(label.organisationYear, eventDay)
+    ({ id, label }) =>
+      chosenIds.includes(id) ||
+      isInOrganisationYear(label.organisationYear, eventDay) ||
+      isPastCommittee(label, eventDay)
   )
 }
 

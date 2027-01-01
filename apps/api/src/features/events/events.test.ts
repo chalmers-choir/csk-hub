@@ -263,10 +263,28 @@ describe.skipIf(!database)("Events commands", () => {
 
     const target = (groupId: string) => ({ targets: [{ groupId, voiceFamily: null }] })
     expectSuccess(await create({ schedule: inYear(thisYear + 1), ...target(nextYears) }))
-    expect(await create({ schedule: inYear(thisYear + 1), ...target(thisYears) })).toEqual({
+    // By then this year's are its pateter, but next year's committee has not begun this year.
+    expectSuccess(await create({ schedule: inYear(thisYear + 1), ...target(thisYears) }))
+    expect(await create({ schedule: inYear(thisYear), ...target(nextYears) })).toEqual({
       success: false,
       error: "target-group-other-year"
     })
+  })
+
+  test("is private when it is for a committee or its pateter, whatever visibility was asked for", async () => {
+    const everyone = { active: true, passive: true, former: true, csk: true, choirs: [] }
+    const saved = async (target: NonNullable<EventInput["targets"]>[number]) => {
+      const input = eventInput({ targets: [target], audienceAll: true, includeFormer: true, visibility: everyone })
+      const { id } = expectSuccess(await createEvent(t.db, { ...input, createdBy: null }))
+      const [row] = await t.db.select().from(event).where(eq(event.id, id))
+      return row
+    }
+    const committee = await t.group("other")
+    const isPrivate = { audienceAll: false, includeFormer: false, visibility: { csk: false, choirs: [] } }
+    expect(await saved({ groupId: committee, voiceFamily: null })).toMatchObject(isPrivate)
+    const allPastBoards = { groupId: null, voiceFamily: null, pastGroupType: "board" as const, includesSitting: true }
+    expect(await saved(allPastBoards)).toMatchObject(isPrivate)
+    expect(await saved({ groupId: await t.choir(), voiceFamily: null })).toMatchObject({ visibility: everyone })
   })
 
   describe("Targets", () => {
@@ -298,6 +316,12 @@ describe.skipIf(!database)("Events commands", () => {
       ).toEqual({ success: false, error: "target-empty" })
       expect(
         await createEvent(t.db, {
+          ...eventInput({ targets: [{ groupId: kk, voiceFamily: "B", voiceCapability: "B2" }] }),
+          createdBy: null
+        })
+      ).toEqual({ success: false, error: "target-voice-conflict" })
+      expect(
+        await createEvent(t.db, {
           ...eventInput({
             targets: [
               { groupId: kk, voiceFamily: "B" },
@@ -307,15 +331,11 @@ describe.skipIf(!database)("Events commands", () => {
           createdBy: null
         })
       ).toEqual({ success: false, error: "target-duplicate" })
-      for (const audience of [
-        { audienceAll: false, targets: [] },
-        { audienceAll: true, targets: [{ groupId: kk, voiceFamily: null }] }
-      ]) {
-        expect(await createEvent(t.db, { ...eventInput(audience), createdBy: null })).toEqual({
-          success: false,
-          error: "audience-choice-required"
-        })
-      }
+      const forNobody = eventInput({ audienceAll: false, targets: [] })
+      expect(await createEvent(t.db, { ...forNobody, createdBy: null })).toEqual({
+        success: false,
+        error: "audience-choice-required"
+      })
 
       const archived = await t.group("gig-group")
       await t.archiveGroup(archived)

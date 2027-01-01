@@ -1,6 +1,6 @@
 import { collectsResponses, type RsvpAnswer } from "@csk-hub/shared/features/events/model"
 import { eq, sql } from "drizzle-orm"
-import { event, eventTarget } from "@/core/db/schema/events"
+import { event, eventTarget, eventTargetColumns } from "@/core/db/schema/events"
 import { getGroupAuthorizationFacts } from "@/features/org-structure"
 import { eventGroupContext, targetFacts, type EventsAccess } from "../../access"
 import { listActiveAudience, listResponses } from "../../responses"
@@ -25,6 +25,8 @@ export async function getEventResponses(
         seriesId: event.seriesId,
         participationMode: event.participationMode,
         startsAt: event.startsAt,
+        audienceMembership: event.audienceMembership,
+        visibility: event.visibility,
         audienceAll: event.audienceAll,
         includeFormer: event.includeFormer,
         respondBy: event.respondBy
@@ -34,7 +36,9 @@ export async function getEventResponses(
     if (!row || row.status === "Draft") return null
     const facts = await getGroupAuthorizationFacts(tx, actor.userId)
     const targets = await tx
-      .select({ groupId: eventTarget.groupId, voiceFamily: eventTarget.voiceFamily })
+      .select({
+        ...eventTargetColumns
+      })
       .from(eventTarget)
       .where(eq(eventTarget.eventId, row.id))
     const audiences = targetFacts(facts, targets)
@@ -65,6 +69,7 @@ export async function getEventResponses(
         reasonText: response.reasonText,
         late: row.respondBy !== null && response.respondedAt > row.respondBy
       })),
+      allExpected: row.audienceMembership !== null,
       notAnswered: audience.filter(({ id }) => !answered.has(id)).sort((a, b) => a.name.localeCompare(b.name, "sv"))
     }
   })

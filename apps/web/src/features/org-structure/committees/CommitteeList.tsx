@@ -17,7 +17,7 @@ type CommitteeListProps = {
   className?: string
 }
 
-/** The year's committees, then the ones that belong to no year. */
+/** The year's committees, then those that belong to no year and are active, or had members in a year that is over. */
 export function CommitteeList({ className, ...props }: CommitteeListProps) {
   const t = useTranslations("OrgAdmin.committees")
   const { committees, year } = props.roster
@@ -27,7 +27,7 @@ export function CommitteeList({ className, ...props }: CommitteeListProps) {
   return (
     <nav aria-label={t("title")} className={cn("flex flex-col gap-4 md:border-r md:pr-4", className)}>
       <CommitteeLinks {...props} heading={yearLabel(year)} committees={annual} />
-      <CommitteeLinks {...props} heading={t("ongoing")} committees={ongoing} />
+      {ongoing.length > 0 ? <CommitteeLinks {...props} heading={t("ongoing")} committees={ongoing} /> : null}
       <CreateOtherGroupDialog
         trigger={
           <Button type="button" variant="ghost" size="sm" className="self-start">

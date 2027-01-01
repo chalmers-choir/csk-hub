@@ -1,1 +1,6 @@
-export { AudienceEditor, type AudienceTarget, type AudienceValue } from "./AudienceEditor"
+export { AudienceEditor, type AudienceGroup, type AudienceTarget, type AudienceValue } from "./AudienceEditor"
+export { audienceKindOf, pastYearOf, targetsFor } from "./audience-kind"
+export { PrivateAudience, VisibilityPreferences, visibilityOf } from "./VisibilityPreferences"
+export { AudienceMembership, audienceMembershipOf } from "./Membership"
+export { wholeChoirs } from "./whole-choirs"
+export { useGroupedChoices } from "./publisher-choices"

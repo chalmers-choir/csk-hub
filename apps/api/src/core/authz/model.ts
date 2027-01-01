@@ -1,18 +1,22 @@
+import type { AssociationStatus } from "@csk-hub/shared/features/user-management/association"
+import type { VoiceDivision } from "@csk-hub/shared/features/voice/model"
 import type { user } from "@/core/db/schema/auth"
 import type { event } from "@/core/db/schema/events"
 import type { group, positionAppointment } from "@/core/db/schema/org-structure"
-import type { post, postTarget } from "@/core/db/schema/posts"
+import type { post } from "@/core/db/schema/posts"
 import type { AudienceTarget } from "./audience-target"
 import type { AudienceMember, AudienceMembership } from "./event-audience"
 
 /** Loaded on the server by the feature performing the operation. */
 export type PostAttributes = Readonly<
-  Pick<
-    typeof post.$inferSelect,
-    "id" | "authorId" | "status" | "publisherGroupId" | "firstPublishedAt" | "audienceAll" | "includeFormer"
-  >
+  Partial<Pick<typeof post.$inferSelect, "visibility" | "audienceMembership">> &
+    Pick<
+      typeof post.$inferSelect,
+      "id" | "authorId" | "status" | "publisherGroupId" | "firstPublishedAt" | "audienceAll" | "includeFormer"
+    >
 >
-export type GroupAttributes = Readonly<Pick<typeof group.$inferSelect, "id" | "type" | "active" | "organisationYear">>
+export type GroupAttributes = Readonly<Pick<typeof group.$inferSelect, "id" | "type" | "active" | "organisationYear">> &
+  Readonly<{ archivedOn?: string | null }>
 export type MemberAttributes = Readonly<Pick<typeof user.$inferSelect, "id" | "banned">>
 
 /** Dated appointments use Stockholm calendar dates and exclusive end boundaries. */
@@ -20,17 +24,20 @@ export type PositionAppointmentAttributes = Readonly<
   Pick<typeof positionAppointment.$inferSelect, "userId" | "contextGroupId" | "positionCode" | "startDate" | "endDate">
 >
 
-export type PostGroupAttributes = GroupAttributes & Readonly<{ choirId: string | null }>
+export type PostGroupAttributes = GroupAttributes & Readonly<{ choirId: string | null; name?: string | null }>
 export type PostRelationships = Readonly<{
+  voiceCapabilities?: readonly VoiceDivision[]
   today: string
-  /** Whether the actor has left CSK. */
-  isFormer: boolean
+  associationStatus: AssociationStatus | null
   groups: readonly PostGroupAttributes[]
-  memberships: readonly (Pick<AudienceMembership, "groupId" | "voice" | "startDate" | "endDate"> & { userId: string })[]
+  memberships: readonly (Pick<AudienceMembership, "groupId" | "voice" | "organisationYear" | "startDate" | "endDate"> &
+    Partial<Pick<AudienceMembership, "groupType" | "archivedOn">> & { userId: string })[]
   positionAppointments: readonly PositionAppointmentAttributes[]
 }>
-export type PostAudienceTarget = Pick<typeof postTarget.$inferSelect, "groupId" | "voiceFamily">
+export type PostAudienceTarget = Omit<AudienceTarget, "groupType">
 export type PostAddress = {
+  audienceMembership?: NonNullable<PostAttributes["audienceMembership"]>
+  visibility?: NonNullable<PostAttributes["visibility"]>
   publisherGroupId: string | null
   audienceAll: boolean
   includeFormer: boolean
@@ -54,13 +61,16 @@ export type GroupMembershipAttributes = Readonly<
 export type RepresentationFacts = OrganisationFacts &
   Readonly<{ memberships: readonly GroupMembershipAttributes[]; today?: string }>
 type GroupWorkContext = RepresentationFacts & Readonly<{ group: GroupAttributes | null }>
-export type EventAttributes = Readonly<Pick<typeof event.$inferSelect, "id" | "organiserGroupId" | "type" | "seriesId">>
+export type EventAttributes = Partial<Pick<typeof event.$inferSelect, "visibility" | "audienceMembership">> &
+  Readonly<Pick<typeof event.$inferSelect, "id" | "organiserGroupId" | "type" | "seriesId">>
 type EventContext = GroupWorkContext & Readonly<{ event: EventAttributes | null; targets: readonly AudienceTarget[] }>
 /** What an update would make the Event, for checking that a scheduling grant still applies. */
-export type ProposedEventAttributes = Readonly<{
-  type: (typeof event.$inferSelect)["type"]
-  targets: readonly AudienceTarget[]
-}>
+export type ProposedEventAttributes = Partial<Pick<typeof event.$inferSelect, "visibility">> &
+  Readonly<{
+    type: (typeof event.$inferSelect)["type"]
+    audienceAll: boolean
+    targets: readonly AudienceTarget[]
+  }>
 
 export type EventViewAttributes = EventAttributes &
   Readonly<Pick<typeof event.$inferSelect, "type" | "status" | "startsAt" | "audienceAll" | "includeFormer">>
@@ -68,6 +78,8 @@ type EventViewContext = Omit<EventContext, "event"> &
   Readonly<{
     event: EventViewAttributes | null
     member: AudienceMember
+    /** Whether `member` holds a confirmed place, which keeps the Event open to them until they give it up. */
+    holdsPlace: boolean
     now: Date
   }>
 
@@ -84,6 +96,7 @@ type OwnAttendanceContext = Readonly<{
   event: Omit<AttendanceEventAttributes, "id" | "organiserGroupId" | "seriesId"> | null
   targets: readonly AudienceTarget[]
   member: AudienceMember
+  holdsPlace: boolean
   now: Date
 }>
 /** One member's attendance, for the people responsible for the Event or the member. */
@@ -91,6 +104,7 @@ type MemberAttendanceContext = Omit<EventContext, "event"> &
   Readonly<{
     event: AttendanceEventAttributes | null
     member: AudienceMember
+    holdsPlace: boolean
     now: Date
   }>
 
@@ -123,7 +137,11 @@ export type PermissionContext = {
   "event.view": EventViewContext
   "event.manage": EventContext
   "event.update": EventContext &
-    Readonly<{ proposedOrganiser: GroupAttributes | null; proposedEvent: ProposedEventAttributes }>
+    Readonly<{
+      event: Readonly<{ audienceAll: boolean }> | null
+      proposedOrganiser: GroupAttributes | null
+      proposedEvent: ProposedEventAttributes
+    }>
   "event.changeStatus": EventContext
   "event.delete": EventContext
   "event.administer": undefined

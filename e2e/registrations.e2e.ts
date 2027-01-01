@@ -73,9 +73,10 @@ test("an organiser prepares a sittning's form and capacity, and publishes it", a
   await expect(organising.getByText(`Organising as: ${committeeName}`, { exact: true })).toBeVisible()
   await organising.getByText("Advanced settings", { exact: true }).click()
   await organising.getByRole("textbox", { name: "Cost" }).fill("Members 250 kr, guests 300 kr")
-  await organising.getByRole("radio", { name: "Selected groups / voice families" }).click()
-  await organising.getByRole("button", { name: "Add target" }).click()
-  await choose(organising, "Group for target 1", choirName)
+  await organising.getByRole("button", { name: "Audience", exact: true }).click()
+  await organising.getByRole("radio", { name: "Choir", exact: true }).click()
+  await organising.getByRole("dialog").getByRole("checkbox", { name: choirName }).click()
+  await organising.getByRole("dialog").getByRole("button", { name: "Done" }).click()
 
   await organising.getByRole("spinbutton", { name: "Places" }).fill("40")
   await organising.getByRole("button", { name: "Add a common question" }).click()
@@ -124,4 +125,17 @@ test("a member registers with their answers, and the organiser sees them on the 
   await organising.getByRole("button", { name: /Vegetarian\s*1/ }).click()
   await expect(organising.getByRole("listitem").filter({ hasText: "Singer Sixten" })).toBeVisible()
   await expect(organising.getByRole("link", { name: "Download confirmed (CSV)" })).toBeVisible()
+})
+
+test("the organiser unregisters someone, who sees that they no longer have a place", async () => {
+  await organising.getByRole("tab", { name: "People" }).click()
+  const entry = organising.getByRole("button", { name: /Singer Sixten/ })
+  if ((await entry.getAttribute("aria-expanded")) === "false") await entry.click()
+  await organising.getByRole("button", { name: "Unregister" }).click()
+  const confirm = organising.getByRole("dialog", { name: "Unregister Singer Sixten?" })
+  await confirm.getByRole("button", { name: "Unregister" }).click()
+  await expect(organising.getByText("Singer Sixten is no longer registered.").first()).toBeVisible()
+  await expect(organising.getByText("Withdrawn (1)")).toBeVisible()
+
+  await expect(singing.getByText("You are no longer registered.")).toBeVisible()
 })

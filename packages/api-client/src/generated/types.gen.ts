@@ -47,7 +47,7 @@ export type ActivityStreamFrame = {
  * Literal text, or a translation key with values that are toast text themselves.
  */
 export type ActivityToastText = string | {
-    key: 'newMessage' | 'newPost' | 'notification' | 'groupMessage' | 'registrationConfirmed';
+    key: 'newMessage' | 'newPost' | 'notification' | 'groupMessage' | 'registrationConfirmed' | 'registrationRemoved';
     values?: {
         [key: string]: ActivityToastText;
     };
@@ -398,14 +398,15 @@ export type MemberProfile = {
 };
 
 /**
- * What a client needs to name a Group in its own locale: annual Groups are named by type and year, Sections by Choir and Section Voice.
+ * What a client needs to name a Group in its own locale: annual Groups are named by type and year, Sections by Choir and Section Voice. `archivedOn` is set on an archived Group.
  */
 export type GroupLabel = {
-    type: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'other';
+    type: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'green-book-committee' | 'black-book-committee' | 'anniversary-committee' | 'other';
     name: string | null;
     organisationYear: number | null;
     choirName: string | null;
     sectionVoice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
+    archivedOn?: string | null;
 };
 
 export type MemberGroup = {
@@ -456,7 +457,7 @@ export type MemberHistory = {
     groups: Array<{
         id: string;
         label: GroupLabel;
-        type: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'other';
+        type: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'green-book-committee' | 'black-book-committee' | 'anniversary-committee' | 'other';
         active: boolean;
     }>;
 };
@@ -507,7 +508,7 @@ export type MemberGroupMembership = {
     id: string;
     groupId: string;
     label: GroupLabel;
-    type: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'other';
+    type: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'green-book-committee' | 'black-book-committee' | 'anniversary-committee' | 'other';
     organisationYear: number | null;
     voice: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
     voiceFamily: 'S' | 'A' | 'T' | 'B' | null;
@@ -659,6 +660,10 @@ export type PostComposeOptions = {
     audiencesByPublisher: {
         [key: string]: Array<string>;
     };
+    /**
+     * The types whose past committees the caller may address all at once.
+     */
+    pastGroupTypes: Array<'board' | 'social-committee' | 'gig-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'archives' | 'memorisation-committee' | 'green-book-committee' | 'black-book-committee' | 'anniversary-committee'>;
 };
 
 export type EditablePost = {
@@ -669,6 +674,18 @@ export type EditablePost = {
         state: 'draft' | 'published';
         savedAt: string;
         publisherGroupId: string | null;
+        audienceMembership?: {
+            active: boolean;
+            passive: boolean;
+            former: boolean;
+        };
+        visibility?: {
+            active: boolean;
+            passive: boolean;
+            former: boolean;
+            csk: boolean;
+            choirs: Array<'MK' | 'DK' | 'KK'>;
+        };
         audienceAll: boolean;
         includeFormer: boolean;
         targets: Array<PostAudienceTarget>;
@@ -691,11 +708,14 @@ export type RichTextDocument = {
 };
 
 /**
- * Group and Voice family must both match; null matches any. Targets combine with OR.
+ * A Group and a Voice criterion must both match. `pastGroupType` stands alone, for every past committee of the type, and the sitting one with `includesSitting`. Any one target is enough.
  */
 export type PostAudienceTarget = {
     groupId: string | null;
     voiceFamily: 'S' | 'A' | 'T' | 'B' | null;
+    voiceCapability: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
+    pastGroupType: 'board' | 'social-committee' | 'gig-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'archives' | 'memorisation-committee' | 'green-book-committee' | 'black-book-committee' | 'anniversary-committee' | null;
+    includesSitting: boolean;
 };
 
 /**
@@ -754,17 +774,21 @@ export type NewsFeed = NewsFeedPage & {
 };
 
 /**
- * An audience target visible to the reader; null group is all CSK.
+ * An audience target visible to the reader; null group is all CSK, unless `pastGroupType` names every past committee of a type.
  */
 export type PostReaderTarget = {
     group: {
-        type: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'other';
+        type: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'green-book-committee' | 'black-book-committee' | 'anniversary-committee' | 'other';
         name: string | null;
         organisationYear: number | null;
         choirName: string | null;
         sectionVoice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
+        archivedOn?: string | null;
     } | null;
     voiceFamily: 'S' | 'A' | 'T' | 'B' | null;
+    voiceCapability: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
+    pastGroupType: 'board' | 'social-committee' | 'gig-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'archives' | 'memorisation-committee' | 'green-book-committee' | 'black-book-committee' | 'anniversary-committee' | null;
+    includesSitting: boolean;
 };
 
 export type NewsFeedEntry = {
@@ -787,12 +811,21 @@ export type NewsFeedEntry = {
      * The publishing Group; null for a personal Post.
      */
     publisher: {
-        type: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'other';
+        type: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'green-book-committee' | 'black-book-committee' | 'anniversary-committee' | 'other';
         name: string | null;
         organisationYear: number | null;
         choirName: string | null;
         sectionVoice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
+        archivedOn?: string | null;
     } | null;
+    audienceMembership?: {
+        active: boolean;
+        passive: boolean;
+        former: boolean;
+    } | null;
+    /**
+     * Whether everyone in CSK may read it.
+     */
     audienceAll: boolean;
     lastEditorName: string | null;
     /**
@@ -805,7 +838,7 @@ export type NewsFeedEntry = {
      */
     editedAt: string | null;
     /**
-     * All targets for Post managers; matching targets for other readers.
+     * All targets for Post managers, and for every reader with `audienceAll`; else the reader's matching targets.
      */
     targets: Array<PostReaderTarget>;
     body: RichTextDocument;
@@ -845,12 +878,21 @@ export type LatestPosts = {
          * The publishing Group; null for a personal Post.
          */
         publisher: {
-            type: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'other';
+            type: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'green-book-committee' | 'black-book-committee' | 'anniversary-committee' | 'other';
             name: string | null;
             organisationYear: number | null;
             choirName: string | null;
             sectionVoice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
+            archivedOn?: string | null;
         } | null;
+        audienceMembership?: {
+            active: boolean;
+            passive: boolean;
+            former: boolean;
+        } | null;
+        /**
+         * Whether everyone in CSK may read it.
+         */
         audienceAll: boolean;
         lastEditorName: string | null;
         /**
@@ -887,22 +929,33 @@ export type ManagedEvent = {
     endsAt: string;
     allDay: boolean;
     organiserGroup: {
-        type: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'other';
+        type: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'green-book-committee' | 'black-book-committee' | 'anniversary-committee' | 'other';
         name: string | null;
         organisationYear: number | null;
         choirName: string | null;
         sectionVoice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
+        archivedOn?: string | null;
     } | null;
+    /**
+     * Whether everyone in CSK may see it.
+     */
     audienceAll: boolean;
     targets: Array<{
         group: {
-            type: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'other';
+            type: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'green-book-committee' | 'black-book-committee' | 'anniversary-committee' | 'other';
             name: string | null;
             organisationYear: number | null;
             choirName: string | null;
             sectionVoice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
+            archivedOn?: string | null;
         } | null;
         voiceFamily: 'S' | 'A' | 'T' | 'B' | null;
+        voiceCapability: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
+        /**
+         * In place of the rest: every past committee of the type, and with `includesSitting` the sitting one.
+         */
+        pastGroupType: 'board' | 'social-committee' | 'gig-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'archives' | 'memorisation-committee' | 'green-book-committee' | 'black-book-committee' | 'anniversary-committee' | null;
+        includesSitting: boolean;
     }>;
 };
 
@@ -942,6 +995,10 @@ export type EventFormOptions = {
         label: GroupLabel;
     }>;
     /**
+     * The types whose past committees the Event may be for all at once.
+     */
+    pastGroupTypes: Array<'board' | 'social-committee' | 'gig-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'archives' | 'memorisation-committee' | 'green-book-committee' | 'black-book-committee' | 'anniversary-committee'>;
+    /**
      * The Groups offered as the Organiser group.
      */
     organiserGroupIds: Array<string>;
@@ -964,7 +1021,7 @@ export type CreatedEvent = {
 };
 
 export type EventViolation = {
-    code: 'EVENT_NOT_FOUND' | 'TITLE_REQUIRED' | 'DESCRIPTION_INVALID' | 'INVALID_DATE' | 'ENDS_BEFORE_START' | 'CALL_TIME_AFTER_START' | 'RESPOND_BY_AFTER_START' | 'RESPOND_BY_WITHOUT_PARTICIPATION' | 'PARTICIPATION_MODE_LOCKED' | 'STATUS_CHANGE_NOT_ALLOWED' | 'LOCATION_NOT_FOUND' | 'LOCATION_ARCHIVED' | 'LOCATION_NAME_REQUIRED' | 'LOCATION_NAME_TAKEN' | 'INVALID_MAP_URL' | 'ORGANISER_GROUP_NOT_FOUND' | 'ORGANISER_GROUP_ARCHIVED' | 'ORGANISER_GROUP_OTHER_YEAR' | 'TARGET_GROUP_NOT_FOUND' | 'TARGET_GROUP_ARCHIVED' | 'TARGET_GROUP_OTHER_YEAR' | 'AUDIENCE_CHOICE_REQUIRED' | 'TARGET_EMPTY' | 'TARGET_DUPLICATE' | 'DETAIL_INCOMPLETE' | 'USER_NOT_FOUND' | 'NOT_IN_AUDIENCE' | 'RESPONSES_CLOSED' | 'EVENT_STARTED' | 'ATTENDANCE_NOT_ALLOWED' | 'MAYBE_NOT_ALLOWED' | 'ABSENCE_REASON_REQUIRED' | 'ABSENCE_REASON_CONFLICT' | 'REASON_ONLY_WITH_NO' | 'ABSENCE_REASON_NOT_FOUND' | 'ABSENCE_REASON_ARCHIVED' | 'ABSENCE_REASON_LABEL_REQUIRED' | 'ABSENCE_REASON_LABEL_TAKEN' | 'LAST_DAY_BEFORE_FIRST' | 'DATE_IN_PAST' | 'NO_DATES' | 'TOO_MANY_DATES' | 'SERIES_NAME_REQUIRED' | 'NOT_A_CHOIR' | 'REGISTRATIONS_CLOSED' | 'REGISTRATION_DEADLINE_PASSED' | 'NOT_REGISTERED' | 'ANSWER_REQUIRED' | 'ANSWER_INVALID' | 'CAPACITY_INVALID' | 'CAPACITY_BELOW_CONFIRMED' | 'QUESTION_INCOMPLETE' | 'QUESTION_ANSWERED' | 'OPTION_CHOSEN' | 'NO_PLACE_AVAILABLE' | 'NOT_NEXT_IN_QUEUE';
+    code: 'EVENT_NOT_FOUND' | 'TITLE_REQUIRED' | 'DESCRIPTION_INVALID' | 'INVALID_DATE' | 'ENDS_BEFORE_START' | 'CALL_TIME_AFTER_START' | 'RESPOND_BY_AFTER_START' | 'RESPOND_BY_WITHOUT_PARTICIPATION' | 'PARTICIPATION_MODE_LOCKED' | 'STATUS_CHANGE_NOT_ALLOWED' | 'LOCATION_NOT_FOUND' | 'LOCATION_ARCHIVED' | 'LOCATION_NAME_REQUIRED' | 'LOCATION_NAME_TAKEN' | 'INVALID_MAP_URL' | 'ORGANISER_GROUP_NOT_FOUND' | 'ORGANISER_GROUP_ARCHIVED' | 'ORGANISER_GROUP_OTHER_YEAR' | 'TARGET_GROUP_NOT_FOUND' | 'TARGET_GROUP_ARCHIVED' | 'TARGET_GROUP_OTHER_YEAR' | 'AUDIENCE_CHOICE_REQUIRED' | 'TARGET_EMPTY' | 'TARGET_VOICE_CONFLICT' | 'TARGET_DUPLICATE' | 'DETAIL_INCOMPLETE' | 'USER_NOT_FOUND' | 'NOT_IN_AUDIENCE' | 'RESPONSES_CLOSED' | 'EVENT_STARTED' | 'ATTENDANCE_NOT_ALLOWED' | 'MAYBE_NOT_ALLOWED' | 'ABSENCE_REASON_REQUIRED' | 'ABSENCE_REASON_CONFLICT' | 'REASON_ONLY_WITH_NO' | 'ABSENCE_REASON_NOT_FOUND' | 'ABSENCE_REASON_ARCHIVED' | 'ABSENCE_REASON_LABEL_REQUIRED' | 'ABSENCE_REASON_LABEL_TAKEN' | 'LAST_DAY_BEFORE_FIRST' | 'DATE_IN_PAST' | 'NO_DATES' | 'TOO_MANY_DATES' | 'SERIES_NAME_REQUIRED' | 'NOT_A_CHOIR' | 'REGISTRATIONS_CLOSED' | 'REGISTRATION_DEADLINE_PASSED' | 'NOT_REGISTERED' | 'ANSWER_REQUIRED' | 'ANSWER_INVALID' | 'CAPACITY_INVALID' | 'CAPACITY_BELOW_CONFIRMED' | 'QUESTION_INCOMPLETE' | 'QUESTION_ANSWERED' | 'OPTION_CHOSEN' | 'NO_PLACE_AVAILABLE' | 'NOT_NEXT_IN_QUEUE';
 };
 
 /**
@@ -1005,16 +1062,32 @@ export type EventForm = {
     social: {
         costInfo?: string;
     };
+    voiceCapabilityTargetsSupported?: true;
     targets: Array<{
         groupId?: string;
         voiceFamily?: 'S' | 'A' | 'T' | 'B';
+        voiceCapability?: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2';
+        pastGroupType?: 'board' | 'social-committee' | 'gig-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'archives' | 'memorisation-committee' | 'green-book-committee' | 'black-book-committee' | 'anniversary-committee';
+        includesSitting?: boolean;
     }>;
     /**
-     * For everyone in CSK, in place of targets. An Event needs one or the other.
+     * Whether everyone in CSK may see it. Without targets it is for everyone too; with targets, only for those. An Event needs this, targets or both.
      */
     audienceAll: boolean;
+    audienceMembership?: {
+        active: boolean;
+        passive: boolean;
+        former: boolean;
+    };
+    visibility?: {
+        active: boolean;
+        passive: boolean;
+        former: boolean;
+        csk: boolean;
+        choirs: Array<'MK' | 'DK' | 'KK'>;
+    };
     /**
-     * Whether everyone in CSK includes Former members. Ignored with targets.
+     * Whether everyone in CSK includes Former members. Ignored without `audienceAll`.
      */
     includeFormer?: boolean;
     details: Array<{
@@ -1102,8 +1175,30 @@ export type EventFormValues = {
     targets: Array<{
         groupId: string;
         voiceFamily: 'S' | 'A' | 'T' | 'B' | '';
+        voiceCapability: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | '';
+        pastGroupType: 'board' | 'social-committee' | 'gig-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'archives' | 'memorisation-committee' | 'green-book-committee' | 'black-book-committee' | 'anniversary-committee' | '';
+        includesSitting: boolean;
     }>;
+    /**
+     * For everyone in CSK, and so without targets.
+     */
     audienceAll: boolean;
+    /**
+     * For the targets, but everyone in CSK may see it. Saved as `audienceAll` together with targets.
+     */
+    visibleToAll: boolean;
+    audienceMembership?: {
+        active: boolean;
+        passive: boolean;
+        former: boolean;
+    };
+    visibility?: {
+        active: boolean;
+        passive: boolean;
+        former: boolean;
+        csk: boolean;
+        choirs: Array<'MK' | 'DK' | 'KK'>;
+    };
     includeFormer: boolean;
     details: Array<{
         label: string;
@@ -1304,6 +1399,10 @@ export type EventResponses = {
         associationStatus: 'active' | 'passive' | 'former' | null;
     }>;
     /**
+     * Whether the organiser chose the membership statuses, so that everyone in the Audience is expected to answer. Otherwise nobody waits for Passive and Former members.
+     */
+    allExpected: boolean;
+    /**
      * Everyone in the Audience who has not answered, Passive and Former members included.
      */
     notAnswered: Array<{
@@ -1371,6 +1470,10 @@ export type EventRegistrations = {
      * There is room and someone waits; UI hint only.
      */
     canPromote: boolean;
+    /**
+     * People can still be taken off; UI hint only.
+     */
+    canRemove: boolean;
     questions: Array<{
         id: string;
         label: string;
@@ -1512,7 +1615,7 @@ export type UpcomingEvent = {
      */
     rehearsalChoir: string | null;
     /**
-     * Whether the Event actually targets the caller, independent of management visibility.
+     * Whether the Event is for the caller, and not just one they manage or that everyone may see.
      */
     inAudience: boolean;
     status: 'Published' | 'Cancelled';
@@ -1524,7 +1627,7 @@ export type UpcomingEvent = {
      */
     location: string | null;
     /**
-     * Set on a Published Event taking Responses when the caller is in its Audience; `answer` is the caller's.
+     * Set on a Published Event taking Responses when it is for the caller or they have answered; `answer` is the caller's.
      */
     response: {
         answer: 'Yes' | 'No' | 'Maybe' | null;
@@ -1558,11 +1661,12 @@ export type EventPage = {
         mapUrl: string | null;
     } | null;
     organiserGroup: {
-        type: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'other';
+        type: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'green-book-committee' | 'black-book-committee' | 'anniversary-committee' | 'other';
         name: string | null;
         organisationYear: number | null;
         choirName: string | null;
         sectionVoice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
+        archivedOn?: string | null;
     } | null;
     details: Array<{
         label: string;
@@ -1571,22 +1675,34 @@ export type EventPage = {
     leaderName: string | null;
     responsibleName: string | null;
     costInfo: string | null;
+    audienceMembership?: {
+        active: boolean;
+        passive: boolean;
+        former: boolean;
+    } | null;
     /**
-     * Whether the Event is for everyone in CSK.
+     * Whether everyone in CSK may see the Event. Without targets it is for them too.
      */
     audienceAll: boolean;
     /**
-     * Unsorted.
+     * Who the Event is for, unsorted.
      */
     targets: Array<{
         group: {
-            type: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'other';
+            type: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'green-book-committee' | 'black-book-committee' | 'anniversary-committee' | 'other';
             name: string | null;
             organisationYear: number | null;
             choirName: string | null;
             sectionVoice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
+            archivedOn?: string | null;
         } | null;
         voiceFamily: 'S' | 'A' | 'T' | 'B' | null;
+        voiceCapability: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
+        /**
+         * In place of the rest: every past committee of the type, and with `includesSitting` the sitting one.
+         */
+        pastGroupType: 'board' | 'social-committee' | 'gig-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'archives' | 'memorisation-committee' | 'green-book-committee' | 'black-book-committee' | 'anniversary-committee' | null;
+        includesSitting: boolean;
     }>;
     /**
      * UI hints; every operation checks again.
@@ -1601,7 +1717,7 @@ export type EventPage = {
          */
         viewResponses: boolean;
         /**
-         * In the Audience of a Published Event that has not started.
+         * May answer: the Event is open to the caller, is Published and has not started.
          */
         respond: boolean;
     };
@@ -1638,7 +1754,7 @@ export type EventPage = {
             label: string;
         }>;
         /**
-         * Attending names and, for a whole-choir rehearsal, their voice on the event date.
+         * Attending names and, for a whole-choir rehearsal, their voice on the event date. Null on a Rehearsal the caller may see but that is for others.
          */
         summary: {
             groupByVoice: boolean;
@@ -1646,7 +1762,7 @@ export type EventPage = {
                 name: string;
                 voice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
             }>;
-        };
+        } | null;
     } | null;
     /**
      * Null unless the Event is in Registration mode. Never carries anyone else's answers.
@@ -1663,7 +1779,7 @@ export type EventPage = {
         placesLeft: number | null;
         waitlisted: number;
         /**
-         * May sign up or edit their answers: in the Audience while Registration is open.
+         * May sign up or edit their answers: the Event is open to the caller and so is Registration.
          */
         canRegister: boolean;
         canWithdraw: boolean;
@@ -1715,7 +1831,7 @@ export type EventPage = {
 };
 
 export type OrgStructureViolation = {
-    code: 'INVALID_DATE' | 'ANNUAL_GROUP_NEEDS_YEAR' | 'ANNUAL_GROUP_LIFECYCLE_DERIVED' | 'ORGANISATION_YEAR_TOO_FAR_AHEAD' | 'INVALID_GROUP_NAME' | 'GROUP_NAME_DERIVED' | 'GROUP_HAS_PARTICIPATION' | 'DIRECT_MEMBERSHIP_FORBIDDEN' | 'MEMBERSHIP_DEPENDENCY' | 'GROUP_NOT_FOUND' | 'GROUP_ARCHIVED' | 'GROUP_NAME_TAKEN' | 'GROUP_NAME_AMBIGUOUS' | 'CHOIR_CREATED_WITH_SECTIONS' | 'SECTION_COUNT' | 'VOICE_IN_SEVERAL_SECTIONS' | 'SECTION_ARCHIVED_WITH_CHOIR' | 'ALREADY_MEMBER' | 'NOT_A_MEMBER' | 'NOT_A_CHOIR_MEMBER' | 'SECTION_REQUIRES_PLACEMENT' | 'INVALID_MEMBERSHIP_VOICE' | 'VOICE_NOT_SUNG_IN_CHOIR' | 'VOICE_NOT_SUNG_BY_MEMBER' | 'ALREADY_IN_SECTION' | 'NOT_A_SINGER' | 'DIRIGENT_WITHOUT_VOICE' | 'SAME_VOICE' | 'POSITION_NOT_FOUND' | 'POSITION_NOT_ALLOWED' | 'POSITION_OUTSIDE_ITS_YEARS' | 'POSITION_TAKEN' | 'ALREADY_HOLDING_POSITION' | 'ALREADY_HOLDING_ELECTED_POST' | 'NOT_HOLDING_POSITION' | 'PERIOD_CONFLICT' | 'HISTORY_CHANGED' | 'FORMER_MEMBER' | 'ASSOCIATION_STATUS_CHANGED' | 'ASSOCIATION_PERIOD_NOT_FOUND';
+    code: 'INVALID_DATE' | 'ANNUAL_GROUP_NEEDS_YEAR' | 'ANNUAL_GROUP_LIFECYCLE_DERIVED' | 'ORGANISATION_YEAR_TOO_FAR_AHEAD' | 'INVALID_GROUP_NAME' | 'GROUP_NAME_DERIVED' | 'GROUP_HAS_PARTICIPATION' | 'DIRECT_MEMBERSHIP_FORBIDDEN' | 'MEMBERSHIP_DEPENDENCY' | 'GROUP_NOT_FOUND' | 'GROUP_ARCHIVED' | 'GROUP_NAME_TAKEN' | 'COMMITTEE_ALREADY_ACTIVE' | 'GROUP_NAME_AMBIGUOUS' | 'CHOIR_CREATED_WITH_SECTIONS' | 'SECTION_COUNT' | 'VOICE_IN_SEVERAL_SECTIONS' | 'SECTION_ARCHIVED_WITH_CHOIR' | 'ALREADY_MEMBER' | 'NOT_A_MEMBER' | 'NOT_A_CHOIR_MEMBER' | 'SECTION_REQUIRES_PLACEMENT' | 'INVALID_MEMBERSHIP_VOICE' | 'VOICE_NOT_SUNG_IN_CHOIR' | 'VOICE_NOT_SUNG_BY_MEMBER' | 'ALREADY_IN_SECTION' | 'NOT_A_SINGER' | 'DIRIGENT_WITHOUT_VOICE' | 'SAME_VOICE' | 'POSITION_NOT_FOUND' | 'POSITION_NOT_ALLOWED' | 'POSITION_OUTSIDE_ITS_YEARS' | 'POSITION_TAKEN' | 'ALREADY_HOLDING_POSITION' | 'ALREADY_HOLDING_ELECTED_POST' | 'NOT_HOLDING_POSITION' | 'PERIOD_CONFLICT' | 'HISTORY_CHANGED' | 'FORMER_MEMBER' | 'ASSOCIATION_STATUS_CHANGED' | 'ASSOCIATION_PERIOD_NOT_FOUND';
 };
 
 export type GroupNameInput = {
@@ -1788,7 +1904,7 @@ export type RosterMember = {
 export type PositionSlot = {
     key: string;
     positionCode: 'ordforande' | 'vice-ordforande' | 'kassor' | 'sekreterare' | 'pr-mastare' | 'forsta-konsertmastare' | 'csk-gigmastare' | 'sexmastare' | 'sexmastarinna' | 'ekonomiskt-ansvarig' | 'dirigent' | 'notfiskal' | 'choir-konsertmastare' | 'choir-gigmastare' | 'stamforalder' | 'gigledare';
-    contextType: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'other';
+    contextType: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'green-book-committee' | 'black-book-committee' | 'anniversary-committee' | 'other';
     /**
      * Null for an annual Group whose year is not set up yet.
      */
@@ -1975,7 +2091,7 @@ export type DependentAppointment = {
     userId: string;
     positionCode: 'ordforande' | 'vice-ordforande' | 'kassor' | 'sekreterare' | 'pr-mastare' | 'forsta-konsertmastare' | 'csk-gigmastare' | 'sexmastare' | 'sexmastarinna' | 'ekonomiskt-ansvarig' | 'dirigent' | 'notfiskal' | 'choir-konsertmastare' | 'choir-gigmastare' | 'stamforalder' | 'gigledare';
     contextGroupId: string;
-    contextType: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'other';
+    contextType: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'green-book-committee' | 'black-book-committee' | 'anniversary-committee' | 'other';
     choirId: string | null;
 };
 
@@ -2006,7 +2122,7 @@ export type BoardRoster = {
 export type HelperNotices = {
     [key: string]: Array<{
         userId: string;
-        type: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'other';
+        type: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'green-book-committee' | 'black-book-committee' | 'anniversary-committee' | 'other';
     }>;
 };
 
@@ -2097,7 +2213,7 @@ export type CommitteeOverview = {
      * The Group type, or an Other Group's id.
      */
     key: string;
-    type: 'social-committee' | 'gig-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'archives' | 'memorisation-committee' | 'other';
+    type: 'social-committee' | 'gig-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'archives' | 'memorisation-committee' | 'green-book-committee' | 'black-book-committee' | 'anniversary-committee' | 'other';
     /**
      * Null while the year's Group is not set up.
      */
@@ -2110,6 +2226,10 @@ export type CommitteeOverview = {
      * Null for an ongoing Group.
      */
     organisationYear: number | null;
+    /**
+     * False once an ongoing Group is archived.
+     */
+    active: boolean;
     members: Array<RosterMember>;
     /**
      * In a finished year, the members who have been erased.
@@ -2128,7 +2248,7 @@ export type CommitteeOverview = {
 
 export type GroupMembersInput = {
     groupId?: string;
-    type?: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'other';
+    type?: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'green-book-committee' | 'black-book-committee' | 'anniversary-committee' | 'other';
     organisationYear?: number;
     userIds: Array<string>;
     voiceFamily?: 'S' | 'A' | 'T' | 'B';
@@ -2144,6 +2264,10 @@ export type GroupMemberRemoval = {
      * Inclusive. Without it, removes someone who has not begun before today.
      */
     lastDay?: string;
+};
+
+export type NamedCommitteeInput = GroupNameInput & {
+    type?: 'memorisation-committee' | 'green-book-committee' | 'black-book-committee' | 'anniversary-committee' | 'other';
 };
 
 export type MembershipCorrection = {
@@ -2221,7 +2345,7 @@ export type ChoirPlacementCorrection = {
 
 export type MemberMembershipRecord = {
     groupId?: string;
-    groupType?: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'other';
+    groupType?: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'green-book-committee' | 'black-book-committee' | 'anniversary-committee' | 'other';
     organisationYear?: number;
     voice?: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2';
     voiceFamily?: 'S' | 'A' | 'T' | 'B';
@@ -2263,7 +2387,7 @@ export type HistoryPlanCheck = {
 
 export type HistoryPlanResult = {
     status: 'new' | 'present' | 'refused';
-    reason: 'invalid-date' | 'annual-group-needs-year' | 'annual-group-lifecycle-derived' | 'organisation-year-too-far-ahead' | 'invalid-group-name' | 'group-name-derived' | 'group-has-participation' | 'direct-membership-forbidden' | 'membership-dependency' | 'group-not-found' | 'group-archived' | 'group-name-taken' | 'group-name-ambiguous' | 'choir-created-with-sections' | 'section-count' | 'voice-in-several-sections' | 'section-archived-with-choir' | 'already-member' | 'not-a-member' | 'not-a-choir-member' | 'section-requires-placement' | 'invalid-membership-voice' | 'voice-not-sung-in-choir' | 'voice-not-sung-by-member' | 'already-in-section' | 'not-a-singer' | 'dirigent-without-voice' | 'same-voice' | 'position-not-found' | 'position-not-allowed' | 'position-outside-its-years' | 'position-taken' | 'already-holding-position' | 'already-holding-elected-post' | 'not-holding-position' | 'period-conflict' | 'history-changed' | 'former-member' | 'association-status-changed' | 'association-period-not-found' | null;
+    reason: 'invalid-date' | 'annual-group-needs-year' | 'annual-group-lifecycle-derived' | 'organisation-year-too-far-ahead' | 'invalid-group-name' | 'group-name-derived' | 'group-has-participation' | 'direct-membership-forbidden' | 'membership-dependency' | 'group-not-found' | 'group-archived' | 'group-name-taken' | 'committee-already-active' | 'group-name-ambiguous' | 'choir-created-with-sections' | 'section-count' | 'voice-in-several-sections' | 'section-archived-with-choir' | 'already-member' | 'not-a-member' | 'not-a-choir-member' | 'section-requires-placement' | 'invalid-membership-voice' | 'voice-not-sung-in-choir' | 'voice-not-sung-by-member' | 'already-in-section' | 'not-a-singer' | 'dirigent-without-voice' | 'same-voice' | 'position-not-found' | 'position-not-allowed' | 'position-outside-its-years' | 'position-taken' | 'already-holding-position' | 'already-holding-elected-post' | 'not-holding-position' | 'period-conflict' | 'history-changed' | 'former-member' | 'association-status-changed' | 'association-period-not-found' | null;
 };
 
 export type HistoryPlanEntries = {
@@ -2292,7 +2416,7 @@ export type HistoryPlanEntry = {
     approximate?: boolean;
 } | {
     kind: 'committee';
-    committee: 'social-committee' | 'gig-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'archives' | 'memorisation-committee';
+    committee: 'social-committee' | 'gig-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'archives';
     year?: number;
     voiceFamily?: 'S' | 'A' | 'T' | 'B';
     startDate?: string;
@@ -2465,7 +2589,7 @@ export type DeparturePreview = {
 };
 
 /**
- * What a client needs to name a Group in its own locale: annual Groups are named by type and year, Sections by Choir and Section Voice.
+ * What a client needs to name a Group in its own locale: annual Groups are named by type and year, Sections by Choir and Section Voice. `archivedOn` is set on an archived Group.
  */
 export type DepartureGroup = GroupLabel & {
     id: string;
@@ -2512,11 +2636,12 @@ export type Change = {
          * Under the name it had then.
          */
         group: {
-            type: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'other';
+            type: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'green-book-committee' | 'black-book-committee' | 'anniversary-committee' | 'other';
             name: string | null;
             organisationYear: number | null;
             choirName: string | null;
             sectionVoice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
+            archivedOn?: string | null;
         } | null;
         positionCode?: 'ordforande' | 'vice-ordforande' | 'kassor' | 'sekreterare' | 'pr-mastare' | 'forsta-konsertmastare' | 'csk-gigmastare' | 'sexmastare' | 'sexmastarinna' | 'ekonomiskt-ansvarig' | 'dirigent' | 'notfiskal' | 'choir-konsertmastare' | 'choir-gigmastare' | 'stamforalder' | 'gigledare';
         status?: 'active' | 'passive' | 'former';
@@ -2540,11 +2665,12 @@ export type Change = {
          * Under the name it had then.
          */
         group: {
-            type: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'other';
+            type: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'green-book-committee' | 'black-book-committee' | 'anniversary-committee' | 'other';
             name: string | null;
             organisationYear: number | null;
             choirName: string | null;
             sectionVoice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
+            archivedOn?: string | null;
         } | null;
         positionCode?: 'ordforande' | 'vice-ordforande' | 'kassor' | 'sekreterare' | 'pr-mastare' | 'forsta-konsertmastare' | 'csk-gigmastare' | 'sexmastare' | 'sexmastarinna' | 'ekonomiskt-ansvarig' | 'dirigent' | 'notfiskal' | 'choir-konsertmastare' | 'choir-gigmastare' | 'stamforalder' | 'gigledare';
         status?: 'active' | 'passive' | 'former';
@@ -3907,18 +4033,40 @@ export type CreatePostData = {
     body: {
         title: string;
         body: RichTextDocument;
+        voiceCapabilityTargetsSupported?: true;
         publisherGroupId: string | null;
+        audienceMembership?: {
+            active: boolean;
+            passive: boolean;
+            former: boolean;
+        };
+        /**
+         * Additional readers outside the audience. Active and Former together require Passive.
+         */
+        visibility?: {
+            active: boolean;
+            passive: boolean;
+            former: boolean;
+            csk: boolean;
+            choirs: Array<'MK' | 'DK' | 'KK'>;
+        };
+        /**
+         * Whether everyone in CSK may read it. Without targets it is for everyone too; with targets, for those.
+         */
         audienceAll: boolean;
         /**
          * Whether `audienceAll` reaches Former members too. Refused without it.
          */
         includeFormer?: boolean;
         /**
-         * Each target names a Group, a Voice family or both.
+         * Each target names a Group, an assigned Voice family or a Voice capability. Either Voice criterion may be scoped to a Group.
          */
         targets: Array<{
             groupId: string | null;
             voiceFamily: 'S' | 'A' | 'T' | 'B' | null;
+            voiceCapability?: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
+            pastGroupType?: 'board' | 'social-committee' | 'gig-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'archives' | 'memorisation-committee' | 'green-book-committee' | 'black-book-committee' | 'anniversary-committee' | null;
+            includesSitting?: boolean;
         }>;
         publish: boolean;
     };
@@ -3973,18 +4121,40 @@ export type SaveDraftData = {
     body: {
         title: string;
         body: RichTextDocument;
+        voiceCapabilityTargetsSupported?: true;
         publisherGroupId: string | null;
+        audienceMembership?: {
+            active: boolean;
+            passive: boolean;
+            former: boolean;
+        };
+        /**
+         * Additional readers outside the audience. Active and Former together require Passive.
+         */
+        visibility?: {
+            active: boolean;
+            passive: boolean;
+            former: boolean;
+            csk: boolean;
+            choirs: Array<'MK' | 'DK' | 'KK'>;
+        };
+        /**
+         * Whether everyone in CSK may read it. Without targets it is for everyone too; with targets, for those.
+         */
         audienceAll: boolean;
         /**
          * Whether `audienceAll` reaches Former members too. Refused without it.
          */
         includeFormer?: boolean;
         /**
-         * Each target names a Group, a Voice family or both.
+         * Each target names a Group, an assigned Voice family or a Voice capability. Either Voice criterion may be scoped to a Group.
          */
         targets: Array<{
             groupId: string | null;
             voiceFamily: 'S' | 'A' | 'T' | 'B' | null;
+            voiceCapability?: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
+            pastGroupType?: 'board' | 'social-committee' | 'gig-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'archives' | 'memorisation-committee' | 'green-book-committee' | 'black-book-committee' | 'anniversary-committee' | null;
+            includesSitting?: boolean;
         }>;
         publish: boolean;
         /**
@@ -4045,18 +4215,40 @@ export type EditPublishedPostData = {
     body: {
         title: string;
         body: RichTextDocument;
+        voiceCapabilityTargetsSupported?: true;
         publisherGroupId: string | null;
+        audienceMembership?: {
+            active: boolean;
+            passive: boolean;
+            former: boolean;
+        };
+        /**
+         * Additional readers outside the audience. Active and Former together require Passive.
+         */
+        visibility?: {
+            active: boolean;
+            passive: boolean;
+            former: boolean;
+            csk: boolean;
+            choirs: Array<'MK' | 'DK' | 'KK'>;
+        };
+        /**
+         * Whether everyone in CSK may read it. Without targets it is for everyone too; with targets, for those.
+         */
         audienceAll: boolean;
         /**
          * Whether `audienceAll` reaches Former members too. Refused without it.
          */
         includeFormer?: boolean;
         /**
-         * Each target names a Group, a Voice family or both.
+         * Each target names a Group, an assigned Voice family or a Voice capability. Either Voice criterion may be scoped to a Group.
          */
         targets: Array<{
             groupId: string | null;
             voiceFamily: 'S' | 'A' | 'T' | 'B' | null;
+            voiceCapability?: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
+            pastGroupType?: 'board' | 'social-committee' | 'gig-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'archives' | 'memorisation-committee' | 'green-book-committee' | 'black-book-committee' | 'anniversary-committee' | null;
+            includesSitting?: boolean;
         }>;
         /**
          * The revision the caller loaded.
@@ -5510,6 +5702,50 @@ export type ExportEventRegistrationsResponses = {
 
 export type ExportEventRegistrationsResponse = ExportEventRegistrationsResponses[keyof ExportEventRegistrationsResponses];
 
+export type RemoveRegistrationData = {
+    body?: never;
+    path: {
+        eventId: string;
+        registrationId: string;
+    };
+    query?: never;
+    url: '/api/v1/events/{eventId}/registrations/{registrationId}';
+};
+
+export type RemoveRegistrationErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * An Events rule refused the operation; nothing was saved.
+     */
+    409: EventViolation;
+    /**
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
+     */
+    413: ApiError;
+};
+
+export type RemoveRegistrationError = RemoveRegistrationErrors[keyof RemoveRegistrationErrors];
+
+export type RemoveRegistrationResponses = {
+    /**
+     * Removed.
+     */
+    204: void;
+};
+
+export type RemoveRegistrationResponse = RemoveRegistrationResponses[keyof RemoveRegistrationResponses];
+
 export type PromoteRegistrationData = {
     body?: never;
     path: {
@@ -6255,7 +6491,7 @@ export type RemoveGroupMemberResponses = {
 export type RemoveGroupMemberResponse = RemoveGroupMemberResponses[keyof RemoveGroupMemberResponses];
 
 export type CreateOtherGroupData = {
-    body: GroupNameInput;
+    body: NamedCommitteeInput;
     path?: never;
     query?: never;
     url: '/api/v1/organisation/groups';

@@ -158,9 +158,7 @@ async function fillYear(database: SeedDatabase, year: number, current: number) {
   for (const [type, code] of ANNUAL_POSITIONS) await appoint(code, annual(type))
 
   for (const type of COMMITTEE_TYPES) {
-    const continues = type === GroupType.MemorisationCommittee
-    if (continues && !isCurrent) continue
-    const groupId = continues ? (await groupsOfType(database, type))[0]?.id : annual(type)
+    const groupId = annual(type)
     if (!groupId || (await hasMembers(database, groupId))) continue
     if (type === GroupType.RecruitmentCommittee) {
       for (const voiceFamily of RECRUITMENT_VOICES)

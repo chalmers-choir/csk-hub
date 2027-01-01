@@ -22,7 +22,8 @@ export async function listGroupLabelParts(database: Database, ids: readonly stri
       name: group.name,
       organisationYear: group.organisationYear,
       choirName: choir.name,
-      sectionVoice: section.voice
+      sectionVoice: section.voice,
+      archivedOn: group.archivedOn
     })
     .from(group)
     .leftJoin(choir, eq(choir.id, group.choirId))
@@ -54,7 +55,13 @@ export async function listGroupNames(database: Database, groupIds: string[]) {
  */
 export async function lockGroupForReference(tx: Transaction, groupId: string) {
   const [row] = await tx
-    .select({ active: group.active, type: group.type, organisationYear: group.organisationYear })
+    .select({
+      name: group.name,
+      active: group.active,
+      type: group.type,
+      organisationYear: group.organisationYear,
+      archivedOn: group.archivedOn
+    })
     .from(group)
     .where(eq(group.id, groupId))
     .for("share")

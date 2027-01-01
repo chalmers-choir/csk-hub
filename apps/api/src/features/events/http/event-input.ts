@@ -1,3 +1,4 @@
+import { audienceMembershipSchema, visibilitySchema } from "@csk-hub/shared/shared/visibility"
 import { isIsoDate, isLocalDateTime, stockholmInstant } from "@csk-hub/shared/core/dates"
 import {
   DETAIL_LABEL_MAX_LENGTH,
@@ -14,13 +15,14 @@ import {
   PARTICIPATION_MODES,
   type ParticipationMode
 } from "@csk-hub/shared/features/events/model"
-import { VOICE_FAMILIES } from "@csk-hub/shared/features/voice/model"
 import { z } from "@hono/zod-openapi"
 import type { EventInput } from "../events"
 import {
   EventTypeSchema,
   NullableEventDocumentSchema,
   ParticipationModeSchema,
+  PastGroupTypeSchema,
+  VoiceCapabilitySchema,
   RegistrationQuestionKindSchema,
   RegistrationQuestionTopicSchema,
   VoiceFamilySchema
@@ -64,6 +66,13 @@ const RegistrationFormBodySchema = z
       "In Registration mode, the form's questions in order and the capacity. Answered questions keep their kind and are not removed."
   })
 
+const targetCriteria = {
+  voiceFamily: VoiceFamilySchema.optional(),
+  voiceCapability: VoiceCapabilitySchema.optional(),
+  pastGroupType: PastGroupTypeSchema.optional(),
+  includesSitting: z.boolean().optional()
+}
+
 export const EventFormBodySchema = z
   .object({
     type: EventTypeSchema.optional(),
@@ -86,12 +95,16 @@ export const EventFormBodySchema = z
       contactDetails: optionalText(LONG_TEXT_MAX_LENGTH)
     }),
     social: z.object({ costInfo: optionalText(LONG_TEXT_MAX_LENGTH) }),
-    targets: z.array(z.object({ groupId: z.string().optional(), voiceFamily: VoiceFamilySchema.optional() })).max(50),
+    voiceCapabilityTargetsSupported: z.literal(true).optional(),
+    targets: z.array(z.object({ groupId: z.string().optional(), ...targetCriteria })).max(50),
     audienceAll: z.boolean().openapi({
-      description: "For everyone in CSK, in place of targets. An Event needs one or the other."
+      description:
+        "Whether everyone in CSK may see it. Without targets it is for everyone too; with targets, only for those. An Event needs this, targets or both."
     }),
+    audienceMembership: audienceMembershipSchema.optional(),
+    visibility: visibilitySchema.optional(),
     includeFormer: z.boolean().optional().openapi({
-      description: "Whether everyone in CSK includes Former members. Ignored with targets."
+      description: "Whether everyone in CSK includes Former members. Ignored without `audienceAll`."
     }),
     details: z
       .array(z.object({ label: z.string().max(DETAIL_LABEL_MAX_LENGTH), value: z.string().max(LONG_TEXT_MAX_LENGTH) }))
@@ -146,9 +159,18 @@ export const eventFormSchema = z
     }),
     social: z.object({ costInfo: optionalText(LONG_TEXT_MAX_LENGTH) }),
     targets: z
-      .array(z.object({ groupId: z.uuid().optional(), voiceFamily: z.enum(VOICE_FAMILIES).optional() }))
+      .array(
+        z
+          .object({ groupId: z.uuid().optional(), ...targetCriteria })
+          .refine(({ voiceFamily, voiceCapability }) => !(voiceFamily && voiceCapability))
+          .refine(({ groupId, voiceFamily, voiceCapability, pastGroupType, includesSitting }) =>
+            pastGroupType ? !(groupId || voiceFamily || voiceCapability) : !includesSitting
+          )
+      )
       .max(50),
     audienceAll: z.boolean(),
+    audienceMembership: audienceMembershipSchema.optional(),
+    visibility: visibilitySchema.optional(),
     includeFormer: z.boolean().optional(),
     details: z
       .array(z.object({ label: z.string().max(DETAIL_LABEL_MAX_LENGTH), value: z.string().max(LONG_TEXT_MAX_LENGTH) }))
@@ -157,8 +179,11 @@ export const eventFormSchema = z
   })
   .transform((form): EventInput => ({
     ...form,
-    targets: form.targets.map(({ groupId, voiceFamily }) => ({
+    targets: form.targets.map(({ groupId, voiceFamily, voiceCapability, pastGroupType, includesSitting }) => ({
       groupId: groupId ?? null,
-      voiceFamily: voiceFamily ?? null
+      voiceFamily: voiceFamily ?? null,
+      voiceCapability: voiceCapability ?? null,
+      pastGroupType: pastGroupType ?? null,
+      includesSitting: includesSitting ?? false
     }))
   }))

@@ -2,6 +2,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from "bun:te
 import { eq } from "drizzle-orm"
 import type { PostAddress } from "@/core/authz/model"
 import { getEnv } from "@/core/config/env"
+import { associationMembership } from "@/core/db/schema/association-membership"
 import { activityDelivery } from "@/core/db/schema/activity"
 import { user } from "@/core/db/schema/auth"
 import { describeWithDatabase } from "@test/database"
@@ -80,6 +81,32 @@ describeWithDatabase("telling readers about a Post", database, (t) => {
     const { notified, refreshed } = await takeDeliveries()
     expect(notified).toEqual([admin, kkSinger, mkSinger].sort())
     expect(refreshed).toEqual([author])
+  })
+
+  test("a Post for a Choir that everyone may read notifies the Choir, and only refreshes the rest", async () => {
+    await t.publish(author, { ...forKk, audienceAll: true })
+
+    const { notified, refreshed } = await takeDeliveries()
+    expect(notified).toEqual([kkSinger])
+    expect(refreshed).toEqual([admin, author, mkSinger].sort())
+  })
+
+  test("a Post for active members only refreshes the passive and former readers its visibility adds", async () => {
+    const former = await t.formerMember()
+    await t.db.insert(associationMembership).values({ userId: kkSinger, status: "passive", startDate: "2020-01-01" })
+    try {
+      await t.publish(author, {
+        audienceAll: true,
+        audienceMembership: { active: true, passive: false, former: false },
+        visibility: { csk: true, choirs: [], active: false, passive: true, former: true }
+      })
+      const { notified, refreshed } = await takeDeliveries()
+      expect(notified).toEqual([admin, mkSinger].sort())
+      expect(refreshed).toEqual([author, kkSinger, former].sort())
+    } finally {
+      await t.db.delete(associationMembership).where(eq(associationMembership.userId, kkSinger))
+      await t.db.delete(user).where(eq(user.id, former))
+    }
   })
 
   test("a Post for everyone notifies Former members only when it includes them", async () => {

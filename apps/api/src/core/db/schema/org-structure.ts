@@ -1,5 +1,9 @@
 import { EXPLICIT_GROUP_NAME_TYPES } from "@csk-hub/shared/core/org-structure/group-names"
-import type { GroupPolicy, PositionDefinition } from "@csk-hub/shared/core/org-structure/catalogue"
+import {
+  BOOK_COMMITTEE_TYPES,
+  type GroupPolicy,
+  type PositionDefinition
+} from "@csk-hub/shared/core/org-structure/catalogue"
 import { GroupType, type PositionCode } from "@csk-hub/shared/core/org-structure/identifiers"
 import { sql } from "drizzle-orm"
 import {
@@ -103,7 +107,9 @@ export const group = pgTable(
     choirId: uuid("choir_id").references((): AnyPgColumn => choir.groupId, { onDelete: "restrict" }),
     // Manual retirement applies only to non-annual Groups. Annual lifecycle comes from the year.
     active: boolean("active").default(true).notNull(),
-    organisationYear: integer("organisation_year")
+    organisationYear: integer("organisation_year"),
+    // Exactly on archived Groups, apart from any archived outside the command that does it.
+    archivedOn: date("archived_on")
   },
   (table) => [
     // Hand-written in drizzle/20261116194645_redesign-organisation-appointments/migration.sql: the index is NULLS NOT DISTINCT, which Drizzle's
@@ -118,15 +124,16 @@ export const group = pgTable(
     uniqueIndex("group_continuing_singleton_unique")
       .on(table.type)
       .where(
-        sql`${table.type} IN (${sql.join(
-          [GroupType.ParentsMeeting, GroupType.MemorisationCommittee].map((type) => sql`${type}`.inlineParams()),
+        sql`${table.type} = ${GroupType.ParentsMeeting} OR (${table.type} IN (${sql.join(
+          BOOK_COMMITTEE_TYPES.map((type) => sql`${type}`),
           sql`, `
-        )})`
+        )}) AND ${table.active})`.inlineParams()
       ),
     check(
       "group_organisation_year_check",
       sql`${table.organisationYear} IS NULL OR ${table.organisationYear} BETWEEN 1000 AND 9998`
     ),
+    check("group_archived_on_check", sql`${table.archivedOn} IS NULL OR NOT ${table.active}`),
     check("group_annual_active_check", sql`${table.organisationYear} IS NULL OR ${table.active}`),
     index("group_choirId_idx").on(table.choirId),
     check(

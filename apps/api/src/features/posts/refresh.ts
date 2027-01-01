@@ -7,21 +7,31 @@ import { getEnv } from "@/core/config/env"
 import type { Transaction } from "@/core/db"
 import { queueActivity, queuePublicActivity } from "@/core/realtime/outbox"
 import { getPostRefreshFacts } from "@/features/org-structure"
+import { listVoiceCapabilitiesByUser, lockVoiceCapabilityAudience } from "@/features/voice"
 
 type Publication = { post: PostAttributes; targets: readonly PostAudienceTarget[] }
 
 const change = { kind: "posts.changed" } as const
 
-/** Every active User with the relationships the Post policies judge them by. */
-async function listActiveReaders(tx: Transaction) {
+/** Every active User with the relationships the Post policies judge them by for these publications. */
+async function listActiveReaders(tx: Transaction, publications: readonly Publication[]) {
   const { users, groups, memberships, positionAppointments, today } = await getPostRefreshFacts(tx)
   const membershipsByUser = Map.groupBy(memberships, ({ userId }) => userId)
   const appointmentsByUser = Map.groupBy(positionAppointments, ({ userId }) => userId)
+  const hasCapabilities = publications.some(({ targets }) => targets.some(({ voiceCapability }) => voiceCapability))
+  if (hasCapabilities) await lockVoiceCapabilityAudience(tx, "shared")
+  const capabilities = hasCapabilities
+    ? await listVoiceCapabilitiesByUser(
+        tx,
+        users.map(({ id }) => id)
+      )
+    : undefined
   return users.map(({ id, role, associationStatus }) => ({
     actor: { userId: id, isAdmin: hasAdminRole(role) },
     relationships: {
       today,
-      isFormer: associationStatus === "former",
+      associationStatus,
+      voiceCapabilities: capabilities?.get(id),
       groups,
       memberships: membershipsByUser.get(id) ?? [],
       positionAppointments: appointmentsByUser.get(id) ?? []
@@ -36,7 +46,7 @@ export async function queuePostRefresh(tx: Transaction, ...publications: Publica
     await queuePublicActivity(tx, change)
     return
   }
-  const readers = await listActiveReaders(tx)
+  const readers = await listActiveReaders(tx, publications)
   await queueActivity(
     tx,
     readers
@@ -62,7 +72,7 @@ export async function queuePostPublication(
   if (!getEnv().REDIS_URL) return
   const notified: string[] = []
   const refreshed: string[] = []
-  for (const { actor, relationships } of await listActiveReaders(tx)) {
+  for (const { actor, relationships } of await listActiveReaders(tx, [publication])) {
     const inAudience = inPostAudience(actor, publication, relationships)
     if (inAudience && actor.userId !== publisherId) notified.push(actor.userId)
     else if (inAudience || postPolicies["post.read"](actor, { ...publication, relationships }))

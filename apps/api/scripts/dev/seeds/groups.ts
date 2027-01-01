@@ -19,7 +19,7 @@ type Division = NonNullable<typeof voicePeriod.$inferInsert.voice>
 const CHOIRS = ["MK", "DK", "KK"]
 
 const EXAMPLE_GROUPS: { name: string; type: GroupType }[] = [
-  { name: "Jubileumskommittén", type: GroupType.Other },
+  { name: "Jubileumskommittén", type: GroupType.AnniversaryCommittee },
   { name: "Arvika", type: GroupType.GigGroup },
   { name: "Borlänge", type: GroupType.GigGroup },
   { name: "Charlottenberg", type: GroupType.GigGroup },

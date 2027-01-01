@@ -121,16 +121,16 @@ export function renameGroup(database: Database, input: { groupId: string; name: 
  * Archives a Group, and a Choir's Sections with it. Groups are never deleted, and everyone's
  * Memberships and appointments keep their dates. An annual Group is over when its year is.
  */
-export function archiveGroup(database: Database, groupId: string) {
+export function archiveGroup(database: Database, groupId: string, today: IsoDate = stockholmToday()) {
   return runOrgStructureCommand(database, async (tx) => {
     const current = await requireGroupForUpdate(tx, groupId)
     if (GROUP_POLICIES[current.type].lifetime === "annual") throw new RuleViolation("annual-group-lifecycle-derived")
     if (!current.active) throw new RuleViolation("group-archived")
     if (current.type === GroupType.Section) throw new RuleViolation("section-archived-with-choir")
 
-    await tx.update(group).set({ active: false }).where(eq(group.id, groupId))
-    if (current.type === GroupType.Choir)
-      await tx.update(group).set({ active: false }).where(eq(group.choirId, groupId))
+    const archived = { active: false, archivedOn: today }
+    await tx.update(group).set(archived).where(eq(group.id, groupId))
+    if (current.type === GroupType.Choir) await tx.update(group).set(archived).where(eq(group.choirId, groupId))
   })
 }
 

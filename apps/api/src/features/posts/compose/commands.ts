@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm"
 import { AUTHORIZATION_DENIED, type PermissionRequest } from "@/core/authz"
 import type { PermissionContext } from "@/core/authz/model"
 import type { Database } from "@/core/db"
-import { post, postTarget } from "@/core/db/schema/posts"
+import { post, postTarget, postTargetColumns } from "@/core/db/schema/posts"
 import { logger } from "@/core/logging"
 import { getPostScope, type PostAccess } from "../access"
 import * as lifecycle from "../lifecycle"
@@ -69,8 +69,19 @@ async function writePost<Saved extends { id: string }>(
       if (existing && resource?.revision !== existing.revision) return { status: "conflict" as const }
 
       if (content) {
+        // An older editor cannot silently drop the extra readers on a text edit.
+        if (resource?.audienceMembership && !content.audienceMembership) return { status: "unauthorized" as const }
+        if (resource?.visibility && !content.visibility) return { status: "unauthorized" as const }
+        if (content.voiceCapabilityTargetsSupported === false && targets.some(({ voiceCapability }) => voiceCapability))
+          return { status: "unauthorized" as const }
         const { publisherGroupId, audienceAll, includeFormer, targets: proposedTargets } = content
-        const proposed = { publisherGroupId, audienceAll, includeFormer, targets: proposedTargets }
+        const proposed = {
+          audienceMembership: content.audienceMembership,
+          publisherGroupId,
+          audienceAll,
+          includeFormer,
+          targets: proposedTargets
+        }
         access.requirePermission({ action: "post.address", context: { ...context, proposed, publishing } })
         if (action === "post.publish" && resource) {
           access.requirePermission({ action, context: { ...context, post: { ...resource, publisherGroupId } } })
@@ -105,7 +116,9 @@ async function writePost<Saved extends { id: string }>(
 async function lockPost(tx: Database, postId: string) {
   const [resource = null] = await tx.select().from(post).where(eq(post.id, postId)).for("update")
   const targets = await tx
-    .select({ groupId: postTarget.groupId, voiceFamily: postTarget.voiceFamily })
+    .select({
+      ...postTargetColumns
+    })
     .from(postTarget)
     .where(eq(postTarget.postId, postId))
   return { resource, targets }

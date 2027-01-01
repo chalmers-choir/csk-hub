@@ -1,13 +1,20 @@
+import { associationMembership } from "@/core/db/schema/association-membership"
 import { afterAll, beforeAll, expect, test } from "bun:test"
 import { choirPlacement } from "@/core/db/schema/org-structure"
 import { stockholmToday } from "@csk-hub/shared/core/dates"
-import { PositionCode } from "@csk-hub/shared/core/org-structure"
+import {
+  currentOrganisationYear,
+  GroupType,
+  organisationYearPeriod,
+  PositionCode
+} from "@csk-hub/shared/core/org-structure"
 import { and, eq, inArray, sql } from "drizzle-orm"
 import { evaluatePermission } from "@/core/authz/policy-registry"
-import { post, postTarget } from "@/core/db/schema/posts"
+import { post, postTarget, postTargetColumns } from "@/core/db/schema/posts"
 import { voiceCapability } from "@/core/db/schema/voice"
 import { getPostAuthorizationFacts } from "@/features/org-structure"
 import { describeWithDatabase } from "@test/database"
+import { insertMemberships } from "@test/memberships"
 import { listLatestPosts, listNewsFeed, NEWS_FEED_PAGE_SIZE } from "./news-feed"
 import { getPublishedPost } from "./published"
 import { createPostsTestDatabase, to } from "./test-support"
@@ -20,13 +27,13 @@ describeWithDatabase("finding a published Post", database, (t) => {
   afterAll(() => t.drop())
 
   let admin: string, chair: string, kkBass: string, mkBass: string, outsider: string, kk: string
-  let kkBasses: string
+  let kkBasses: string, mkBasses: string
 
   beforeAll(async () => {
     kk = await t.choir("KK")
     const mk = await t.choir("MK")
     kkBasses = await t.section(kk, "B")
-    const mkBasses = await t.section(mk, "B")
+    mkBasses = await t.section(mk, "B")
 
     admin = await t.user({ role: "admin" })
     chair = await t.user()
@@ -61,10 +68,7 @@ describeWithDatabase("finding a published Post", database, (t) => {
   }
 
   async function policyAllows(postId: string, userId: string) {
-    const targets = await t.db
-      .select({ groupId: postTarget.groupId, voiceFamily: postTarget.voiceFamily })
-      .from(postTarget)
-      .where(eq(postTarget.postId, postId))
+    const targets = await t.db.select(postTargetColumns).from(postTarget).where(eq(postTarget.postId, postId))
     const relationships = await getPostAuthorizationFacts(t.db, userId)
     const context = { post: await t.stored(postId), targets, relationships }
 
@@ -73,6 +77,74 @@ describeWithDatabase("finding a published Post", database, (t) => {
 
   const everywhere = { feed: true, latest: true, page: true, unread: true }
   const nowhere = { feed: false, latest: false, page: false, unread: false }
+
+  test("visibility adds only readers matching both choir and membership, without unread posts", async () => {
+    const passive = await t.user()
+    const active = await t.user()
+    await t.db.insert(associationMembership).values([
+      { userId: passive, status: "passive", startDate: "2020-01-01" },
+      { userId: active, status: "active", startDate: "2020-01-01" }
+    ])
+    await t.join(passive, kk)
+    await t.join(active, kk)
+    const id = await t.publish(admin, {
+      targets: [to(mkBasses)],
+      visibility: { csk: false, choirs: ["KK"], active: false, passive: true, former: false }
+    })
+    expect(await placesShowing(id, passive)).toEqual({ ...everywhere, unread: false })
+    expect(await placesShowing(id, active)).toEqual(nowhere)
+    expect(await placesShowing(id, kkBass)).toEqual(nowhere)
+    expect(await placesShowing(id, mkBass)).toEqual(everywhere)
+  })
+
+  test("an audience of chosen statuses reaches only those, in every place and by the policy", async () => {
+    const statuses = ["active", "passive", "former"] as const
+    const singers = await Promise.all(
+      statuses.map(async (status) => {
+        const userId = await t.user()
+        await t.db.insert(associationMembership).values({ userId, status, startDate: "2020-01-01" })
+        await t.join(userId, kk)
+        return { status, userId }
+      })
+    )
+    const choices = [
+      { active: true, passive: false, former: false },
+      { active: false, passive: true, former: true },
+      { active: false, passive: false, former: true }
+    ]
+    for (const audienceMembership of choices) {
+      for (const address of [{ targets: [to(kk)] }, { audienceAll: true }]) {
+        const id = await t.publish(admin, { ...address, audienceMembership })
+        for (const { status, userId } of singers) {
+          expect(await placesShowing(id, userId)).toEqual(audienceMembership[status] ? everywhere : nowhere)
+          expect(await policyAllows(id, userId)).toBe(audienceMembership[status])
+        }
+        expect(await policyAllows(id, kkBass)).toBe(audienceMembership.active)
+        expect(await placesShowing(id, kkBass)).toEqual(audienceMembership.active ? everywhere : nowhere)
+      }
+    }
+  })
+
+  test("a Post for every past committee of a type is private, and every query agrees on who its pateter are", async () => {
+    const year = currentOrganisationYear(stockholmToday())
+    const [patet, sitting] = [await t.user(), await t.user()]
+    const lastYears = { groupId: await t.webTeam(year - 1), ...organisationYearPeriod(year - 1) }
+    await insertMemberships(t.db, { userId: patet, ...lastYears })
+    await t.help(sitting, await t.webTeam())
+    const visibility = { active: true, passive: true, former: true, csk: true, choirs: [] }
+    const nowhere = { feed: false, latest: false, page: false, unread: false }
+
+    for (const includesSitting of [false, true]) {
+      const allPast = { groupId: null, voiceFamily: null, pastGroupType: GroupType.WebTeam, includesSitting }
+      const postId = await t.publish(admin, { publisherGroupId: null, targets: [allPast], visibility })
+      expect(await t.stored(postId)).toMatchObject({ visibility: { csk: false, choirs: [] } })
+      expect(await placesShowing(postId, patet)).toEqual(everywhere)
+      expect(await placesShowing(postId, sitting)).toEqual(includesSitting ? everywhere : nowhere)
+      expect(await placesShowing(postId, kkBass)).toEqual(nowhere)
+      for (const userId of [patet, sitting, kkBass])
+        expect(await policyAllows(postId, userId)).toBe((await placesShowing(postId, userId)).page)
+    }
+  })
 
   test("the feed, the latest Posts, the page and the unread count agree with the policy", async () => {
     const mk = (await getPostAuthorizationFacts(t.db, mkBass)).memberships[0]?.groupId as string
@@ -96,6 +168,20 @@ describeWithDatabase("finding a published Post", database, (t) => {
         expect(await policyAllows(postId, userId)).toBe(isReader)
       }
     }
+  })
+
+  test("a Post for one Choir that everyone may read is found by all, and unread only for the Choir", async () => {
+    const former = await t.formerMember()
+    const postId = await t.publish(admin, { audienceAll: true, targets: [to(kk)] })
+
+    expect(await placesShowing(postId, kkBass)).toEqual(everywhere)
+    for (const userId of [mkBass, outsider]) {
+      expect(await placesShowing(postId, userId)).toEqual({ ...everywhere, unread: false })
+      expect(await policyAllows(postId, userId)).toBe(true)
+      expect(await markPostRead(t.db, { userId, postId })).toBe(false)
+    }
+    expect(await placesShowing(postId, former)).toEqual(nowhere)
+    expect(await policyAllows(postId, former)).toBe(false)
   })
 
   test("a Post for everyone reaches a Former member only when it includes them", async () => {

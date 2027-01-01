@@ -1,7 +1,7 @@
 import type { EventStatus, EventType } from "@csk-hub/shared/features/events/model"
 import type { VoiceFamily } from "@csk-hub/shared/features/voice/model"
 import { and, asc, desc, eq, gt, inArray, lte, or } from "drizzle-orm"
-import { event, eventTarget } from "@/core/db/schema/events"
+import { event, eventTarget, eventTargetColumns } from "@/core/db/schema/events"
 import { listGroupLabelParts } from "@/features/org-structure"
 import { type EventsAccess, getEventManagementScope, managedThroughGroups } from "../../access"
 
@@ -62,8 +62,7 @@ export async function listManagedEvents(
         : await db
             .select({
               eventId: eventTarget.eventId,
-              groupId: eventTarget.groupId,
-              voiceFamily: eventTarget.voiceFamily
+              ...eventTargetColumns
             })
             .from(eventTarget)
             .where(
@@ -83,7 +82,8 @@ export async function listManagedEvents(
       organiserGroup: labelOf(organiserGroupId),
       targets: targets
         .filter(({ eventId }) => eventId === row.id)
-        .map(({ groupId, voiceFamily }) => ({
+        .map(({ eventId: _eventId, groupId, voiceFamily, ...target }) => ({
+          ...target,
           group: labelOf(groupId),
           voiceFamily: voiceFamily as VoiceFamily | null
         }))

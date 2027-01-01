@@ -3,7 +3,15 @@ import { joinDateTime, splitDateTime } from "@/shared/date-time"
 import { DatePicker } from "@/shared/ui/base/date-picker"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/shared/ui/base/field"
 import { Input } from "@/shared/ui/base/input"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/base/select"
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue
+} from "@/shared/ui/base/select"
 import { TimeInput } from "@/shared/ui/base/time-input"
 import { useUiLabels } from "@/shared/ui/UiLabelsProvider"
 import { useValidationFormatter, type ValidationIssue } from "./validation-messages"
@@ -68,6 +76,14 @@ export function InputField({
   )
 }
 
+type SelectOption = {
+  value: string
+  label: string
+  disabled?: boolean
+  /** Options with the same heading are listed together under it, after those without one. */
+  heading?: string
+}
+
 /**
  * A labelled `Select` that submits `name` with its form. Uncontrolled, it starts on the first
  * option; given `value`, it is controlled and reports changes through `onValueChange`.
@@ -90,7 +106,7 @@ export function SelectField({
 }: FieldChrome & {
   /** Submits the value with a plain form; a TanStack form field holds it instead. */
   name?: string
-  options: { value: string; label: string; disabled?: boolean }[]
+  options: SelectOption[]
   defaultValue?: string
   value?: string
   onValueChange?: (value: string) => void
@@ -116,16 +132,29 @@ export function SelectField({
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          {options.map((option) => (
-            <SelectItem key={option.value} value={option.value} disabled={option.disabled}>
-              {option.label}
-            </SelectItem>
-          ))}
+          {[...Map.groupBy(options, ({ heading }) => heading)].map(([heading, grouped]) =>
+            heading === undefined ? (
+              <SelectItems key="" options={grouped} />
+            ) : (
+              <SelectGroup key={heading} className="p-0">
+                <SelectLabel className="pb-1">{heading}</SelectLabel>
+                <SelectItems options={grouped} />
+              </SelectGroup>
+            )
+          )}
         </SelectContent>
       </Select>
       <FieldMessages description={description} error={error} errors={errors} />
     </Field>
   )
+}
+
+function SelectItems({ options }: { options: SelectOption[] }) {
+  return options.map(({ value, label, disabled }) => (
+    <SelectItem key={value} value={value} disabled={disabled}>
+      {label}
+    </SelectItem>
+  ))
 }
 
 /**

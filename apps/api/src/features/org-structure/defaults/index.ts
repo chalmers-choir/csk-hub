@@ -12,8 +12,6 @@ const CHOIRS: { name: string; voices: Voice[] }[] = [
   { name: "KK", voices: ["S", "A", "T", "B"] }
 ]
 
-const CONTINUING_GROUPS = [GroupType.ParentsMeeting, GroupType.MemorisationCommittee] as const
-
 export function bootstrapOrgStructure(database: Database, today: IsoDate = stockholmToday()) {
   return database.transaction(async (tx) => {
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('org-structure:bootstrap'))`)
@@ -23,7 +21,7 @@ export function bootstrapOrgStructure(database: Database, today: IsoDate = stock
       .from(group)
       .where(
         or(
-          inArray(group.type, [GroupType.Choir, ...CONTINUING_GROUPS]),
+          inArray(group.type, [GroupType.Choir, GroupType.ParentsMeeting]),
           inArray(group.organisationYear, [year, year + 1])
         )
       )
@@ -52,9 +50,8 @@ export function bootstrapOrgStructure(database: Database, today: IsoDate = stock
         created = true
       }
     }
-    for (const type of CONTINUING_GROUPS) {
-      if (existing.some((row) => row.type === type)) continue
-      must(await createOrganisationGroup(tx, { type }, today))
+    if (!existing.some((row) => row.type === GroupType.ParentsMeeting)) {
+      must(await createOrganisationGroup(tx, { type: GroupType.ParentsMeeting }, today))
       created = true
     }
     const existingIds = new Set(existing.map(({ id }) => id))

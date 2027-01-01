@@ -61,6 +61,18 @@ export const GROUP_POLICIES = {
     directMembership: "yes",
     cardinality: "singleton"
   },
+  [GroupType.GreenBookCommittee]: {
+    scope: "csk",
+    lifetime: "continuing",
+    directMembership: "yes",
+    cardinality: "singleton"
+  },
+  [GroupType.BlackBookCommittee]: {
+    scope: "csk",
+    lifetime: "continuing",
+    directMembership: "yes",
+    cardinality: "singleton"
+  },
   [GroupType.ParentsMeeting]: {
     scope: "csk",
     lifetime: "continuing",
@@ -68,6 +80,12 @@ export const GROUP_POLICIES = {
     cardinality: "singleton"
   },
   [GroupType.GigGroup]: { scope: "csk", lifetime: "fluid", directMembership: "yes", cardinality: "multiple" },
+  [GroupType.AnniversaryCommittee]: {
+    scope: "csk",
+    lifetime: "fluid",
+    directMembership: "yes",
+    cardinality: "multiple"
+  },
   [GroupType.Other]: { scope: "csk", lifetime: "fluid", directMembership: "yes", cardinality: "multiple" }
 } as const satisfies Record<GroupType, GroupPolicy>
 
@@ -80,9 +98,43 @@ export const COMMITTEE_TYPES = [
   GroupType.TourCommittee,
   GroupType.NominationCommittee,
   GroupType.WebTeam,
-  GroupType.Archives,
-  GroupType.MemorisationCommittee
+  GroupType.Archives
 ] as const
+
+/** The committees that each publish a book, appointed every few years. At most one of each type is active. */
+export const BOOK_COMMITTEE_TYPES = [
+  GroupType.MemorisationCommittee,
+  GroupType.GreenBookCommittee,
+  GroupType.BlackBookCommittee
+] as const
+
+/**
+ * Committees appointed when they are needed, under a name that an Admin gives and can change, and archived when they
+ * are done. Each book has a type of its own so that permissions can follow its committee whatever it is called, and
+ * every anniversary shares one.
+ */
+export const NAMED_COMMITTEE_TYPES = [...BOOK_COMMITTEE_TYPES, GroupType.AnniversaryCommittee, GroupType.Other] as const
+
+export type NamedCommitteeType = (typeof NAMED_COMMITTEE_TYPES)[number]
+
+export function isNamedCommittee(type: GroupType): type is NamedCommitteeType {
+  return NAMED_COMMITTEE_TYPES.some((named) => named === type)
+}
+
+/** The types whose earlier committees can be addressed together. Other Groups have nothing in common. */
+export const PAST_GROUP_TYPES = [
+  GroupType.Board,
+  ...COMMITTEE_TYPES,
+  ...BOOK_COMMITTEE_TYPES,
+  GroupType.AnniversaryCommittee
+] as const
+
+export type PastGroupType = (typeof PAST_GROUP_TYPES)[number]
+
+/** Everything that is neither a Choir, a Section nor a gig group: the Board, Föräldramötet and every committee. */
+export function isCommittee(type: GroupType) {
+  return type !== GroupType.Choir && type !== GroupType.Section && type !== GroupType.GigGroup
+}
 
 export type CommitteeType = (typeof COMMITTEE_TYPES)[number]
 

@@ -1,3 +1,4 @@
+import { ACTIVE_ONLY } from "@csk-hub/shared/shared/visibility"
 import type { EventForm } from "@csk-hub/api-client"
 import type { EventFormValues } from "@csk-hub/shared/features/events/form-values"
 import { collectsParticipation, collectsRegistrations, hasOptions } from "@csk-hub/shared/features/events/model"
@@ -23,6 +24,8 @@ export const EMPTY_EVENT_FORM: Omit<EventFormValues, "type" | "participationMode
   costInfo: "",
   targets: [],
   audienceAll: true,
+  visibleToAll: false,
+  audienceMembership: ACTIVE_ONLY,
   includeFormer: false,
   details: [],
   registrationCapacity: "",
@@ -37,6 +40,8 @@ export const EMPTY_EVENT_FORM: Omit<EventFormValues, "type" | "participationMode
  */
 export function eventBody(values: EventFormValues): EventForm {
   const { type, allDay } = values
+  // Without a Target left, "everyone may see it" would make the Event one for everyone.
+  const openToAll = values.audienceAll || (values.visibleToAll && values.targets.length > 0)
   const shown = (value: string, when: boolean) => (when ? optionalText(value) : undefined)
   return {
     type: values.type,
@@ -59,14 +64,20 @@ export function eventBody(values: EventFormValues): EventForm {
       contactDetails: shown(values.contactDetails, type === "Gig")
     },
     social: { costInfo: shown(values.costInfo, type === "Social") },
-    audienceAll: values.audienceAll,
+    voiceCapabilityTargetsSupported: true as const,
+    audienceAll: openToAll,
     targets: values.audienceAll
       ? []
       : values.targets.map((row) => ({
           groupId: row.groupId || undefined,
-          voiceFamily: row.voiceFamily || undefined
+          voiceFamily: row.voiceFamily || undefined,
+          voiceCapability: row.voiceCapability || undefined,
+          pastGroupType: row.pastGroupType || undefined,
+          includesSitting: row.includesSitting || undefined
         })),
-    includeFormer: values.audienceAll && values.includeFormer,
+    visibility: values.visibility,
+    audienceMembership: values.audienceMembership,
+    includeFormer: openToAll && values.includeFormer,
     details: values.details.map(({ label, value }) => ({ label, value })),
     registration: collectsRegistrations(values.participationMode) ? registrationBody(values) : undefined
   }

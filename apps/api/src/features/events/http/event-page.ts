@@ -1,3 +1,4 @@
+import { audienceMembershipSchema } from "@csk-hub/shared/shared/visibility"
 import { VOICES } from "@csk-hub/shared/shared/enum-values"
 import { createRoute, z } from "@hono/zod-openapi"
 import { createRouter, errorResponses, instant, jsonResponse, notFound, requireMember } from "@/core/http"
@@ -37,13 +38,18 @@ const EventPageSchema = z
     leaderName: z.string().nullable(),
     responsibleName: z.string().nullable(),
     costInfo: z.string().nullable(),
-    audienceAll: z.boolean().openapi({ description: "Whether the Event is for everyone in CSK." }),
-    targets: z.array(TargetSchema).openapi({ description: "Unsorted." }),
+    audienceMembership: audienceMembershipSchema.nullish(),
+    audienceAll: z
+      .boolean()
+      .openapi({ description: "Whether everyone in CSK may see the Event. Without targets it is for them too." }),
+    targets: z.array(TargetSchema).openapi({ description: "Who the Event is for, unsorted." }),
     permissions: z
       .object({
         manage: z.boolean().openapi({ description: "May open the Event's management page." }),
         viewResponses: z.boolean().openapi({ description: "May open the managing Event responses view." }),
-        respond: z.boolean().openapi({ description: "In the Audience of a Published Event that has not started." })
+        respond: z
+          .boolean()
+          .openapi({ description: "May answer: the Event is open to the caller, is Published and has not started." })
       })
       .openapi({ description: "UI hints; every operation checks again." }),
     attendance: z
@@ -69,7 +75,11 @@ const EventPageSchema = z
             groupByVoice: z.boolean(),
             attending: z.array(z.object({ name: z.string(), voice: z.enum(VOICES).nullable() }))
           })
-          .openapi({ description: "Attending names and, for a whole-choir rehearsal, their voice on the event date." })
+          .nullable()
+          .openapi({
+            description:
+              "Attending names and, for a whole-choir rehearsal, their voice on the event date. Null on a Rehearsal the caller may see but that is for others."
+          })
       })
       .nullable()
       .openapi({
@@ -83,9 +93,9 @@ const EventPageSchema = z
         capacity: z.int().nullable().openapi({ description: "Null for no limit." }),
         placesLeft: z.int().nullable(),
         waitlisted: z.int(),
-        canRegister: z
-          .boolean()
-          .openapi({ description: "May sign up or edit their answers: in the Audience while Registration is open." }),
+        canRegister: z.boolean().openapi({
+          description: "May sign up or edit their answers: the Event is open to the caller and so is Registration."
+        }),
         canWithdraw: z.boolean(),
         questions: z.array(RegistrationQuestionSchema),
         own: z

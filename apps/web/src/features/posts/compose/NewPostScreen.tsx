@@ -1,3 +1,4 @@
+import { ACTIVE_ONLY } from "@csk-hub/shared/shared/visibility"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { linkOptions, useNavigate } from "@tanstack/react-router"
 import { useTranslations } from "@/core/i18n/translations"
@@ -27,11 +28,13 @@ export function NewPostScreen({ publisher }: { publisher?: string }) {
       <ComposeHeader />
       {chosen ? (
         <PostForm
+          key={chosen.id}
           initial={{
             title: "",
             body: undefined,
             publisherGroupId: chosen.id === "personal" ? null : chosen.id,
             audienceAll: false,
+            audienceMembership: ACTIVE_ONLY,
             includeFormer: false,
             targets: []
           }}
@@ -42,7 +45,7 @@ export function NewPostScreen({ publisher }: { publisher?: string }) {
             navigate({ to: publish ? "/news/$postId" : "/news/$postId/edit", params: { postId: id } })
           }
           stage="draft"
-          unsaved={{ slot: "new", version: "new" }}
+          unsaved={{ slot: `new.${chosen.id}`, version: "new" }}
           cancel={linkOptions({ to: "/news" })}
         />
       ) : (

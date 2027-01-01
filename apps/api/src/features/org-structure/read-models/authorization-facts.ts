@@ -3,6 +3,7 @@ import { currentOrganisationYear, GroupType } from "@csk-hub/shared/core/org-str
 import { and, asc, eq, getTableColumns, inArray, isNull, lt, or, type SQL, type SQLWrapper, sql } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
 import type { Database, Transaction } from "@/core/db"
+import { listVoiceCapabilities } from "@/features/voice"
 import { activeOn } from "@/core/db/periods"
 import { associationMembership, currentAssociationOf } from "@/core/db/schema/association-membership"
 import { user } from "@/core/db/schema/auth"
@@ -21,7 +22,13 @@ import { listMembershipsOfUser, membershipQuery } from "./dated-memberships"
 export async function getGroupAuthorizationFacts(database: Database, userId?: string) {
   const today = stockholmToday()
   const groups = await database
-    .select({ id: group.id, type: group.type, active: group.active, organisationYear: group.organisationYear })
+    .select({
+      id: group.id,
+      type: group.type,
+      active: group.active,
+      organisationYear: group.organisationYear,
+      archivedOn: group.archivedOn
+    })
     .from(group)
   const memberships = await membershipQuery(database, { userId, within: (period) => activeOn(period, today) })
   return { groups, memberships, positionAppointments: await listAppointments(database, userId) }
@@ -89,7 +96,7 @@ export async function lockCurrentGroupAuthorizationFacts(
   return { ...relationships, groups }
 }
 
-/** Everyone's facts of today, read in one statement so that a Post write sees them all at one moment. */
+/** Everyone's facts of today, with their earlier annual Groups, read in one statement so that a Post write sees them all at one moment. */
 export async function getPostRefreshFacts(database: Database) {
   const today = stockholmToday()
   const users = database
@@ -98,7 +105,7 @@ export async function getPostRefreshFacts(database: Database) {
     .leftJoin(associationMembership, currentAssociationOf(user.id))
     .where(or(eq(user.banned, false), isNull(user.banned)))
   const groups = database.select(postGroupColumns).from(group)
-  const memberships = membershipQuery(database, { within: (period) => activeOn(period, today) })
+  const memberships = membershipQuery(database, { within: (period) => activeOn(period, today), everyPast: true })
   const appointments = database
     .select({
       userId: user.id,
@@ -113,10 +120,13 @@ export async function getPostRefreshFacts(database: Database) {
   const [snapshot] = await database
     .select({
       users: asJson<Awaited<typeof users>>(users, sql`"id", "role", "associationStatus"`),
-      groups: asJson<Awaited<typeof groups>>(groups, sql`"id", "type", "active", "choirId", "organisationYear"`),
+      groups: asJson<Awaited<typeof groups>>(
+        groups,
+        sql`"name", "id", "type", "active", "choirId", "organisationYear", "archivedOn"`
+      ),
       memberships: asJson<Awaited<typeof memberships>>(
         memberships,
-        sql`"userId", "groupId", "groupType", "choirId", "voice", "startDate", "endDate"`
+        sql`"userId", "groupId", "groupType", "groupName", "choirId", "organisationYear", "archivedOn", "voice", "startDate", "endDate"`
       ),
       positionAppointments: asJson<Awaited<typeof appointments>>(
         appointments,
@@ -137,7 +147,8 @@ async function postRelationships(database: Database, userId: string) {
   const memberships = await listMembershipsOfUser(database, { userId, from: today })
   return {
     today,
-    isFormer: (await getAssociationStatus(database, userId)) === "former",
+    associationStatus: await getAssociationStatus(database, userId),
+    voiceCapabilities: await listVoiceCapabilities(database, userId),
     memberships: memberships.map((membership) => ({ ...membership, userId })),
     positionAppointments
   }
@@ -152,11 +163,13 @@ function listAppointments(database: Database, userId?: string) {
 }
 
 const postGroupColumns = {
+  name: group.name,
   id: group.id,
   type: group.type,
   active: group.active,
   choirId: group.choirId,
-  organisationYear: group.organisationYear
+  organisationYear: group.organisationYear,
+  archivedOn: group.archivedOn
 }
 
 function lockGroups(tx: Transaction, filter: SQL | undefined) {

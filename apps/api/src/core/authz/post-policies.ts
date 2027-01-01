@@ -1,6 +1,13 @@
 import { GroupType } from "@csk-hub/shared/core/org-structure"
 import { anyActiveUser } from "./actors"
-import { canManageWorkOf, groupPolicies, isCurrentGroup } from "./group-policies"
+import {
+  canAddressAnyone,
+  canAddressEveryYearOf,
+  canAddressPateter,
+  canManageWorkOf,
+  groupPolicies,
+  isCurrentGroup
+} from "./group-policies"
 import type {
   AuthorizationActor,
   AuthorizationPolicies,
@@ -9,7 +16,7 @@ import type {
   PostGroupAttributes,
   PostRelationships
 } from "./model"
-import { currentPostMemberships, inPostAudience, samePostTargets } from "./post-audience"
+import { currentPostMemberships, isEmptyTarget, isPostOpenTo, samePostTargets } from "./post-audience"
 
 export const postPolicies = {
   "post.create": anyActiveUser,
@@ -22,7 +29,7 @@ export const postPolicies = {
   "post.discard": canDiscardPost
 } satisfies Pick<AuthorizationPolicies, `post.${string}` & keyof AuthorizationPolicies>
 
-/** A published Post is for its audience and whoever manages it. Anything else is only for those who may edit it. */
+/** A published Post is for those its address lets read it and whoever manages it. Anything else is only for those who may edit it. */
 function canReadPost(actor: AuthorizationActor, context: PermissionContext["post.read"]): boolean {
   const { post, relationships, targets = [] } = context
   if (!post) return false
@@ -31,7 +38,7 @@ function canReadPost(actor: AuthorizationActor, context: PermissionContext["post
   const isOwnPersonalPost = post.publisherGroupId === null && post.authorId === actor.userId
   if (actor.isAdmin || isOwnPersonalPost || managesPublisher(actor, context)) return true
 
-  return relationships !== undefined && inPostAudience(actor, { post, targets }, relationships)
+  return relationships !== undefined && isPostOpenTo(actor, { post, targets }, relationships)
 }
 
 /** Readers see that a Group published a Post; only those who manage that Group see who wrote it. */
@@ -99,11 +106,13 @@ function canChoosePublisher(
   return canRepresentPostGroup(actor, findGroup(relationships, proposed.publisherGroupId), relationships)
 }
 
-/** Everyone in CSK, or Targets that the actor may address. Only a Draft may leave the audience open. */
+/**
+ * Everyone in CSK, Targets that the actor may address, or both: then everyone may read a Post that is for the
+ * Targets. Only a Draft may leave the audience open.
+ */
 function canChooseAudience(actor: AuthorizationActor, context: PermissionContext["post.address"]): boolean {
   const { post, proposed, relationships, publishing } = context
   const hasTargets = proposed.targets.length > 0
-  if (proposed.audienceAll && hasTargets) return false
   if (proposed.includeFormer && !proposed.audienceAll) return false
 
   const willBePublished = publishing || post?.status === "Published"
@@ -123,18 +132,24 @@ function keepsAddress({ post, targets = [], proposed }: PermissionContext["post.
     post.publisherGroupId === proposed.publisherGroupId &&
     post.audienceAll === proposed.audienceAll &&
     post.includeFormer === proposed.includeFormer &&
+    post.audienceMembership?.active === proposed.audienceMembership?.active &&
+    post.audienceMembership?.passive === proposed.audienceMembership?.passive &&
+    post.audienceMembership?.former === proposed.audienceMembership?.former &&
     samePostTargets(targets, proposed.targets)
   )
 }
 
-/** Anyone may address a Voice family across CSK. */
+/** Anyone may address a Voice family or capability across CSK. */
 function canAddressTarget(
   actor: AuthorizationActor,
   target: PostAudienceTarget,
   publisher: PostGroupAttributes | undefined,
   relationships: PostRelationships | undefined
 ): boolean {
-  if (target.groupId === null) return target.voiceFamily !== null
+  if (target.pastGroupType) {
+    return relationships !== undefined && canAddressEveryYearOf(actor, target.pastGroupType, relationships)
+  }
+  if (target.groupId === null) return !isEmptyTarget(target)
 
   const group = findGroup(relationships, target.groupId)
   if (!group || !relationships) return false
@@ -148,8 +163,10 @@ export function canAddressPostGroup(
   publisher: PostGroupAttributes | null | undefined,
   relationships: PostRelationships
 ): boolean {
+  if (canAddressPateter(actor, target, relationships)) return true
   if (!isCurrentGroup(target, relationships.today)) return false
-  if (actor.isAdmin) return true
+  if (canAddressAnyone(actor, relationships)) return true
+  if (canAddressEveryYearOf(actor, target.type, relationships)) return true
 
   const memberships = currentPostMemberships(actor, relationships)
   const isMemberOf = (groupId: string | null) => memberships.some((membership) => membership.groupId === groupId)
@@ -158,10 +175,10 @@ export function canAddressPostGroup(
 
   if (!publisher || !canManagePostsOf(actor, publisher, relationships)) return false
   const isCskWidePublisher = publisher.choirId === null
-  return publisher.type === GroupType.Board || (isCskWidePublisher && target.type === GroupType.Choir)
+  return isCskWidePublisher && target.type === GroupType.Choir
 }
 
-/** Whether the actor may publish as the Group. Nobody publishes as a Choir, not even an Admin. */
+/** Whether the actor may publish as the Group. The publishing rules apply to Admins too. */
 export function canRepresentPostGroup(
   actor: AuthorizationActor,
   group: PostGroupAttributes | null | undefined,

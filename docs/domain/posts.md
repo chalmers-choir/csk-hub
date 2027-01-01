@@ -9,69 +9,122 @@ today. The rules are implemented in
 ## Publisher, creator and audience are separate
 
 Every active Member can write a Post. They choose whether to publish personally or on
-behalf of a Group, then explicitly choose an audience. Choirs can organise Events, but
-**a Choir can never publish a Post**, even through an Admin.
+behalf of a Group, then explicitly choose an audience. Choirs and Föräldramötet can be audiences, but neither can
+publish a Post, even through an Admin.
 
 The original human creator is retained. A Group Post shows its publishing Group to readers.
 Only Admins and current representatives who may publish for that Group see “Posted by” the
 original creator and named editor attribution. Other readers receive neither name in the
 feed/detail data and see edit timestamps without editor names. Personal Post attribution
 remains visible to its readers. Personal edits show an edit timestamp without naming the editor.
+The editor shows the chosen publisher as read-only. Cancel and start a new Post to choose another.
 The publishing identity becomes fixed at first publication, including after recall.
 
 Every member of a committee or the Board represents it, but only the Stämförälder a Section and only
 the Gigledare a gig group: see
 [Acting for a Group](../architecture/authorization.md#acting-for-a-group). An annual Group can be
-chosen, as publisher or audience, only during its Organisational year. A CSK-wide Group has no owning Choir.
+published as only during its Organisational year. After it, those who were in it can choose it as an audience. A CSK-wide Group has no owning Choir.
 
 ## Choosing an audience
 
 Personal Posts and Group Posts may address all CSK, and a Former member may too. That leaves out Former
 members unless the author chooses to include them. Users without a membership status, such as an external
-Dirigent, are always included. Alternatively, choose one or more
-Group/Voice-family targets. Targets are OR'ed; Group and Voice family within a target are AND'ed.
-A target may contain a Group, a Voice family (S/A/T/B), or both. The acting Member must qualify
-for **every** selected Group:
+Dirigent, are included. The author can also choose one or more Targets. Each can name a Group,
+an assigned Voice family (S/A/T/B), or a Voice capability. Either Voice criterion can be limited to a Group.
+
+The editor for Posts and Events offers the audience as seven choices, one of which applies at a time:
+
+| Choice | What it offers |
+| --- | --- |
+| CSK | Everyone |
+| Choir | A checkbox for each Choir, greyed out where the author may not address it |
+| Section | A checkbox for each Section the author may address |
+| Can sing | A checkbox for each Voice capability, across CSK |
+| Gig group | A checkbox for each gig group the author may address |
+| Committees | A checkbox for each other Group the author may address, such as a committee, the Board or Föräldramötet |
+| Pateter | One committee that is over: an annual Group of an earlier year, or an archived book committee, Jubileumskommitté or Other Group. Or every past committee of one type, such as all earlier Boards, with or without the sitting one |
+
+A choice with nothing for the author to pick is left out.
+
+The editor doesn't offer combinations, such as those in KK who can sing B2, or a Section together with a gig
+group. The data model and API still allow them. Editing such an audience means choosing it anew.
+
+The acting Member must qualify for **every** selected Group.
 
 | Audience | Who may select it? |
 | --- | --- |
 | A Group they belong to | Any current Member of that Group |
 | A Section | Any current Member of the Section's Choir |
 | A whole Choir they do not belong to | A representative publishing **on behalf of the specific CSK-wide Group they represent** |
-| Any active Group | A current representative publishing on behalf of the active Board they represent |
-| An archived Group | Nobody may newly select it |
+| A committee of any year, or every past one of its type | Anyone who is or has been in a committee of that type |
+| An Other Group that is archived, for its pateter | Anyone who has been in it |
+| Any of these | Admins, and the members of the sitting Board, also in a personal Post |
+| Any other archived Group | Nobody may newly select it |
 
 The general CSK-wide exception covers whole Choirs only, not their Sections or committees. It
 does not apply to personal Posts or Posts published for a different Group. For example,
-a CSK-wide Board representative can publish as the Board to KK without belonging to KK.
+a member of Sexmästeriet can publish as Sexmästeriet to KK without belonging to KK.
 A KK tenor can personally address the KK sopranos without belonging to that Section.
 
-When publishing on behalf of this year's Board, its members may
-choose any active Group, including Sections and committees.
-Personal Posts and Posts for other Groups follow their ordinary audience-selection rules.
+A Post for a committee or for pateter is private: nobody outside the audience is added as a reader, so Visibility
+can't be chosen. Admins and those who manage the Post can still read it, as with every Post. Pateter start with every membership
+status, as many of them no longer sing.
 
 A Voice-only target is available to every active Member: selecting B with no Group means
-bass singers across CSK. A Voice filter on a Group target narrows its audience without
+bass singers across CSK. "Can sing B2" reaches everyone who has ticked B2. A Voice filter on a Group
+target narrows its audience without
 changing who may select that Group.
 
 Audience permission is checked at publication, republication and whenever the selected
 publisher or audience changes. An ordinary text edit may retain an existing audience even if the
 editor no longer belongs to it. Republication requires replacing/removing archived targets.
 
+### Membership statuses
+
+The audience editor also chooses which membership statuses the Post is for: Active, Passive and Former.
+A new Post starts with Active only. Only members who match both the targets, or All CSK, and a chosen
+status can read the Post, are notified and see it as unread. Today's status decides. An account without a
+status counts as Active.
+
+Active and Former together require Passive, and at least one status must be chosen. Posts from before this
+choice keep their original rules until someone edits their audience: a target reaches every status, and
+All CSK reaches Former members only if the Post includes them.
+
+### Visibility preferences
+
+The audience always has access. In **Preferences**, the author can give additional members access
+without notifying them or marking the Post unread. Active and Passive are selected from the start but no
+Choir is, so the initial settings add nobody. A reader needs
+both a selected membership status and a placement in at least one selected Choir today. Selecting
+CSK covers members with or without a Choir. Clearing CSK clears all three Choirs.
+
+A Choir that is a Target as a whole says that it is already in the audience, and with which membership
+statuses. All CSK says the same when it is the audience. The switch still only controls who else has access.
+
+Active and Former together require Passive. Selecting all three is allowed. With no membership
+statuses or no Choirs selected, visibility adds nobody. An account without a status receives no
+extra access through these settings.
+Removing the last Target leaves the audience empty. Visibility alone cannot publish a Post.
+
 ## Reading
 
-A published Post addressed to all CSK is readable by every active User except Former members, who read it
-only if it includes them. The status today decides, so someone who leaves loses earlier Posts too. For selected
+A published Post is readable by its audience, in the chosen membership statuses, and by those its
+visibility adds. One from before that choice and addressed to all CSK is readable by every active User except
+Former members, who read it only if it includes them. The status today decides, so someone who leaves loses earlier Posts too. The same
+goes for a Post with targets that is visible to everyone, which whoever a target matches can also read. For selected
 targets, matching **any one** target is enough. A Group criterion requires current Membership
 in that exact Group. A Voice-family criterion matches the Voice division in a current Section
-Membership, never self-reported voice capabilities. With a Choir criterion, that Section must
+Membership, never self-reported Voice capabilities. A Voice-capability criterion is the opposite: it
+matches the reader’s current ticks, including those added by Choir placement. With a Voice family
+and a Choir, that Section must
 belong to the Choir; with a Section criterion, it must be that exact Section. Other Groups
 allow Voice matching through any current Section Membership. Membership is checked when
 reading: newcomers see earlier Posts; former Members lose audience-based access.
 Previously reading a Post does not grant continued access after its audience changes.
 
-Feed cards and Post details show the complete audience to Post managers (including personal
-authors and Admins), and only matching targets to other readers. All-CSK Posts show an all-CSK chip.
+Feed cards and Post details show all targets to managers and matching targets to other readers.
+Extra readers can read the Post without seeing private target names. Earlier Posts explicitly shared
+with everyone in CSK keep their complete target list and all-CSK label until visibility changes.
 Only the editor tells whether Former members are included. A personal Post by someone who has since left marks
 them as Former. These labels do not grant any additional readership.
 
@@ -88,8 +141,9 @@ There are three additional grounds for access:
 Historical credit grants no special access to a Group Post: a former representative
 must qualify through the audience or current management authority.
 
-These readership rules apply equally to the feed, direct links, unread counts, unread IDs
-and unread expiry information. The editor requires the editing authority shown below.
+These readership rules apply equally to the feed, search and direct links. Unread counts, unread IDs
+and unread expiry information cover only the Posts that are for the member, so a Post with targets is never unread
+for others who can read it. The editor requires the editing authority shown below.
 
 ## Editing, recall and discard
 
@@ -121,9 +175,11 @@ shared merely because it names a Group as its intended publisher.
 Admins may publish or republish for an active Group without Membership or a Position,
 and may select any active audience. They may manage published and recalled Group content
 without representation. They cannot access another creator's never-published private
-Draft, publish as a Choir, publish as an archived Group, or select an archived audience.
+Draft, publish as a Choir, publish as an archived Group, or select an archived audience other than a
+committee, which stands for its pateter.
 
-Archiving an audience Group preserves historical access for its remaining current Members.
+Archiving an audience Group preserves historical access for its remaining current Members. A
+committee that is archived keeps reaching everyone who was ever in it.
 Archiving a publishing Group preserves its published Posts and attribution, but removes
 representative management rights. Admins may edit, retarget to active audiences and recall
 that Group's content. Republication requires an active publisher.
@@ -153,7 +209,7 @@ A new announcement should be a new Post.
 
 Publishing, editing or recalling a published Post sends a content-free refresh to active
 Members allowed to read it before or after the change. Readers who lose access still refresh
-so the Post disappears from their open feed.
+so the Post disappears from their open feed. Only the members a Post is for are notified of a new one.
 
 Memberships and appointments use Stockholm calendar dates. A term starts on its
 start date and ends before its end date. An annual Group can be newly selected as

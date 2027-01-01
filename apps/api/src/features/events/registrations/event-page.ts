@@ -14,20 +14,20 @@ import {
 
 /**
  * What the Event's page shows a reader: the form, how full it is and their own Registration, never
- * anyone else's. The Audience signs up while Registration is open; anyone signed up may withdraw
+ * anyone else's. Whoever the Event is open to signs up while Registration is open; anyone signed up may withdraw
  * until the start.
  */
 export async function getRegistrationForReader(
   database: Database,
   row: Omit<RegistrationEvent, "title" | "participationMode">,
-  { userId, inAudience, now }: { userId: string; inAudience: boolean; now: Date }
+  { userId, mayTakePart, now }: { userId: string; mayTakePart: boolean; now: Date }
 ) {
   const questions = await listRegistrationQuestions(database, row.id)
   const confirmed = await countConfirmed(database, row.id)
   const waitlist = await listWaitlist(database, row, now)
   const own = await getOwnRegistration(database, { eventId: row.id, userId, waitlist })
   const active = own !== null && own.status !== "Withdrawn"
-  const canRegister = inAudience && registrationOpen(row, now)
+  const canRegister = mayTakePart && registrationOpen(row, now)
   return {
     respondBy: row.respondBy,
     capacity: row.registrationCapacity,

@@ -8,7 +8,7 @@ import { matchesPostTarget } from "@/core/authz/post-audience"
 import type { Database } from "@/core/db"
 import { associationMembership, currentAssociationOf } from "@/core/db/schema/association-membership"
 import { user } from "@/core/db/schema/auth"
-import { post, postTarget } from "@/core/db/schema/posts"
+import { post, postTarget, postTargetColumns } from "@/core/db/schema/posts"
 import { type GroupLabelParts, listGroupLabelParts } from "@/features/org-structure"
 import { getPostReadScope, hiddenWhenDenied, POST_READ, type PostAccess, publishedPostVisibility } from "./access"
 import { isPostId } from "./post-id"
@@ -23,9 +23,16 @@ export type NewsFeedEntry = {
   /** The author has since left CSK. */
   authorIsFormer: boolean
   showAuthor: boolean
+  audienceMembership?: typeof post.$inferSelect.audienceMembership
   audienceAll: boolean
-  /** Complete audience for Post managers; matching targets for other readers. */
-  targets: { group: GroupLabelParts | null; voiceFamily: PostAudienceTarget["voiceFamily"] }[]
+  /** The complete audience for Post managers, and for all when everyone may read it; else the matching targets. */
+  targets: {
+    group: GroupLabelParts | null
+    voiceFamily: PostAudienceTarget["voiceFamily"]
+    voiceCapability: NonNullable<PostAudienceTarget["voiceCapability"]> | null
+    pastGroupType: NonNullable<PostAudienceTarget["pastGroupType"]> | null
+    includesSitting: boolean
+  }[]
   publisher: GroupLabelParts | null
   lastEditorName: string | null
   lastEditorRecorded: boolean
@@ -88,6 +95,8 @@ export const publishedPostColumns = {
   publisherGroupId: post.publisherGroupId,
   firstPublishedAt: post.firstPublishedAt,
   status: post.status,
+  audienceMembership: post.audienceMembership,
+  visibility: post.visibility,
   audienceAll: post.audienceAll,
   includeFormer: post.includeFormer
 }
@@ -140,7 +149,7 @@ export async function publishedReadModels<Row extends PublishedRow>(
 
     const showAuthor = access.can({ action: "post.readAttribution", context })
     const showEditor = showAuthor && row.publisherGroupId !== null
-    const showAllTargets = access.can({ action: "post.update", context })
+    const showAllTargets = row.audienceAll || access.can({ action: "post.update", context })
     const shownTargets = audience.filter(
       (target) => showAllTargets || (access.actor !== null && matchesPostTarget(access.actor, target, relationships))
     )
@@ -151,6 +160,7 @@ export async function publishedReadModels<Row extends PublishedRow>(
       publisherGroupId: _publisherGroupId,
       firstPublishedAt: _firstPublishedAt,
       status: _status,
+      visibility: _visibility,
       ...visible
     } = row
     return [
@@ -164,7 +174,7 @@ export async function publishedReadModels<Row extends PublishedRow>(
         authorIsFormer: showAuthor && row.authorIsFormer,
         lastEditorName: showEditor ? row.lastEditorName : null,
         lastEditorRecorded: showEditor && row.editedAt !== null,
-        targets: shownTargets.map(({ groupId, voiceFamily }) => ({ group: labelOf(groupId), voiceFamily }))
+        targets: shownTargets.map(({ postId: _, groupId, ...target }) => ({ ...target, group: labelOf(groupId) }))
       }
     ]
   })
@@ -178,7 +188,10 @@ function authorImage({ publisherGroupId, authorId, authorBanned, authorImage }: 
 
 function listTargets(database: Database, postIds: string[]) {
   return database
-    .select({ postId: postTarget.postId, groupId: postTarget.groupId, voiceFamily: postTarget.voiceFamily })
+    .select({
+      postId: postTarget.postId,
+      ...postTargetColumns
+    })
     .from(postTarget)
     .where(inArray(postTarget.postId, postIds))
     .orderBy(postTarget.id)

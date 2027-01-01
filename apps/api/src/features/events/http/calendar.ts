@@ -25,9 +25,9 @@ const UpcomingEventSchema = z
       .string()
       .nullable()
       .openapi({ description: "Name of the single whole choir targeted by a Rehearsal, otherwise null." }),
-    inAudience: z
-      .boolean()
-      .openapi({ description: "Whether the Event actually targets the caller, independent of management visibility." }),
+    inAudience: z.boolean().openapi({
+      description: "Whether the Event is for the caller, and not just one they manage or that everyone may see."
+    }),
     status: z.enum(["Published", "Cancelled"]),
     startsAt: instant(),
     endsAt: instant(),
@@ -38,7 +38,7 @@ const UpcomingEventSchema = z
       .openapi({ description: "The Event's own location text when set, otherwise its Location's name." }),
     response: z.object({ answer: AnswerSchema.nullable(), respondBy: instant().nullable() }).nullable().openapi({
       description:
-        "Set on a Published Event taking Responses when the caller is in its Audience; `answer` is the caller's."
+        "Set on a Published Event taking Responses when it is for the caller or they have answered; `answer` is the caller's."
     })
   })
   .openapi("UpcomingEvent")

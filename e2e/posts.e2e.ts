@@ -47,6 +47,7 @@ test.beforeAll(async ({ browser }) => {
      values ($1, 'gigledare', $2, '2020-01-01')`,
     [author.id, gigId]
   )
+  await sql(`insert into voice_capability (user_id, voice) values ($1, 'B2') on conflict do nothing`, [listener.id])
   writing = await signedInPage(browser, author)
   listening = await signedInPage(browser, listener)
   coEditing = await signedInPage(browser, admin)
@@ -59,18 +60,13 @@ test.afterAll(async () => {
 
 const newsLink = (page: Page) => primaryNavigation(page).getByRole("link", { name: /^News/ })
 
-/** Opens the publisher and audience dialog, chooses them, and applies them. */
-async function address(page: Page, { publisher, audience }: { publisher?: string; audience: string }) {
-  await page.getByRole("button", { name: /Publish as/ }).click()
-  const dialog = page.getByRole("dialog", { name: "Publisher and audience" })
-  if (publisher) {
-    await dialog.getByRole("combobox", { name: "Publish as" }).click()
-    await page.getByRole("option", { name: publisher }).click()
-  }
-  await dialog.getByText("Selected groups / voice families").click()
-  await dialog.getByRole("button", { name: "Add target" }).click()
-  await dialog.getByRole("combobox", { name: "Group for target 1" }).click()
-  await page.getByRole("option", { name: audience }).click()
+/** Chooses the audience for the selected publisher. */
+async function address(page: Page, { kind, name }: { kind: "Choir" | "Can sing"; name: string }) {
+  await page.getByRole("button", { name: "Audience", exact: true }).click()
+  const dialog = page.getByRole("dialog", { name: "Edit audience" })
+  await expect(dialog.getByRole("combobox", { name: "Publish as" })).toHaveCount(0)
+  await dialog.getByRole("radio", { name: kind, exact: true }).click()
+  await dialog.getByRole("checkbox", { name, exact: true }).click()
   await dialog.getByRole("button", { name: "Done" }).click()
   await expect(dialog).toBeHidden()
 }
@@ -125,17 +121,15 @@ test("a member publishes to a Choir; its singers see the Post unread, live, and 
   await write(writing, title, "Bring warm clothes.")
   // A Post without an audience cannot be published, and the Member keeps what they wrote.
   await writing.getByRole("button", { name: "Publish", exact: true }).click()
-  await expect(
-    writing.getByText("Choose who can read this post: All CSK, or at least one group or voice family.")
-  ).toBeVisible()
+  await expect(writing.getByText("Choose an audience for this post.")).toBeVisible()
   await expect(writing.getByLabel("Title")).toHaveValue(title)
 
-  await address(writing, { audience: choirName })
+  await address(writing, { kind: "Can sing", name: "B2" })
   await writing.getByRole("button", { name: "Publish", exact: true }).click()
   await expect(writing).toHaveURL(/\/news\/[0-9a-f-]+$/)
   personalPost = new URL(writing.url()).pathname
   await expect(writing.getByRole("heading", { level: 1, name: title })).toBeVisible()
-  await expect(writing.getByRole("group", { name: "Audience" })).toContainText(choirName)
+  await expect(writing.getByRole("group", { name: "Audience" })).toContainText("Can sing B2")
 
   // Without Redis nothing is pushed to the open page; opening it again reads the new state.
   if (!realtime) await listening.reload()
@@ -179,6 +173,45 @@ test("a member publishes to a Choir; its singers see the Post unread, live, and 
   await expect(outside.getByRole("heading", { name: "No access" })).toBeVisible()
 })
 
+test("a member shows a Choir's Post to everyone, for whom it is never unread, and takes that back", async () => {
+  await sql(
+    `insert into association_membership (user_id,status,start_date) values ($1,'active','2020-01-01') on conflict do nothing`,
+    [tenor.id]
+  )
+  async function showTo(enabled: boolean) {
+    await writing.goto(`${personalPost}/edit`)
+    await writing.getByRole("button", { name: "Preferences" }).click()
+    const dialog = writing.getByRole("dialog", { name: "Visibility" })
+    const csk = dialog.getByRole("switch", { name: "CSK" })
+    await expect(csk).toBeChecked({ checked: !enabled })
+    await csk.click()
+    for (const name of ["MK", "DK", "KK"]) {
+      const choir = dialog.getByRole("switch", { name })
+      await expect(choir).toBeChecked({ checked: enabled })
+      if (enabled) await expect(choir).toBeDisabled()
+      else await expect(choir).toBeEnabled()
+    }
+    await dialog.getByRole("button", { name: "Done" }).click()
+    await expect(dialog).toBeHidden()
+    await writing.getByRole("button", { name: "Save changes", exact: true }).click()
+    await expect(writing).toHaveURL(personalPost)
+  }
+
+  await showTo(true)
+  await outside.goto("/news")
+  const card = outside.getByRole("listitem").filter({ hasText: "Rehearsal moves to the crypt" })
+  await expect(card).toBeVisible()
+  await expect(card).not.toContainText("Membership · Active")
+  await expect(card.getByRole("img", { name: "Unread" })).toHaveCount(0)
+  await card.getByRole("link").click()
+  await expect(outside.getByRole("heading", { level: 1 })).toContainText("Rehearsal moves")
+  await expect(outside.getByText("Everyone in CSK can read it", { exact: true })).toHaveCount(0)
+
+  await showTo(false)
+  await outside.goto(personalPost)
+  await expect(outside.getByRole("heading", { level: 1, name: "Page not found" })).toBeVisible()
+})
+
 test("searching the feed finds a Post by a word in its text", async () => {
   await listening.goto("/news")
   await listening.getByLabel("Search posts").fill("warm clothes")
@@ -215,7 +248,7 @@ test("a Group's recalled Post is shared with its co-editors, who can revise and 
   await mark(listening)
   await writing.goto("/news/new")
   await writing.getByRole("dialog", { name: "Publish as" }).getByRole("button", { name: gigName }).click()
-  await address(writing, { audience: choirName })
+  await address(writing, { kind: "Choir", name: choirName })
   await write(writing, title, "Meet at the north pier.")
   await writing.getByRole("button", { name: "Publish", exact: true }).click()
   await expect(writing.getByRole("heading", { level: 1, name: title })).toBeVisible()

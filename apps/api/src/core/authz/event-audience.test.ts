@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test"
 import { GroupType } from "@csk-hub/shared/core/org-structure"
 import type { VoiceDivision } from "@csk-hub/shared/features/voice/model"
 import type { AudienceTarget } from "./audience-target"
-import { type AudienceMembership, inAudience } from "./event-audience"
+import { type AudienceMembership, inAudience, isOpenTo } from "./event-audience"
 
 // The scheme's "Targets and audience" examples, without a database. Groups are named by id.
 
@@ -85,6 +85,22 @@ describe("inAudience", () => {
 
   test("a Choir: its members", () => {
     expect(audienceOf([choir("KK")], SINGERS)).toEqual(["kkBass", "kkSoprano"])
+  })
+
+  test("current capabilities match a division independently of the placement, but a scoped Target also needs Membership", () => {
+    const target = { ...choir("KK"), voiceCapability: "B2" as const }
+    const event = { startsAt: OCTOBER_7, audienceAll: false, includeFormer: false, targets: [target] }
+    const soprano = { memberships: SINGERS.kkSoprano, associationPeriods: [], voiceCapabilities: ["B2"] as const }
+    const outsider = { ...soprano, memberships: SINGERS.mkBass2 }
+    expect(inAudience(soprano, event)).toBe(true)
+    expect(isOpenTo(outsider, event)).toBe(false)
+    const visible = { ...event, audienceAll: true }
+    expect(isOpenTo(outsider, visible)).toBe(true)
+    expect(inAudience(outsider, visible)).toBe(false)
+    expect(inAudience({ ...soprano, voiceCapabilities: ["B1"] }, visible)).toBe(false)
+    const unscoped = { ...event, targets: [{ ...target, groupId: null, groupType: null }] }
+    expect(inAudience({ ...soprano, memberships: [] }, unscoped)).toBe(true)
+    expect(inAudience({ ...outsider, voiceCapabilities: [] }, unscoped)).toBe(false)
   })
 
   test("a Section: its members", () => {
@@ -176,5 +192,104 @@ describe("inAudience", () => {
       const associationPeriods = [active, { ...former, endDate: "2026-10-07" }, returned]
       expect(inAudience({ memberships: [], associationPeriods }, everyone)).toBe(true)
     })
+  })
+
+  describe("an Event with Targets that everyone in CSK may see", () => {
+    const former = { status: "former", startDate: "2020-01-01", endDate: null } as const
+    const open = { startsAt: OCTOBER_7, audienceAll: true, includeFormer: false, targets: [choir("KK")] }
+    const someone = (memberships: AudienceMembership[], associationPeriods: (typeof former)[] = []) => ({
+      memberships,
+      associationPeriods
+    })
+
+    test("is for its Targets alone, and open to the rest", () => {
+      expect(inAudience(someone(SINGERS.kkBass), open)).toBe(true)
+      for (const memberships of [SINGERS.mkTenor, []]) {
+        expect(inAudience(someone(memberships), open)).toBe(false)
+        expect(isOpenTo(someone(memberships), open)).toBe(true)
+        expect(isOpenTo(someone(memberships), { ...open, audienceAll: false })).toBe(false)
+      }
+    })
+
+    test("is open to other Former members only when it includes them, and never for them", () => {
+      for (const includeFormer of [false, true]) {
+        expect(isOpenTo(someone([], [former]), { ...open, includeFormer })).toBe(includeFormer)
+        expect(inAudience(someone([], [former]), { ...open, includeFormer })).toBe(false)
+        expect(isOpenTo(someone(SINGERS.kkBass, [former]), { ...open, includeFormer })).toBe(true)
+      }
+    })
+
+    test("is no longer for someone whose Membership ends before it, but stays open to them", () => {
+      const leaving = someone(SINGERS.kkBass.map((membership) => ({ ...membership, endDate: "2026-10-08" })))
+      const beforeStart = new Date("2026-10-07T08:00:00Z")
+      expect(inAudience(leaving, open, beforeStart)).toBe(true)
+      const ended = someone(SINGERS.kkBass.map((membership) => ({ ...membership, endDate: "2026-10-01" })))
+      expect(inAudience(ended, open, beforeStart)).toBe(false)
+      expect(isOpenTo(ended, open, beforeStart)).toBe(true)
+    })
+  })
+
+  describe("an Event for chosen membership statuses", () => {
+    const singer = (status: "active" | "passive" | "former" | null) => ({
+      memberships: SINGERS.kkBass,
+      associationPeriods: status ? [{ status, startDate: "2020-01-01", endDate: null } as const] : []
+    })
+    const active = { active: true, passive: false, former: false }
+    const event = { startsAt: OCTOBER_7, audienceAll: false, includeFormer: false, targets: [choir("KK")] }
+
+    test.each([{ targets: [choir("KK")] }, { targets: [], audienceAll: true }])(
+      "is for and open to those statuses alone, a missing one counting as active: %j",
+      (address) => {
+        const forActive = { ...event, ...address, audienceMembership: active }
+        for (const rule of [inAudience, isOpenTo]) {
+          expect([null, "active", "passive", "former"].map((s) => rule(singer(s as null), forActive))).toEqual([
+            true,
+            true,
+            false,
+            false
+          ])
+        }
+        const forFormer = { ...forActive, audienceMembership: { active: false, passive: false, former: true } }
+        expect(inAudience(singer("former"), forFormer)).toBe(true)
+        expect(inAudience(singer(null), forFormer)).toBe(false)
+      }
+    )
+
+    test("is open to the statuses its visibility adds, without being for them", () => {
+      const visibility = { csk: true, choirs: [], active: false, passive: true, former: false }
+      const visible = { ...event, audienceMembership: active, visibility }
+      expect(isOpenTo(singer("passive"), visible)).toBe(true)
+      expect(inAudience(singer("passive"), visible)).toBe(false)
+      expect(isOpenTo(singer("former"), visible)).toBe(false)
+    })
+  })
+})
+
+describe("an Event for pateter", () => {
+  const boardOf = (organisationYear: number, endDate: string): AudienceMembership => ({
+    ...member(`board ${organisationYear}`, `${organisationYear}-07-01`, endDate),
+    groupType: GroupType.Board,
+    organisationYear
+  })
+  const users = {
+    earlier: [boardOf(2024, "2025-07-01")],
+    leftEarly: [boardOf(2024, "2024-09-01")],
+    sitting: [boardOf(2026, "2027-07-01")],
+    singer: singer("KKB", "B2")
+  }
+  const allPast = { groupId: null, groupType: null, voiceFamily: null, pastGroupType: GroupType.Board } as const
+
+  test("of one year is for everyone who was in that committee", () => {
+    const target = { groupId: "board 2024", groupType: GroupType.Board, voiceFamily: null }
+    expect(audienceOf([target], users)).toEqual(["earlier", "leftEarly"])
+  })
+
+  test("of every year leaves the sitting committee out unless it is included", () => {
+    expect(audienceOf([allPast], users)).toEqual(["earlier", "leftEarly"])
+    expect(audienceOf([{ ...allPast, includesSitting: true }], users)).toEqual(["earlier", "leftEarly", "sitting"])
+  })
+
+  test("counts a committee as over from the Event's own date", () => {
+    expect(audienceOf([allPast], users, new Date("2027-08-01T16:00:00Z"))).toContain("sitting")
   })
 })

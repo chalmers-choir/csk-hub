@@ -48,19 +48,35 @@ archived later, so editing an old Event never forces a change.
 
 An annual Group is only for its own year. The Organiser group must be this year's when it is chosen, also
 for an Admin, and stays on the Event afterwards. A Target must be the Group of the year the Event takes place
-in: a party in September is for next year's Sexmästeri, even when this year's plans it in May.
+in: a party in September is for next year's Sexmästeri, even when this year's plans it in May. An earlier year's
+Group, or an archived book committee, Jubileumskommitté or Other Group, stands for its **pateter**. An Event can also be for every
+past committee of one type, with or without the sitting one. Who may choose pateter is decided
+[as for Posts](posts.md#choosing-an-audience), and an Event for a committee or for pateter is private in the same way.
 
 ## The Audience
 
-An Event says outright that it is for everyone in CSK, or it has Targets. One with neither is for nobody, so
-a Target that goes missing hides an Event rather than showing it to everyone. Saving needs one or the other,
-and refuses both.
+**Audience** sets who the Event is for. Choose all CSK or at least one Target, and the membership statuses
+it is for: Active, Passive and Former. A new Event starts with Active only. Only members who match both are
+in the Audience. They can see the Event, and are the ones asked to answer. The statuses follow the
+[same rules as for Posts](posts.md#membership-statuses), but the status on the Event date decides.
 
-Everyone in CSK means with or without a Choir. That leaves out Former members
-unless the organiser chooses to include them, as with [Posts](posts.md#choosing-an-audience). Users without a
-membership status are always included. The choice shows only in the editor.
+Events from before this choice have no chosen statuses until someone edits their audience. A Target then
+reaches every status, and all CSK normally excludes Former members.
 
-With Targets, matching **any** one is enough, and a Target with both a Group and a Voice family needs both.
+**Preferences** can add viewers under the [same rules as Posts](posts.md#visibility-preferences).
+Use the Choir placements and membership status on the Event date. Additional viewers can answer
+or register voluntarily. They receive no attendance reminder and do not count as missing a reply.
+Managers can see the Event without being expected to answer it. Earlier Events shared with everyone
+keep their existing access until the organiser changes it.
+
+A rehearsal starts out visible to the Active and Passive members of the whole Choirs it is for, or of all
+CSK when it is for all CSK. Rehearsals generated in a Series start the same way, for Active members only.
+In the form, the visibility follows the type and audience until someone changes it.
+
+With Targets, matching **any** one is enough. A Target with a Group and a Voice criterion requires both.
+An assigned Voice family follows the singer's Section on the Event date. **Can sing B2** uses the singer's
+current capabilities, even for a past Event. Changing a tick can change access. Existing Responses and
+Attendance records stay.
 
 Membership counts on the Stockholm date the Event starts, including Membership that comes with a
 Position:
@@ -71,15 +87,21 @@ Position:
 Whether someone is a Former member counts on that date too: whoever leaves CSK keeps the Events for everyone that
 started before they left, and loses the coming ones.
 
-The Audience is computed by `inAudience`, which the calendar, the Event page and Responses share. Use it
-rather than writing the rule again.
+`inAudience` computes the Audience, and `isOpenTo` who can see and answer the Event. The calendar, the Event page,
+Responses, Registrations and Attendance share them. Use them rather than writing the rules again.
+
+**Switching an Event to its Targets only** hides it from everyone else at once. Answers they gave stay in the
+managers' lists and counts, but they can no longer open the Event to change them. Whoever holds a confirmed place keeps
+it, and keeps seeing the Event until they withdraw or a manager takes them off.
 
 ## Responses
 
-- Only the Audience of a Published Event answers, and only until it starts. After that, what happened is
-  Attendance.
-- Passive and Former members in the Audience may answer, but nobody waits for them: the managers' list of
-  Responses leaves them out of who hasn't answered until asked. An answer they give always shows.
+- Anyone who can see a Published Event as a member answers, and only until it starts. After that, what happened is
+  Attendance. Managing an Event isn't enough to answer it.
+- The managers' list of who hasn't answered holds only the Audience. Anyone else shows once they answer.
+- Everyone in an Audience with chosen membership statuses is expected to answer. Without that choice, nobody
+  waits for Passive and Former members: the managers' list of Responses leaves them out of who hasn't
+  answered until asked. An answer they give always shows.
 - An answer after the respond-by deadline counts and is marked late. Changing an answer replaces it.
 - In the strict mode the answer is Yes or No, and a No needs a reason. Otherwise Maybe is allowed and a
   reason is optional.
@@ -89,7 +111,7 @@ rather than writing the rule again.
 
 An Event in Registration mode collects a sign-up form, and can limit its places.
 
-- Only the Audience of a Published Event registers, each person for themselves. **The respond-by deadline is a
+- Anyone who can answer a Published Event registers, each person for themselves. **The respond-by deadline is a
   hard one here**: signing up and editing answers close then, or at the start without a deadline.
   Withdrawing stays possible until the start; the roster marks one made after the current deadline.
 - **The standard questions are the same on every form**: food, drinks and a song to sing. The Hub defines their text and
@@ -99,10 +121,12 @@ An Event in Registration mode collects a sign-up form, and can limit its places.
 - **Food is one written answer**, with common diets and allergies to pick from. Commas separate its parts, which
   the organisers see counted one by one. Blank means that the person eats everything.
 - Every required question needs a valid answer, even to join the Waitlist.
-- **Places go in sign-up order.** A new or returning person joins the back of the queue, and gets a place only when
-  nobody eligible waits ahead and there is room. If someone leaves the Audience, such as by becoming a Former
+- **Places go in sign-up order**, with no priority for the Audience over others who can see the Event. A new or returning person joins the back of the queue, and gets a place only when
+  nobody eligible waits ahead and there is room. If someone can no longer see the Event, such as by becoming a Former
   member, or loses access while waiting, they no longer compete for a place; their answers stay in the roster.
-  Confirmed places are not revoked automatically.
+  Confirmed places are not revoked automatically, and a confirmed place keeps the Event open to its holder.
+- **Whoever manages the Event can take someone off**, or off the Waitlist, until it starts. It counts as withdrawing:
+  the place is freed, and they may sign up again if they can see the Event. They are notified.
 - **Until the deadline, freed places fill by themselves**, whether from a withdrawal, a raised capacity, a
   later deadline or a reinstated Event. After it, a manager promotes the first in line. Anyone promoted is
   notified; the notification names the Event, never the answers.
@@ -122,7 +146,7 @@ Exact rules are in
 
 | Who | May |
 | --- | --- |
-| Audience | See the Event once published, and answer or register. |
+| Audience and additional viewers | See the Event once published, and answer or register. |
 | [Representatives](../architecture/authorization.md#acting-for-a-group) of the Organiser group | Create and manage its Events, Drafts included, and those of earlier years' Groups of the same type. |
 | Konsertmästare | [Create and manage Concerts](#concerts). |
 | Position holders on an active Board, and a Choir's current Dirigent | [Work with Choir rehearsals](#scheduling-choir-rehearsals). |
@@ -143,6 +167,9 @@ Nobody represents a Choir, so its rehearsals have a grant of their own, at
   is both the organiser and the only Target. They don't create Series or publish in bulk, and an update
   must keep that scope.
 
+Either grant may narrow who else sees a rehearsal. Neither covers extending its visibility to additional
+readers, which takes an Admin or a representative of the organiser. A rehearsal that already is visible to everyone can still be edited through the grant.
+
 ### Concerts
 
 - **A Choir's Konsertmästare** creates and manages the Concerts that their own Choir organises.
@@ -156,7 +183,8 @@ also members of Konsertmästeriet, and manage whatever it organises.
 - An Event page someone may not see looks exactly like a missing one. A Draft has no Event page, not even
   for Admins, who use the editor.
 - The Event page shows the names of those who answered Yes to everyone who can see the Event, by Voice when
-  a Rehearsal calls one whole Choir. Only those who manage the Event see the other answers.
+  a Rehearsal calls one whole Choir. Someone who can see a Rehearsal without being in its Audience doesn't get the
+  names. Only those who manage the Event see the other answers.
 - A comment or reason is shown only to the person who wrote it, and to those who manage the Event: its
   organisers and Admins.
 - A Registration's answers are only for the person who wrote them and the Event's managers. The Event page
@@ -171,8 +199,9 @@ The Attendance workflow uses the existing table. These rules were agreed ([the d
 - Private Response comments and reasons are for the person who wrote them, Admins and current managers.
 - Attendance records what happened, whatever was answered before. The person, Admins and managers see it.
   A current Stämförälder may also record it for Rehearsals and Concerts, for people who were in their
-  exact Section when the Event started.
-- Recording Attendance needs a Published Event and a person in its Audience. Records stay readable after a
+  exact Section when the Event started, if the Event is for that Section.
+- Recording Attendance needs a Published Event and a person who can see it as a member. The list to record from holds
+  the Audience, and others who answered Yes, hold a place or already have a record. Records stay readable after a
   cancellation. Members can report Present or Absent for seven days after the event ends; once
   another authorized person records or corrects attendance, the member cannot overwrite it. Staff may
   record from the start. Only events collecting participation offer attendance; an RSVP never creates

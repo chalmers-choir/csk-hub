@@ -1,13 +1,25 @@
 import { addDays, stockholmDate, stockholmLocalDateTime } from "@csk-hub/shared/core/dates"
+import type { PastGroupType } from "@csk-hub/shared/core/org-structure"
 import type { EventFormValues } from "@csk-hub/shared/features/events/form-values"
 import type { EventStatus, EventType } from "@csk-hub/shared/features/events/model"
 import { type AnyColumn, asc, eq, inArray, isNull, or, sql } from "drizzle-orm"
 import { AuthorizationDeniedError } from "@/core/authz"
+import { isPastGroup } from "@/core/authz/group-policies"
 import type { Transaction } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
-import { event, eventDetail, eventTarget, gig, location, rehearsal, socialEvent } from "@/core/db/schema/events"
+import {
+  event,
+  eventDetail,
+  eventTarget,
+  eventTargetColumns,
+  gig,
+  location,
+  rehearsal,
+  socialEvent
+} from "@/core/db/schema/events"
 import { listActiveGroups, listGroupLabelParts } from "@/features/org-structure"
 import {
+  addressablePastGroups,
   type EventsAccess,
   getEventManagementScope,
   mayCreateEvents,
@@ -20,6 +32,7 @@ import { listRegistrationQuestions } from "../../registrations/questions"
 type KeptOptions = {
   locationIds?: string[]
   groupIds?: string[]
+  pastGroupTypes?: PastGroupType[]
   userIds?: string[]
   organiser?: { groupId: string | null; type: EventType }
 }
@@ -36,14 +49,20 @@ export async function getEventFormOptions({ database, authorize }: EventsAccess,
 }
 
 async function loadEventFormOptions(database: Transaction, authorize: EventsAccess["authorize"], kept: KeptOptions) {
-  const { access, facts } = await getEventManagementScope(database, authorize)
+  const { access, actor, facts } = await getEventManagementScope(database, authorize)
   const { anyEvent, onlyConcerts } = organiserChoices(access, facts)
   const locations = await database
     .select({ id: location.id, name: location.name, active: location.active })
     .from(location)
     .where(or(eq(location.active, true), keep(location.id, kept.locationIds)))
     .orderBy(asc(location.name))
-  const active = await listActiveGroups(database, kept.groupIds)
+  // Past committees are offered only to those who may address their pateter.
+  const addressable = await addressablePastGroups(database, actor, facts)
+  const offeredPastIds = [...addressable.groupIds, ...(kept.groupIds ?? [])]
+  const hiddenIds = facts.groups.filter((group) => isPastGroup(group)).map(({ id }) => id)
+  const active = (await listActiveGroups(database, offeredPastIds)).filter(
+    ({ id }) => !hiddenIds.includes(id) || offeredPastIds.includes(id)
+  )
   const labels = await listGroupLabelParts(
     database,
     active.map(({ id }) => id)
@@ -71,6 +90,7 @@ async function loadEventFormOptions(database: Transaction, authorize: EventsAcce
     locations,
     organiserGroupIds: groups.map(({ id }) => id).filter((id) => anyEvent.includes(id) || isOwnOrganiser(id)),
     concertOrganiserGroupIds: onlyConcerts.filter((id) => !isOwnOrganiser(id)),
+    pastGroupTypes: [...new Set([...addressable.types, ...(kept.pastGroupTypes ?? [])])],
     groups,
     users
   }
@@ -102,7 +122,9 @@ export async function getEventEditor(access: EventsAccess, eventId: string) {
     if (!row) return null
 
     const targets = await db
-      .select({ groupId: eventTarget.groupId, voiceFamily: eventTarget.voiceFamily })
+      .select({
+        ...eventTargetColumns
+      })
       .from(eventTarget)
       .where(eq(eventTarget.eventId, eventId))
     const details = await db
@@ -119,6 +141,7 @@ export async function getEventEditor(access: EventsAccess, eventId: string) {
     const options = await loadEventFormOptions(db, access.authorize, {
       locationIds: stored.locationId ? [stored.locationId] : [],
       groupIds,
+      pastGroupTypes: targets.flatMap(({ pastGroupType }) => (pastGroupType ? [pastGroupType] : [])),
       userIds,
       organiser: { groupId: stored.organiserGroupId, type: stored.type }
     })
@@ -144,11 +167,17 @@ export async function getEventEditor(access: EventsAccess, eventId: string) {
       contactName: row.contactName ?? "",
       contactDetails: row.contactDetails ?? "",
       costInfo: row.costInfo ?? "",
-      targets: targets.map(({ groupId, voiceFamily }) => ({
+      targets: targets.map(({ groupId, voiceFamily, voiceCapability, pastGroupType, includesSitting }) => ({
         groupId: groupId ?? "",
-        voiceFamily: voiceFamily ?? ""
+        voiceFamily: voiceFamily ?? "",
+        voiceCapability: voiceCapability ?? "",
+        pastGroupType: pastGroupType ?? "",
+        includesSitting
       })),
-      audienceAll: stored.audienceAll,
+      ...(stored.audienceMembership ? { audienceMembership: stored.audienceMembership } : {}),
+      ...(stored.visibility ? { visibility: stored.visibility } : {}),
+      audienceAll: stored.audienceAll && targets.length === 0,
+      visibleToAll: stored.audienceAll && targets.length > 0,
       includeFormer: stored.includeFormer,
       details,
       registrationCapacity: stored.registrationCapacity === null ? "" : String(stored.registrationCapacity),

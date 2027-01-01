@@ -43,7 +43,7 @@ describe.skipIf(!database)("org bootstrap", () => {
         )
         .map(({ type }) => type)
         .sort()
-    ).toEqual([GroupType.MemorisationCommittee, GroupType.ParentsMeeting].sort())
+    ).toEqual([GroupType.ParentsMeeting])
     const annualTypes = Object.values(GroupType).filter((type) => GROUP_POLICIES[type].lifetime === "annual")
     expect(annualTypes).toHaveLength(9)
     for (const year of [2026, 2027]) {
@@ -54,7 +54,7 @@ describe.skipIf(!database)("org bootstrap", () => {
           .sort()
       ).toEqual([...annualTypes].sort())
     }
-    expect(groups).toHaveLength(3 + 12 + 2 + 18)
+    expect(groups).toHaveLength(3 + 12 + 1 + 18)
   })
 
   test("is idempotent", async () => {
@@ -93,7 +93,7 @@ describe.skipIf(!database)("org bootstrap", () => {
     expect(await bootstrapOrgStructure(t.db, today)).toEqual({ created: true })
     const after = await snapshot()
     expect(after).toEqual(expect.arrayContaining(before))
-    expect(after).toHaveLength(35)
+    expect(after).toHaveLength(34)
     expect(await t.db.select().from(section).where(eq(section.voice, "T1"))).toHaveLength(1)
     expect(await bootstrapOrgStructure(t.db, today)).toEqual({ created: false })
   })
@@ -108,7 +108,7 @@ describe.skipIf(!database)("org bootstrap", () => {
     expect(await bootstrapOrgStructure(t.db, today)).toEqual({ created: true })
     const after = await snapshot()
     expect(after).toEqual(expect.arrayContaining(before))
-    expect(after).toHaveLength(35)
+    expect(after).toHaveLength(34)
     expect(await t.db.select().from(section).where(eq(section.voice, "T1"))).toHaveLength(0)
   })
 
@@ -116,6 +116,6 @@ describe.skipIf(!database)("org bootstrap", () => {
     const results = await Promise.all([bootstrapOrgStructure(t.db, today), bootstrapOrgStructure(t.db, today)])
 
     expect(results.filter(({ created }) => created)).toHaveLength(1)
-    expect(await snapshot()).toHaveLength(35)
+    expect(await snapshot()).toHaveLength(34)
   })
 })

@@ -1,4 +1,5 @@
 #!/usr/bin/env bun
+import { ACTIVE_ONLY, visibleToChoirs } from "@csk-hub/shared/shared/visibility"
 import { addDays, stockholmToday } from "@csk-hub/shared/core/dates"
 import { timeZone } from "@csk-hub/shared/core/i18n/time-zone"
 import { currentOrganisationYear, GroupType } from "@csk-hub/shared/core/org-structure"
@@ -148,6 +149,8 @@ async function seed(database: Database, monday: string, now: Date) {
             participationMode: "ResponseRequiredStrict",
             locationId: week % 4 === 1 ? karrestaurangen : scania,
             organiserGroupId: choirId,
+            audienceMembership: ACTIVE_ONLY,
+            visibility: visibleToChoirs([choir.name]),
             seriesId: newSeries.id
           },
           {

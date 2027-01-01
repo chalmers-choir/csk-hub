@@ -1,14 +1,29 @@
+import { audienceMembershipSchema, visibilitySchema } from "@csk-hub/shared/shared/visibility"
 import { createRoute, z } from "@hono/zod-openapi"
 import { createRouter, errorResponses, instant, jsonResponse, notFound, requireMember } from "@/core/http"
 import { GroupLabelSchema } from "@/features/org-structure"
 import { getEditablePost, getPostComposeOptions, listOwnDrafts } from "../compose/reads"
 import { postAccess } from "./context"
-import { postIdParams, PostPermissionsSchema, RichTextDocumentSchema, VoiceFamilySchema } from "./schemas"
+import {
+  PastGroupTypeSchema,
+  postIdParams,
+  PostPermissionsSchema,
+  RichTextDocumentSchema,
+  VoiceCapabilitySchema,
+  VoiceFamilySchema
+} from "./schemas"
 
 const AudienceTargetSchema = z
-  .object({ groupId: z.string().nullable(), voiceFamily: VoiceFamilySchema.nullable() })
+  .object({
+    groupId: z.string().nullable(),
+    voiceFamily: VoiceFamilySchema.nullable(),
+    voiceCapability: VoiceCapabilitySchema.nullable(),
+    pastGroupType: PastGroupTypeSchema.nullable(),
+    includesSitting: z.boolean()
+  })
   .openapi("PostAudienceTarget", {
-    description: "Group and Voice family must both match; null matches any. Targets combine with OR."
+    description:
+      "A Group and a Voice criterion must both match. `pastGroupType` stands alone, for every past committee of the type, and the sitting one with `includesSitting`. Any one target is enough."
   })
 
 const OwnDraftsSchema = z
@@ -32,7 +47,10 @@ const ComposeOptionsSchema = z
     publisherIds: z.array(z.string()).openapi({ description: "Groups the caller may publish as." }),
     audiencesByPublisher: z.record(z.string(), z.array(z.string())).openapi({
       description: 'For each publisher id (`""` for personal), the Groups the caller may address.'
-    })
+    }),
+    pastGroupTypes: z
+      .array(PastGroupTypeSchema)
+      .openapi({ description: "The types whose past committees the caller may address all at once." })
   })
   .openapi("PostComposeOptions", { description: "Presentation only; every write validates its address again." })
 
@@ -45,6 +63,8 @@ const EditablePostSchema = z
       state: z.enum(["draft", "published"]),
       savedAt: instant(),
       publisherGroupId: z.string().nullable(),
+      audienceMembership: audienceMembershipSchema.optional(),
+      visibility: visibilitySchema.optional(),
       audienceAll: z.boolean(),
       includeFormer: z.boolean(),
       targets: z.array(AudienceTargetSchema),

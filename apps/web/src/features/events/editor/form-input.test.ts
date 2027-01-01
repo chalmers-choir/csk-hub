@@ -24,8 +24,8 @@ const REHEARSAL: EventFormValues = {
   contactName: "Eva Berg",
   costInfo: "100 kr",
   targets: [
-    { groupId: "kk", voiceFamily: "" },
-    { groupId: "", voiceFamily: "B" }
+    { groupId: "kk", voiceFamily: "", voiceCapability: "B2" },
+    { groupId: "", voiceFamily: "B", voiceCapability: "" }
   ],
   audienceAll: false,
   includeFormer: true,
@@ -48,9 +48,11 @@ test("the Event body holds only what the form shows, and leaves blank fields out
     gig: { responsibleUserId: undefined, contactName: undefined, contactDetails: undefined },
     social: { costInfo: undefined },
     audienceAll: false,
+    audienceMembership: { active: true, passive: false, former: false },
+    voiceCapabilityTargetsSupported: true,
     targets: [
-      { groupId: "kk", voiceFamily: undefined },
-      { groupId: undefined, voiceFamily: "B" }
+      { groupId: "kk", voiceFamily: undefined, voiceCapability: "B2" },
+      { groupId: undefined, voiceFamily: "B", voiceCapability: undefined }
     ],
     // Only for everyone in CSK.
     includeFormer: false,
@@ -64,6 +66,17 @@ test("an Event for everyone in CSK sends no Targets, even those chosen before ch
     audienceAll: true,
     targets: [],
     includeFormer: true
+  })
+})
+
+test("an Event for its Targets that everyone may see sends both, and never everyone alone once the Targets are gone", () => {
+  const visible = { ...REHEARSAL, visibleToAll: true }
+  const { targets } = eventBody(REHEARSAL)
+  expect(eventBody(visible)).toMatchObject({ audienceAll: true, targets, includeFormer: true })
+  expect(eventBody({ ...visible, targets: [] })).toMatchObject({
+    audienceAll: false,
+    targets: [],
+    includeFormer: false
   })
 })
 

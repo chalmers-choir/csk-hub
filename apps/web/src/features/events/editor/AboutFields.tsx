@@ -4,12 +4,13 @@ import { SHORT_TEXT_MAX_LENGTH, TITLE_MAX_LENGTH } from "@csk-hub/shared/feature
 import { DEFAULT_PARTICIPATION_MODE } from "@csk-hub/shared/features/events/model"
 import { useSelector } from "@tanstack/react-form"
 import { MapPin } from "lucide-react"
-import { useId } from "react"
+import { useId, useRef } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { RichTextEditor } from "@/features/rich-text"
 import { withForm } from "@/shared/forms/Form"
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/base/card"
 import { Field, FieldError, FieldGroup, FieldTitle } from "@/shared/ui/base/field"
+import { visibilityAfter } from "./default-visibility"
 import { type EventFieldsProps, invalid, organiserIds, typesFor, useNamedGroups, useOptionName } from "./form-fields"
 import { WhenFields } from "./WhenFields"
 
@@ -24,6 +25,8 @@ export const AboutFields = withForm({
     const descriptionLabelId = useId()
     const organiserGroupId = useSelector(form.store, (state) => state.values.organiserGroupId)
     const type = useSelector(form.store, (state) => state.values.type)
+    // The listener runs once the form already holds the new type.
+    const previousType = useRef(type)
     const organiser = useNamedGroups(options.groups).find(
       ({ id }) => id === organiserGroupId && organiserIds(options, type).includes(id)
     )
@@ -52,7 +55,17 @@ export const AboutFields = withForm({
             <form.AppField
               name="type"
               listeners={{
-                onChange: ({ value }) => form.setFieldValue("participationMode", DEFAULT_PARTICIPATION_MODE[value])
+                onChange: ({ value }) => {
+                  form.setFieldValue("participationMode", DEFAULT_PARTICIPATION_MODE[value])
+                  form.setFieldValue("visibility", (current) =>
+                    visibilityAfter(
+                      { ...form.state.values, type: previousType.current, visibility: current },
+                      { type: value },
+                      options.groups
+                    )
+                  )
+                  previousType.current = value
+                }
               }}
             >
               {(field) => (

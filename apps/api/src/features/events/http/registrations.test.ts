@@ -496,6 +496,68 @@ describeWithDatabase("Registrations over HTTP", database, (t) => {
     ])
   })
 
+  test("whoever holds a place keeps the Event until they withdraw, also when it is no longer open to them", async () => {
+    const { eventId, choir, organiser, questions } = await sittning({ capacity: 1 })
+    const holder = await member(choir, "Holder")
+    const waiting = await member(choir, "Waiting")
+    for (const signed of [holder, waiting]) await register(eventId, signed.cookie, allergies(questions))
+    // The Event moves to another Choir.
+    await t.db
+      .update(eventTarget)
+      .set({ groupId: await t.choir() })
+      .where(eq(eventTarget.eventId, eventId))
+
+    const open = (cookie: string) => h.request(`/api/v1/events/${eventId}`, { cookie })
+    const isListed = async (cookie: string) =>
+      JSON.stringify(await json(await h.request("/api/v1/events", { cookie }))).includes(eventId)
+    expect((await open(waiting.cookie)).status).toBe(404)
+    expect(await isListed(waiting.cookie)).toBe(false)
+    expect((await open(holder.cookie)).status).toBe(200)
+    expect(await isListed(holder.cookie)).toBe(true)
+    expect((await register(eventId, holder.cookie, allergies(questions, "Nuts"))).status).toBe(200)
+    expect((await roster(eventId, organiser.cookie)).confirmed[0]?.answers[0]?.text).toBe("Nuts")
+
+    const path = `/api/v1/events/${eventId}/registration`
+    expect((await h.request(path, { method: "DELETE", cookie: holder.cookie })).status).toBe(204)
+    expect((await open(holder.cookie)).status).toBe(404)
+    expect((await register(eventId, holder.cookie, allergies(questions))).status).not.toBe(200)
+  })
+
+  test("a manager takes someone off, who is told, and the next in line gets the place", async () => {
+    const { eventId, choir, organiser, questions } = await sittning({ capacity: 1 })
+    const admin = await h.signedIn({ role: "admin" })
+    const ada = await member(choir, "Ada")
+    const bo = await member(choir, "Bo")
+    for (const signed of [ada, bo]) await register(eventId, signed.cookie, allergies(questions))
+    const [adas] = (await roster(eventId, organiser.cookie)).confirmed
+    const remove = (cookie: string, registrationId = adas?.id, from = eventId) =>
+      h.request(`/api/v1/events/${from}/registrations/${registrationId}`, { method: "DELETE", cookie })
+
+    expect((await remove(bo.cookie)).status).toBe(403)
+    const elsewhere = await sittning()
+    expect(await json(await remove(admin.cookie, adas?.id, elsewhere.eventId))).toEqual({ code: "NOT_REGISTERED" })
+
+    const deliveries = await withOutbox(async () => expect((await remove(organiser.cookie)).status).toBe(204))
+    const notices = deliveries.filter(({ body }) => body !== null)
+    expect(new Map(notices.map(({ userId, href }) => [userId, href]))).toEqual(
+      new Map([
+        [ada.member.id, "/events"],
+        [bo.member.id, `/events/${eventId}`]
+      ])
+    )
+    expect(await ownRegistration(eventId, ada.cookie)).toMatchObject({ status: "Withdrawn" })
+    expect(await ownRegistration(eventId, bo.cookie)).toMatchObject({ status: "Registered" })
+    expect(await json(await remove(organiser.cookie))).toEqual({ code: "NOT_REGISTERED" })
+
+    const [bos] = (await roster(eventId, admin.cookie)).confirmed
+    expect((await remove(admin.cookie, bos?.id)).status).toBe(204)
+    await t.db
+      .update(event)
+      .set({ startsAt: new Date(Date.now() - 60_000) })
+      .where(eq(event.id, eventId))
+    expect(await json(await remove(admin.cookie, bos?.id))).toEqual({ code: "EVENT_STARTED" })
+  })
+
   test("after the deadline only withdrawals stay open, and a manager promotes the next in line", async () => {
     const { eventId, choir, organiser, organiserGroupId, questions } = await sittning({ capacity: 1 })
     const ada = await member(choir, "Ada")

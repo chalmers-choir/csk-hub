@@ -5,7 +5,13 @@ import { user } from "@/core/db/schema/auth"
 import { bootstrapOrgStructure } from "@/features/org-structure/defaults"
 import { seedBookieServiceClient } from "./bookie-service-client"
 import type { SeedServiceClient } from "./service-client"
-import { DEMO_ACCOUNTS, giveAccountsAccess, seedAccounts } from "./accounts"
+import {
+  DEMO_ACCOUNTS,
+  giveAccountsAccess,
+  giveAccountsTheirHistory,
+  seedAccounts,
+  seedArchivedCommittees
+} from "./accounts"
 import { seedAssociation } from "./association"
 import { FORMER_MEMBERS, SEED_PASSWORD, SEED_USERS, type SeedDatabase } from "./data"
 import { seedEvents } from "./events"
@@ -58,6 +64,11 @@ export async function seedDemo(database: SeedDatabase, shared?: SharedDemo) {
     const groups = await seedGroups(tx)
     if (accounts.created > 0) await giveAccountsAccess(tx)
     const organisation = await seedOrganisation(tx)
+    // After the earlier years have been set up.
+    if (accounts.created > 0) {
+      await giveAccountsTheirHistory(tx)
+      await seedArchivedCommittees(tx)
+    }
     const posts = await seedPosts(tx)
     const groupPosts = await seedGroupPosts(tx)
     if (accounts.created > 0) await readOlderPosts(tx)

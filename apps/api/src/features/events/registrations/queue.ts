@@ -8,8 +8,8 @@ import { and, asc, eq, inArray, isNotNull } from "drizzle-orm"
 import type { Database, Transaction } from "@/core/db"
 import { event, eventRegistration } from "@/core/db/schema/events"
 import { RuleViolation } from "../operation"
-import { listActiveAudience } from "../responses"
-import { queuePromotionNotice } from "./promotion-notice"
+import { listActiveEligible } from "../responses"
+import { queuePromotionNotice } from "./notices"
 
 export type RegistrationEvent = {
   id: string
@@ -19,6 +19,8 @@ export type RegistrationEvent = {
   startsAt: Date
   respondBy: Date | null
   audienceAll: boolean
+  audienceMembership?: typeof event.$inferSelect.audienceMembership
+  visibility?: typeof event.$inferSelect.visibility
   includeFormer: boolean
   registrationCapacity: number | null
 }
@@ -38,6 +40,8 @@ export async function lockRegistrationEvent(tx: Transaction, eventId: string): P
       participationMode: event.participationMode,
       startsAt: event.startsAt,
       respondBy: event.respondBy,
+      audienceMembership: event.audienceMembership,
+      visibility: event.visibility,
       audienceAll: event.audienceAll,
       includeFormer: event.includeFormer,
       registrationCapacity: event.registrationCapacity
@@ -66,10 +70,13 @@ export function countConfirmed(database: Database, eventId: string) {
   )
 }
 
-/** Who competes for a free place, first in line first. Whoever left the Audience keeps a record but is skipped. */
+/** Who competes for a free place, first in line first. Whoever can no longer see the Event keeps a record but is skipped. */
 export async function listWaitlist(
   database: Database,
-  row: Pick<RegistrationEvent, "id" | "startsAt" | "audienceAll" | "includeFormer">,
+  row: Pick<
+    RegistrationEvent,
+    "id" | "startsAt" | "audienceMembership" | "visibility" | "audienceAll" | "includeFormer"
+  >,
   now: Date
 ): Promise<QueuedRegistration[]> {
   const waiting = await database
@@ -79,8 +86,8 @@ export async function listWaitlist(
     .orderBy(asc(eventRegistration.registeredAt), asc(eventRegistration.id))
   if (waiting.length === 0) return []
 
-  const audience = new Set((await listActiveAudience(database, row, now)).map(({ id }) => id))
-  return waiting.flatMap(({ id, userId }) => (userId !== null && audience.has(userId) ? [{ id, userId }] : []))
+  const eligible = new Set((await listActiveEligible(database, row, now)).map(({ id }) => id))
+  return waiting.flatMap(({ id, userId }) => (userId !== null && eligible.has(userId) ? [{ id, userId }] : []))
 }
 
 /** Gives the free places to the first in line, and returns who got one. The caller notifies them. */

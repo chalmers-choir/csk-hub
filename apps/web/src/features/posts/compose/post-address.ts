@@ -1,17 +1,31 @@
+import { useGroupedChoices } from "@/features/org-structure/audience-editor"
+import type { MembershipSelection, Visibility } from "@csk-hub/shared/shared/visibility"
 import type { PostComposeOptions as ApiComposeOptions, PostAudienceTarget } from "@csk-hub/api-client"
+import { GroupType } from "@csk-hub/shared/core/org-structure"
 import { useTranslations } from "@/core/i18n/translations"
 import { useActingGroupLabel } from "@/features/org-structure/group-label"
 
 /** Who a Post is from and to, as the form edits it. */
 export type PostAddress = {
   publisherGroupId: string | null
+  /** Missing on Posts from before the choice. */
+  audienceMembership?: MembershipSelection
+  visibility?: Visibility
+  /** All CSK is the audience when there are no targets. Older posts also use this for extra readers. */
   audienceAll: boolean
-  /** Only with `audienceAll`, which otherwise leaves out Former members. */
+  /** Only on Posts from before `audienceMembership`, with `audienceAll`. */
   includeFormer: boolean
   targets: PostAudienceTarget[]
 }
 
-export type ComposeGroup = { id: string; active: boolean; name: string }
+export type ComposeGroup = {
+  type: GroupType
+  id: string
+  active: boolean
+  name: string
+  organisationYear: number | null
+  archivedOn?: string | null
+}
 
 /** The compose options with every Group named in the reader's locale and sorted by that name. */
 export type PostComposeOptions = {
@@ -19,25 +33,39 @@ export type PostComposeOptions = {
   publishers: ComposeGroup[]
   /** For each publisher id (`""` for personal), the Groups it may address. */
   audiencesByPublisher: Record<string, string[]>
+  /** The types whose past committees the Member may address all at once. */
+  pastGroupTypes: ApiComposeOptions["pastGroupTypes"]
 }
 
 export function useComposeOptions() {
   const groupLabel = useActingGroupLabel()
   return (options: ApiComposeOptions): PostComposeOptions => {
     const groups = options.groups
-      .map(({ id, active, label }) => ({ id, active, name: groupLabel(label) }))
+      .map(({ id, active, label }) => ({
+        id,
+        active,
+        type: label.type,
+        name: groupLabel(label),
+        organisationYear: label.organisationYear,
+        archivedOn: label.archivedOn
+      }))
       .sort((a, b) => a.name.localeCompare(b.name))
     return {
       groups,
       publishers: groups.filter((group) => options.publisherIds.includes(group.id)),
-      audiencesByPublisher: options.audiencesByPublisher
+      audiencesByPublisher: options.audiencesByPublisher,
+      pastGroupTypes: options.pastGroupTypes
     }
   }
 }
 
 export function usePublisherChoices() {
   const t = useTranslations("Posts")
-  return (options: PostComposeOptions) => [{ id: "personal", name: t("personalPublisher") }, ...options.publishers]
+  const grouped = useGroupedChoices()
+  return ({ publishers }: PostComposeOptions) => [
+    { id: "personal", name: t("personalPublisher"), heading: undefined },
+    ...grouped(publishers.filter((g) => g.type !== GroupType.Choir))
+  ]
 }
 
 /** What the address fields can choose from, and what the server said was wrong with the last attempt. */
@@ -50,7 +78,13 @@ export type AddressOptions = {
 }
 
 export function isIncomplete(target: PostAudienceTarget | undefined) {
-  return target !== undefined && target.groupId === null && target.voiceFamily === null
+  return (
+    target !== undefined &&
+    target.groupId === null &&
+    target.voiceFamily === null &&
+    !target.voiceCapability &&
+    !target.pastGroupType
+  )
 }
 
 /**

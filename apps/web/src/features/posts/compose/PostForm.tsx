@@ -1,3 +1,4 @@
+import { ACTIVE_ONLY } from "@csk-hub/shared/shared/visibility"
 import { type UseMutationOptions, useMutation } from "@tanstack/react-query"
 import { Link, type LinkOptions, useNavigate } from "@tanstack/react-router"
 import { type ReactNode, useState } from "react"
@@ -31,7 +32,7 @@ type PostFormProps = {
   discard?: { mutation: UseMutationOptions<unknown, CommandError<PostCommandError>, { revision: number }> }
   options: PostComposeOptions
   /**
-   * Where unsaved changes are kept across a reload: the Post's id, or `"new"`, and the
+   * Where unsaved changes are kept across a reload: the Post ID or publisher-specific slot, and the
    * version of the Post the form was loaded from.
    */
   unsaved: { slot: string; version: string }
@@ -44,6 +45,7 @@ const NOTHING_WRITTEN = {
   body: undefined,
   publisherGroupId: null,
   audienceAll: false,
+  audienceMembership: ACTIVE_ONLY,
   includeFormer: false,
   targets: []
 }
@@ -125,8 +127,10 @@ export function PostForm({
         startFrom={{
           title: startedFrom?.title ?? "",
           body: startedFrom?.body,
-          publisherGroupId: startedFrom?.publisherGroupId ?? null,
+          publisherGroupId: initial?.publisherGroupId ?? null,
+          visibility: startedFrom?.visibility ?? initial?.visibility,
           audienceAll: startedFrom?.audienceAll ?? false,
+          audienceMembership: startedFrom?.audienceMembership ?? initial?.audienceMembership,
           includeFormer: startedFrom?.includeFormer ?? false,
           targets: startedFrom?.targets ?? []
         }}
@@ -154,7 +158,7 @@ export function PostForm({
                 {t("openLatest")}
               </Link>
             ) : null}
-            <div className="flex flex-wrap items-center justify-end gap-2 border-t pt-3">
+            <div className="flex flex-wrap items-center justify-end gap-2">
               <SubmitButtons stage={stage} canPublish={canPublish} pending={pending} pendingIntent={pendingIntent} />
               <Link {...cancel} className={buttonVariants({ variant: "ghost" })}>
                 {common("cancel")}

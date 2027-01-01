@@ -32,7 +32,8 @@ the type of Group:
 
 | Group | Represented by |
 | --- | --- |
-| The Board, a committee, Föräldramötet or another Group | Every current member |
+| The Board, a committee or another Group | Every current member |
+| Föräldramötet | Every current member for Events. Nobody for Posts. |
 | A Section | Its Stämförälder |
 | A gig group | Its Gigledare |
 | A Choir | Nobody. Its [rehearsals](../domain/events.md#scheduling-choir-rehearsals) and [concerts](../domain/events.md#concerts) have rules of their own |

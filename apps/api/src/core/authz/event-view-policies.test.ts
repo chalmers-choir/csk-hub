@@ -33,6 +33,7 @@ const context: PermissionContext["event.view"] = {
   positionAppointments: [],
   targets: [{ groupId: "section", groupType: GroupType.Section, voiceFamily: null }],
   member: { memberships: [membership], associationPeriods: [] },
+  holdsPlace: false,
   now
 }
 
@@ -71,4 +72,13 @@ test("scheduled departure retains access until the boundary; historical membersh
       context: { ...request, event: { ...event, status: "Draft" } }
     })
   ).toBe(false)
+})
+
+test("a confirmed place keeps a published Event open to someone it is no longer open to, but never a Draft", () => {
+  const outsider = { ...context, member: { memberships: [], associationPeriods: [] } }
+  const view = (changes: Partial<typeof outsider>) =>
+    evaluatePermission(member, { action: "event.view", context: { ...outsider, ...changes } })
+  expect(view({})).toBe(false)
+  expect(view({ holdsPlace: true })).toBe(true)
+  expect(view({ holdsPlace: true, event: { ...event, status: "Draft" } })).toBe(false)
 })

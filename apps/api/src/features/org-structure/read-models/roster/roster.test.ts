@@ -4,7 +4,7 @@ import { slotsGranting } from "@csk-hub/shared/features/org-structure/roster"
 import { eq } from "drizzle-orm"
 import { user } from "@/core/db/schema/auth"
 import { addDirectMembership } from "../../direct-membership"
-import { createOrganisationGroup } from "../../group-management"
+import { archiveGroup, createOrganisationGroup } from "../../group-management"
 import { addGroupMembers, fillPosition } from "../../roster-commands"
 import { placeSinger } from "../../singers"
 import { createOrgStructureTestDatabase, expectSuccess } from "@test/org-structure"
@@ -113,9 +113,39 @@ describe.skipIf(!database)("rosters and Positions by year", () => {
     const other = expectSuccess(await createOrganisationGroup(t.db, { name: "Jubilee", type: GroupType.Other })).id
     const committees = await listCommittees(t.db, 2061, TODAY)
     expect(committees.filter(({ organisationYear }) => organisationYear === null).map(({ key }) => key)).toEqual([
-      GroupType.MemorisationCommittee,
       other
     ])
+  })
+
+  test("a finished year shows the committees without a year that had members then, and only those members", async () => {
+    const create = async (name: string) =>
+      expectSuccess(await createOrganisationGroup(t.db, { name, type: GroupType.AnniversaryCommittee })).id
+    const archived = await create("Archived")
+    const running = await create("Running")
+    await create("Without members")
+    const early = await t.user("Early")
+    for (const period of [
+      { userId: early, groupId: archived, startDate: "2049-09-01" as const, endDate: "2050-06-01" as const },
+      { userId: singer, groupId: archived, startDate: "2050-09-01" as const },
+      { userId: singer, groupId: running, startDate: "2051-08-01" as const }
+    ])
+      expectSuccess(await addDirectMembership(t.db, period))
+    // Archiving leaves the Membership open, but it counts no further.
+    expectSuccess(await archiveGroup(t.db, archived, "2051-03-01"))
+
+    const shownIn = async (year: number) =>
+      (await listCommittees(t.db, year, TODAY))
+        .filter(({ organisationYear }) => organisationYear === null)
+        .map(({ name, active, members }) => [name, active, members.map(({ userId }) => userId)])
+    expect(await shownIn(2048)).toEqual([])
+    expect(await shownIn(2049)).toEqual([["Archived", false, [early]]])
+    expect(await shownIn(2050)).toEqual([["Archived", false, [singer]]])
+    expect(await shownIn(2051)).toEqual([["Running", true, [singer]]])
+    expect((await shownIn(2060)).map(([name]) => name)).not.toContain("Archived")
+
+    const years = await listOrganisationYears(t.db, TODAY)
+    expect(years).toEqual(expect.arrayContaining([2049, 2050, 2051, 2060]))
+    expect(years).not.toContain(2048)
   })
 
   test("a gig group shows its line-up and Gigledare", async () => {

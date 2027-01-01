@@ -27,10 +27,12 @@ export function EventResponsesDialog({ eventId, secondary }: { eventId: string; 
   const [includeFormer, setIncludeFormer] = useState(false)
   const query = useQuery({ ...eventResponsesQuery(eventId), enabled: open })
   const isMissing = (status: AssociationStatus) =>
-    query.data?.notAnswered.some(({ associationStatus }) => associationStatus === status) ?? false
+    query.data?.allExpected === false &&
+    query.data.notAnswered.some(({ associationStatus }) => associationStatus === status)
   const notAnswered =
     query.data?.notAnswered.filter(
       ({ associationStatus }) =>
+        query.data.allExpected ||
         expectedToRespond(associationStatus) ||
         (includePassive && associationStatus === "passive") ||
         (includeFormer && associationStatus === "former")

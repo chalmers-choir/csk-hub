@@ -1,6 +1,6 @@
 import type { AssociationStatus } from "../user-management/association"
 import type { IsoDate } from "../../core/dates"
-import type { CommitteeType, GroupType, PositionCode } from "../../core/org-structure"
+import type { CommitteeType, GroupType, NamedCommitteeType, PositionCode } from "../../core/org-structure"
 import type { Voice, VoiceDivision, VoiceFamily } from "../voice/model"
 import type { Placement } from "./roster"
 
@@ -82,12 +82,14 @@ export type RosterMember = {
 }
 
 export type Committee = {
-  /** The Group type, or the Group's id for an Other Group. */
+  /** The Group type, or the Group's id for a committee without a year. */
   key: string
-  type: CommitteeType | typeof GroupType.Other
+  type: CommitteeType | NamedCommitteeType
   groupId: string | null
   name: string | null
   organisationYear: number | null
+  /** False once a committee without a year is archived. */
+  active: boolean
   members: RosterMember[]
   /** In a finished year, the members who have been erased. */
   erased: ErasedPeriod[]

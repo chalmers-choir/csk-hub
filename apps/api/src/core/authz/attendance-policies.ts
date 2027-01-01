@@ -3,7 +3,7 @@ import { GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
 import { collectsParticipation } from "@csk-hub/shared/features/events/model"
 import type { AudienceTarget } from "./audience-target"
 import { holdsCurrentPosition } from "./current-positions"
-import { type AudienceMembership, inAudience } from "./event-audience"
+import { type AudienceMembership, isOpenTo } from "./event-audience"
 import { eventPolicies } from "./event-policies"
 import type {
   AttendanceEventAttributes,
@@ -39,9 +39,9 @@ function canReportOwnAttendance(
   actor: AuthorizationActor,
   context: PermissionContext["attendance.reportOwn"]
 ): boolean {
-  const { event, targets, member, ownRecord, now } = context
+  const { event, targets, member, holdsPlace, ownRecord, now } = context
   if (!event || !acceptsAttendance(event, now)) return false
-  if (!inAudience(member, { ...event, targets }, now)) return false
+  if (!holdsPlace && !isOpenTo(member, { ...event, targets }, now)) return false
 
   const windowEnds = event.endsAt.getTime() + SELF_REPORT_DAYS * DAY_MS
   const isWithinWindow = now >= event.endsAt && now.getTime() < windowEnds
@@ -54,11 +54,11 @@ function canRecordAttendance(actor: AuthorizationActor, context: PermissionConte
   return event !== null && acceptsAttendance(event, now) && canViewAttendance(actor, context)
 }
 
-/** Whoever manages the Event sees everyone in its Audience, and a Stämförälder the singers in their own Section. */
+/** Whoever manages the Event sees everyone who may take part, and a Stämförälder the singers in their own Section. */
 function canViewAttendance(actor: AuthorizationActor, context: PermissionContext["attendance.view"]): boolean {
-  const { event, targets, member, now } = context
+  const { event, targets, member, holdsPlace, now } = context
   if (!event || !hasAttendance(event, now)) return false
-  if (!inAudience(member, { ...event, targets }, now)) return false
+  if (!holdsPlace && !isOpenTo(member, { ...event, targets }, now)) return false
 
   return eventPolicies["event.manage"](actor, context) || isMembersSectionParent(actor, event, context)
 }
@@ -76,6 +76,7 @@ function isMembersSectionParent(
 
   const eventDay = stockholmDate(event.startsAt)
   const today = stockholmDate(now)
+  const isForEveryone = event.audienceAll && targets.length === 0
   const sectionParentAppointments = positionAppointments.filter(
     ({ positionCode }) => positionCode === PositionCode.SectionParent
   )
@@ -83,7 +84,7 @@ function isMembersSectionParent(
   return member.memberships
     .filter((membership) => membership.groupType === GroupType.Section && periodIncludes(membership, eventDay))
     .filter((section) => isActiveSection(groups, section.groupId))
-    .filter((section) => event.audienceAll || isSectionCalled(section, targets))
+    .filter((section) => isForEveryone || isSectionCalled(section, targets, member.voiceCapabilities))
     .some((section) => holdsCurrentPosition(actor, sectionParentAppointments, section.groupId, today))
 }
 
@@ -92,13 +93,18 @@ function isActiveSection(groups: readonly GroupAttributes[], groupId: string): b
 }
 
 /** Whether the Event calls this very Section, by itself, through its Choir or by Voice. Other Groups don't count. */
-function isSectionCalled(section: AudienceMembership, targets: readonly AudienceTarget[]): boolean {
-  return targets.some(({ groupId, groupType, voiceFamily }) => {
+function isSectionCalled(
+  section: AudienceMembership,
+  targets: readonly AudienceTarget[],
+  capabilities: PermissionContext["attendance.view"]["member"]["voiceCapabilities"]
+): boolean {
+  return targets.some(({ groupId, groupType, voiceFamily, voiceCapability, pastGroupType }) => {
+    if (pastGroupType) return false
     const callsItsChoir = groupType === GroupType.Choir && groupId === section.choirId
     const callsTheSection = groupType === GroupType.Section && groupId === section.groupId
     const isInScope = groupId === null || callsItsChoir || callsTheSection
     const singsVoice = voiceFamily === null || section.voice?.slice(0, 1) === voiceFamily
 
-    return isInScope && singsVoice
+    return isInScope && singsVoice && (!voiceCapability || capabilities?.includes(voiceCapability) === true)
   })
 }

@@ -8,13 +8,18 @@ import { currentOrganisationYear, yearLabel } from "./organisation-year"
 export type GroupTypeKey = keyof typeof GroupType
 export type PositionCodeKey = keyof typeof PositionCode
 
+type KeyOfType<Type extends GroupType> = {
+  [Key in GroupTypeKey]: (typeof GroupType)[Key] extends Type ? Key : never
+}[GroupTypeKey]
+
 const groupKeys = new Map(Object.entries(GroupType).map(([key, value]) => [value, key as GroupTypeKey]))
 const positionKeys = new Map(Object.entries(PositionCode).map(([key, value]) => [value, key as PositionCodeKey]))
 
-export function groupTypeKey(type: GroupType): GroupTypeKey {
+/** The name of the type in `GroupType`, which the messages go by. */
+export function groupTypeKey<Type extends GroupType>(type: Type) {
   const key = groupKeys.get(type)
   if (!key) throw new Error(`Unknown Group type: ${type}`)
-  return key
+  return key as KeyOfType<Type>
 }
 
 export function positionCodeKey(code: PositionCode): PositionCodeKey {
@@ -29,6 +34,8 @@ export type GroupLabelInput = {
   organisationYear: number | null
   choirName?: string | null
   sectionVoice?: (typeof VOICES)[number] | null
+  /** Since when a committee without a year is over, and its members are pateter. */
+  archivedOn?: IsoDate | null
 }
 
 export type GroupLabelTranslator = (

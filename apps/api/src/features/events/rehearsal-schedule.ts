@@ -1,7 +1,7 @@
 import { type IsoDate, stockholmDate } from "@csk-hub/shared/core/dates"
 import { type EventResult, type Weekday, weeklyDates } from "@csk-hub/shared/features/events/model"
 import { and, eq, inArray } from "drizzle-orm"
-import { event, eventTarget } from "@/core/db/schema/events"
+import { event, eventTarget, eventTargetColumns } from "@/core/db/schema/events"
 import type { EventsAccess } from "./access"
 import { withRehearsalSchedulePermission } from "./access"
 import { runEventCommand } from "./operation"
@@ -60,7 +60,10 @@ export function publishRehearsalDrafts(access: EventsAccess, eventIds: readonly 
       const draftIds = drafts.map(({ id }) => id)
       const selection = inArray(event.id, draftIds)
       const targets = await tx
-        .select({ eventId: eventTarget.eventId, groupId: eventTarget.groupId, voiceFamily: eventTarget.voiceFamily })
+        .select({
+          eventId: eventTarget.eventId,
+          ...eventTargetColumns
+        })
         .from(eventTarget)
         .where(inArray(eventTarget.eventId, draftIds))
       for (const draft of drafts) {

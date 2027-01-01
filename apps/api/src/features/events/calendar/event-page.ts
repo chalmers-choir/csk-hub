@@ -6,7 +6,7 @@ import { asc, eq } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
 import { z } from "zod"
 import { hasAttendance } from "@/core/authz/attendance-policies"
-import { inAudience } from "@/core/authz/event-audience"
+import { inAudience, isOpenTo } from "@/core/authz/event-audience"
 import { evaluatePermission } from "@/core/authz/policy-registry"
 import type { Database } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
@@ -21,6 +21,7 @@ import {
 import { type EventsAccess, eventGroupContext } from "../access"
 import { attendanceRoster, ownAttendance } from "../attendance"
 import { getRegistrationForReader } from "../registrations/event-page"
+import { holdsPlace } from "../registrations/places"
 import { listPickableAbsenceReasons, listResponses } from "../responses"
 import { rehearsalKindOf, rehearsedChoir, targetsOf } from "./targets"
 
@@ -45,8 +46,8 @@ export async function getCurrentEventPage(
 }
 
 /**
- * One Event as its Audience reads it, or null when the viewer may not see it: `eventId` names no
- * Event, it is a Draft, or the viewer is outside its Audience and not an Admin. The caller answers
+ * One Event as its readers see it, or null when the viewer may not see it: `eventId` names no
+ * Event, it is a Draft, or it is not open to the viewer, who neither manages it nor holds a place. The caller answers
  * every null the same way, so a hidden Event cannot be told from a missing one. A Gig's external
  * contact is personal data for organisers only and is never read here.
  */
@@ -72,11 +73,13 @@ export async function getEventPage(
     event: row,
     targets,
     member,
+    holdsPlace: await holdsPlace(database, { eventId: row.id, userId: viewer.userId }),
     now
   }
   if (!evaluatePermission(viewer, { action: "event.view", context })) return null
 
   const canManage = evaluatePermission(viewer, { action: "event.manage", context })
+  const mayTakePart = context.holdsPlace || isOpenTo(member, { ...row, targets }, now)
   const takesResponses = collectsResponses(row.participationMode)
   const organiser = await listGroupLabelParts(database, row.organiserGroupId ? [row.organiserGroupId] : [])
 
@@ -85,7 +88,7 @@ export async function getEventPage(
     const own = recorded ? await ownAttendance(database, row.id, viewer.userId) : null
     const canSelfReport = evaluatePermission(viewer, {
       action: "attendance.reportOwn",
-      context: { event: row, targets, member, ownRecord: own, now }
+      context: { event: row, targets, member, holdsPlace: context.holdsPlace, ownRecord: own, now }
     })
     const canManageAttendance =
       recorded && (canManage || (await attendanceRoster(database, { ...row, targets }, viewer, facts, now)) !== null)
@@ -123,10 +126,13 @@ export async function getEventPage(
     responsibleName: row.type === "Gig" ? row.responsibleName : null,
     costInfo: row.type === "Social" ? row.costInfo : null,
     audienceAll: row.audienceAll,
-    targets: targets.map(({ group, voiceFamily }) => ({ group, voiceFamily })),
+    ...(row.audienceMembership ? { audienceMembership: row.audienceMembership } : {}),
+    targets: targets.map(({ groupId: _groupId, groupType: _groupType, ...target }) => target),
     responses: takesResponses
-      ? await responsesForAudience(database, row, viewer.userId, {
-          inAudience: inAudience(member, { ...row, targets }, now),
+      ? await responsesForReader(database, row, viewer.userId, {
+          mayTakePart,
+          // Who comes to a Rehearsal stays among those it is for, also when everyone may see the Event.
+          seesAttending: row.type !== "Rehearsal" || canManage || inAudience(member, { ...row, targets }, now),
           choirId: rehearsedChoir(row, targets)?.groupId ?? null,
           now
         })
@@ -134,7 +140,7 @@ export async function getEventPage(
     registration: collectsRegistrations(row.participationMode)
       ? await getRegistrationForReader(database, row, {
           userId: viewer.userId,
-          inAudience: inAudience(member, { ...row, targets }, now),
+          mayTakePart,
           now
         })
       : null
@@ -157,6 +163,8 @@ async function readEvent(database: Database, eventId: string) {
       callTime: event.callTime,
       respondBy: event.respondBy,
       participationMode: event.participationMode,
+      audienceMembership: event.audienceMembership,
+      visibility: event.visibility,
       audienceAll: event.audienceAll,
       includeFormer: event.includeFormer,
       registrationCapacity: event.registrationCapacity,
@@ -201,16 +209,16 @@ async function hasResponses(database: Database, eventId: string) {
 
 /**
  * Never carries others' comments or reasons; only attending names and, for a whole-choir rehearsal, voices.
- * The viewer may answer while the Event is Published and has not started, if they are in its
- * Audience; an organiser outside it may only look.
+ * The viewer may answer while the Event is Published and has not started, if it is open
+ * to them; an organiser it isn't open to may only look.
  */
-async function responsesForAudience(
+async function responsesForReader(
   database: Database,
   row: EventRow,
   viewerId: string,
-  viewer: { inAudience: boolean; choirId: string | null; now: Date }
+  viewer: { mayTakePart: boolean; seesAttending: boolean; choirId: string | null; now: Date }
 ) {
-  const { inAudience, choirId, now } = viewer
+  const { mayTakePart, seesAttending, choirId, now } = viewer
   const responses = await listResponses(database, row.id)
   const own = responses.find(({ userId }) => userId === viewerId) ?? null
   const voices = choirId
@@ -220,7 +228,7 @@ async function responsesForAudience(
   return {
     mode: row.participationMode,
     respondBy: row.respondBy,
-    canRespond: inAudience && row.status === "Published" && now < row.startsAt,
+    canRespond: mayTakePart && row.status === "Published" && now < row.startsAt,
     own: own && {
       answer: own.answer,
       comment: own.comment,
@@ -230,12 +238,14 @@ async function responsesForAudience(
       late: row.respondBy !== null && own.respondedAt > row.respondBy
     },
     reasons: await listPickableAbsenceReasons(database, own?.absenceReasonId ?? null),
-    summary: {
-      groupByVoice: choirId !== null,
-      attending: responses.flatMap(({ answer, name, userId }) =>
-        answer === "Yes" && name ? [{ name, voice: userId ? (voices.get(userId) ?? null) : null }] : []
-      )
-    }
+    summary: seesAttending
+      ? {
+          groupByVoice: choirId !== null,
+          attending: responses.flatMap(({ answer, name, userId }) =>
+            answer === "Yes" && name ? [{ name, voice: userId ? (voices.get(userId) ?? null) : null }] : []
+          )
+        }
+      : null
   }
 }
 

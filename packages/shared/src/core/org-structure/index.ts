@@ -2,10 +2,13 @@ import { GroupType } from "./identifiers"
 
 export {
   annualAppointmentDefaults,
+  type CommitteeEnd,
   currentOrganisationYear,
   isAllowedOrganisationYear,
   isInOrganisationYear,
   isOrganisationYear,
+  isPastCommittee,
+  isPastOrganisationYear,
   yearLabel
 } from "./organisation-year"
 export { GroupType, PositionCode } from "./identifiers"
@@ -23,12 +26,20 @@ export function holdsElectedPosts(type: GroupType) {
 }
 
 export {
+  BOOK_COMMITTEE_TYPES,
   COMMITTEE_TYPES,
   type CommitteeType,
   GROUP_POLICIES,
+  isCommittee,
+  isNamedCommittee,
+  NAMED_COMMITTEE_TYPES,
+  type NamedCommitteeType,
+  PAST_GROUP_TYPES,
+  type PastGroupType,
   organisationYearPeriod,
   POSITION_DEFINITIONS
 } from "./catalogue"
 export { appliesIn, duringYears, grantsDuring } from "./rule-years"
 export { EXPLICIT_GROUP_NAME_TYPES, groupName, hasExplicitGroupName, sectionName, singerLabel } from "./group-names"
 export { formatActingGroupLabel, formatGroupLabel, type GroupLabelInput, groupTypeKey, positionCodeKey } from "./labels"
+export { isPrivateAudience } from "./private-audience"

@@ -38,7 +38,6 @@ describe("a history plan", () => {
       "entries.0.startDate",
       "entries.0.in"
     ])
-    expect(paths({ kind: "committee", committee: "memorisation-committee", source })).toEqual(["entries.0.startDate"])
   })
 
   test("reports text that is not JSON", () => {

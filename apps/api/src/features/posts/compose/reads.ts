@@ -1,9 +1,8 @@
 import type { RichTextDocument } from "@csk-hub/shared/features/rich-text/document"
 import { desc, eq } from "drizzle-orm"
-import type { PostAudienceTarget } from "@/core/authz/model"
-import { isCurrentGroup } from "@/core/authz/group-policies"
+import { addressablePastTypes, isCurrentGroup } from "@/core/authz/group-policies"
 import { canAddressPostGroup, canManagePostsOf, canRepresentPostGroup } from "@/core/authz/post-policies"
-import { post, postTarget } from "@/core/db/schema/posts"
+import { post, postTarget, postTargetColumns } from "@/core/db/schema/posts"
 import { getPostAuthorizationFacts, listGroupLabelParts } from "@/features/org-structure"
 import {
   editableUnpublishedVisibility,
@@ -24,9 +23,11 @@ export type EditablePost = {
   state: "draft" | "published"
   savedAt: Date
   publisherGroupId: string | null
+  audienceMembership?: NonNullable<typeof post.$inferSelect.audienceMembership>
+  visibility?: NonNullable<typeof post.$inferSelect.visibility>
   audienceAll: boolean
   includeFormer: boolean
-  targets: PostAudienceTarget[]
+  targets: Pick<typeof postTarget.$inferSelect, keyof typeof postTargetColumns>[]
   revision: number
   identityFixed: boolean
   recalled: boolean
@@ -75,7 +76,9 @@ export async function getEditablePost(
       if (!row) return null
 
       const targets = await tx
-        .select({ groupId: postTarget.groupId, voiceFamily: postTarget.voiceFamily })
+        .select({
+          ...postTargetColumns
+        })
         .from(postTarget)
         .where(eq(postTarget.postId, postId))
 
@@ -88,6 +91,8 @@ export async function getEditablePost(
         savedAt: row.updatedAt,
         state: row.status === "Published" ? "published" : "draft",
         publisherGroupId: row.publisherGroupId,
+        ...(row.audienceMembership ? { audienceMembership: row.audienceMembership } : {}),
+        ...(row.visibility ? { visibility: row.visibility } : {}),
         audienceAll: row.audienceAll,
         includeFormer: row.includeFormer,
         targets,
@@ -137,7 +142,12 @@ export async function getPostComposeOptions(
           .filter((target) => canAddressPostGroup(actor, target, publisher, relationships))
           .map((g) => g.id)
       }
-      return { groups, publisherIds: publishers.map((p) => p.id), audiencesByPublisher }
+      return {
+        groups,
+        publisherIds: publishers.map((p) => p.id),
+        audiencesByPublisher,
+        pastGroupTypes: addressablePastTypes(actor, relationships)
+      }
     },
     database,
     POST_READ

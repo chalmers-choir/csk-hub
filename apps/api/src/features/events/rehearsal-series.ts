@@ -1,6 +1,7 @@
 import { isIsoDate, type IsoDate, stockholmInstant, stockholmToday } from "@csk-hub/shared/core/dates"
 import { GroupType } from "@csk-hub/shared/core/org-structure"
 import { MAX_SERIES_DATES } from "@csk-hub/shared/features/events/model"
+import { ACTIVE_ONLY, visibleToChoirs } from "@csk-hub/shared/shared/visibility"
 import type { Database } from "@/core/db"
 import { eventSeries } from "@/core/db/schema/events"
 import { lockGroupForReference } from "@/features/org-structure"
@@ -23,9 +24,9 @@ const TIME = /^([01]\d|2[0-3]):[0-5]\d$/
 
 /**
  * Creates a Series and one Draft Rehearsal on each date, all or nothing. Each Rehearsal is for the
- * whole Choir alone, organised by it, with the type's default Participation mode. Refused without
- * dates, with more than `MAX_SERIES_DATES`, with a date before `today`, or when the end is not
- * after the start; the Choir must be an active Choir group.
+ * Choir's active members, and its passive ones may see it. The Choir organises it, with the type's default
+ * Participation mode. Refused without dates, with more than `MAX_SERIES_DATES`, with a date before
+ * `today`, or when the end is not after the start; the Choir must be an active Choir group.
  */
 export function createRehearsalSeries(
   database: Database,
@@ -63,6 +64,8 @@ export function createRehearsalSeries(
         organiserGroupId: input.choirGroupId,
         audienceAll: false,
         targets: [{ groupId: input.choirGroupId, voiceFamily: null }],
+        audienceMembership: ACTIVE_ONLY,
+        visibility: visibleToChoirs(choir.name ? [choir.name] : []),
         createdBy: input.createdBy,
         seriesId: series.id
       })

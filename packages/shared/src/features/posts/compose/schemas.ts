@@ -1,7 +1,10 @@
+import { audienceMembershipSchema, visibilitySchema } from "../../../shared/visibility"
 import { z } from "zod"
+import { PAST_GROUP_TYPES } from "../../../core/org-structure"
 import { validationMessageIds } from "../../../shared/schemas"
-import { VOICE_FAMILIES } from "../../voice/model"
+import { VOICE_DIVISIONS, VOICE_FAMILIES } from "../../voice/model"
 import { postDocument } from "../post-document"
+import { postTargetKey } from "./target-key"
 
 export const POST_TITLE_MAX_LENGTH = 200
 
@@ -19,22 +22,26 @@ export const postTargetValuesSchema = z
   .array(
     z.object({
       groupId: z.uuid().nullable(),
-      voiceFamily: z.enum(VOICE_FAMILIES).nullable()
+      voiceFamily: z.enum(VOICE_FAMILIES).nullable(),
+      voiceCapability: z.enum(VOICE_DIVISIONS).nullish(),
+      pastGroupType: z.enum(PAST_GROUP_TYPES).nullish(),
+      includesSitting: z.boolean().optional()
     })
   )
   .max(100)
 
-/** Persisted rules must specify a Group or Voice family; duplicate rules are normalized. */
+/** Persisted Targets specify at least one criterion; duplicate Targets are normalized. */
 export const postTargetsSchema = postTargetValuesSchema
   .superRefine((targets, ctx) => {
     targets.forEach((target, index) => {
-      if (target.groupId === null && target.voiceFamily === null)
+      const isNarrowed = target.groupId !== null || target.voiceFamily !== null || Boolean(target.voiceCapability)
+      if (target.voiceFamily && target.voiceCapability) ctx.addIssue({ code: "custom", path: [index] })
+      if (target.pastGroupType ? isNarrowed : target.includesSitting) ctx.addIssue({ code: "custom", path: [index] })
+      if (!isNarrowed && !target.pastGroupType)
         ctx.addIssue({ code: "custom", path: [index], message: validationMessageIds.audienceTargetIncomplete })
     })
   })
-  .transform((targets) => [
-    ...new Map(targets.map((target) => [JSON.stringify([target.groupId, target.voiceFamily]), target])).values()
-  ])
+  .transform((targets) => [...new Map(targets.map((target) => [postTargetKey(target), target])).values()])
 
 /** Parse the hidden target payload without accepting malformed targets as an empty audience. */
 export function parsePostTargets(value: string) {
@@ -55,6 +62,8 @@ export const postFormSchema = z.object({
     .union([z.uuid(), z.literal("")])
     .default("")
     .transform((id) => id || null),
+  audienceMembership: audienceMembershipSchema.optional(),
+  visibility: visibilitySchema.optional(),
   audienceAll: z.boolean().default(false),
   includeFormer: z.boolean().default(false),
   targets: postTargetsSchema.default([]),

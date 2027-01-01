@@ -197,7 +197,8 @@
                   "newPost",
                   "notification",
                   "groupMessage",
-                  "registrationConfirmed"
+                  "registrationConfirmed",
+                  "registrationRemoved"
                 ]
               },
               "values": {
@@ -1587,6 +1588,9 @@
               "parents-meeting",
               "archives",
               "memorisation-committee",
+              "green-book-committee",
+              "black-book-committee",
+              "anniversary-committee",
               "other"
             ]
           },
@@ -1620,6 +1624,11 @@
               "B2",
               null
             ]
+          },
+          "archivedOn": {
+            "type": "string",
+            "nullable": true,
+            "format": "date"
           }
         },
         "required": [
@@ -1629,7 +1638,7 @@
           "choirName",
           "sectionVoice"
         ],
-        "description": "What a client needs to name a Group in its own locale: annual Groups are named by type and year, Sections by Choir and Section Voice."
+        "description": "What a client needs to name a Group in its own locale: annual Groups are named by type and year, Sections by Choir and Section Voice. `archivedOn` is set on an archived Group."
       },
       "MemberGroup": {
         "type": "object",
@@ -1850,6 +1859,9 @@
                     "parents-meeting",
                     "archives",
                     "memorisation-committee",
+                    "green-book-committee",
+                    "black-book-committee",
+                    "anniversary-committee",
                     "other"
                   ]
                 },
@@ -2065,6 +2077,9 @@
               "parents-meeting",
               "archives",
               "memorisation-committee",
+              "green-book-committee",
+              "black-book-committee",
+              "anniversary-committee",
               "other"
             ]
           },
@@ -2587,12 +2602,35 @@
               }
             },
             "description": "For each publisher id (`\"\"` for personal), the Groups the caller may address."
+          },
+          "pastGroupTypes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "board",
+                "social-committee",
+                "gig-committee",
+                "concert-committee",
+                "recruitment-committee",
+                "tour-committee",
+                "nomination-committee",
+                "web-team",
+                "archives",
+                "memorisation-committee",
+                "green-book-committee",
+                "black-book-committee",
+                "anniversary-committee"
+              ]
+            },
+            "description": "The types whose past committees the caller may address all at once."
           }
         },
         "required": [
           "groups",
           "publisherIds",
-          "audiencesByPublisher"
+          "audiencesByPublisher",
+          "pastGroupTypes"
         ],
         "description": "Presentation only; every write validates its address again."
       },
@@ -2625,6 +2663,61 @@
               "publisherGroupId": {
                 "type": "string",
                 "nullable": true
+              },
+              "audienceMembership": {
+                "type": "object",
+                "properties": {
+                  "active": {
+                    "type": "boolean"
+                  },
+                  "passive": {
+                    "type": "boolean"
+                  },
+                  "former": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "active",
+                  "passive",
+                  "former"
+                ]
+              },
+              "visibility": {
+                "type": "object",
+                "properties": {
+                  "active": {
+                    "type": "boolean"
+                  },
+                  "passive": {
+                    "type": "boolean"
+                  },
+                  "former": {
+                    "type": "boolean"
+                  },
+                  "csk": {
+                    "type": "boolean"
+                  },
+                  "choirs": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "MK",
+                        "DK",
+                        "KK"
+                      ]
+                    },
+                    "maxItems": 3
+                  }
+                },
+                "required": [
+                  "active",
+                  "passive",
+                  "former",
+                  "csk",
+                  "choirs"
+                ]
               },
               "audienceAll": {
                 "type": "boolean"
@@ -2701,13 +2794,54 @@
               "B",
               null
             ]
+          },
+          "voiceCapability": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "S1",
+              "S2",
+              "A1",
+              "A2",
+              "T1",
+              "T2",
+              "B1",
+              "B2",
+              null
+            ]
+          },
+          "pastGroupType": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "board",
+              "social-committee",
+              "gig-committee",
+              "concert-committee",
+              "recruitment-committee",
+              "tour-committee",
+              "nomination-committee",
+              "web-team",
+              "archives",
+              "memorisation-committee",
+              "green-book-committee",
+              "black-book-committee",
+              "anniversary-committee",
+              null
+            ]
+          },
+          "includesSitting": {
+            "type": "boolean"
           }
         },
         "required": [
           "groupId",
-          "voiceFamily"
+          "voiceFamily",
+          "voiceCapability",
+          "pastGroupType",
+          "includesSitting"
         ],
-        "description": "Group and Voice family must both match; null matches any. Targets combine with OR."
+        "description": "A Group and a Voice criterion must both match. `pastGroupType` stands alone, for every past committee of the type, and the sitting one with `includesSitting`. Any one target is enough."
       },
       "PostPermissions": {
         "type": "object",
@@ -2869,6 +3003,9 @@
                   "parents-meeting",
                   "archives",
                   "memorisation-committee",
+                  "green-book-committee",
+                  "black-book-committee",
+                  "anniversary-committee",
                   "other"
                 ]
               },
@@ -2902,6 +3039,11 @@
                   "B2",
                   null
                 ]
+              },
+              "archivedOn": {
+                "type": "string",
+                "nullable": true,
+                "format": "date"
               }
             },
             "required": [
@@ -2922,13 +3064,54 @@
               "B",
               null
             ]
+          },
+          "voiceCapability": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "S1",
+              "S2",
+              "A1",
+              "A2",
+              "T1",
+              "T2",
+              "B1",
+              "B2",
+              null
+            ]
+          },
+          "pastGroupType": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "board",
+              "social-committee",
+              "gig-committee",
+              "concert-committee",
+              "recruitment-committee",
+              "tour-committee",
+              "nomination-committee",
+              "web-team",
+              "archives",
+              "memorisation-committee",
+              "green-book-committee",
+              "black-book-committee",
+              "anniversary-committee",
+              null
+            ]
+          },
+          "includesSitting": {
+            "type": "boolean"
           }
         },
         "required": [
           "group",
-          "voiceFamily"
+          "voiceFamily",
+          "voiceCapability",
+          "pastGroupType",
+          "includesSitting"
         ],
-        "description": "An audience target visible to the reader; null group is all CSK."
+        "description": "An audience target visible to the reader; null group is all CSK, unless `pastGroupType` names every past committee of a type."
       },
       "NewsFeedEntry": {
         "type": "object",
@@ -2977,6 +3160,9 @@
                   "parents-meeting",
                   "archives",
                   "memorisation-committee",
+                  "green-book-committee",
+                  "black-book-committee",
+                  "anniversary-committee",
                   "other"
                 ]
               },
@@ -3010,6 +3196,11 @@
                   "B2",
                   null
                 ]
+              },
+              "archivedOn": {
+                "type": "string",
+                "nullable": true,
+                "format": "date"
               }
             },
             "required": [
@@ -3021,8 +3212,29 @@
             ],
             "description": "The publishing Group; null for a personal Post."
           },
+          "audienceMembership": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "active": {
+                "type": "boolean"
+              },
+              "passive": {
+                "type": "boolean"
+              },
+              "former": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "active",
+              "passive",
+              "former"
+            ]
+          },
           "audienceAll": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Whether everyone in CSK may read it."
           },
           "lastEditorName": {
             "type": "string",
@@ -3047,7 +3259,7 @@
             "items": {
               "$ref": "#/components/schemas/PostReaderTarget"
             },
-            "description": "All targets for Post managers; matching targets for other readers."
+            "description": "All targets for Post managers, and for every reader with `audienceAll`; else the reader's matching targets."
           },
           "body": {
             "$ref": "#/components/schemas/RichTextDocument"
@@ -3157,6 +3369,9 @@
                         "parents-meeting",
                         "archives",
                         "memorisation-committee",
+                        "green-book-committee",
+                        "black-book-committee",
+                        "anniversary-committee",
                         "other"
                       ]
                     },
@@ -3190,6 +3405,11 @@
                         "B2",
                         null
                       ]
+                    },
+                    "archivedOn": {
+                      "type": "string",
+                      "nullable": true,
+                      "format": "date"
                     }
                   },
                   "required": [
@@ -3201,8 +3421,29 @@
                   ],
                   "description": "The publishing Group; null for a personal Post."
                 },
+                "audienceMembership": {
+                  "type": "object",
+                  "nullable": true,
+                  "properties": {
+                    "active": {
+                      "type": "boolean"
+                    },
+                    "passive": {
+                      "type": "boolean"
+                    },
+                    "former": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "active",
+                    "passive",
+                    "former"
+                  ]
+                },
                 "audienceAll": {
-                  "type": "boolean"
+                  "type": "boolean",
+                  "description": "Whether everyone in CSK may read it."
                 },
                 "lastEditorName": {
                   "type": "string",
@@ -3350,6 +3591,9 @@
                   "parents-meeting",
                   "archives",
                   "memorisation-committee",
+                  "green-book-committee",
+                  "black-book-committee",
+                  "anniversary-committee",
                   "other"
                 ]
               },
@@ -3383,6 +3627,11 @@
                   "B2",
                   null
                 ]
+              },
+              "archivedOn": {
+                "type": "string",
+                "nullable": true,
+                "format": "date"
               }
             },
             "required": [
@@ -3394,7 +3643,8 @@
             ]
           },
           "audienceAll": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Whether everyone in CSK may see it."
           },
           "targets": {
             "type": "array",
@@ -3422,6 +3672,9 @@
                         "parents-meeting",
                         "archives",
                         "memorisation-committee",
+                        "green-book-committee",
+                        "black-book-committee",
+                        "anniversary-committee",
                         "other"
                       ]
                     },
@@ -3455,6 +3708,11 @@
                         "B2",
                         null
                       ]
+                    },
+                    "archivedOn": {
+                      "type": "string",
+                      "nullable": true,
+                      "format": "date"
                     }
                   },
                   "required": [
@@ -3475,11 +3733,53 @@
                     "B",
                     null
                   ]
+                },
+                "voiceCapability": {
+                  "type": "string",
+                  "nullable": true,
+                  "enum": [
+                    "S1",
+                    "S2",
+                    "A1",
+                    "A2",
+                    "T1",
+                    "T2",
+                    "B1",
+                    "B2",
+                    null
+                  ]
+                },
+                "pastGroupType": {
+                  "type": "string",
+                  "nullable": true,
+                  "enum": [
+                    "board",
+                    "social-committee",
+                    "gig-committee",
+                    "concert-committee",
+                    "recruitment-committee",
+                    "tour-committee",
+                    "nomination-committee",
+                    "web-team",
+                    "archives",
+                    "memorisation-committee",
+                    "green-book-committee",
+                    "black-book-committee",
+                    "anniversary-committee",
+                    null
+                  ],
+                  "description": "In place of the rest: every past committee of the type, and with `includesSitting` the sitting one."
+                },
+                "includesSitting": {
+                  "type": "boolean"
                 }
               },
               "required": [
                 "group",
-                "voiceFamily"
+                "voiceFamily",
+                "voiceCapability",
+                "pastGroupType",
+                "includesSitting"
               ]
             }
           }
@@ -3568,6 +3868,28 @@
             },
             "description": "Every Group the form may name, unsorted: clients sort by their own label."
           },
+          "pastGroupTypes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "board",
+                "social-committee",
+                "gig-committee",
+                "concert-committee",
+                "recruitment-committee",
+                "tour-committee",
+                "nomination-committee",
+                "web-team",
+                "archives",
+                "memorisation-committee",
+                "green-book-committee",
+                "black-book-committee",
+                "anniversary-committee"
+              ]
+            },
+            "description": "The types whose past committees the Event may be for all at once."
+          },
           "organiserGroupIds": {
             "type": "array",
             "items": {
@@ -3610,6 +3932,7 @@
         "required": [
           "locations",
           "groups",
+          "pastGroupTypes",
           "organiserGroupIds",
           "concertOrganiserGroupIds",
           "users"
@@ -3656,6 +3979,7 @@
               "TARGET_GROUP_OTHER_YEAR",
               "AUDIENCE_CHOICE_REQUIRED",
               "TARGET_EMPTY",
+              "TARGET_VOICE_CONFLICT",
               "TARGET_DUPLICATE",
               "DETAIL_INCOMPLETE",
               "USER_NOT_FOUND",
@@ -3827,6 +4151,12 @@
               }
             }
           },
+          "voiceCapabilityTargetsSupported": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
           "targets": {
             "type": "array",
             "items": {
@@ -3843,6 +4173,40 @@
                     "T",
                     "B"
                   ]
+                },
+                "voiceCapability": {
+                  "type": "string",
+                  "enum": [
+                    "S1",
+                    "S2",
+                    "A1",
+                    "A2",
+                    "T1",
+                    "T2",
+                    "B1",
+                    "B2"
+                  ]
+                },
+                "pastGroupType": {
+                  "type": "string",
+                  "enum": [
+                    "board",
+                    "social-committee",
+                    "gig-committee",
+                    "concert-committee",
+                    "recruitment-committee",
+                    "tour-committee",
+                    "nomination-committee",
+                    "web-team",
+                    "archives",
+                    "memorisation-committee",
+                    "green-book-committee",
+                    "black-book-committee",
+                    "anniversary-committee"
+                  ]
+                },
+                "includesSitting": {
+                  "type": "boolean"
                 }
               }
             },
@@ -3850,11 +4214,66 @@
           },
           "audienceAll": {
             "type": "boolean",
-            "description": "For everyone in CSK, in place of targets. An Event needs one or the other."
+            "description": "Whether everyone in CSK may see it. Without targets it is for everyone too; with targets, only for those. An Event needs this, targets or both."
+          },
+          "audienceMembership": {
+            "type": "object",
+            "properties": {
+              "active": {
+                "type": "boolean"
+              },
+              "passive": {
+                "type": "boolean"
+              },
+              "former": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "active",
+              "passive",
+              "former"
+            ]
+          },
+          "visibility": {
+            "type": "object",
+            "properties": {
+              "active": {
+                "type": "boolean"
+              },
+              "passive": {
+                "type": "boolean"
+              },
+              "former": {
+                "type": "boolean"
+              },
+              "csk": {
+                "type": "boolean"
+              },
+              "choirs": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "MK",
+                    "DK",
+                    "KK"
+                  ]
+                },
+                "maxItems": 3
+              }
+            },
+            "required": [
+              "active",
+              "passive",
+              "former",
+              "csk",
+              "choirs"
+            ]
           },
           "includeFormer": {
             "type": "boolean",
-            "description": "Whether everyone in CSK includes Former members. Ignored with targets."
+            "description": "Whether everyone in CSK includes Former members. Ignored without `audienceAll`."
           },
           "details": {
             "type": "array",
@@ -4151,16 +4570,133 @@
                       ]
                     }
                   ]
+                },
+                "voiceCapability": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "S1",
+                        "S2",
+                        "A1",
+                        "A2",
+                        "T1",
+                        "T2",
+                        "B1",
+                        "B2"
+                      ]
+                    },
+                    {
+                      "type": "string",
+                      "enum": [
+                        ""
+                      ]
+                    }
+                  ]
+                },
+                "pastGroupType": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "board",
+                        "social-committee",
+                        "gig-committee",
+                        "concert-committee",
+                        "recruitment-committee",
+                        "tour-committee",
+                        "nomination-committee",
+                        "web-team",
+                        "archives",
+                        "memorisation-committee",
+                        "green-book-committee",
+                        "black-book-committee",
+                        "anniversary-committee"
+                      ]
+                    },
+                    {
+                      "type": "string",
+                      "enum": [
+                        ""
+                      ]
+                    }
+                  ]
+                },
+                "includesSitting": {
+                  "type": "boolean"
                 }
               },
               "required": [
                 "groupId",
-                "voiceFamily"
+                "voiceFamily",
+                "voiceCapability",
+                "pastGroupType",
+                "includesSitting"
               ]
             }
           },
           "audienceAll": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "For everyone in CSK, and so without targets."
+          },
+          "visibleToAll": {
+            "type": "boolean",
+            "description": "For the targets, but everyone in CSK may see it. Saved as `audienceAll` together with targets."
+          },
+          "audienceMembership": {
+            "type": "object",
+            "properties": {
+              "active": {
+                "type": "boolean"
+              },
+              "passive": {
+                "type": "boolean"
+              },
+              "former": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "active",
+              "passive",
+              "former"
+            ]
+          },
+          "visibility": {
+            "type": "object",
+            "properties": {
+              "active": {
+                "type": "boolean"
+              },
+              "passive": {
+                "type": "boolean"
+              },
+              "former": {
+                "type": "boolean"
+              },
+              "csk": {
+                "type": "boolean"
+              },
+              "choirs": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "MK",
+                    "DK",
+                    "KK"
+                  ]
+                },
+                "maxItems": 3
+              }
+            },
+            "required": [
+              "active",
+              "passive",
+              "former",
+              "csk",
+              "choirs"
+            ]
           },
           "includeFormer": {
             "type": "boolean"
@@ -4274,6 +4810,7 @@
           "costInfo",
           "targets",
           "audienceAll",
+          "visibleToAll",
           "includeFormer",
           "details",
           "registrationCapacity",
@@ -4839,6 +5376,10 @@
               ]
             }
           },
+          "allExpected": {
+            "type": "boolean",
+            "description": "Whether the organiser chose the membership statuses, so that everyone in the Audience is expected to answer. Otherwise nobody waits for Passive and Former members."
+          },
           "notAnswered": {
             "type": "array",
             "items": {
@@ -4874,6 +5415,7 @@
         "required": [
           "counts",
           "responses",
+          "allExpected",
           "notAnswered"
         ]
       },
@@ -5082,6 +5624,10 @@
           "canPromote": {
             "type": "boolean",
             "description": "There is room and someone waits; UI hint only."
+          },
+          "canRemove": {
+            "type": "boolean",
+            "description": "People can still be taken off; UI hint only."
           },
           "questions": {
             "type": "array",
@@ -5425,6 +5971,7 @@
           "respondBy",
           "signUpsOpen",
           "canPromote",
+          "canRemove",
           "questions",
           "confirmed",
           "waitlisted",
@@ -5505,7 +6052,7 @@
           },
           "inAudience": {
             "type": "boolean",
-            "description": "Whether the Event actually targets the caller, independent of management visibility."
+            "description": "Whether the Event is for the caller, and not just one they manage or that everyone may see."
           },
           "status": {
             "type": "string",
@@ -5554,7 +6101,7 @@
               "answer",
               "respondBy"
             ],
-            "description": "Set on a Published Event taking Responses when the caller is in its Audience; `answer` is the caller's."
+            "description": "Set on a Published Event taking Responses when it is for the caller or they have answered; `answer` is the caller's."
           }
         },
         "required": [
@@ -5684,6 +6231,9 @@
                   "parents-meeting",
                   "archives",
                   "memorisation-committee",
+                  "green-book-committee",
+                  "black-book-committee",
+                  "anniversary-committee",
                   "other"
                 ]
               },
@@ -5717,6 +6267,11 @@
                   "B2",
                   null
                 ]
+              },
+              "archivedOn": {
+                "type": "string",
+                "nullable": true,
+                "format": "date"
               }
             },
             "required": [
@@ -5757,9 +6312,29 @@
             "type": "string",
             "nullable": true
           },
+          "audienceMembership": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "active": {
+                "type": "boolean"
+              },
+              "passive": {
+                "type": "boolean"
+              },
+              "former": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "active",
+              "passive",
+              "former"
+            ]
+          },
           "audienceAll": {
             "type": "boolean",
-            "description": "Whether the Event is for everyone in CSK."
+            "description": "Whether everyone in CSK may see the Event. Without targets it is for them too."
           },
           "targets": {
             "type": "array",
@@ -5787,6 +6362,9 @@
                         "parents-meeting",
                         "archives",
                         "memorisation-committee",
+                        "green-book-committee",
+                        "black-book-committee",
+                        "anniversary-committee",
                         "other"
                       ]
                     },
@@ -5820,6 +6398,11 @@
                         "B2",
                         null
                       ]
+                    },
+                    "archivedOn": {
+                      "type": "string",
+                      "nullable": true,
+                      "format": "date"
                     }
                   },
                   "required": [
@@ -5840,14 +6423,56 @@
                     "B",
                     null
                   ]
+                },
+                "voiceCapability": {
+                  "type": "string",
+                  "nullable": true,
+                  "enum": [
+                    "S1",
+                    "S2",
+                    "A1",
+                    "A2",
+                    "T1",
+                    "T2",
+                    "B1",
+                    "B2",
+                    null
+                  ]
+                },
+                "pastGroupType": {
+                  "type": "string",
+                  "nullable": true,
+                  "enum": [
+                    "board",
+                    "social-committee",
+                    "gig-committee",
+                    "concert-committee",
+                    "recruitment-committee",
+                    "tour-committee",
+                    "nomination-committee",
+                    "web-team",
+                    "archives",
+                    "memorisation-committee",
+                    "green-book-committee",
+                    "black-book-committee",
+                    "anniversary-committee",
+                    null
+                  ],
+                  "description": "In place of the rest: every past committee of the type, and with `includesSitting` the sitting one."
+                },
+                "includesSitting": {
+                  "type": "boolean"
                 }
               },
               "required": [
                 "group",
-                "voiceFamily"
+                "voiceFamily",
+                "voiceCapability",
+                "pastGroupType",
+                "includesSitting"
               ]
             },
-            "description": "Unsorted."
+            "description": "Who the Event is for, unsorted."
           },
           "permissions": {
             "type": "object",
@@ -5862,7 +6487,7 @@
               },
               "respond": {
                 "type": "boolean",
-                "description": "In the Audience of a Published Event that has not started."
+                "description": "May answer: the Event is open to the caller, is Published and has not started."
               }
             },
             "required": [
@@ -5991,6 +6616,7 @@
               },
               "summary": {
                 "type": "object",
+                "nullable": true,
                 "properties": {
                   "groupByVoice": {
                     "type": "boolean"
@@ -6034,7 +6660,7 @@
                   "groupByVoice",
                   "attending"
                 ],
-                "description": "Attending names and, for a whole-choir rehearsal, their voice on the event date."
+                "description": "Attending names and, for a whole-choir rehearsal, their voice on the event date. Null on a Rehearsal the caller may see but that is for others."
               }
             },
             "required": [
@@ -6070,7 +6696,7 @@
               },
               "canRegister": {
                 "type": "boolean",
-                "description": "May sign up or edit their answers: in the Audience while Registration is open."
+                "description": "May sign up or edit their answers: the Event is open to the caller and so is Registration."
               },
               "canWithdraw": {
                 "type": "boolean"
@@ -6298,6 +6924,7 @@
               "GROUP_NOT_FOUND",
               "GROUP_ARCHIVED",
               "GROUP_NAME_TAKEN",
+              "COMMITTEE_ALREADY_ACTIVE",
               "GROUP_NAME_AMBIGUOUS",
               "CHOIR_CREATED_WITH_SECTIONS",
               "SECTION_COUNT",
@@ -6594,6 +7221,9 @@
               "parents-meeting",
               "archives",
               "memorisation-committee",
+              "green-book-committee",
+              "black-book-committee",
+              "anniversary-committee",
               "other"
             ]
           },
@@ -7196,6 +7826,9 @@
               "parents-meeting",
               "archives",
               "memorisation-committee",
+              "green-book-committee",
+              "black-book-committee",
+              "anniversary-committee",
               "other"
             ]
           },
@@ -7296,6 +7929,9 @@
                   "parents-meeting",
                   "archives",
                   "memorisation-committee",
+                  "green-book-committee",
+                  "black-book-committee",
+                  "anniversary-committee",
                   "other"
                 ]
               }
@@ -7552,6 +8188,9 @@
               "web-team",
               "archives",
               "memorisation-committee",
+              "green-book-committee",
+              "black-book-committee",
+              "anniversary-committee",
               "other"
             ]
           },
@@ -7569,6 +8208,10 @@
             "type": "integer",
             "nullable": true,
             "description": "Null for an ongoing Group."
+          },
+          "active": {
+            "type": "boolean",
+            "description": "False once an ongoing Group is archived."
           },
           "members": {
             "type": "array",
@@ -7622,6 +8265,7 @@
           "groupId",
           "name",
           "organisationYear",
+          "active",
           "members",
           "erased",
           "slots",
@@ -7652,6 +8296,9 @@
               "parents-meeting",
               "archives",
               "memorisation-committee",
+              "green-book-committee",
+              "black-book-committee",
+              "anniversary-committee",
               "other"
             ]
           },
@@ -7701,6 +8348,28 @@
             "description": "Inclusive. Without it, removes someone who has not begun before today."
           }
         }
+      },
+      "NamedCommitteeInput": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/GroupNameInput"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "memorisation-committee",
+                  "green-book-committee",
+                  "black-book-committee",
+                  "anniversary-committee",
+                  "other"
+                ]
+              }
+            }
+          }
+        ]
       },
       "MembershipCorrection": {
         "type": "object",
@@ -7984,6 +8653,9 @@
               "parents-meeting",
               "archives",
               "memorisation-committee",
+              "green-book-committee",
+              "black-book-committee",
+              "anniversary-committee",
               "other"
             ]
           },
@@ -8128,6 +8800,7 @@
               "group-not-found",
               "group-archived",
               "group-name-taken",
+              "committee-already-active",
               "group-name-ambiguous",
               "choir-created-with-sections",
               "section-count",
@@ -8337,8 +9010,7 @@
                   "tour-committee",
                   "nomination-committee",
                   "web-team",
-                  "archives",
-                  "memorisation-committee"
+                  "archives"
                 ]
               },
               "year": {
@@ -9054,7 +9726,7 @@
             ]
           }
         ],
-        "description": "What a client needs to name a Group in its own locale: annual Groups are named by type and year, Sections by Choir and Section Voice."
+        "description": "What a client needs to name a Group in its own locale: annual Groups are named by type and year, Sections by Choir and Section Voice. `archivedOn` is set on an archived Group."
       },
       "ChangeLogPage": {
         "type": "object",
@@ -9172,6 +9844,9 @@
                       "parents-meeting",
                       "archives",
                       "memorisation-committee",
+                      "green-book-committee",
+                      "black-book-committee",
+                      "anniversary-committee",
                       "other"
                     ]
                   },
@@ -9205,6 +9880,11 @@
                       "B2",
                       null
                     ]
+                  },
+                  "archivedOn": {
+                    "type": "string",
+                    "nullable": true,
+                    "format": "date"
                   }
                 },
                 "required": [
@@ -9316,6 +9996,9 @@
                       "parents-meeting",
                       "archives",
                       "memorisation-committee",
+                      "green-book-committee",
+                      "black-book-committee",
+                      "anniversary-committee",
                       "other"
                     ]
                   },
@@ -9349,6 +10032,11 @@
                       "B2",
                       null
                     ]
+                  },
+                  "archivedOn": {
+                    "type": "string",
+                    "nullable": true,
+                    "format": "date"
                   }
                 },
                 "required": [
@@ -11998,13 +12686,76 @@
                   "body": {
                     "$ref": "#/components/schemas/RichTextDocument"
                   },
+                  "voiceCapabilityTargetsSupported": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ]
+                  },
                   "publisherGroupId": {
                     "type": "string",
                     "nullable": true,
                     "format": "uuid"
                   },
+                  "audienceMembership": {
+                    "type": "object",
+                    "properties": {
+                      "active": {
+                        "type": "boolean"
+                      },
+                      "passive": {
+                        "type": "boolean"
+                      },
+                      "former": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "active",
+                      "passive",
+                      "former"
+                    ]
+                  },
+                  "visibility": {
+                    "type": "object",
+                    "properties": {
+                      "active": {
+                        "type": "boolean"
+                      },
+                      "passive": {
+                        "type": "boolean"
+                      },
+                      "former": {
+                        "type": "boolean"
+                      },
+                      "csk": {
+                        "type": "boolean"
+                      },
+                      "choirs": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "MK",
+                            "DK",
+                            "KK"
+                          ]
+                        },
+                        "maxItems": 3
+                      }
+                    },
+                    "required": [
+                      "active",
+                      "passive",
+                      "former",
+                      "csk",
+                      "choirs"
+                    ],
+                    "description": "Additional readers outside the audience. Active and Former together require Passive."
+                  },
                   "audienceAll": {
-                    "type": "boolean"
+                    "type": "boolean",
+                    "description": "Whether everyone in CSK may read it. Without targets it is for everyone too; with targets, for those."
                   },
                   "includeFormer": {
                     "type": "boolean",
@@ -12031,6 +12782,44 @@
                             "B",
                             null
                           ]
+                        },
+                        "voiceCapability": {
+                          "type": "string",
+                          "nullable": true,
+                          "enum": [
+                            "S1",
+                            "S2",
+                            "A1",
+                            "A2",
+                            "T1",
+                            "T2",
+                            "B1",
+                            "B2",
+                            null
+                          ]
+                        },
+                        "pastGroupType": {
+                          "type": "string",
+                          "nullable": true,
+                          "enum": [
+                            "board",
+                            "social-committee",
+                            "gig-committee",
+                            "concert-committee",
+                            "recruitment-committee",
+                            "tour-committee",
+                            "nomination-committee",
+                            "web-team",
+                            "archives",
+                            "memorisation-committee",
+                            "green-book-committee",
+                            "black-book-committee",
+                            "anniversary-committee",
+                            null
+                          ]
+                        },
+                        "includesSitting": {
+                          "type": "boolean"
                         }
                       },
                       "required": [
@@ -12039,7 +12828,7 @@
                       ]
                     },
                     "maxItems": 100,
-                    "description": "Each target names a Group, a Voice family or both."
+                    "description": "Each target names a Group, an assigned Voice family or a Voice capability. Either Voice criterion may be scoped to a Group."
                   },
                   "publish": {
                     "type": "boolean"
@@ -12269,13 +13058,76 @@
                   "body": {
                     "$ref": "#/components/schemas/RichTextDocument"
                   },
+                  "voiceCapabilityTargetsSupported": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ]
+                  },
                   "publisherGroupId": {
                     "type": "string",
                     "nullable": true,
                     "format": "uuid"
                   },
+                  "audienceMembership": {
+                    "type": "object",
+                    "properties": {
+                      "active": {
+                        "type": "boolean"
+                      },
+                      "passive": {
+                        "type": "boolean"
+                      },
+                      "former": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "active",
+                      "passive",
+                      "former"
+                    ]
+                  },
+                  "visibility": {
+                    "type": "object",
+                    "properties": {
+                      "active": {
+                        "type": "boolean"
+                      },
+                      "passive": {
+                        "type": "boolean"
+                      },
+                      "former": {
+                        "type": "boolean"
+                      },
+                      "csk": {
+                        "type": "boolean"
+                      },
+                      "choirs": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "MK",
+                            "DK",
+                            "KK"
+                          ]
+                        },
+                        "maxItems": 3
+                      }
+                    },
+                    "required": [
+                      "active",
+                      "passive",
+                      "former",
+                      "csk",
+                      "choirs"
+                    ],
+                    "description": "Additional readers outside the audience. Active and Former together require Passive."
+                  },
                   "audienceAll": {
-                    "type": "boolean"
+                    "type": "boolean",
+                    "description": "Whether everyone in CSK may read it. Without targets it is for everyone too; with targets, for those."
                   },
                   "includeFormer": {
                     "type": "boolean",
@@ -12302,6 +13154,44 @@
                             "B",
                             null
                           ]
+                        },
+                        "voiceCapability": {
+                          "type": "string",
+                          "nullable": true,
+                          "enum": [
+                            "S1",
+                            "S2",
+                            "A1",
+                            "A2",
+                            "T1",
+                            "T2",
+                            "B1",
+                            "B2",
+                            null
+                          ]
+                        },
+                        "pastGroupType": {
+                          "type": "string",
+                          "nullable": true,
+                          "enum": [
+                            "board",
+                            "social-committee",
+                            "gig-committee",
+                            "concert-committee",
+                            "recruitment-committee",
+                            "tour-committee",
+                            "nomination-committee",
+                            "web-team",
+                            "archives",
+                            "memorisation-committee",
+                            "green-book-committee",
+                            "black-book-committee",
+                            "anniversary-committee",
+                            null
+                          ]
+                        },
+                        "includesSitting": {
+                          "type": "boolean"
                         }
                       },
                       "required": [
@@ -12310,7 +13200,7 @@
                       ]
                     },
                     "maxItems": 100,
-                    "description": "Each target names a Group, a Voice family or both."
+                    "description": "Each target names a Group, an assigned Voice family or a Voice capability. Either Voice criterion may be scoped to a Group."
                   },
                   "publish": {
                     "type": "boolean"
@@ -12450,13 +13340,76 @@
                   "body": {
                     "$ref": "#/components/schemas/RichTextDocument"
                   },
+                  "voiceCapabilityTargetsSupported": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ]
+                  },
                   "publisherGroupId": {
                     "type": "string",
                     "nullable": true,
                     "format": "uuid"
                   },
+                  "audienceMembership": {
+                    "type": "object",
+                    "properties": {
+                      "active": {
+                        "type": "boolean"
+                      },
+                      "passive": {
+                        "type": "boolean"
+                      },
+                      "former": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "active",
+                      "passive",
+                      "former"
+                    ]
+                  },
+                  "visibility": {
+                    "type": "object",
+                    "properties": {
+                      "active": {
+                        "type": "boolean"
+                      },
+                      "passive": {
+                        "type": "boolean"
+                      },
+                      "former": {
+                        "type": "boolean"
+                      },
+                      "csk": {
+                        "type": "boolean"
+                      },
+                      "choirs": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "MK",
+                            "DK",
+                            "KK"
+                          ]
+                        },
+                        "maxItems": 3
+                      }
+                    },
+                    "required": [
+                      "active",
+                      "passive",
+                      "former",
+                      "csk",
+                      "choirs"
+                    ],
+                    "description": "Additional readers outside the audience. Active and Former together require Passive."
+                  },
                   "audienceAll": {
-                    "type": "boolean"
+                    "type": "boolean",
+                    "description": "Whether everyone in CSK may read it. Without targets it is for everyone too; with targets, for those."
                   },
                   "includeFormer": {
                     "type": "boolean",
@@ -12483,6 +13436,44 @@
                             "B",
                             null
                           ]
+                        },
+                        "voiceCapability": {
+                          "type": "string",
+                          "nullable": true,
+                          "enum": [
+                            "S1",
+                            "S2",
+                            "A1",
+                            "A2",
+                            "T1",
+                            "T2",
+                            "B1",
+                            "B2",
+                            null
+                          ]
+                        },
+                        "pastGroupType": {
+                          "type": "string",
+                          "nullable": true,
+                          "enum": [
+                            "board",
+                            "social-committee",
+                            "gig-committee",
+                            "concert-committee",
+                            "recruitment-committee",
+                            "tour-committee",
+                            "nomination-committee",
+                            "web-team",
+                            "archives",
+                            "memorisation-committee",
+                            "green-book-committee",
+                            "black-book-committee",
+                            "anniversary-committee",
+                            null
+                          ]
+                        },
+                        "includesSitting": {
+                          "type": "boolean"
                         }
                       },
                       "required": [
@@ -12491,7 +13482,7 @@
                       ]
                     },
                     "maxItems": 100,
-                    "description": "Each target names a Group, a Voice family or both."
+                    "description": "Each target names a Group, an assigned Voice family or a Voice capability. Either Voice criterion may be scoped to a Group."
                   },
                   "revision": {
                     "type": "integer",
@@ -14986,7 +15977,7 @@
       "put": {
         "operationId": "saveRegistration",
         "summary": "Signs the caller up, or saves their answers. A full Event puts a new sign-up on the waitlist.",
-        "description": "Only the Event's Audience, while Registration is open: until the deadline, or the start without one. Rejoining after withdrawing joins the back of the queue.",
+        "description": "Whoever can see the Event as a member, while Registration is open: until the deadline, or the start without one. Rejoining after withdrawing joins the back of the queue.",
         "tags": [
           "events"
         ],
@@ -15269,6 +16260,90 @@
           },
           "404": {
             "description": "The resource does not exist or is not visible to the current User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/events/{eventId}/registrations/{registrationId}": {
+      "delete": {
+        "operationId": "removeRegistration",
+        "summary": "Takes someone off the Event or its waitlist and tells them, for the Event's managers, until it starts.",
+        "tags": [
+          "events"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "eventId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "registrationId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed."
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An Events rule refused the operation; nothing was saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventViolation"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
             "content": {
               "application/json": {
                 "schema": {
@@ -16417,7 +17492,7 @@
     "/api/v1/organisation/committees": {
       "get": {
         "operationId": "getCommitteesRoster",
-        "summary": "Every committee of a year with its members and what it is missing, then the ongoing Groups.",
+        "summary": "Every committee of a year with its members and what it is missing, then the ongoing Groups: those active now, or in a finished year those that had members then.",
         "tags": [
           "org-structure"
         ],
@@ -16640,7 +17715,7 @@
     "/api/v1/organisation/groups": {
       "post": {
         "operationId": "createOtherGroup",
-        "summary": "Creates an Other Group.",
+        "summary": "Creates a committee without a year: one for a book or an anniversary, or without a type an Other Group.",
         "tags": [
           "org-structure"
         ],
@@ -16649,7 +17724,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/GroupNameInput"
+                "$ref": "#/components/schemas/NamedCommitteeInput"
               }
             }
           }

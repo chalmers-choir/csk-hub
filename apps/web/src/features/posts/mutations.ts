@@ -114,14 +114,25 @@ export function postCommandFailure(result: ApiResult<unknown>, command: PostComm
  * audience; drafts may not. The API checks all of this again.
  */
 function validated(
-  { title, body, publisherGroupId, audienceAll, includeFormer, targets }: PostFormValues,
+  {
+    title,
+    body,
+    publisherGroupId,
+    visibility,
+    audienceAll,
+    audienceMembership,
+    includeFormer,
+    targets
+  }: PostFormValues,
   audienceRequired: boolean
 ) {
   const input = postFormSchema.safeParse({
     title,
     body: body ? JSON.stringify(body) : "",
     publisherGroupId: publisherGroupId ?? "",
+    visibility,
     audienceAll,
+    audienceMembership,
     includeFormer,
     targets
   })
@@ -138,8 +149,26 @@ function validated(
   return requestBody(input.data)
 }
 
-function requestBody({ title, body, publisherGroupId, audienceAll, includeFormer, targets }: PostFormInput) {
-  return { title, body: body as RichTextDocument, publisherGroupId, audienceAll, includeFormer, targets }
+function requestBody({
+  title,
+  body,
+  publisherGroupId,
+  visibility,
+  audienceAll,
+  audienceMembership,
+  includeFormer,
+  targets
+}: PostFormInput) {
+  return {
+    title,
+    body: body as RichTextDocument,
+    publisherGroupId,
+    visibility,
+    audienceAll,
+    audienceMembership,
+    includeFormer,
+    targets
+  }
 }
 
 async function write<T>(call: () => Promise<ApiResult<T>>): Promise<T> {
@@ -178,7 +207,12 @@ export function saveDraftMutation(postId: string) {
     mutationFn: async ({ publish, revision, ...values }) => {
       const current = revisionOf(revision, () => new PostFormFailure("editConflict"))
       const body = validated(values, publish)
-      return write(() => saveDraft({ path: { postId }, body: { ...body, publish, revision: current } }))
+      return write(() =>
+        saveDraft({
+          path: { postId },
+          body: { ...body, publish, revision: current, voiceCapabilityTargetsSupported: true }
+        })
+      )
     },
     onSuccess: refreshPosts
   })
@@ -190,7 +224,12 @@ export function editPublishedPostMutation(postId: string) {
     mutationFn: async ({ publish: _publish, revision, ...values }) => {
       const current = revisionOf(revision, () => new PostFormFailure("editConflict"))
       const body = validated(values, true)
-      return write(() => editPublishedPost({ path: { postId }, body: { ...body, revision: current } }))
+      return write(() =>
+        editPublishedPost({
+          path: { postId },
+          body: { ...body, revision: current, voiceCapabilityTargetsSupported: true }
+        })
+      )
     },
     onSuccess: refreshPosts
   })

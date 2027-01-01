@@ -81,7 +81,7 @@ _Avoid_: Audit log, which is the application's own log; history, which is what w
 
 **Post**:
 A written announcement a User publishes as themselves or on behalf of a Group. A Post
-may target an audience, which restricts who may read it.
+may target an audience, which restricts who may read it unless its visibility adds others.
 _Avoid_: Article, news item, blog post, announcement email
 
 **Draft**:
@@ -187,9 +187,25 @@ _Avoid_: Calendar year, season
 **Annual group**:
 A Group for one Organisational year, such as Styret 26/27, that year's Sexmästeri, or that
 year's Turnékommitté; the next year's Group is a different Group of the same type.
-Arkivariet and Webmästeriet also renew annually, while Utantillkommittén and gig groups have no
-yearly renewal.
+Arkivariet and Webmästeriet also renew annually, while the book committees,
+Jubileumskommittéer, gig groups and Other Groups have no yearly renewal.
 _Avoid_: Continuing group with yearly editions
+
+**Book committee**:
+Utantillkommittén, Gröna boken-kommittén or Svarta boken-kommittén, each appointed every few years to publish its book,
+with none in between. It becomes known by the year the book came out, such as Utantillkommittén 2025, so it is renamed
+then. The next one is another Group of the same type, and at most one of each type is active.
+_Avoid_: Standing committee
+
+**Jubileumskommitté**:
+A Group appointed for one anniversary, of CSK or of a Choir, and named after it, such as Jubileumskommittén DK 40 år.
+All share one Group type, and several can be active at once.
+
+**Patet** (plural **pateter**):
+Someone who has been in a committee that is over: an annual Group of an earlier year, such as Sexmästeriet 25/26, or
+an archived book committee, Jubileumskommitté or Other Group, such as Utantillkommittén 2025. A Post or
+Event can still be for that Group, and then reaches everyone who was ever in it, also those who left during the year.
+_Avoid_: Former member, which is a membership status
 
 **Föräldramötet**:
 The continuing Group consisting of the current Stämföräldrar and the current Board's
@@ -305,7 +321,7 @@ _Avoid_: Category, tag
 
 **Event Draft**:
 An Event that is not yet published, visible only to those who may edit it. Publishing makes it
-visible to its Audience, and a published Event never becomes a Draft again; it is cancelled
+visible to its Audience, or to everyone in CSK, and a published Event never becomes a Draft again; it is cancelled
 instead, and stays visible, struck through. Distinct from a Post's Draft.
 _Avoid_: Unpublished event, hidden event
 
@@ -315,13 +331,15 @@ sittning. It decides who may edit the Event, never who it is for.
 _Avoid_: Host, owner, Audience
 
 **Target**:
-One rule for who an Event is for: a Group, a Voice family, or both together, as in "B in KK".
-Several Targets add up. An Event for everyone in CSK says so itself and has none.
+One rule for who a Post or Event is for. A Target can name a Group, an assigned Voice family such as B,
+or a Voice capability such as "Can sing B2". Either Voice criterion can be limited to a Group. Matching
+one Target is enough. A Post or Event with Targets can still be visible to everyone.
 _Avoid_: Invitee, recipient, filter
 
 **Audience**:
-The Users an Event is for, worked out from its Targets and the Memberships and status on
-the Event's date, never stored. It can instead be everyone in CSK, whatever their Memberships, with Former members only when it includes them.
+The Users an Event is for, worked out from its Targets and chosen membership statuses, the Memberships and
+status on the Event's date, and current Voice capabilities. The Audience is never stored. Without Targets it
+can be everyone in CSK with one of the chosen statuses, whatever their Memberships. Others may be able to see an Event without being in its Audience.
 _Avoid_: Invitees, guest list, attendees
 
 **Participation mode**:
@@ -332,16 +350,16 @@ _Avoid_: RSVP type, invitation type
 
 **Response**:
 A User's answer in advance to an Event in one of the two response modes: Yes, No or Maybe, or
-strictly Yes or No, where a No needs an Absence reason. Only the Audience answers, and only
-until the Event starts; an answer after the respond-by deadline counts but is late. Who
-answered what is visible to the Audience, except on a Rehearsal, where only those who manage it
+strictly Yes or No, where a No needs an Absence reason. Anyone the Event is visible to as a member may answer, but
+only the Audience is asked to, and only until the Event starts; an answer after the respond-by deadline counts but is late. Who
+answered what is visible to those who can see the Event, except on a Rehearsal, where only those who manage it
 see it; a comment or reason only to the User and the organisers.
 No Response means "not answered yet", never a No. Shown as "RSVP" in the Hub.
 _Avoid_: RSVP (outside the Hub's copy), reply, Registration, Attendance
 
 **Registration**:
 A User's sign-up for an Event in Registration mode, with their answers to the organiser's
-questions. Only the Audience signs up, for themselves, once, until the sign-up deadline (or
+questions. Anyone the Event is visible to as a member signs up, for themselves, once, until the sign-up deadline (or
 the start without one); they may edit their answers until then and withdraw until the start.
 A Registration either holds a confirmed place or waits on the Waitlist. Withdrawing keeps the
 row and its answers; the answers are visible only to the User and the Event's managers.
