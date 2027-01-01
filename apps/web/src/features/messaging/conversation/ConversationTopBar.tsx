@@ -22,7 +22,7 @@ export function ConversationTopBar({
   const titleContent = (
     <>
       {conversation.kind === "direct" ? (
-        <WithOnlineIndicator online={isOnline(conversation.otherMemberProfileId)}>
+        <WithOnlineIndicator small online={isOnline(conversation.otherMemberProfileId)}>
           <MemberAvatar small name={title} image={conversation.otherMemberImage} />
         </WithOnlineIndicator>
       ) : null}

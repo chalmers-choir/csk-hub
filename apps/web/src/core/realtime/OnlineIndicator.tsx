@@ -2,6 +2,7 @@ import { onlineMembers } from "@csk-hub/api-client"
 import { useQuery } from "@tanstack/react-query"
 import type { ReactNode } from "react"
 import { useTranslations } from "@/core/i18n/translations"
+import { cn } from "@/shared/utils"
 
 const LOOKUP_LIMIT = 100
 
@@ -28,19 +29,27 @@ export function useOnlineMembers(ids: (string | null)[]) {
   return (id: string | null) => Boolean(id && data?.has(id))
 }
 
-/** A member's picture or icon, with the indicator in its corner. */
-export function WithOnlineIndicator({ online, children }: { online: boolean; children: ReactNode }) {
+/** A member's picture or icon, with the indicator in its corner. `small` keeps it off the initials of a small picture. */
+export function WithOnlineIndicator({
+  online,
+  small = false,
+  children
+}: {
+  online: boolean
+  small?: boolean
+  children: ReactNode
+}) {
   return (
     <span className="relative shrink-0">
       {children}
-      <span className="absolute right-0 bottom-0 flex">
-        <OnlineIndicator online={online} />
+      <span className={cn("absolute flex", small ? "-right-0.5 -bottom-0.5" : "right-0.5 bottom-0.5")}>
+        <OnlineIndicator online={online} small={small} />
       </span>
     </span>
   )
 }
 
-export function OnlineIndicator({ online }: { online: boolean }) {
+export function OnlineIndicator({ online, small = false }: { online: boolean; small?: boolean }) {
   const t = useTranslations("Realtime")
   if (!online) return null
   return (
@@ -48,7 +57,10 @@ export function OnlineIndicator({ online }: { online: boolean }) {
       role="img"
       aria-label={t("online")}
       title={t("online")}
-      className="inline-block size-2.5 shrink-0 rounded-full bg-success ring-2 ring-background"
+      className={cn(
+        "inline-block shrink-0 rounded-full bg-success ring-background",
+        small ? "size-2 ring-1" : "size-2.5 ring-2"
+      )}
     />
   )
 }

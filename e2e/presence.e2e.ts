@@ -37,7 +37,7 @@ test("members can see who is online but only an Admin sees the last sign-in", as
     await expect(page.getByRole("columnheader", { name: "Last sign-in" })).toBeVisible()
 
     await phone.getByRole("button", { name: "My account" }).click()
-    await phone.getByRole("button", { name: "Sign out", exact: true }).click()
+    await phone.getByRole("button", { name: "Logout" }).click()
     await expect(phone).toHaveURL(/\/login/)
     const lookup = page.waitForResponse((response) => response.url().endsWith("/presence/lookup"))
     await page.goto(`/members/${member.id}`)
