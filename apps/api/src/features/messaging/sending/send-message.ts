@@ -24,25 +24,16 @@ export async function sendMessage(context: MessagingContext, input: SendMessageI
       .where(eq(conversation.id, input.conversationId))
       .limit(1)
     if (!target) throw new MessagingAccessError("conversation-unavailable")
-    if (target.kind === "group")
-      return appendMessage(
-        tx,
-        {
-          conversationId: input.conversationId,
-          authorUserId: userId,
-          text: body.data,
-          replyToSequence: input.replyToSequence,
-          idempotencyKey: input.idempotencyKey
-        },
-        () => requireActiveGroupMember(tx, input.conversationId, userId)
-      )
-    await resolveActiveDirectCounterpart(tx, input.conversationId, userId)
-    return appendMessage(tx, {
+    const message = {
       conversationId: input.conversationId,
       authorUserId: userId,
       text: body.data,
       replyToSequence: input.replyToSequence,
       idempotencyKey: input.idempotencyKey
-    })
+    }
+    if (target.kind === "group")
+      return appendMessage(tx, message, () => requireActiveGroupMember(tx, input.conversationId, userId))
+    await resolveActiveDirectCounterpart(tx, input.conversationId, userId)
+    return appendMessage(tx, message)
   })
 }

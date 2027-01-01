@@ -9,6 +9,12 @@ import { queueConversationActivity } from "../activity"
 import type { MessagingContext } from "../model/context"
 import { lockGroupConversation, requireActiveGroupMember } from "./access"
 
+/**
+ * Receipts compare joining with when a Message was sent, and reactions with leaving. `now()` is when
+ * the transaction began, which can be before a Message that this change waited for.
+ */
+const timeAfterLock = sql`clock_timestamp()`
+
 async function requireActiveUsers(tx: Transaction, ids: string[]) {
   // Stable order avoids deadlocks when concurrent additions overlap.
   const members = await tx
@@ -87,10 +93,10 @@ export async function addGroupConversationMembers(
     await requireActiveUsers(tx, ids)
     const added = await tx
       .insert(groupMembership)
-      .values(ids.map((userId) => ({ conversationId: input.conversationId, userId })))
+      .values(ids.map((userId) => ({ conversationId: input.conversationId, userId, joinedAt: timeAfterLock })))
       .onConflictDoUpdate({
         target: [groupMembership.conversationId, groupMembership.userId],
-        set: { joinedAt: new Date(), leftAt: null, historyVisibleThroughSequence: null },
+        set: { joinedAt: timeAfterLock, leftAt: null, historyVisibleThroughSequence: null },
         setWhere: sql`${groupMembership.leftAt} IS NOT NULL`
       })
       .returning({ userId: groupMembership.userId })
@@ -141,7 +147,7 @@ export async function leaveGroupConversation(context: MessagingContext, conversa
     await requireActiveGroupMember(tx, conversationId, userId, "group-management-forbidden")
     await tx
       .update(groupMembership)
-      .set({ leftAt: new Date(), historyVisibleThroughSequence: row.nextMessageSequence - 1 })
+      .set({ leftAt: timeAfterLock, historyVisibleThroughSequence: row.nextMessageSequence - 1 })
       .where(and(eq(groupMembership.conversationId, conversationId), eq(groupMembership.userId, userId)))
     await queueConversationActivity(tx, conversationId, userId)
     return { conversationId }

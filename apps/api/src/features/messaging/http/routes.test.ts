@@ -17,6 +17,8 @@ import {
   sendMessage,
   startConversation
 } from "@csk-hub/api-client"
+import { eq } from "drizzle-orm"
+import { session } from "@/core/db/schema/auth"
 import { createApiHarness } from "@test/api"
 import { createTestDatabase, describeWithDatabase } from "@test/database"
 
@@ -117,6 +119,14 @@ describeWithDatabase("Conversations and Messages over HTTP", database, (t) => {
     expect((await getConversation({ client: member.client, path: { conversationId } })).data?.receipts).toEqual([])
   })
 
+  test("an impersonated session neither signals typing nor changes the member's receipts", async () => {
+    const { sender, recipient, conversationId } = await direct()
+    await t.db.update(session).set({ impersonatedBy: recipient.member.id }).where(eq(session.userId, sender.member.id))
+    expect((await signalTyping({ client: sender.client, path: { conversationId } })).response?.status).toBe(403)
+    const changed = await setReadReceipts({ client: sender.client, body: { readReceipts: false } })
+    expect(changed.response?.status).toBe(403)
+  })
+
   test("receipts only advance, and opting out hides them in both directions without changing unread state", async () => {
     const { sender, recipient, conversationId } = await direct()
     const path = { conversationId }
@@ -144,6 +154,35 @@ describeWithDatabase("Conversations and Messages over HTTP", database, (t) => {
     expect((await mark(await page(recipient.client))).data?.changed).toBe(true)
     expect((await getConversationUnread({ client: recipient.client })).data?.count).toBe(0)
     expect((await page(sender.client))?.receipts).toEqual([])
+  })
+
+  test("joining or rejoining a group never counts as having read its earlier Messages", async () => {
+    const author = await signedIn()
+    const member = await signedIn()
+    const conversationId = await group("Plans", author, [member.member.id])
+    const path = { conversationId }
+    const join = (id: string) => addGroupConversationMembers({ client: author.client, path, body: { memberIds: [id] } })
+    const receiptCounts = async () => {
+      const { data } = await getConversation({ client: author.client, path })
+      return data?.messages.map(
+        ({ sequence, sentAt }) =>
+          data.receipts.filter((row) => row.lastReadSequence >= sequence && (row.joinedAt ?? "") < sentAt).length
+      )
+    }
+    await send(author, conversationId, "First")
+    await leaveGroupConversation({ client: member.client, path })
+    await join(member.member.id)
+    await join((await signedIn()).member.id)
+    expect(await receiptCounts()).toEqual([0])
+
+    await send(author, conversationId, "Second")
+    const page = (await getConversation({ client: member.client, path })).data
+    await markConversationRead({
+      client: member.client,
+      path,
+      body: { sequence: page?.newestSequence ?? 0, token: page?.readToken ?? "" }
+    })
+    expect(await receiptCounts()).toEqual([0, 1])
   })
 
   test("starts a Direct Conversation the recipient reads as unread until they mark it read", async () => {

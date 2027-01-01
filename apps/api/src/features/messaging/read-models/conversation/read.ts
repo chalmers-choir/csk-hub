@@ -6,8 +6,8 @@ import { acknowledgeConversationActivity } from "../../activity"
 import { canViewGroupSequence } from "../../group-conversations/access"
 import type { MessagingContext } from "../../model/context"
 import { getDirectCounterpartId } from "../../model/direct-conversation"
-import { queueReadReceipts } from "./details"
 import { verifiesReadToken } from "./read-token"
+import { queueReadReceipts } from "./receipts"
 
 export async function markConversationRead(
   context: MessagingContext,

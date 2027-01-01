@@ -5,7 +5,7 @@ import { conversation, message, messageReaction } from "@/core/db/schema/messagi
 import type { ConnectActivityBroker } from "@/core/realtime/broker"
 import { publishTyping } from "@/core/realtime/typing"
 import { activeConversationUsers, queueConversationActivity } from "../activity"
-import { requireActiveGroupMember } from "../group-conversations"
+import { lockGroupConversation, requireActiveGroupMember } from "../group-conversations"
 import type { MessagingContext } from "../model/context"
 import { resolveActiveDirectCounterpart } from "./direct-recipient"
 
@@ -19,10 +19,12 @@ export async function changeReaction(
       .select({ kind: conversation.kind })
       .from(conversation)
       .where(eq(conversation.id, conversationId))
-      .for("update")
     if (!target) throw new MessagingAccessError("conversation-unavailable")
-    if (target.kind === "group") await requireActiveGroupMember(tx, conversationId, userId)
-    else await resolveActiveDirectCounterpart(tx, conversationId, userId)
+    if (target.kind === "group") {
+      await lockGroupConversation(tx, conversationId)
+      await requireActiveGroupMember(tx, conversationId, userId)
+    } else await resolveActiveDirectCounterpart(tx, conversationId, userId)
+
     const [original] = await tx
       .select({ sequence: message.sequence })
       .from(message)

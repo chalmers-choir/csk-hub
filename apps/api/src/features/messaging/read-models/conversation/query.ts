@@ -14,8 +14,9 @@ import { groupHistoryVisibility } from "../../group-conversations/access"
 import type { MessagingContext } from "../../model/context"
 import { canReceiveDirectMessages, getDirectCounterpartId } from "../../model/direct-conversation"
 import { decryptMessageText } from "../../model/message-text"
-import { messageDetails, readReceipts } from "./details"
+import { messageDetails } from "./details"
 import { createReadToken } from "./read-token"
+import { readReceipts } from "./receipts"
 
 const MESSAGE_PAGE_SIZE = 50
 
