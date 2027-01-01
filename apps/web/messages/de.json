@@ -474,7 +474,7 @@
     "addressDone": "Fertig",
     "moreTargets": "+{count} weitere",
     "chooseAudience": "Zielgruppe auswählen",
-    "allCsk": "Ganz CSK",
+    "allCsk": "CSK",
     "archivedGroup": "{name} (archiviert)",
     "targetNoLongerAvailable": "{name} (nicht mehr verfügbar)",
     "commandConflict": "Dieser Beitrag wurde geändert, seit du ihn geöffnet hast. Lade die Seite neu und prüfe die aktuelle Version, bevor du es erneut versuchst.",
@@ -489,7 +489,7 @@
     "saveRecalled": "Zurückgezogenen Beitrag speichern",
     "cannotRepublish": "Der Beitrag kann gespeichert werden. Die veröffentlichende Gruppe ist nicht mehr aktiv, daher kann der Beitrag nicht erneut veröffentlicht werden.",
     "voiceInGroup": "{voice} in {group}",
-    "voiceInCsk": "{voice} in ganz CSK"
+    "voiceInCsk": "{voice} in CSK"
   },
   "Audience": {
     "label": "Zielgruppe",

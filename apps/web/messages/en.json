@@ -474,7 +474,7 @@
     "addressDone": "Done",
     "moreTargets": "+{count} more",
     "chooseAudience": "Choose an audience",
-    "allCsk": "All CSK",
+    "allCsk": "CSK",
     "archivedGroup": "{name} (archived)",
     "targetNoLongerAvailable": "{name} (no longer available)",
     "commandConflict": "This post changed since you opened it. Reload the page and review the latest version before trying again.",
@@ -489,7 +489,7 @@
     "saveRecalled": "Save recalled post",
     "cannotRepublish": "This post can be saved. Its publishing group is no longer active, so it cannot be republished.",
     "voiceInGroup": "{voice} in {group}",
-    "voiceInCsk": "{voice} across CSK"
+    "voiceInCsk": "{voice} in CSK"
   },
   "Audience": {
     "label": "Audience",
