@@ -6,7 +6,7 @@ import { createPortal } from "react-dom"
 import { createRoot, type Root } from "react-dom/client"
 import { I18nProvider } from "@/core/i18n/I18nProvider"
 import { getMessages } from "@/core/i18n/messages"
-import type { PostAddress, PostComposeOptions } from "./post-address"
+import { usePublisherChoices, type PostAddress, type PostComposeOptions, type ComposeGroup } from "./post-address"
 
 // Happy DOM cannot drive Base UI's dialog. The stand-in keeps what matters here: the content
 // renders in a portal outside the form, and only while open.
@@ -38,7 +38,7 @@ registerDom()
 MotionGlobalConfig.skipAnimations = true
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
-const choir = { id: "choir", name: "Kammarkören", active: true }
+const choir = { type: "section" as const, id: "choir", name: "Kammarkören", active: true }
 const options = {
   groups: [choir],
   publishers: [choir],
@@ -163,4 +163,49 @@ test("a Post for a Choir can be shown to everyone, but losing its last target do
   await click(button("Done"))
   expect(changes.at(-1)).toEqual(UNADDRESSED)
   expect(button("Edit").textContent).toContain("Choose an audience")
+})
+
+test("publishers start with the personal identity and Board, then follow the group headings", async () => {
+  const types: ComposeGroup["type"][] = [
+    "section",
+    "gig-group",
+    "archives",
+    "web-team",
+    "parents-meeting",
+    "board",
+    "social-committee",
+    "other"
+  ]
+  const publishers = types.map((type) => ({ id: type, type, name: type, active: true }))
+  function Choices() {
+    const choices = usePublisherChoices()({ ...options, publishers })
+    return (
+      <>
+        {choices.map(({ id, heading }) => (
+          <span key={id} data-heading={heading}>
+            {id}
+          </span>
+        ))}
+      </>
+    )
+  }
+  container = document.createElement("div")
+  root = createRoot(container)
+  await act(async () =>
+    root?.render(
+      <I18nProvider initial={{ locale: "sv", messages: getMessages("sv") }}>
+        <Choices />
+      </I18nProvider>
+    )
+  )
+  expect([...container.querySelectorAll("span")].map((el) => [el.textContent, el.dataset.heading])).toEqual([
+    ["personal", undefined],
+    ["board", undefined],
+    ["web-team", "Mästerier"],
+    ["social-committee", "Mästerier"],
+    ["archives", "Kommittéer"],
+    ["section", "Stämgrupper"],
+    ["gig-group", "Giggrupper"],
+    ["other", "Övriga grupper"]
+  ])
 })

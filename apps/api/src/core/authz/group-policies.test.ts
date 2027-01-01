@@ -36,13 +36,20 @@ function actsAs(
 const everything = ["group.publishPost", "group.manageEvents"] as const
 
 describe("acting for a Group", () => {
-  test("is for anyone in the Board, a committee, Föräldramötet or another Group", () => {
-    const ledByOne: GroupType[] = [GroupType.Choir, GroupType.Section, GroupType.GigGroup]
-    for (const type of Object.values(GroupType).filter((type) => !ledByOne.includes(type))) {
+  test("is for anyone in the Board, a committee or another Group", () => {
+    const exceptions: GroupType[] = [GroupType.Choir, GroupType.Section, GroupType.GigGroup, GroupType.ParentsMeeting]
+    for (const type of Object.values(GroupType).filter((type) => !exceptions.includes(type))) {
       expect({ type, actions: actsAs(person, groupOf(type)) }).toEqual({ type, actions: [...everything] })
       expect(actsAs(other, groupOf(type))).toEqual([])
       expect(actsAs(person, groupOf(type, { id: "another" }))).toEqual([])
     }
+  })
+
+  test("Föräldramötet can organise Events but cannot publish Posts, even through an Admin", () => {
+    const meeting = groupOf(GroupType.ParentsMeeting)
+    expect(actsAs(person, meeting)).toEqual(["group.manageEvents"])
+    expect(actsAs(admin, meeting)).toEqual(["group.manageEvents"])
+    expect(actsAs(other, meeting)).toEqual([])
   })
 
   test("takes the Position itself in a Section or gig group: its Stämförälder or Gigledare", () => {

@@ -83,8 +83,8 @@ function currentSuccessor(group: GroupAttributes, { groups, today = stockholmTod
   return groups.find(({ type, organisationYear }) => type === group.type && organisationYear === currentYear)
 }
 
-/** Nobody publishes as a Choir, not even an Admin. */
+/** Choirs and Föräldramötet cannot publish Posts, even through an Admin. */
 function canPublishPostAsGroup(actor: AuthorizationActor, context: PermissionContext["group.publishPost"]): boolean {
-  if (context.group?.type === GroupType.Choir) return false
+  if (context.group?.type === GroupType.Choir || context.group?.type === GroupType.ParentsMeeting) return false
   return canRepresentGroup(actor, context.group, context)
 }

@@ -7,7 +7,7 @@ import { SelectField } from "@/shared/forms/Fields"
 import { Button } from "@/shared/ui/base/button"
 import { DialogClose, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/base/dialog"
 import { Field, FieldLabel } from "@/shared/ui/base/field"
-import { type AddressOptions, lostPublisher, type PostAddress } from "./post-address"
+import { type AddressOptions, lostPublisher, type PostAddress, usePublisherChoices } from "./post-address"
 
 const MAX_TARGETS = 100
 
@@ -97,6 +97,7 @@ function Publisher({
   ...props
 }: AddressOptions & { publisherGroupId: string | null; onChange: (publisherGroupId: string) => void }) {
   const { options, identityFixed } = props
+  const publisherChoices = usePublisherChoices()
   const t = useTranslations("Posts")
 
   if (identityFixed) {
@@ -118,9 +119,12 @@ function Publisher({
       invalid={Boolean(lost)}
       error={lost ? t("publisherNoLongerAvailable", { name: lost.name }) : undefined}
       options={[
-        { value: "", label: t("personalPublisher") },
-        ...options.publishers.map((group) => ({ value: group.id, label: group.name })),
-        ...(lost ? [{ value: lost.id, label: lost.name }] : [])
+        ...publisherChoices(options).map(({ id, name, heading }) => ({
+          value: id === "personal" ? "" : id,
+          label: name,
+          heading
+        })),
+        ...(lost ? [{ value: lost.id, label: lost.name, disabled: true }] : [])
       ]}
       onValueChange={onChange}
     />

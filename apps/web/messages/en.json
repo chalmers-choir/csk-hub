@@ -470,6 +470,13 @@
     "publisherLabel": "Publish as",
     "choosePublisher": "Choose who the post is from.",
     "publisherNoLongerAvailable": "You can no longer publish as {name}. Choose another publisher before saving.",
+    "publisherGroups": {
+      "masteries": "Mästerier",
+      "committees": "Committees",
+      "sections": "Sections",
+      "gigGroups": "Gig groups",
+      "other": "Other groups"
+    },
     "personalPublisher": "Myself",
     "audienceLabel": "Audience",
     "addressTitle": "Publisher and audience",

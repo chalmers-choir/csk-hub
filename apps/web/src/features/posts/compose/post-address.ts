@@ -1,4 +1,5 @@
 import type { PostComposeOptions as ApiComposeOptions, PostAudienceTarget } from "@csk-hub/api-client"
+import { GroupType } from "@csk-hub/shared/core/org-structure"
 import { useTranslations } from "@/core/i18n/translations"
 import { useActingGroupLabel } from "@/features/org-structure/group-label"
 
@@ -13,7 +14,7 @@ export type PostAddress = {
   targets: PostAudienceTarget[]
 }
 
-export type ComposeGroup = { id: string; active: boolean; name: string }
+export type ComposeGroup = { type: GroupType; id: string; active: boolean; name: string }
 
 /** The compose options with every Group named in the reader's locale and sorted by that name. */
 export type PostComposeOptions = {
@@ -27,7 +28,7 @@ export function useComposeOptions() {
   const groupLabel = useActingGroupLabel()
   return (options: ApiComposeOptions): PostComposeOptions => {
     const groups = options.groups
-      .map(({ id, active, label }) => ({ id, active, name: groupLabel(label) }))
+      .map(({ id, active, label }) => ({ id, active, type: label.type, name: groupLabel(label) }))
       .sort((a, b) => a.name.localeCompare(b.name))
     return {
       groups,
@@ -39,7 +40,44 @@ export function useComposeOptions() {
 
 export function usePublisherChoices() {
   const t = useTranslations("Posts")
-  return (options: PostComposeOptions) => [{ id: "personal", name: t("personalPublisher") }, ...options.publishers]
+  return ({ publishers }: PostComposeOptions) => {
+    const byCategory = Map.groupBy(publishers, ({ type }) => publisherCategory(type))
+    return [
+      { id: "personal", name: t("personalPublisher"), heading: undefined },
+      ...publisherOrder.flatMap((category) =>
+        (byCategory.get(category) ?? []).map(({ id, name }) => ({
+          id,
+          name,
+          heading: category === "board" ? undefined : t(`publisherGroups.${category}`)
+        }))
+      )
+    ]
+  }
+}
+
+const publisherOrder = ["board", "masteries", "committees", "sections", "gigGroups", "other"] as const
+
+function publisherCategory(type: GroupType): (typeof publisherOrder)[number] | undefined {
+  switch (type) {
+    case GroupType.Choir:
+    case GroupType.ParentsMeeting:
+      return undefined
+    case GroupType.Board:
+      return "board"
+    case GroupType.GigCommittee:
+    case GroupType.SocialCommittee:
+    case GroupType.ConcertCommittee:
+    case GroupType.WebTeam:
+      return "masteries"
+    case GroupType.Section:
+      return "sections"
+    case GroupType.GigGroup:
+      return "gigGroups"
+    case GroupType.Other:
+      return "other"
+    default:
+      return "committees"
+  }
 }
 
 /** What the address fields can choose from, and what the server said was wrong with the last attempt. */

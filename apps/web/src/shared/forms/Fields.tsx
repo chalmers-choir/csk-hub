@@ -3,7 +3,15 @@ import { joinDateTime, splitDateTime } from "@/shared/date-time"
 import { DatePicker } from "@/shared/ui/base/date-picker"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/shared/ui/base/field"
 import { Input } from "@/shared/ui/base/input"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/base/select"
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectLabel,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from "@/shared/ui/base/select"
 import { TimeInput } from "@/shared/ui/base/time-input"
 import { useUiLabels } from "@/shared/ui/UiLabelsProvider"
 import { useValidationFormatter, type ValidationIssue } from "./validation-messages"
@@ -90,7 +98,7 @@ export function SelectField({
 }: FieldChrome & {
   /** Submits the value with a plain form; a TanStack form field holds it instead. */
   name?: string
-  options: { value: string; label: string; disabled?: boolean }[]
+  options: { value: string; label: string; disabled?: boolean; heading?: string }[]
   defaultValue?: string
   value?: string
   onValueChange?: (value: string) => void
@@ -116,11 +124,24 @@ export function SelectField({
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          {options.map((option) => (
-            <SelectItem key={option.value} value={option.value} disabled={option.disabled}>
-              {option.label}
-            </SelectItem>
-          ))}
+          {Array.from(
+            Map.groupBy(options, (option) => option.heading),
+            ([heading, group]) => {
+              const items = group.map((option) => (
+                <SelectItem key={option.value} value={option.value} disabled={option.disabled}>
+                  {option.label}
+                </SelectItem>
+              ))
+              return heading ? (
+                <SelectGroup key={heading}>
+                  <SelectLabel>{heading}</SelectLabel>
+                  {items}
+                </SelectGroup>
+              ) : (
+                items
+              )
+            }
+          )}
         </SelectContent>
       </Select>
       <FieldMessages description={description} error={error} errors={errors} />

@@ -9,8 +9,8 @@ today. The rules are implemented in
 ## Publisher, creator and audience are separate
 
 Every active Member can write a Post. They choose whether to publish personally or on
-behalf of a Group, then explicitly choose an audience. Choirs can organise Events, but
-**a Choir can never publish a Post**, even through an Admin.
+behalf of a Group, then explicitly choose an audience. Choirs and Föräldramötet can be audiences, but neither can
+publish a Post, even through an Admin.
 
 The original human creator is retained. A Group Post shows its publishing Group to readers.
 Only Admins and current representatives who may publish for that Group see “Posted by” the

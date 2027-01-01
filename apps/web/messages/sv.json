@@ -470,6 +470,13 @@
     "publisherLabel": "Publicera som",
     "choosePublisher": "Välj vem som publicerar inlägget.",
     "publisherNoLongerAvailable": "Du kan inte längre publicera som {name}. Välj en annan avsändare innan du sparar.",
+    "publisherGroups": {
+      "masteries": "Mästerier",
+      "committees": "Kommittéer",
+      "sections": "Stämgrupper",
+      "gigGroups": "Giggrupper",
+      "other": "Övriga grupper"
+    },
     "personalPublisher": "Mig själv",
     "audienceLabel": "Målgrupp",
     "addressTitle": "Avsändare och målgrupp",

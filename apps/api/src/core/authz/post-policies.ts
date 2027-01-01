@@ -164,7 +164,7 @@ export function canAddressPostGroup(
   return publisher.type === GroupType.Board || (isCskWidePublisher && target.type === GroupType.Choir)
 }
 
-/** Whether the actor may publish as the Group. Nobody publishes as a Choir, not even an Admin. */
+/** Whether the actor may publish as the Group. The publishing rules apply to Admins too. */
 export function canRepresentPostGroup(
   actor: AuthorizationActor,
   group: PostGroupAttributes | null | undefined,

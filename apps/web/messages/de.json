@@ -470,6 +470,13 @@
     "publisherLabel": "Veröffentlichen als",
     "choosePublisher": "Wähle, von wem der Beitrag veröffentlicht wird.",
     "publisherNoLongerAvailable": "Du kannst nicht mehr als {name} veröffentlichen. Wähle vor dem Speichern unter „Veröffentlichen als“ eine andere Option.",
+    "publisherGroups": {
+      "masteries": "Mästerier",
+      "committees": "Komitees",
+      "sections": "Stimmgruppen",
+      "gigGroups": "Gig-Gruppen",
+      "other": "Weitere Gruppen"
+    },
     "personalPublisher": "Ich selbst",
     "audienceLabel": "Zielgruppe",
     "addressTitle": "Absender und Zielgruppe",
