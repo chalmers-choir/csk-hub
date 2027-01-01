@@ -3,7 +3,6 @@ import { useNavigate } from "@tanstack/react-router"
 import { ListFilter } from "lucide-react"
 import { useTranslations } from "@/core/i18n/translations"
 import { Button } from "@/shared/ui/base/button"
-import { Switch } from "@/shared/ui/base/switch"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -17,16 +16,15 @@ import { CalendarPeriodToggle } from "../calendar/CalendarPeriodToggle"
 import type { EventListFilters } from "../queries"
 
 /** Filters live in the address, so a filtered list can be linked and reloaded. */
-function filterSearch({ when, scope, status, type }: EventListFilters) {
+function filterSearch({ when, status, type }: EventListFilters) {
   return {
     when: when === "past" ? ("past" as const) : undefined,
-    scope: scope === "all" ? ("all" as const) : undefined,
     status,
     type
   }
 }
 
-export function EventFilters({ filters, canSeeAll }: { filters: EventListFilters; canSeeAll: boolean }) {
+export function EventFilters({ filters }: { filters: EventListFilters }) {
   const t = useTranslations("Events.list")
   const types = useTranslations("Events.types")
   const statuses = useTranslations("Events.statuses")
@@ -43,17 +41,6 @@ export function EventFilters({ filters, canSeeAll }: { filters: EventListFilters
         onChange={(previous) => apply({ when: previous ? "past" : "upcoming" })}
       />
       <div className="flex flex-wrap items-center gap-2">
-        {canSeeAll ? (
-          <label className="flex cursor-pointer items-center gap-2 text-sm font-medium" htmlFor="show-all-events">
-            {t("allEvents")}
-            <Switch
-              id="show-all-events"
-              aria-label={t("allEvents")}
-              checked={filters.scope === "all"}
-              onCheckedChange={(checked) => apply({ scope: checked ? "all" : "mine" })}
-            />
-          </label>
-        ) : null}
         <DropdownMenu>
           <DropdownMenuTrigger
             render={
