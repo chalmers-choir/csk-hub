@@ -71,6 +71,19 @@ export async function sql(text: string, values: unknown[] = []) {
   }
 }
 
+/**
+ * Adds a Section with its Voice in one statement, as Hub does. A Section that is without its Voice for even a moment
+ * breaks every form that lists Groups, in journeys running at the same time.
+ */
+export async function addSection(choirId: string, voice: string): Promise<string> {
+  const { rows } = await sql(
+    `with created as (insert into "group" (type, choir_id) values ('section', $1) returning id)
+     insert into section (group_id, voice) select id, $2::voice from created returning group_id`,
+    [choirId, voice]
+  )
+  return rows[0].group_id
+}
+
 /** Marks the document, so a later check can tell that the page never reloaded. */
 export function mark(page: Page) {
   return page.evaluate(() => Object.assign(window, { journeyMarker: "same document" }))
