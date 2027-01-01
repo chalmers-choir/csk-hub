@@ -78,8 +78,8 @@ tenure stays in history. For David to continue next year takes a new appointment
 
 ### Dates and years
 
-- A member import takes the term someone joined: VT20 counts from 15 January 2020, HT20 from 15 September. A
-  singer's place begins that day too, or on the day of the import when no term is given.
+- Adding or importing a member takes the term they joined: VT20 counts from 15 January 2020, HT20 from
+  15 September. A singer's place begins that day too, or on the day they are added when no term is given.
 - Forms take the last day; the database stores the day after as an exclusive end.
 - A change made on the day something begins corrects it, instead of leaving a record of one day.
 - Only this Organisational year and the next can be set up in advance. The window moves on 1 July.

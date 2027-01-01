@@ -547,6 +547,8 @@
     "noMatches": "Inga medlemmar matchar dessa filter.",
     "add": "Lägg till medlem",
     "addDescription": "Skapa ett nytt konto för en CSK-medlem.",
+    "joinedTerm": "Gick med i CSK (valfritt)",
+    "noSection": "Ingen stämma",
     "addErrors": {
       "name-required": "Namn måste fyllas i.",
       "email-required": "E-post måste fyllas i.",
@@ -683,8 +685,7 @@
       "positionIn": "{position}, {context}",
       "keepsAdmin": "{memberName} behåller administratörsrollen. Ändra roller separat vid behov.",
       "historyKept": "Tidigare perioder finns kvar i historiken. Konversationer påverkas inte."
-    },
-    "invitationStatusDescription": "Välj inget föreningsmedlemskap för någon utanför CSK, till exempel en gästdirigent."
+    }
   },
   "AccountSettings": {
     "pageTitle": "Kontoinställningar",

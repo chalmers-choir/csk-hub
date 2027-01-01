@@ -97,6 +97,13 @@ function refreshUsers(_data: unknown, _input: unknown, _context: unknown, { clie
   void client.invalidateQueries({ queryKey: membersQueryKey })
 }
 
+/** Someone invited may have a place in a Choir already. */
+function refreshInvited(...settled: Parameters<typeof refreshUsers>) {
+  const [, , , { client }] = settled
+  void client.invalidateQueries({ queryKey: organisationQueryKey })
+  refreshUsers(...settled)
+}
+
 type MemberActionError =
   | (typeof refusalLabels)[keyof typeof refusalLabels]
   | (typeof selfRefusals)[keyof typeof selfRefusals]
@@ -147,14 +154,14 @@ export const addUserMutation = mutationOptions<
     const email = invitation.email.trim().toLowerCase()
     let result: Awaited<ReturnType<typeof inviteUser>>
     try {
-      result = await inviteUser({ body: { name, email, associationStatus: invitation.associationStatus } })
+      result = await inviteUser({ body: { ...invitation, name, email } })
     } catch {
       throw new CommandError("unknown")
     }
     if (!result.data) throw new CommandError(invitationError(result.error))
     return { delivery: result.data.delivery, email }
   },
-  onSuccess: refreshUsers
+  onSuccess: refreshInvited
 })
 
 export type ImportReport = Omit<UserImportResult, "failed"> & {
@@ -177,10 +184,7 @@ export const importUsersMutation = mutationOptions<
       }))
     }
   },
-  onSuccess: (data, input, result, context) => {
-    void context.client.invalidateQueries({ queryKey: organisationQueryKey })
-    refreshUsers(data, input, result, context)
-  }
+  onSuccess: refreshInvited
 })
 
 export const updateUserDetailsMutation = mutationOptions<

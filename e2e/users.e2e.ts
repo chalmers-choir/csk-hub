@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test"
-import { chooseLocale, fixtures, signIn, sql } from "./support"
+import { addSection, chooseLocale, fixtures, signIn, sql } from "./support"
 import { test } from "./user-fixtures"
 
 async function selectMember(page: Page, user: { username: string }) {
@@ -225,12 +225,22 @@ test("an Admin views account details and corrects a fresh member", async ({ page
   const unique = crypto.randomUUID().slice(0, 8)
   const name = `Member ${unique}`
   const email = `${unique}@example.test`
+  const choirName = `Choir ${unique}`
+  const choir = await sql(`insert into "group" (name, type) values ($1, 'choir') returning id`, [choirName])
+  await sql(`insert into choir (group_id) values ($1)`, [choir.rows[0].id])
+  await addSection(choir.rows[0].id, "B")
   await signIn(page, fixtures.admin)
   await page.goto("/admin/users")
   await page.getByRole("button", { name: "Add member" }).click()
   const invite = page.getByRole("dialog")
   await invite.getByLabel("Name").fill(name)
   await invite.getByLabel("Email").fill(email)
+  await invite.getByLabel("Joined CSK").fill("2020")
+  await invite.getByRole("button", { name: "Add member" }).click()
+  await expect(invite.getByText("Write the term like VT20 or HT20.")).toBeVisible()
+  await invite.getByLabel("Joined CSK").fill("HT20")
+  await invite.getByLabel("Section").click()
+  await page.getByRole("option", { name: `${choirName}B1` }).click()
   await invite.getByRole("button", { name: "Add member" }).click()
   await expect(page.getByText("Invite sent", { exact: true }).filter({ visible: true })).toBeVisible()
   await invite.getByRole("button", { name: "Cancel" }).click()
@@ -240,6 +250,7 @@ test("an Admin views account details and corrects a fresh member", async ({ page
   await expect(details.getByText("User ID", { exact: true })).toBeVisible()
   await expect(details.getByText("Password set", { exact: true })).toHaveCount(0)
   await expect(details.getByText("Two-factor enabled", { exact: true })).toHaveCount(0)
+  await expect(details.getByLabel("Joined CSK")).toHaveValue("2020-09-15")
   await details.getByLabel("Joined CSK").fill("2019-09-01")
   await expect(details.getByText("A changed email address must be verified again.", { exact: true })).toBeVisible()
   await details.getByLabel("Name").fill(`Corrected ${name}`)
@@ -255,6 +266,7 @@ test("an Admin views account details and corrects a fresh member", async ({ page
   const memberId = await reopened.locator("dd").innerText()
   await page.goto(`/members/${memberId}/history`)
   await expect(page.getByText("Joined CSK", { exact: true })).toBeVisible()
+  await expect(page.getByText(choirName).first()).toBeVisible()
   await page.getByRole("button", { name: "Edit history" }).click()
   await expect(page.getByText("Joined CSK", { exact: true })).toBeVisible()
 })

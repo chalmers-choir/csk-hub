@@ -547,6 +547,8 @@
     "noMatches": "Keine Mitglieder entsprechen diesen Filtern.",
     "add": "Mitglied hinzufügen",
     "addDescription": "Erstelle ein neues Konto für ein CSK-Mitglied.",
+    "joinedTerm": "CSK beigetreten (optional)",
+    "noSection": "Keine Stimme",
     "addErrors": {
       "name-required": "Ein Name ist erforderlich.",
       "email-required": "Eine E-Mail-Adresse ist erforderlich.",
@@ -683,8 +685,7 @@
       "positionIn": "{position}, {context}",
       "keepsAdmin": "{memberName} behält die Admin-Rolle. Ändere Rollen bei Bedarf separat.",
       "historyKept": "Frühere Zeiträume bleiben im Verlauf. Unterhaltungen bleiben unverändert."
-    },
-    "invitationStatusDescription": "Wähle keine Vereinsmitgliedschaft für jemanden außerhalb von CSK, etwa einen Gastdirigenten."
+    }
   },
   "AccountSettings": {
     "pageTitle": "Kontoeinstellungen",

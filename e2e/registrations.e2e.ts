@@ -90,7 +90,7 @@ test("an organiser prepares a sittning's form and capacity, and publishes it", a
   await expect(organising.getByText("Event published.").first()).toBeVisible()
   await organising.goto(managementPath.replace("/manage", ""))
   await organising.getByRole("button", { name: "Registrations", exact: true }).click()
-  await expect(organising.getByText(/0\/40 places taken/)).toBeVisible()
+  await expect(organising.getByRole("dialog").getByText(/0\/40 places taken/)).toBeVisible()
 })
 
 test("a member registers with their answers, and the organiser sees them on the roster", async () => {
