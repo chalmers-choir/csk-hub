@@ -19,6 +19,7 @@ import {
 } from "@tanstack/react-query"
 import { useEffect } from "react"
 import { z } from "zod"
+import { BRIEFLY_FRESH } from "@/core/api-client/freshness"
 import { read } from "@/core/api-client/result"
 import { sessionQuery, sessionScope } from "@/core/auth/session"
 import { firstSearchParam, searchParam } from "@/core/navigation/search"
@@ -171,6 +172,7 @@ export async function markDisplayedPostRead(
 export function newsFeedQuery(query: string, scope: "personal" | "all" = "personal") {
   return infiniteQueryOptions({
     queryKey: [...newsFeedQueryKey, scope, query],
+    staleTime: BRIEFLY_FRESH,
     initialPageParam: undefined as string | undefined,
     queryFn: async ({ pageParam, signal, client }) => {
       const page = await read(listNewsFeed({ query: { query: query || undefined, cursor: pageParam, scope }, signal }))
@@ -195,6 +197,7 @@ export function postFromFeed(queryClient: QueryClient, postId: string) {
 
 export const ownDraftsQuery = queryOptions({
   queryKey: [...postsQueryKey, "drafts"],
+  staleTime: BRIEFLY_FRESH,
   queryFn: async () =>
     (await read(listOwnDrafts())).items.map((draft) => ({ ...draft, savedAt: new Date(draft.savedAt) }))
 })
@@ -203,6 +206,7 @@ const LATEST_POSTS_LIMIT = 3
 
 export const latestPostsQuery = queryOptions({
   queryKey: [...latestUnreadPostsQueryKey, LATEST_POSTS_LIMIT],
+  staleTime: BRIEFLY_FRESH,
   queryFn: async ({ client }) =>
     (await read(listLatestPosts({ query: { limit: LATEST_POSTS_LIMIT, unread: "true" } }))).items
       .filter(({ id }) => !pending(client)?.has(id))
@@ -256,6 +260,7 @@ export const composeOptionsQuery = queryOptions({
 
 export const postUnreadQuery = queryOptions({
   queryKey: postUnreadQueryKey,
+  staleTime: BRIEFLY_FRESH,
   queryFn: async ({ client }) => {
     const unread = await read(getPostUnread())
     // While a read is pending the response may precede or include its server transaction.

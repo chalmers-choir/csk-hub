@@ -16,6 +16,7 @@ import { EVENT_STATUSES, EVENT_TYPES, type EventStatus, type EventType } from "@
 import type { RichTextDocument } from "@csk-hub/shared/features/rich-text/document"
 import { type InfiniteData, infiniteQueryOptions, type QueryClient, queryOptions } from "@tanstack/react-query"
 import { z } from "zod"
+import { BRIEFLY_FRESH } from "@/core/api-client/freshness"
 import { type QueryData, read } from "@/core/api-client/result"
 import { firstSearchParam, searchParam } from "@/core/navigation/search"
 
@@ -69,6 +70,7 @@ type CalendarPage = Awaited<ReturnType<typeof readCalendar>>
 export const memberEventsQuery = (when: CalendarPeriod, type?: EventType, scope: "personal" | "all" = "personal") =>
   infiniteQueryOptions({
     queryKey: [...calendarQueryKey, scope, when, type],
+    staleTime: BRIEFLY_FRESH,
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam }) => readCalendar({ when, type, limit: 20, cursor: pageParam, scope }),
     getNextPageParam: (page) => page.nextCursor ?? undefined
@@ -77,6 +79,7 @@ export const memberEventsQuery = (when: CalendarPeriod, type?: EventType, scope:
 // Home's next personal event may be beyond the first page of an administrator's overall calendar.
 export const upcomingEventsQuery = queryOptions({
   queryKey: [...eventsQueryKey, "upcoming"],
+  staleTime: BRIEFLY_FRESH,
   queryFn: () => readCalendar({ when: "upcoming" })
 })
 
