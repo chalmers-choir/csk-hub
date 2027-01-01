@@ -42,8 +42,8 @@ const tenorsDirectory = `/members?query=${tenor.username}`
 const profileLink = (page: Page) => page.locator(`a[href="/members/${tenor.id}"]`)
 const profile = (page: Page) => page.getByRole("heading", { level: 1, name: tenor.name })
 
-// Longer than lists and counts are shown without reading them again.
-const FRESH_FOR = 31_000
+/** After this long, opening a list again reads it again. */
+const UNTIL_STALE_MS = 31_000
 
 test("filtering the directory keeps focus and previous results while the search is slow", async ({ page }) => {
   await signIn(page, alto)
@@ -91,7 +91,7 @@ test("revisiting a page shows the cached page at once, and refreshes it only aft
   await expect(profile(page)).toBeVisible()
   expect(refreshes.count).toBe(0)
 
-  await page.clock.fastForward(FRESH_FOR)
+  await page.clock.fastForward(UNTIL_STALE_MS)
   await page.goBack()
 
   await expect(directory(page)).toBeVisible({ timeout: 1_000 })
@@ -251,7 +251,7 @@ test("Home opens instantly from News while the Home reads refresh", async ({ pag
   // Another journey's Event can make Home read again just before the click above. Home wouldn't refresh
   // while that read runs, nor while its answer is fresh.
   await homeReads.answered()
-  await page.clock.fastForward(FRESH_FOR)
+  await page.clock.fastForward(UNTIL_STALE_MS)
 
   const latestReads = await slowDown(page, "/api/v1/posts/latest")
   const eventsReads = await slowDown(page, "/api/v1/events")
