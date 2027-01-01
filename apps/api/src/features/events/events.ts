@@ -2,6 +2,7 @@ import { addDays, type IsoDate, stockholmDate, stockholmInstant, stockholmToday 
 import { isInOrganisationYear } from "@csk-hub/shared/core/org-structure"
 import { eventDocument } from "@csk-hub/shared/features/events/event-document"
 import {
+  collectsRegistrations,
   DEFAULT_PARTICIPATION_MODE,
   type EventType,
   type ParticipationMode
@@ -10,10 +11,22 @@ import type { VoiceFamily } from "@csk-hub/shared/features/voice/model"
 import { eq } from "drizzle-orm"
 import type { Database, Transaction } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
-import { event, eventDetail, eventTarget, gig, location, rehearsal, socialEvent } from "@/core/db/schema/events"
+import {
+  event,
+  eventDetail,
+  eventRegistration,
+  eventRegistrationQuestion,
+  eventTarget,
+  gig,
+  location,
+  rehearsal,
+  socialEvent
+} from "@/core/db/schema/events"
 import { lockGroupForReference } from "@/features/org-structure"
 import { RuleViolation, runEventCommand, optionalText as text } from "./operation"
 import { eventRefreshRecipients, queueEventRefresh } from "./refresh"
+import { type RegistrationQuestionInput, saveRegistrationQuestions } from "./registrations/questions"
+import { countConfirmed, fillFreedPlaces, lockRegistrationEvent } from "./registrations/queue"
 
 /**
  * When an Event happens. A timed Event takes its instants; an all-day Event takes calendar
@@ -52,6 +65,8 @@ export type EventInput = {
   /** None means everyone in CSK. */
   targets?: EventTargetInput[]
   details?: EventDetailInput[]
+  /** Only in Registration mode; otherwise the Event has neither. */
+  registration?: { capacity?: number | null; questions?: RegistrationQuestionInput[] }
 }
 
 /**
@@ -72,14 +87,20 @@ export function createEvent(
       .returning({ id: event.id })
     if (!created) throw new Error("Event creation did not return a record.")
     await writeParts(tx, created.id, input, { startsAt: values.startsAt, keptGroups: new Set() })
+    if (collectsRegistrations(values.participationMode)) {
+      await saveRegistrationQuestions(tx, created.id, input.registration?.questions ?? [])
+    }
     return created
   })
 }
 
 /**
  * Saves the whole form as one change: the fields, the extension fields, the Targets (replaced
- * as a set) and the Event details (replaced in order). Changing the type replaces the extension
- * row. The status is untouched; see `changeEventStatus`.
+ * as a set), the Event details (replaced in order) and the Registration questions. Changing the
+ * type replaces the extension row. The status is untouched; see `changeEventStatus`.
+ *
+ * A capacity is never below the places already confirmed. While Registration is open, places a
+ * raised capacity or a later deadline frees go to the queue.
  *
  * What the Event already had is kept even if it has been archived since: its Location, its
  * Organiser group and its Target groups. Anything newly chosen must be active.
@@ -98,6 +119,7 @@ export function updateEvent(database: Database, { eventId, ...input }: EventInpu
       .where(eq(eventTarget.eventId, eventId))
 
     const values = await eventValues(tx, input, current)
+    await prepareRegistration(tx, eventId, values)
     const selection = eq(event.id, eventId)
     // Former readers must refresh too when the date, organiser or Targets change.
     const previousReaders = await eventRefreshRecipients(tx, selection)
@@ -108,8 +130,36 @@ export function updateEvent(database: Database, { eventId, ...input }: EventInpu
     await tx.delete(eventDetail).where(eq(eventDetail.eventId, eventId))
     const kept = new Set(currentTargets.flatMap(({ groupId }) => (groupId ? [groupId] : [])))
     await writeParts(tx, eventId, input, { startsAt: values.startsAt, keptGroups: kept })
+    if (collectsRegistrations(values.participationMode)) {
+      await saveRegistrationQuestions(tx, eventId, input.registration?.questions ?? [])
+      await fillFreedPlaces(tx, await lockRegistrationEvent(tx, eventId), new Date())
+    }
     await queueEventRefresh(tx, [...previousReaders, ...(await eventRefreshRecipients(tx, selection))])
   })
+}
+
+/**
+ * Before the Event row changes: an Event leaving Registration mode drops its unanswered questions,
+ * or is refused if anyone has registered, and a capacity may not drop below the confirmed places.
+ */
+async function prepareRegistration(
+  tx: Transaction,
+  eventId: string,
+  values: { participationMode: ParticipationMode; registrationCapacity: number | null }
+) {
+  if (!collectsRegistrations(values.participationMode)) {
+    const [registered] = await tx
+      .select({ id: eventRegistration.id })
+      .from(eventRegistration)
+      .where(eq(eventRegistration.eventId, eventId))
+      .limit(1)
+    if (registered) throw new RuleViolation("participation-mode-locked")
+    await tx.delete(eventRegistrationQuestion).where(eq(eventRegistrationQuestion.eventId, eventId))
+    return
+  }
+  if (values.registrationCapacity !== null && values.registrationCapacity < (await countConfirmed(tx, eventId))) {
+    throw new RuleViolation("capacity-below-confirmed")
+  }
 }
 
 /**
@@ -148,6 +198,10 @@ async function eventValues(tx: Transaction, input: EventInput, current: CurrentR
     await requireOrganiser(tx, organiserGroupId, organiserGroupId === current?.organiserGroupId)
   }
 
+  const participationMode = input.participationMode ?? DEFAULT_PARTICIPATION_MODE[input.type]
+  const capacity = collectsRegistrations(participationMode) ? (input.registration?.capacity ?? null) : null
+  if (capacity !== null && (!Number.isInteger(capacity) || capacity < 1)) throw new RuleViolation("capacity-invalid")
+
   return {
     type: input.type,
     title: input.title.trim(),
@@ -157,7 +211,8 @@ async function eventValues(tx: Transaction, input: EventInput, current: CurrentR
     allDay: input.schedule.allDay,
     callTime: input.callTime ?? null,
     respondBy: input.respondBy ?? null,
-    participationMode: input.participationMode ?? DEFAULT_PARTICIPATION_MODE[input.type],
+    participationMode,
+    registrationCapacity: capacity,
     locationId,
     locationText: text(input.locationText),
     organiserGroupId

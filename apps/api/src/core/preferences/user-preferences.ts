@@ -1,5 +1,5 @@
 import { defaultLocale, type Locale } from "@csk-hub/shared/core/i18n/locales"
-import { eq, sql } from "drizzle-orm"
+import { eq, inArray, sql } from "drizzle-orm"
 import type { Database } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import { userPreferences } from "@/core/db/schema/user-preferences"
@@ -31,6 +31,13 @@ export async function getEmailLocale(database: Database, email: string): Promise
     .limit(1)
 
   return userPreferencesSchema.parse(record?.preferences).locale ?? defaultLocale
+}
+
+/** The Users by the language to write to them in: their saved locale, or the default. */
+export async function groupUsersByLocale(database: Database, userIds: string[]): Promise<Map<Locale, string[]>> {
+  const records = await database.select().from(userPreferences).where(inArray(userPreferences.userId, userIds))
+  const preferences = new Map(records.map((record) => [record.userId, record.preferences]))
+  return Map.groupBy(userIds, (userId) => userPreferencesSchema.parse(preferences.get(userId)).locale ?? defaultLocale)
 }
 
 /**

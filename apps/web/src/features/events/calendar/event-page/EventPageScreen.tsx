@@ -7,6 +7,8 @@ import { ContentPage } from "@/shared/layouts/ContentPage"
 import { buttonVariants } from "@/shared/ui/base/button"
 import { type EventPage, eventPageQuery } from "../../queries"
 import { EventResponsesDialog } from "../../responses/EventResponses"
+import { EventRegistrationsDialog } from "../../registrations/EventRegistrations"
+import { RegistrationCard } from "../../registrations/RegistrationCard"
 import { AttendanceDialog, AttendanceRow } from "../Attendance"
 import { EventHeader } from "./EventHeader"
 import { EventLogistics } from "./EventLogistics"
@@ -33,10 +35,11 @@ export function EventPageScreen({ eventId }: { eventId: string }) {
               <Link
                 to="/events/manage/$eventId"
                 params={{ eventId: page.id }}
-                className={buttonVariants({ variant: "outline", size: "sm" })}
+                className={buttonVariants({ variant: "outline", size: "icon-sm" })}
+                aria-label={t("edit")}
+                title={t("edit")}
               >
                 <Pencil aria-hidden="true" />
-                {t("edit")}
               </Link>
             ) : null
           }
@@ -46,6 +49,9 @@ export function EventPageScreen({ eventId }: { eventId: string }) {
           <AttendanceRow eventId={page.id} attendance={page.attendance} />
         ) : page.responses ? (
           <ResponseRow eventId={page.id} canRespond={page.permissions.respond} responses={page.responses} />
+        ) : null}
+        {page.registration ? (
+          <RegistrationCard eventId={page.id} startsAt={page.startsAt} registration={page.registration} />
         ) : null}
         <ParticipationActions page={page} />
         {page.description ? (
@@ -67,7 +73,8 @@ export function EventPageScreen({ eventId }: { eventId: string }) {
 function ParticipationActions({ page }: { page: EventPage }) {
   const t = useTranslations("Events.calendar.page")
   const canManageAttendance = page.attendance?.canManage === true
-  if (!page.permissions.viewResponses && !canManageAttendance) return null
+  const canViewRegistrations = page.permissions.manage && page.registration !== null
+  if (!page.permissions.viewResponses && !canManageAttendance && !canViewRegistrations) return null
 
   return (
     <section
@@ -81,6 +88,7 @@ function ParticipationActions({ page }: { page: EventPage }) {
         {page.permissions.viewResponses ? (
           <EventResponsesDialog eventId={page.id} secondary={canManageAttendance} />
         ) : null}
+        {canViewRegistrations ? <EventRegistrationsDialog eventId={page.id} secondary={canManageAttendance} /> : null}
         {canManageAttendance ? (
           <AttendanceDialog
             eventId={page.id}

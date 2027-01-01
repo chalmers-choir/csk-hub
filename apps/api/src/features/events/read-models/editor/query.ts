@@ -15,6 +15,7 @@ import {
   withEventPermission
 } from "../../access"
 import { getEventDeletionImpact } from "../../lifecycle"
+import { listRegistrationQuestions } from "../../registrations/questions"
 
 type KeptOptions = {
   locationIds?: string[]
@@ -147,7 +148,9 @@ export async function getEventEditor(access: EventsAccess, eventId: string) {
         groupId: groupId ?? "",
         voiceFamily: voiceFamily ?? ""
       })),
-      details
+      details,
+      registrationCapacity: stored.registrationCapacity === null ? "" : String(stored.registrationCapacity),
+      questions: await listRegistrationQuestions(db, eventId)
     }
 
     return {

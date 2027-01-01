@@ -1,0 +1,139 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "f1a7142a-1213-4b15-b83d-d4b6b225f6b0",
+  "prevIds": [
+    "5ea87aa2-b48a-44cb-8573-1b8a8405f365"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "registration_question_topic"
+      ],
+      "writes": [
+        "s|enum|public.registration_question_topic",
+        "n|enum|public.registration_question_topic",
+        "e|enum|public.registration_question_topic",
+        "n|type|public.registration_question_topic"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "event_registration_question",
+        "event_registration_question_event_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.event_registration_question_event_id_idx",
+        "n|idx|public.event_registration_question_event_id_idx",
+        "e|idx|public.event_registration_question_event_id_idx",
+        "n|rel|public.event_registration_question_event_id_idx"
+      ],
+      "reads": [
+        "e|tbl|public.event_registration_question",
+        "n|sch|public",
+        "e|col|public.event_registration_question.event_id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "event_registration_question",
+        "topic"
+      ],
+      "writes": [
+        "s|col|public.event_registration_question.topic",
+        "n|col|public.event_registration_question.topic",
+        "e|col|public.event_registration_question.topic"
+      ],
+      "reads": [
+        "n|tbl|public.event_registration_question",
+        "n|sch|public",
+        "n|enum|public.registration_question_topic"
+      ]
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "event_registration_question"
+      ],
+      "writes": [
+        "s|uq|public.event_registration_question.event_registration_question_event_topic_unique",
+        "n|uq|public.event_registration_question.event_registration_question_event_topic_unique",
+        "e|uq|public.event_registration_question.event_registration_question_event_topic_unique",
+        "n|con|public.event_registration_question.event_registration_question_event_topic_unique",
+        "n|rel|public.event_registration_question_event_topic_unique"
+      ],
+      "reads": [
+        "n|tbl|public.event_registration_question",
+        "n|sch|public",
+        "n|col|public.event_registration_question.event_id",
+        "n|col|public.event_registration_question.topic"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "registration_question_topic",
+        "values": [
+          "food",
+          "drinks",
+          "song"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "event_registration_question",
+        "name": "topic",
+        "type": "registration_question_topic",
+        "typeSchema": "public",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "event_registration_question",
+        "name": "event_registration_question_event_topic_unique",
+        "nameExplicit": true,
+        "columns": [
+          "event_id",
+          "topic"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"event_registration_question_event_id_idx\"]"
+    }
+  ]
+}

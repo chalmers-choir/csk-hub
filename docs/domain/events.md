@@ -3,8 +3,7 @@
 The CSK calendar: what happens, who it is for, who answers and who manages it. Terms are in the
 [glossary](glossary.md#events).
 
-Hub collects Responses and Attendance today. Registrations have tables but
-[no workflow yet](#registrations-and-attendance).
+Hub collects Responses, Registrations and Attendance today.
 
 ## How it fits together
 
@@ -22,6 +21,8 @@ erDiagram
     EVENT ||..o{ EVENT_RESPONSE : collects
     USER |o..o{ EVENT_RESPONSE : submits
     ABSENCE_REASON |o..o{ EVENT_RESPONSE : explains
+    EVENT ||..o{ EVENT_REGISTRATION : signs_up
+    USER |o..o{ EVENT_REGISTRATION : submits
 ```
 
 - Each Event is one calendar entry with its own lifecycle, Targets and answers. A **Series** only groups
@@ -38,7 +39,8 @@ to Draft: it is **Cancelled**, stays in the calendar struck through, and can be 
 Event also deletes its answers; the form warns first.
 
 An Event without a chosen Participation mode takes its type's default. The mode can't change in a way
-that would strand answers already given.
+that would strand answers already given: leaving Registration mode is refused once anyone has registered, and
+otherwise drops its questions.
 
 An all-day Event runs from midnight on its first day to midnight after its last, in Stockholm time. A
 Location, Organiser group or Target must be active when it is chosen, but an Event keeps one that is
@@ -71,6 +73,34 @@ rather than writing the rule again.
   reason is optional.
 - Only an active Absence reason can be picked, except the archived one an answer already has.
 
+## Registrations
+
+An Event in Registration mode collects a sign-up form, and can limit its places.
+
+- Only the Audience of a Published Event registers, each person for themselves. **The respond-by deadline is a
+  hard one here**: signing up and editing answers close then, or at the start without a deadline.
+  Withdrawing stays possible until the start; the roster marks one made after the current deadline.
+- **The standard questions are the same on every form**: food, drinks and a song to sing. The Hub defines their text and
+  options in code, in every language, and an organiser can only add, move or remove them.
+- **A new sign-up starts from what the User last wrote about food**, never from their drink or song, which vary from
+  party to party. Only their own earlier Registrations are read, and nothing is saved until they sign up.
+- **Food is one written answer**, with common diets and allergies to pick from. Commas separate its parts, which
+  the organisers see counted one by one. Blank means that the person eats everything.
+- Every required question needs a valid answer, even to join the Waitlist.
+- **Places go in sign-up order.** A new or returning person joins the back of the queue, and gets a place only when
+  nobody eligible waits ahead and there is room. If someone leaves the Audience or loses access while waiting,
+  they no longer compete for a place; their answers stay in the roster. Confirmed places are not revoked automatically.
+- **Until the deadline, freed places fill by themselves**, whether from a withdrawal, a raised capacity, a
+  later deadline or a reinstated Event. After it, a manager promotes the first in line. Anyone promoted is
+  notified; the notification names the Event, never the answers.
+- The capacity can't drop below the confirmed places.
+- A question that has answers can be relabelled, reordered or made required, but not removed or changed to
+  another kind. An option someone chose can't be removed.
+- Withdrawing keeps the Registration and its answers. A Cancelled Event keeps its roster but takes no
+  changes. An erased User holds no place.
+
+Managers read the roster, see how many of those with a place gave each answer, download the confirmed Registrations as CSV and promote from the Waitlist.
+
 ## Who may do what
 
 Exact rules are in
@@ -79,7 +109,7 @@ Exact rules are in
 
 | Who | May |
 | --- | --- |
-| Audience | See the Event once published, and answer. |
+| Audience | See the Event once published, and answer or register. |
 | [Representatives](../architecture/authorization.md#acting-for-a-group) of the Organiser group | Create and manage its Events, Drafts included, and those of earlier years' Groups of the same type. |
 | Konsertmästare | [Create and manage Concerts](#concerts). |
 | Position holders on an active Board, and a Choir's current Dirigent | [Work with Choir rehearsals](#scheduling-choir-rehearsals). |
@@ -116,18 +146,16 @@ also members of Konsertmästeriet, and manage whatever it organises.
   a Rehearsal calls one whole Choir. Only those who manage the Event see the other answers.
 - A comment or reason is shown only to the person who wrote it, and to those who manage the Event: its
   organisers and Admins.
+- A Registration's answers are only for the person who wrote them and the Event's managers. The Event page
+  shows the viewer only their own status, place in the queue and answers.
 - A Gig's external contact is personal data for its organisers. The calendar never reads it.
 - Delegated managers pick from names; only Admins also see email addresses.
 
-## Registrations and Attendance
+## Attendance
 
-Registration tables and constraints exist; the Attendance workflow uses the existing table. These rules were agreed ([the discussion](https://github.com/chalmers-choir/csk-hub/issues/120)):
+The Attendance workflow uses the existing table. These rules were agreed ([the discussion](https://github.com/chalmers-choir/csk-hub/issues/120)):
 
-- Private Response comments and reasons, and everything in a Registration, also a withdrawn one, are for
-  the person who wrote it, Admins and current managers. After Erasure, managers still see the record
-  without an identity.
-- A withdrawn Registration keeps its row and answers. Required questions are answered when registering. A
-  late Registration is accepted and marked.
+- Private Response comments and reasons are for the person who wrote them, Admins and current managers.
 - Attendance records what happened, whatever was answered before. The person, Admins and managers see it.
   A current Stämförälder may also record it for Rehearsals and Concerts, for people who were in their
   exact Section when the Event started.
@@ -158,6 +186,11 @@ shared package.
   `event.*` policy and locked facts (`withEventPermission`, `withRehearsalSchedulePermission`).
 - **The database checks some rules again**, with triggers for Responses and mode changes. The module checks
   first, so a refusal names the rule; the database's answer only catches races.
+- **Every Registration command locks the Event row**, as does saving the Event form, so the number of
+  places it checks still holds when it writes. The capacity and queue order are kept by the commands, not
+  the database.
+- **Moving a Registration or question between Events** isn't supported. The database checks that an answer
+  and its question belong to the same Event only when the answer is written.
 - **Adding a violation** means adding it to `EVENT_VIOLATIONS`, its message to every catalogue and its field
   to `ERROR_FIELD`. The typecheck fails until you do.
 - **Descriptions are rich text** with a [schema of their own](../../apps/web/src/features/rich-text/README.md),
