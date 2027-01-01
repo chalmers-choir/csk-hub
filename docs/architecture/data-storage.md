@@ -27,6 +27,14 @@ PostgreSQL holds everything Hub knows. The tables are defined as Drizzle schemas
 The schema for sign-in, `schema/auth.ts`, is generated from the Better Auth configuration. After
 changing that configuration, run `bun run auth:generate` before step 2.
 
+### Organisation rules as rows
+
+`group_type_policy`, `position` and `position_grant` hold the part of the organisation
+[catalogue](../../packages/shared/src/core/org-structure/catalogue.ts) that the database needs. Triggers,
+foreign keys, the Board exclusion and the query for granted Memberships read them. The catalogue is the
+source: **change it and its rows together**, with an `INSERT`, `UPDATE` or `DELETE` in a named migration
+(`bun run db:generate --custom --name=...`). A test fails when they differ. Nothing else writes these tables.
+
 ### Rules that only the SQL knows
 
 Some rules are hand-written in the migrations because Drizzle can't express them: triggers, policy
@@ -35,8 +43,8 @@ snapshots don't include them, so a generated migration can silently drop or miss
 the schema names the migration that holds each rule. When you change the organisation catalogue or an
 Event rule, check whether SQL repeats it:
 
-- Organisation: Group shapes, appointment contexts and Voice fields
-  ([migration](../../apps/api/drizzle/20261116194645_redesign-organisation-appointments/migration.sql)).
+- Organisation: Group shapes, appointment contexts, one Board office per person and Voice fields
+  ([migration](../../apps/api/drizzle/20270101024101_add-organisation-rule-tables/migration.sql)).
   They don't run when Erasure clears the person
   ([migration](../../apps/api/drizzle/20270101023033_keep-participation-after-erasure/migration.sql)).
 - Association membership: a User has one status at a time

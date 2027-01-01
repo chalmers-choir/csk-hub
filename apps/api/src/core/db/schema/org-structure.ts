@@ -1,4 +1,5 @@
 import { EXPLICIT_GROUP_NAME_TYPES } from "@csk-hub/shared/core/org-structure/group-names"
+import type { GroupPolicy, PositionDefinition } from "@csk-hub/shared/core/org-structure/catalogue"
 import { GroupType, type PositionCode } from "@csk-hub/shared/core/org-structure/identifiers"
 import { sql } from "drizzle-orm"
 import {
@@ -6,11 +7,14 @@ import {
   boolean,
   check,
   date,
+  foreignKey,
   index,
   integer,
   pgEnum,
   pgTable,
+  primaryKey,
   text,
+  unique,
   uniqueIndex,
   uuid
 } from "drizzle-orm/pg-core"
@@ -23,12 +27,50 @@ import { voice, voiceDivision, voiceFamily } from "./voice"
 // Drizzle cannot express every database invariant. Besides the Voice domains in the voice schema,
 // `drizzle/20261116194645_redesign-organisation-appointments/migration.sql` maintains
 // NULLS NOT DISTINCT name uniqueness, range exclusions and organisation policy triggers.
-// `drizzle/20261125211225_recruitment-voices-and-continuing-memorisation/migration.sql` replaces the
-// direct Membership function and `drizzle/20261125215928_remove-choir-teams/migration.sql` the Group
-// policies. `drizzle/20270101023033_keep-participation-after-erasure/migration.sql` limits both
-// person triggers to the columns they check. Drizzle neither generates nor diffs these additions; preserve them in later migrations.
+// `drizzle/20270101023033_keep-participation-after-erasure/migration.sql` limits both person triggers to
+// the columns they check, and `drizzle/20270101024101_add-organisation-rule-tables/migration.sql`
+// makes the triggers and the Board exclusion read the rule tables below, and fills those tables. Drizzle
+// neither generates nor diffs these additions; preserve them in later migrations.
 
 export const groupType = pgEnum("group_type", GroupType)
+
+// The shared catalogue's rules, for the triggers, foreign keys and queries that need them. Only
+// migrations write these tables, and a test compares them with the catalogue.
+
+/** Named apart from the enum, because a PostgreSQL table also defines a type of its own name. */
+export const groupTypePolicy = pgTable("group_type_policy", {
+  type: groupType("type").primaryKey(),
+  scope: text("scope").$type<GroupPolicy["scope"]>().notNull(),
+  lifetime: text("lifetime").$type<GroupPolicy["lifetime"]>().notNull(),
+  directMembership: text("direct_membership").$type<GroupPolicy["directMembership"]>().notNull()
+})
+
+export const position = pgTable(
+  "position",
+  {
+    code: text("code").$type<PositionCode>().primaryKey(),
+    contextType: groupType("context_type")
+      .notNull()
+      .references(() => groupTypePolicy.type, { onDelete: "restrict" }),
+    endPolicy: text("end_policy").$type<PositionDefinition["endPolicy"]>().notNull()
+  },
+  (table) => [unique("position_code_context_type_unique").on(table.code, table.contextType)]
+)
+
+/** The Groups a Position makes its holder a member of. */
+export const positionGrant = pgTable(
+  "position_grant",
+  {
+    positionCode: text("position_code")
+      .$type<PositionCode>()
+      .notNull()
+      .references(() => position.code, { onDelete: "restrict" }),
+    groupType: groupType("group_type")
+      .notNull()
+      .references(() => groupTypePolicy.type, { onDelete: "restrict" })
+  },
+  (table) => [primaryKey({ columns: [table.positionCode, table.groupType] })]
+)
 
 export const group = pgTable(
   "group",
@@ -36,7 +78,9 @@ export const group = pgTable(
     id: uuid("id").defaultRandom().primaryKey(),
     // Section and other derived Group names are null.
     name: text("name"),
-    type: groupType("type").notNull(),
+    type: groupType("type")
+      .notNull()
+      .references(() => groupTypePolicy.type, { onDelete: "restrict" }),
     // Null means CSK-wide. A Choir group itself is always CSK-wide, and a Section always belongs to one.
     choirId: uuid("choir_id").references((): AnyPgColumn => choir.groupId, { onDelete: "restrict" }),
     // Manual retirement applies only to non-annual Groups. Annual lifecycle comes from the year.
@@ -137,6 +181,11 @@ export const positionAppointment = pgTable(
     // Null after Erasure.
     userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
     positionCode: text("position_code").$type<PositionCode>().notNull(),
+    // Copied from the Position by the policy trigger on every write, because the Board exclusion can
+    // only read its own row.
+    contextType: groupType("context_type")
+      .notNull()
+      .$default(() => sql`null`),
     contextGroupId: uuid("context_group_id")
       .notNull()
       .references(() => group.id, { onDelete: "restrict" }),
@@ -149,6 +198,11 @@ export const positionAppointment = pgTable(
     endDate: date("end_date")
   },
   (table) => [
+    foreignKey({
+      name: "position_appointment_position_fkey",
+      columns: [table.positionCode, table.contextType],
+      foreignColumns: [position.code, position.contextType]
+    }).onDelete("restrict"),
     index("position_appointment_user_idx").on(table.userId),
     index("position_appointment_created_membership_idx").on(table.createdMembershipId),
     check("position_appointment_erased_check", sql`${table.userId} IS NOT NULL OR ${table.endDate} IS NOT NULL`),
@@ -161,6 +215,7 @@ export const positionAppointment = pgTable(
 )
 
 // Hand-written in drizzle/20261116194645_redesign-organisation-appointments/migration.sql: btree_gist range exclusions
-// on appointment occupancy, Board exclusivity and direct Membership overlap; fixed-policy
-// triggers on group, position_appointment and direct_membership. Drizzle
-// does not diff these. Preserve them in later migrations.
+// on appointment occupancy and direct Membership overlap. In
+// drizzle/20270101024101_add-organisation-rule-tables/migration.sql: the Board exclusion and the
+// fixed-policy triggers on group, position_appointment and direct_membership. Drizzle does not diff
+// these. Preserve them in later migrations.

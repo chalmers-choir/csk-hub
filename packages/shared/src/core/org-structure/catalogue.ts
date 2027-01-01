@@ -1,6 +1,6 @@
 import { GroupType, PositionCode } from "./identifiers"
 
-type GroupPolicy = {
+export type GroupPolicy = {
   scope: "csk" | "choir"
   lifetime: "annual" | "continuing" | "fluid"
   directMembership: "yes" | "helpers" | "placement" | "no"
@@ -80,7 +80,7 @@ export const COMMITTEE_TYPES = [
 
 export type CommitteeType = (typeof COMMITTEE_TYPES)[number]
 
-type PositionDefinition = {
+export type PositionDefinition = {
   context: GroupType
   prerequisite: boolean
   grants: readonly GroupType[]

@@ -1,0 +1,554 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "565a638a-f27d-4074-916c-e9dfb90bbf26",
+  "prevIds": [
+    "8b74a8eb-1ed5-4080-9050-0f249bac2d12"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "group_type_policy"
+      ],
+      "writes": [
+        "s|tbl|public.group_type_policy",
+        "n|tbl|public.group_type_policy",
+        "e|tbl|public.group_type_policy",
+        "n|rel|public.group_type_policy",
+        "n|type|public.group_type_policy",
+        "n|rel|public.group_type_policy_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.group_type"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "position"
+      ],
+      "writes": [
+        "s|tbl|public.position",
+        "n|tbl|public.position",
+        "e|tbl|public.position",
+        "n|rel|public.position",
+        "n|type|public.position",
+        "n|rel|public.position_pkey",
+        "n|rel|public.position_code_context_type_unique"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.group_type"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "position_grant"
+      ],
+      "writes": [
+        "s|tbl|public.position_grant",
+        "n|tbl|public.position_grant",
+        "e|tbl|public.position_grant",
+        "n|rel|public.position_grant",
+        "n|type|public.position_grant",
+        "n|rel|public.position_grant_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.group_type"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "position_appointment",
+        "context_type"
+      ],
+      "writes": [
+        "s|col|public.position_appointment.context_type",
+        "n|col|public.position_appointment.context_type",
+        "e|col|public.position_appointment.context_type"
+      ],
+      "reads": [
+        "n|tbl|public.position_appointment",
+        "n|sch|public",
+        "n|enum|public.group_type"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "group"
+      ],
+      "writes": [
+        "s|fk|public.group.group_type_group_type_policy_type_fkey",
+        "n|fk|public.group.group_type_group_type_policy_type_fkey",
+        "e|fk|public.group.group_type_group_type_policy_type_fkey",
+        "n|con|public.group.group_type_group_type_policy_type_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.group",
+        "n|sch|public",
+        "n|tbl|public.group_type_policy",
+        "n|sch|public",
+        "n|col|public.group.type",
+        "n|col|public.group_type_policy.type",
+        "e|uniqueness|public.group_type_policy.type"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "position"
+      ],
+      "writes": [
+        "s|fk|public.position.position_context_type_group_type_policy_type_fkey",
+        "n|fk|public.position.position_context_type_group_type_policy_type_fkey",
+        "e|fk|public.position.position_context_type_group_type_policy_type_fkey",
+        "n|con|public.position.position_context_type_group_type_policy_type_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.position",
+        "n|sch|public",
+        "n|tbl|public.group_type_policy",
+        "n|sch|public",
+        "n|col|public.position.context_type",
+        "n|col|public.group_type_policy.type",
+        "e|uniqueness|public.group_type_policy.type"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "position_appointment"
+      ],
+      "writes": [
+        "s|fk|public.position_appointment.position_appointment_position_fkey",
+        "n|fk|public.position_appointment.position_appointment_position_fkey",
+        "e|fk|public.position_appointment.position_appointment_position_fkey",
+        "n|con|public.position_appointment.position_appointment_position_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.position_appointment",
+        "n|sch|public",
+        "n|tbl|public.position",
+        "n|sch|public",
+        "n|col|public.position_appointment.position_code",
+        "n|col|public.position_appointment.context_type",
+        "n|col|public.position.code",
+        "n|col|public.position.context_type",
+        "e|uniqueness|public.position.code.context_type"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "position_grant"
+      ],
+      "writes": [
+        "s|fk|public.position_grant.position_grant_position_code_position_code_fkey",
+        "n|fk|public.position_grant.position_grant_position_code_position_code_fkey",
+        "e|fk|public.position_grant.position_grant_position_code_position_code_fkey",
+        "n|con|public.position_grant.position_grant_position_code_position_code_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.position_grant",
+        "n|sch|public",
+        "n|tbl|public.position",
+        "n|sch|public",
+        "n|col|public.position_grant.position_code",
+        "n|col|public.position.code",
+        "e|uniqueness|public.position.code"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "position_grant"
+      ],
+      "writes": [
+        "s|fk|public.position_grant.position_grant_group_type_group_type_policy_type_fkey",
+        "n|fk|public.position_grant.position_grant_group_type_group_type_policy_type_fkey",
+        "e|fk|public.position_grant.position_grant_group_type_group_type_policy_type_fkey",
+        "n|con|public.position_grant.position_grant_group_type_group_type_policy_type_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.position_grant",
+        "n|sch|public",
+        "n|tbl|public.group_type_policy",
+        "n|sch|public",
+        "n|col|public.position_grant.group_type",
+        "n|col|public.group_type_policy.type",
+        "e|uniqueness|public.group_type_policy.type"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "group_type_policy",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "position",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "position_grant",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "group_type_policy",
+        "name": "type",
+        "type": "group_type",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "group_type_policy",
+        "name": "scope",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "group_type_policy",
+        "name": "lifetime",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "group_type_policy",
+        "name": "direct_membership",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "position",
+        "name": "code",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "position",
+        "name": "context_type",
+        "type": "group_type",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "position",
+        "name": "end_policy",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "position_appointment",
+        "name": "context_type",
+        "type": "group_type",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "position_grant",
+        "name": "position_code",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "position_grant",
+        "name": "group_type",
+        "type": "group_type",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "group",
+        "name": "group_type_group_type_policy_type_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "type"
+        ],
+        "schemaTo": "public",
+        "tableTo": "group_type_policy",
+        "columnsTo": [
+          "type"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "position",
+        "name": "position_context_type_group_type_policy_type_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "context_type"
+        ],
+        "schemaTo": "public",
+        "tableTo": "group_type_policy",
+        "columnsTo": [
+          "type"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "position_appointment",
+        "name": "position_appointment_position_fkey",
+        "nameExplicit": true,
+        "columns": [
+          "position_code",
+          "context_type"
+        ],
+        "schemaTo": "public",
+        "tableTo": "position",
+        "columnsTo": [
+          "code",
+          "context_type"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "position_grant",
+        "name": "position_grant_position_code_position_code_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "position_code"
+        ],
+        "schemaTo": "public",
+        "tableTo": "position",
+        "columnsTo": [
+          "code"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "position_grant",
+        "name": "position_grant_group_type_group_type_policy_type_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "group_type"
+        ],
+        "schemaTo": "public",
+        "tableTo": "group_type_policy",
+        "columnsTo": [
+          "type"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "position_grant",
+        "name": "position_grant_pkey",
+        "columns": [
+          "position_code",
+          "group_type"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "group_type_policy",
+        "name": "group_type_policy_pkey",
+        "columns": [
+          "type"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "position",
+        "name": "position_pkey",
+        "columns": [
+          "code"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "position",
+        "name": "position_code_context_type_unique",
+        "nameExplicit": true,
+        "columns": [
+          "code",
+          "context_type"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    }
+  ]
+}
