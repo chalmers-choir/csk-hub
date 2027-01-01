@@ -47,7 +47,10 @@ const voiceFamily = (family: "S" | "A" | "T" | "B", within?: AudienceTarget): Au
 const OCTOBER_7 = new Date("2026-10-07T16:00:00Z")
 
 function isIn(memberships: AudienceMembership[], targets: AudienceTarget[], startsAt = OCTOBER_7) {
-  return inAudience({ memberships, associationPeriods: [] }, { startsAt, includeFormer: false, targets })
+  return inAudience(
+    { memberships, associationPeriods: [] },
+    { startsAt, audienceAll: false, includeFormer: false, targets }
+  )
 }
 
 function audienceOf(targets: AudienceTarget[], users: Record<string, AudienceMembership[]>, startsAt = OCTOBER_7) {
@@ -69,8 +72,15 @@ const SINGERS = {
 }
 
 describe("inAudience", () => {
-  test("no Targets: every User, in a Choir or not", () => {
-    expect(audienceOf([], SINGERS)).toEqual(Object.keys(SINGERS))
+  test("everyone in CSK: every User, in a Choir or not", () => {
+    const everyone = { startsAt: OCTOBER_7, audienceAll: true, includeFormer: false, targets: [] }
+    for (const memberships of Object.values(SINGERS)) {
+      expect(inAudience({ memberships, associationPeriods: [] }, everyone)).toBe(true)
+    }
+  })
+
+  test("no Targets: nobody, so a lost Target never opens the Event to everyone", () => {
+    expect(audienceOf([], SINGERS)).toEqual([])
   })
 
   test("a Choir: its members", () => {
@@ -150,7 +160,7 @@ describe("inAudience", () => {
     const former = { status: "former", startDate: "2026-10-01", endDate: null } as const
     const active = { status: "active", startDate: "2020-08-20", endDate: "2026-10-01" } as const
     const left = { memberships: [], associationPeriods: [active, former] }
-    const everyone = { startsAt: OCTOBER_7, includeFormer: false, targets: [] }
+    const everyone = { startsAt: OCTOBER_7, audienceAll: true, includeFormer: false, targets: [] }
 
     test("are only in an Event for everyone in CSK that includes them", () => {
       expect(inAudience(left, everyone)).toBe(false)

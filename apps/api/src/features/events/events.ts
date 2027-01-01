@@ -62,9 +62,10 @@ export type EventInput = {
   rehearsal?: { leaderUserId?: string | null }
   gig?: { responsibleUserId?: string | null; contactName?: string | null; contactDetails?: string | null }
   social?: { costInfo?: string | null }
-  /** None means everyone in CSK. */
+  /** Either everyone in CSK or at least one Target; an Event with neither or both is refused. */
+  audienceAll?: boolean
   targets?: EventTargetInput[]
-  /** Kept only without Targets. */
+  /** Kept only with everyone in CSK. */
   includeFormer?: boolean
   details?: EventDetailInput[]
   /** Only in Registration mode; otherwise the Event has neither. */
@@ -200,6 +201,9 @@ async function eventValues(tx: Transaction, input: EventInput, current: CurrentR
     await requireOrganiser(tx, organiserGroupId, organiserGroupId === current?.organiserGroupId)
   }
 
+  const hasTargets = Boolean(input.targets?.length)
+  if (Boolean(input.audienceAll) === hasTargets) throw new RuleViolation("audience-choice-required")
+
   const participationMode = input.participationMode ?? DEFAULT_PARTICIPATION_MODE[input.type]
   const capacity = collectsRegistrations(participationMode) ? (input.registration?.capacity ?? null) : null
   if (capacity !== null && (!Number.isInteger(capacity) || capacity < 1)) throw new RuleViolation("capacity-invalid")
@@ -218,7 +222,8 @@ async function eventValues(tx: Transaction, input: EventInput, current: CurrentR
     locationId,
     locationText: text(input.locationText),
     organiserGroupId,
-    includeFormer: Boolean(input.includeFormer) && !input.targets?.length
+    audienceAll: Boolean(input.audienceAll),
+    includeFormer: Boolean(input.audienceAll && input.includeFormer)
   }
 }
 

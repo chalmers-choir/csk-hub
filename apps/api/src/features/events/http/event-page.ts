@@ -37,7 +37,8 @@ const EventPageSchema = z
     leaderName: z.string().nullable(),
     responsibleName: z.string().nullable(),
     costInfo: z.string().nullable(),
-    targets: z.array(TargetSchema).openapi({ description: "Unsorted; empty means everyone in CSK." }),
+    audienceAll: z.boolean().openapi({ description: "Whether the Event is for everyone in CSK." }),
+    targets: z.array(TargetSchema).openapi({ description: "Unsorted." }),
     permissions: z
       .object({
         manage: z.boolean().openapi({ description: "May open the Event's management page." }),

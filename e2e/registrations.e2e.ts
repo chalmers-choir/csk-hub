@@ -70,8 +70,9 @@ test("an organiser prepares a sittning's form and capacity, and publishes it", a
   await expect(organising.getByText(`Organising as: ${committeeName}`, { exact: true })).toBeVisible()
   await organising.getByText("Advanced settings", { exact: true }).click()
   await organising.getByRole("textbox", { name: "Cost" }).fill("Members 250 kr, guests 300 kr")
-  await organising.getByRole("button", { name: "Add Target" }).click()
-  await choose(organising, "Target 1 group", choirName)
+  await organising.getByRole("radio", { name: "Selected groups / voice families" }).click()
+  await organising.getByRole("button", { name: "Add target" }).click()
+  await choose(organising, "Group for target 1", choirName)
 
   await organising.getByRole("spinbutton", { name: "Places" }).fill("40")
   await organising.getByRole("button", { name: "Add a common question" }).click()

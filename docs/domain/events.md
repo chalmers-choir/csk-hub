@@ -52,7 +52,11 @@ in: a party in September is for next year's Sexmästeri, even when this year's p
 
 ## The Audience
 
-An Event without Targets is for everyone in CSK, with or without a Choir. That leaves out Former members
+An Event says outright that it is for everyone in CSK, or it has Targets. One with neither is for nobody, so
+a Target that goes missing hides an Event rather than showing it to everyone. Saving needs one or the other,
+and refuses both.
+
+Everyone in CSK means with or without a Choir. That leaves out Former members
 unless the organiser chooses to include them, as with [Posts](posts.md#choosing-an-audience). Users without a
 membership status are always included. The choice shows only in the editor.
 

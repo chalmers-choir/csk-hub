@@ -86,6 +86,7 @@ describe.skipIf(!database)("calendar reads", () => {
         type: "Meeting",
         schedule: { allDay: false, startsAt: at("2026-10-21T18:00"), endsAt: at("2026-10-21T21:00") },
         createdBy: null,
+        audienceAll: !input.targets?.length,
         ...input
       })
     )

@@ -36,7 +36,9 @@ export type EventFormValues = {
   contactDetails: string
   costInfo: string
   targets: { groupId: string; voiceFamily: VoiceFamily | "" }[]
-  /** Only counts without Targets. */
+  /** For everyone in CSK, in place of any Targets. */
+  audienceAll: boolean
+  /** Only counts when it is for everyone. */
   includeFormer: boolean
   details: { label: string; value: string }[]
   /** Blank for no limit. */

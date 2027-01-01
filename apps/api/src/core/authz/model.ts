@@ -63,7 +63,7 @@ export type ProposedEventAttributes = Readonly<{
 }>
 
 export type EventViewAttributes = EventAttributes &
-  Readonly<Pick<typeof event.$inferSelect, "type" | "status" | "startsAt" | "includeFormer">>
+  Readonly<Pick<typeof event.$inferSelect, "type" | "status" | "startsAt" | "audienceAll" | "includeFormer">>
 type EventViewContext = Omit<EventContext, "event"> &
   Readonly<{
     event: EventViewAttributes | null
@@ -72,7 +72,12 @@ type EventViewContext = Omit<EventContext, "event"> &
   }>
 
 export type AttendanceEventAttributes = EventAttributes &
-  Readonly<Pick<typeof event.$inferSelect, "status" | "participationMode" | "startsAt" | "endsAt" | "includeFormer">>
+  Readonly<
+    Pick<
+      typeof event.$inferSelect,
+      "status" | "participationMode" | "startsAt" | "endsAt" | "audienceAll" | "includeFormer"
+    >
+  >
 type OwnAttendanceContext = Readonly<{
   /** Their own record as it stands, or null when nobody has recorded it. */
   ownRecord: { recordedBy: string | null } | null

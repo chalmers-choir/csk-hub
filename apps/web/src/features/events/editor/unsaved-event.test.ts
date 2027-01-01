@@ -23,6 +23,7 @@ const SAVED: EventFormValues = {
   contactDetails: "",
   costInfo: "",
   targets: [],
+  audienceAll: true,
   includeFormer: false,
   details: [],
   registrationCapacity: "",
@@ -74,6 +75,11 @@ describe("the Event form's unsaved copy", () => {
     for (const voiceFamily of ["B1", "unknown", null, undefined, 1]) {
       expect(parseStoredEvent({ ...SAVED, targets: [{ groupId: "kk", voiceFamily }] })).toBeNull()
     }
+  })
+
+  test("a copy that never said who it was for does not become one for everyone", () => {
+    const { audienceAll: _, ...older } = SAVED
+    expect(parseStoredEvent(older)?.audienceAll).toBe(false)
   })
 
   test("tells versions of the saved Event apart by their content", () => {

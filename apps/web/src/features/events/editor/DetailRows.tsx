@@ -5,7 +5,7 @@ import { useTranslations } from "@/core/i18n/translations"
 import { withForm } from "@/shared/forms/Form"
 import { Button } from "@/shared/ui/base/button"
 import { FieldError } from "@/shared/ui/base/field"
-import { useRowKeys } from "./use-row-keys"
+import { useRowKeys } from "@/shared/hooks/use-row-keys"
 
 /** Free details in the order the organiser wants them, such as "Dress: concert black". */
 export const DetailRows = withForm({

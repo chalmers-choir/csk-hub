@@ -59,7 +59,8 @@ describeWithDatabase("Attendance", database, (t) => {
         status: "Published",
         startsAt: starts,
         endsAt: ends,
-        participationMode: "ResponseRequiredStrict"
+        participationMode: "ResponseRequiredStrict",
+        audienceAll: false
       })
       .returning({ id: event.id })
     if (!row) throw new Error("No test event created")

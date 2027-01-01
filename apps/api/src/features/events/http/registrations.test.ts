@@ -82,6 +82,7 @@ describeWithDatabase("Registrations over HTTP", database, (t) => {
         rehearsal: {},
         gig: {},
         social: { costInfo: "Members 250 kr, guests 300 kr" },
+        audienceAll: false,
         targets: [{ groupId: choir }],
         details: [],
         registration: { capacity, questions }
@@ -218,6 +219,7 @@ describeWithDatabase("Registrations over HTTP", database, (t) => {
           rehearsal: {},
           gig: {},
           social: {},
+          audienceAll: false,
           targets: [{ groupId: choir }],
           details: [],
           registration: { questions: edited }
@@ -424,6 +426,7 @@ describeWithDatabase("Registrations over HTTP", database, (t) => {
   test("for everyone in CSK, Former members sign up and get places only when the Event includes them", async () => {
     const { eventId, choir, questions } = await sittning({ capacity: 1 })
     await t.db.delete(eventTarget).where(eq(eventTarget.eventId, eventId))
+    await t.db.update(event).set({ audienceAll: true }).where(eq(event.id, eventId))
     const holder = await member(choir, "Holder")
     const leaving = await member(choir, "Leaving")
     const waiting = await member(choir, "Waiting")
@@ -548,6 +551,7 @@ describeWithDatabase("Registrations over HTTP", database, (t) => {
         rehearsal: {},
         gig: {},
         social: {},
+        audienceAll: false,
         targets: [{ groupId: choir }],
         details: [],
         registration: { capacity: 1, questions }
@@ -588,6 +592,7 @@ describeWithDatabase("Registrations over HTTP", database, (t) => {
           rehearsal: {},
           gig: {},
           social: {},
+          audienceAll: false,
           targets: [{ groupId: choir }],
           details: [],
           registration: { capacity, questions }
@@ -707,6 +712,7 @@ describeWithDatabase("Registrations over HTTP", database, (t) => {
           rehearsal: {},
           gig: {},
           social: {},
+          audienceAll: false,
           targets: [{ groupId: choir }],
           details: [],
           registration: { questions: changed }

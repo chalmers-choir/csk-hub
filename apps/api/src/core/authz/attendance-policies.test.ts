@@ -18,6 +18,7 @@ const rehearsal: AttendanceEventAttributes = {
   seriesId: null,
   startsAt: starts,
   endsAt: ends,
+  audienceAll: false,
   includeFormer: false
 }
 const choir: AudienceMembership = {
@@ -105,7 +106,7 @@ describe("a Stämförälder and their Section's attendance", () => {
   test("records it from the start of a rehearsal or concert, also for a singer who has left since", () => {
     expect(canRecord({ now: starts })).toBe(true)
     expect(canRecord({ now: dayAfter })).toBe(true)
-    expect(canRecord({ event: { ...rehearsal, type: "Concert" }, targets: [] })).toBe(true)
+    expect(canRecord({ event: { ...rehearsal, type: "Concert", audienceAll: true }, targets: [] })).toBe(true)
     expect(canRecord({ event: { ...rehearsal, type: "Social" } })).toBe(false)
   })
 
@@ -127,5 +128,6 @@ describe("a Stämförälder and their Section's attendance", () => {
       })
     ).toBe(false)
     expect(canRecord({ targets: targetChoir("choir-b") })).toBe(false)
+    expect(canRecord({ targets: [] })).toBe(false)
   })
 })

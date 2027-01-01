@@ -83,6 +83,8 @@ export function parseStoredEvent(value: unknown): EventFormValues | null {
     allDay: stored.allDay === true,
     description: eventDocument.normalize(stored.description),
     targets,
+    // A copy from before everyone was a choice of its own must be given an audience again, not shown to everyone.
+    audienceAll: stored.audienceAll === true,
     includeFormer: stored.includeFormer === true,
     details: list("details").map((row) => ({
       label: typeof row.label === "string" ? row.label : "",

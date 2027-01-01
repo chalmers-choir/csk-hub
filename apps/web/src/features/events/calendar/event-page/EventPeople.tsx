@@ -7,7 +7,7 @@ import { Information } from "./Information"
 
 export function EventPeople({ page }: { page: EventPage }) {
   const t = useTranslations("Events.calendar.page")
-  const audience = useAudienceDescription(page.targets)
+  const audience = useAudienceDescription(page)
   const groupLabel = useActingGroupLabel()
   return (
     <section className="flex flex-col gap-3 px-1" aria-labelledby="event-people">
@@ -43,11 +43,11 @@ export function EventPeople({ page }: { page: EventPage }) {
 }
 
 /** The Targets in words, ordered by the reader's own labels. */
-function useAudienceDescription(targets: EventPage["targets"]) {
+function useAudienceDescription({ audienceAll, targets }: EventPage) {
   const t = useTranslations("Events.calendar")
   const format = useFormatter()
   const groupLabel = useActingGroupLabel()
-  if (targets.length === 0) return t("everyoneInCsk")
+  if (audienceAll) return t("everyoneInCsk")
   const words = targets
     .map(({ group, voiceFamily }) => ({ group: group ? groupLabel(group) : null, voiceFamily }))
     .sort((a, b) => byPresentValue(a.group, b.group) || byPresentValue(a.voiceFamily, b.voiceFamily))

@@ -37,6 +37,7 @@ export function respondToEvent(
         status: event.status,
         participationMode: event.participationMode,
         startsAt: event.startsAt,
+        audienceAll: event.audienceAll,
         includeFormer: event.includeFormer,
         respondBy: event.respondBy
       })
@@ -184,7 +185,7 @@ export function listPickableAbsenceReasons(database: Database, keptId: string | 
  */
 export async function listActiveAudience(
   database: Database,
-  eventRow: { id: string; startsAt: Date; includeFormer: boolean },
+  eventRow: { id: string; startsAt: Date; audienceAll: boolean; includeFormer: boolean },
   now: Date = new Date()
 ) {
   const targets = await audienceTargets(database, eventRow.id)

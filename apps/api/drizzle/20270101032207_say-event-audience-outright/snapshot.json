@@ -1,0 +1,77 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "544d9b61-1469-47a6-bf84-d1cee6716d83",
+  "prevIds": [
+    "865922fe-ff68-48a0-b70c-b566341e3a2f"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "event",
+        "audience_all"
+      ],
+      "writes": [
+        "s|col|public.event.audience_all",
+        "n|col|public.event.audience_all",
+        "e|col|public.event.audience_all"
+      ],
+      "reads": [
+        "n|tbl|public.event",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "event"
+      ],
+      "writes": [
+        "s|ck|public.event.event_include_former_check",
+        "n|ck|public.event.event_include_former_check",
+        "e|ck|public.event.event_include_former_check",
+        "n|con|public.event.event_include_former_check"
+      ],
+      "reads": [
+        "n|tbl|public.event",
+        "n|sch|public",
+        "n|col|public.event.audience_all",
+        "n|col|public.event.include_former"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "event",
+        "name": "audience_all",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "event",
+        "name": "event_include_former_check",
+        "value": "\"audience_all\" or not \"include_former\"",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

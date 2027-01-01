@@ -46,6 +46,7 @@ describe.skipIf(!database)("events schema constraints", () => {
         startsAt: new Date("2026-10-07T16:00:00Z"),
         endsAt: new Date("2026-10-07T19:00:00Z"),
         participationMode: "ResponseRequiredStrict",
+        audienceAll: true,
         ...values
       })
       .returning({ id: event.id })

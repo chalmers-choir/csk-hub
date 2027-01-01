@@ -27,6 +27,7 @@ const REHEARSAL: EventFormValues = {
     { groupId: "kk", voiceFamily: "" },
     { groupId: "", voiceFamily: "B" }
   ],
+  audienceAll: false,
   includeFormer: true,
   details: [{ label: "Dress code", value: "Kavaj" }]
 }
@@ -46,14 +47,23 @@ test("the Event body holds only what the form shows, and leaves blank fields out
     rehearsal: { leaderUserId: "leader-1" },
     gig: { responsibleUserId: undefined, contactName: undefined, contactDetails: undefined },
     social: { costInfo: undefined },
+    audienceAll: false,
     targets: [
       { groupId: "kk", voiceFamily: undefined },
       { groupId: undefined, voiceFamily: "B" }
     ],
-    // Only without Targets.
+    // Only for everyone in CSK.
     includeFormer: false,
     details: [{ label: "Dress code", value: "Kavaj" }],
     registration: undefined
+  })
+})
+
+test("an Event for everyone in CSK sends no Targets, even those chosen before changing to everyone", () => {
+  expect(eventBody({ ...REHEARSAL, audienceAll: true })).toMatchObject({
+    audienceAll: true,
+    targets: [],
+    includeFormer: true
   })
 })
 

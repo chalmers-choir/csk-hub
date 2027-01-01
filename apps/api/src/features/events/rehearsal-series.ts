@@ -61,6 +61,7 @@ export function createRehearsalSeries(
         schedule: { allDay: false, startsAt, endsAt },
         locationId: input.locationId ?? null,
         organiserGroupId: input.choirGroupId,
+        audienceAll: false,
         targets: [{ groupId: input.choirGroupId, voiceFamily: null }],
         createdBy: input.createdBy,
         seriesId: series.id

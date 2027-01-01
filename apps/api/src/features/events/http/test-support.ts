@@ -38,6 +38,7 @@ export function createEventsApi(t: EventsTestDatabase) {
         title: uniqueName("Meeting"),
         schedule: { allDay: false, startsAt: starts, endsAt: new Date(starts.getTime() + 2 * 3600_000) },
         createdBy: null,
+        audienceAll: !input.targets?.length,
         ...input
       })
     )
@@ -55,6 +56,7 @@ export function createEventsApi(t: EventsTestDatabase) {
       rehearsal: {},
       gig: {},
       social: {},
+      audienceAll: !(overrides.targets as unknown[] | undefined)?.length,
       targets: [],
       details: [],
       ...overrides

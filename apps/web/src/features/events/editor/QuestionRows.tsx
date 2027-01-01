@@ -22,7 +22,7 @@ import {
 import { FieldError } from "@/shared/ui/base/field"
 import { OptionRows } from "./OptionRows"
 import { StandardQuestion } from "./StandardQuestion"
-import { useRowKeys } from "./use-row-keys"
+import { useRowKeys } from "@/shared/hooks/use-row-keys"
 
 /** What members answer when they sign up, in the order they are asked. */
 export const QuestionRows = withForm({
