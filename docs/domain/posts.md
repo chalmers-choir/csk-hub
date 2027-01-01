@@ -214,3 +214,19 @@ so the Post disappears from their open feed. Only the members a Post is for are 
 Memberships and appointments use Stockholm calendar dates. A term starts on its
 start date and ends before its end date. An annual Group can be newly selected as
 publisher or audience during its organisational year.
+
+## Pins
+
+The Board can keep two published Posts for all of CSK pinned, and a current Conductor one published
+Post for their entire Choir. Admins may manage both kinds of pins within the same limits. The
+audience, not the publisher, determines the slot. Its membership statuses must include Active. No other
+audience can be pinned, even by an Admin: a Section, a voice, another Group or a mix.
+
+The personal News feed shows pinned Posts once, in a separate section above the ordinary feed, and
+search filters them too. Only the audience sees a Post as pinned. Extra readers, and those who only manage
+it, find it in its ordinary place. Pins do not affect unread counts, read markers, publication
+timestamps or the Admin's chronological All Posts list.
+
+When a slot is full, replacing its oldest pin requires confirmation for that specific Post. The
+server checks again and changes both Posts in the same transaction. Pins do not expire. Recalling a
+Post or changing its audience, membership statuses included, removes its pin. Changing its visibility does not.

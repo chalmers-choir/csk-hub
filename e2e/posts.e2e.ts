@@ -130,6 +130,7 @@ test("a member publishes to a Choir; its singers see the Post unread, live, and 
   personalPost = new URL(writing.url()).pathname
   await expect(writing.getByRole("heading", { level: 1, name: title })).toBeVisible()
   await expect(writing.getByRole("group", { name: "Audience" })).toContainText("Can sing B2")
+  await expect(newsLink(writing)).not.toContainText("unread")
 
   // Without Redis nothing is pushed to the open page; opening it again reads the new state.
   if (!realtime) await listening.reload()
@@ -142,13 +143,20 @@ test("a member publishes to a Choir; its singers see the Post unread, live, and 
   const card = listening.getByRole("listitem").filter({ hasText: title })
   await expect(card.getByRole("img", { name: "Unread" })).toBeVisible()
   await expect(card).toContainText(`${author.name} ·`)
+  const postReadPath = `/api/v1/posts/${personalPost.split("/").at(-1)}/read`
+  const releaseRead = await holdBack(listening, postReadPath)
+  const readRequested = listening.waitForRequest((request) => new URL(request.url()).pathname === postReadPath)
   await card.getByRole("link").click()
+  await readRequested
   await expect(listening.getByRole("heading", { level: 1, name: title })).toBeVisible()
   await expect(listening.getByText("Bring warm clothes.")).toBeVisible()
   await expect(newsLink(listening)).not.toContainText("unread")
   await expect(listening.getByRole("button", { name: "Unpublish" })).toHaveCount(0)
   await listening.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "News" }).click()
   await expect(card.getByRole("img", { name: "Unread" })).toHaveCount(0)
+  const readConfirmed = listening.waitForResponse((response) => new URL(response.url()).pathname === postReadPath)
+  releaseRead()
+  await readConfirmed
   await listening.goto("/")
   await expect(listening.getByRole("main").getByRole("link", { name: new RegExp(title) })).toHaveCount(0)
 
@@ -210,6 +218,70 @@ test("a member shows a Choir's Post to everyone, for whom it is never unread, an
   await showTo(false)
   await outside.goto(personalPost)
   await expect(outside.getByRole("heading", { level: 1, name: "Page not found" })).toBeVisible()
+})
+
+test("an Admin pins a choir Post once, its audience sees it, and replacement needs confirmation", async () => {
+  const choir = await sql('select id from "group" where name = $1', [choirName])
+  async function publishToChoir(title: string) {
+    const inserted = await sql(
+      `insert into post (title, body, status, audience_all, author_id, published_at, first_published_at)
+       values ($1, '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"New notice"}]}]}'::jsonb, 'Published', false, $2, now(), now()) returning id`,
+      [title, admin.id]
+    )
+    const id: string = inserted.rows[0].id
+    await sql("insert into post_target (post_id, group_id) values ($1, $2)", [id, choir.rows[0].id])
+    return id
+  }
+  const firstId = await publishToChoir("First pinned notice")
+  const firstPost = `/news/${firstId}`
+
+  await coEditing.goto(firstPost)
+  await coEditing.getByRole("button", { name: "Pin post" }).click()
+  await expect(coEditing.getByRole("button", { name: "Unpin post" })).toBeVisible()
+  await listening.goto("/news")
+  const pinned = listening.getByRole("heading", { name: "Pinned", exact: true })
+  await expect(pinned).toBeVisible()
+  await expect(listening.locator(`a[href="${firstPost}"]`)).toHaveCount(1)
+  await expect(pinned.locator("..").locator(`a[href="${firstPost}"]`)).toBeVisible()
+  await outside.goto("/news")
+  await expect(outside.locator(`a[href="${firstPost}"]`)).toHaveCount(0)
+  await listening.goto(firstPost)
+  await expect(listening.getByRole("button", { name: "Unpin post" })).toHaveCount(0)
+
+  const secondId = await publishToChoir("Second pinned notice")
+  await coEditing.goto(`/news/${secondId}`)
+  await coEditing.getByRole("button", { name: "Pin post" }).click()
+  const replace = coEditing.getByRole("alertdialog", { name: "Replace the oldest pin?" })
+  await expect(replace).toContainText("First pinned notice")
+  await replace.getByRole("button", { name: "Replace pin" }).click()
+  await expect(coEditing.getByRole("button", { name: "Unpin post" })).toBeVisible()
+  await listening.goto("/news")
+  await expect(pinned.locator("..").getByText("Second pinned notice")).toBeVisible()
+  await expect(pinned.locator("..").locator(`a[href="${firstPost}"]`)).toHaveCount(0)
+  const secondCard = listening.getByRole("listitem").filter({ hasText: "Second pinned notice" })
+  await expect(secondCard.getByRole("img", { name: "Unread" })).toBeVisible()
+  const failed = Promise.withResolvers<void>()
+  const secondReadPath = `/api/v1/posts/${secondId}/read`
+  await listening.route(
+    (url) => url.pathname === secondReadPath,
+    async (route) => {
+      await failed.promise
+      await route.fulfill({ status: 500, json: {} })
+    }
+  )
+  const secondRequested = listening.waitForRequest((request) => new URL(request.url()).pathname === secondReadPath)
+  await secondCard.getByRole("link").click()
+  await secondRequested
+  await expect(newsLink(listening)).not.toContainText("unread")
+  await listening.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "News" }).click()
+  await expect(secondCard.getByRole("img", { name: "Unread" })).toHaveCount(0)
+  failed.resolve()
+  await expect(secondCard.getByRole("img", { name: "Unread" })).toBeVisible()
+  await expect(newsLink(listening)).toContainText("1 unread")
+  await coEditing.getByRole("button", { name: "Unpin post" }).click()
+  await expect(coEditing.getByRole("button", { name: "Pin post" })).toBeVisible()
+  // These Posts belong only to this journey; later ones count what is in the feed.
+  await sql("delete from post where id in ($1, $2)", [firstId, secondId])
 })
 
 test("searching the feed finds a Post by a word in its text", async () => {

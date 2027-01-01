@@ -49,6 +49,25 @@ describeWithDatabase("writing Posts", database, (t) => {
     return editPublishedPostCommand(t.access(userId), { postId, revision, content: changed })
   }
 
+  test("the publisher is already read, but not their other recipients", async () => {
+    const personalId = await t.publish(chair, personal)
+    expect((await listUnreadPostIds(t.db, chair)).has(personalId)).toBe(false)
+    expect((await listUnreadPostIds(t.db, singer)).has(personalId)).toBe(true)
+
+    const draft = await createPostCommand(t.access(chair), { content: content(fromBoard), publish: false })
+    if (draft.status !== "success") throw new Error("Could not save draft")
+    expect(
+      await saveDraftCommand(t.access(chair), {
+        postId: draft.postId,
+        revision: draft.revision,
+        content: content(fromBoard),
+        publish: true
+      })
+    ).toMatchObject({ status: "success" })
+    expect((await listUnreadPostIds(t.db, chair)).has(draft.postId)).toBe(false)
+    expect((await listUnreadPostIds(t.db, singer)).has(draft.postId)).toBe(true)
+  })
+
   test("a change based on an old revision is refused", async () => {
     const postId = await t.publish(chair, personal)
     expect(await edit(chair, postId, 0, content(personal, "First"))).toMatchObject({ status: "success", revision: 1 })

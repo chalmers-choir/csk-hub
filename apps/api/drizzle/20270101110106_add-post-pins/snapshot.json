@@ -1,0 +1,77 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "199f2f50-732f-4f7a-b204-15695e908bb5",
+  "prevIds": [
+    "516e24bb-1426-4676-8867-138021f5e751"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "post",
+        "pinned_at"
+      ],
+      "writes": [
+        "s|col|public.post.pinned_at",
+        "n|col|public.post.pinned_at",
+        "e|col|public.post.pinned_at"
+      ],
+      "reads": [
+        "n|tbl|public.post",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "post"
+      ],
+      "writes": [
+        "s|ck|public.post.post_pinned_check",
+        "n|ck|public.post.post_pinned_check",
+        "e|ck|public.post.post_pinned_check",
+        "n|con|public.post.post_pinned_check"
+      ],
+      "reads": [
+        "n|tbl|public.post",
+        "n|sch|public",
+        "n|col|public.post.pinned_at",
+        "n|col|public.post.status"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "post",
+        "name": "pinned_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "post",
+        "name": "post_pinned_check",
+        "value": "\"pinned_at\" is null or \"status\" = 'Published'",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

@@ -124,6 +124,7 @@ export type PermissionContext = {
   "post.publish": PostContext
   "post.unpublish": PostContext
   "post.discard": PostContext
+  "post.pin": PostContext
   "post.address": PostContext & Readonly<{ proposed: PostAddress; publishing: boolean }>
 
   "group.publishPost": GroupWorkContext

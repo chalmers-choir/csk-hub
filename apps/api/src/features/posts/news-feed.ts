@@ -1,4 +1,4 @@
-import { and, desc, type SQL, sql } from "drizzle-orm"
+import { and, desc, isNotNull, type SQL, sql } from "drizzle-orm"
 import { z } from "zod"
 import { post } from "@/core/db/schema/posts"
 import { getPostReadScope, POST_READ, type PostAccess, publishedPostAudience, publishedPostVisibility } from "./access"
@@ -47,7 +47,11 @@ export async function listNewsFeed(
     limit = NEWS_FEED_PAGE_SIZE,
     scope = "personal"
   }: { query?: string; after?: NewsFeedCursor | null; limit?: number; scope?: "personal" | "all" } = {}
-): Promise<{ entries: (NewsFeedEntry & { unread: boolean })[]; nextCursor: string | null }> {
+): Promise<{
+  entries: (NewsFeedEntry & { unread: boolean })[]
+  pinnedItems: (NewsFeedEntry & { unread: boolean })[]
+  nextCursor: string | null
+}> {
   const filters: SQL[] = []
   if (query) {
     // The query is the reader's own words in web-search syntax, so it is bound, never spliced in.
@@ -68,6 +72,16 @@ export async function listNewsFeed(
       const instant = scope === "personal" && after ? sql`${after.asOf}::timestamptz` : sql`now()`
       const asOf = sql<string>`to_char(${instant} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`
       const unread = sql<boolean>`coalesce(${and(publishedPostAudience(tx, actor, relationships), unreadBy(tx, actor.userId, instant))}, false)`
+      // Pinned Posts do not change ordinary paging: changing a pin cannot move the pagination cursor.
+      // They are a separate first-page section, only for the audience: extra readers find the Post in the ordinary feed.
+      const pinned =
+        scope === "personal" && !after
+          ? await selectPublishedCandidates(
+              tx,
+              { ...publishedPostColumns, unread },
+              and(publishedPostAudience(tx, actor, relationships), isNotNull(post.pinnedAt), ...filters)
+            ).orderBy(desc(post.publishedAt), desc(post.id))
+          : []
       if (after) {
         const chronological = sql`(${post.publishedAt}, ${post.id}) < (${after.publishedAt}::timestamptz, ${after.id}::uuid)`
         filters.push(
@@ -90,6 +104,7 @@ export async function listNewsFeed(
       const entries = await publishedReadModels(page, tx, access, relationships)
       return {
         entries: entries.map(({ cursor: _cursor, asOf: _asOf, ...entry }) => entry),
+        pinnedItems: await publishedReadModels(pinned, tx, access, relationships),
         nextCursor:
           rows.length > limit && last
             ? encodeNewsFeedCursor({ publishedAt: last.cursor, id: last.id, unread: last.unread, asOf: last.asOf })

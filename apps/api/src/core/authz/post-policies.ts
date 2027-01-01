@@ -1,10 +1,12 @@
-import { GroupType } from "@csk-hub/shared/core/org-structure"
+import { GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
 import { anyActiveUser } from "./actors"
+import { currentPositions } from "./current-positions"
 import {
   canAddressAnyone,
   canAddressEveryYearOf,
   canAddressPateter,
   canManageWorkOf,
+  canRepresentGroup,
   groupPolicies,
   isCurrentGroup
 } from "./group-policies"
@@ -12,6 +14,7 @@ import type {
   AuthorizationActor,
   AuthorizationPolicies,
   PermissionContext,
+  PostAttributes,
   PostAudienceTarget,
   PostGroupAttributes,
   PostRelationships
@@ -26,7 +29,8 @@ export const postPolicies = {
   "post.address": canAddressPost,
   "post.publish": canPublishPost,
   "post.unpublish": canUnpublishPost,
-  "post.discard": canDiscardPost
+  "post.discard": canDiscardPost,
+  "post.pin": canPinPost
 } satisfies Pick<AuthorizationPolicies, `post.${string}` & keyof AuthorizationPolicies>
 
 /** A published Post is for those its address lets read it and whoever manages it. Anything else is only for those who may edit it. */
@@ -75,6 +79,42 @@ function canPublishPost(actor: AuthorizationActor, context: PermissionContext["p
 
 function canUnpublishPost(actor: AuthorizationActor, context: PermissionContext["post.unpublish"]): boolean {
   return context.post?.status === "Published" && canUpdatePost(actor, context)
+}
+
+/** A pin occupies the CSK slot or one whole Choir's slot, never that of a part of a Choir or a mixed audience. */
+export function postPinScope({
+  post,
+  relationships,
+  targets = []
+}: PermissionContext["post.pin"]): "csk" | string | null {
+  if (post?.status !== "Published" || !reachesActiveMembers(post)) return null
+  if (post.audienceAll && targets.length === 0) return "csk"
+  if (targets.length !== 1) return null
+  const target = targets[0]
+  if (!target || target.voiceFamily || target.voiceCapability) return null
+  const choir = findGroup(relationships, target.groupId)
+  return choir?.type === GroupType.Choir ? choir.id : null
+}
+
+/** A Post from before the choice of membership statuses has none, and reaches every active member. */
+function reachesActiveMembers({ audienceMembership }: PostAttributes): boolean {
+  return !audienceMembership || audienceMembership.active
+}
+
+function canPinPost(actor: AuthorizationActor, context: PermissionContext["post.pin"]): boolean {
+  const scope = postPinScope(context)
+  const { relationships } = context
+  if (!scope || !relationships) return false
+  if (actor.isAdmin) return true
+  if (scope === "csk") {
+    return relationships.groups.some(
+      (group) => group.type === GroupType.Board && canRepresentGroup(actor, group, relationships)
+    )
+  }
+  return currentPositions(actor, relationships).some(
+    ({ positionCode, group }) =>
+      positionCode === PositionCode.Conductor && group.type === GroupType.Choir && group.id === scope
+  )
 }
 
 /** A Group's Post that has been published can be recalled but never discarded. */

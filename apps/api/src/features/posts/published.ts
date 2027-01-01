@@ -37,13 +37,14 @@ export type NewsFeedEntry = {
   lastEditorName: string | null
   lastEditorRecorded: boolean
   publishedAt: Date
+  pinnedAt: Date | null
   editedAt: Date | null
   body: RichTextDocument
 }
 export type PublishedPost = NewsFeedEntry & {
   /** Revision of this detail view, supplied only to readers who can edit or recall it. */
   manageRevision: number | null
-  permissions: { update: boolean; unpublish: boolean }
+  permissions: { update: boolean; unpublish: boolean; pin: boolean }
 }
 
 /** Missing and forbidden Posts are indistinguishable. */
@@ -67,10 +68,11 @@ export async function getPublishedPost(
       if (!visible) return null
 
       const { revision, ...detail } = visible
-      const context = { post: row, relationships }
+      const context = { post: row, relationships, targets: await listTargets(tx, [postId]) }
       const permissions = {
         update: access.can({ action: "post.update", context }),
-        unpublish: access.can({ action: "post.unpublish", context })
+        unpublish: access.can({ action: "post.unpublish", context }),
+        pin: access.can({ action: "post.pin", context })
       }
       const mayManage = permissions.update || permissions.unpublish
       return { ...detail, manageRevision: mayManage ? revision : null, permissions }
@@ -90,6 +92,7 @@ export const publishedPostColumns = {
   authorIsFormer: sql<boolean>`${associationMembership.status} is not distinct from 'former'`,
   lastEditorName: editor.name,
   publishedAt: post.publishedAt,
+  pinnedAt: post.pinnedAt,
   editedAt: post.editedAt,
   authorId: post.authorId,
   publisherGroupId: post.publisherGroupId,

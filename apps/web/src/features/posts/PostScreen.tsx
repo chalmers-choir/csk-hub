@@ -8,6 +8,7 @@ import { buttonVariants } from "@/shared/ui/base/button"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { toast } from "@/shared/ui/base/toast"
 import { cn } from "@/shared/utils"
+import { PinPostButton } from "./PinPostButton"
 import { ConfirmPostCommand } from "./compose/ConfirmPostCommand"
 import { unpublishPostMutation } from "./mutations"
 import { PostAudience, useNamedTargets } from "./PostAudience"
@@ -18,16 +19,19 @@ import { PostReadMarker } from "./unread/PostReadMarker"
 function PostControls({
   postId,
   revision,
+  pinned,
   permissions
 }: {
   postId: string
-  revision: number
-  permissions: { edit: boolean; recall: boolean }
+  revision: number | null
+  pinned: boolean
+  permissions: { edit: boolean; recall: boolean; pin: boolean }
 }) {
   const t = useTranslations("Posts")
   const navigate = useNavigate()
   return (
     <div className="flex flex-wrap gap-2">
+      {permissions.pin ? <PinPostButton postId={postId} pinned={pinned} /> : null}
       {permissions.edit ? (
         <Link
           to="/news/$postId/edit"
@@ -37,7 +41,7 @@ function PostControls({
           {t("editPost")}
         </Link>
       ) : null}
-      {permissions.recall ? (
+      {permissions.recall && revision !== null ? (
         <ConfirmPostCommand
           revision={revision}
           command="unpublish"
@@ -85,7 +89,8 @@ function PostArticle({ post, controls }: { post: Omit<NewsFeedItem, "unread">; c
 
 export function PostScreen({ postId }: { postId: string }) {
   const { data: post } = useSuspenseQuery(postQuery(postId))
-  const canChange = post.permissions.edit || post.permissions.recall
+  const canChange =
+    post.permissions.pin || (post.revision !== null && (post.permissions.edit || post.permissions.recall))
 
   return (
     <ContentPage>
@@ -93,9 +98,14 @@ export function PostScreen({ postId }: { postId: string }) {
       <PostArticle
         post={post}
         controls={
-          post.revision !== null && canChange ? (
+          canChange ? (
             <div className="flex justify-end">
-              <PostControls postId={post.id} revision={post.revision} permissions={post.permissions} />
+              <PostControls
+                postId={post.id}
+                revision={post.revision}
+                pinned={Boolean(post.pinnedAt)}
+                permissions={post.permissions}
+              />
             </div>
           ) : null
         }

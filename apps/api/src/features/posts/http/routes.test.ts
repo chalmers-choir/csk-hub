@@ -149,12 +149,14 @@ describeWithDatabase("Posts and the News feed over HTTP", database, (t) => {
           lastEditorName: null,
           lastEditorRecorded: false,
           publishedAt: expect.any(String),
+          pinnedAt: null,
           editedAt: null,
           body,
           unread: true
         }
       ],
       nextCursor: null,
+      pinnedItems: [],
       permissions: { create: true }
     })
     expect(await feedIds(outsider, word)).toEqual([])

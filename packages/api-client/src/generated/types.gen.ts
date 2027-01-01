@@ -752,6 +752,15 @@ export type RecalledPost = {
     unpublishedTo: 'own' | 'author' | 'group';
 };
 
+export type PostPinLimit = {
+    code: 'POST_PIN_LIMIT';
+    replacement: {
+        postId: string;
+        pinnedAt: string;
+        title: string;
+    } | null;
+};
+
 export type PostUnread = {
     /**
      * Published Posts from the last 30 days the User has not opened.
@@ -768,6 +777,12 @@ export type PostReadResult = {
 };
 
 export type NewsFeed = NewsFeedPage & {
+    /**
+     * The matching pinned Posts that are for the reader, on the first personal page only; also retained in ordinary pages for cursor stability.
+     */
+    pinnedItems: Array<NewsFeedEntry & {
+        unread: boolean;
+    }>;
     permissions: {
         create: boolean;
     };
@@ -833,6 +848,10 @@ export type NewsFeedEntry = {
      */
     lastEditorRecorded: boolean;
     publishedAt: string;
+    /**
+     * When the published Post was pinned, or null.
+     */
+    pinnedAt: string | null;
     /**
      * When the content or audience last changed after publishing.
      */
@@ -901,6 +920,10 @@ export type LatestPosts = {
         lastEditorRecorded: boolean;
         publishedAt: string;
         /**
+         * When the published Post was pinned, or null.
+         */
+        pinnedAt: string | null;
+        /**
          * When the content or audience last changed after publishing.
          */
         editedAt: string | null;
@@ -908,7 +931,12 @@ export type LatestPosts = {
 };
 
 export type PostView = NewsFeedEntry & {
-    permissions: PostPermissions;
+    /**
+     * UI hints; every command checks again.
+     */
+    permissions: PostPermissions & {
+        pin: boolean;
+    };
     /**
      * Pass to edit or recall commands; null when the reader may do neither.
      */
@@ -4415,6 +4443,66 @@ export type DiscardDraftResponses = {
 };
 
 export type DiscardDraftResponse = DiscardDraftResponses[keyof DiscardDraftResponses];
+
+export type SetPostPinData = {
+    body: {
+        pinned: boolean;
+        /**
+         * The oldest pin the actor explicitly confirmed replacing.
+         */
+        replacement?: {
+            postId: string;
+            pinnedAt: string;
+        };
+    };
+    path: {
+        postId: string;
+    };
+    query?: never;
+    url: '/api/v1/posts/{postId}/pin';
+};
+
+export type SetPostPinErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * The resource does not exist or is not visible to the current User.
+     */
+    404: ApiError;
+    /**
+     * The scope is full, or the confirmed oldest pin has changed.
+     */
+    409: PostPinLimit;
+    /**
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
+     */
+    413: ApiError;
+    /**
+     * The operation failed on the server.
+     */
+    500: ApiError;
+};
+
+export type SetPostPinError = SetPostPinErrors[keyof SetPostPinErrors];
+
+export type SetPostPinResponses = {
+    /**
+     * Pin state set.
+     */
+    204: void;
+};
+
+export type SetPostPinResponse = SetPostPinResponses[keyof SetPostPinResponses];
 
 export type GetPostUnreadData = {
     body?: never;

@@ -93,7 +93,7 @@ function recalled(overrides: Partial<PostAttributes> = {}) {
   return draft({ status, firstPublishedAt: new Date(), ...overrides })
 }
 
-type Action = "read" | "readAttribution" | "update" | "publish" | "unpublish" | "discard"
+type Action = "read" | "readAttribution" | "update" | "publish" | "unpublish" | "discard" | "pin"
 
 function can(
   { actor, relationships }: Person,
@@ -420,5 +420,60 @@ describe("choosing the audience", () => {
 
   test("is only for those who may edit the Post", () => {
     expect(mayPublish(singer, { targets: [to("KK")] }, draft())).toBe(false)
+  })
+})
+
+describe("pinning a Post", () => {
+  const conductor = person("conductor", { memberOf: ["KK"] })
+  const conducting: Person = {
+    ...conductor,
+    relationships: {
+      ...conductor.relationships,
+      positionAppointments: [
+        {
+          userId: "conductor",
+          contextGroupId: "KK",
+          positionCode: PositionCode.Conductor,
+          startDate: "2026-01-01",
+          endDate: null
+        }
+      ]
+    }
+  }
+  const boardMember = person("board member", { memberOf: ["Board"] })
+  const forCsk = published({ audienceAll: true })
+
+  test("is for the Board with all of CSK, a Conductor with their Choir, and an Admin with both", () => {
+    expect(can(boardMember, "pin", forCsk)).toBe(true)
+    expect(can(boardMember, "pin", published(), [to("KK")])).toBe(false)
+    expect(can(conducting, "pin", published(), [to("KK")])).toBe(true)
+    expect(can(conducting, "pin", published(), [to("MK")])).toBe(false)
+    expect(can(conducting, "pin", forCsk)).toBe(false)
+    expect(can(admin, "pin", forCsk)).toBe(true)
+    expect(can(admin, "pin", published(), [to("MK")])).toBe(true)
+    expect(can(author, "pin", published(), [to("KK")])).toBe(false)
+  })
+
+  test("needs a published Post for all of CSK or one whole Choir, also from an Admin", () => {
+    expect(can(admin, "pin", recalled({ audienceAll: true }))).toBe(false)
+    const others: PostAudienceTarget[][] = [
+      [to("KK", "B")],
+      [{ ...to("KK"), voiceCapability: "B2" }],
+      [{ ...to(null), voiceCapability: "B2" }],
+      [{ ...to(null), pastGroupType: GroupType.Board }],
+      [to("KK basses")],
+      [to("Gig group")],
+      [to("KK"), to("MK")]
+    ]
+    for (const targets of others) expect(can(admin, "pin", published(), targets)).toBe(false)
+  })
+
+  test("needs an audience that includes active members", () => {
+    const statuses = (active: boolean, passive: boolean, former: boolean) =>
+      published({ audienceAll: true, audienceMembership: { active, passive, former } })
+    expect(can(admin, "pin", statuses(true, false, false))).toBe(true)
+    expect(can(admin, "pin", statuses(true, true, true))).toBe(true)
+    expect(can(admin, "pin", statuses(false, true, false))).toBe(false)
+    expect(can(admin, "pin", statuses(false, true, true))).toBe(false)
   })
 })
