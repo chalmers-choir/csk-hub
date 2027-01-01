@@ -60,10 +60,10 @@ describe.skipIf(!database)("events schema constraints", () => {
     return row.id
   }
 
-  async function newRegistration(eventId: string, userId: string, comment?: string) {
+  async function newRegistration(eventId: string, userId: string) {
     const [row] = await db
       .insert(eventRegistration)
-      .values({ eventId, userId, comment })
+      .values({ eventId, userId, status: "Registered" })
       .returning({ id: eventRegistration.id })
     return row.id
   }
@@ -238,6 +238,34 @@ describe.skipIf(!database)("events schema constraints", () => {
       })
     })
 
+    test("wait for a place only while the Event is Published", async () => {
+      const eventId = await newEvent(socialEvent)
+      const [waiting] = await db
+        .insert(eventRegistration)
+        .values({ eventId, userId: await newUser(), status: "Waitlisted" })
+        .returning({ id: eventRegistration.id })
+      await db.update(event).set({ status: "Cancelled" }).where(eq(event.id, eventId))
+      await expect(
+        db
+          .insert(eventRegistration)
+          .values({ eventId, userId: await newUser(), status: "Waitlisted" })
+          .execute()
+      ).rejects.toMatchObject({ cause: { constraint: "event_registration_mode_check" } })
+      await expect(
+        db.update(eventRegistration).set({ status: "Registered" }).where(eq(eventRegistration.id, waiting.id)).execute()
+      ).rejects.toMatchObject({ cause: { constraint: "event_registration_mode_check" } })
+    })
+
+    test("are limited by a positive capacity only in Registration mode", async () => {
+      await newEvent({ ...socialEvent, registrationCapacity: 40 })
+      await expect(newEvent({ ...socialEvent, registrationCapacity: 0 })).rejects.toMatchObject({
+        cause: { constraint: "event_registration_capacity_check" }
+      })
+      await expect(newEvent({ registrationCapacity: 40 })).rejects.toMatchObject({
+        cause: { constraint: "event_registration_capacity_check" }
+      })
+    })
+
     test("can be withdrawn after cancellation, but not renewed", async () => {
       const eventId = await newEvent(socialEvent)
       const registrationId = await newRegistration(eventId, await newUser())
@@ -267,7 +295,7 @@ describe.skipIf(!database)("events schema constraints", () => {
       await expect(
         db
           .insert(eventRegistration)
-          .values({ eventId, userId: await newUser(), withdrawnAt: new Date() })
+          .values({ eventId, userId: await newUser(), status: "Registered", withdrawnAt: new Date() })
           .execute()
       ).rejects.toMatchObject({ cause: { constraint: "event_registration_withdrawn_check" } })
     })
@@ -407,7 +435,7 @@ describe.skipIf(!database)("events schema constraints", () => {
     await db.insert(eventResponse).values({ eventId: strictId, userId: erased, answer: "No", reasonText: "Moving" })
 
     const socialId = await newEvent(socialEvent)
-    const registrationId = await newRegistration(socialId, erased, "See you there")
+    const registrationId = await newRegistration(socialId, erased)
     const allergies = await newQuestion(socialId)
     const alcoholFree = await newQuestion(socialId, "Checkbox")
     await db.insert(eventRegistrationAnswer).values([
@@ -431,7 +459,7 @@ describe.skipIf(!database)("events schema constraints", () => {
     expect(responses).toContainEqual({ userId: null, absenceReasonId: null, comment: null, reasonText: null })
 
     const [registration] = await db.select().from(eventRegistration).where(eq(eventRegistration.id, registrationId))
-    expect(registration).toMatchObject({ userId: null, comment: null, status: "Registered" })
+    expect(registration).toMatchObject({ userId: null, status: "Registered" })
     const answers = await db
       .select({ text: eventRegistrationAnswer.text, checked: eventRegistrationAnswer.checked })
       .from(eventRegistrationAnswer)

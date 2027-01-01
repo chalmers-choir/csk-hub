@@ -2,6 +2,9 @@ import { isIsoDate, isLocalDateTime, stockholmInstant } from "@csk-hub/shared/co
 import {
   DETAIL_LABEL_MAX_LENGTH,
   LONG_TEXT_MAX_LENGTH,
+  MAX_QUESTION_OPTIONS,
+  MAX_REGISTRATION_CAPACITY,
+  MAX_REGISTRATION_QUESTIONS,
   SHORT_TEXT_MAX_LENGTH,
   TITLE_MAX_LENGTH
 } from "@csk-hub/shared/features/events/limits"
@@ -14,7 +17,52 @@ import {
 import { VOICE_FAMILIES } from "@csk-hub/shared/features/voice/model"
 import { z } from "@hono/zod-openapi"
 import type { EventInput } from "../events"
-import { EventTypeSchema, NullableEventDocumentSchema, ParticipationModeSchema, VoiceFamilySchema } from "./schemas"
+import {
+  EventTypeSchema,
+  NullableEventDocumentSchema,
+  ParticipationModeSchema,
+  RegistrationQuestionKindSchema,
+  RegistrationQuestionTopicSchema,
+  VoiceFamilySchema
+} from "./schemas"
+
+const savedQuestionId = z.uuid().optional().openapi({ description: "A saved question's id; none for a new one." })
+
+const RegistrationFormBodySchema = z
+  .object({
+    capacity: z
+      .int()
+      .min(1)
+      .max(MAX_REGISTRATION_CAPACITY)
+      .optional()
+      .openapi({ description: "The most confirmed places; none for no limit." }),
+    questions: z
+      .array(
+        z.union([
+          z.object({
+            id: savedQuestionId,
+            topic: RegistrationQuestionTopicSchema.openapi({
+              description: "A standard question, whose text, kind and options the Hub sets."
+            })
+          }),
+          z.object({
+            id: savedQuestionId,
+            topic: z.null().optional(),
+            label: z.string().max(SHORT_TEXT_MAX_LENGTH),
+            kind: RegistrationQuestionKindSchema,
+            required: z.boolean(),
+            options: z
+              .array(z.object({ id: z.uuid().optional(), label: z.string().max(SHORT_TEXT_MAX_LENGTH) }))
+              .max(MAX_QUESTION_OPTIONS)
+          })
+        ])
+      )
+      .max(MAX_REGISTRATION_QUESTIONS)
+  })
+  .openapi({
+    description:
+      "In Registration mode, the form's questions in order and the capacity. Answered questions keep their kind and are not removed."
+  })
 
 export const EventFormBodySchema = z
   .object({
@@ -44,7 +92,8 @@ export const EventFormBodySchema = z
     }),
     details: z
       .array(z.object({ label: z.string().max(DETAIL_LABEL_MAX_LENGTH), value: z.string().max(LONG_TEXT_MAX_LENGTH) }))
-      .max(50)
+      .max(50),
+    registration: RegistrationFormBodySchema.optional()
   })
   .openapi("EventForm", {
     description:
@@ -99,7 +148,8 @@ export const eventFormSchema = z
     includeFormer: z.boolean().optional(),
     details: z
       .array(z.object({ label: z.string().max(DETAIL_LABEL_MAX_LENGTH), value: z.string().max(LONG_TEXT_MAX_LENGTH) }))
-      .max(50)
+      .max(50),
+    registration: RegistrationFormBodySchema.optional()
   })
   .transform((form): EventInput => ({
     ...form,

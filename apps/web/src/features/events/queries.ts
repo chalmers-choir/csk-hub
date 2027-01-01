@@ -3,6 +3,7 @@ import {
   getEventEditor,
   getEventFormOptions,
   getEventPage,
+  getEventRegistrations,
   getEventResponses,
   getRehearsalSchedule,
   listAbsenceReasons,
@@ -96,7 +97,7 @@ export function eventPageQuery(eventId: string) {
     queryKey: [...eventsQueryKey, "page", eventId],
     queryFn: async () => {
       const page = await read(getEventPage({ path: { eventId } }))
-      const { responses } = page
+      const { responses, registration } = page
       return {
         ...dated(page),
         description: page.description as RichTextDocument | null,
@@ -105,6 +106,15 @@ export function eventPageQuery(eventId: string) {
           ...responses,
           respondBy: dateOrNull(responses.respondBy),
           own: responses.own && { ...responses.own, respondedAt: new Date(responses.own.respondedAt) }
+        },
+        registration: registration && {
+          ...registration,
+          respondBy: dateOrNull(registration.respondBy),
+          own: registration.own && {
+            ...registration.own,
+            registeredAt: new Date(registration.own.registeredAt),
+            withdrawnAt: dateOrNull(registration.own.withdrawnAt)
+          }
         }
       }
     }
@@ -198,6 +208,30 @@ export function eventAttendanceQuery(eventId: string) {
 export type EventAttendanceRoster = QueryData<ReturnType<typeof eventAttendanceQuery>>
 
 export type EventResponsesView = QueryData<ReturnType<typeof eventResponsesQuery>>
+
+/** The roster an Event's managers review: confirmed, waitlisted and withdrawn, with every answer. */
+export function eventRegistrationsQuery(eventId: string) {
+  return queryOptions({
+    queryKey: [...eventsQueryKey, "registrations", eventId],
+    queryFn: async () => {
+      const roster = await read(getEventRegistrations({ path: { eventId } }))
+      const entry = (row: (typeof roster.confirmed)[number]) => ({
+        ...row,
+        registeredAt: new Date(row.registeredAt),
+        withdrawnAt: dateOrNull(row.withdrawnAt)
+      })
+      return {
+        ...roster,
+        respondBy: dateOrNull(roster.respondBy),
+        confirmed: roster.confirmed.map(entry),
+        waitlisted: roster.waitlisted.map(entry),
+        withdrawn: roster.withdrawn.map(entry)
+      }
+    }
+  })
+}
+
+export type EventRegistrations = QueryData<ReturnType<typeof eventRegistrationsQuery>>
 
 export const locationsQuery = queryOptions({
   queryKey: [...eventsQueryKey, "locations"],

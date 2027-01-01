@@ -38,11 +38,12 @@ Event rule, check whether SQL repeats it:
 - Organisation: Group shapes, appointment contexts and Voice fields
   ([migration](../../apps/api/drizzle/20261116194645_redesign-organisation-appointments/migration.sql)).
   They don't run when Erasure clears the person
-  ([migration](../../apps/api/drizzle/20270101020358_keep-participation-after-erasure/migration.sql)).
+  ([migration](../../apps/api/drizzle/20270101022651_keep-participation-after-erasure/migration.sql)).
 - Association membership: a User has one status at a time
-  ([migration](../../apps/api/drizzle/20270101020357_add-association-membership/migration.sql)).
+  ([migration](../../apps/api/drizzle/20270101022649_add-association-membership/migration.sql)).
 - Events: participation changes, Responses and Erasure
-  ([migration](../../apps/api/drizzle/20261008134757_events/migration.sql)).
+  ([migration](../../apps/api/drizzle/20261008134757_events/migration.sql)), and which Registrations an Event
+  accepts and their Erasure ([migration](../../apps/api/drizzle/20270101010219_event-registration-capacity/migration.sql)).
 
 PostgreSQL has no `=` for a domain over an enum. A query that filters on `voice_capability.voice`
 must cast it (`${voiceCapability.voice}::voice = 'B1'`), or it fails with "operator does not exist".

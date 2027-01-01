@@ -1,5 +1,5 @@
 import { stockholmDate } from "@csk-hub/shared/core/dates"
-import { collectsResponses, type EventStatus } from "@csk-hub/shared/features/events/model"
+import { collectsRegistrations, collectsResponses, type EventStatus } from "@csk-hub/shared/features/events/model"
 import type { RichTextDocument } from "@csk-hub/shared/features/rich-text/document"
 import type { Voice } from "@csk-hub/shared/features/voice/model"
 import { asc, eq } from "drizzle-orm"
@@ -20,6 +20,7 @@ import {
 } from "@/features/org-structure"
 import { type EventsAccess, eventGroupContext } from "../access"
 import { attendanceRoster, ownAttendance } from "../attendance"
+import { getRegistrationForReader } from "../registrations/event-page"
 import { listPickableAbsenceReasons, listResponses } from "../responses"
 import { rehearsalKindOf, rehearsedChoir, targetsOf } from "./targets"
 
@@ -128,6 +129,13 @@ export async function getEventPage(
           choirId: rehearsedChoir(row, targets)?.groupId ?? null,
           now
         })
+      : null,
+    registration: collectsRegistrations(row.participationMode)
+      ? await getRegistrationForReader(database, row, {
+          userId: viewer.userId,
+          inAudience: inAudience(member, { ...row, targets }, now),
+          now
+        })
       : null
   }
 }
@@ -149,6 +157,7 @@ async function readEvent(database: Database, eventId: string) {
       respondBy: event.respondBy,
       participationMode: event.participationMode,
       includeFormer: event.includeFormer,
+      registrationCapacity: event.registrationCapacity,
       seriesId: event.seriesId,
       locationText: event.locationText,
       locationName: location.name,

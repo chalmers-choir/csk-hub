@@ -27,6 +27,7 @@ import {
   EventTypeSchema,
   NullableEventDocumentSchema,
   ParticipationModeSchema,
+  RegistrationQuestionSchema,
   violations,
   VoiceFamilySchema
 } from "./schemas"
@@ -70,7 +71,9 @@ const FormValuesSchema = z
     costInfo: z.string(),
     targets: z.array(z.object({ groupId: z.string(), voiceFamily: VoiceFamilySchema.or(z.literal("")) })),
     includeFormer: z.boolean(),
-    details: z.array(z.object({ label: z.string(), value: z.string() }))
+    details: z.array(z.object({ label: z.string(), value: z.string() })),
+    registrationCapacity: z.string().openapi({ description: "Blank for no limit." }),
+    questions: z.array(RegistrationQuestionSchema)
   })
   .openapi("EventFormValues", {
     description:

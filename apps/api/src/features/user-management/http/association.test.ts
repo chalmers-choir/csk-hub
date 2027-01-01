@@ -222,10 +222,12 @@ describeWithDatabase("Association membership over HTTP", database, (t) => {
   test("an invitation whose status can't be saved leaves no User behind, so it can be sent again", async () => {
     const client = await admin()
     const person = invitee("Retried Rut")
+    using logs = captureLogs()
     await t.db.execute(sql`alter table association_membership rename to association_membership_away`)
     try {
       const failed = await inviteUser({ client, body: { ...person, associationStatus: "active" } })
       expect(failed.response?.ok).toBe(false)
+      expect(logs.error).toHaveBeenCalledWith("admin.users.create-failed", expect.anything())
     } finally {
       await t.db.execute(sql`alter table association_membership_away rename to association_membership`)
     }

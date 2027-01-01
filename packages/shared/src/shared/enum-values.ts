@@ -22,3 +22,10 @@ export const PARTICIPATION_MODE_VALUES = ["None", "ResponseRequired", "ResponseR
 export const RSVP_ANSWER_VALUES = ["Yes", "No", "Maybe"] as const
 
 export const ASSOCIATION_STATUS_VALUES = ["active", "passive", "former"] as const
+
+export const REGISTRATION_STATUS_VALUES = ["Registered", "Waitlisted", "Withdrawn"] as const
+
+export const REGISTRATION_QUESTION_KIND_VALUES = ["Text", "SingleChoice", "MultipleChoice", "Checkbox"] as const
+
+/** The standard Registration questions, which read the same on every form. */
+export const REGISTRATION_QUESTION_TOPIC_VALUES = ["food", "drinks", "song"] as const

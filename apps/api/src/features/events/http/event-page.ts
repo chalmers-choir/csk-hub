@@ -12,6 +12,9 @@ import {
   NullableEventDocumentSchema,
   ParticipationModeSchema,
   RehearsalKindSchema,
+  RegistrationQuestionSchema,
+  RegistrationAnswerSchema,
+  RegistrationStatusSchema,
   TargetSchema
 } from "./schemas"
 
@@ -68,7 +71,38 @@ const EventPageSchema = z
           .openapi({ description: "Attending names and, for a whole-choir rehearsal, their voice on the event date." })
       })
       .nullable()
-      .openapi({ description: "Null when the Event collects no Responses. Never carries others' comments or reasons." })
+      .openapi({
+        description: "Null when the Event collects no Responses. Never carries others' comments or reasons."
+      }),
+    registration: z
+      .object({
+        respondBy: instant()
+          .nullable()
+          .openapi({ description: "Sign-ups and answer edits close then, or at the start." }),
+        capacity: z.int().nullable().openapi({ description: "Null for no limit." }),
+        placesLeft: z.int().nullable(),
+        waitlisted: z.int(),
+        canRegister: z
+          .boolean()
+          .openapi({ description: "May sign up or edit their answers: in the Audience while Registration is open." }),
+        canWithdraw: z.boolean(),
+        questions: z.array(RegistrationQuestionSchema),
+        own: z
+          .object({
+            status: RegistrationStatusSchema,
+            registeredAt: instant(),
+            withdrawnAt: instant().nullable(),
+            queuePosition: z.int().nullable().openapi({ description: "From 1, while eligible and Waitlisted." }),
+            answers: z.array(RegistrationAnswerSchema)
+          })
+          .nullable(),
+        prefilled: z.array(RegistrationAnswerSchema).openapi({
+          description:
+            "The caller's answers from their last sign-up, to start a new one from. Not saved for this Event."
+        })
+      })
+      .nullable()
+      .openapi({ description: "Null unless the Event is in Registration mode. Never carries anyone else's answers." })
   })
   .openapi("EventPage", {
     description: "An Event as its Audience reads it. A Gig's external contact is never part of it."
@@ -96,7 +130,7 @@ export const eventPageRouter = createRouter({ invalidParams: notFound }).openapi
   const access = eventsAccess(c.var.services.database, c.var.actor)
   const page = await getCurrentEventPage(access, { eventId: c.req.valid("param").eventId, now: new Date() })
   if (!page) return notFound(c)
-  const { canManage, canViewResponses, responses, ...rest } = page
+  const { canManage, canViewResponses, responses, registration, ...rest } = page
   return c.json(
     {
       ...rest,
@@ -110,6 +144,15 @@ export const eventPageRouter = createRouter({ invalidParams: notFound }).openapi
         own: responses.own && { ...responses.own, respondedAt: iso(responses.own.respondedAt) },
         reasons: responses.reasons,
         summary: responses.summary
+      },
+      registration: registration && {
+        ...registration,
+        respondBy: isoOrNull(registration.respondBy),
+        own: registration.own && {
+          ...registration.own,
+          registeredAt: iso(registration.own.registeredAt),
+          withdrawnAt: isoOrNull(registration.own.withdrawnAt)
+        }
       }
     },
     200

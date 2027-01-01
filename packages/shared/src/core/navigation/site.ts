@@ -10,12 +10,18 @@ export const ROUTES = {
   privacy: "/privacy",
   resetPassword: "/reset-password",
   messages: "/messages",
+  events: "/events",
   news: "/news"
 } as const
 
 /** A Conversation's page, which a new-message push opens. */
 export function conversationPath(conversationId: string) {
   return `${ROUTES.messages}/${encodeURIComponent(conversationId)}`
+}
+
+/** An Event's page, which a promotion push opens. */
+export function eventPath(eventId: string) {
+  return `${ROUTES.events}/${encodeURIComponent(eventId)}`
 }
 
 /** A Post's permalink, which a new-Post push opens. */

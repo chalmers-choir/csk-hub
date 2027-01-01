@@ -198,7 +198,7 @@ export async function listActiveAudience(
   return users.filter(({ id }) => inAudience(memberOf(id), { ...eventRow, targets }, now))
 }
 
-async function audienceTargets(database: Database, eventId: string): Promise<AudienceTarget[]> {
+export async function audienceTargets(database: Database, eventId: string): Promise<AudienceTarget[]> {
   const rows = await database
     .select({ groupId: eventTarget.groupId, voiceFamily: eventTarget.voiceFamily })
     .from(eventTarget)

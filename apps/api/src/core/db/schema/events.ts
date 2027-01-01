@@ -2,6 +2,9 @@ import {
   EVENT_STATUS_VALUES,
   EVENT_TYPE_VALUES,
   PARTICIPATION_MODE_VALUES,
+  REGISTRATION_QUESTION_KIND_VALUES,
+  REGISTRATION_QUESTION_TOPIC_VALUES,
+  REGISTRATION_STATUS_VALUES,
   RSVP_ANSWER_VALUES
 } from "@csk-hub/shared/shared/enum-values"
 import type { JSONContent } from "@tiptap/core"
@@ -34,6 +37,8 @@ import { voiceFamily } from "./voice"
 //   4. the `event_registration_question_check` trigger and its function
 //   5. the `event_registration_answer_check` trigger and its function
 //   6. the `event_response_erasure` and `event_registration_erasure` triggers and their functions
+// `drizzle/20270101010219_event-registration-capacity/migration.sql` replaces the functions of
+// `event_registration_check` and `event_registration_erasure`.
 // drizzle-kit neither generates nor diffs them. A regenerated migration loses them unless they are
 // copied back, and changing one later takes a hand-written migration. The triggers raise errors
 // that name a constraint, so callers can map them like any other constraint violation.
@@ -47,13 +52,9 @@ export const participationMode = pgEnum("participation_mode", PARTICIPATION_MODE
 
 export const rsvpAnswer = pgEnum("rsvp_answer", RSVP_ANSWER_VALUES)
 export const attendanceStatus = pgEnum("attendance_status", ["Present", "Excused", "Absent"])
-export const registrationStatus = pgEnum("registration_status", ["Registered", "Withdrawn"])
-export const registrationQuestionKind = pgEnum("registration_question_kind", [
-  "Text",
-  "SingleChoice",
-  "MultipleChoice",
-  "Checkbox"
-])
+export const registrationStatus = pgEnum("registration_status", REGISTRATION_STATUS_VALUES)
+export const registrationQuestionKind = pgEnum("registration_question_kind", REGISTRATION_QUESTION_KIND_VALUES)
+export const registrationQuestionTopic = pgEnum("registration_question_topic", REGISTRATION_QUESTION_TOPIC_VALUES)
 
 /** Archived, never deleted. */
 export const location = pgTable(
@@ -105,7 +106,7 @@ export const event = pgTable(
     // Shown instead of the Location when set.
     locationText: text("location_text"),
     callTime: timestamp("call_time", { withTimezone: true }),
-    // Late Responses and Registrations are accepted and flagged, never blocked.
+    // Late Responses are accepted and flagged. In Registration mode it closes sign-ups and answer edits.
     respondBy: timestamp("respond_by", { withTimezone: true }),
     // No database default: the app picks one by type, and the organiser may override it.
     // Hand-written in drizzle/20261008134757_events/migration.sql (1): the `event_participation_mode_change_check`
@@ -117,6 +118,8 @@ export const event = pgTable(
     // Everyone in CSK leaves out Former members unless the organiser includes them. That it is only set on an Event
     // without Targets is the app's job.
     includeFormer: boolean("include_former").default(false).notNull(),
+    // The most confirmed Registrations; null for no limit.
+    registrationCapacity: integer("registration_capacity"),
     seriesId: uuid("series_id").references(() => eventSeries.id, { onDelete: "restrict" }),
     // Null after Erasure.
     createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
@@ -132,7 +135,11 @@ export const event = pgTable(
     check("event_period_check", sql`${table.endsAt} > ${table.startsAt}`),
     check("event_call_time_check", sql`${table.callTime} IS NULL OR ${table.callTime} <= ${table.startsAt}`),
     check("event_respond_by_check", sql`${table.respondBy} IS NULL OR ${table.respondBy} <= ${table.startsAt}`),
-    check("event_respond_by_mode_check", sql`${table.participationMode} <> 'None' OR ${table.respondBy} IS NULL`)
+    check("event_respond_by_mode_check", sql`${table.participationMode} <> 'None' OR ${table.respondBy} IS NULL`),
+    check(
+      "event_registration_capacity_check",
+      sql`${table.registrationCapacity} IS NULL OR (${table.registrationCapacity} > 0 AND ${table.participationMode} = 'Registration')`
+    )
   ]
 )
 
@@ -293,10 +300,12 @@ export const eventRegistrationQuestion = pgTable(
     label: text("label").notNull(),
     kind: registrationQuestionKind("kind").notNull(),
     required: boolean("required").default(false).notNull(),
+    // Set for a standard question. Its label and its options' labels are then keys, not text.
+    topic: registrationQuestionTopic("topic"),
     sortOrder: integer("sort_order").notNull()
   },
   (table) => [
-    index("event_registration_question_event_id_idx").on(table.eventId),
+    unique("event_registration_question_event_topic_unique").on(table.eventId, table.topic),
     check("event_registration_question_label_not_blank_check", sql`length(btrim(${table.label})) > 0`)
   ]
 )
@@ -326,10 +335,11 @@ export const eventRegistrationQuestionOption = pgTable(
  * No row means not signed up, never a No or an absence. Withdrawing keeps the row and its answers.
  * A surrogate key lets the row outlive its User.
  *
- * Hand-written in drizzle/20261008134757_events/migration.sql (3): the `event_registration_check` trigger accepts a
- * Registration only on an Event in Registration mode, and registering (status Registered) only
- * while the Event is Published (`event_registration_mode_check`).
- * Hand-written in drizzle/20261008134757_events/migration.sql (6): Erasure also wipes `comment` and every text answer.
+ * Hand-written in drizzle/20270101010219_event-registration-capacity/migration.sql, replacing (3) of the events
+ * migration: the `event_registration_check` trigger accepts a Registration only on an Event in
+ * Registration mode, and an active one (Registered or Waitlisted) only while the Event is Published
+ * (`event_registration_mode_check`).
+ * Hand-written in the same migration, replacing that part of (6): Erasure also wipes every text answer.
  */
 export const eventRegistration = pgTable(
   "event_registration",
@@ -340,9 +350,9 @@ export const eventRegistration = pgTable(
       .references(() => event.id, { onDelete: "cascade" }),
     // Null after Erasure.
     userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
-    status: registrationStatus("status").default("Registered").notNull(),
-    comment: text("comment"),
-    // Late when after the Event's `respondBy`.
+    // No database default: a forgotten status would take a place without checking the capacity.
+    status: registrationStatus("status").notNull(),
+    // The place in the waitlist queue. Signing up or rejoining sets it; edits and promotions keep it.
     registeredAt: timestamp("registered_at", { withTimezone: true }).defaultNow().notNull(),
     withdrawnAt: timestamp("withdrawn_at", { withTimezone: true })
   },

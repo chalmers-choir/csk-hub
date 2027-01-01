@@ -1,3 +1,4 @@
+import { standardQuestion } from "@csk-hub/shared/features/events/standard-questions"
 import { expect, test } from "bun:test"
 import type { EventFormValues } from "@csk-hub/shared/features/events/form-values"
 import { EMPTY_EVENT_FORM, eventBody } from "./form-input"
@@ -51,8 +52,65 @@ test("the Event body holds only what the form shows, and leaves blank fields out
     ],
     // Only without Targets.
     includeFormer: false,
-    details: [{ label: "Dress code", value: "Kavaj" }]
+    details: [{ label: "Dress code", value: "Kavaj" }],
+    registration: undefined
   })
+})
+
+test("a sittning sends its capacity and questions, keeping saved ids and dropping options a kind has none of", () => {
+  const sittning = eventBody({
+    ...REHEARSAL,
+    type: "Social",
+    participationMode: "Registration",
+    registrationCapacity: " 80 ",
+    questions: [
+      {
+        id: "meal",
+        label: "Meal",
+        kind: "SingleChoice",
+        required: true,
+        topic: null,
+        options: [
+          { id: "meat", label: "Meat" },
+          { id: "", label: "Vegetarian" }
+        ]
+      },
+      {
+        id: "",
+        label: "Alcohol",
+        kind: "Checkbox",
+        required: false,
+        topic: null,
+        options: [{ id: "", label: "Left over" }]
+      }
+    ]
+  })
+  expect(sittning.registration).toEqual({
+    capacity: 80,
+    questions: [
+      {
+        id: "meal",
+        label: "Meal",
+        kind: "SingleChoice",
+        required: true,
+        options: [
+          { id: "meat", label: "Meat" },
+          { id: undefined, label: "Vegetarian" }
+        ]
+      },
+      { id: undefined, label: "Alcohol", kind: "Checkbox", required: false, options: [] }
+    ]
+  })
+  expect(eventBody({ ...REHEARSAL, participationMode: "Registration" }).registration).toEqual({
+    capacity: undefined,
+    questions: []
+  })
+})
+
+test("a standard question is sent by its topic alone", () => {
+  const question = { ...standardQuestion("food"), id: "", options: [] }
+  const body = eventBody({ ...REHEARSAL, participationMode: "Registration", questions: [question] })
+  expect(body.registration?.questions).toEqual([{ id: undefined, topic: "food" }])
 })
 
 test("an all-day Gig sends its days and its contact", () => {

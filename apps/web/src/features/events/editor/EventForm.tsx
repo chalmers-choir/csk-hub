@@ -17,6 +17,7 @@ import type { EventFormOptions } from "../queries"
 import { AboutFields } from "./AboutFields"
 import { AdvancedFields } from "./AdvancedFields"
 import { AudienceFields } from "./AudienceFields"
+import { RegistrationFields } from "./RegistrationFields"
 import { eventFormVersion, parseStoredEvent } from "./unsaved-event"
 
 type EventFormProps<Saved> = {
@@ -149,6 +150,7 @@ function EventEditor({
       {notice}
       <AboutFields form={form} options={options} errorFor={errorFor} />
       <AudienceFields form={form} options={options} errorFor={errorFor} />
+      <RegistrationFields form={form} errorFor={errorFor} />
       <AdvancedFields form={form} options={options} errorFor={errorFor} />
       {children}
     </form>

@@ -54,6 +54,10 @@ describe.skipIf(!database)("seedEvents", () => {
         "CSK:s julkonsert",
         "Lunchkonsert i Kårhuset",
         "Bastukalas",
+        "Åttiotalssittning",
+        "Ost- och vinprovning",
+        "Spelkväll",
+        "Kubbturnering",
         "Januarimötet",
         "Decembermötet",
         "Förbrödringsgasken",
@@ -71,9 +75,10 @@ describe.skipIf(!database)("seedEvents", () => {
 
     const events = await t.db.select().from(event)
     const statuses = events.map(({ status }) => status)
-    // Each Choir has its own concert, Cancelled extra rehearsal and weekly rehearsal series.
+    // Each Choir has its own concert, Cancelled extra rehearsal and weekly rehearsal series. Kubbturnering
+    // is Cancelled too.
     expect(statuses.filter((status) => status === "Draft")).toHaveLength(2)
-    expect(statuses.filter((status) => status === "Cancelled")).toHaveLength(3)
+    expect(statuses.filter((status) => status === "Cancelled")).toHaveLength(4)
     const series = events.filter(({ seriesId }) => seriesId !== null)
     expect(new Set(series.map(({ seriesId }) => seriesId)).size).toBe(3)
     expect(series).toHaveLength(24)

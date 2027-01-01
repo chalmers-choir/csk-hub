@@ -24,7 +24,9 @@ const SAVED: EventFormValues = {
   costInfo: "",
   targets: [],
   includeFormer: false,
-  details: []
+  details: [],
+  registrationCapacity: "",
+  questions: []
 }
 
 const paragraph = (text: string) => ({
@@ -38,7 +40,18 @@ describe("the Event form's unsaved copy", () => {
       ...SAVED,
       description: paragraph("Kavaj"),
       targets: [{ groupId: "kk", voiceFamily: "" }],
-      includeFormer: true
+      includeFormer: true,
+      registrationCapacity: "40",
+      questions: [
+        {
+          id: "",
+          label: "Meal",
+          kind: "SingleChoice",
+          required: true,
+          topic: "drinks",
+          options: [{ id: "", label: "Fish" }]
+        }
+      ]
     }
     expect(parseStoredEvent(JSON.parse(JSON.stringify(values)))).toEqual(values)
   })
@@ -47,6 +60,10 @@ describe("the Event form's unsaved copy", () => {
     expect(parseStoredEvent(null)).toBeNull()
     expect(parseStoredEvent({ ...SAVED, type: "Picnic" })).toBeNull()
     expect(parseStoredEvent({ ...SAVED, participationMode: undefined })).toBeNull()
+    expect(parseStoredEvent({ ...SAVED, questions: [{ label: "Meal", kind: "Essay" }] })?.questions).toEqual([])
+    const [question] =
+      parseStoredEvent({ ...SAVED, questions: [{ label: "Meal", kind: "Text", topic: "car" }] })?.questions ?? []
+    expect(question?.topic).toBeNull()
   })
 
   test("restores only valid voice families without silently broadening the audience", () => {
