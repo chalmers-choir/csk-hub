@@ -1,4 +1,5 @@
 import { stockholmToday } from "@csk-hub/shared/core/dates"
+import { insertMemberships } from "@test/memberships"
 import {
   currentOrganisationYear,
   GroupType,
@@ -11,7 +12,7 @@ import { createAuthorization } from "@/core/authz/authorization"
 import type { PostAddress, PostAudienceTarget } from "@/core/authz/model"
 import { associationMembership } from "@/core/db/schema/association-membership"
 import { user } from "@/core/db/schema/auth"
-import { choir, directMembership, group, positionAppointment, section } from "@/core/db/schema/org-structure"
+import { choir, group, positionAppointment, section } from "@/core/db/schema/org-structure"
 import { post } from "@/core/db/schema/posts"
 import { createTestDatabase, type TestDatabase } from "@test/database"
 import { createPostCommand } from "./compose/commands"
@@ -79,12 +80,12 @@ function fixture(database: TestDatabase) {
     gigGroup: (name: string) => createGroup({ name, type: GroupType.GigGroup }),
 
     async join(userId: string, groupId: string, voice: VoiceDivision | null = null) {
-      await db.insert(directMembership).values({ userId, groupId, voice, startDate: "2020-01-01" })
+      await insertMemberships(db, { userId, groupId, voice, startDate: "2020-01-01" })
     },
 
     /** Helps in an annual Group for this year. */
     async help(userId: string, groupId: string) {
-      await db.insert(directMembership).values({ userId, groupId, ...organisationYearPeriod(organisationYear) })
+      await insertMemberships(db, { userId, groupId, ...organisationYearPeriod(organisationYear) })
     },
 
     async appointToBoard(userId: string, boardId: string, positionCode: PositionCode) {

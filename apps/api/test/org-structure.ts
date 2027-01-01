@@ -5,12 +5,13 @@ import {
   sectionName
 } from "@csk-hub/shared/core/org-structure"
 import type { Voice, VoiceDivision } from "@csk-hub/shared/features/voice/model"
-import { and, asc, eq } from "drizzle-orm"
+import { and, eq } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
 import { user } from "@/core/db/schema/auth"
-import { directMembership, group, section } from "@/core/db/schema/org-structure"
+import { group, section } from "@/core/db/schema/org-structure"
 import { voiceCapability } from "@/core/db/schema/voice"
 import { createTestDatabase, type TestDatabase } from "./database"
+import { membershipsWhere } from "./memberships"
 import {
   createChoir,
   createOrganisationGroup,
@@ -85,22 +86,14 @@ function fixture({ db, drop, url }: TestDatabase) {
       return memberships.filter((membership) => membership.groupId === groupId)
     },
 
-    /** Someone's stored Memberships of any period, oldest first. */
+    /** Someone's recorded Memberships of any period, oldest first. */
     async membershipsOf(userId: string) {
-      return db
-        .select()
-        .from(directMembership)
-        .where(eq(directMembership.userId, userId))
-        .orderBy(asc(directMembership.startDate))
+      return membershipsWhere(db, { userId })
     },
 
-    /** The stored Memberships of a Group, of any period, oldest first. */
+    /** The recorded Memberships of a Group, of any period, oldest first. */
     async membershipsIn(groupId: string) {
-      return db
-        .select()
-        .from(directMembership)
-        .where(eq(directMembership.groupId, groupId))
-        .orderBy(asc(directMembership.startDate))
+      return membershipsWhere(db, { groupId })
     },
 
     /** A singleton Group identity, independent of its localized label. */

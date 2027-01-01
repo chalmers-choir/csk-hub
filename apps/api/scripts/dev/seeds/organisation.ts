@@ -10,16 +10,24 @@ import {
   PositionCode
 } from "@csk-hub/shared/core/org-structure"
 import type { VoiceDivision, VoiceFamily } from "@csk-hub/shared/features/voice/model"
-import { and, asc, eq, inArray, isNull, lte, notInArray, or } from "drizzle-orm"
+import { and, asc, eq, inArray, isNotNull, isNull, lte, ne, notInArray, or } from "drizzle-orm"
 import { overlapping } from "@/core/db/periods"
-import { alias } from "drizzle-orm/pg-core"
 import { user } from "@/core/db/schema/auth"
-import { directMembership, group, positionAppointment, section } from "@/core/db/schema/org-structure"
+import {
+  choirPlacement,
+  directMembership,
+  group,
+  positionAppointment,
+  section,
+  voicePeriod
+} from "@/core/db/schema/org-structure"
 import { appointPosition } from "@/features/org-structure/appointments"
+import { recordChoirPlacement } from "@/features/org-structure/choir-placements"
 import { addDirectMembership } from "@/features/org-structure/direct-membership"
 import { prepareOrganisationYear } from "@/features/org-structure/group-management"
+import { voicePeriods } from "@/features/org-structure/recorded-memberships"
 import { DEMO_ACCOUNTS } from "./accounts"
-import { FORMER_MEMBERS, PASSIVE_MEMBERS, POSITION_HOLDERS, SEED_USERS, type SeedDatabase } from "./data"
+import { DIRIGENTS, FORMER_MEMBERS, PASSIVE_MEMBERS, POSITION_HOLDERS, SEED_USERS, type SeedDatabase } from "./data"
 
 const EARLIER_YEARS = 2
 const HELPERS = 3
@@ -40,7 +48,6 @@ const ANNUAL_POSITIONS = [
   [GroupType.TourCommittee, PositionCode.FinancialOfficer]
 ] as const
 const ANNUAL_CHOIR_POSITIONS = [PositionCode.ChoirConcertMaster, PositionCode.ChoirGigCoordinator]
-const CONTINUING_CHOIR_POSITIONS = [PositionCode.Conductor, PositionCode.MusicLibrarian]
 
 type Period = { startDate: IsoDate; endDate: IsoDate }
 type Singer = Awaited<ReturnType<typeof choirSingers>>[number]
@@ -50,15 +57,19 @@ export async function giveFormerMembersTheirHistory(database: SeedDatabase, toda
   const { startDate: endDate } = organisationYearPeriod(currentOrganisationYear(today))
   for (const [index, voice] of (["S1", "T1"] as const).entries()) {
     const member = FORMER_MEMBERS[index as 0 | 1]
-    const [sung] = await database.select({ groupId: section.groupId }).from(section).where(eq(section.voice, voice))
-    if (!sung) throw new Error(`No Section sings ${voice}; run \`bun run ops org bootstrap --yes\` first.`)
+    const [sung] = await database
+      .select({ choirId: group.choirId })
+      .from(section)
+      .innerJoin(group, eq(group.id, section.groupId))
+      .where(eq(section.voice, voice))
+    if (!sung?.choirId) throw new Error(`No Section sings ${voice}; run \`bun run ops org bootstrap --yes\` first.`)
     must(
-      await addDirectMembership(database, {
+      await recordChoirPlacement(database, {
         userId: member.id,
-        groupId: sung.groupId,
+        choirId: sung.choirId,
         startDate: member.joined,
         endDate,
-        voice
+        voices: [{ startDate: member.joined, voice }]
       })
     )
   }
@@ -140,7 +151,7 @@ async function fillYear(database: SeedDatabase, year: number, current: number) {
     }
     for (const { id } of await groupsOfType(database, GroupType.Choir)) {
       const sings = ({ choirId }: Singer) => choirId === id
-      for (const code of CONTINUING_CHOIR_POSITIONS) await appoint(code, id, sings, continuing)
+      await appoint(PositionCode.MusicLibrarian, id, sings, continuing)
       for (const code of ANNUAL_CHOIR_POSITIONS) await appoint(code, id, sings, { organisationYear: year })
     }
   }
@@ -157,7 +168,31 @@ async function fillYear(database: SeedDatabase, year: number, current: number) {
     } else for (let helper = 0; helper < HELPERS; helper++) await join(groupId)
   }
 
-  if (isCurrent) added += await fillGigGroups(database, period)
+  if (isCurrent) added += (await appointDirigents(database, period)) + (await fillGigGroups(database, period))
+  return added
+}
+
+/** Each leads the Choir they were placed in, where they have no Voice. */
+async function appointDirigents(database: SeedDatabase, period: Period) {
+  const placements = await database
+    .select({ userId: choirPlacement.userId, choirId: choirPlacement.choirId })
+    .from(choirPlacement)
+    .leftJoin(voicePeriod, eq(voicePeriod.placementId, choirPlacement.id))
+    .where(
+      and(
+        inArray(choirPlacement.userId, DIRIGENTS),
+        isNull(voicePeriod.id),
+        isNull(choirPlacement.endDate),
+        lte(choirPlacement.startDate, period.startDate)
+      )
+    )
+  let added = 0
+  for (const { userId, choirId } of placements) {
+    if (!userId || (await isHeld(database, PositionCode.Conductor, choirId, period))) continue
+    const tenure = { userId, positionCode: PositionCode.Conductor, contextGroupId: choirId }
+    must(await appointPosition(database, { ...tenure, startDate: period.startDate }))
+    added++
+  }
   return added
 }
 
@@ -213,27 +248,18 @@ async function fillGigGroups(database: SeedDatabase, period: Period) {
 
 /** Example singers with access who never took time off and were in their Choir when the period began. */
 async function choirSingers(database: SeedDatabase, { startDate }: Period) {
-  const sectionMembership = alias(directMembership, "section_membership")
-  const sectionGroup = alias(group, "section_group")
+  const voices = voicePeriods(database)
   return database
     .select({
       userId: user.id,
-      choirId: directMembership.groupId,
-      sectionId: sectionGroup.id,
-      inSectionSince: sectionMembership.startDate,
-      voice: sectionMembership.voice
+      choirId: choirPlacement.choirId,
+      sectionId: voices.sectionId,
+      inSectionSince: voices.startDate,
+      voice: voices.voice
     })
     .from(user)
-    .innerJoin(directMembership, eq(directMembership.userId, user.id))
-    .innerJoin(sectionMembership, eq(sectionMembership.userId, user.id))
-    .innerJoin(
-      sectionGroup,
-      and(
-        eq(sectionGroup.id, sectionMembership.groupId),
-        eq(sectionGroup.type, GroupType.Section),
-        eq(sectionGroup.choirId, directMembership.groupId)
-      )
-    )
+    .innerJoin(choirPlacement, eq(choirPlacement.userId, user.id))
+    .innerJoin(voices, and(eq(voices.placementId, choirPlacement.id), isNotNull(voices.sectionId)))
     .where(
       and(
         inArray(
@@ -242,9 +268,9 @@ async function choirSingers(database: SeedDatabase, { startDate }: Period) {
         ),
         notInArray(user.id, Object.values(PASSIVE_MEMBERS)),
         or(isNull(user.banned), eq(user.banned, false)),
-        isNull(directMembership.endDate),
-        isNull(sectionMembership.endDate),
-        lte(directMembership.startDate, startDate)
+        isNull(choirPlacement.endDate),
+        isNull(voices.endDate),
+        lte(choirPlacement.startDate, startDate)
       )
     )
     .orderBy(asc(user.id))
@@ -257,12 +283,7 @@ async function availableSingers(database: SeedDatabase, period: Period) {
     .select({ userId: directMembership.userId })
     .from(directMembership)
     .innerJoin(group, eq(group.id, directMembership.groupId))
-    .where(
-      and(
-        notInArray(group.type, [GroupType.Choir, GroupType.Section, GroupType.GigGroup]),
-        overlapping(directMembership, period)
-      )
-    )
+    .where(and(ne(group.type, GroupType.GigGroup), overlapping(directMembership, period)))
   const holders = await database
     .select({ userId: positionAppointment.userId })
     .from(positionAppointment)

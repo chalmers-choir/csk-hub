@@ -29,10 +29,13 @@ test.beforeAll(async ({ browser }) => {
   await sql(`insert into choir (group_id) values ($1)`, [choirId])
   const committee = await sql(`insert into "group" (name, type) values ($1, 'gig-group') returning id`, [committeeName])
   const committeeId = committee.rows[0].id
+  await sql(`insert into choir_placement (user_id, choir_id, start_date) values ($1, $2, '2020-01-01')`, [
+    singer.id,
+    choirId
+  ])
   await sql(
-    `insert into direct_membership (user_id, group_id, start_date, voice)
-     values ($1, $3, '2020-01-01', null), ($2, $4, '2020-01-01', 'B2')`,
-    [singer.id, organiser.id, choirId, committeeId]
+    `insert into direct_membership (user_id, group_id, start_date, voice) values ($1, $2, '2020-01-01', 'B2')`,
+    [organiser.id, committeeId]
   )
   await sql(
     `insert into position_appointment (user_id, position_code, context_group_id, start_date)

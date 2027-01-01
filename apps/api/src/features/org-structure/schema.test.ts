@@ -1,13 +1,15 @@
 import { afterAll, describe, expect, test } from "bun:test"
 import { GROUP_POLICIES, GroupType, POSITION_DEFINITIONS, PositionCode } from "@csk-hub/shared/core/org-structure"
-import { sql } from "drizzle-orm"
+import { eq, sql } from "drizzle-orm"
 import {
+  choirPlacement,
   directMembership,
   group,
   groupTypePolicy,
   position,
   positionAppointment,
-  positionGrant
+  positionGrant,
+  voicePeriod
 } from "@/core/db/schema/org-structure"
 import { createOrganisationGroup } from "./group-management"
 import { createOrgStructureTestDatabase, expectSuccess } from "@test/org-structure"
@@ -74,22 +76,60 @@ describe.skipIf(!database)("final organisation schema", () => {
     ).rejects.toMatchObject({ cause: { constraint: "position_appointment_board_excl" } })
   })
 
-  test("Section Voice containment and direct period overlap are database enforced", async () => {
+  test("a Choir placement holds Voices that its Sections sing, within its dates", async () => {
     const userId = await t.user()
+    const choirId = await t.groupId("MK")
     const sectionId = await t.groupId("MKB1")
+    const insert = (values: Partial<typeof voicePeriod.$inferInsert>) =>
+      t.db
+        .insert(voicePeriod)
+        .values({ placementId, startDate: "2025-01-01", sectionId, voice: "B1", ...values })
+        .execute()
+    const refusedBy = (constraint: string) => ({ cause: { constraint } })
+
+    const period = { userId, choirId, startDate: "2025-01-01", endDate: "2026-01-01" }
+    const [placement] = await t.db.insert(choirPlacement).values(period).returning()
+    const placementId = placement?.id as string
     await expect(
       t.db
-        .insert(directMembership)
-        .values({ userId, groupId: sectionId, startDate: "2025-01-01", voice: "B2" })
+        .insert(choirPlacement)
+        .values({ ...period, startDate: "2025-12-31", endDate: null })
         .execute()
-    ).rejects.toMatchObject({ cause: { constraint: "direct_membership_voice_check" } })
-    await t.db.insert(directMembership).values({ userId, groupId: sectionId, startDate: "2025-01-01", voice: "B1" })
-    await expect(
+    ).rejects.toMatchObject(refusedBy("choir_placement_overlap_excl"))
+
+    for (const values of [{ voice: "B2" }, { sectionId: await t.groupId("KKB") }] as const)
+      await expect(insert(values)).rejects.toMatchObject(refusedBy("voice_period_section_check"))
+    await expect(insert({ sectionId: null })).rejects.toMatchObject(refusedBy("voice_period_voice_check"))
+    for (const startDate of ["2024-12-31", "2026-01-01"])
+      await expect(insert({ startDate })).rejects.toMatchObject(refusedBy("voice_period_range_check"))
+    await insert({ startDate: "2025-06-01" })
+    await expect(insert({ startDate: "2025-06-01" })).rejects.toMatchObject(refusedBy("voice_period_start_unique"))
+
+    const update = (values: Partial<typeof choirPlacement.$inferInsert>) =>
+      t.db.update(choirPlacement).set(values).where(eq(choirPlacement.id, placementId)).execute()
+    await expect(update({ endDate: "2025-06-01" })).rejects.toMatchObject(refusedBy("voice_period_range_check"))
+    await expect(update({ choirId: await t.groupId("KK") })).rejects.toMatchObject(
+      refusedBy("voice_period_section_check")
+    )
+  })
+
+  test("direct Memberships of one Group never overlap, and none is of a Choir or Section", async () => {
+    const userId = await t.user()
+    const groupId = await t.ongoingGroup(GroupType.Other)
+    const insert = (values: Partial<typeof directMembership.$inferInsert>) =>
       t.db
         .insert(directMembership)
-        .values({ userId, groupId: sectionId, startDate: "2025-06-01", endDate: "2025-08-01", voice: "B1" })
+        .values({ userId, groupId, startDate: "2025-01-01", ...values })
         .execute()
-    ).rejects.toMatchObject({ cause: { constraint: "direct_membership_overlap_excl" } })
+    await insert({})
+    await expect(insert({ startDate: "2025-06-01", endDate: "2025-08-01" })).rejects.toMatchObject({
+      cause: { constraint: "direct_membership_overlap_excl" }
+    })
+    for (const values of [
+      { groupId: await t.groupId("KK") },
+      { groupId: await t.groupId("KKB"), voice: "B1" as const }
+    ])
+      await expect(insert(values)).rejects.toMatchObject({ cause: { constraint: "direct_membership_policy_check" } })
   })
 
   test("gig Voice divisions are required by storage and other non-Section Groups reject them", async () => {
@@ -123,7 +163,7 @@ describe.skipIf(!database)("final organisation schema", () => {
         .insert(directMembership)
         .values({
           userId,
-          groupId: await t.groupId("KK"),
+          groupId: await t.ongoingGroup(GroupType.Other),
           startDate: "2026-09-01",
           voice: "B1"
         })

@@ -34,8 +34,8 @@ _Avoid_: Registration, sign-up, enrolment
 
 **Association membership**:
 A User's relationship with CSK itself, apart from their Hub access, Group Memberships, Position
-appointments and permission roles. Its status is Active, Passive or Former. A User may have none:
-an external Dirigent who has never been a CSK member, or an account awaiting classification. An
+appointments and permission roles. Its status is Active, Passive or Former. A User may have none,
+such as an account awaiting classification. An
 Admin changes it explicitly, and the change applies on the day it is made. Every status is kept with
 its dates, as part of the member's history. The Hub's copy calls its status "Membership status", where the page makes clear it is not a Group's.
 _Avoid_: Membership on its own (which is in a Group), account status
@@ -158,9 +158,14 @@ Section implies membership in its Choir.
 _Avoid_: Enrolment, role
 
 **Direct Membership**:
-An explicit period of participation in a Group that does not depend on a Position appointment,
-such as a singer's placement or a Helper's participation.
-_Avoid_: Position appointment
+An explicit period of participation in a Group that depends on neither a Position appointment nor a
+Choir placement, such as a Helper's participation.
+_Avoid_: Position appointment, Choir placement
+
+**Choir placement**:
+One person's period in one Choir, with the Voices they sang in turn. The Voice decides the Section. Someone who
+doesn't sing there, such as its Dirigent, has no Voice.
+_Avoid_: Section Membership
 
 **Helper**:
 A person explicitly added to a Group without a Position in it; taking a Position ends their

@@ -85,7 +85,7 @@ All accounts have the password `password`:
 | `konsertmastare@example.com` | Bookie, as First Concert Master |
 | `sexmasteriet@example.com` | Klokkylen |
 | `medlem@example.com` | nothing more than Hub |
-| `singer-001@example.com` to `singer-100@example.com` | the first three are Admins. The Ordförande, Vice ordförande, Sekreterare and CSK's Gigmästare are 011 to 014, and 015 is a Dirigent |
+| `singer-001@example.com` to `singer-100@example.com` | the first three are Admins. The Ordförande, Vice ordförande, Sekreterare and CSK's Gigmästare are 011 to 014, and 015 is a Dirigent, as are 016 and 017 |
 
 `bun run dev` seeds only a database without Users, so what you change or delete stays that way.
 

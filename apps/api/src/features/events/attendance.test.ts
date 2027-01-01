@@ -1,9 +1,10 @@
 import { afterAll, expect, test } from "bun:test"
+import { insertMemberships } from "@test/memberships"
 import { GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
 import { authorizationForValidatedUser } from "@/core/authz/authorization"
 import { user } from "@/core/db/schema/auth"
 import { event, eventAttendance, eventResponse, eventTarget } from "@/core/db/schema/events"
-import { directMembership, positionAppointment } from "@/core/db/schema/org-structure"
+import { positionAppointment } from "@/core/db/schema/org-structure"
 import { describeWithDatabase } from "@test/database"
 import { eq } from "drizzle-orm"
 import { getAttendanceRoster, ownAttendance, recordAttendance } from "./attendance"
@@ -38,10 +39,11 @@ describeWithDatabase("Attendance", database, (t) => {
       [parent, section, choir],
       [otherParent, otherSection, otherChoir]
     ] as const) {
-      await t.db.insert(directMembership).values([
+      await insertMemberships(
+        t.db,
         { userId, groupId: choirId, startDate: "2020-01-01" },
         { userId, groupId: sectionId, startDate: "2020-01-01", voice: "B1" }
-      ])
+      )
     }
     for (const [userId, contextGroupId] of [
       [parent, section],

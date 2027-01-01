@@ -45,5 +45,9 @@ export {
 } from "./read-models/groups"
 export { getParticipation, listChoirsOfUsers, type Participation } from "./read-models/participation"
 export { listPlacedVoices, lockPlacedVoices, type PlacedVoice } from "./read-models/placed-voices"
-export { listAppointmentsOfUser, listDirectMembershipsOfUser } from "./read-models/user-records"
+export {
+  listAppointmentsOfUser,
+  listChoirPlacementsOfUser,
+  listDirectMembershipsOfUser
+} from "./read-models/user-records"
 export { changeVoice, leaveChoir, placeSinger } from "./singers"

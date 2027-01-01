@@ -3,11 +3,12 @@ import { and, eq, type SQL, sql } from "drizzle-orm"
 import type { Database } from "@/core/db"
 import { activeOn, endsAfter, type PeriodColumns } from "@/core/db/periods"
 import { user } from "@/core/db/schema/auth"
-import { directMembership, group, positionAppointment } from "@/core/db/schema/org-structure"
+import { group, positionAppointment } from "@/core/db/schema/org-structure"
 import { appointmentMemberships } from "../appointment-grants"
+import { recordedMemberships } from "../recorded-memberships"
 
 /*
- * Who is in which Group and when, whether as a stored Membership or because a Position grants it.
+ * Who is in which Group and when, whether as a recorded Membership or because a Position grants it.
  * Archived Groups are included, because past Events were for the members they had then. What an
  * erased User left behind is not: it is nobody's Membership.
  */
@@ -38,6 +39,7 @@ export function membershipQuery(
   filter: { userId?: string; within: (period: PeriodColumns) => SQL | undefined }
 ) {
   const { userId, within } = filter
+  const recorded = recordedMemberships(database)
   const grants = appointmentMemberships(database)
   return database
     .select({
@@ -45,14 +47,14 @@ export function membershipQuery(
       groupId: group.id,
       groupType: group.type,
       choirId: group.choirId,
-      voice: directMembership.voice,
-      startDate: directMembership.startDate,
-      endDate: directMembership.endDate
+      voice: recorded.voice,
+      startDate: recorded.startDate,
+      endDate: recorded.endDate
     })
-    .from(directMembership)
-    .innerJoin(user, eq(user.id, directMembership.userId))
-    .innerJoin(group, eq(group.id, directMembership.groupId))
-    .where(and(userId ? eq(directMembership.userId, userId) : undefined, within(directMembership)))
+    .from(recorded)
+    .innerJoin(user, eq(user.id, recorded.userId))
+    .innerJoin(group, eq(group.id, recorded.groupId))
+    .where(and(userId ? eq(recorded.userId, userId) : undefined, within(recorded)))
     .unionAll(
       database
         .select({

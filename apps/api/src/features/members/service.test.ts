@@ -16,6 +16,7 @@ import {
 } from "@/features/org-structure"
 import { setVoiceCapabilities } from "@/features/voice"
 import { createTestDatabase } from "@test/database"
+import { insertMemberships } from "@test/memberships"
 import { DIRECTORY_PAGE_SIZE, getMemberProfile, DeactivatedViewerError, listMemberDirectory } from "./service"
 
 const database = await createTestDatabase()
@@ -64,7 +65,7 @@ describe.skipIf(!database)("Member profile and directory reads", () => {
     const [kk, mk] = [await choir("KK"), await choir("MK", ["T1", "T2", "B1", "B2"])]
     success(await placeSinger(db, { userId: singer, choirId: kk.choirId, voice: "B1", startDate: "2023-08-20" }))
     success(await changeVoice(db, { userId: singer, choirId: kk.choirId, voice: "B2", date: "2025-09-01" }))
-    success(await addDirectMembership(db, { userId: singer, groupId: mk.choirId, startDate: "2024-08-20" }))
+    await insertMemberships(db, { userId: singer, groupId: mk.choirId, startDate: "2024-08-20" })
     await setVoiceCapabilities(db, { userId: singer, voices: ["B1", "B2", "T1"] })
 
     const profile = await ownProfile(singer, "2026-10-01")

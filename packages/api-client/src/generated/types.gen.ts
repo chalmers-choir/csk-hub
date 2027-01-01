@@ -1715,7 +1715,7 @@ export type EventPage = {
 };
 
 export type OrgStructureViolation = {
-    code: 'INVALID_DATE' | 'ANNUAL_GROUP_NEEDS_YEAR' | 'ANNUAL_GROUP_LIFECYCLE_DERIVED' | 'ORGANISATION_YEAR_TOO_FAR_AHEAD' | 'INVALID_GROUP_NAME' | 'GROUP_NAME_DERIVED' | 'GROUP_HAS_PARTICIPATION' | 'DIRECT_MEMBERSHIP_FORBIDDEN' | 'MEMBERSHIP_DEPENDENCY' | 'GROUP_NOT_FOUND' | 'GROUP_ARCHIVED' | 'GROUP_NAME_TAKEN' | 'GROUP_NAME_AMBIGUOUS' | 'CHOIR_CREATED_WITH_SECTIONS' | 'SECTION_COUNT' | 'VOICE_IN_SEVERAL_SECTIONS' | 'SECTION_ARCHIVED_WITH_CHOIR' | 'ALREADY_MEMBER' | 'NOT_A_MEMBER' | 'NOT_A_CHOIR_MEMBER' | 'SECTION_REQUIRES_PLACEMENT' | 'INVALID_MEMBERSHIP_VOICE' | 'VOICE_NOT_SUNG_IN_CHOIR' | 'VOICE_NOT_SUNG_IN_SECTION' | 'VOICE_NOT_SUNG_BY_MEMBER' | 'ALREADY_IN_SECTION' | 'NOT_A_SINGER' | 'SAME_VOICE' | 'POSITION_NOT_FOUND' | 'POSITION_NOT_ALLOWED' | 'POSITION_OUTSIDE_ITS_YEARS' | 'POSITION_TAKEN' | 'ALREADY_HOLDING_POSITION' | 'ALREADY_HOLDING_ELECTED_POST' | 'NOT_HOLDING_POSITION' | 'PERIOD_CONFLICT' | 'HISTORY_CHANGED' | 'FORMER_MEMBER' | 'ASSOCIATION_STATUS_CHANGED' | 'ASSOCIATION_PERIOD_NOT_FOUND';
+    code: 'INVALID_DATE' | 'ANNUAL_GROUP_NEEDS_YEAR' | 'ANNUAL_GROUP_LIFECYCLE_DERIVED' | 'ORGANISATION_YEAR_TOO_FAR_AHEAD' | 'INVALID_GROUP_NAME' | 'GROUP_NAME_DERIVED' | 'GROUP_HAS_PARTICIPATION' | 'DIRECT_MEMBERSHIP_FORBIDDEN' | 'MEMBERSHIP_DEPENDENCY' | 'GROUP_NOT_FOUND' | 'GROUP_ARCHIVED' | 'GROUP_NAME_TAKEN' | 'GROUP_NAME_AMBIGUOUS' | 'CHOIR_CREATED_WITH_SECTIONS' | 'SECTION_COUNT' | 'VOICE_IN_SEVERAL_SECTIONS' | 'SECTION_ARCHIVED_WITH_CHOIR' | 'ALREADY_MEMBER' | 'NOT_A_MEMBER' | 'NOT_A_CHOIR_MEMBER' | 'SECTION_REQUIRES_PLACEMENT' | 'INVALID_MEMBERSHIP_VOICE' | 'VOICE_NOT_SUNG_IN_CHOIR' | 'VOICE_NOT_SUNG_BY_MEMBER' | 'ALREADY_IN_SECTION' | 'NOT_A_SINGER' | 'DIRIGENT_WITHOUT_VOICE' | 'SAME_VOICE' | 'POSITION_NOT_FOUND' | 'POSITION_NOT_ALLOWED' | 'POSITION_OUTSIDE_ITS_YEARS' | 'POSITION_TAKEN' | 'ALREADY_HOLDING_POSITION' | 'ALREADY_HOLDING_ELECTED_POST' | 'NOT_HOLDING_POSITION' | 'PERIOD_CONFLICT' | 'HISTORY_CHANGED' | 'FORMER_MEMBER' | 'ASSOCIATION_STATUS_CHANGED' | 'ASSOCIATION_PERIOD_NOT_FOUND';
 };
 
 export type GroupNameInput = {
@@ -1843,7 +1843,7 @@ export type OrganisationPerson = {
     id: string;
     name: string;
     /**
-     * Null without an Association membership, as for an external Dirigent.
+     * Null without an Association membership, as for an account awaiting classification.
      */
     associationStatus: 'active' | 'passive' | 'former' | null;
     choirs: Array<{
@@ -2263,7 +2263,7 @@ export type HistoryPlanCheck = {
 
 export type HistoryPlanResult = {
     status: 'new' | 'present' | 'refused';
-    reason: 'invalid-date' | 'annual-group-needs-year' | 'annual-group-lifecycle-derived' | 'organisation-year-too-far-ahead' | 'invalid-group-name' | 'group-name-derived' | 'group-has-participation' | 'direct-membership-forbidden' | 'membership-dependency' | 'group-not-found' | 'group-archived' | 'group-name-taken' | 'group-name-ambiguous' | 'choir-created-with-sections' | 'section-count' | 'voice-in-several-sections' | 'section-archived-with-choir' | 'already-member' | 'not-a-member' | 'not-a-choir-member' | 'section-requires-placement' | 'invalid-membership-voice' | 'voice-not-sung-in-choir' | 'voice-not-sung-in-section' | 'voice-not-sung-by-member' | 'already-in-section' | 'not-a-singer' | 'same-voice' | 'position-not-found' | 'position-not-allowed' | 'position-outside-its-years' | 'position-taken' | 'already-holding-position' | 'already-holding-elected-post' | 'not-holding-position' | 'period-conflict' | 'history-changed' | 'former-member' | 'association-status-changed' | 'association-period-not-found' | null;
+    reason: 'invalid-date' | 'annual-group-needs-year' | 'annual-group-lifecycle-derived' | 'organisation-year-too-far-ahead' | 'invalid-group-name' | 'group-name-derived' | 'group-has-participation' | 'direct-membership-forbidden' | 'membership-dependency' | 'group-not-found' | 'group-archived' | 'group-name-taken' | 'group-name-ambiguous' | 'choir-created-with-sections' | 'section-count' | 'voice-in-several-sections' | 'section-archived-with-choir' | 'already-member' | 'not-a-member' | 'not-a-choir-member' | 'section-requires-placement' | 'invalid-membership-voice' | 'voice-not-sung-in-choir' | 'voice-not-sung-by-member' | 'already-in-section' | 'not-a-singer' | 'dirigent-without-voice' | 'same-voice' | 'position-not-found' | 'position-not-allowed' | 'position-outside-its-years' | 'position-taken' | 'already-holding-position' | 'already-holding-elected-post' | 'not-holding-position' | 'period-conflict' | 'history-changed' | 'former-member' | 'association-status-changed' | 'association-period-not-found' | null;
 };
 
 export type HistoryPlanEntries = {

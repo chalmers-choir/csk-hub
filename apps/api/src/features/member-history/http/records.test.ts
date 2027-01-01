@@ -3,7 +3,13 @@ import { addDays, stockholmToday } from "@csk-hub/shared/core/dates"
 import { currentOrganisationYear, GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
 import { createApiHarness } from "@test/api"
 import { describeWithDatabase } from "@test/database"
-import { addDirectMembership, archiveGroup, createChoir, listAppointmentsOfUser } from "@/features/org-structure"
+import {
+  addDirectMembership,
+  archiveGroup,
+  createChoir,
+  listAppointmentsOfUser,
+  recordChoirPlacement
+} from "@/features/org-structure"
 import { createOrgStructureTestDatabase, expectSuccess } from "@test/org-structure"
 
 const database = await createOrgStructureTestDatabase()
@@ -61,21 +67,25 @@ describeWithDatabase("Recording and correcting history over HTTP", database, (t)
       })
     )
     const choirId = await t.groupId("ArchivedChoir")
-    const source = await t.groupId("ArchivedChoirS")
     const destination = await t.groupId("ArchivedChoirB")
     const userId = await t.user("Historical placement")
-    const membership = expectSuccess(
-      await addDirectMembership(t.db, {
+    const placement = expectSuccess(
+      await recordChoirPlacement(t.db, {
         userId,
-        groupId: source,
-        voice: "S1",
+        choirId,
         startDate: "2020-01-01",
-        endDate: "2020-07-01"
+        endDate: "2020-07-01",
+        voices: [{ startDate: "2020-01-01", voice: "S1" }]
       })
     )
     expectSuccess(await archiveGroup(t.db, choirId))
     const correct = (startDate: string, lastDay: string) =>
-      send("PUT", `/memberships/${membership.id}`, { groupId: destination, startDate, lastDay, voice: "B1" })
+      send("PUT", `/choir-placements/${placement.id}`, {
+        choirId,
+        startDate,
+        lastDay,
+        voices: [{ startDate, voice: "B1" }]
+      })
     expect((await correct("2020-01-01", "2020-06-30")).status).toBe(204)
     const corrected = { groupId: destination, voice: "B1", startDate: "2020-01-01", endDate: "2020-07-01" }
     expect(await t.membershipsIn(destination)).toMatchObject([corrected])
@@ -116,7 +126,8 @@ describeWithDatabase("Recording and correcting history over HTTP", database, (t)
     const choir = await t.groupId("MK")
     const otherChoir = await t.groupId("DK")
     const userId = await t.user()
-    expectSuccess(await addDirectMembership(t.db, { userId, groupId: choir, startDate: inPast("01-01") }))
+    const placement = { userId, choirId: choir, startDate: inPast("01-01"), endDate: null, voices: [] }
+    expectSuccess(await recordChoirPlacement(t.db, placement))
     // A year is ignored for a fluid Position.
     expect(
       (
@@ -142,10 +153,7 @@ describeWithDatabase("Recording and correcting history over HTTP", database, (t)
     expect((await correct({})).status).toBe(204)
     const librarian = { positionCode: PositionCode.MusicLibrarian, startDate: inPast("07-01"), endDate: null }
     expect(await listAppointmentsOfUser(t.db, userId)).toMatchObject([librarian])
-    await expectViolation(
-      await correct({ positionCode: PositionCode.Conductor, contextGroupId: otherChoir }),
-      "MEMBERSHIP_DEPENDENCY"
-    )
+    await expectViolation(await correct({ contextGroupId: otherChoir }), "MEMBERSHIP_DEPENDENCY")
     expect(await listAppointmentsOfUser(t.db, userId)).toMatchObject([librarian])
 
     expect((await correct({ lastDay: inPast("12-31") })).status).toBe(204)

@@ -1,5 +1,5 @@
 import { addDays, stockholmToday } from "@csk-hub/shared/core/dates"
-import { directMembership } from "@/core/db/schema/org-structure"
+import { insertMemberships } from "@test/memberships"
 import { createApiHarness } from "@test/api"
 import { createEvent, type EventInput } from "../events"
 import { changeEventStatus } from "../lifecycle"
@@ -18,7 +18,7 @@ export function createEventsApi(t: EventsTestDatabase) {
     return (await response.json()) as Record<string, unknown> & { code?: string }
   }
   async function joining(userId: string, groupId: string) {
-    await t.db.insert(directMembership).values({ userId, groupId, startDate: "2020-01-01" })
+    await insertMemberships(t.db, { userId, groupId, startDate: "2020-01-01" })
   }
   // There is one Board group a year, and one Chair in it, so the suite shares its Board member.
   let chair: Awaited<ReturnType<typeof h.signedIn>> | undefined

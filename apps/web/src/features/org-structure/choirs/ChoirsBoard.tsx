@@ -1,3 +1,4 @@
+import { PositionCode, positionCodeKey } from "@csk-hub/shared/core/org-structure"
 import type { ChoirStructure, DependentAppointment, Person } from "@csk-hub/shared/features/org-structure/model"
 import { cskPlacement, isUnplaced } from "@csk-hub/shared/features/org-structure/roster"
 import { compareVoices, divisionsOf, isVoiceDivision, VOICE_DIVISIONS } from "@csk-hub/shared/features/voice/model"
@@ -73,7 +74,14 @@ export function ChoirsBoard({ choirs, people, dependents, today }: BoardProps) {
       ) : null}
       <TabsContent value="choirs" className="grid items-start gap-4 lg:grid-cols-3">
         {choirs.map((choir) => (
-          <ChoirColumn key={choir.id} choir={choir} people={people} matches={matches} onSelect={setSelectedId} />
+          <ChoirColumn
+            key={choir.id}
+            choir={choir}
+            people={people}
+            dependents={dependents}
+            matches={matches}
+            onSelect={setSelectedId}
+          />
         ))}
       </TabsContent>
       <TabsContent value="csk">
@@ -92,14 +100,25 @@ export function ChoirsBoard({ choirs, people, dependents, today }: BoardProps) {
 
 type ListProps = { people: Person[]; matches: (person: Person) => boolean; onSelect: (userId: string) => void }
 
-function ChoirColumn({ choir, people, matches, onSelect }: ListProps & { choir: ChoirStructure }) {
+function ChoirColumn({
+  choir,
+  people,
+  dependents,
+  matches,
+  onSelect
+}: ListProps & { choir: ChoirStructure; dependents: DependentAppointment[] }) {
   const t = useTranslations("OrgAdmin.choirs")
+  const positions = useTranslations("Groups.positionLabels")
   const members = people.filter(({ choirs }) => choirs.some(({ id }) => id === choir.id))
   const placed = members.flatMap((person) => {
     const placement = person.placements.find(({ choirId }) => choirId === choir.id)
     return placement ? [{ person, placement }] : []
   })
   const withoutSection = members.filter((person) => !person.placements.some(({ choirId }) => choirId === choir.id))
+  const leads = ({ id }: Person) =>
+    dependents.some(
+      (own) => own.userId === id && own.positionCode === PositionCode.Conductor && own.contextGroupId === choir.id
+    )
   const list = (entries: { person: Person; detail?: string }[]) => (
     <ul className="flex flex-col">
       {entries
@@ -154,15 +173,21 @@ function ChoirColumn({ choir, people, matches, onSelect }: ListProps & { choir: 
             </section>
           )
         })}
-        {withoutSection.length > 0 ? (
-          <section>
-            <div className="flex items-baseline justify-between border-b pb-1">
-              <h3 className="font-medium text-muted-foreground">{t("withoutSection")}</h3>
-              <p className="text-sm text-muted-foreground tabular-nums">{withoutSection.length}</p>
-            </div>
-            {list(withoutSection.map((person) => ({ person })))}
-          </section>
-        ) : null}
+        {/* A Dirigent sings in no Section, so none is missing. */}
+        {[
+          { title: positions(positionCodeKey(PositionCode.Conductor)), members: withoutSection.filter(leads) },
+          { title: t("withoutSection"), members: withoutSection.filter((person) => !leads(person)) }
+        ].map(({ title, members }) =>
+          members.length > 0 ? (
+            <section key={title}>
+              <div className="flex items-baseline justify-between border-b pb-1">
+                <h3 className="font-medium text-muted-foreground">{title}</h3>
+                <p className="text-sm text-muted-foreground tabular-nums">{members.length}</p>
+              </div>
+              {list(members.map((person) => ({ person })))}
+            </section>
+          ) : null
+        )}
       </CardContent>
     </Card>
   )

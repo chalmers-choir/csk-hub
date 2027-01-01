@@ -4,9 +4,9 @@ import type { VoiceDivision } from "@csk-hub/shared/features/voice/model"
 import { and, eq } from "drizzle-orm"
 import { group, position, positionAppointment, positionGrant } from "@/core/db/schema/org-structure"
 import { createOrgStructureTestDatabase, expectSuccess, refusal } from "@test/org-structure"
+import { insertMemberships } from "@test/memberships"
 import { appointmentMemberships } from "./appointment-grants"
 import { appointPosition, correctAppointment, endAppointment } from "./appointments"
-import { addDirectMembership } from "./direct-membership"
 import { getParticipation } from "./read-models/participation"
 import { listPositionSlots } from "./read-models/roster/positions"
 
@@ -68,7 +68,7 @@ describe.skipIf(!database)("rules that change from a year", () => {
   async function memberOf(groupName: string, voice?: VoiceDivision) {
     const userId = await t.user()
     const groupId = await t.groupId(groupName)
-    expectSuccess(await addDirectMembership(t.db, { userId, groupId, voice, startDate: "2065-07-01" }))
+    await insertMemberships(t.db, { userId, groupId, voice, startDate: "2065-07-01" })
     return { userId, groupId }
   }
 

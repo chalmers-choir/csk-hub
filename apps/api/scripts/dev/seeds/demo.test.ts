@@ -15,7 +15,7 @@ import {
   eventRegistrationQuestion,
   eventResponse
 } from "@/core/db/schema/events"
-import { directMembership, group, positionAppointment } from "@/core/db/schema/org-structure"
+import { group, positionAppointment } from "@/core/db/schema/org-structure"
 import { post, postTarget } from "@/core/db/schema/posts"
 import { voiceCapability } from "@/core/db/schema/voice"
 import { listActiveAudience } from "@/features/events/responses"
@@ -25,8 +25,17 @@ import { publishedPostVisibility } from "@/features/posts/access"
 import { countUnreadPosts } from "@/features/posts/unread/service"
 import { createTestDatabase } from "../../../test/database"
 import { accountId, DEMO_ACCOUNTS } from "./accounts"
-import { FORMER_MEMBERS, PASSIVE_MEMBERS, placementFor, POSITION_HOLDERS, SEED_PASSWORD, SEED_USERS } from "./data"
+import {
+  DIRIGENTS,
+  FORMER_MEMBERS,
+  PASSIVE_MEMBERS,
+  placementFor,
+  POSITION_HOLDERS,
+  SEED_PASSWORD,
+  SEED_USERS
+} from "./data"
 import { seedDemo } from "./demo"
+import { membershipsWhere } from "@test/memberships"
 
 const database = await createTestDatabase()
 
@@ -59,7 +68,7 @@ describe.skipIf(!database)("complete local demo seed", () => {
 
   test("balances 105 members across three Choirs and twelve Sections with correct division assignments", async () => {
     const groups = await db.select().from(group)
-    const memberships = await db.select().from(directMembership)
+    const memberships = await membershipsWhere(db, {})
     const current = memberships.filter(({ endDate }) => !endDate)
     const choirs = groups.filter(({ type }) => type === GroupType.Choir)
     expect(choirs.map(({ id }) => current.filter(({ groupId }) => groupId === id).length).sort()).toEqual([35, 35, 35])
@@ -78,8 +87,7 @@ describe.skipIf(!database)("complete local demo seed", () => {
       const sections = placements.filter(
         ({ groupId }) => groups.find(({ id }) => id === groupId)?.type === GroupType.Section
       )
-      expect(sections).toHaveLength(1)
-      expect(sections[0]?.voice).toBe(planned.voice)
+      expect(sections.map(({ voice }) => voice)).toEqual(DIRIGENTS.includes(singer.id) ? [] : [planned.voice])
     }
     expect(memberships.filter(({ endDate, voice }) => endDate && voice).length).toBeGreaterThanOrEqual(15)
     const capabilities = await db.select().from(voiceCapability)
@@ -97,14 +105,19 @@ describe.skipIf(!database)("complete local demo seed", () => {
     const held = Map.groupBy(current, ({ positionCode }) => positionCode)
     for (const code of Object.values(PositionCode)) expect(held.get(code)?.length ?? 0, code).toBeGreaterThan(0)
     expect(held.get(PositionCode.SectionParent)).toHaveLength(12)
-    expect(held.get(PositionCode.Conductor)).toHaveLength(3)
+    expect(
+      held
+        .get(PositionCode.Conductor)
+        ?.map(({ userId }) => userId ?? "")
+        .toSorted()
+    ).toEqual(DIRIGENTS)
     for (const [code, userId] of Object.entries(POSITION_HOLDERS)) {
       expect(held.get(code as PositionCode)?.map((appointment) => appointment.userId)).toContain(userId)
     }
     const chairs = appointments.filter(({ positionCode }) => positionCode === PositionCode.Chair)
     expect(new Set(chairs.map(({ organisationYear }) => organisationYear)).size).toBe(3)
 
-    const members = new Set((await db.select().from(directMembership)).map(({ groupId }) => groupId))
+    const members = new Set((await membershipsWhere(db, {})).map(({ groupId }) => groupId))
     for (const type of COMMITTEE_TYPES) {
       const committees = (await db.select().from(group)).filter((row) => row.type === type)
       expect(
@@ -116,7 +129,7 @@ describe.skipIf(!database)("complete local demo seed", () => {
 
   test("demo gig groups have a representative lineup", async () => {
     const groups = await db.select().from(group)
-    const memberships = (await db.select().from(directMembership)).filter(({ endDate }) => !endDate)
+    const memberships = (await membershipsWhere(db, {})).filter(({ endDate }) => !endDate)
     const gigs = groups.filter(({ type }) => type === GroupType.GigGroup)
     expect(gigs.map(({ name }) => name).sort()).toEqual([
       "Arvika",
@@ -151,7 +164,7 @@ describe.skipIf(!database)("complete local demo seed", () => {
     const [deactivated, left] = FORMER_MEMBERS
     const banned = await db.select({ id: user.id }).from(user).where(eq(user.banned, true))
     expect(banned).toEqual([{ id: deactivated.id }])
-    const memberships = await db.select().from(directMembership).where(eq(directMembership.userId, left.id))
+    const memberships = await membershipsWhere(db, { userId: left.id })
     expect(memberships).toHaveLength(2)
     expect(memberships.every(({ endDate }) => endDate && endDate <= stockholmToday())).toBe(true)
   })
@@ -328,7 +341,7 @@ describe.skipIf(!database)("complete local demo seed", () => {
     const first = posts[0] as typeof post.$inferSelect
     await db.update(post).set({ title: "Locally edited announcement" }).where(eq(post.id, first.id))
     const before = {
-      memberships: await db.select().from(directMembership),
+      memberships: await membershipsWhere(db, {}),
       holdings: await db.select().from(positionAppointment),
       credentials: await db.select().from(account)
     }
@@ -345,7 +358,7 @@ describe.skipIf(!database)("complete local demo seed", () => {
       conversations: { created: 0 },
       clients: { created: 0 }
     })
-    expect(await db.select().from(directMembership)).toEqual(before.memberships)
+    expect(await membershipsWhere(db, {})).toEqual(before.memberships)
     expect(await db.select().from(positionAppointment)).toEqual(before.holdings)
     expect(await db.select().from(account)).toEqual(before.credentials)
     expect(await db.select().from(post).where(eq(post.id, first.id))).toMatchObject([

@@ -36,13 +36,13 @@ describe.skipIf(!database)("Choir placements", () => {
   test("a placement records its Voices as Section Memberships", async () => {
     const { userId, membershipId } = await placedInKk()
     const [choirId, altos] = [await t.groupId("KK"), await t.groupId("KKA")]
-    const memberships = await listDirectMembershipsOfUser(t.db, userId)
+    const memberships = await t.membershipsOf(userId)
     expect(memberships.filter(({ groupId }) => groupId === choirId)).toMatchObject([
       { id: membershipId, startDate: "2006-08-28", endDate: "2014-07-01" }
     ])
     expect(memberships.filter(({ groupId }) => groupId === altos)).toMatchObject([
-      { voice: "A1", startDate: "2009-01-15", endDate: "2014-07-01" },
-      { voice: "A2", startDate: "2006-08-28", endDate: "2009-01-15" }
+      { voice: "A2", startDate: "2006-08-28", endDate: "2009-01-15" },
+      { voice: "A1", startDate: "2009-01-15", endDate: "2014-07-01" }
     ])
   })
 
@@ -74,8 +74,8 @@ describe.skipIf(!database)("Choir placements", () => {
         voices: [{ startDate: "2007-01-10", voice: "S1" }]
       })
     )
-    const memberships = await listDirectMembershipsOfUser(t.db, userId)
-    expect(memberships.toSorted((a, b) => a.groupType.localeCompare(b.groupType))).toMatchObject([
+    const memberships = await t.membershipsOf(userId)
+    expect(memberships).toMatchObject([
       { id: membershipId, groupId: await t.groupId("KK"), startDate: "2007-01-10", endDate: null },
       { groupId: await t.groupId("KKS"), voice: "S1", startDate: "2007-01-10", endDate: null }
     ])

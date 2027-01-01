@@ -1,4 +1,5 @@
 import { afterAll, expect, test } from "bun:test"
+import { membershipsWhere } from "@test/memberships"
 import {
   changeAssociationStatus,
   deactivateUser,
@@ -18,7 +19,7 @@ import { captureLogs } from "@test/logs"
 import { eq, sql } from "drizzle-orm"
 import { associationMembership } from "@/core/db/schema/association-membership"
 import { user } from "@/core/db/schema/auth"
-import { directMembership, positionAppointment } from "@/core/db/schema/org-structure"
+import { positionAppointment } from "@/core/db/schema/org-structure"
 import { appointPosition, createChoir, placeSinger } from "@/features/org-structure"
 import { changeAssociationStatusCommand } from "../association"
 
@@ -54,7 +55,7 @@ describeWithDatabase("Association membership over HTTP", database, (t) => {
     return changeAssociationStatus({ client, path: { userId }, body: { status } })
   }
 
-  /** A singer in a Choir of their own since 2020, who also became its Dirigent. */
+  /** A singer in a Choir of their own since 2020, who also became its Notfiskal. */
   async function placedSinger(name = "Placed Paula") {
     const choirId = succeeded(
       await createChoir(t.db, {
@@ -66,15 +67,15 @@ describeWithDatabase("Association membership over HTTP", database, (t) => {
     const { sectionId } = succeeded(
       await placeSinger(t.db, { userId: member.member.id, choirId, voice: "B1", startDate: "2020-01-01" })
     )
-    const conductor = succeeded(
+    const librarian = succeeded(
       await appointPosition(t.db, {
         userId: member.member.id,
-        positionCode: PositionCode.Conductor,
+        positionCode: PositionCode.MusicLibrarian,
         contextGroupId: choirId,
         startDate: "2020-02-01"
       })
     )
-    return { ...member, choirId, sectionId, appointmentId: conductor.id }
+    return { ...member, choirId, sectionId, appointmentId: librarian.id }
   }
 
   test("an existing account has no status, and an invitation makes an Active member unless told otherwise", async () => {
@@ -124,7 +125,7 @@ describeWithDatabase("Association membership over HTTP", database, (t) => {
     const userId = agda?.id ?? ""
     const periods = await t.db.select().from(associationMembership).where(eq(associationMembership.userId, userId))
     expect(periods).toMatchObject([{ status: "active", startDate: "2020-01-15", endDate: null }])
-    const memberships = await t.db.select().from(directMembership).where(eq(directMembership.userId, userId))
+    const memberships = await membershipsWhere(t.db, { userId })
     expect(memberships).toHaveLength(2)
     expect(memberships).toContainEqual(
       expect.objectContaining({ groupId: sectionId, voice: "B2", startDate: "2020-01-15", endDate: null })
@@ -140,10 +141,7 @@ describeWithDatabase("Association membership over HTTP", database, (t) => {
       body: { ...invitee("Single Siv"), joinedAt: "2021-09-15", singer: { choirId, voice: "B1" } }
     })
 
-    const memberships = await t.db
-      .select()
-      .from(directMembership)
-      .where(eq(directMembership.userId, invited.data?.id ?? ""))
+    const memberships = await membershipsWhere(t.db, { userId: invited.data?.id ?? "" })
     expect(memberships).toContainEqual(
       expect.objectContaining({ groupId: sectionId, voice: "B1", startDate: "2021-09-15", endDate: null })
     )
@@ -195,7 +193,7 @@ describeWithDatabase("Association membership over HTTP", database, (t) => {
       ].sort()
     )
     expect(preview.data?.appointments).toEqual([
-      expect.objectContaining({ id: singer.appointmentId, positionCode: PositionCode.Conductor, outcome: "end" })
+      expect.objectContaining({ id: singer.appointmentId, positionCode: PositionCode.MusicLibrarian, outcome: "end" })
     ])
     expect((await getDeparturePreview({ client, path: { userId: "nobody" } })).response?.status).toBe(404)
   })
@@ -207,7 +205,7 @@ describeWithDatabase("Association membership over HTTP", database, (t) => {
 
     expect((await setStatus(client, singer.member.id, "former")).response?.status).toBe(204)
 
-    const memberships = await t.db.select().from(directMembership).where(eq(directMembership.userId, singer.member.id))
+    const memberships = await membershipsWhere(t.db, { userId: singer.member.id })
     expect(memberships.map(({ endDate }) => endDate)).toEqual([today, today])
     const [appointment] = await t.db
       .select()
@@ -220,7 +218,7 @@ describeWithDatabase("Association membership over HTTP", database, (t) => {
     expect((await getCurrentCapabilities({ client: h.client(singer.cookie) })).response?.status).toBe(401)
     expect((await setStatus(client, singer.member.id, "active")).response?.status).toBe(204)
     expect((await h.signIn(singer.member)).response.status).toBe(200)
-    const after = await t.db.select().from(directMembership).where(eq(directMembership.userId, singer.member.id))
+    const after = await membershipsWhere(t.db, { userId: singer.member.id })
     expect(after.map(({ endDate }) => endDate)).toEqual([today, today])
   })
 
@@ -255,7 +253,7 @@ describeWithDatabase("Association membership over HTTP", database, (t) => {
       )
     ).rejects.toThrow()
 
-    const memberships = await t.db.select().from(directMembership).where(eq(directMembership.userId, singer.member.id))
+    const memberships = await membershipsWhere(t.db, { userId: singer.member.id })
     expect(memberships.map(({ endDate }) => endDate)).toEqual([null, null])
     const [stored] = await t.db.select({ banned: user.banned }).from(user).where(eq(user.id, singer.member.id))
     expect(stored?.banned).toBe(false)
@@ -311,7 +309,7 @@ describeWithDatabase("Association membership over HTTP", database, (t) => {
     expect(erased.response?.status).toBe(204)
     const [appointment] = await t.db.select().from(positionAppointment).where(eq(positionAppointment.id, appointmentId))
     expect(appointment).toMatchObject({ userId: null, startDate: "2020-02-01", endDate: stockholmToday() })
-    const placements = await t.db.select().from(directMembership).where(eq(directMembership.groupId, sectionId))
+    const placements = await membershipsWhere(t.db, { groupId: sectionId })
     expect(placements).toMatchObject([{ userId: null, endDate: stockholmToday() }])
   })
 })

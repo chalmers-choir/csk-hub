@@ -3,12 +3,18 @@ import { GroupType, PositionCode } from "./identifiers"
 export type GroupPolicy = {
   scope: "csk" | "choir"
   lifetime: "annual" | "continuing" | "fluid"
+  /** How someone joins other than through a Position. A Choir and its Sections take only Choir placements. */
   directMembership: "yes" | "helpers" | "placement" | "no"
   cardinality: "singleton" | "multiple" | "existing-choirs" | "four-sections"
 }
 
 export const GROUP_POLICIES = {
-  [GroupType.Choir]: { scope: "csk", lifetime: "continuing", directMembership: "yes", cardinality: "existing-choirs" },
+  [GroupType.Choir]: {
+    scope: "csk",
+    lifetime: "continuing",
+    directMembership: "placement",
+    cardinality: "existing-choirs"
+  },
   [GroupType.Section]: {
     scope: "choir",
     lifetime: "continuing",

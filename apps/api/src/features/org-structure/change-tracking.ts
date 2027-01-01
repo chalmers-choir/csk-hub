@@ -5,7 +5,7 @@ import { type ChangeOrigin, logChanges, type RecordChange, type RecordState } fr
 import type { Database, Transaction } from "@/core/db"
 import { group } from "@/core/db/schema/org-structure"
 import { listAssociationPeriods } from "./read-models/association-periods"
-import { listAppointmentsOfUser, listDirectMembershipsOfUser } from "./read-models/user-records"
+import { listAppointmentsOfUser, listRecordedMembershipsOfUser } from "./read-models/user-records"
 
 /*
  * Writes what an organisation command did to the change log. Commands don't describe their own
@@ -71,7 +71,8 @@ function differences(before: TrackedRecord[], after: TrackedRecord[]): RecordCha
 }
 
 async function recordsOfUser(tx: Transaction, userId: string): Promise<TrackedRecord[]> {
-  const memberships = await listDirectMembershipsOfUser(tx, userId)
+  // Choirs and Sections too, so an entry reads the same whichever table a Membership is stored in.
+  const memberships = await listRecordedMembershipsOfUser(tx, userId)
   const appointments = await listAppointmentsOfUser(tx, userId)
   const association = await listAssociationPeriods(tx, userId)
   return [

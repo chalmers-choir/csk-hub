@@ -44,7 +44,7 @@ const correctMembershipRoute = createRoute({
   path: "/organisation/memberships/{membershipId}",
   operationId: "correctMembership",
   summary: "Corrects a mistaken membership record, keeping its identity.",
-  description: "Only a Section membership can move, to another Section of the same Choir.",
+  description: "A membership stays in its Group. Choirs and their Sections are corrected as placements.",
   tags: ["org-structure"],
   request: {
     params: z.object({ membershipId: z.uuid() }),
