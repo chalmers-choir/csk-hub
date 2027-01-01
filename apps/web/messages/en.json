@@ -1531,7 +1531,6 @@
       "remove": "Remove question {number}",
       "add": "Add a question",
       "addCommon": "Add a common question",
-      "prefilled": "Starts from each person's last answer.",
       "option": "Option {number}",
       "removeOption": "Remove option {number}",
       "addOption": "Add an option",

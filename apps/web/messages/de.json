@@ -1531,7 +1531,6 @@
       "remove": "Frage {number} entfernen",
       "add": "Frage hinzufügen",
       "addCommon": "Häufige Frage hinzufügen",
-      "prefilled": "Wird mit der letzten Antwort der Person vorausgefüllt.",
       "option": "Option {number}",
       "removeOption": "Option {number} entfernen",
       "addOption": "Option hinzufügen",
