@@ -1,3 +1,5 @@
+@import "./styles/retro.css";
+
 /*
  * The app's design language: colours, corners, fonts and materials. Screens name a role, such as `text-success`, and
  * never a colour of their own, so a change here reaches every one of them. Movement is in `motion.ts`.

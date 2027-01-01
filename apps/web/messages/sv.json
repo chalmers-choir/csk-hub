@@ -539,6 +539,11 @@
     "nothingToChoose": "Det finns inget här som du kan välja.",
     "someChoirsUnavailable": "Du kan inte rikta dig till de gråade körerna här."
   },
+  "AppearanceStyle": {
+    "label": "Stil",
+    "modern": "Modern",
+    "retro": "Retro 2005"
+  },
   "Theme": {
     "label": "Tema",
     "light": "Ljust",

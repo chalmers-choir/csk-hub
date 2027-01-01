@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- The scroll padding keeps what is scrolled or focused into view clear of the floating header. -->
-<html lang="sv" class="h-full md:has-data-navigation:scroll-pt-[calc(var(--header-height)_+_0.25rem)] antialiased font-sans">
+<html lang="sv" data-style="modern" class="h-full md:has-data-navigation:scroll-pt-[calc(var(--header-height)_+_0.25rem)] antialiased font-sans">
   <head>
     <meta charset="UTF-8" />
     <meta name="color-scheme" content="light dark" />
@@ -31,14 +31,15 @@
     <script>
       try {
         const theme = localStorage.getItem("theme")
+        document.documentElement.dataset.style = localStorage.getItem("hub-style") || "modern"
         const dark = theme === "dark" || (theme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches)
         document.documentElement.classList.toggle("dark", dark)
         document.documentElement.style.colorScheme = dark ? "dark" : "light"
       } catch {}
     </script>
+    <link rel="stylesheet" href="/src/app/globals.css" />
     <!-- The start-up indicator in #root, until React renders over it once the locale is known
-         (main.tsx). The app's stylesheet isn't loaded yet, so it carries the app's background and
-         text colours for each theme. It covers the viewport instead of taking space, so nothing
+         (main.tsx). The shared stylesheet is render-blocking, with default fallback colours below. It covers the viewport instead of taking space, so nothing
          moves when React replaces it. -->
     <style>
       html {
@@ -55,8 +56,8 @@
         inset: 0;
         display: grid;
         place-items: center;
-        background: var(--startup-background);
-        color: var(--startup-foreground);
+        background: var(--background, var(--startup-background));
+        color: var(--foreground, var(--startup-foreground));
       }
       .startup svg {
         width: 1rem;

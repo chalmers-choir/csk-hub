@@ -539,6 +539,11 @@
     "nothingToChoose": "There is nothing here you can choose.",
     "someChoirsUnavailable": "You can't address the greyed-out Choirs here."
   },
+  "AppearanceStyle": {
+    "label": "Style",
+    "modern": "Modern",
+    "retro": "Retro 2005"
+  },
   "Theme": {
     "label": "Theme",
     "light": "Light",

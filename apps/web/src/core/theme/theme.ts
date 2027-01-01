@@ -1,8 +1,10 @@
 import { useSyncExternalStore } from "react"
+import { isStyle, type Style } from "./styles"
 import { isTheme, type Theme } from "./themes"
 
 // The key the previous theme library used, so existing choices carry over. index.html reads it too.
 const storageKey = "theme"
+const styleStorageKey = "hub-style"
 
 function readTheme(): Theme {
   try {
@@ -10,6 +12,15 @@ function readTheme(): Theme {
     return isTheme(stored) ? stored : "system"
   } catch {
     return "system"
+  }
+}
+
+function readStyle(): Style {
+  try {
+    const stored = localStorage.getItem(styleStorageKey)
+    return isStyle(stored) ? stored : "modern"
+  } catch {
+    return "modern"
   }
 }
 
@@ -22,6 +33,7 @@ function applyTheme() {
   const dark = theme === "dark" || (theme === "system" && systemDark().matches)
   document.documentElement.classList.toggle("dark", dark)
   document.documentElement.style.colorScheme = dark ? "dark" : "light"
+  document.documentElement.dataset.style = readStyle()
 }
 
 const listeners = new Set<() => void>()
@@ -38,18 +50,30 @@ function setTheme(theme: Theme) {
   themeChanged()
 }
 
+function setStyle(style: Style) {
+  try {
+    localStorage.setItem(styleStorageKey, style)
+  } catch {}
+  themeChanged()
+}
+
 function themeChanged() {
   applyTheme()
   for (const listener of listeners) listener()
 }
 
 function storageChanged(event: StorageEvent) {
-  if (event.key === storageKey || event.key === null) themeChanged()
+  if (event.key === storageKey || event.key === styleStorageKey || event.key === null) themeChanged()
 }
 
 /** This browser's theme choice, and a function to change it. */
 export function useTheme() {
   return { theme: useSyncExternalStore(subscribe, readTheme), setTheme }
+}
+
+/** This browser's visual style, independent of its colour mode. */
+export function useStyle() {
+  return { style: useSyncExternalStore(subscribe, readStyle), setStyle }
 }
 
 /**

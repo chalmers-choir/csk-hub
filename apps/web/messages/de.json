@@ -539,6 +539,11 @@
     "nothingToChoose": "Hier gibt es nichts, was du wählen kannst.",
     "someChoirsUnavailable": "Die ausgegrauten Chöre kannst du hier nicht wählen."
   },
+  "AppearanceStyle": {
+    "label": "Stil",
+    "modern": "Modern",
+    "retro": "Retro 2005"
+  },
   "Theme": {
     "label": "Design",
     "light": "Hell",

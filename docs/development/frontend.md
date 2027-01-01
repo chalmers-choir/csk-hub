@@ -18,6 +18,17 @@ work underneath, see the [frontend architecture](../architecture/frontend.md).
 
 To change how Hub looks, start in `shared/ui`. To change how it moves between pages, start in `app/shell`.
 
+### Adding a visual style
+
+Modern is the default, and alternate styles are opt-in per browser, independent of light/dark/system.
+
+1. Add a stable ID to `core/theme/styles.ts` and a label in the `AppearanceStyle` namespace of all three message catalogues.
+2. Add `shared/ui/styles/<id>.css` and import it from `shared/ui/theme.css`. Scope its semantic token overrides to `:root[data-style="<id>"]` and `:root[data-style="<id>"].dark`.
+3. Override shared component `data-slot` hooks and visual utility classes inside that style's root selector. The shell exposes visual slots for its navigation bars, menu and pointer light without moving shell behaviour into the design layer.
+4. Test both colour modes, keyboard focus and return to Modern. The style selector is generated from the registry; adding a style needs no new React components, routes, startup script or API changes.
+
+Do not change feature components to implement a visual style.
+
 ### When to share a component
 
 Share behaviour that has to be the same everywhere, not markup that happens to look alike.
