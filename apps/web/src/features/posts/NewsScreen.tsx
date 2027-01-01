@@ -26,9 +26,10 @@ export function NewsScreen({ query, scope = "personal" }: { query: string; scope
   const entries = data.pages
     .flatMap((page) => page.items.map((entry, order) => ({ entry, order })))
     .filter(({ entry }) => !pinnedIds.has(entry.id))
-    .sort(
-      (a, b) => b.entry.publishedAt.getTime() - a.entry.publishedAt.getTime() || b.entry.id.localeCompare(a.entry.id)
-    )
+
+  // A newly read Post moves from the unread group into its chronological place in the read group.
+  // Admin feeds already arrive in chronological order, including the database's sub-millisecond precision.
+  if (scope === "personal") entries.sort((a, b) => b.entry.publishedAt.getTime() - a.entry.publishedAt.getTime())
 
   const unread = scope === "personal" ? entries.filter(({ entry }) => entry.unread) : []
   const ordinary = unread.length
