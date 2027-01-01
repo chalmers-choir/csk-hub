@@ -60,10 +60,10 @@ describe.skipIf(!database)("events schema constraints", () => {
     return row.id
   }
 
-  async function newRegistration(eventId: string, userId: string, comment?: string) {
+  async function newRegistration(eventId: string, userId: string) {
     const [row] = await db
       .insert(eventRegistration)
-      .values({ eventId, userId, comment, status: "Registered" })
+      .values({ eventId, userId, status: "Registered" })
       .returning({ id: eventRegistration.id })
     return row.id
   }
@@ -435,7 +435,7 @@ describe.skipIf(!database)("events schema constraints", () => {
     await db.insert(eventResponse).values({ eventId: strictId, userId: erased, answer: "No", reasonText: "Moving" })
 
     const socialId = await newEvent(socialEvent)
-    const registrationId = await newRegistration(socialId, erased, "See you there")
+    const registrationId = await newRegistration(socialId, erased)
     const allergies = await newQuestion(socialId)
     const alcoholFree = await newQuestion(socialId, "Checkbox")
     await db.insert(eventRegistrationAnswer).values([
@@ -459,7 +459,7 @@ describe.skipIf(!database)("events schema constraints", () => {
     expect(responses).toContainEqual({ userId: null, absenceReasonId: null, comment: null, reasonText: null })
 
     const [registration] = await db.select().from(eventRegistration).where(eq(eventRegistration.id, registrationId))
-    expect(registration).toMatchObject({ userId: null, comment: null, status: "Registered" })
+    expect(registration).toMatchObject({ userId: null, status: "Registered" })
     const answers = await db
       .select({ text: eventRegistrationAnswer.text, checked: eventRegistrationAnswer.checked })
       .from(eventRegistrationAnswer)

@@ -2,7 +2,7 @@
   "type": "diff",
   "version": "10",
   "dialect": "postgres",
-  "id": "4c87c0a2-9b22-44d1-b8d5-24e9fef0315b",
+  "id": "5ea87aa2-b48a-44cb-8573-1b8a8405f365",
   "prevIds": [
     "42171c4a-2a2a-4caa-845a-96bfa9e16946"
   ],
@@ -36,6 +36,24 @@
       ],
       "reads": [
         "n|tbl|public.event",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "event_registration",
+        "comment"
+      ],
+      "writes": [
+        "s|col|public.event_registration.comment",
+        "n|col|public.event_registration.comment",
+        "e|col|public.event_registration.comment"
+      ],
+      "reads": [
+        "n|tbl|public.event_registration",
         "n|sch|public"
       ]
     },
@@ -105,6 +123,10 @@
         "value": "\"registration_capacity\" IS NULL OR (\"registration_capacity\" > 0 AND \"participation_mode\" = 'Registration')",
         "entityType": "checks"
       }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"event_registration\",\"comment\"]"
     },
     {
       "op": "alter",

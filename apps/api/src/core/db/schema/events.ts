@@ -36,7 +36,8 @@ import { voiceFamily } from "./voice"
 //   4. the `event_registration_question_check` trigger and its function
 //   5. the `event_registration_answer_check` trigger and its function
 //   6. the `event_response_erasure` and `event_registration_erasure` triggers and their functions
-// `drizzle/20270101005129_event-registration-capacity/migration.sql` replaces the function of (3).
+// `drizzle/20270101010219_event-registration-capacity/migration.sql` replaces the functions of
+// `event_registration_check` and `event_registration_erasure`.
 // drizzle-kit neither generates nor diffs them. A regenerated migration loses them unless they are
 // copied back, and changing one later takes a hand-written migration. The triggers raise errors
 // that name a constraint, so callers can map them like any other constraint violation.
@@ -327,11 +328,11 @@ export const eventRegistrationQuestionOption = pgTable(
  * No row means not signed up, never a No or an absence. Withdrawing keeps the row and its answers.
  * A surrogate key lets the row outlive its User.
  *
- * Hand-written in drizzle/20270101005129_event-registration-capacity/migration.sql, replacing (3) of the events
+ * Hand-written in drizzle/20270101010219_event-registration-capacity/migration.sql, replacing (3) of the events
  * migration: the `event_registration_check` trigger accepts a Registration only on an Event in
  * Registration mode, and an active one (Registered or Waitlisted) only while the Event is Published
  * (`event_registration_mode_check`).
- * Hand-written in drizzle/20261008134757_events/migration.sql (6): Erasure also wipes `comment` and every text answer.
+ * Hand-written in the same migration, replacing that part of (6): Erasure also wipes every text answer.
  */
 export const eventRegistration = pgTable(
   "event_registration",
@@ -344,7 +345,6 @@ export const eventRegistration = pgTable(
     userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
     // No database default: a forgotten status would take a place without checking the capacity.
     status: registrationStatus("status").notNull(),
-    comment: text("comment"),
     // The place in the waitlist queue. Signing up or rejoining sets it; edits and promotions keep it.
     registeredAt: timestamp("registered_at", { withTimezone: true }).defaultNow().notNull(),
     withdrawnAt: timestamp("withdrawn_at", { withTimezone: true })

@@ -1,5 +1,6 @@
 ALTER TYPE "registration_status" ADD VALUE 'Waitlisted' BEFORE 'Withdrawn';--> statement-breakpoint
 ALTER TABLE "event" ADD COLUMN "registration_capacity" integer;--> statement-breakpoint
+ALTER TABLE "event_registration" DROP COLUMN "comment";--> statement-breakpoint
 ALTER TABLE "event_registration" ALTER COLUMN "status" DROP DEFAULT;--> statement-breakpoint
 ALTER TABLE "event" ADD CONSTRAINT "event_registration_capacity_check" CHECK ("registration_capacity" IS NULL OR ("registration_capacity" > 0 AND "participation_mode" = 'Registration'));--> statement-breakpoint
 -- Added by hand, because Drizzle cannot express triggers: replaces the function of
@@ -21,6 +22,15 @@ BEGIN
 		RAISE EXCEPTION 'Event % takes no Registrations: it is % in mode %.', NEW."event_id", event_status, event_mode
 			USING ERRCODE = 'check_violation', TABLE = 'event_registration', CONSTRAINT = 'event_registration_mode_check';
 	END IF;
+	RETURN NEW;
+END;
+$$;--> statement-breakpoint
+-- Added by hand: replaces the function of `event_registration_erasure` from the events migration,
+-- because a Registration no longer has a comment. Erasure wipes the text answers that could still
+-- identify the User.
+CREATE OR REPLACE FUNCTION "event_registration_erasure"() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+	UPDATE "event_registration_answer" SET "text" = NULL WHERE "registration_id" = NEW."id" AND "text" IS NOT NULL;
 	RETURN NEW;
 END;
 $$;
