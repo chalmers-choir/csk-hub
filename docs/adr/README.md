@@ -22,7 +22,7 @@ describe how things are now.
 | [0016](0016-message-idempotency-is-per-sender.md) | A Message's idempotency key is unique per sender | Accepted | [Messaging](../domain/messaging.md#sending-a-message) |
 | [0017](0017-position-appointments-grant-membership.md) | Position appointments grant Group Membership | Accepted | [Organisation](../domain/organisation.md) |
 | [0018](0018-admins-may-delete-history.md) | Admins may delete history | Accepted | [A member's history](../domain/organisation.md#correcting-history) |
-| [0019](0019-proposed-association-membership-is-separate-from-hub-access.md) | Association membership is separate from Hub access | Proposed | [Leaving CSK](../domain/organisation.md#leaving-csk) |
+| [0019](0019-association-membership-is-separate-from-hub-access.md) | Association membership is separate from Hub access | Accepted | [Leaving CSK](../domain/organisation.md#leaving-csk) |
 | [0020](0020-messages-are-encrypted-with-a-key-on-the-server.md) | Encrypt Messages with a key on the server | Accepted | [Messaging](../domain/messaging.md#encryption) |
 | [0021](0021-erasure-keeps-participation-without-the-person.md) | Erasure keeps Memberships and appointments without the person | Accepted | [Leaving CSK](../domain/organisation.md#leaving-csk) |
 

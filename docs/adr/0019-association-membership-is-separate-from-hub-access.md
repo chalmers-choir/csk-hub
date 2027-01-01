@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 ---
 
 # Association membership is separate from Hub access
@@ -21,5 +21,3 @@ member's history in CSK and every member may read it there. The period without a
 today, and nothing lies ahead: scheduled departures are out of scope until they are needed. Admins may
 correct earlier periods, but a correction never changes the status today, because that also decides
 places and access. Erasure deletes the periods with the User.
-
-This ADR is proposed for team discussion and is not an accepted decision until agreed.
