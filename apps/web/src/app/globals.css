@@ -80,6 +80,19 @@ html:has([data-app-shell]) {
     pointer-events: none;
   }
 
+  body[data-mobile-text-editing] {
+    --bottom-bar-offset: 0px;
+  }
+
+  body[data-mobile-text-editing] [data-quick-access],
+  body[data-mobile-text-editing] [data-quick-access-spacer] {
+    display: none;
+  }
+
+  body[data-mobile-text-editing] .page-scroller {
+    padding-bottom: var(--mobile-keyboard-overlap, 0px);
+  }
+
   /* A fullscreen conversation manages its own viewport and scrolling. */
   .page-scroller:has([data-full-screen]) {
     overflow: hidden;

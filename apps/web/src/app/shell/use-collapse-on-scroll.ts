@@ -16,6 +16,7 @@ export function useCollapseOnScroll(pathname: string | null, { pageOnly = false 
       const y = source instanceof Element ? source.scrollTop : window.scrollY
       const lastY = lastPositions.get(source) ?? 0
       lastPositions.set(source, y)
+      if (document.body.hasAttribute("data-mobile-text-editing")) return
       if (y !== lastY) setCollapsed(y > 24 && y > lastY)
     }
     document.addEventListener("scroll", onScroll, { capture: true, passive: true })
