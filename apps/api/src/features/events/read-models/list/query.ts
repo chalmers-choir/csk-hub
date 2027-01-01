@@ -1,14 +1,16 @@
 import type { EventStatus, EventType } from "@csk-hub/shared/features/events/model"
-import { and, asc, desc, eq, gt, inArray, lte, sql } from "drizzle-orm"
+import type { VoiceFamily } from "@csk-hub/shared/features/voice/model"
+import { and, asc, desc, eq, gt, inArray, lte, or } from "drizzle-orm"
 import { event, eventTarget } from "@/core/db/schema/events"
 import { listGroupLabelParts } from "@/features/org-structure"
-import { type EventsAccess, getEventManagementScope, managedEventGroupIds } from "../../access"
+import { type EventsAccess, getEventManagementScope, managedThroughGroups } from "../../access"
 
 export type EventListFilters = {
   /** Upcoming includes ongoing Events. */
   when: "upcoming" | "past"
   status?: EventStatus
   type?: EventType
+  scope?: "mine" | "all"
 }
 
 export type EventListRow = Awaited<ReturnType<typeof listManagedEvents>>[number]
@@ -20,16 +22,14 @@ export type EventListRow = Awaited<ReturnType<typeof listManagedEvents>>[number]
  */
 export async function listManagedEvents(
   { database, authorize }: EventsAccess,
-  { now, ...filters }: EventListFilters & { now: Date }
+  { now, scope = "mine", ...filters }: EventListFilters & { now: Date }
 ) {
   return database.transaction(async (db) => {
-    const { access, facts } = await getEventManagementScope(db, authorize)
-    const manageableIds = managedEventGroupIds(access, facts)
-    const scope = access.actor?.isAdmin
-      ? undefined
-      : manageableIds.length > 0
-        ? inArray(event.organiserGroupId, manageableIds)
-        : sql`false`
+    const { access, actor, facts } = await getEventManagementScope(db, authorize)
+    if (scope === "all") access.requirePermission({ action: "event.administer" })
+    const own = managedThroughGroups(actor, facts)
+    const mine = actor.isAdmin ? or(own, eq(event.createdBy, actor.userId)) : own
+    const visible = scope === "all" ? undefined : mine
 
     const upcoming = filters.when === "upcoming"
     const rows = await db
@@ -46,7 +46,7 @@ export async function listManagedEvents(
       .from(event)
       .where(
         and(
-          scope,
+          visible,
           upcoming ? gt(event.endsAt, now) : lte(event.endsAt, now),
           filters.status ? eq(event.status, filters.status) : undefined,
           filters.type ? eq(event.type, filters.type) : undefined
@@ -85,7 +85,7 @@ export async function listManagedEvents(
         .filter(({ eventId }) => eventId === row.id)
         .map(({ groupId, voiceFamily, voiceCapability }) => ({
           group: labelOf(groupId),
-          voiceFamily,
+          voiceFamily: voiceFamily as VoiceFamily | null,
           voiceCapability
         }))
     }))

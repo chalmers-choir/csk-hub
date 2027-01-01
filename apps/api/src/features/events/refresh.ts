@@ -1,5 +1,4 @@
-import { collectsResponses, PARTICIPATION_MODES, stockholmDate } from "@csk-hub/shared/features/events/model"
-import type { VoiceDivision } from "@csk-hub/shared/features/voice/model"
+import { stockholmDate } from "@csk-hub/shared/core/dates"
 import { hasAdminRole } from "@csk-hub/shared/shared/roles"
 import { and, eq, exists, inArray, isNull, ne, or, type SQL, sql } from "drizzle-orm"
 import { evaluatePermission } from "@/core/authz/policy-registry"
@@ -9,6 +8,7 @@ import { user } from "@/core/db/schema/auth"
 import { event, eventTarget } from "@/core/db/schema/events"
 import { queueActivity } from "@/core/realtime/outbox"
 import { getGroupAuthorizationFacts, listMembershipsOnDate } from "@/features/org-structure"
+import type { VoiceDivision } from "@csk-hub/shared/features/voice/model"
 import { listVoiceCapabilitiesByUser, lockVoiceCapabilityAudience } from "@/features/voice"
 import { eventGroupContext, targetFacts } from "./access"
 
@@ -58,8 +58,9 @@ export async function eventRefreshRecipients(tx: Transaction, selection: SQL) {
         activeUsers.map(({ id }) => id)
       )
     : undefined
-  const { groups, positionAppointments } = await getGroupAuthorizationFacts(tx)
-  const appointmentsByUser = Map.groupBy(positionAppointments, ({ userId }) => userId)
+  const facts = await getGroupAuthorizationFacts(tx)
+  const appointmentsByUser = Map.groupBy(facts.positionAppointments, ({ userId }) => userId)
+  const groupsByUser = Map.groupBy(facts.memberships, ({ userId }) => userId)
   const eventsByDay = Map.groupBy(events, ({ startsAt }) => stockholmDate(startsAt))
   const recipients = new Set<string>()
   const now = new Date()
@@ -69,19 +70,23 @@ export async function eventRefreshRecipients(tx: Transaction, selection: SQL) {
       ({ userId }) => userId
     )
     for (const row of dailyEvents) {
-      const audienceTargets = targetFacts({ groups, positionAppointments }, targets.get(row.id) ?? [])
+      const audienceTargets = targetFacts(facts, targets.get(row.id) ?? [])
       for (const { id, role } of activeUsers) {
         if (recipients.has(id)) continue
         const actor = { userId: id, isAdmin: hasAdminRole(role) }
         const context = {
           ...eventGroupContext(
-            { groups, positionAppointments: appointmentsByUser.get(id) ?? [] },
+            {
+              groups: facts.groups,
+              memberships: groupsByUser.get(id) ?? [],
+              positionAppointments: appointmentsByUser.get(id) ?? []
+            },
             row.organiserGroupId
           ),
           event: row,
           targets: audienceTargets,
-          voiceCapabilities: capabilities?.get(id),
           audienceMemberships: memberships.get(id) ?? [],
+          voiceCapabilities: capabilities?.get(id),
           now
         }
         if (evaluatePermission(actor, { action: "event.view", context })) recipients.add(id)
@@ -99,14 +104,11 @@ export async function refreshEventsAfterVoiceChange(
   tx: Transaction,
   { userId, changed }: { userId: string; changed: VoiceDivision[] }
 ) {
-  if (!getEnv().REDIS_URL) return
+  if (!getEnv().REDIS_URL || changed.length === 0) return
   const matchingTarget = tx
     .select({ id: eventTarget.id })
     .from(eventTarget)
     .where(and(eq(eventTarget.eventId, event.id), inArray(sql`${eventTarget.voiceCapability}::voice`, changed)))
-  const recipients = await eventRefreshRecipients(
-    tx,
-    sql`${inArray(event.participationMode, PARTICIPATION_MODES.filter(collectsResponses))} and ${exists(matchingTarget)}`
-  )
+  const recipients = await eventRefreshRecipients(tx, exists(matchingTarget))
   await queueEventRefresh(tx, [...recipients, userId])
 }

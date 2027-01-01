@@ -1,78 +1,90 @@
+import { createMail } from "@chalmers-choir/mail"
+import { applicationRuntime } from "@chalmers-choir/runtime"
 import { z } from "zod"
+import { configureLogger } from "@/core/logging"
 
 /** Compose and a copied `.env.example` set unconfigured optional variables to an empty string. */
 function emptyAsUnset<T extends z.ZodType>(schema: T) {
   return z.preprocess((value) => (value === "" ? undefined : value), schema)
 }
 
-export const envSchema = z
-  .object({
-    ENVIRONMENT: z.enum(["development", "test", "staging", "production"]).default("development"),
-
-    DATABASE_URL: z.string(),
-
-    // The release the image was built from (deploy/Dockerfile), reported on /api/health.
-    APP_VERSION: emptyAsUnset(z.string().min(1).default("dev")),
-
-    REDIS_URL: emptyAsUnset(
-      z
-        .string()
-        .regex(/^rediss?:\/\//)
-        .refine((value) => Boolean(URL.parse(value)?.hostname))
-        .optional()
-    ),
-    REDIS_KEY_PREFIX: z
-      .string()
-      .regex(/^[a-zA-Z0-9:_-]{1,80}$/)
-      .default("csk-hub"),
-
-    APP_ORIGIN: z.url().default("http://localhost:3000"),
-    BETTER_AUTH_SECRET: z.string(),
-
-    // Newest first: the first key encrypts Messages, and all of them decrypt.
-    MESSAGE_ENCRYPTION_KEYS: z
-      .string()
-      .regex(/^[0-9a-f]{64}(,[0-9a-f]{64})*$/i, "Must be keys from `openssl rand -hex 32`, separated by commas"),
-
-    // The website checks a token's audience against its bare origin, so a path or slash is dropped.
-    CHOIR_WEBSITE_URL: emptyAsUnset(
-      z
-        .url({ protocol: /^https?$/ })
-        .transform((value) => new URL(value).origin)
-        .optional()
-    ),
-
-    EMAIL_MODE: z.enum(["log", "smtp"]).default("log"),
-    SMTP_HOST: emptyAsUnset(z.string().trim().min(1).default("smtp.gmail.com")),
-    SMTP_PORT: emptyAsUnset(z.coerce.number().int().min(1).max(65535).default(587)),
-    SMTP_USERNAME: emptyAsUnset(z.email().optional()),
-    SMTP_PASSWORD: emptyAsUnset(z.string().min(1).optional()),
-    SMTP_FROM: emptyAsUnset(z.email().optional()),
-
-    LOG_DATABASE: z.enum(["true", "false"]).default("false"),
-
-    VAPID_PUBLIC_KEY: z
-      .string()
-      .refine((value) => !value || (/^[A-Za-z0-9_-]+$/.test(value) && Buffer.from(value, "base64url").length === 65))
-      .default(""),
-    VAPID_PRIVATE_KEY: z
-      .string()
-      .refine((value) => !value || (/^[A-Za-z0-9_-]+$/.test(value) && Buffer.from(value, "base64url").length === 32))
-      .default(""),
-    CONTACT_EMAIL: emptyAsUnset(z.email().default("webmaster@choir.chs.chalmers.se"))
-  })
-  .superRefine((data, context) => {
-    if (data.EMAIL_MODE === "smtp") {
-      for (const name of requiredForSmtp(data).filter((name) => !data[name]))
-        context.addIssue({ code: "custom", path: [name], message: "Required when EMAIL_MODE is smtp" })
+/** Common settings are resolved once, before any connections or workers start.
+ * Only the disposable local stack and subprocess fixtures supply the explicit opt-in.
+ */
+export const runtimeSchema = z.transform((env: Record<string, string | undefined>, context) => {
+  try {
+    const runtime = applicationRuntime("csk-hub", env, {
+      localOrigin: "http://localhost:3000",
+      disposable: env.CSK_RUNTIME_DISPOSABLE === "true"
+    })
+    if (!runtime.origin) throw Error("Missing APP_ORIGIN")
+    return {
+      runtime,
+      ENVIRONMENT: runtime.public.environment,
+      APP_VERSION: runtime.public.version,
+      APP_ORIGIN: runtime.origin,
+      PORT: runtime.port
     }
-  })
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Invalid runtime settings"
+    // The shared parser reports setting names without including their values.
+    const setting = message.match(/(?:^| )(NODE_ENV|ENVIRONMENT|APP_ORIGIN|APP_VERSION|PORT)$/)?.[1] ?? "runtime"
+    context.addIssue({ code: "custom", path: [setting], message })
+    return z.NEVER
+  }
+})
 
-/** Outside production, email can go to a server without sign-in, such as Mailpit. */
-function requiredForSmtp(env: { ENVIRONMENT?: string; SMTP_USERNAME?: string; SMTP_PASSWORD?: string }) {
-  const signsIn = env.ENVIRONMENT === "production" || env.SMTP_USERNAME || env.SMTP_PASSWORD
-  return [...(signsIn ? (["SMTP_USERNAME", "SMTP_PASSWORD"] as const) : []), "SMTP_FROM" as const]
-}
+export const envSettingsSchema = z.object({
+  DATABASE_URL: z.string(),
+
+  REDIS_URL: emptyAsUnset(
+    z
+      .string()
+      .regex(/^rediss?:\/\//)
+      .refine((value) => Boolean(URL.parse(value)?.hostname))
+      .optional()
+  ),
+  REDIS_KEY_PREFIX: z
+    .string()
+    .regex(/^[a-zA-Z0-9:_-]{1,80}$/)
+    .default("csk-hub"),
+
+  BETTER_AUTH_SECRET: z.string(),
+
+  // Newest first: the first key encrypts Messages, and all of them decrypt.
+  MESSAGE_ENCRYPTION_KEYS: z
+    .string()
+    .regex(/^[0-9a-f]{64}(,[0-9a-f]{64})*$/i, "Must be keys from `openssl rand -hex 32`, separated by commas"),
+
+  // The website checks a token's audience against its bare origin, so a path or slash is dropped.
+  LOG_DATABASE: z.enum(["true", "false"]).default("false"),
+
+  VAPID_PUBLIC_KEY: z
+    .string()
+    .refine((value) => !value || (/^[A-Za-z0-9_-]+$/.test(value) && Buffer.from(value, "base64url").length === 65))
+    .default(""),
+  VAPID_PRIVATE_KEY: z
+    .string()
+    .refine((value) => !value || (/^[A-Za-z0-9_-]+$/.test(value) && Buffer.from(value, "base64url").length === 32))
+    .default(""),
+  CONTACT_EMAIL: emptyAsUnset(z.email().default("webmaster@choir.chs.chalmers.se"))
+})
+
+// The shared client reads the original environment once. Keep SMTP credentials out of Hub's settings.
+export const mailSchema = z.transform((env: Record<string, string | undefined>, context) => {
+  try {
+    return { mail: createMail({ env }) }
+  } catch (error) {
+    context.addIssue({
+      code: "custom",
+      path: ["mail"],
+      message: error instanceof Error ? error.message : "Invalid mail settings"
+    })
+    return z.NEVER
+  }
+})
+
+export const envSchema = runtimeSchema.and(envSettingsSchema).and(mailSchema)
 
 function readEnv() {
   const parsed = envSchema.safeParse(process.env)
@@ -89,7 +101,10 @@ let env: Env | undefined
 
 /** The validated configuration, read on first call so that importing a module reads none. */
 function getEnv() {
-  env ??= readEnv()
+  if (!env) {
+    env = readEnv()
+    configureLogger(env.runtime.public)
+  }
   return env
 }
 
@@ -123,12 +138,9 @@ export function describeFeatures(env: Partial<Env>): Feature[] {
   return [
     required("Database", "DATABASE_URL"),
     required("Messages", "MESSAGE_ENCRYPTION_KEYS"),
-    env.EMAIL_MODE === "smtp"
-      ? required("Email", ...requiredForSmtp(env))
-      : { name: "Email", state: "off", missing: [] },
+    { name: "Email", state: env.mail?.enabled ? "on" : "off", missing: [] },
     optional("Push notifications", "VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY"),
-    optional("Live updates", "REDIS_URL"),
-    optional("Website revalidation tokens", "CHOIR_WEBSITE_URL")
+    optional("Live updates", "REDIS_URL")
   ]
 }
 

@@ -12,10 +12,13 @@ import { and, eq, isNull } from "drizzle-orm"
 import type { Database, Transaction } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import { group, section } from "@/core/db/schema/org-structure"
-import { listAppointmentsOfUser } from "./appointments"
-import { listDirectMembershipsOfUser } from "./direct-membership"
-import { annualGroupId, recordChoirPlacement, recordMembership, recordTenure } from "./member-history"
-import { lockPositions, lockUser, RuleViolation, runOrgStructureCommand } from "./operation"
+import { appointPosition } from "./appointments"
+import { recordChoirPlacement } from "./choir-placements"
+import { addDirectMembership } from "./direct-membership"
+import { annualGroupId } from "./group-management"
+import { lockPositions, lockUser, nested, RuleViolation, runOrgStructureCommand } from "./operation"
+import { overlaps } from "./period-rules"
+import { listAppointmentsOfUser, listDirectMembershipsOfUser } from "./read-models/user-records"
 
 /*
  * Adding a plan's periods to one person's history. Checking a plan runs the same commands as
@@ -127,8 +130,7 @@ async function addEntry(
   const result = await runOrgStructureCommand(tx, async (inner) => {
     if (entry.kind === "position" && holdsAlready(before, entry, groupId))
       throw new RuleViolation("already-holding-position")
-    const recorded = await record(inner, userId, entry, groupId)
-    if (!recorded.success) throw new RuleViolation(recorded.error)
+    await nested(record(inner, userId, entry, groupId))
     // A Position ends a Helper period it overlaps, which would change a record nobody was shown.
     const now = new Map((await recordsOf(inner, userId)).memberships.map((row) => [row.id, JSON.stringify(row)]))
     if (before.memberships.some((row) => now.get(row.id) !== JSON.stringify(row)))
@@ -148,7 +150,7 @@ function record(
     case "choir":
       return recordChoirPlacement(tx, { userId, choirId: groupId, voices: entry.voices, ...period })
     case "position":
-      return recordTenure(tx, {
+      return appointPosition(tx, {
         userId,
         positionCode: entry.position,
         contextGroupId: groupId,
@@ -156,9 +158,9 @@ function record(
         ...period
       })
     default:
-      return recordMembership(tx, {
+      return addDirectMembership(tx, {
         userId,
-        target: { groupId },
+        groupId,
         startDate: period.startDate,
         endDate: period.endDate ?? undefined,
         voice: entry.kind === "group" ? entry.voice : undefined,
@@ -223,13 +225,9 @@ function isRecorded(before: Records, names: NamedGroup[], entry: HistoryPlanEntr
 
 /** Whether they are recorded in the same Position with other dates, which would read as someone else's. */
 function holdsAlready(before: Records, entry: Extract<HistoryPlanEntry, { kind: "position" }>, groupId: string) {
-  const { startDate, endDate } = historyPlanPeriod(entry)
+  const planned = historyPlanPeriod(entry)
   return before.appointments.some(
-    (row) =>
-      row.positionCode === entry.position &&
-      row.contextGroupId === groupId &&
-      (row.endDate === null || row.endDate > startDate) &&
-      (endDate === null || row.startDate < endDate)
+    (row) => row.positionCode === entry.position && row.contextGroupId === groupId && overlaps(row, planned)
   )
 }
 
@@ -245,7 +243,6 @@ async function namedGroups(tx: Transaction): Promise<NamedGroup[]> {
   const choirs = new Map(rows.filter(({ type }) => type === GroupType.Choir).map(({ id, name }) => [id, name]))
   return rows.map(({ voice, ...row }) => ({
     ...row,
-    type: row.type as GroupType,
     name: row.choirId && voice ? sectionName(choirs.get(row.choirId), voice) : row.name
   }))
 }

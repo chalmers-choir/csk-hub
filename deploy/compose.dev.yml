@@ -1,5 +1,5 @@
 # Local development services for `bun run dev`: PostgreSQL on localhost:5433 and Redis on
-# localhost:6379.
+# localhost:6379. Mailpit captures local email on 1025 and shows it on 8025.
 # `bun run dev` starts them. The tests need them too:
 #   docker compose -f deploy/compose.dev.yml up -d --wait
 # The fixed project name keeps the volumes the old root docker-compose.yml created, so moving the
@@ -8,6 +8,11 @@
 name: csk-hub
 
 services:
+  mailpit:
+    image: axllent/mailpit:v1.33.0
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
   redis:
     image: redis:7-alpine
     restart: unless-stopped

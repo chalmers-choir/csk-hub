@@ -114,7 +114,7 @@ test("an Admin places a singer in a Choir and changes their Voice", async () => 
   const column = page.locator('[data-slot="card"]').filter({ has: page.getByText(choirName, { exact: true }) })
   await column.getByRole("button", { name: personName }).click()
   const sheet = page.getByRole("dialog", { name: personName })
-  await expect(sheet.getByText(`S1 in ${choirName}S1.`, { exact: false })).toBeVisible()
+  await expect(sheet.getByRole("heading", { name: `${choirName}S1` })).toBeVisible()
 
   await sheet.getByRole("button", { name: "Change Voice" }).click()
   const changing = page.getByRole("dialog", { name: `Change ${personName}'s Voice` })
@@ -122,7 +122,7 @@ test("an Admin places a singer in a Choir and changes their Voice", async () => 
   await expect(changing.getByText(`Moves to ${choirName}S2.`)).toBeVisible()
   await changing.getByRole("button", { name: "Change Voice" }).click()
   await expect(changing).toBeHidden()
-  await expect(sheet.getByText(`S2 in ${choirName}S2.`, { exact: false })).toBeVisible()
+  await expect(sheet.getByRole("heading", { name: `${choirName}S2` })).toBeVisible()
 })
 
 test("an Admin fills a Board Position for next year and leaves it vacant again", async () => {
@@ -324,8 +324,8 @@ test("a member who is not an Admin is refused the organisation pages", async ({ 
   page.on("console", (message) => {
     if (message.type() === "error" || message.type() === "warning") reported.push(message.text())
   })
+  // The Admin overview may contain a rehearsal-only tile for authorised schedulers.
   for (const path of [
-    "/admin",
     "/admin/choirs",
     "/admin/board",
     "/admin/choir-positions",

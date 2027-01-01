@@ -19,9 +19,10 @@ feed/detail data and see edit timestamps without editor names. Personal Post att
 remains visible to its readers. Personal edits show an edit timestamp without naming the editor.
 The publishing identity becomes fixed at first publication, including after recall.
 
-To represent a Group, a Member needs a current Position appointment in that exact
-active Group. The organisation catalogue controls which appointments grant or require
-Membership. A CSK-wide Group has no owning Choir.
+Every member of a committee or the Board represents it, but only the Stämförälder a Section and only
+the Gigledare a gig group: see
+[Acting for a Group](../architecture/authorization.md#acting-for-a-group). An annual Group can be
+chosen, as publisher or audience, only during its Organisational year. A CSK-wide Group has no owning Choir.
 
 ## Choosing an audience
 
@@ -44,7 +45,7 @@ does not apply to personal Posts or Posts published for a different Group. For e
 a CSK-wide Board representative can publish as the Board to KK without belonging to KK.
 A KK tenor can personally address the KK sopranos without belonging to that Section.
 
-When publishing on behalf of an active Board, a current appointee in that Board may
+When publishing on behalf of this year's Board, its members may
 choose any active Group, including Sections and committees.
 Personal Posts and Posts for other Groups follow their ordinary audience-selection rules.
 
@@ -62,15 +63,15 @@ A published Post addressed to all CSK is readable by every active Member. For se
 targets, matching **any one** target is enough. A Group criterion requires current Membership
 in that exact Group. A Voice-family criterion matches the Voice division in a current Section
 Membership, never self-reported Voice capabilities. A Voice-capability criterion is the opposite: it
-matches what the reader currently declares, whatever they sing in their Section. With a Voice family and a Choir, that Section must
+matches the reader’s current ticks for what they can sing, including those added by choir placement. With a Voice family and a Choir, that Section must
 belong to the Choir; with a Section criterion, it must be that exact Section. Other Groups
 allow Voice matching through any current Section Membership. Membership is checked when
 reading: newcomers see earlier Posts; former Members lose audience-based access.
 Previously reading a Post does not grant continued access after its audience changes.
 
-Feed cards and Post details show audience chips only for targets the current reader matches.
-All-CSK Posts show an all-CSK chip. Author or management access adds no unrelated chips; the
-editor retains the complete audience configuration.
+Feed cards and Post details show the complete audience to Post managers (including personal
+authors and Admins), and only matching targets to other readers. All-CSK Posts show an all-CSK chip.
+These labels do not grant any additional readership.
 
 Permission to address a Section does **not** grant readership of that Section's Posts.
 Choir Membership alone does not grant readership of Section-targeted Posts.
@@ -108,7 +109,9 @@ Only the author can discard a private Draft. That removes it from application vi
 retains the database record. Recalled Group Posts remain available to their managers.
 
 A handover applies to existing Group Posts: new representatives gain management access;
-former representatives lose it, including the original creator. A private Draft is never
+former representatives lose it, including the original creator. When an annual Group's year is over,
+the representatives of this year's Group of the same type take over: they can edit and recall its Posts,
+but not publish them again in its name. A private Draft is never
 shared merely because it names a Group as its intended publisher.
 
 ## Admin exceptions and archived Groups
@@ -135,6 +138,12 @@ An open editor retains its loaded version through background live updates. Savin
 recalling or discarding from an outdated screen is rejected rather than silently
 overwriting another editor. The form keeps the submitted content; open the latest version
 in a new tab to reconcile changes without losing the old text.
+
+The normal News feed uses the member's own readership and publishing relationships, without
+the Admin override. Admins can explicitly open All Posts for moderation. Unread counts,
+Home unread Posts and read markers use the actual current audience, not publishing or
+administrative authority. A moderation-only read is not a read marker; detail and editing
+authorization is unchanged.
 
 Existing read markers survive edits, recall and republication. A new audience Member is
 unread if they have no marker and the Post falls within the existing 30-day unread window.

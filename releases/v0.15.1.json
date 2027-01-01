@@ -1,0 +1,57 @@
+{
+  "version": "0.15.1",
+  "date": "2026-12-31",
+  "locales": {
+    "en": {
+      "summary": "Attendance is easier to record, and personal feeds are clearer.",
+      "changes": [
+        {
+          "title": "Attendance",
+          "description": "Record your attendance after an event, see reminders for missing attendance and let organizers correct records."
+        },
+        {
+          "title": "Events and news",
+          "description": "Browse upcoming and past events more smoothly. Personal feeds and unread news now reflect your own audience, including for admins."
+        },
+        {
+          "title": "Administration",
+          "description": "Find all events and posts in Admin, with Home shortcuts to the Admin menu and CSK Ops where available."
+        }
+      ]
+    },
+    "sv": {
+      "summary": "Enklare närvarorapportering och tydligare personliga flöden.",
+      "changes": [
+        {
+          "title": "Närvaro",
+          "description": "Registrera din närvaro efter ett evenemang, få påminnelser om saknad närvaro och låt arrangörer korrigera uppgifter."
+        },
+        {
+          "title": "Evenemang och nyheter",
+          "description": "Bläddra smidigare bland kommande och tidigare evenemang. Personliga flöden och olästa nyheter utgår nu från din egen målgrupp, även för administratörer."
+        },
+        {
+          "title": "Administration",
+          "description": "Hitta alla evenemang och inlägg i Admin, med genvägar på startsidan till Admin och CSK Ops där de är tillgängliga."
+        }
+      ]
+    },
+    "de": {
+      "summary": "Einfachere Anwesenheitserfassung und übersichtlichere persönliche Feeds.",
+      "changes": [
+        {
+          "title": "Anwesenheit",
+          "description": "Nach Veranstaltungen die eigene Anwesenheit erfassen, Erinnerungen zu fehlenden Angaben sehen und Organisatoren Korrekturen ermöglichen."
+        },
+        {
+          "title": "Veranstaltungen und Neuigkeiten",
+          "description": "Bevorstehende und vergangene Veranstaltungen einfacher durchsuchen. Persönliche Feeds und ungelesene Beiträge berücksichtigen jetzt auch bei Administratoren die eigene Zielgruppe."
+        },
+        {
+          "title": "Administration",
+          "description": "Alle Veranstaltungen und Beiträge im Admin-Bereich finden; auf der Startseite gibt es bei entsprechender Berechtigung Verknüpfungen zu Admin und CSK Ops."
+        }
+      ]
+    }
+  }
+}

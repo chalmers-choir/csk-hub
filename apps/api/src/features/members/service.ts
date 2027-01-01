@@ -1,15 +1,11 @@
-import type { IsoDate } from "@csk-hub/shared/core/org-structure"
+import { type IsoDate, stockholmToday } from "@csk-hub/shared/core/dates"
+import { avatarFileId } from "@csk-hub/shared/shared/avatar-url"
 import { GroupType } from "@csk-hub/shared/core/org-structure"
 import { and, asc, count, eq, ilike, isNull, ne, or } from "drizzle-orm"
 import type { Database } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
-import {
-  cskToday,
-  listEffectiveChoirAffiliationsOfUsersAt,
-  listEffectiveParticipationOfUserAt
-} from "@/features/org-structure"
+import { getParticipation, listChoirsOfUsers, type Participation } from "@/features/org-structure"
 import { listVoiceCapabilities } from "@/features/voice"
-import { buildAffiliations } from "./affiliations"
 
 export const DIRECTORY_PAGE_SIZE = 24
 const activeUser = () => or(eq(user.banned, false), isNull(user.banned))
@@ -35,7 +31,7 @@ export async function requireActiveViewer(database: Database, viewerId: string, 
 /** Reads the current database state and returns email only to the profile's owner. */
 export async function getMemberProfile(
   database: Database,
-  { viewerId, memberId, date = cskToday() }: { viewerId: string; memberId: string; date?: IsoDate }
+  { viewerId, memberId, date = stockholmToday() }: { viewerId: string; memberId: string; date?: IsoDate }
 ) {
   await requireActiveViewer(database, viewerId)
   const [member] = await database
@@ -52,15 +48,34 @@ export async function getMemberProfile(
     .limit(1)
   if (!member) return null
   const [participation, capabilities] = await Promise.all([
-    listEffectiveParticipationOfUserAt(database, { userId: memberId, date: date }),
+    getParticipation(database, { userId: memberId, date }),
     listVoiceCapabilities(database, memberId)
   ])
   return {
     ...member,
+    image: avatarFileId(member.image, member.id) ? member.image : null,
     isOwn: viewerId === memberId,
     email: viewerId === memberId ? member.email : null,
     capabilities,
-    ...buildAffiliations(participation.groups, participation.positions)
+    ...profileAffiliations(participation)
+  }
+}
+
+/** A profile lists the Choirs, each with the Section sung in, and then the other Groups. */
+function profileAffiliations({ groups, positions }: Participation) {
+  const withPositions = (group: Participation["groups"][number]) => ({
+    ...group,
+    positions: positions.filter(({ groupIds }) => groupIds.includes(group.groupId))
+  })
+  const choirs = groups.filter(({ type }) => type === GroupType.Choir)
+  const otherGroups = groups.filter(({ type, choirId }) => type !== GroupType.Choir && !choirId)
+  return {
+    choirs: choirs.map((choir) => {
+      const section = groups.find(({ choirId }) => choirId === choir.groupId)
+      return { ...withPositions(choir), section: section ? withPositions(section) : null }
+    }),
+    groups: otherGroups.map(withPositions),
+    positions: positions.filter(({ groupIds }) => groupIds.length > 0)
   }
 }
 
@@ -88,8 +103,7 @@ export async function listMemberDirectory(
     .orderBy(asc(user.name), asc(user.username), asc(user.id))
     .limit(DIRECTORY_PAGE_SIZE)
     .offset((page - 1) * DIRECTORY_PAGE_SIZE)
-  const ids = members.map((member) => member.id)
-  const memberships = await listEffectiveChoirAffiliationsOfUsersAt(database, { userIds: ids, date: cskToday() })
+  const choirs = await listChoirsOfUsers(database, { userIds: members.map(({ id }) => id), date: stockholmToday() })
   return {
     query,
     page,
@@ -97,19 +111,10 @@ export async function listMemberDirectory(
     total: total.count,
     members: members.map((member) => ({
       ...member,
-      choirs: memberships
-        .filter((membership) => membership.userId === member.id && membership.type === GroupType.Choir)
-        .map((choir) => ({
-          id: choir.groupId,
-          name: choir.name ?? choir.groupId,
-          section:
-            memberships.find(
-              (membership) =>
-                membership.userId === member.id &&
-                membership.type === GroupType.Section &&
-                membership.choirId === choir.groupId
-            )?.name ?? null
-        }))
+      image: avatarFileId(member.image, member.id) ? member.image : null,
+      choirs: choirs
+        .filter(({ userId }) => userId === member.id)
+        .map(({ id, name, singsAs }) => ({ id, name, singsAs }))
     }))
   }
 }

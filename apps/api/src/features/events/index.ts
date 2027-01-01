@@ -1,3 +1,4 @@
+export { mayUseRehearsalSchedule } from "./access"
 export type {
   EventResult,
   EventStatus,

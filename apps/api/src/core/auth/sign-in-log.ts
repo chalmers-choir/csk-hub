@@ -2,7 +2,7 @@ import type { BetterAuthPlugin } from "better-auth"
 import { createAuthMiddleware, isAPIError } from "better-auth/api"
 import { logger } from "@/core/logging"
 
-const signInPath = /^\/(sign-in\/|magic-link\/verify|two-factor\/verify|passkey\/verify-authentication)/
+const signInPath = /^\/(sign-in\/|two-factor\/verify|passkey\/verify-authentication)/
 
 /** Logs who signed in and which sign-ins were refused, by Better Auth's path and the User's ID. */
 export function logSignIns() {

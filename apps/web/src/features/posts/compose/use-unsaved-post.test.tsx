@@ -35,7 +35,7 @@ async function open(version = "v1") {
   document.body.appendChild(container)
   root = createRoot(container)
   const client = new QueryClient()
-  await client.fetchQuery({
+  await client.query({
     queryKey: sessionQuery.queryKey,
     queryFn: async () => ({ user: { id: "member" } })
   })
@@ -77,9 +77,9 @@ describe("keeping unsaved changes to a Post", () => {
       publisherGroupId: "board",
       audienceAll: false,
       targets: [
-        { groupId: "11111111-1111-4111-8111-111111111111", voiceFamily: null },
-        { groupId: null, voiceFamily: "B" },
-        { groupId: null, voiceFamily: null }
+        { groupId: "11111111-1111-4111-8111-111111111111", voiceFamily: null, voiceCapability: null },
+        { groupId: null, voiceFamily: "B", voiceCapability: null },
+        { groupId: null, voiceFamily: null, voiceCapability: null }
       ]
     })
     unsaved.changeTitle("Group notice")
@@ -92,9 +92,9 @@ describe("keeping unsaved changes to a Post", () => {
       publisherGroupId: "board",
       audienceAll: false,
       targets: [
-        { groupId: "11111111-1111-4111-8111-111111111111", voiceFamily: null },
-        { groupId: null, voiceFamily: "B" },
-        { groupId: null, voiceFamily: null }
+        { groupId: "11111111-1111-4111-8111-111111111111", voiceFamily: null, voiceCapability: null },
+        { groupId: null, voiceFamily: "B", voiceCapability: null },
+        { groupId: null, voiceFamily: null, voiceCapability: null }
       ]
     })
   })

@@ -1,19 +1,9 @@
 import { type UseMutationOptions, useMutation } from "@tanstack/react-query"
-import { type FormEvent, useId, useState } from "react"
+import { useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import type { CommandError } from "@/shared/forms/command-state"
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger
-} from "@/shared/ui/base/alert-dialog"
 import { Button } from "@/shared/ui/base/button"
+import { ConfirmDialog } from "@/shared/ui/ConfirmDialog"
 import type { PostCommand, PostCommandError } from "../mutations"
 
 const COPY = {
@@ -43,16 +33,13 @@ export function ConfirmPostCommand<Data>({
   onDone: (data: Data) => Promise<void>
 }) {
   const t = useTranslations("Posts")
-  const common = useTranslations("Common")
   const copy = COPY[command]
-  const formId = useId()
   const [confirmedRevision, setConfirmedRevision] = useState<number | null>(null)
   const mutation = useMutation(options)
   const [leaving, setLeaving] = useState(false)
   const pending = mutation.isPending || leaving
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+  function confirm() {
     mutation.mutate(
       { revision: confirmedRevision ?? revision },
       {
@@ -64,38 +51,21 @@ export function ConfirmPostCommand<Data>({
     )
   }
 
-  // The form sits outside the dialog so it adds no gap to the dialog's layout; the
-  // confirm button reaches it through its `form` attribute.
   return (
-    <>
-      <form id={formId} onSubmit={submit} />
-      <AlertDialog
-        open={confirmedRevision !== null}
-        onOpenChange={(open) => {
-          if (!pending) setConfirmedRevision((confirmed) => (open ? (confirmed ?? revision) : null))
-        }}
-      >
-        <AlertDialogTrigger render={<Button type="button" variant="outline" size="sm" />}>
+    <ConfirmDialog
+      open={confirmedRevision !== null}
+      onOpenChange={(open) => setConfirmedRevision((confirmed) => (open ? (confirmed ?? revision) : null))}
+      trigger={
+        <Button type="button" variant="outline" size="sm">
           {t(copy.label)}
-        </AlertDialogTrigger>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t(copy.title)}</AlertDialogTitle>
-            <AlertDialogDescription>{t(copy.description)}</AlertDialogDescription>
-          </AlertDialogHeader>
-          {mutation.error ? (
-            <p role="alert" className="text-sm text-destructive">
-              {t(mutation.error.kind)}
-            </p>
-          ) : null}
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={pending}>{common("cancel")}</AlertDialogCancel>
-            <AlertDialogAction type="submit" form={formId} variant="destructive" disabled={pending}>
-              {pending ? t(copy.pending) : t(copy.label)}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </>
+        </Button>
+      }
+      title={t(copy.title)}
+      description={t(copy.description)}
+      confirmLabel={pending ? t(copy.pending) : t(copy.label)}
+      pending={pending}
+      error={mutation.error && t(mutation.error.kind)}
+      onConfirm={confirm}
+    />
   )
 }

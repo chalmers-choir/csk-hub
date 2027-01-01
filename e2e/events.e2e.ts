@@ -1,8 +1,7 @@
-import { type Browser, expect, type Page } from "@playwright/test"
-import { fixtures, signIn, sql } from "./support"
-import { test } from "./user-fixtures"
+import { type Browser, expect, type Page, type Response, test } from "@playwright/test"
+import { fixtures, holdBack, primaryNavigation, signIn, skeletons, sql } from "./support"
 
-const { organiser, singer, admin, alto: conductor } = fixtures
+const { organiser, singer, admin, conductor } = fixtures
 const realtime = Boolean(process.env.REDIS_URL || process.env.E2E_STACK)
 
 // Sign-in is rate limited in the stack, so the journeys share each member's one signed-in page.
@@ -21,6 +20,7 @@ let administering: Page
 let conducting: Page
 /** The management page of the Event the first journey publishes. */
 let managementPath: string
+let rehearsalPath: string
 
 async function signedInPage(browser: Browser, user: { email: string }) {
   const page = await (await browser.newContext()).newPage()
@@ -33,6 +33,9 @@ test.beforeAll(async ({ browser }) => {
   const choir = await sql(`insert into "group" (name, type) values ($1, 'choir') returning id`, [choirName])
   const choirId = choir.rows[0].id
   await sql(`insert into choir (group_id) values ($1)`, [choirId])
+  const section = await sql(`insert into "group" (type, choir_id) values ('section', $1) returning id`, [choirId])
+  const sectionId = section.rows[0].id
+  await sql(`insert into section (group_id, voice) values ($1, 'B')`, [sectionId])
   const gig = await sql(`insert into "group" (name, type) values ($1, 'gig-group') returning id`, [gigName])
   const gigId = gig.rows[0].id
   await sql(
@@ -40,6 +43,11 @@ test.beforeAll(async ({ browser }) => {
      values ($1, $4, '2020-01-01', null), ($2, $5, '2020-01-01', 'B2'), ($3, $4, '2020-01-01', null)`,
     [singer.id, organiser.id, conductor.id, choirId, gigId]
   )
+  await sql(
+    `insert into direct_membership (user_id, group_id, start_date, voice) values ($1, $2, '2020-01-01', 'B1')`,
+    [singer.id, sectionId]
+  )
+  await sql(`insert into voice_capability (user_id, voice) values ($1, 'B1')`, [singer.id])
   await sql(
     `insert into position_appointment (user_id, position_code, context_group_id, start_date)
      values ($1, 'gigledare', $3, '2020-01-01'), ($2, 'dirigent', $4, '2020-01-01')`,
@@ -73,7 +81,7 @@ async function choose(page: Page, label: string, option: string, which = 0) {
 
 test("an organiser creates and publishes an Event, and only its audience sees it", async () => {
   await organising.goto("/events")
-  await organising.getByRole("link", { name: "Manage Events" }).click()
+  await expect(organising.getByRole("link", { name: "My Events" })).toBeVisible()
   await organising.getByRole("link", { name: "New Event" }).click()
   await expect(organising.getByRole("heading", { level: 1, name: "New Event" })).toBeVisible()
 
@@ -81,13 +89,24 @@ test("an organiser creates and publishes an Event, and only its audience sees it
   await organising.getByRole("textbox", { name: "Title", exact: true }).fill(title)
   await pickNextMonth(organising, "Starts")
   await organising.getByRole("textbox", { name: "Starts Time" }).fill("18:00")
-  await choose(organising, "Organiser group", gigName)
+  await expect(organising.getByText(`Organising as: ${gigName}`, { exact: true })).toBeVisible()
   await organising.getByRole("button", { name: "Add Target" }).click()
   await choose(organising, "Target 1 group", choirName)
+  await choose(organising, "Voice criterion", "B")
+  await expect(organising.getByRole("combobox", { name: "Voice criterion" })).toContainText("B")
+  await choose(organising, "Voice criterion", "Can sing B1")
+  await expect(organising.getByRole("combobox", { name: "Voice criterion" })).toContainText("Can sing B1")
+  await expect(organising.getByRole("button", { name: "Add detail" })).toBeHidden()
+  await organising.getByText("Advanced settings", { exact: true }).click()
+  await organising.getByRole("button", { name: "Add detail" }).click()
+  await organising.getByRole("textbox", { name: "Detail 1 label" }).fill("Dress code")
+  await organising.getByRole("textbox", { name: "Value", exact: true }).fill("Kavaj")
   await organising.getByRole("button", { name: "Save Draft" }).click()
   await expect(organising).toHaveURL(/\/events\/manage\/[0-9a-f-]{36}$/)
   managementPath = new URL(organising.url()).pathname
   await expect(organising.getByRole("heading", { level: 1, name: new RegExp(title) })).toContainText("Draft")
+
+  await expect(organising.getByRole("combobox", { name: "Voice criterion" })).toContainText("Can sing B1")
 
   // A Draft is for its managers only.
   await singing.goto(managementPath.replace("/manage", ""))
@@ -99,7 +118,7 @@ test("an organiser creates and publishes an Event, and only its audience sees it
   await expect(home.getByText("Nothing coming up for you right now.")).toBeVisible()
   await expect(home.getByRole("heading", { name: "Coming up" })).toBeVisible()
   await expect(home.getByText("No more upcoming events.")).toBeVisible()
-  await expect(home.getByText("Nothing has been published yet.")).toBeVisible()
+  await expect(home.getByText("No unread posts.")).toBeVisible()
   await singing.evaluate(() => {
     document.documentElement.dataset.homeJourney = "same document"
   })
@@ -108,6 +127,11 @@ test("an organiser creates and publishes an Event, and only its audience sees it
   await organising.getByRole("dialog").getByRole("button", { name: "Publish", exact: true }).click()
   await expect(organising.getByText("Event published.").first()).toBeVisible()
   await expect(organising.getByRole("heading", { level: 1, name: new RegExp(title) })).toContainText("Published")
+  await organising.getByRole("textbox", { name: "Place or detail" }).fill("Main entrance")
+  await organising.getByRole("button", { name: "Save changes" }).click()
+  await expect(organising).toHaveURL(managementPath.replace("/manage", ""))
+  await expect(organising.getByRole("heading", { level: 1, name: title })).toBeVisible()
+  await expect(organising.getByText("Main entrance", { exact: true })).toBeVisible()
 
   if (!realtime) await singing.reload()
   const nextEvent = home.getByRole("link", { name: new RegExp(`Next up.*${title}`) })
@@ -117,14 +141,57 @@ test("an organiser creates and publishes an Event, and only its audience sees it
   if (realtime) await expect(singing.locator("html")).toHaveAttribute("data-home-journey", "same document")
   await nextEvent.click()
   await expect(singing.getByRole("heading", { level: 1, name: title })).toBeVisible()
-  await expect(singing.getByText(`${choirName}`).first()).toBeVisible()
+  await expect(singing.getByText(`Can sing B1 in ${choirName}`, { exact: true })).toBeVisible()
+  await expect(singing.getByRole("heading", { name: "Good to know" })).toBeVisible()
+  await expect(singing.getByText("Kavaj", { exact: true })).toBeVisible()
 
-  // An Admin manages every Event.
-  await administering.goto("/events/manage")
+  // The admin can inspect the gig, but it is not the admin's next personal Event.
+  await administering.goto("/")
+  await expect(administering.getByText("Nothing coming up for you right now.")).toBeVisible()
+  await expect(administering.getByRole("link", { name: new RegExp(title) })).toHaveCount(0)
+  await administering.getByRole("main").getByRole("link", { name: "Admin", exact: true }).click()
+  await administering.locator('a[href="/admin/all-events"]').click()
+  await expect(administering.getByRole("heading", { level: 1, name: "All Events" })).toBeVisible()
   await expect(administering.getByRole("link", { name: new RegExp(title) })).toBeVisible()
+  await expect(administering.getByRole("link", { name: new RegExp(title) })).toContainText("Other audience")
+  await singing.goto("/admin/all-events")
+  await expect(singing.getByRole("heading", { level: 1, name: "No access" })).toBeVisible()
+
+  // Admins start with their own Events, but may explicitly switch to every Event.
+  await administering.goto("/events/manage")
+  const allEvents = administering.getByRole("switch", { name: "All events" })
+  await expect(allEvents).toHaveAttribute("aria-checked", "false")
+  await expect(administering.getByRole("link", { name: new RegExp(title) })).toHaveCount(0)
+  await allEvents.click()
+  await expect(allEvents).toHaveAttribute("aria-checked", "true")
+  await expect(administering.getByRole("link", { name: new RegExp(title) })).toBeVisible()
+  await expect(administering).toHaveURL(/scope=all/)
+  await allEvents.click()
+  await expect(administering.getByRole("link", { name: new RegExp(title) })).toHaveCount(0)
 })
 
-test("a member answers No with an Absence reason, which only they and the Admins see", async () => {
+test("an Event opens from the calendar with its title, time and place, and its RSVP follows", async () => {
+  const pagePath = managementPath.replace("/manage", "")
+  const main = singing.getByRole("main")
+  const yes = main.getByRole("button", { name: "Yes", exact: true })
+
+  await singing.goto("/events")
+  const answer = await holdBack(singing, `/api/v1${pagePath}`)
+  await singing.locator(`a[href="${pagePath}"]`).click()
+  await expect(singing.getByRole("heading", { level: 1, name: title })).toBeVisible()
+  await expect(main.getByText("Main entrance", { exact: true })).toBeVisible()
+  await expect(skeletons(singing).first()).toBeVisible()
+  await expect(yes).toHaveCount(0)
+  answer()
+  await expect(yes).toBeVisible()
+  await expect(skeletons(singing)).toHaveCount(0)
+})
+
+test("a member answers No with an Absence reason, which only they and the organisers see", async () => {
+  await singing.goto("/events")
+  const upcoming = singing.getByRole("link", { name: new RegExp(title) })
+  await expect(upcoming.getByTitle(/^Not answered/)).toBeVisible()
+  await upcoming.click()
   await expect(singing.getByText("Are you coming?")).toBeVisible()
   await singing.getByRole("button", { name: "No", exact: true }).click()
   const dialog = singing.getByRole("dialog", { name: "Why can't you come?" })
@@ -133,59 +200,33 @@ test("a member answers No with an Absence reason, which only they and the Admins
   await dialog.getByRole("button", { name: "Save" }).click()
   await expect(dialog).toBeHidden()
   await expect(singing.getByText("You can't come")).toBeVisible()
-  // Others see who answered what, never the reason or the comment.
-  await expect(singing.getByText("Singer Sixten")).toBeVisible()
+  // Non-attending members are not listed in the public attendance list.
+  await expect(singing.getByText("Nobody yet", { exact: true })).toBeVisible()
 
   await singing.goto("/events")
-  await expect(singing.getByText("Your answer: No")).toBeVisible()
+  await expect(singing.getByTitle("Your answer: No")).toBeVisible()
 
   // The Admin's page for the Event lists the reason with the Response.
-  await administering.goto(managementPath)
-  const responses = administering.getByRole("table")
-  await expect(responses.getByRole("row", { name: /Singer Sixten/ })).toContainText(reasonLabel)
-  await expect(responses.getByRole("row", { name: /Singer Sixten/ })).toContainText("Back on Friday")
-})
-
-test("an organiser publishes a capability Target scoped to a Choir", async ({ users, page }) => {
-  const capable = await users.create("Capable singer")
-  await sql(`insert into voice_capability (user_id, voice) values ($1, 'B2')`, [capable.id])
-  await sql(
-    `insert into direct_membership (user_id, group_id, start_date)
-     select $1, id, '2020-01-01' from "group" where name = $2 and type = 'choir'`,
-    [capable.id, choirName]
-  )
-  await signIn(page, capable)
-
-  const capabilityTitle = `B2 singers wanted ${run}`
-  await organising.goto("/events/manage/new")
-  await choose(organising, "Event type", "Gig")
-  await organising.getByRole("textbox", { name: "Title", exact: true }).fill(capabilityTitle)
-  await pickNextMonth(organising, "Starts")
-  await organising.getByRole("textbox", { name: "Starts Time" }).fill("18:00")
-  await choose(organising, "Organiser group", gigName)
-  await organising.getByRole("button", { name: "Add Target" }).click()
-  await choose(organising, "Target 1 group", choirName)
-  await choose(organising, "Voice criterion", "Can sing B2")
-  await organising.getByRole("button", { name: "Save Draft" }).click()
-  await expect(organising).toHaveURL(/\/events\/manage\/[0-9a-f-]{36}$/)
-  await expect(organising.getByRole("combobox", { name: "Voice criterion" })).toContainText("Can sing B2")
-  await organising.getByRole("button", { name: "Publish", exact: true }).click()
-  await organising.getByRole("dialog").getByRole("button", { name: "Publish", exact: true }).click()
-  await expect(organising.getByRole("heading", { level: 1, name: new RegExp(capabilityTitle) })).toContainText(
-    "Published"
-  )
-
-  const eventPath = new URL(organising.url()).pathname.replace("/manage", "")
-  await page.goto(eventPath)
-  await expect(page.getByRole("heading", { level: 1, name: capabilityTitle })).toBeVisible()
-  await expect(page.getByText(`Can sing B2 in ${choirName}`, { exact: true })).toBeVisible()
-  await singing.goto(eventPath)
-  await expect(singing.getByRole("heading", { level: 1, name: "Page not found" })).toBeVisible()
+  await administering.goto(managementPath.replace("/manage", ""))
+  await administering.getByRole("button", { name: "View responses", exact: true }).click()
+  const responses = administering.getByRole("dialog", { name: "Responses" })
+  await expect(responses.getByRole("row").filter({ hasText: "Singer Sixten" })).toContainText(reasonLabel)
+  await expect(responses.getByRole("row").filter({ hasText: "Singer Sixten" })).toContainText("Back on Friday")
+  await expect(responses.getByRole("row").filter({ hasText: "Singer Sixten" }).locator("time")).toBeVisible()
 })
 
 test("a Dirigent edits an individual Rehearsal in a Series generated by an Admin", async () => {
-  await administering.goto("/events/manage")
-  await administering.getByRole("link", { name: "Rehearsal schedule" }).click()
+  await administering.goto("/events")
+  await administering.getByRole("link", { name: "New Event" }).click()
+  const organiserDialog = administering.getByRole("dialog", { name: "Organising as:" })
+  await expect(organiserDialog).toBeVisible()
+  await organiserDialog.getByRole("button", { name: "No Organiser group" }).click()
+  await expect(administering.getByText("Organising as: No Organiser group", { exact: true })).toBeVisible()
+  await administering.reload()
+  await expect(administering.getByText("Organising as: No Organiser group", { exact: true })).toBeVisible()
+  await administering.goto("/admin")
+  await expect(administering.getByRole("link", { name: /Event settings/ })).toBeVisible()
+  await administering.getByRole("link", { name: /Rehearsal schedule/ }).click()
   await expect(administering.getByRole("heading", { level: 1, name: "Rehearsal schedule" })).toBeVisible()
 
   await administering.getByRole("button", { name: "New rehearsal series" }).click()
@@ -205,9 +246,14 @@ test("a Dirigent edits an individual Rehearsal in a Series generated by an Admin
   await expect(list.getByText(new RegExp(`${choirName} · ${choirName} rehearsals`)).first()).toBeVisible()
 
   await conducting.goto("/events")
-  await conducting.getByRole("link", { name: "Manage Events" }).click()
+  await expect(conducting.getByRole("link", { name: "My Events" })).toHaveCount(0)
   await expect(conducting.getByRole("link", { name: "New Event" })).toHaveCount(0)
-  await conducting.getByRole("link", { name: "Rehearsal schedule" }).click()
+  await expect(conducting.getByRole("link", { name: "Rehearsal schedule" })).toHaveCount(0)
+  await primaryNavigation(conducting).getByRole("link", { name: "Admin" }).click()
+  const conductorAdmin = conducting.getByRole("main")
+  await expect(conductorAdmin.getByRole("link", { name: /Rehearsal schedule/ })).toBeVisible()
+  await expect(conductorAdmin.getByRole("link", { name: /Gig groups|Board|Event settings/ })).toHaveCount(0)
+  await conductorAdmin.getByRole("link", { name: /Rehearsal schedule/ }).click()
   const conductorList = conducting.getByRole("region", { name: "Rehearsals in a series" })
   await expect(conductorList.getByText(new RegExp(`${choirName} · ${choirName} rehearsals`)).first()).toBeVisible()
   await expect(conducting.getByRole("button", { name: "New rehearsal series" })).toHaveCount(0)
@@ -217,6 +263,7 @@ test("a Dirigent edits an individual Rehearsal in a Series generated by an Admin
   await conducting.getByRole("textbox", { name: "Title", exact: true }).fill(rehearsalTitle)
   await conducting.getByRole("button", { name: "Save changes" }).click()
   await expect(conducting.getByRole("heading", { level: 1, name: new RegExp(rehearsalTitle) })).toBeVisible()
+  rehearsalPath = new URL(conducting.url()).pathname.replace("/manage", "")
 
   await singing.goto("/")
   const home = singing.getByRole("main")
@@ -233,20 +280,179 @@ test("a Dirigent edits an individual Rehearsal in a Series generated by an Admin
   await expect(home.getByText("No more upcoming events.")).toHaveCount(0)
   await singing.goto("/events")
   await expect(singing.getByText("Choir rehearsal").first()).toBeVisible()
+  await expect(singing.getByRole("link", { name: "My Events" })).toHaveCount(0)
+  await singing.getByRole("button", { name: "Type", exact: true }).click()
+  await singing.getByRole("menuitemradio", { name: "Rehearsal", exact: true }).click()
+  await expect(singing.getByRole("menu")).toBeHidden()
+  await expect(singing).toHaveURL(/type=Rehearsal/)
+  await expect(singing.getByRole("link", { name: new RegExp(title) })).toHaveCount(0)
+  await singing.getByRole("button", { name: "Type: Rehearsal", exact: true }).click()
+  await singing.getByRole("menuitemradio", { name: "All types", exact: true }).click()
+  await expect(singing.getByRole("link", { name: new RegExp(title) })).toBeVisible()
+})
+
+test("members see rehearsal attendees grouped by voice, the conductor sees a response table", async () => {
+  await singing.goto(rehearsalPath)
+  await singing.getByRole("button", { name: "Yes", exact: true }).click()
+  await expect(singing.getByText("You're coming")).toBeVisible()
+  await expect(singing.getByRole("button", { name: "View responses", exact: true })).toHaveCount(0)
+  const voiceGroup = singing.locator("section").filter({ has: singing.getByRole("heading", { name: "B1 (1)" }) })
+  await expect(voiceGroup.getByRole("listitem").filter({ hasText: "Singer Sixten" })).toBeVisible()
+  await conducting.goto(rehearsalPath)
+  await conducting.getByRole("button", { name: "View responses", exact: true }).click()
+  const responses = conducting.getByRole("dialog", { name: "Responses" })
+  await expect(responses.getByRole("table").getByRole("row").filter({ hasText: "Singer Sixten" })).toContainText("Yes")
+  await expect(responses.getByRole("heading", { name: "B1 (1)" })).toHaveCount(0)
 })
 
 test("a member who organises nothing is refused Event management", async () => {
   await singing.goto("/events")
   await expect(singing.getByRole("heading", { level: 1, name: "Events" })).toBeVisible()
-  await expect(singing.getByRole("link", { name: "Manage Events" })).toHaveCount(0)
+  await expect(singing.getByRole("link", { name: "My Events" })).toHaveCount(0)
 
-  for (const path of [managementPath, "/events/manage/new", "/events/manage/rehearsals"]) {
+  for (const path of [managementPath, "/events/manage/new"]) {
     await singing.goto(path)
     await expect(singing.getByRole("heading", { level: 1, name: "Page not found" })).toBeVisible()
   }
   await singing.goto("/events/manage")
+  await expect(singing.getByRole("button", { name: "Upcoming", exact: true })).toHaveAttribute("aria-pressed", "true")
+  await singing.getByRole("button", { name: "Previous", exact: true }).click()
+  await expect(singing.getByRole("button", { name: "Previous", exact: true })).toHaveAttribute("aria-pressed", "true")
+  await singing.getByRole("button", { name: "Upcoming", exact: true }).click()
   await expect(singing.getByText("No upcoming Events match.")).toBeVisible()
+  await expect(singing.getByRole("switch", { name: "All events" })).toHaveCount(0)
   await expect(singing.getByRole("link", { name: "New Event" })).toHaveCount(0)
+  await singing.goto("/admin")
+  await expect(singing.getByRole("heading", { level: 1, name: "No access" })).toBeVisible()
+  await singing.goto("/admin/rehearsals")
+  await expect(singing.getByRole("heading", { level: 1, name: "No access" })).toBeVisible()
   await singing.goto("/admin/events/locations")
   await expect(singing.getByRole("heading", { level: 1, name: "No access" })).toBeVisible()
+})
+
+test("a member finds recent events and records actual attendance; a manager can correct it", async () => {
+  const title = `Attendance concert ${run}`
+  await singing.goto("/me")
+  await expect(singing.getByRole("region", { name: "Range" }).getByText("B1: can sing", { exact: true })).toBeVisible()
+  await expect(
+    singing.getByRole("region", { name: "Range" }).getByText("B2: not reported", { exact: true })
+  ).toBeVisible()
+  const result = await sql(
+    `insert into event (title, type, status, participation_mode, starts_at, ends_at)
+     values ($1, 'Concert', 'Published', 'ResponseRequiredStrict', now() - interval '3 hours', now() - interval '1 hour') returning id`,
+    [title]
+  )
+  const eventId = result.rows[0].id
+  const choir = await sql(`select id from "group" where name = $1`, [choirName])
+  await sql(`insert into event_target (event_id, group_id) values ($1, $2)`, [eventId, choir.rows[0].id])
+  await sql(
+    `insert into event_response (event_id, user_id, answer, responded_at)
+     values ($1, $2, 'Yes', now() - interval '1 day')`,
+    [eventId, singer.id]
+  )
+  const older = await sql(
+    `insert into event (title, type, status, participation_mode, starts_at, ends_at)
+     select $1 || n, 'Concert', 'Published', 'ResponseRequiredStrict',
+            now() - (n + 3) * interval '1 hour', now() - (n + 2) * interval '1 hour'
+     from generate_series(1, 4) n returning id, title`,
+    [`Past attendance ${run} `]
+  )
+  older.rows.sort((a, b) => a.title.localeCompare(b.title))
+  for (const event of older.rows) {
+    await sql(`insert into event_target (event_id, group_id) values ($1, $2)`, [event.id, choir.rows[0].id])
+  }
+  // Staff-recorded events are not reminders, regardless of whether the member reported.
+  await sql(`insert into event_attendance (event_id, user_id, status, recorded_by) values ($1, $2, 'Present', $3)`, [
+    older.rows[0].id,
+    singer.id,
+    admin.id
+  ])
+
+  await singing.goto("/")
+  const widget = singing.getByRole("region", { name: "Report attendance" })
+  await expect(widget.getByRole("link", { name: new RegExp(title) })).toBeVisible()
+  await expect(widget.getByRole("img", { name: "Attendance not reported" })).toHaveCount(3)
+  await expect(widget.getByRole("link", { name: new RegExp(older.rows[0].title) })).toHaveCount(0)
+  await expect(widget.getByRole("link", { name: new RegExp(older.rows[3].title) })).toHaveCount(0)
+  await widget.getByRole("link", { name: "All Events" }).click()
+
+  await expect(singing.getByRole("button", { name: "Upcoming", exact: true })).toHaveAttribute("aria-pressed", "true")
+  const pending = singing.getByRole("region", { name: "Report attendance" })
+  await expect(
+    pending.getByRole("link", { name: new RegExp(title) }).getByRole("img", { name: "Attendance not reported" })
+  ).toBeVisible()
+  await singing.getByRole("button", { name: "Previous", exact: true }).click()
+  await expect(singing.getByRole("button", { name: "Previous", exact: true })).toHaveAttribute("aria-pressed", "true")
+  await expect(singing.getByRole("button", { name: "Upcoming", exact: true })).toHaveAttribute("aria-pressed", "false")
+  await singing.getByRole("link", { name: new RegExp(title) }).click()
+  await expect(singing.getByText("Were you there?", { exact: true })).toBeVisible()
+  await singing.getByRole("button", { name: "Yes", exact: true }).click()
+  await expect(singing.getByRole("button", { name: "Yes", exact: true })).toHaveAttribute("aria-pressed", "true")
+  await expect(singing.getByRole("region", { name: "Manage participation" })).toHaveCount(0)
+  await singing.goto("/")
+  await expect(widget.getByRole("link", { name: new RegExp(title) })).toHaveCount(0)
+  await expect(widget.getByRole("img", { name: "Attendance not reported" })).toHaveCount(3)
+  await singing.goto(`/events/${eventId}`)
+  await administering.goto(`/events/${eventId}`)
+  const management = administering.getByRole("region", { name: "Manage participation" })
+  await expect(management.getByRole("button", { name: "View responses", exact: true })).toBeVisible()
+  await management.getByRole("button", { name: "Manage attendance", exact: true }).click()
+  const row = administering.getByRole("dialog").getByRole("listitem").filter({ hasText: singer.name })
+  await expect(row.getByText("Self-reported", { exact: true })).toBeVisible()
+  await expect(row.getByText("RSVP: Yes", { exact: true })).toHaveCount(0)
+  await row.getByRole("button", { name: "Absent", exact: true }).click()
+  await expect(row.getByRole("button", { name: "Absent", exact: true })).toHaveAttribute("aria-pressed", "true")
+  await expect(row.getByText("RSVP: Yes", { exact: true })).toBeVisible()
+  await singing.reload()
+  await expect(singing.getByText("Recorded by staff", { exact: true })).toBeVisible()
+  await expect(singing.getByRole("button", { name: "Yes", exact: true })).toHaveCount(0)
+  await singing.goto("/")
+  await expect(widget.getByRole("link", { name: new RegExp(title) })).toHaveCount(0)
+  await expect(widget.getByRole("img", { name: "Attendance not reported" })).toHaveCount(3)
+  await widget.getByRole("link", { name: "All Events" }).click()
+  await expect(singing.getByRole("link", { name: new RegExp(title) })).toHaveCount(0)
+})
+
+test("both calendar periods are prefetched and scroll through further pages with filters", async () => {
+  const choir = await sql(`select id from "group" where name = $1`, [choirName])
+  for (const [period, direction] of [
+    ["Future", 1],
+    ["Past", -1]
+  ] as const) {
+    const inserted = await sql(
+      `insert into event (title, type, status, participation_mode, starts_at, ends_at)
+       select $1 || ' ' || number, 'Meeting', 'Published', 'None',
+              now() + $2 * (number + 30) * interval '1 day',
+              now() + $2 * (number + 30) * interval '1 day' + interval '1 hour'
+       from generate_series(1, 21) number returning id`,
+      [`${period} calendar ${run}`, direction]
+    )
+    for (const row of inserted.rows)
+      await sql(`insert into event_target (event_id, group_id) values ($1, $2)`, [row.id, choir.rows[0].id])
+  }
+  await singing.setViewportSize({ width: 390, height: 844 })
+  const periods = new Set<string | null>()
+  const recordPeriod = (response: Response) => {
+    const url = new URL(response.url())
+    if (url.pathname === "/api/v1/events" && url.searchParams.get("type") === "Meeting" && response.ok())
+      periods.add(url.searchParams.get("when"))
+  }
+  singing.on("response", recordPeriod)
+  await singing.goto("/events?type=Meeting")
+  await expect(singing.getByRole("button", { name: "Upcoming", exact: true })).toHaveAttribute("aria-pressed", "true")
+  expect(periods).toEqual(new Set(["upcoming", "recent"]))
+  singing.off("response", recordPeriod)
+  await expect(singing.getByRole("button", { name: /^Type:/ })).toBeVisible()
+  await expect(singing.getByText(`Future calendar ${run} 21`, { exact: true })).toHaveCount(0)
+  await singing.getByText(`Future calendar ${run} 20`, { exact: true }).scrollIntoViewIfNeeded()
+  await expect(singing.getByText(`Future calendar ${run} 21`, { exact: true })).toBeVisible()
+
+  // The previous period was fetched before the first view appeared.
+  await singing.getByRole("button", { name: "Previous", exact: true }).click()
+  await expect(singing.getByRole("button", { name: "Previous", exact: true })).toHaveAttribute("aria-pressed", "true")
+  await expect(singing.getByRole("button", { name: /^Type:/ })).toBeVisible()
+  await expect(singing.getByText(`Past calendar ${run} 1`, { exact: true })).toBeVisible()
+  await expect(singing.getByText(`Past calendar ${run} 21`, { exact: true })).toHaveCount(0)
+  await singing.getByText(`Past calendar ${run} 20`, { exact: true }).scrollIntoViewIfNeeded()
+  await expect(singing.getByText(`Past calendar ${run} 21`, { exact: true })).toBeVisible()
 })

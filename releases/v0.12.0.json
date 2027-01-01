@@ -1,0 +1,33 @@
+{
+  "version": "0.12.0",
+  "date": "2026-12-29",
+  "locales": {
+    "en": {
+      "summary": "CSK Hub can now be monitored directly in CSK Ops.",
+      "changes": [
+        {
+          "title": "Improved service monitoring",
+          "description": "Infrastructure operators can check service health and storage statistics through CSK Ops, without accessing member data or file contents."
+        }
+      ]
+    },
+    "sv": {
+      "summary": "CSK Hub kan nu övervakas direkt i CSK Ops.",
+      "changes": [
+        {
+          "title": "Förbättrad driftövervakning",
+          "description": "Driftansvariga kan kontrollera tjänsternas status och lagringsstatistik via CSK Ops utan att få tillgång till medlemsuppgifter eller filinnehåll."
+        }
+      ]
+    },
+    "de": {
+      "summary": "CSK Hub kann jetzt direkt in CSK Ops überwacht werden.",
+      "changes": [
+        {
+          "title": "Verbesserte Betriebsüberwachung",
+          "description": "Infrastrukturverantwortliche können den Status der Dienste und Speicherstatistiken über CSK Ops prüfen, ohne auf Mitgliederdaten oder Dateiinhalte zuzugreifen."
+        }
+      ]
+    }
+  }
+}

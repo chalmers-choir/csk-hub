@@ -9,6 +9,7 @@ import {
   inviteUser,
   resendInvitation,
   resetTwoFactor,
+  updateUserDetails,
   type UserImportResult
 } from "@csk-hub/api-client"
 import type { ImportUserRow } from "@csk-hub/shared/features/user-management/import/schemas"
@@ -17,6 +18,7 @@ import { type AccessRole, accessRoleNames } from "@csk-hub/shared/shared/roles"
 import { type MutationFunctionContext, mutationOptions } from "@tanstack/react-query"
 import { command } from "@/core/api-client/command"
 import { type ApiResult, errorKind, read } from "@/core/api-client/result"
+import { organisationQueryKey } from "@/features/org-structure/queries"
 import { membersQueryKey } from "@/features/members/queries"
 import { CommandError } from "@/shared/forms/command-state"
 import { optionalText } from "@/shared/forms/values"
@@ -169,4 +171,31 @@ export const importUsersMutation = mutationOptions<ImportReport, Error, ImportUs
     }
   },
   onSuccess: refreshUsers
+})
+
+export const updateUserDetailsMutation = mutationOptions<
+  unknown,
+  CommandError<"email-exists" | "user-not-found" | "unavailable" | "invalid-input" | "unexpected">,
+  { userId: string; name: string; email: string; joinedAt: string; initialJoinedAt: string }
+>({
+  mutationFn: ({ userId, name, email, joinedAt, initialJoinedAt }) =>
+    command(
+      updateUserDetails({
+        path: { userId },
+        body: {
+          name: name.trim(),
+          email: email.trim().toLowerCase(),
+          ...(joinedAt !== initialJoinedAt && { joinedAt })
+        }
+      }),
+      {
+        kinds: ["email-exists", "user-not-found", "unavailable"] as const
+      }
+    ),
+  onSuccess: (data, input, context, mutationContext) => {
+    refreshUsers(data, input, context, mutationContext)
+    void mutationContext.client.invalidateQueries({
+      queryKey: [...organisationQueryKey, "member-history", input.userId]
+    })
+  }
 })

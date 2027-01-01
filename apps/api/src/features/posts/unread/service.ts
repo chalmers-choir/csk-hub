@@ -1,18 +1,17 @@
-import { hasAdminRole } from "@csk-hub/shared/shared/roles"
-import { and, count, eq, gt, lte, notExists, sql } from "drizzle-orm"
+import { and, count, eq, gt, notExists, sql } from "drizzle-orm"
 import type { Database, Transaction } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import { post, postRead } from "@/core/db/schema/posts"
 import { queueActivity } from "@/core/realtime/outbox"
-import { lockCurrentGroupAuthorizationFacts } from "@/features/org-structure"
+import { getPostAuthorizationFacts, lockCurrentGroupAuthorizationFacts } from "@/features/org-structure"
 import { listVoiceCapabilities } from "@/features/voice"
-import { getPostReadRelationships, publishedPostVisibility } from "../access"
-import { isPostId } from "../service"
+import { publishedPostAudience } from "../access"
+import { isPostId } from "../post-id"
 
-const UNREAD_HORIZON_DAYS = 30
+import { unreadBy } from "./predicate"
 
 function findReader(tx: Transaction, userId: string) {
-  return tx.select({ role: user.role, banned: user.banned }).from(user).where(eq(user.id, userId))
+  return tx.select({ banned: user.banned }).from(user).where(eq(user.id, userId))
 }
 
 /** Trusted server User ID only. Read permission facts and unread data from the same snapshot. */
@@ -20,28 +19,22 @@ async function withReader<T>(
   database: Database,
   userId: string,
   empty: T,
-  work: (tx: Transaction, visible: ReturnType<typeof publishedPostVisibility>) => Promise<T>
+  work: (tx: Transaction, visible: ReturnType<typeof publishedPostAudience>) => Promise<T>
 ): Promise<T> {
   return database.transaction(async (tx) => {
     await tx.execute(sql`SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY`)
     const [reader] = await findReader(tx, userId)
     if (!reader || reader.banned) return empty
-    const relationships = await getPostReadRelationships(tx, userId)
-    return work(tx, publishedPostVisibility(tx, { userId, isAdmin: hasAdminRole(reader.role) }, relationships))
-  })
-}
-
-function unreadBy(database: Database, userId: string) {
-  return and(
-    gt(post.publishedAt, sql`now() - make_interval(days => ${UNREAD_HORIZON_DAYS})`),
-    lte(post.publishedAt, sql`now()`),
-    notExists(
-      database
-        .select({ postId: postRead.postId })
-        .from(postRead)
-        .where(and(eq(postRead.userId, userId), eq(postRead.postId, post.id)))
+    const relationships = await getPostAuthorizationFacts(tx, userId)
+    return work(
+      tx,
+      publishedPostAudience(
+        tx,
+        { userId, isAdmin: false },
+        { ...relationships, voiceCapabilities: await listVoiceCapabilities(tx, userId) }
+      )
     )
-  )
+  })
 }
 
 /** Visible unread announcements only. */
@@ -75,13 +68,10 @@ export async function markPostRead(
     const [reader] = await findReader(tx, userId).for("share")
     if (!reader || reader.banned) return false
     const relationships = await lockCurrentGroupAuthorizationFacts(tx, { userId: userId, selectedGroupIds: [] })
-    const visible = publishedPostVisibility(
+    const visible = publishedPostAudience(
       tx,
-      { userId, isAdmin: hasAdminRole(reader.role) },
-      {
-        ...relationships,
-        voiceCapabilities: await listVoiceCapabilities(tx, userId)
-      }
+      { userId, isAdmin: false },
+      { ...relationships, voiceCapabilities: await listVoiceCapabilities(tx, userId) }
     )
     const matches = and(eq(post.id, postId), visible)
     const [locked] = await tx.select({ id: post.id }).from(post).where(matches).for("share")

@@ -1,5 +1,7 @@
+import type { IsoDate, LocalDateTime } from "../../core/dates"
 import type { RichTextDocument } from "../rich-text/document"
-import type { EventType, IsoDate, LocalDateTime, ParticipationMode } from "./model"
+import type { VoiceDivision, VoiceFamily } from "../voice/model"
+import type { EventType, ParticipationMode } from "./model"
 
 /** The Event form in its own terms: Stockholm wall-clock times and calendar dates. */
 export type EventFormValues = {
@@ -22,6 +24,6 @@ export type EventFormValues = {
   contactName: string
   contactDetails: string
   costInfo: string
-  targets: { groupId: string; voiceFamily: string; voiceCapability: string }[]
+  targets: { groupId: string; voiceFamily: VoiceFamily | ""; voiceCapability?: VoiceDivision | "" }[]
   details: { label: string; value: string }[]
 }

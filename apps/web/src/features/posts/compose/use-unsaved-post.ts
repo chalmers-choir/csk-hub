@@ -20,7 +20,11 @@ function parseStoredPost(value: unknown): StoredPost | null {
     body: typeof body === "string" ? body : null,
     ...(publisherGroupId === null || typeof publisherGroupId === "string" ? { publisherGroupId } : {}),
     ...(typeof audienceAll === "boolean" ? { audienceAll } : {}),
-    ...(parsedTargets.success ? { targets: parsedTargets.data } : {})
+    ...(parsedTargets.success
+      ? {
+          targets: parsedTargets.data.map((target) => ({ ...target, voiceCapability: target.voiceCapability ?? null }))
+        }
+      : {})
   }
 }
 

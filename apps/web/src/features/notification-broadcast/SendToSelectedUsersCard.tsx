@@ -18,7 +18,7 @@ import {
 } from "@/shared/ui/base/combobox"
 import { Textarea } from "@/shared/ui/base/textarea"
 import { broadcastMutation } from "./mutations"
-import { type NotificationFeedback, NotificationFeedbackMessage } from "./notification-feedback"
+import { type NotificationFeedback, NotificationFeedbackMessage } from "./NotificationFeedback"
 import { broadcastRecipientsQuery } from "./queries"
 
 type NotificationRecipient = BroadcastRecipients["users"][number]

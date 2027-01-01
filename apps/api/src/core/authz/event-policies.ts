@@ -1,119 +1,147 @@
 import { GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
-import type { AudienceTarget } from "./event-audience"
+import { isAdmin } from "./actors"
+import { currentPositions } from "./current-positions"
+import type { AudienceTarget } from "./audience-target"
 import { inAudience } from "./event-audience"
-import { groupPolicies, holdsCurrentPosition } from "./group-policies"
-import type { AuthorizationActor, AuthorizationPolicies, EventAttributes, PermissionContext } from "./model"
+import { canManageWorkOf, canRepresentGroup } from "./group-policies"
+import type {
+  AuthorizationActor,
+  AuthorizationPolicies,
+  EventAttributes,
+  OrganisationFacts,
+  PermissionContext
+} from "./model"
 
-function canCreateEvent(actor: AuthorizationActor, context: PermissionContext["event.create"]): boolean {
-  return actor.isAdmin || groupPolicies["group.manageEvents"](actor, context)
+export const eventPolicies = {
+  "event.view": canViewEvent,
+  "event.create": canCreateEvent,
+  "event.manage": canManageEvent,
+  "event.update": canUpdateEvent,
+  "event.changeStatus": canManageEvent,
+  "event.delete": canManageEvent,
+  "event.scheduleRehearsals": canScheduleRehearsals,
+  "event.administer": isAdmin
+} satisfies Pick<AuthorizationPolicies, `event.${string}` & keyof AuthorizationPolicies>
+
+/** Managers see every Event they manage, Drafts included. The Audience sees it once it is published. */
+function canViewEvent(actor: AuthorizationActor, context: PermissionContext["event.view"]): boolean {
+  const { event, targets, audienceMemberships, voiceCapabilities, now } = context
+  if (!event) return false
+  if (canManageEvent(actor, context)) return true
+  if (event.status === "Draft") return false
+
+  return inAudience(audienceMemberships, { startsAt: event.startsAt, targets }, now, voiceCapabilities)
 }
 
+/** Whoever speaks for the organiser. A Choir has nobody who does, so its Concerts have a rule of their own. */
+function canCreateEvent(actor: AuthorizationActor, context: PermissionContext["event.create"]): boolean {
+  const { group, type } = context
+  if (actor.isAdmin || canRepresentGroup(actor, group, context)) return true
+
+  const isActiveChoir = group?.type === GroupType.Choir && group.active
+  return isActiveChoir && type === "Concert" && canManageConcertsOf(actor, group.id, context)
+}
+
+function canManageEvent(actor: AuthorizationActor, context: PermissionContext["event.manage"]): boolean {
+  const { event, targets } = context
+  if (!event) return false
+
+  return (
+    actor.isAdmin ||
+    managesOrganisersWork(actor, context, event) ||
+    canManageConcert(actor, context, event) ||
+    canManageSeriesRehearsal(actor, context, event, targets)
+  )
+}
+
+/** The change must leave an Event that the actor may still manage. */
+function canUpdateEvent(actor: AuthorizationActor, context: PermissionContext["event.update"]): boolean {
+  const { event, proposedOrganiser, proposedEvent } = context
+  if (!event || !canManageEvent(actor, context)) return false
+  if (actor.isAdmin) return true
+
+  const organiserGroupId = proposedOrganiser?.id ?? null
+  if (organiserGroupId === event.organiserGroupId) {
+    const changed = { ...event, type: proposedEvent.type }
+    return canManageEvent(actor, {
+      ...context,
+      group: proposedOrganiser,
+      event: changed,
+      targets: proposedEvent.targets
+    })
+  }
+
+  // A Dirigent works with their Choir's rehearsals and can't hand one to another Group they are in.
+  const mayChangeOrganiser =
+    managesOrganisersWork(actor, context, event) ||
+    canManageConcert(actor, context, event) ||
+    canScheduleRehearsals(actor, context)
+  return mayChangeOrganiser && canCreateEvent(actor, { ...context, group: proposedOrganiser, type: proposedEvent.type })
+}
+
+function managesOrganisersWork(
+  actor: AuthorizationActor,
+  context: PermissionContext["event.manage"],
+  event: EventAttributes
+): boolean {
+  return event.organiserGroupId === context.group?.id && canManageWorkOf(actor, context.group, context)
+}
+
+function canManageConcert(
+  actor: AuthorizationActor,
+  organisation: OrganisationFacts,
+  { type, organiserGroupId }: EventAttributes
+): boolean {
+  return type === "Concert" && canManageConcertsOf(actor, organiserGroupId, organisation)
+}
+
+/** The Första konsertmästare manages every Concert, and a Choir's Konsertmästare those their Choir organises. */
+export function canManageConcertsOf(
+  actor: AuthorizationActor,
+  organiserGroupId: string | null,
+  organisation: OrganisationFacts
+): boolean {
+  return currentPositions(actor, organisation).some(({ positionCode, group }) => {
+    const isOwnChoir = positionCode === PositionCode.ChoirConcertMaster && group.id === organiserGroupId
+    return positionCode === PositionCode.FirstConcertMaster || isOwnChoir
+  })
+}
+
+/** Position holders on an active Board schedule for every Choir, and a Dirigent for their own. */
 function canScheduleRehearsals(
   actor: AuthorizationActor,
   { groups, positionAppointments, choirGroupId }: PermissionContext["event.scheduleRehearsals"]
 ): boolean {
   if (actor.isAdmin) return true
-  if (
-    groups.some(
-      (group) =>
-        group.active && group.type === GroupType.Board && holdsCurrentPosition(actor, positionAppointments, group.id)
-    )
-  ) {
-    return true
-  }
-  const choir = groups.find(({ id, type, active }) => id === choirGroupId && active && type === GroupType.Choir)
-  return (
-    choir !== undefined &&
-    holdsCurrentPosition(
-      actor,
-      positionAppointments.filter(({ positionCode }) => positionCode === PositionCode.Conductor),
-      choir.id
-    )
-  )
+
+  return currentPositions(actor, { groups, positionAppointments }).some(({ positionCode, group }) => {
+    const isOnBoard = group.type === GroupType.Board
+    const conductsChoir =
+      positionCode === PositionCode.Conductor && group.type === GroupType.Choir && group.id === choirGroupId
+
+    return isOnBoard || conductsChoir
+  })
 }
 
-function isChoirSeriesRehearsal(
-  event: Pick<EventAttributes, "type" | "seriesId">,
-  targets: readonly AudienceTarget[]
-): boolean {
-  const [only] = targets
-  return (
-    event.type === "Rehearsal" &&
-    event.seriesId !== null &&
-    targets.length === 1 &&
-    only?.groupType === GroupType.Choir &&
-    only.voiceFamily === null &&
-    !only.voiceCapability
-  )
-}
-
+/** Whoever schedules a Choir's rehearsals manages them too. A Dirigent only does when the Choir is the organiser. */
 function canManageSeriesRehearsal(
   actor: AuthorizationActor,
-  context: PermissionContext["event.read"],
+  context: PermissionContext["event.manage"],
   event: EventAttributes,
   targets: readonly AudienceTarget[]
 ): boolean {
   if (!isChoirSeriesRehearsal(event, targets)) return false
-  const organiser = targets[0]?.groupId === event.organiserGroupId ? event.organiserGroupId : null
-  return canScheduleRehearsals(actor, { ...context, choirGroupId: organiser ?? undefined })
+
+  const isOrganisedByItsChoir = targets[0]?.groupId === event.organiserGroupId
+  const choirGroupId = isOrganisedByItsChoir ? (event.organiserGroupId ?? undefined) : undefined
+  return canScheduleRehearsals(actor, { ...context, choirGroupId })
 }
 
-function canManageOrganisedEvent(
-  actor: AuthorizationActor,
-  context: PermissionContext["event.read"],
-  event: EventAttributes
-): boolean {
-  return event.organiserGroupId === context.group?.id && groupPolicies["group.manageEvents"](actor, context)
-}
+/** A Rehearsal from a Series, for one whole Choir and nobody else. */
+function isChoirSeriesRehearsal(event: EventAttributes, targets: readonly AudienceTarget[]): boolean {
+  if (event.type !== "Rehearsal" || event.seriesId === null) return false
+  if (targets.length !== 1) return false
 
-function canManageEvent(actor: AuthorizationActor, context: PermissionContext["event.read"]): boolean {
-  const { event, targets } = context
-  return (
-    event !== null &&
-    (actor.isAdmin ||
-      canManageOrganisedEvent(actor, context, event) ||
-      canManageSeriesRehearsal(actor, context, event, targets))
-  )
+  const [target] = targets
+  return target?.groupType === GroupType.Choir && target.voiceFamily === null && !target.voiceCapability
 }
-
-function canUpdateEvent(actor: AuthorizationActor, context: PermissionContext["event.update"]): boolean {
-  const { event, proposedOrganiser, proposedEvent } = context
-  if (!event || !canManageEvent(actor, context)) return false
-  if (
-    canCreateEvent(actor, proposedOrganiser) &&
-    (canManageOrganisedEvent(actor, context, event) || canScheduleRehearsals(actor, context))
-  ) {
-    return true
-  }
-  return (
-    (proposedOrganiser.group?.id ?? null) === event.organiserGroupId &&
-    canManageSeriesRehearsal(actor, context, { ...event, type: proposedEvent.type }, proposedEvent.targets)
-  )
-}
-
-function canViewEvent(actor: AuthorizationActor, context: PermissionContext["event.view"]): boolean {
-  return (
-    context.event !== null &&
-    (canManageEvent(actor, context) ||
-      (context.event.status !== "Draft" &&
-        inAudience(
-          context.audienceMemberships,
-          {
-            startsAt: context.event.startsAt,
-            targets: context.targets
-          },
-          context.now,
-          context.voiceCapabilities
-        )))
-  )
-}
-
-export const eventPolicies = {
-  "event.create": canCreateEvent,
-  "event.read": canManageEvent,
-  "event.view": canViewEvent,
-  "event.update": canUpdateEvent,
-  "event.changeStatus": canManageEvent,
-  "event.delete": canManageEvent,
-  "event.scheduleRehearsals": canScheduleRehearsals
-} satisfies Pick<AuthorizationPolicies, Exclude<`event.${string}` & keyof AuthorizationPolicies, "event.administer">>

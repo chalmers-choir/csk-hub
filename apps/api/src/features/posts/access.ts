@@ -1,9 +1,9 @@
 import { VOICE_FAMILIES } from "@csk-hub/shared/features/voice/model"
 import { and, eq, exists, inArray, isNotNull, isNull, or, sql } from "drizzle-orm"
-import type { RequestAuthorization } from "@/core/authz"
+import { AuthorizationDeniedError, type RequestAuthorization } from "@/core/authz"
 import type { AuthorizationActor, PostAddress, PostRelationships } from "@/core/authz/model"
 import { currentPostMemberships, matchesPostTarget } from "@/core/authz/post-audience"
-import { canRepresentPostGroup } from "@/core/authz/post-policies"
+import { canManagePostsOf } from "@/core/authz/post-policies"
 import type { Database, Transaction } from "@/core/db"
 import { post, postTarget } from "@/core/db/schema/posts"
 import { getPostAuthorizationFacts, lockCurrentGroupAuthorizationFacts } from "@/features/org-structure"
@@ -22,7 +22,10 @@ export async function getPostScope(database: Transaction, access: RequestAuthori
     userId: actor.userId,
     selectedGroupIds: groupIds
   })
-  return { actor, relationships }
+  return {
+    actor,
+    relationships: { ...relationships, voiceCapabilities: await listVoiceCapabilities(database, actor.userId) }
+  }
 }
 
 /**
@@ -48,25 +51,26 @@ export const POST_READ = { readOnly: true } as const
  */
 export async function getPostReadScope(database: Transaction, access: RequestAuthorization) {
   const actor = access.requirePermission({ action: "app.access" })
-  const relationships = await getPostReadRelationships(database, actor.userId)
-  return { actor, relationships }
+  const relationships = await getPostAuthorizationFacts(database, actor.userId)
+  return {
+    actor,
+    relationships: { ...relationships, voiceCapabilities: await listVoiceCapabilities(database, actor.userId) }
+  }
 }
 
-export async function getPostReadRelationships(database: Database, userId: string) {
-  const relationships = await getPostAuthorizationFacts(database, userId)
-  return { ...relationships, voiceCapabilities: await listVoiceCapabilities(database, userId) }
+/** Answers a denied read with null, so a Post the reader may not see looks like one that doesn't exist. */
+export function hiddenWhenDenied(error: unknown): null {
+  if (error instanceof AuthorizationDeniedError) return null
+  throw error
 }
 
+/** The Groups whose Posts the actor looks after, last year's committees included. */
 export function managedPostGroupIds(actor: AuthorizationActor, relationships: PostRelationships) {
-  return relationships.groups.filter((g) => canRepresentPostGroup(actor, g, relationships)).map((g) => g.id)
+  return relationships.groups.filter((g) => canManagePostsOf(actor, g, relationships)).map((g) => g.id)
 }
 
-/** SQL equivalent of post.read for published content; shared by every collection and unread query. */
-export function publishedPostVisibility(
-  database: Database,
-  actor: AuthorizationActor,
-  relationships: PostRelationships
-) {
+/** The actual audience, independently of authorship or management authority. */
+export function publishedPostAudience(database: Database, actor: AuthorizationActor, relationships: PostRelationships) {
   const memberIds = currentPostMemberships(actor, relationships).map((m) => m.groupId)
   const voiceMatches = VOICE_FAMILIES.map((voiceFamily) => {
     const scopes = relationships.groups
@@ -81,28 +85,43 @@ export function publishedPostVisibility(
   return and(
     isNotNull(post.publishedAt),
     isNull(post.discardedAt),
+    or(
+      post.audienceAll,
+      exists(
+        database
+          .select({ id: postTarget.postId })
+          .from(postTarget)
+          .where(
+            and(
+              eq(postTarget.postId, post.id),
+              or(isNull(postTarget.groupId), inArray(postTarget.groupId, memberIds)),
+              or(isNull(postTarget.voiceFamily), ...voiceMatches),
+              or(
+                isNull(postTarget.voiceCapability),
+                inArray(sql`${postTarget.voiceCapability}::voice`, relationships.voiceCapabilities ?? [])
+              )
+            )
+          )
+      )
+    )
+  )
+}
+
+/** SQL equivalent of post.read for published content; authors and managers retain their access. */
+export function publishedPostVisibility(
+  database: Database,
+  actor: AuthorizationActor,
+  relationships: PostRelationships
+) {
+  return and(
+    isNotNull(post.publishedAt),
+    isNull(post.discardedAt),
     actor.isAdmin
       ? sql`true`
       : or(
-          post.audienceAll,
           and(isNull(post.publisherGroupId), eq(post.authorId, actor.userId)),
           inArray(post.publisherGroupId, managedPostGroupIds(actor, relationships)),
-          exists(
-            database
-              .select({ id: postTarget.postId })
-              .from(postTarget)
-              .where(
-                and(
-                  eq(postTarget.postId, post.id),
-                  or(isNull(postTarget.groupId), inArray(postTarget.groupId, memberIds)),
-                  or(isNull(postTarget.voiceFamily), ...voiceMatches),
-                  or(
-                    isNull(postTarget.voiceCapability),
-                    inArray(sql`${postTarget.voiceCapability}::voice`, relationships.voiceCapabilities ?? [])
-                  )
-                )
-              )
-          )
+          publishedPostAudience(database, actor, relationships)
         )
   )
 }

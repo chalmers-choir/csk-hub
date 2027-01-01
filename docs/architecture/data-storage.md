@@ -74,3 +74,30 @@ so that it is bundled with the code. **It expires on 26 April 2031.** A database
 certificate authority needs a change here.
 
 Migrations need a direct connection, not a transaction pooler (Supabase's port 5432, not 6543).
+
+## Object storage
+
+Hub uses the shared storage package's managed files in its private Garage bucket. PostgreSQL's
+`storage_file` table owns verification, retirement and retry state. Each feature owns its file
+references and access rules, using a foreign key to a live file.
+
+A committed intent precedes every PUT. Shared storage verifies the private object before a
+feature attaches it and retires any previous file in a transaction. The foreign key prevents
+retirement of a referenced file. Cleanup runs once in the background when the API starts.
+Operators can also run it from the maintenance console to remove files after the retention window.
+
+### Profile pictures
+
+The User's standard Better Auth `image` field stores the absolute, versioned URL for their current
+managed file. Active Hub accounts can read it, and impersonated sessions cannot change it.
+An application with a service token carrying `api:csk-hub.members.avatar.read` on the Hub API
+resource can fetch the current WebP at `GET /api/v1/members/{memberId}/avatar` without a browser
+session. Register the scope on the existing Hub resource and grant it only to approved service
+clients; no grants are created automatically. Both paths refuse disabled members and missing files.
+OIDC clients requesting the user's profile receive the standard picture URL; the URL itself does
+not authorize access to the file.
+
+Hub locks the User, changes the URL and retires the previous file in one database transaction.
+Unlike a typed foreign key, the URL reference is enforced by Hub's write and read checks. Erasure
+clears it and schedules the managed file's removal. The editor sends a lossless 512-pixel PNG crop and Hub normalizes
+images to a 512-pixel square WebP without source metadata.

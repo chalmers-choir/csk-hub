@@ -5,7 +5,8 @@ import {
   type EventStatus,
   type EventType,
   PARTICIPATION_MODES,
-  type ParticipationMode
+  type ParticipationMode,
+  REHEARSAL_KINDS
 } from "@csk-hub/shared/features/events/model"
 import { VOICE_DIVISIONS, VOICE_FAMILIES } from "@csk-hub/shared/features/voice/model"
 import { z } from "@hono/zod-openapi"
@@ -13,6 +14,8 @@ import { domainErrorResponse, errorResponses } from "@/core/http"
 import { NullableGroupLabelSchema } from "@/features/org-structure"
 
 export const EventTypeSchema = z.enum(EVENT_TYPES as [EventType, ...EventType[]])
+
+export const RehearsalKindSchema = z.enum(REHEARSAL_KINDS)
 
 export const EventStatusSchema = z.enum(EVENT_STATUSES as [EventStatus, ...EventStatus[]])
 

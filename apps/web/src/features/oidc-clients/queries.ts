@@ -1,4 +1,4 @@
-import { describeConsentRequest, listOidcClients } from "@csk-hub/api-client"
+import { describeConsentRequest, listOidcClients, type OidcClients } from "@csk-hub/api-client"
 import { queryOptions } from "@tanstack/react-query"
 import { ApiRequestError, read } from "@/core/api-client/result"
 
@@ -23,3 +23,6 @@ export const oidcClientsQuery = queryOptions({
   queryKey: ["oidc-clients"],
   queryFn: () => read(listOidcClients())
 })
+
+/** An API that clients can be given access to. */
+export type ApiResource = OidcClients["resources"][number]

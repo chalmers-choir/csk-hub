@@ -19,8 +19,8 @@ const ANNOUNCEMENTS = [
     ]
   ],
   [
-    "Gemensam repetition inför höstkonserten",
-    "Den här veckan möts MK, DK och KK för att sjunga tillsammans som CSK. De vanliga körrepetitionerna fortsätter också som planerat.",
+    "Helkörsrep inför julkonserterna",
+    "Nu börjar vi sjunga ihop den gemensamma julrepertoaren. Vi tar först de gemensamma satserna och avslutar med placeringen inför konserten. Ordinarie rep fortsätter som vanligt.",
     [
       "Ta med noter och penna.",
       "Lyssna på övningsfilerna före repetitionen.",
@@ -38,21 +38,21 @@ const ANNOUNCEMENTS = [
   ],
   [
     "Anmäl intresse för vårens giggrupp",
-    "Gigmästeriet planerar ett gemensamt framträdande. En tillfällig giggrupp samlar sångare från alla tre körerna och avslutas efter uppdraget.",
+    "Gigmästeriet fyller på de fasta giggrupperna inför terminen. Grupperna ska ha sångare från alla tre delkörer och en jämn stämfördelning.",
     [
       "Meddela vilken division du kan sjunga.",
       "Läs igenom repertoaren i förväg.",
-      "Avvakta besked från Gigmästeriet om slutlig bemanning."
+      "Meddela din gigledare i god tid om du behöver hitta ersättare."
     ]
   ],
   [
-    "Rephelg: packlista och förberedelser",
-    "Körernas rephelgsgrupper förbereder en helg med musik, sektionsarbete och gemenskap. Gör gärna plats i väskan för både noter och varma kläder.",
+    "Rephelg: packlista och matlag",
+    "Vi förbereder rephelgen inför julkonserterna. Alla hjälper till med något under helgen: matlag, städning eller aktiviteter. Välj ett pass på nästa rep.",
     ["Notpärm, penna och vattenflaska.", "Öronproppar och bekväma skor.", "Meddela matbehov till din rephelgsgrupp."]
   ],
   [
-    "Sexmästeriet bjuder in till körfika",
-    "Efter repetitionen blir det gemensamt fika. Sexmästeriet ordnar serveringen tillsammans med medhjälpare som gärna tar emot en extra hand.",
+    "Julpubben: hjälp med förberedelser",
+    "Efter den sista julkonserten ordnar Sexmästeriet en gemensam julbuffé. Vi behöver några extra händer till dukning och undanplockning.",
     [
       "Hjälp till att ställa fram bord.",
       "Märk upp fika med ingredienser.",
@@ -60,8 +60,8 @@ const ANNOUNCEMENTS = [
     ]
   ],
   [
-    "Styrets överlämning är klar",
-    "Det nya Styret har tagit över arbetet. Organisationssidorna visar både aktuella innehavare och tidigare perioder, så att erfarenheter från tidigare år går att följa.",
+    "Styrets överlämning",
+    "Till det nya styret: boka överlämning med era föregångare innan verksamhetsåret börjar. Tid för en gemensam fika kommer senare.",
     ["Ordförande samordnar Styrets arbete.", "Kassören följer ekonomin.", "Sekreteraren samlar mötesanteckningarna."]
   ],
   [
@@ -70,8 +70,8 @@ const ANNOUNCEMENTS = [
     ["Hjälp till med publikvärdskap.", "Var med och förbered scenen.", "Stäm av arbetsfördelningen före konserten."]
   ],
   [
-    "Roddgruppernas gemensamma genomgång",
-    "MK:s, DK:s och KK:s roddgrupper går igenom utrustningen tillsammans. Varje grupp tillhör sin kör, men arbetet inför den gemensamma konserten samordnas.",
+    "Rodd inför genrepet",
+    "Vi hjälps åt att få scen, notställ och stolar på plats inför genrepet. Konsertmästeriet delar ut uppgifterna på nästa rep.",
     [
       "Kontrollera notställ och belysning.",
       "Räkna stolar och märk transportlådor.",
@@ -121,7 +121,7 @@ const ANNOUNCEMENTS = [
   ],
   [
     "Valberedningen berättar om årets arbete",
-    "Valberedningen samlar intresse för föreningens valda poster. En post i Styret är ett organisatoriskt uppdrag och ger inte automatiskt Admin-behörighet i Hubben.",
+    "Valberedningen samlar nomineringar inför Decembermötet i maj. Du som är nyfiken på ett uppdrag får gärna komma på styrets aspning först.",
     [
       "Fundera på vilket arbete du vill bidra med.",
       "Fråga nuvarande innehavare hur uppdraget fungerar.",
@@ -129,9 +129,13 @@ const ANNOUNCEMENTS = [
     ]
   ],
   [
-    "Tack för jubileumskonserten",
-    "Jubileumskommittén har avslutat sitt uppdrag. Gruppen är arkiverad och tidigare medlemskap finns kvar som historia.",
-    ["Återlämna lånad utrustning.", "Lämna dokumentation till Arkivariet.", "Dela erfarenheter med nästa projektgrupp."]
+    "Jubileumskommittén samlar idéer",
+    "Vi behöver idéer till ett jubileumsprogram och vill samla minnen från tidigare körgenerationer.",
+    [
+      "Lämna förslag på musik och programpunkter.",
+      "Lämna dokumentation till Arkivariet.",
+      "Dela erfarenheter med nästa projektgrupp."
+    ]
   ],
   [
     "Damkörens nya konsertprogram",
@@ -171,13 +175,13 @@ const ANNOUNCEMENTS = [
     ]
   ],
   [
-    "Festgrupperna planerar terminsavslutningen",
-    "Körernas festgrupper förbereder terminsavslutningen tillsammans. Det finns plats både för musik och för att träffa sångare från de andra körerna.",
+    "Vårbalen: toastmasters och gyckel",
+    "Vårbalen närmar sig. Värdkören planerar sittningen och söker hjälp med dukning, sånghäften och kvällens gyckel.",
     ["Bidra med idéer till programmet.", "Ange matbehov i god tid.", "Hjälp till med förberedelser och återställning."]
   ],
   [
     "Gigmästarna samordnar körernas uppdrag",
-    "Varje kör har en egen Gigmästare som också arbetar i det gemensamma Gigmästeriet. En enda utnämning med kören som sammanhang ger medlemskap i årets Gigmästeri; körmedlemskapet är separat.",
+    "Gigmästeriet samordnar förfrågningar från både kåren och externa kunder. Håll koll på de gig som din giggrupp har fått och meddela gigledaren om du inte kan delta.",
     [
       "Kontakta rätt Gigmästare för din kör.",
       "Var tydlig med vilka divisioner du kan täcka.",
@@ -192,8 +196,44 @@ const ANNOUNCEMENTS = [
       "Lämna erfarenheter till din grupp.",
       "Håll utkik i Nyhetsflödet efter nästa gemensamma information."
     ]
+  ],
+  [
+    "Sång på Pubrundan",
+    "Vi vill göra några spontana framträdanden på campus under Pubrundan. Samling vid Kårhuset efter föreläsningarna, ta gärna med Utantill.",
+    ["Meddela vilken stämma du kan sjunga.", "Vi bestämmer låtarna när vi ses."]
+  ],
+  [
+    "Lucia: vilka tider kan du sjunga?",
+    "Gigmästeriet förbereder luciatågen. Svara på tillgängligheten så att vi kan sätta ihop balanserade grupper.",
+    ["Ange om du kan sjunga på morgonen, dagen eller kvällen.", "Lämna marginal för restid mellan gigen."]
+  ],
+  [
+    "Januarimötet: handlingar och motioner",
+    "Nu när höstterminen är igång är det dags för Januarimötet. Läs verksamhetsberättelsen och ställ gärna frågor om det gångna året.",
+    ["Handlingarna finns i medlemsdriven.", "Motioner lämnas till styret före mötet."]
+  ],
+  [
+    "Koristdirigenter till turnén",
+    "Vill du dirigera ett stycke på sommarturnén? Turnékommittén samlar intresse så att vi kan dela upp vårens repetitionspass.",
+    ["Föreslå ett stycke som passar turnékören.", "Meddela om du vill hålla i ett repetitionspass."]
+  ],
+  [
+    "Stämföräldrar: närvaron inför terminsslutet",
+    "Kontrollera att närvaron för era rep är ifylld. Saknas något, stäm av med berörda korister innan uppgifterna sammanställs.",
+    ["Skilj mellan ett svar inför repet och faktisk närvaro.", "Meddela sekreteraren när sammanställningen är klar."]
   ]
 ] as const
+
+// Keep IDs for renamed examples so reruns do not replace or duplicate existing local posts.
+const PREVIOUS_TITLES: Record<string, string> = {
+  "Helkörsrep inför julkonserterna": "Gemensam repetition inför höstkonserten",
+  "Rephelg: packlista och matlag": "Rephelg: packlista och förberedelser",
+  "Julpubben: hjälp med förberedelser": "Sexmästeriet bjuder in till körfika",
+  "Styrets överlämning": "Styrets överlämning är klar",
+  "Rodd inför genrepet": "Roddgruppernas gemensamma genomgång",
+  "Jubileumskommittén samlar idéer": "Tack för jubileumskonserten",
+  "Vårbalen: toastmasters och gyckel": "Festgrupperna planerar terminsavslutningen"
+}
 
 /** At 16:00 or 16:30 UTC, whole days before today. */
 export function publishedDaysAgo(days: number, minutes = 0) {
@@ -222,57 +262,30 @@ export async function seedPosts(database: SeedDatabase) {
     let created = 0
     for (const [index, [title, introduction, items]] of ANNOUNCEMENTS.entries()) {
       const publishedAt = publishedDaysAgo(2 + (ANNOUNCEMENTS.length - 1 - index) * 18, index % 2 ? 30 : 0)
-      const body: JSONContent = {
-        type: "doc",
-        content: [
-          { type: "paragraph", content: [{ type: "text", text: introduction }] },
-          {
-            type: "heading",
-            attrs: { level: 2 },
-            content: [{ type: "text", text: index % 2 ? "Inför nästa träff" : "Att tänka på" }]
-          },
-          {
-            type: index % 3 === 0 ? "orderedList" : "bulletList",
-            ...(index % 3 === 0 ? { attrs: { start: 1, type: null } } : {}),
-            content: items.map((text) => ({
-              type: "listItem",
-              content: [{ type: "paragraph", content: [{ type: "text", text }] }]
-            }))
-          },
-          ...(index % 4 === 0
-            ? [
-                {
-                  type: "blockquote",
-                  content: [
-                    {
-                      type: "paragraph",
-                      content: [
-                        {
-                          type: "text",
-                          text: "Tre körer, en förening — vi hjälps åt både i musiken och runt omkring den."
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            : []),
-          {
-            type: "paragraph",
-            content: [
-              {
-                type: "text",
-                text: "Detta är ett fiktivt exempel för den lokala demomiljön.",
-                marks: [{ type: "italic" }]
-              }
-            ]
-          }
-        ]
+      const paragraph = (text: string): JSONContent => ({ type: "paragraph", content: [{ type: "text", text }] })
+      const content: JSONContent[] = [paragraph(introduction)]
+      if (index % 5 !== 0) {
+        if (index % 3 === 0) {
+          content.push({ type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: "Inför nästa träff" }] })
+        }
+        content.push({
+          type: index % 3 === 0 ? "orderedList" : "bulletList",
+          ...(index % 3 === 0 ? { attrs: { start: 1, type: null } } : {}),
+          content: items.map((text) => ({ type: "listItem", content: [paragraph(text)] }))
+        })
+      } else {
+        content.push(paragraph(items.join(" ")))
       }
+      if (index % 7 === 0)
+        content.push({
+          type: "paragraph",
+          content: [{ type: "text", text: "Fiktivt exempel i demomiljön.", marks: [{ type: "italic" }] }]
+        })
+      const body: JSONContent = { type: "doc", content }
       const rows = await tx
         .insert(post)
         .values({
-          id: seedId(`post:${title}`),
+          id: seedId(`post:${PREVIOUS_TITLES[title] ?? title}`),
           title,
           body,
           authorId: authors[index % authors.length]?.id,
@@ -291,7 +304,7 @@ export async function seedPosts(database: SeedDatabase) {
 
 /** Seeds and says what was added. */
 export async function runSeedPosts(database: Db) {
-  console.log(`Created ${(await seedPosts(database)).created} of 24 example Posts.`)
+  console.log(`Created ${(await seedPosts(database)).created} of ${ANNOUNCEMENTS.length} example Posts.`)
 }
 
 if (import.meta.main) await runSeed("seed-posts", runSeedPosts)

@@ -1,364 +1,175 @@
 import { afterAll, describe, expect, test } from "bun:test"
 import { GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
-import { appointPosition, createOrganisationGroup } from "./appointments"
+import { appointPosition } from "./appointments"
 import {
   addDirectMembership,
-  changeDirectMembership,
+  changeGigVoice,
   correctDirectMembership,
-  endDirectMembership,
-  listDirectMembersAt,
-  listDirectMemberships
+  deleteDirectMembership,
+  recordMembership,
+  removeDirectMembership
 } from "./direct-membership"
-import { endMembership, placeSingerInSection } from "./membership"
-import { archiveGroup } from "./structure"
-import { createOrgStructureTestDatabase, expectSuccess, uniqueName } from "./test-support"
+import { archiveGroup } from "./group-management"
+import { listDirectMembershipsOfUser } from "./read-models/user-records"
+import { placeSinger } from "./singers"
+import { createOrgStructureTestDatabase, expectSuccess, refusal } from "@test/org-structure"
 
 const database = await createOrgStructureTestDatabase()
-describe.skipIf(!database)("dated direct Membership", () => {
+
+describe.skipIf(!database)("Memberships", () => {
   const t = database as NonNullable<typeof database>
+  const TODAY = "2060-11-25"
   afterAll(() => t.drop())
-  test("gig membership requires its own Voice division, independent of Section placement", async () => {
-    const groupId = expectSuccess(
-      await createOrganisationGroup(t.db, { name: "Voiced gig", type: GroupType.GigGroup })
-    ).id
-    const userId = await t.singer("B1")
-    expectSuccess(
-      await placeSingerInSection(t.db, {
-        userId,
-        sectionId: await t.groupId("KKB"),
-        voice: "B2",
-        startDate: "2026-09-01"
-      })
-    )
-    expect(await addDirectMembership(t.db, { userId, groupId, startDate: "2026-09-01" })).toEqual({
-      success: false,
-      error: "invalid-membership-voice"
+
+  describe("in a committee", () => {
+    test("a Helper belongs to the year they joined, and an Other Group has no end", async () => {
+      const userId = await t.user()
+      const committee = await t.annualGroup(GroupType.SocialCommittee, 2026)
+      const other = await t.ongoingGroup(GroupType.Other)
+      for (const groupId of [committee, other])
+        expectSuccess(await addDirectMembership(t.db, { userId, groupId, startDate: "2026-09-01" }))
+      expect(await t.membershipsIn(committee)).toMatchObject([{ endDate: "2027-07-01" }])
+      expect(await t.membershipsIn(other)).toMatchObject([{ endDate: null }])
     })
-    expectSuccess(await addDirectMembership(t.db, { userId, groupId, startDate: "2026-09-01", voice: "B1" }))
-    expect(await listDirectMembersAt(t.db, groupId, "2026-10-01")).toMatchObject([{ userId, voice: "B1" }])
-    expect(await listDirectMembersAt(t.db, await t.groupId("KKB"), "2026-10-01")).toMatchObject([
-      { userId, voice: "B2" }
-    ])
-  })
 
-  test("gig Voice edits preserve the membership ID, join date, and scheduled end", async () => {
-    const gigId = expectSuccess(
-      await createOrganisationGroup(t.db, {
-        name: "Membership metadata gig",
-        type: GroupType.GigGroup
-      })
-    ).id
-    const groupId = gigId
-    const userId = await t.singer("B1", "B2")
-    const membership = expectSuccess(
-      await addDirectMembership(t.db, {
-        userId,
-        groupId,
-        voice: "B1",
-        startDate: "2026-09-01",
-        endDate: "2027-01-01"
-      })
-    )
-    const [before] = (await listDirectMemberships(t.db, groupId)).filter((row) => row.id === membership.id)
-    expectSuccess(
-      await changeDirectMembership(t.db, {
-        membershipId: membership.id,
-        groupId,
-        voice: "B2",
-        date: "2026-10-01",
-        endDate: "2027-01-01"
-      })
-    )
-    expect((await listDirectMemberships(t.db, groupId)).filter((row) => row.userId === userId)).toEqual([
-      { ...before, voice: "B2" }
-    ])
-  })
-
-  test("a September Helper belongs to that concrete year through June, never July", async () => {
-    const groupId = expectSuccess(
-      await createOrganisationGroup(
-        t.db,
-        { name: "Helpers 26/27", type: GroupType.SocialCommittee, organisationYear: 2026 },
-        "4000-10-22"
-      )
-    ).id
-    const userId = await t.user()
-    const membership = expectSuccess(await addDirectMembership(t.db, { userId, groupId, startDate: "2026-09-01" }))
-    expect(await listDirectMembersAt(t.db, groupId, "2026-08-31")).toEqual([])
-    expect(await listDirectMembersAt(t.db, groupId, "2027-06-30")).toMatchObject([{ userId }])
-    expect(await listDirectMembersAt(t.db, groupId, "2027-07-01")).toEqual([])
-    expect(await listDirectMemberships(t.db, groupId)).toMatchObject([{ id: membership.id, endDate: "2027-07-01" }])
-  })
-
-  test("Helpers cannot overlap their committee appointment but may rejoin after it ends", async () => {
-    const year = 3000 + Math.floor(Math.random() * 500)
-    const board = expectSuccess(
-      await createOrganisationGroup(
-        t.db,
-        {
-          name: uniqueName(`Helper overlap Board ${year}`),
-          type: GroupType.Board,
-          organisationYear: year
-        },
-        "4000-10-22"
-      )
-    )
-    const committee = expectSuccess(
-      await createOrganisationGroup(
-        t.db,
-        {
-          name: uniqueName(`Helper overlap Sex ${year}`),
-          type: GroupType.SocialCommittee,
-          organisationYear: year
-        },
-        "4000-10-22"
-      )
-    )
-    const userId = await t.user()
-    const helper = expectSuccess(
-      await addDirectMembership(t.db, {
-        userId,
-        groupId: committee.id,
-        startDate: `${year}-07-01`,
-        endDate: `${year}-09-01`
-      })
-    )
-    expectSuccess(
-      await appointPosition(t.db, {
-        userId,
-        positionCode: PositionCode.SocialCoordinator,
-        contextGroupId: board.id,
-        startDate: `${year}-09-01`,
-        endDate: `${year}-12-01`
-      })
-    )
-
-    expect(await addDirectMembership(t.db, { userId, groupId: committee.id, startDate: `${year}-10-01` })).toEqual({
-      success: false,
-      error: "already-holding-position"
-    })
-    expect(
-      await correctDirectMembership(t.db, {
-        membershipId: helper.id,
-        groupId: committee.id,
-        startDate: `${year}-07-01`,
-        endDate: `${year}-10-01`
-      })
-    ).toEqual({ success: false, error: "already-holding-position" })
-    expect(
-      await changeDirectMembership(t.db, {
-        membershipId: helper.id,
-        date: `${year}-08-01`,
-        groupId: committee.id,
-        endDate: `${year}-12-01`
-      })
-    ).toEqual({ success: false, error: "already-holding-position" })
-    expect(await listDirectMemberships(t.db, committee.id)).toMatchObject([
-      { id: helper.id, startDate: `${year}-07-01`, endDate: `${year}-09-01` }
-    ])
-
-    expectSuccess(await addDirectMembership(t.db, { userId, groupId: committee.id, startDate: `${year}-12-01` }))
-  })
-
-  test("archived Groups allow ended Membership corrections but reject current or future placement", async () => {
-    const gigGroup = expectSuccess(
-      await createOrganisationGroup(
-        t.db,
-        {
-          name: uniqueName("Archived Membership correction"),
-          type: GroupType.GigGroup
-        },
-        "4000-10-22"
-      )
-    )
-    const userId = await t.singer("B1")
-    const membership = expectSuccess(
-      await addDirectMembership(t.db, {
-        userId,
-        groupId: gigGroup.id,
-        voice: "B1",
-        startDate: "2020-01-01",
-        endDate: "2020-03-01"
-      })
-    )
-    expectSuccess(await archiveGroup(t.db, gigGroup.id))
-
-    expect(
-      await correctDirectMembership(t.db, {
-        membershipId: membership.id,
-        groupId: gigGroup.id,
-        voice: "B1",
-        startDate: "2020-01-02",
-        endDate: "2020-03-01"
-      })
-    ).toEqual({ success: true, data: { id: membership.id } })
-    expect(
-      await correctDirectMembership(t.db, {
-        membershipId: membership.id,
-        groupId: gigGroup.id,
-        voice: "B1",
-        startDate: "2020-01-02",
-        endDate: null
-      })
-    ).toEqual({ success: false, error: "group-archived" })
-    expect(await listDirectMemberships(t.db, gigGroup.id)).toMatchObject([
-      { id: membership.id, startDate: "2020-01-02", endDate: "2020-03-01" }
-    ])
-  })
-  test("corrections update historical and prepared records while invalid corrections leave reads unchanged", async () => {
-    const groupId = expectSuccess(
-      await createOrganisationGroup(
-        t.db,
-        { name: "Archive 27/28", type: GroupType.Archives, organisationYear: 2027 },
-        "4000-10-22"
-      )
-    ).id
-    const userId = await t.user()
-    const { id } = expectSuccess(await addDirectMembership(t.db, { userId, groupId, startDate: "2027-09-01" }))
-    expectSuccess(
-      await correctDirectMembership(t.db, { membershipId: id, groupId, startDate: "2027-08-01", endDate: "2028-06-01" })
-    )
-    expect(await listDirectMembersAt(t.db, groupId, "2027-08-01")).toMatchObject([{ id, userId }])
-    const before = await listDirectMemberships(t.db, groupId)
-    expect(
-      await correctDirectMembership(t.db, { membershipId: id, groupId, startDate: "2027-08-01", endDate: null })
-    ).toEqual({ success: false, error: "period-conflict" })
-    expect(await listDirectMemberships(t.db, groupId)).toEqual(before)
-    expectSuccess(await endDirectMembership(t.db, { membershipId: id, endDate: "2028-05-01" }))
-    expect(await listDirectMembersAt(t.db, groupId, "2028-05-01")).toEqual([])
-  })
-
-  test("fixed direct policies and fluid lifetime apply to public additions", async () => {
-    for (const type of [GroupType.Board, GroupType.ParentsMeeting] as const) {
-      const groupId = expectSuccess(
-        await createOrganisationGroup(
-          t.db,
-          {
-            name: `${type} direct refusal`,
-            type,
-            ...(type === GroupType.Board ? { organisationYear: 2040 } : {})
-          },
-          "4000-10-22"
+    test("the Board and Föräldramötet are only entered through a Position", async () => {
+      const groups = [await t.annualGroup(GroupType.Board, 2027), await t.ongoingGroup(GroupType.ParentsMeeting)]
+      for (const groupId of groups)
+        expect(await addDirectMembership(t.db, { userId: await t.user(), groupId, startDate: "2027-09-01" })).toEqual(
+          refusal("direct-membership-forbidden")
         )
-      ).id
-      expect(await addDirectMembership(t.db, { userId: await t.user(), groupId, startDate: "2040-09-01" })).toEqual({
-        success: false,
-        error: "direct-membership-forbidden"
-      })
-      expect(await listDirectMemberships(t.db, groupId)).toEqual([])
-    }
-    const groupId = expectSuccess(
-      await createOrganisationGroup(t.db, { name: uniqueName("Fluid"), type: GroupType.Other }, "4000-10-22")
-    ).id
-    const userId = await t.user()
-    expectSuccess(await addDirectMembership(t.db, { userId, groupId, startDate: "2026-09-01" }))
-    expect(await listDirectMembersAt(t.db, groupId, "2029-07-01")).toMatchObject([{ userId, endDate: null }])
-  })
-
-  test("ordinary Voice changes preserve earlier periods and corrections preserve one Section per Choir", async () => {
-    const groupId = await t.groupId("KKB")
-    const userId = await t.user()
-    const { id } = expectSuccess(
-      await addDirectMembership(t.db, { userId, groupId, voice: "B1", startDate: "2025-09-01" })
-    )
-    expectSuccess(
-      await changeDirectMembership(t.db, { membershipId: id, groupId, voice: "B2", date: "2026-01-01", endDate: null })
-    )
-    expect(
-      (await listDirectMembersAt(t.db, groupId, "2025-12-31")).find((member) => member.userId === userId)?.voice
-    ).toBe("B1")
-    expect(
-      (await listDirectMembersAt(t.db, groupId, "2026-01-01")).find((member) => member.userId === userId)?.voice
-    ).toBe("B2")
-    expect(
-      await addDirectMembership(t.db, { userId, groupId: await t.groupId("KKT"), voice: "T1", startDate: "2025-10-01" })
-    ).toEqual({ success: false, error: "already-in-section" })
-    expect(
-      await correctDirectMembership(t.db, {
-        membershipId: id,
-        groupId,
-        voice: "T1",
-        startDate: "2025-09-01",
-        endDate: "2026-01-01"
-      })
-    ).toEqual({ success: false, error: "voice-not-sung-in-section" })
-  })
-  test("shortening prerequisite Membership or transferring its Section refuses without partial changes", async () => {
-    const groupId = await t.groupId("KKB")
-    const userId = await t.user()
-    const { id } = expectSuccess(
-      await addDirectMembership(t.db, { userId, groupId, voice: "B1", startDate: "2033-01-01" })
-    )
-    expectSuccess(
-      await appointPosition(t.db, {
-        userId,
-        contextGroupId: groupId,
-        positionCode: PositionCode.SectionParent,
-        startDate: "2033-02-01"
-      })
-    )
-    const before = await listDirectMemberships(t.db, groupId)
-    expect(await endDirectMembership(t.db, { membershipId: id, endDate: "2033-03-01" })).toEqual({
-      success: false,
-      error: "membership-dependency"
     })
-    expect(
-      await correctDirectMembership(t.db, {
-        membershipId: id,
-        groupId: await t.groupId("KKT"),
-        voice: "T1",
-        startDate: "2033-01-01",
-        endDate: null
-      })
-    ).toEqual({ success: false, error: "membership-dependency" })
-    expect(await listDirectMemberships(t.db, groupId)).toEqual(before)
-    expectSuccess(
-      await changeDirectMembership(t.db, { membershipId: id, groupId, voice: "B2", date: "2033-03-01", endDate: null })
-    )
-  })
 
-  test("a corrected singer placement updates the direct period without overlapping another Section", async () => {
-    const userId = await t.user()
-    const groupId = await t.groupId("DKS1")
-    expectSuccess(
-      await placeSingerInSection(t.db, { userId, sectionId: groupId, voice: "S1", startDate: "2024-09-01" })
-    )
-    const membership = (await listDirectMemberships(t.db, groupId))[0]
-    expect(membership).toBeDefined()
-    if (!membership) throw new Error("Expected the corrected membership to exist.")
-    expectSuccess(
-      await correctDirectMembership(t.db, {
-        membershipId: membership.id,
-        groupId: await t.groupId("DKS2"),
-        voice: "S2",
-        startDate: "2024-09-01",
-        endDate: null
-      })
-    )
-    expect(await addDirectMembership(t.db, { userId, groupId, voice: "S1", startDate: "2025-01-01" })).toEqual({
-      success: false,
-      error: "already-in-section"
-    })
-  })
-  test("leaving a Choir ends its Section membership in one command", async () => {
-    const userId = await t.user()
-    const choirId = await t.groupId("MK")
-    const sectionId = await t.groupId("MKB1")
-    expectSuccess(await placeSingerInSection(t.db, { userId, sectionId, voice: "B1", startDate: "2026-09-01" }))
-    expectSuccess(await endMembership(t.db, { userId, groupId: choirId, endDate: "2027-01-01" }))
-    expect(await listDirectMembersAt(t.db, choirId, "2027-01-01")).toEqual([])
-    expect(await listDirectMembersAt(t.db, sectionId, "2027-01-01")).toEqual([])
-  })
-  test("annual Groups cannot be created without their year", async () => {
-    expect(
-      await createOrganisationGroup(
-        t.db,
-        { name: "Missing year committee", type: GroupType.SocialCommittee },
-        "4000-10-22"
+    test("nobody is a Helper while their Position grants the committee", async () => {
+      const groupId = await t.annualGroup(GroupType.SocialCommittee, 2028)
+      const userId = await t.user()
+      const helped = { startDate: "2028-07-01", endDate: "2028-09-01" }
+      const { id: membershipId } = expectSuccess(await addDirectMembership(t.db, { userId, groupId, ...helped }))
+      expectSuccess(
+        await appointPosition(t.db, {
+          userId,
+          positionCode: PositionCode.SocialCoordinator,
+          contextGroupId: await t.annualGroup(GroupType.Board, 2028),
+          startDate: "2028-09-01",
+          endDate: "2028-12-01"
+        })
       )
-    ).toEqual({
-      success: false,
-      error: "period-conflict"
+
+      expect(await addDirectMembership(t.db, { userId, groupId, startDate: "2028-10-01" })).toEqual(
+        refusal("already-holding-position")
+      )
+      expect(await correctDirectMembership(t.db, { membershipId, groupId, ...helped, endDate: "2028-10-01" })).toEqual(
+        refusal("already-holding-position")
+      )
+      expect(await t.membershipsOf(userId)).toMatchObject([helped])
+      expectSuccess(await addDirectMembership(t.db, { userId, groupId, startDate: "2028-12-01" }))
     })
+  })
+
+  describe("in a gig group", () => {
+    test("everyone sings a Voice they can sing, whatever they sing in their Choir", async () => {
+      const groupId = await t.ongoingGroup(GroupType.GigGroup)
+      const userId = await t.singer("B1")
+      const choirId = await t.groupId("KK")
+      expectSuccess(await placeSinger(t.db, { userId, choirId, voice: "B2", startDate: "2026-09-01" }))
+      const joining = { userId, groupId, startDate: "2026-09-01" }
+      expect(await addDirectMembership(t.db, joining)).toEqual(refusal("invalid-membership-voice"))
+      expect(await addDirectMembership(t.db, { ...joining, voice: "T1" })).toEqual(refusal("voice-not-sung-by-member"))
+      expectSuccess(await addDirectMembership(t.db, { ...joining, voice: "B1" }))
+    })
+
+    test("changing Voice keeps the Membership and its dates", async () => {
+      const groupId = await t.ongoingGroup(GroupType.GigGroup)
+      const userId = await t.singer("B1", "B2")
+      const period = { startDate: "2026-09-01", endDate: "2027-01-01" }
+      const { id } = expectSuccess(await addDirectMembership(t.db, { userId, groupId, voice: "B1", ...period }))
+      expect(await changeGigVoice(t.db, { membershipId: id, voice: "S1" })).toEqual(refusal("voice-not-sung-by-member"))
+      expectSuccess(await changeGigVoice(t.db, { membershipId: id, voice: "B2" }))
+      expect(await t.membershipsIn(groupId)).toMatchObject([{ id, voice: "B2", ...period }])
+    })
+  })
+
+  describe("in a Section", () => {
+    test("a singer has one Section per Choir, which sings their Voice", async () => {
+      const userId = await t.user()
+      const [basses, tenors] = [await t.groupId("KKB"), await t.groupId("KKT")]
+      const startDate = "2025-09-01"
+      expect(await addDirectMembership(t.db, { userId, groupId: basses, voice: "T1", startDate })).toEqual(
+        refusal("voice-not-sung-in-section")
+      )
+      expectSuccess(await addDirectMembership(t.db, { userId, groupId: basses, voice: "B1", startDate }))
+      expect(await addDirectMembership(t.db, { userId, groupId: tenors, voice: "T1", startDate })).toEqual(
+        refusal("already-in-section")
+      )
+    })
+
+    test("a Stämförälder's place cannot be corrected away", async () => {
+      const userId = await t.user()
+      const groupId = await t.groupId("KKB")
+      const placement = { groupId, startDate: "2033-01-01", voice: "B1" } as const
+      const { id: membershipId } = expectSuccess(await addDirectMembership(t.db, { userId, ...placement }))
+      expectSuccess(
+        await appointPosition(t.db, {
+          userId,
+          positionCode: PositionCode.SectionParent,
+          contextGroupId: groupId,
+          startDate: "2033-02-01"
+        })
+      )
+      const before = await t.membershipsOf(userId)
+      for (const correction of [
+        { ...placement, endDate: "2033-03-01" },
+        { ...placement, endDate: null, groupId: await t.groupId("KKT"), voice: "T1" as const }
+      ])
+        expect(await correctDirectMembership(t.db, { membershipId, ...correction })).toEqual(
+          refusal("membership-dependency")
+        )
+      expect(await t.membershipsOf(userId)).toEqual(before)
+    })
+  })
+
+  test("a correction must fit the Group's year, and a refused one changes nothing", async () => {
+    const groupId = await t.annualGroup(GroupType.Archives, 2029)
+    const userId = await t.user()
+    const { id } = expectSuccess(await addDirectMembership(t.db, { userId, groupId, startDate: "2029-09-01" }))
+    const corrected = { groupId, startDate: "2029-08-01", endDate: "2030-06-01" }
+    expectSuccess(await correctDirectMembership(t.db, { membershipId: id, ...corrected }))
+    expect(await correctDirectMembership(t.db, { membershipId: id, ...corrected, endDate: null })).toEqual(
+      refusal("period-conflict")
+    )
+    expect(await t.membershipsOf(userId)).toMatchObject([{ id, ...corrected }])
+  })
+
+  test("someone added today is taken away without a trace, others from a date", async () => {
+    const groupId = await t.ongoingGroup(GroupType.Other)
+    const [addedToday, addedBefore] = [await t.user(), await t.user()]
+    for (const [userId, startDate] of [
+      [addedToday, TODAY],
+      [addedBefore, "2060-01-01"]
+    ] as const) {
+      const { id } = expectSuccess(await addDirectMembership(t.db, { userId, groupId, startDate }))
+      expectSuccess(await removeDirectMembership(t.db, { membershipId: id, date: "2060-11-26" }, TODAY))
+    }
+    expect(await t.membershipsIn(groupId)).toMatchObject([{ userId: addedBefore, endDate: "2060-11-26" }])
+  })
+
+  test("a past committee is recorded by type and year, and a mistaken record can be deleted", async () => {
+    const userId = await t.user()
+    const target = { groupType: GroupType.TourCommittee, organisationYear: 2010 }
+    const { id } = expectSuccess(await recordMembership(t.db, { userId, target, startDate: "2010-07-01" }))
+    expect(await listDirectMembershipsOfUser(t.db, userId)).toMatchObject([
+      { id, groupType: GroupType.TourCommittee, startDate: "2010-07-01", endDate: "2011-07-01" }
+    ])
+    expectSuccess(await deleteDirectMembership(t.db, { membershipId: id }))
+    expect(await listDirectMembershipsOfUser(t.db, userId)).toEqual([])
+  })
+
+  test("an archived Group takes periods that are over, never an ongoing one", async () => {
+    const userId = await t.singer("A2")
+    const groupId = await t.ongoingGroup(GroupType.GigGroup)
+    expectSuccess(await archiveGroup(t.db, groupId))
+    const sung = { userId, groupId, voice: "A2", startDate: "2007-11-01" } as const
+    expect(await addDirectMembership(t.db, sung)).toEqual(refusal("group-archived"))
+    expectSuccess(await addDirectMembership(t.db, { ...sung, endDate: "2013-01-01" }))
   })
 })

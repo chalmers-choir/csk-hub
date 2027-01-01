@@ -135,13 +135,7 @@ function validated({ title, body, publisherGroupId, audienceAll, targets }: Post
 }
 
 function requestBody({ title, body, publisherGroupId, audienceAll, targets }: PostFormInput) {
-  return {
-    title,
-    body: body as RichTextDocument,
-    publisherGroupId,
-    audienceAll,
-    targets
-  }
+  return { title, body: body as RichTextDocument, publisherGroupId, audienceAll, targets }
 }
 
 async function write<T>(call: () => Promise<ApiResult<T>>): Promise<T> {

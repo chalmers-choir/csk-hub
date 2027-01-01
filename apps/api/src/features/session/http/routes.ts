@@ -1,9 +1,12 @@
+import { avatarFileId } from "@csk-hub/shared/shared/avatar-url"
 import { locales } from "@csk-hub/shared/core/i18n/locales"
 import { createRoute, z } from "@hono/zod-openapi"
 import { eq } from "drizzle-orm"
 import { user } from "@/core/db/schema/auth"
 import { createRouter, errorResponses, jsonResponse, requireMember, unauthenticated } from "@/core/http"
 import { getUserPreferences } from "@/core/preferences"
+import { mayUseRehearsalSchedule } from "@/features/events"
+import { getGroupAuthorizationFacts } from "@/features/org-structure"
 
 const CurrentActorSchema = z
   .object({
@@ -38,7 +41,9 @@ const CurrentCapabilitiesSchema = z
       .openapi({ description: "The User's saved locale, or null. A browser's own locale choice takes precedence." }),
     permissions: z
       .object({
-        admin: z.boolean().openapi({ description: "May open the administration area." }),
+        admin: z.boolean().openapi({ description: "May access full administration." }),
+        manageGigGroups: z.boolean().openapi({ description: "May manage all Gig groups." }),
+        scheduleRehearsals: z.boolean().openapi({ description: "May use the Rehearsal schedule." }),
         administerUsers: z.boolean(),
         manageOrganisation: z.boolean().openapi({ description: "May manage Groups, Memberships and Positions." }),
         administerEvents: z.boolean().openapi({ description: "May administer all Events and Locations." }),
@@ -75,12 +80,18 @@ export const currentActorRouter = createRouter()
       .where(eq(user.id, actor.userId))
     if (!profile) return unauthenticated(c)
     const { locale } = await getUserPreferences(c.var.services.database, actor.userId)
+    const facts = await getGroupAuthorizationFacts(c.var.services.database, actor.userId)
     return c.json(
       {
-        user: profile,
+        user: {
+          ...profile,
+          image: avatarFileId(profile.image, profile.id, c.var.services.publicOrigin) ? profile.image : null
+        },
         locale,
         permissions: {
           admin: authorization.can({ action: "admin.access" }),
+          manageGigGroups: authorization.can({ action: "org.manageGigGroups", context: facts }),
+          scheduleRehearsals: mayUseRehearsalSchedule(authorization, facts),
           administerUsers: authorization.can({ action: "user.administer" }),
           manageOrganisation: authorization.can({ action: "org.manage" }),
           administerEvents: authorization.can({ action: "event.administer" }),

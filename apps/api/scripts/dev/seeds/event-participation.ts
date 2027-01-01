@@ -1,6 +1,9 @@
+import { stockholmDate } from "@csk-hub/shared/core/dates"
+import { PositionCode } from "@csk-hub/shared/core/org-structure"
 import { collectsResponses, type ParticipationMode, type RsvpAnswer } from "@csk-hub/shared/features/events/model"
 import { and, asc, eq, inArray } from "drizzle-orm"
 import type { Database } from "@/core/db"
+import { activeOn } from "@/core/db/periods"
 import {
   absenceReason,
   event,
@@ -12,6 +15,8 @@ import {
   eventRegistrationQuestionOption,
   eventResponse
 } from "@/core/db/schema/events"
+import { positionAppointment } from "@/core/db/schema/org-structure"
+import { listMembershipsOnDate } from "@/features/org-structure"
 import { listActiveAudience } from "@/features/events/responses"
 import { DEMO_ACCOUNTS } from "./accounts"
 import { share } from "./data"
@@ -58,7 +63,8 @@ export async function seedParticipation(database: Database, eventIds: string[], 
       return [{ eventId: row.id, userId, respondedAt, ...response }]
     })
     if (responses.length > 0) await database.insert(eventResponse).values(responses)
-    if (past) await recordAttendance(database, row, people, responses)
+    if (past && (row.type === "Rehearsal" || row.type === "Concert"))
+      await recordAttendance(database, row, people, responses)
   }
 }
 
@@ -77,16 +83,28 @@ function responseFor(key: string, mode: ParticipationMode, reasons: string[]): R
 /** A few are left out, as if whoever took attendance missed them. */
 async function recordAttendance(
   database: Database,
-  { id: eventId, endsAt }: typeof event.$inferSelect,
+  { id: eventId, startsAt, endsAt }: typeof event.$inferSelect,
   people: string[],
   responses: { userId: string; answer: RsvpAnswer }[]
 ) {
   const saidNo = new Set(responses.filter(({ answer }) => answer === "No").map(({ userId }) => userId))
+  const date = stockholmDate(startsAt)
+  const memberships = await listMembershipsOnDate(database, { date, groupIds: null })
+  const parents = await database
+    .select({ sectionId: positionAppointment.contextGroupId, userId: positionAppointment.userId })
+    .from(positionAppointment)
+    .where(and(eq(positionAppointment.positionCode, PositionCode.SectionParent), activeOn(positionAppointment, date)))
+  const parentOf = new Map(parents.map(({ sectionId, userId }) => [sectionId, userId]))
+  const recorderOf = new Map(
+    memberships
+      .filter(({ groupType }) => groupType === "section")
+      .map(({ userId, groupId }) => [userId, parentOf.get(groupId)])
+  )
   const attendance = people.flatMap((userId) => {
     const chance = share(`${eventId}:${userId}:attendance`)
     if (chance < 0.05) return []
     const status = saidNo.has(userId) ? ("Excused" as const) : chance < 0.9 ? ("Present" as const) : ("Absent" as const)
-    return [{ eventId, userId, status, recordedBy: people[0], recordedAt: endsAt }]
+    return [{ eventId, userId, status, recordedBy: recorderOf.get(userId) ?? null, recordedAt: endsAt }]
   })
   if (attendance.length > 0) await database.insert(eventAttendance).values(attendance)
 }

@@ -1,17 +1,10 @@
-import {
-  cskToday,
-  currentOrganisationYear,
-  GroupType,
-  type IsoDate,
-  type OrgStructureResult
-} from "@csk-hub/shared/core/org-structure"
+import { type IsoDate, stockholmToday } from "@csk-hub/shared/core/dates"
+import { currentOrganisationYear, GroupType, type OrgStructureResult } from "@csk-hub/shared/core/org-structure"
 import type { Voice } from "@csk-hub/shared/features/voice/model"
 import { and, eq, inArray, or, sql } from "drizzle-orm"
 import type { Database } from "@/core/db"
 import { group, section } from "@/core/db/schema/org-structure"
-import { createOrganisationGroup } from "../appointments"
-import { prepareOrganisationYear } from "../group-management"
-import { createChoir, insertSection } from "../structure"
+import { createChoir, createOrganisationGroup, insertSection, prepareOrganisationYear } from "../group-management"
 
 const CHOIRS: { name: string; voices: Voice[] }[] = [
   { name: "MK", voices: ["T1", "T2", "B1", "B2"] },
@@ -21,7 +14,7 @@ const CHOIRS: { name: string; voices: Voice[] }[] = [
 
 const CONTINUING_GROUPS = [GroupType.ParentsMeeting, GroupType.MemorisationCommittee] as const
 
-export function bootstrapOrgStructure(database: Database, today: IsoDate = cskToday()) {
+export function bootstrapOrgStructure(database: Database, today: IsoDate = stockholmToday()) {
   return database.transaction(async (tx) => {
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('org-structure:bootstrap'))`)
     const year = currentOrganisationYear(today)

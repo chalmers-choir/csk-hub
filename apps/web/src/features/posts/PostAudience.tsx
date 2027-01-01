@@ -1,7 +1,7 @@
 import type { PostReaderTarget } from "@csk-hub/api-client"
-import { useTranslations } from "@/core/i18n/translations"
 import { useVoiceCapabilityLabel } from "@/core/i18n/voice-capability"
-import { useGroupLabel } from "@/features/org-structure/group-label"
+import { useTranslations } from "@/core/i18n/translations"
+import { useActingGroupLabel } from "@/features/org-structure/group-label"
 import { Badge } from "@/shared/ui/base/badge"
 import { cn } from "@/shared/utils"
 
@@ -14,7 +14,7 @@ export type NamedTarget = {
 
 /** Names the Groups of the targets the API sends. */
 export function useNamedTargets() {
-  const groupLabel = useGroupLabel()
+  const groupLabel = useActingGroupLabel()
   return (targets: PostReaderTarget[]): NamedTarget[] =>
     targets.map(({ group, voiceFamily, voiceCapability }) => ({
       groupName: group ? groupLabel(group) : null,
@@ -23,7 +23,7 @@ export function useNamedTargets() {
     }))
 }
 
-/** Matching audience targets only; the API filters by the reader before sending these chips. */
+/** The API supplies the complete audience for Post managers and matching targets for other readers. */
 export function PostAudience({
   audienceAll,
   targets,

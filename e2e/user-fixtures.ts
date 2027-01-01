@@ -25,7 +25,7 @@ export const test = base.extend<{ users: Users }>({
       const auth = createAuth({
         database,
         baseURL: baseURL ?? required("E2E_BASE_URL"),
-        production: false,
+        requireEmailVerification: false,
         secret,
         mailer: authMailer
       })

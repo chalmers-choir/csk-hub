@@ -5,7 +5,7 @@ import {
   type VoiceDivision,
   type VoiceFamily
 } from "@csk-hub/shared/features/voice/model"
-import { SelectField } from "./fields"
+import { SelectField } from "./Fields"
 
 type VoiceCriterion = { voiceFamily: VoiceFamily | null; voiceCapability: VoiceDivision | null }
 

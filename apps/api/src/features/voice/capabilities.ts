@@ -6,8 +6,8 @@ import { voiceCapability } from "@/core/db/schema/voice"
 export type SetVoiceCapabilitiesResult = { success: true } | { success: false; error: "capability-not-a-division" }
 
 /**
- * Replaces what a user can sing. Independent of their Section Memberships, and in divisions only:
- * someone who can sing B can sing B1 and B2. Given a transaction, it nests as a savepoint.
+ * Replaces what a user can sing, in divisions only: someone who can sing B can sing B1 and B2. The
+ * caller keeps the Voices they are placed to sing. Given a transaction, it nests as a savepoint.
  */
 export async function setVoiceCapabilities(
   database: Database,
@@ -24,6 +24,14 @@ export async function setVoiceCapabilities(
     if (distinct.length > 0) await tx.insert(voiceCapability).values(distinct.map((voice) => ({ userId, voice })))
   })
   return { success: true }
+}
+
+/** Adds one Voice to what a user can sing. */
+export async function addVoiceCapability(
+  database: Database,
+  { userId, voice }: { userId: string; voice: VoiceDivision }
+) {
+  await database.insert(voiceCapability).values({ userId, voice }).onConflictDoNothing()
 }
 
 export async function listVoiceCapabilities(database: Database, userId: string): Promise<VoiceDivision[]> {

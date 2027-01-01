@@ -29,7 +29,7 @@ export async function inviteUsers(inviter: Inviter, inputs: InviteUserInput[]): 
   return results
 }
 
-/** Creates a User without a password and sends the magic link that activates them. The caller authorizes. */
+/** Creates a User without a password and sends the link to set their first password. The caller authorizes. */
 export async function inviteUser(inviter: Inviter, input: InviteUserInput): Promise<InviteUserResult> {
   let id: string
   try {
@@ -59,14 +59,9 @@ export async function sendActivationInvitation(
   input: InviteUserInput & { id: string }
 ): Promise<boolean> {
   try {
-    await authApi.signInMagicLink({
+    await authApi.requestPasswordReset({
       headers,
-      body: {
-        email: input.email,
-        name: input.name,
-        callbackURL: ROUTES.activate,
-        errorCallbackURL: ROUTES.activationFailed
-      }
+      body: { email: input.email, redirectTo: `${ROUTES.resetPassword}?email=${encodeURIComponent(input.email)}` }
     })
     logger.info("user.invited", { userId: input.id, actorId })
     return true

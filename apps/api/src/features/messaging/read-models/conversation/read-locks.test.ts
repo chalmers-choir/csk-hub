@@ -44,7 +44,7 @@ const { createReadToken } = await import("./read-token")
 const messaging = {
   database: db,
   authorize: requirePermission
-} as unknown as import("@/features/messaging/model/context").MessagingContext
+} as unknown as import("../../model/context").MessagingContext
 
 describe.skipIf(!database)("Conversation read concurrency", () => {
   const t = database as NonNullable<typeof database>

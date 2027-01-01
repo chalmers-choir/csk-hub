@@ -1,5 +1,5 @@
+import { addDays, type IsoDate, stockholmDate, stockholmInstant } from "@csk-hub/shared/core/dates"
 import { GroupType } from "@csk-hub/shared/core/org-structure"
-import { addDays, type IsoDate, stockholmDate, stockholmInstant } from "@csk-hub/shared/features/events/model"
 import { and, asc, desc, eq, gt, inArray, isNull, lt, lte, ne, or, sql } from "drizzle-orm"
 import type { Database } from "@/core/db"
 import { event, eventSeries, eventTarget, location } from "@/core/db/schema/events"
@@ -93,7 +93,7 @@ export async function getRehearsalSchedule(access: EventsAccess, { now, ...filte
 
     const visible = rows.filter((row) =>
       access.can({
-        action: "event.read",
+        action: "event.manage",
         context: eventContext({ ...row, targets: [{ groupId: row.choirGroupId, voiceFamily: null }] })
       })
     )

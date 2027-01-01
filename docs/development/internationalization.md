@@ -66,7 +66,7 @@ Keep shared UI base components independent of `core/i18n`. Shared controls read 
 from [`UiLabelsProvider`](../../apps/web/src/shared/ui/UiLabelsProvider.tsx), which defaults to English;
 `I18nProvider` supplies `messages.Ui` to it. Keep the `Ui` namespace's keys aligned with the
 `UiLabels` type in every catalogue. These labels are plain text, consumed without ICU formatting.
-Keep application copy in the feature that owns it. [`validation-errors.tsx`](../../apps/web/src/core/i18n/validation-errors.tsx)
+Keep application copy in the feature that owns it. [`ValidationErrors.tsx`](../../apps/web/src/core/i18n/ValidationErrors.tsx)
 translates stable validation issue IDs for display.
 
 `use-intl.d.ts` registers the English catalogue as the canonical message shape, so namespaces and

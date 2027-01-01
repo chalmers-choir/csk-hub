@@ -1,4 +1,5 @@
 import { GroupType, ORG_STRUCTURE_VIOLATIONS, PositionCode } from "@csk-hub/shared/core/org-structure"
+import { NAME_MAX_LENGTH } from "@csk-hub/shared/features/org-structure/limits"
 import { VOICE_DIVISIONS, VOICE_FAMILIES, type VoiceDivision } from "@csk-hub/shared/features/voice/model"
 import { VOICES } from "@csk-hub/shared/shared/enum-values"
 import { z } from "@hono/zod-openapi"
@@ -29,7 +30,7 @@ export const SingerPlacementSchema = z
     choirName: z.string(),
     divided: z.boolean().openapi({ description: "Whether the Section sings a division (MK, DK) or a family (KK)." }),
     sectionId: z.string(),
-    sectionName: z.string(),
+    singsAs: z.string().openapi({ description: "The Choir and their own Voice, such as KKB2." }),
     voice: VoiceDivisionSchema,
     choirSince: day().openapi({ description: "When they joined the Choir; a Voice change does not restart it." }),
     startDate: day(),
@@ -53,6 +54,25 @@ export const PersonSchema = z
 export const ChoirStructureSchema = z
   .object({ id: z.string(), name: z.string(), sections: z.array(IdName.extend({ voice: VoiceSchema })) })
   .openapi("ChoirStructure", { description: "An active Choir and its Sections, highest Voice first." })
+
+export const GroupNameSchema = z
+  .object({ name: z.string().trim().min(1).max(NAME_MAX_LENGTH) })
+  .openapi("GroupNameInput")
+
+export const groupParams = z.object({ groupId: z.uuid() })
+
+export const RosterMemberSchema = z
+  .object({
+    membershipId: z.string(),
+    userId: z.string(),
+    name: z.string(),
+    voice: VoiceDivisionSchema.nullable(),
+    voiceFamily: VoiceFamilySchema.nullable(),
+    choirs: z.array(IdName),
+    startDate: day(),
+    endDate: day().nullable().openapi({ description: "Exclusive." })
+  })
+  .openapi("RosterMember")
 
 const SlotHolderSchema = z
   .object({

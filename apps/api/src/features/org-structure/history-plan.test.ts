@@ -3,12 +3,12 @@ import { GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
 import type { HistoryPlanEntry } from "@csk-hub/shared/features/org-structure/history-plan"
 import { eq } from "drizzle-orm"
 import { group } from "@/core/db/schema/org-structure"
-import { createOrganisationGroup } from "./appointments"
+import { appointPosition } from "./appointments"
+import { recordMembership } from "./direct-membership"
+import { archiveGroup, createOrganisationGroup } from "./group-management"
 import { applyHistoryPlan, checkHistoryPlan } from "./history-plan"
-import { recordMembership, recordTenure } from "./member-history"
-import { getMemberHistory } from "./read-models/member-history"
-import { archiveGroup } from "./structure"
-import { createOrgStructureTestDatabase, expectSuccess, uniqueName } from "./test-support"
+import { listAppointmentsOfUser, listDirectMembershipsOfUser } from "./read-models/user-records"
+import { createOrgStructureTestDatabase, expectSuccess, uniqueName } from "@test/org-structure"
 
 const source = "Annual meeting, §9"
 const inKk: HistoryPlanEntry = {
@@ -48,14 +48,18 @@ describe.skipIf(!database)("a history plan", () => {
   const outcomes = async (userId: string, entries: HistoryPlanEntry[]) =>
     (await check(userId, entries)).results.map(({ status, reason }) => reason ?? status)
 
+  const recordsOf = async (userId: string) => ({
+    memberships: await listDirectMembershipsOfUser(t.db, userId),
+    appointments: await listAppointmentsOfUser(t.db, userId)
+  })
+
   test("checking says what would be added, in any order, and saves nothing", async () => {
     const userId = await t.user()
-    const before = await getMemberHistory(t.db, userId)
     const entries = [committee(1971), sectionParent, inKk]
     const first = await check(userId, entries)
     expect(first.results.map(({ status }) => status)).toEqual(["new", "new", "new"])
     expect(await check(userId, entries)).toEqual(first)
-    expect(await getMemberHistory(t.db, userId)).toEqual(before)
+    expect(await recordsOf(userId)).toEqual({ memberships: [], appointments: [] })
     // Not even the year it would have set up.
     expect(await t.db.select().from(group).where(eq(group.organisationYear, 1971))).toEqual([])
   })
@@ -73,19 +77,23 @@ describe.skipIf(!database)("a history plan", () => {
     ]
     const { revision } = await check(userId, entries)
     expectSuccess(await applyHistoryPlan(t.db, { userId, revision, entries }))
-    const history = await getMemberHistory(t.db, userId)
-    expect(history?.placements).toMatchObject([
-      { startDate: "2009-09-01", endDate: "2014-07-01", voices: [{ voice: "A2" }, { voice: "A1" }] }
+    const { memberships, appointments } = await recordsOf(userId)
+    expect(memberships.filter(({ groupType }) => groupType === GroupType.Choir)).toMatchObject([
+      { startDate: "2009-09-01", endDate: "2014-07-01" }
     ])
-    expect(history?.appointments.map(({ positionCode }) => positionCode).sort()).toEqual(["gigledare", "stamforalder"])
-    expect(history?.memberships).toHaveLength(2)
+    expect(memberships.filter(({ groupType }) => groupType === GroupType.Section)).toMatchObject([
+      { voice: "A1", startDate: "2012-01-10" },
+      { voice: "A2", startDate: "2009-09-01" }
+    ])
+    expect(memberships).toHaveLength(5)
+    expect(appointments.map(({ positionCode }) => positionCode).sort()).toEqual(["gigledare", "stamforalder"])
     expect(await outcomes(userId, entries)).toEqual(entries.map(() => "present"))
   })
 
   test("refuses what a rule forbids, while the rest can still be added", async () => {
     const holder = await t.user()
     const chair = { positionCode: PositionCode.Chair, organisationYear: 1973 }
-    expectSuccess(await recordTenure(t.db, { ...chair, userId: holder, startDate: "1973-07-01" }))
+    expectSuccess(await appointPosition(t.db, { ...chair, userId: holder, startDate: "1973-07-01" }))
     const userId = await t.user()
     const chaired: HistoryPlanEntry = { kind: "position", position: "ordforande", year: 1973, source }
     expect(
@@ -124,7 +132,7 @@ describe.skipIf(!database)("a history plan", () => {
       success: false,
       error: "not-a-member"
     })
-    expect((await getMemberHistory(t.db, userId))?.memberships).toEqual([])
+    expect((await recordsOf(userId)).memberships).toEqual([])
 
     const target = { groupType: GroupType.WebTeam, organisationYear: 1976 }
     expectSuccess(await recordMembership(t.db, { userId, target, startDate: "1976-07-01" }))

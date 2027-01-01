@@ -143,7 +143,7 @@ try {
   const auth = createAuth({
     database,
     baseURL: target.origin,
-    production: false,
+    requireEmailVerification: false,
     secret: target.secret,
     mailer: authMailer
   })
@@ -162,6 +162,7 @@ try {
       listener: await seed("Listener Lars", "listener"),
       organiser: await seed("Organiser Olga", "organiser"),
       singer: await seed("Singer Sixten", "singer"),
+      conductor: await seed("Conductor Clara", "conductor"),
       oidcClient
     }
   }

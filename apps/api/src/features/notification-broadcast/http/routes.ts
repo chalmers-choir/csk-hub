@@ -1,5 +1,5 @@
 import { $, createRoute, z } from "@hono/zod-openapi"
-import { createMiddleware } from "hono/factory"
+import { defineMiddleware } from "hono/handler"
 import {
   apiError,
   createRouter,
@@ -67,7 +67,7 @@ const searchBroadcastRecipientsRoute = createRoute({
   }
 })
 
-const broadcaster = createMiddleware<MemberEnv>(async (c, next) => {
+const broadcaster = defineMiddleware<MemberEnv>(async (c, next) => {
   c.var.authorization.requirePermission({ action: "notification.broadcast" })
   await next()
 })

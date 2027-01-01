@@ -1,4 +1,4 @@
-export { PasskeySettings } from "./passkeys/passkey-settings"
-export { PasswordSettings } from "./password/password-settings"
-export { SessionsSettings } from "./sessions/sessions-settings"
-export { TwoFactorSettings } from "./two-factor/two-factor-settings"
+export { PasskeySettings } from "./passkeys/PasskeySettings"
+export { PasswordSettings } from "./password/PasswordSettings"
+export { SessionsSettings } from "./sessions/SessionsSettings"
+export { TwoFactorSettings } from "./two-factor/TwoFactorSettings"

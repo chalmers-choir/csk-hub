@@ -10,7 +10,7 @@ How Hub decides who may do what. This is the starting point for the topic:
 | Know who may see and manage Events | [Event access](../domain/events.md#who-may-do-what) |
 | Know who may read a Conversation | [Messaging](../domain/messaging.md) |
 | Know what other applications may learn or do | [OIDC integrations](../../apps/api/src/core/auth/oauth/README.md) |
-| Look up the exact rule | The `*-policies.ts` files in [`core/authz`](../../apps/api/src/core/authz), and `policies.test.ts` for examples |
+| Look up the exact rule | The `*-policies.ts` files in [`core/authz`](../../apps/api/src/core/authz), and the test beside each for examples |
 | Know why it works this way | [ADR 0007](../adr/0007-application-authorization-uses-domain-policies.md) |
 
 ## The model
@@ -27,15 +27,32 @@ someone's private Draft, for example, or publish as a Choir.
 
 ### Acting for a Group
 
-Representing a Group takes a current **Position appointment in that exact Group**. Being a member
-isn't enough, and nor is a Membership that a Position in another Group brings with it: the
-Första konsertmästare on the Board is a member of Konsertmästeriet, but does not represent it. No
-Position represents a Choir, apart from the Dirigent's grant to
-[schedule rehearsals](../domain/events.md#scheduling-choir-rehearsals). An archived Group can't be
-represented either; Admins can still manage the Posts and Events it already has.
+Someone who **represents** a Group publishes Posts and organises Events in its name. Who does depends on
+the type of Group:
 
-Appointments count from their start date until the day before their end date, in Stockholm time. See
-[Organisation](../domain/organisation.md) for Positions and the Memberships they bring.
+| Group | Represented by |
+| --- | --- |
+| The Board, a committee, Föräldramötet or another Group | Every current member |
+| A Section | Its Stämförälder |
+| A gig group | Its Gigledare |
+| A Choir | Nobody. Its [rehearsals](../domain/events.md#scheduling-choir-rehearsals) and [concerts](../domain/events.md#concerts) have rules of their own |
+
+- **Any Membership counts**, also one that a Position in another Group brings with it: the Board's
+  Sexmästare represents Sexmästeriet, and so does each Helper in it.
+- **Only a current Group is represented**: one that isn't archived and, if it is annual, only during its
+  Organisational year. Admins represent every current Group.
+- **This year's Group takes over from last year's.** On 1 July the new Sexmästeri starts managing the
+  Posts and Events of earlier ones, and their members stop. What was published stays in the old
+  Group's name, but nothing new can be.
+- An archived Group has no successor. Only Admins manage what it leaves behind.
+
+The table is `REPRESENTATIVES` in
+[`group-policies.ts`](../../apps/api/src/core/authz/group-policies.ts); the typecheck asks for a line when
+a Group type is added.
+
+Memberships and appointments count from their start date until the day before their end date, in
+Stockholm time. See [Organisation](../domain/organisation.md) for Positions and the Memberships they
+bring.
 
 ## How a request is checked
 
@@ -65,8 +82,7 @@ command or an external delivery can't make that later effect atomic with a revoc
   the Event lock and refuse the operation if it changed. Instance reads hold an Event shared
   lock while loading the protected data. See [Event access](../../apps/api/src/features/events/access.ts)
   and the [delegation tests](../../apps/api/src/features/events/read-models/event-delegation.test.ts).
-- **Organisation and profile.** Organisation middleware checks `org.manage` before parsing
-  input. Profile writes take a User `FOR NO KEY UPDATE` lock before the transactional
+- **Organisation and profile.** Organisation middleware checks `org.manage` before parsing input by default. Only explicit gig-group and shared command routes admit a current gig coordinator; shared commands recheck the exact target and grant inside the transaction. Profile writes take a User `FOR NO KEY UPDATE` lock before the transactional
   guard to avoid concurrent shared-lock upgrades.
 - **Messaging.** `app.access` establishes fresh active identity. Conversation Membership
   and departure cutoffs govern access to Messages. Send authorization precedes retry

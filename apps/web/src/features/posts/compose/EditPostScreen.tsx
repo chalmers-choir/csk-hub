@@ -1,12 +1,13 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { linkOptions, useNavigate } from "@tanstack/react-router"
 import { useTranslations } from "@/core/i18n/translations"
-import { ContentPage } from "@/shared/layouts/content-page"
+import { ContentPage } from "@/shared/layouts/ContentPage"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { discardDraftMutation, editPublishedPostMutation, saveDraftMutation } from "../mutations"
 import { PostTime } from "../PostTime"
 import { editablePostQuery } from "../queries"
 import { PostForm } from "./PostForm"
+import { PostFormSkeleton } from "./PostFormSkeleton"
 import { useComposeOptions } from "./post-address"
 
 /** Someone else's draft, and a Post the reader may not change, look like no Post at all. */
@@ -35,16 +36,17 @@ export function EditPostScreen({ postId }: { postId: string }) {
         header={
           <div>
             <h1 className="font-heading text-2xl font-semibold">{title}</h1>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {draft ? (
-                <>
-                  {t("draftSaved")} <PostTime date={post.savedAt} withTime /> {t("bylineSeparator")}{" "}
-                  {t(post.recalled ? "recalledDescription" : "draftDescription")}
-                </>
-              ) : (
-                t("editPublishedDescription")
-              )}
-            </p>
+            {draft ? (
+              <p className="mt-1 text-xs text-muted-foreground">
+                {t("draftSaved")} <PostTime date={post.savedAt} withTime />
+                {post.recalled ? (
+                  <>
+                    {" "}
+                    {t("bylineSeparator")} {t("recalledDescription")}
+                  </>
+                ) : null}
+              </p>
+            ) : null}
           </div>
         }
         options={composeOptions}
@@ -65,10 +67,7 @@ export function EditPostScreenSkeleton() {
         <Skeleton className="h-8 w-48" />
         <Skeleton className="h-4 w-72" />
       </div>
-      <div className="flex flex-col gap-3">
-        <Skeleton className="h-9 w-full" />
-        <Skeleton className="h-56 w-full" />
-      </div>
+      <PostFormSkeleton />
     </ContentPage>
   )
 }

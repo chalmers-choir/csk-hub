@@ -15,7 +15,7 @@ import { type MutationFunctionContext, mutationOptions } from "@tanstack/react-q
 import { type ApiResult, errorKind } from "@/core/api-client/result"
 import { CommandError } from "@/shared/forms/command-state"
 import { conversationsQueryKey } from "./queries"
-import type { MessageCommandError } from "./ui/composer/message-command-error"
+import type { MessageCommandError } from "./composer/message-command-error"
 
 type Sent = { conversationId: string }
 

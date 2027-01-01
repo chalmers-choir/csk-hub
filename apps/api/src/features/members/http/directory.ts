@@ -1,0 +1,59 @@
+import { createRoute, z } from "@hono/zod-openapi"
+import { createRouter, errorResponses, jsonResponse, requireMember } from "@/core/http"
+import { DIRECTORY_PAGE_SIZE, listMemberDirectory } from "../service"
+
+const DirectoryMemberSchema = z
+  .object({
+    id: z.string(),
+    name: z.string(),
+    username: z.string().nullable(),
+    image: z.string().nullable(),
+    choirs: z.array(
+      z.object({
+        id: z.string(),
+        name: z.string(),
+        singsAs: z.string().nullable().openapi({ description: "The Choir and the member's own Voice, such as KKB2." })
+      })
+    )
+  })
+  .openapi("DirectoryMember")
+
+const MemberDirectorySchema = z
+  .object({
+    query: z.string().openapi({ description: "The trimmed search that was applied." }),
+    page: z.number().int().openapi({ description: "The page served, clamped to the last page." }),
+    totalPages: z.number().int(),
+    total: z.number().int(),
+    items: z.array(DirectoryMemberSchema)
+  })
+  .openapi("MemberDirectory")
+
+const listMembersRoute = createRoute({
+  method: "get",
+  middleware: requireMember,
+  path: "/members",
+  operationId: "listMembers",
+  summary: "Other active members, searched by name or username.",
+  description: `Numbered pages of ${DIRECTORY_PAGE_SIZE}, ordered by name, because the directory shows page numbers and a member count.`,
+  tags: ["members"],
+  request: {
+    query: z.object({
+      query: z.string().max(200).optional(),
+      page: z.coerce.number().int().optional().openapi({ type: "integer" })
+    })
+  },
+  responses: {
+    200: jsonResponse("One directory page.", MemberDirectorySchema),
+    400: errorResponses[400],
+    401: errorResponses[401]
+  }
+})
+
+/** The member directory. */
+export const directoryRouter = createRouter().openapi(listMembersRoute, async (c) => {
+  const { members, ...page } = await listMemberDirectory(c.var.services.database, {
+    viewerId: c.var.actor.userId,
+    ...c.req.valid("query")
+  })
+  return c.json({ ...page, items: members }, 200)
+})

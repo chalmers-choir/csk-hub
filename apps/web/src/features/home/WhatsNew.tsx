@@ -1,8 +1,8 @@
 import { app } from "@csk-hub/shared/core/config/app"
-import { Link } from "@tanstack/react-router"
 import { NewspaperIcon, XIcon } from "lucide-react"
 import { useState } from "react"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
+import { BackToHome } from "@/core/navigation/BackToHome"
 import { Button } from "@/shared/ui/base/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/ui/base/dialog"
 import { type Release, useReleases } from "./releases"
@@ -32,7 +32,8 @@ export function ChangelogScreen() {
   const { history } = useReleases()
   const t = useTranslations("WhatsNew")
   return (
-    <section className="mx-auto max-w-2xl space-y-8 p-6">
+    <main className="mx-auto w-full max-w-2xl space-y-8 p-6">
+      <BackToHome />
       <h1 className="text-2xl font-semibold">{t("history")}</h1>
       {history.map((release) => (
         <article key={release.version} className="space-y-4">
@@ -42,7 +43,7 @@ export function ChangelogScreen() {
           <ReleaseNotes release={release} />
         </article>
       ))}
-    </section>
+    </main>
   )
 }
 
@@ -52,12 +53,7 @@ export function useWhatsNew() {
   const storageKey = `csk-hub:whats-new:${latest?.version}`
   const [dismissed, setDismissed] = useState("")
   const [open, setOpen] = useState(false)
-  const history = (
-    <Link to="/changelog" className="underline underline-offset-4">
-      {t("history")}
-    </Link>
-  )
-  if (!latest) return { link: history, banner: null, dialog: null }
+  if (!latest) return { banner: null, dialog: null }
   let seen = dismissed === storageKey
   try {
     seen ||= localStorage.getItem(storageKey) === "seen"
@@ -120,5 +116,5 @@ export function useWhatsNew() {
     </Dialog>
   )
 
-  return { banner, link: history, dialog }
+  return { banner, dialog }
 }

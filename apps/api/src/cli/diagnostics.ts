@@ -4,6 +4,7 @@ import { configuredDatabase } from "./database"
 const reasons: Record<FailureReason, string> = {
   "invalid-settings": "missing or invalid settings",
   "missing-settings": "missing settings",
+  connection: "connection failed",
   refused: "connection refused",
   closed: "connection closed",
   "host-not-found": "host not found",
@@ -42,6 +43,7 @@ function describe(result: FeatureResult): string {
     case "off":
       return `– ${result.feature}: ${result.missing.length > 0 ? `${result.missing.join(", ")} not set` : "log mode"}`
     case "failed":
+      if (result.detail) return `✗ ${result.feature}: ${result.detail}`
       return `✗ ${result.feature}: ${reasons[result.reason]}. Check ${result.settings.join(", ")}.${time}`
   }
 }

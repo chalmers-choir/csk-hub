@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, expect, mock, test } from "bun:test"
 import { registerDom } from "@test/dom"
+import { settle } from "@test/settle"
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
 
@@ -49,7 +51,7 @@ if (process.env.CSK_PUSH_SETTINGS_TEST_FILE !== import.meta.path) {
     unsubscribeUserFromPush: mock(),
     sendPushNotificationTest: mock()
   }))
-  const { PushNotificationSettings } = await import("./push-notification-settings")
+  const { PushNotificationSettings } = await import("./PushNotificationSettings")
   let root: Root
   let container: HTMLDivElement
 
@@ -87,13 +89,19 @@ if (process.env.CSK_PUSH_SETTINGS_TEST_FILE !== import.meta.path) {
   })
 
   async function renderSettings() {
-    await act(async () => root.render(<PushNotificationSettings />))
+    await settle(() =>
+      root.render(
+        <QueryClientProvider client={new QueryClient()}>
+          <PushNotificationSettings />
+        </QueryClientProvider>
+      )
+    )
   }
 
   async function clickButton(label: string) {
     const button = [...container.querySelectorAll("button")].find((element) => element.textContent === label)
     expect(button).toBeDefined()
-    await act(async () => button?.click())
+    await settle(() => button?.click())
   }
 
   test("unsupported endpoints offer browser removal without reconnect", async () => {
@@ -136,7 +144,7 @@ if (process.env.CSK_PUSH_SETTINGS_TEST_FILE !== import.meta.path) {
     await renderSettings()
     expect(register).toHaveBeenCalledTimes(1)
     getBinding.mockResolvedValue("bound")
-    await act(async () => window.dispatchEvent(new Event("focus")))
+    await settle(() => window.dispatchEvent(new Event("focus")))
     expect(getBinding).toHaveBeenCalledTimes(2)
     expect(getRegistration).toHaveBeenCalledTimes(2)
     expect(register).toHaveBeenCalledTimes(1)
@@ -157,7 +165,7 @@ if (process.env.CSK_PUSH_SETTINGS_TEST_FILE !== import.meta.path) {
     await clickButton("reconnect")
     expect(container.textContent).toContain("subscribeFailed")
     expect(container.textContent).not.toContain("enabled")
-    await act(async () => window.dispatchEvent(new Event("focus")))
+    await settle(() => window.dispatchEvent(new Event("focus")))
     await clickButton("reconnect")
     expect(container.textContent).toContain("enabled")
     expect(subscribe).toHaveBeenCalledTimes(2)
@@ -172,9 +180,9 @@ if (process.env.CSK_PUSH_SETTINGS_TEST_FILE !== import.meta.path) {
 
     const staleLookup = Promise.withResolvers<typeof subscription | null>()
     getSubscription.mockReturnValueOnce(staleLookup.promise)
-    await act(async () => window.dispatchEvent(new Event("focus")))
-    await act(async () => enabling.resolve(subscription))
-    await act(async () => staleLookup.resolve(null))
+    await settle(() => window.dispatchEvent(new Event("focus")))
+    await settle(() => enabling.resolve(subscription))
+    await settle(() => staleLookup.resolve(null))
 
     expect([...container.querySelectorAll("button")].map((button) => button.textContent)).toContain("disable")
     expect(container.textContent).not.toContain("disabled")
@@ -221,11 +229,11 @@ if (process.env.CSK_PUSH_SETTINGS_TEST_FILE !== import.meta.path) {
     await renderSettings()
     const staleLookup = Promise.withResolvers<typeof subscription | null>()
     getSubscription.mockReturnValueOnce(staleLookup.promise)
-    await act(async () => window.dispatchEvent(new Event("focus")))
+    await settle(() => window.dispatchEvent(new Event("focus")))
 
     getBinding.mockResolvedValue("bound")
-    await act(async () => window.dispatchEvent(new Event("focus")))
-    await act(async () => staleLookup.resolve(null))
+    await settle(() => window.dispatchEvent(new Event("focus")))
+    await settle(() => staleLookup.resolve(null))
 
     expect([...container.querySelectorAll("button")].map((button) => button.textContent)).toContain("disable")
     expect(container.textContent).not.toContain("disabled")

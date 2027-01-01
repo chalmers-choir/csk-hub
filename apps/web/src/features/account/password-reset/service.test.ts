@@ -2,7 +2,12 @@ import { beforeEach, describe, expect, mock, spyOn, test } from "bun:test"
 
 const requestPasswordResetEndpoint = mock(async () => ({ error: null as null | { code?: string; status?: number } }))
 const resetPasswordEndpoint = mock(async () => ({ error: null as null | { code?: string; status?: number } }))
-const signInEmail = mock(async () => ({ data: { user: { role: "user" } }, error: null }))
+const signInEmail = mock(
+  async (): Promise<{ data: { user: { role: string } } | null; error: { code: string } | null }> => ({
+    data: { user: { role: "user" } },
+    error: null
+  })
+)
 
 mock.module("@/core/auth/auth-client", () => ({
   authClient: {
@@ -142,6 +147,15 @@ describe("password reset service", () => {
       email: "user@example.com",
       password: "correct horse battery staple",
       rememberMe: true
+    })
+  })
+
+  test("reports that the initial password was set but email verification is still required", async () => {
+    resetPasswordEndpoint.mockResolvedValue({ error: null })
+    signInEmail.mockResolvedValue({ data: null, error: { code: "EMAIL_NOT_VERIFIED" } })
+    await expect(resetPassword("valid-token", "user@example.com", "correct horse battery staple")).resolves.toEqual({
+      success: true,
+      verificationRequired: true
     })
   })
 

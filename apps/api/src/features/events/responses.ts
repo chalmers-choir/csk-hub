@@ -1,16 +1,14 @@
-import {
-  collectsResponses,
-  type ParticipationMode,
-  type RsvpAnswer,
-  stockholmDate
-} from "@csk-hub/shared/features/events/model"
+import { stockholmDate } from "@csk-hub/shared/core/dates"
+import { collectsResponses, type ParticipationMode, type RsvpAnswer } from "@csk-hub/shared/features/events/model"
+import type { VoiceFamily } from "@csk-hub/shared/features/voice/model"
 import { and, asc, eq, isNull, or } from "drizzle-orm"
+import type { AudienceTarget } from "@/core/authz/audience-target"
+import { type AudienceMembership, inAudience } from "@/core/authz/event-audience"
 import type { Database, Transaction } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import { absenceReason, event, eventResponse, eventTarget } from "@/core/db/schema/events"
 import { listGroupNames, listMembershipsOfUser, listMembershipsOnDate } from "@/features/org-structure"
 import { listVoiceCapabilities, listVoiceCapabilitiesByUser } from "@/features/voice"
-import { type AudienceMembership, type AudienceTarget, inAudience } from "./audience"
 import { optionalText, RuleViolation, runEventCommand } from "./operation"
 
 /** A comment goes with any answer; a reason only with No. */
@@ -34,7 +32,7 @@ export function respondToEvent(
   }: { userId: string; eventId: string; response: ResponseInput; now?: Date }
 ) {
   return runEventCommand(database, async (tx) => {
-    // Hold the User row through the Response write so a profile edit cannot change eligibility after the check.
+    // A concurrent capability edit must not invalidate the response eligibility check.
     const [reader] = await tx.select({ banned: user.banned }).from(user).where(eq(user.id, userId)).for("share")
     if (!reader || reader.banned) throw new RuleViolation("not-in-audience")
     const [row] = await tx
@@ -50,10 +48,8 @@ export function respondToEvent(
     if (!row) throw new RuleViolation("event-not-found")
     const targets = await audienceTargets(tx, eventId)
     const memberships = await listMembershipsOfUser(tx, { userId: userId, from: stockholmDate(row.startsAt) })
-    const capabilities = targets.some(({ voiceCapability }) => voiceCapability)
-      ? await listVoiceCapabilities(tx, userId)
-      : []
-    if (!inAudience(memberships, { startsAt: row.startsAt, targets }, now, capabilities))
+    const voiceCapabilities = await listVoiceCapabilities(tx, userId)
+    if (!inAudience(memberships, { startsAt: row.startsAt, targets }, now, voiceCapabilities))
       throw new RuleViolation("not-in-audience")
     if (row.status !== "Published" || !collectsResponses(row.participationMode)) {
       throw new RuleViolation("responses-closed")
@@ -154,7 +150,7 @@ async function requireActiveReason(tx: Transaction, reasonId: string) {
 
 /**
  * Every Response to an Event, with its User's name and its preset reason's label, by name. Comments
- * and reasons are private to the User and the organisers: a read for the Audience must drop them.
+ * and reasons are for the User and those who manage the Event: reads for the Audience must drop them.
  */
 export function listResponses(database: Database, eventId: string) {
   return database
@@ -211,13 +207,11 @@ export async function listActiveAudience(
     byUser.set(userId, [...(byUser.get(userId) ?? []), membership])
   }
   const audienceEvent = { startsAt: eventRow.startsAt, targets }
-  const capabilities = targets.some(({ voiceCapability }) => voiceCapability)
-    ? await listVoiceCapabilitiesByUser(
-        database,
-        users.map(({ id }) => id)
-      )
-    : undefined
-  return users.filter(({ id }) => inAudience(byUser.get(id) ?? [], audienceEvent, now, capabilities?.get(id)))
+  const capabilities = await listVoiceCapabilitiesByUser(
+    database,
+    users.map(({ id }) => id)
+  )
+  return users.filter(({ id }) => inAudience(byUser.get(id) ?? [], audienceEvent, now, capabilities.get(id)))
 }
 
 async function audienceTargets(database: Database, eventId: string): Promise<AudienceTarget[]> {
@@ -233,8 +227,10 @@ async function audienceTargets(database: Database, eventId: string): Promise<Aud
     database,
     rows.flatMap(({ groupId }) => (groupId ? [groupId] : []))
   )
-  return rows.map((row) => ({
-    ...row,
-    groupType: groups.find(({ id }) => id === row.groupId)?.type ?? null
+  return rows.map(({ groupId, voiceFamily, voiceCapability }) => ({
+    groupId,
+    groupType: groups.find(({ id }) => id === groupId)?.type ?? null,
+    voiceFamily: voiceFamily as VoiceFamily | null,
+    voiceCapability
   }))
 }

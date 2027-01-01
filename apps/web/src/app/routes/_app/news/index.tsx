@@ -10,5 +10,10 @@ export const Route = createFileRoute("/_app/news/")({
   loader: ({ context, location, deps }) => load(context, location, newsFeedQuery(deps.query ?? ""), ownDraftsQuery),
   head: ({ match }) => pageTitle(match, match.context.t("Posts.title")),
   pendingComponent: NewsScreenSkeleton,
-  component: NewsScreen
+  component: NewsRoute
 })
+
+function NewsRoute() {
+  const { query } = Route.useSearch()
+  return <NewsScreen query={query ?? ""} />
+}

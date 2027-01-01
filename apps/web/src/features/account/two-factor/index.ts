@@ -1,1 +1,1 @@
-export { TwoFactorForm } from "./two-factor-form"
+export { TwoFactorForm } from "./TwoFactorForm"

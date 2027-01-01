@@ -5,7 +5,9 @@ import type { Database } from "@/core/db"
 import { session, user } from "@/core/db/schema/auth"
 import { post } from "@/core/db/schema/posts"
 import { createPost } from "@/features/posts/lifecycle"
-import { getEditablePost, getPublishedPost, listNewsFeed, listOwnDrafts } from "@/features/posts/service"
+import { getEditablePost, listOwnDrafts } from "@/features/posts/compose/reads"
+import { listNewsFeed } from "@/features/posts/news-feed"
+import { getPublishedPost } from "@/features/posts/published"
 import { createTestDatabase, describeWithDatabase } from "./database"
 
 const database = await createTestDatabase()

@@ -1,24 +1,21 @@
 import { afterEach, expect, mock, test } from "bun:test"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { registerDom } from "@test/dom"
-import type { ComponentProps } from "react"
 import { act } from "react"
 import { createRoot, type Root } from "react-dom/client"
 import { I18nProvider } from "@/core/i18n/I18nProvider"
 import { getMessages } from "@/core/i18n/messages"
+import type { ConfirmDialogProps } from "@/shared/ui/ConfirmDialog"
 
-const dialog = await import("@/shared/ui/base/alert-dialog")
-const RootDialog = dialog.AlertDialog
-let openDialog: (() => void) | undefined
-let dialogOpen: boolean | undefined
-mock.module("@/shared/ui/base/alert-dialog", () => ({
-  ...dialog,
-  AlertDialog: (props: ComponentProps<typeof dialog.AlertDialog>) => {
-    dialogOpen = props.open
-    openDialog = () => props.onOpenChange?.(true, {} as Parameters<NonNullable<typeof props.onOpenChange>>[1])
-    return <RootDialog {...props} />
+// Base UI opens the dialog in a portal, which the test DOM does not render.
+let dialog: ConfirmDialogProps
+mock.module("@/shared/ui/ConfirmDialog", () => ({
+  ConfirmDialog: (props: ConfirmDialogProps) => {
+    dialog = props
+    return null
   }
 }))
+
 const { ConfirmPostCommand } = await import("./ConfirmPostCommand")
 
 registerDom()
@@ -32,40 +29,33 @@ afterEach(async () => {
   container?.remove()
 })
 
-test.each(["unpublish", "discard"] as const)(
-  "%s keeps the confirmed revision through a live refresh",
-  async (command) => {
-    container = document.createElement("div")
-    document.body.appendChild(container)
-    root = createRoot(container)
-    const confirmed: number[] = []
-    const mutation = {
-      mutationFn: async ({ revision }: { revision: number }) => {
-        confirmed.push(revision)
-      }
+test("confirms the revision shown when the dialog opened, even after a live refresh", async () => {
+  container = document.createElement("div")
+  document.body.appendChild(container)
+  root = createRoot(container)
+  const confirmed: number[] = []
+  const mutation = {
+    mutationFn: async ({ revision }: { revision: number }) => {
+      confirmed.push(revision)
     }
-    const queryClient = new QueryClient()
-    const render = async (revision: number) =>
-      act(async () =>
-        root?.render(
-          <QueryClientProvider client={queryClient}>
-            <I18nProvider initial={{ locale: "en", messages: getMessages("en") }}>
-              <ConfirmPostCommand command={command} revision={revision} mutation={mutation} onDone={async () => {}} />
-            </I18nProvider>
-          </QueryClientProvider>
-        )
-      )
-
-    await render(5)
-    await act(async () => openDialog?.())
-    expect(dialogOpen).toBe(true)
-
-    await render(6)
-    const form = container.querySelector("form")
-    if (!form) throw new Error("Missing confirmation form")
-    await act(async () => {
-      form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }))
-    })
-    expect(confirmed).toEqual([5])
   }
-)
+  const queryClient = new QueryClient()
+  const render = async (revision: number) =>
+    act(async () =>
+      root?.render(
+        <QueryClientProvider client={queryClient}>
+          <I18nProvider initial={{ locale: "en", messages: getMessages("en") }}>
+            <ConfirmPostCommand command="discard" revision={revision} mutation={mutation} onDone={async () => {}} />
+          </I18nProvider>
+        </QueryClientProvider>
+      )
+    )
+
+  await render(5)
+  await act(async () => dialog.onOpenChange(true))
+  expect(dialog.open).toBe(true)
+  await render(6)
+  await act(async () => dialog.onConfirm())
+
+  expect(confirmed).toEqual([5])
+})

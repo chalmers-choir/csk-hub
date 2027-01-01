@@ -3,7 +3,8 @@ import { type ApiEnv, createRouter } from "@/core/http"
 import { createRealtimeRouter, type RealtimeRouterOptions } from "@/core/realtime/http"
 import { accountRouter } from "@/features/account/http"
 import { eventsRouter } from "@/features/events/http"
-import { membersRouter } from "@/features/members/http"
+import { memberHistoryRouter } from "@/features/member-history/http"
+import { avatarRouter, membersRouter } from "@/features/members/http"
 import { conversationActivityPolicy } from "@/features/messaging/activity"
 import { messagingRouter } from "@/features/messaging/http"
 import { broadcastsRouter } from "@/features/notification-broadcast/http"
@@ -23,9 +24,9 @@ export const REALTIME_ACK_PATH = `${REALTIME_PREFIX}/ack`
  * Every feature's routes, mounted under `APPLICATION_API_PREFIX`. The order is the contract's
  * path order.
  *
- * Every operation here declares `requireMember`, which admits only an active User, except:
- * - `activateAccount`, which runs on the magic-link session before the User has a password;
- * - `removePushSubscription`, which a User no longer active may still call when signing out.
+ * Every operation here declares `requireMember`, which admits only an active User, except
+ * `removePushSubscription`, which a User no longer active may still call when signing out,
+ * and `getMemberAvatarForService`, which verifies its own service token.
  * Realtime, mounted beside these, resolves the request itself, so it can answer 204 instead of 401.
  */
 export const applicationRoutes = createRouter()
@@ -33,11 +34,13 @@ export const applicationRoutes = createRouter()
   .route("/", accountRouter)
   .route("/", oauthConsentRouter)
   .route("/", oidcClientAdministrationRouter)
+  .route("/", avatarRouter)
   .route("/", membersRouter)
   .route("/", messagingRouter)
   .route("/", postsRouter)
   .route("/", eventsRouter)
   .route("/", orgStructureRouter)
+  .route("/", memberHistoryRouter)
   .route("/", usersRouter)
   .route("/", broadcastsRouter)
 

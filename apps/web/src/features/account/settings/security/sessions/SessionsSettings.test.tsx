@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, expect, mock, test } from "bun:test"
 import { registerDom } from "@test/dom"
+import { settle } from "@test/settle"
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { act } from "react"
 import { createRoot } from "react-dom/client"
 
@@ -36,7 +38,7 @@ if (process.env.CSK_SESSIONS_TEST_FILE !== import.meta.path) {
     useTranslations: () => translate,
     useFormatter: () => ({ dateTime: () => "date" })
   }))
-  const { SessionsSettings } = await import("./sessions-settings")
+  const { SessionsSettings } = await import("./SessionsSettings")
   let container: HTMLDivElement
   let root: ReturnType<typeof createRoot>
 
@@ -56,10 +58,16 @@ if (process.env.CSK_SESSIONS_TEST_FILE !== import.meta.path) {
   })
 
   async function signOut(label = "signOut") {
-    await act(async () => root.render(<SessionsSettings currentSessionToken="current" />))
+    await settle(() =>
+      root.render(
+        <QueryClientProvider client={new QueryClient()}>
+          <SessionsSettings currentSessionToken="current" />
+        </QueryClientProvider>
+      )
+    )
     const button = [...container.querySelectorAll("button")].find((element) => element.textContent === label)
     expect(button).toBeDefined()
-    await act(async () => button?.click())
+    await settle(() => button?.click())
     return button
   }
 

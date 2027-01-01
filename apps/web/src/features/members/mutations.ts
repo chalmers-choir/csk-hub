@@ -1,4 +1,4 @@
-import { updateProfile } from "@csk-hub/api-client"
+import { type ProfileEditor, updateProfile } from "@csk-hub/api-client"
 import type { VoiceDivision } from "@csk-hub/shared/features/voice/model"
 import { mutationOptions } from "@tanstack/react-query"
 import { eventsQueryKey } from "@/features/events/queries"
@@ -9,11 +9,11 @@ import { membersQueryKey } from "./queries"
 type VoicesError = "sign-in-required" | "invalid-voices" | "unexpected"
 
 /**
- * Saves the voices a Member can sing; resolves to the voices saved. The member reads refresh
+ * Saves the voices a Member can sing; resolves to what was saved. The member reads refresh
  * without being awaited.
  */
 export const saveVoicesMutation = mutationOptions<
-  { voices: VoiceDivision[] },
+  ProfileEditor,
   CommandError<VoicesError>,
   { memberId: string; voices: VoiceDivision[] }
 >({
@@ -24,7 +24,7 @@ export const saveVoicesMutation = mutationOptions<
     } catch {
       throw new CommandError("unexpected")
     }
-    if (result.data) return { voices: result.data.voices }
+    if (result.data) return result.data
     // A 401 also reloads the session, which takes the member to sign-in.
     if (result.response?.status === 401) throw new CommandError("sign-in-required")
     if (result.response?.status === 400) throw new CommandError("invalid-voices")

@@ -1,7 +1,6 @@
 import { afterAll, expect, spyOn, test } from "bun:test"
 import { createECDH } from "node:crypto"
 import {
-  activateAccount,
   getCurrentCapabilities,
   getPushPublicKey,
   getPushSubscriptionStatus,
@@ -10,7 +9,7 @@ import {
   sendTestPushNotification,
   updateLocalePreference
 } from "@csk-hub/api-client"
-import { cookieHeader, createApiHarness } from "@test/api"
+import { createApiHarness } from "@test/api"
 import { createTestDatabase, describeWithDatabase } from "@test/database"
 import { captureLogs } from "@test/logs"
 import { sql } from "drizzle-orm"
@@ -23,6 +22,8 @@ afterAll(() => database?.drop())
 
 const none = {
   admin: false,
+  manageGigGroups: false,
+  scheduleRehearsals: false,
   administerUsers: false,
   manageOrganisation: false,
   administerEvents: false,
@@ -53,6 +54,8 @@ describeWithDatabase("Current User capabilities over HTTP", database, (t) => {
 
     expect(data?.permissions).toEqual({
       admin: true,
+      manageGigGroups: true,
+      scheduleRehearsals: true,
       administerUsers: true,
       manageOrganisation: true,
       administerEvents: true,
@@ -304,68 +307,5 @@ describeWithDatabase("Removing a push binding on sign-out over HTTP", database, 
 
     expect(response?.status).toBe(400)
     expect(error).toEqual({ code: "INVALID_SUBSCRIPTION" })
-  })
-})
-
-describeWithDatabase("Account activation over HTTP", database, (t) => {
-  const hub = createApiHarness(t)
-
-  /** Invites a User without a password and opens their magic link, as the invitation email does. */
-  async function openInvitation() {
-    const email = `${crypto.randomUUID()}@example.test`
-    await hub.auth.api.createUser({ body: { email, name: "Invited Ines", role: "user" } })
-    const token = crypto.randomUUID()
-    await t.db.execute(
-      sql`insert into verification (id, identifier, value, expires_at)
-          values (${crypto.randomUUID()}, ${`magic-link:${token}`},
-                  ${JSON.stringify({ type: "magic-link", email, name: "Invited Ines" })}, now() + interval '1 hour')`
-    )
-    const verified = await hub.request(
-      `/api/auth/magic-link/verify?token=${token}&callbackURL=/activate&errorCallbackURL=/activation-failed`
-    )
-    expect(new URL(verified.headers.get("location") ?? "", "http://x").pathname).toBe("/activate")
-    return { email, cookie: cookieHeader(verified) }
-  }
-
-  test("sets the first password, which then signs the User in", async () => {
-    const { email, cookie } = await openInvitation()
-
-    const { response } = await activateAccount({
-      client: hub.client(cookie),
-      body: { password: "a-new-password", confirmPassword: "a-new-password" }
-    })
-
-    expect(response?.status).toBe(204)
-    const signIn = await hub.request("/api/auth/sign-in/email", { body: { email, password: "a-new-password" } })
-    expect(signIn.status).toBe(200)
-  })
-
-  test("names the password policy a rejected password breaks", async () => {
-    const { cookie } = await openInvitation()
-    const client = hub.client(cookie)
-
-    const codes = await Promise.all(
-      [
-        { password: "", confirmPassword: "" },
-        { password: "short", confirmPassword: "short" },
-        { password: "a-new-password", confirmPassword: "another-password" }
-      ].map(async (body) => (await activateAccount({ client, body })).error)
-    )
-
-    expect(codes).toEqual([
-      { code: "PASSWORD_REQUIRED" },
-      { code: "PASSWORD_TOO_SHORT" },
-      { code: "PASSWORDS_MISMATCH" }
-    ])
-  })
-
-  test("answers INVALID_LINK without a magic-link session", async () => {
-    const { response, error } = await activateAccount({
-      client: hub.client(),
-      body: { password: "a-new-password", confirmPassword: "a-new-password" }
-    })
-
-    expect(response?.status).toBe(401)
-    expect(error).toEqual({ code: "INVALID_LINK" })
   })
 })

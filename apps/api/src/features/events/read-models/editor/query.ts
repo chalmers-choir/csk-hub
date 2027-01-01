@@ -1,15 +1,27 @@
+import { addDays, stockholmDate, stockholmLocalDateTime } from "@csk-hub/shared/core/dates"
 import type { EventFormValues } from "@csk-hub/shared/features/events/form-values"
-import { addDays, type EventStatus, stockholmDate, stockholmLocalDateTime } from "@csk-hub/shared/features/events/model"
+import type { EventStatus, EventType } from "@csk-hub/shared/features/events/model"
 import { type AnyColumn, asc, eq, inArray, isNull, or, sql } from "drizzle-orm"
 import { AuthorizationDeniedError } from "@/core/authz"
 import type { Transaction } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import { event, eventDetail, eventTarget, gig, location, rehearsal, socialEvent } from "@/core/db/schema/events"
 import { listActiveGroups, listGroupLabelParts } from "@/features/org-structure"
-import { type EventsAccess, getEventManagementScope, managedEventGroupIds, withEventPermission } from "../../access"
+import {
+  type EventsAccess,
+  getEventManagementScope,
+  mayCreateEvents,
+  organiserChoices,
+  withEventPermission
+} from "../../access"
 import { getEventDeletionImpact } from "../../lifecycle"
 
-type KeptOptions = { locationIds?: string[]; groupIds?: string[]; userIds?: string[]; organiserGroupId?: string | null }
+type KeptOptions = {
+  locationIds?: string[]
+  groupIds?: string[]
+  userIds?: string[]
+  organiser?: { groupId: string | null; type: EventType }
+}
 
 export type EventFormOptions = Awaited<ReturnType<typeof getEventFormOptions>>
 
@@ -24,7 +36,7 @@ export async function getEventFormOptions({ database, authorize }: EventsAccess,
 
 async function loadEventFormOptions(database: Transaction, authorize: EventsAccess["authorize"], kept: KeptOptions) {
   const { access, facts } = await getEventManagementScope(database, authorize)
-  const groupIds = managedEventGroupIds(access, facts)
+  const { anyEvent, onlyConcerts } = organiserChoices(access, facts)
   const locations = await database
     .select({ id: location.id, name: location.name, active: location.active })
     .from(location)
@@ -49,13 +61,15 @@ async function loadEventFormOptions(database: Transaction, authorize: EventsAcce
     .where(or(isNull(user.banned), eq(user.banned, false), keep(user.id, kept.userIds)))
     .orderBy(asc(user.name))
 
+  // The Event's own organiser stays offered, as the Board edits Choir rehearsals it cannot organise.
+  const isOwnOrganiser = (id: string) =>
+    id === kept.organiser?.groupId && !(kept.organiser.type === "Concert" && onlyConcerts.includes(id))
+
   return {
-    canCreate: access.actor?.isAdmin === true || groupIds.length > 0,
+    canCreate: mayCreateEvents(access, facts),
     locations,
-    // The Event's own organiser stays offered, as the Board edits Choir rehearsals it cannot organise.
-    organiserGroupIds: groups
-      .filter((group) => access.actor?.isAdmin || groupIds.includes(group.id) || group.id === kept.organiserGroupId)
-      .map(({ id }) => id),
+    organiserGroupIds: groups.map(({ id }) => id).filter((id) => anyEvent.includes(id) || isOwnOrganiser(id)),
+    concertOrganiserGroupIds: onlyConcerts.filter((id) => !isOwnOrganiser(id)),
     groups,
     users
   }
@@ -69,7 +83,7 @@ export type EventEditor = NonNullable<Awaited<ReturnType<typeof getEventEditor>>
 
 /** Null when there is no such Event or the caller may not manage it. */
 export async function getEventEditor(access: EventsAccess, eventId: string) {
-  return withEventPermission(access, { action: "event.read", eventId }, async (db) => {
+  return withEventPermission(access, { action: "event.manage", eventId }, async (db) => {
     const [row] = await db
       .select({
         event,
@@ -109,7 +123,7 @@ export async function getEventEditor(access: EventsAccess, eventId: string) {
       locationIds: stored.locationId ? [stored.locationId] : [],
       groupIds,
       userIds,
-      organiserGroupId: stored.organiserGroupId
+      organiser: { groupId: stored.organiserGroupId, type: stored.type }
     })
 
     const values: EventFormValues = {

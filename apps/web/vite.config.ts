@@ -27,6 +27,7 @@ const webOnly: Plugin = {
 export default defineConfig(({ mode }) => {
   const envDir = path("../..")
   const env = { ...loadEnv(mode, envDir, ""), ...process.env }
+  const sourceVersion = readFileSync(path("../../VERSION"), "utf8").trim()
   // Event streams pass through unbuffered; the API sees the browser's own Origin.
   const proxy = { target: env.API_DEV_ORIGIN || `http://localhost:${env.PORT || 3101}`, xfwd: true }
   return {
@@ -54,7 +55,8 @@ export default defineConfig(({ mode }) => {
     },
     envDir,
     define: {
-      HUB_VERSION: JSON.stringify(env.APP_VERSION ?? readFileSync(path("../../VERSION"), "utf8").trim()),
+      HUB_VERSION: JSON.stringify(env.APP_VERSION || sourceVersion),
+      HUB_SOURCE_VERSION: JSON.stringify(sourceVersion),
       HUB_RELEASES: JSON.stringify(
         readdirSync(path("../../releases"))
           .filter((name) => name.endsWith(".json"))

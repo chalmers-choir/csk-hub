@@ -1,4 +1,5 @@
-import type { IsoDate, OrgStructureResult, OrgStructureViolation } from "@csk-hub/shared/core/org-structure"
+import { type IsoDate, isIsoDate } from "@csk-hub/shared/core/dates"
+import type { OrgStructureResult, OrgStructureViolation } from "@csk-hub/shared/core/org-structure"
 import { sql } from "drizzle-orm"
 import type { Database, Transaction } from "@/core/db"
 
@@ -61,12 +62,24 @@ export async function runOrgStructureCommand<T>(
   }
 }
 
+/** Runs another command inside this one, turning its refusal back into a rollback of both. */
+export async function nested<T>(command: Promise<OrgStructureResult<T>>): Promise<T> {
+  const result = await command
+  if (!result.success) throw new RuleViolation(result.error)
+  return result.data
+}
+
 /**
  * Serializes commands that change one user's Memberships or Positions, so check-then-write rules
  * such as "one Section per Choir" hold under concurrent requests.
  */
 export async function lockUser(tx: Transaction, userId: string) {
   await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`org-structure:user:${userId}`}))`)
+}
+
+/** Locks several Users in a fixed order, so that two commands cannot wait for each other. */
+export async function lockUsers(tx: Transaction, userIds: string[]) {
+  for (const userId of [...new Set(userIds)].sort()) await lockUser(tx, userId)
 }
 
 /**
@@ -82,11 +95,7 @@ export async function lockPositions(tx: Transaction, positions: { contextGroupId
   for (const key of [...new Set(keys)].sort()) await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${key}))`)
 }
 
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
-
 export function requireDate(value: IsoDate): IsoDate {
-  if (!ISO_DATE.test(value) || Number.isNaN(Date.parse(`${value}T00:00:00Z`))) throw new RuleViolation("invalid-date")
-  // Date.parse accepts 2026-02-31 by rolling it over; a round trip catches that.
-  if (new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) !== value) throw new RuleViolation("invalid-date")
+  if (!isIsoDate(value)) throw new RuleViolation("invalid-date")
   return value
 }

@@ -2,7 +2,7 @@ import { afterAll, describe, expect, test } from "bun:test"
 import { sql } from "drizzle-orm"
 import { Client } from "pg"
 import { migrateDatabase } from "@/core/db/migrate"
-import { createTestDatabase } from "../../test/database"
+import { createTestDatabase } from "@test/database"
 import { databaseAt } from "./database"
 import { readMigrations, statusOf } from "./migration-status"
 
