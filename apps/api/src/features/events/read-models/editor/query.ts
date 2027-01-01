@@ -15,7 +15,7 @@ import {
   withEventPermission
 } from "../../access"
 import { getEventDeletionImpact } from "../../lifecycle"
-import { listRegistrationQuestions } from "../../registration-form"
+import { listRegistrationQuestions } from "../../registrations/questions"
 
 type KeptOptions = {
   locationIds?: string[]

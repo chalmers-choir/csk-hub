@@ -7,7 +7,7 @@ import {
   eventRegistrationQuestion,
   eventRegistrationQuestionOption
 } from "@/core/db/schema/events"
-import { RuleViolation } from "./operation"
+import { RuleViolation } from "../operation"
 
 /** A question as the form saves it: one with an `id` is the saved question, one without is new. */
 export type RegistrationQuestionInput = {
@@ -63,21 +63,49 @@ export async function listRegistrationQuestions(database: Database, eventId: str
  */
 export async function saveRegistrationQuestions(tx: Transaction, eventId: string, input: RegistrationQuestionInput[]) {
   const current = await listRegistrationQuestions(tx, eventId)
-  const currentById = new Map(current.map((question) => [question.id, question]))
-  const questions = input.map((question) => ({
-    ...question,
-    label: question.label.trim(),
-    options: hasOptions(question.kind)
-      ? (question.options ?? []).map((option) => ({ ...option, label: option.label.trim() }))
-      : []
-  }))
-  for (const question of questions) {
-    if (!question.label) throw new RuleViolation("question-incomplete")
-    if (question.id && !currentById.has(question.id)) throw new RuleViolation("question-incomplete")
-    if (hasOptions(question.kind) && question.options.length === 0) throw new RuleViolation("question-incomplete")
-    if (question.options.some(({ label }) => !label)) throw new RuleViolation("question-incomplete")
-  }
+  const questions = input.map(trimmedQuestion)
+  requireComplete(questions, current)
+  await requireAnswersKept(tx, questions, current)
 
+  const kept = new Set(questions.map(({ id }) => id))
+  const removed = current.filter(({ id }) => !kept.has(id)).map(({ id }) => id)
+  await tx.delete(eventRegistrationQuestion).where(inArray(eventRegistrationQuestion.id, removed))
+  for (const [sortOrder, { id, label, kind, required, options }] of questions.entries()) {
+    const values = { label, kind, required, sortOrder }
+    const questionId = id ?? (await createQuestion(tx, { eventId, ...values }))
+    if (id) await tx.update(eventRegistrationQuestion).set(values).where(eq(eventRegistrationQuestion.id, id))
+    const saved = current.find((question) => question.id === id)
+    await saveOptions(tx, questionId, saved?.options ?? [], options)
+  }
+}
+
+type Question = ReturnType<typeof trimmedQuestion>
+
+function trimmedQuestion({ id, label, kind, required, options = [] }: RegistrationQuestionInput) {
+  return {
+    id,
+    label: label.trim(),
+    kind,
+    required,
+    options: hasOptions(kind) ? options.map((option) => ({ ...option, label: option.label.trim() })) : []
+  }
+}
+
+/** Every question and option has a label, every choice something to choose, and every id is the Event's own. */
+function requireComplete(questions: Question[], current: RegistrationQuestion[]) {
+  for (const { id, label, kind, options } of questions) {
+    const saved = current.find((question) => question.id === id)
+    const savedOptions = new Set(saved?.options.map((option) => option.id))
+    const complete =
+      label !== "" &&
+      (!id || saved !== undefined) &&
+      (!hasOptions(kind) || options.length > 0) &&
+      options.every((option) => option.label !== "" && (!option.id || savedOptions.has(option.id)))
+    if (!complete) throw new RuleViolation("question-incomplete")
+  }
+}
+
+async function requireAnswersKept(tx: Transaction, questions: Question[], current: RegistrationQuestion[]) {
   const answered = await answeredQuestionIds(
     tx,
     current.map(({ id }) => id)
@@ -86,43 +114,21 @@ export async function saveRegistrationQuestions(tx: Transaction, eventId: string
     tx,
     current.flatMap(({ options }) => options.map(({ id }) => id))
   )
-  const kept = new Set(questions.flatMap(({ id }) => (id ? [id] : [])))
-  const removed = current.filter(({ id }) => !kept.has(id))
-  if (removed.some(({ id }) => answered.has(id))) throw new RuleViolation("question-answered")
-  for (const question of questions) {
-    const saved = question.id ? currentById.get(question.id) : undefined
-    if (!saved) continue
-    if (saved.kind !== question.kind && answered.has(saved.id)) throw new RuleViolation("question-answered")
-    const keptOptions = new Set(question.options.flatMap(({ id }) => (id ? [id] : [])))
-    for (const option of question.options) {
-      if (option.id && !saved.options.some(({ id }) => id === option.id)) throw new RuleViolation("question-incomplete")
-    }
-    if (saved.options.some(({ id }) => !keptOptions.has(id) && chosen.has(id))) throw new RuleViolation("option-chosen")
+  for (const saved of current) {
+    const question = questions.find(({ id }) => id === saved.id)
+    if (answered.has(saved.id) && question?.kind !== saved.kind) throw new RuleViolation("question-answered")
+    const keptOptions = new Set(question?.options.map(({ id }) => id))
+    if (saved.options.some(({ id }) => chosen.has(id) && !keptOptions.has(id))) throw new RuleViolation("option-chosen")
   }
+}
 
-  if (removed.length) {
-    await tx.delete(eventRegistrationQuestion).where(
-      inArray(
-        eventRegistrationQuestion.id,
-        removed.map(({ id }) => id)
-      )
-    )
-  }
-  for (const [sortOrder, question] of questions.entries()) {
-    const values = { label: question.label, kind: question.kind, required: question.required, sortOrder }
-    let questionId = question.id
-    if (questionId) {
-      await tx.update(eventRegistrationQuestion).set(values).where(eq(eventRegistrationQuestion.id, questionId))
-    } else {
-      const [created] = await tx
-        .insert(eventRegistrationQuestion)
-        .values({ eventId, ...values })
-        .returning({ id: eventRegistrationQuestion.id })
-      if (!created) throw new Error("Question creation did not return a record.")
-      questionId = created.id
-    }
-    await saveOptions(tx, questionId, currentById.get(questionId)?.options ?? [], question.options)
-  }
+async function createQuestion(tx: Transaction, values: typeof eventRegistrationQuestion.$inferInsert) {
+  const [created] = await tx
+    .insert(eventRegistrationQuestion)
+    .values(values)
+    .returning({ id: eventRegistrationQuestion.id })
+  if (!created) throw new Error("Question creation did not return a record.")
+  return created.id
 }
 
 async function saveOptions(
@@ -131,11 +137,9 @@ async function saveOptions(
   current: { id: string }[],
   options: { id?: string | null; label: string }[]
 ) {
-  const kept = new Set(options.flatMap(({ id }) => (id ? [id] : [])))
+  const kept = new Set(options.map(({ id }) => id))
   const removed = current.filter(({ id }) => !kept.has(id)).map(({ id }) => id)
-  if (removed.length) {
-    await tx.delete(eventRegistrationQuestionOption).where(inArray(eventRegistrationQuestionOption.id, removed))
-  }
+  await tx.delete(eventRegistrationQuestionOption).where(inArray(eventRegistrationQuestionOption.id, removed))
   for (const [sortOrder, option] of options.entries()) {
     if (option.id) {
       await tx
@@ -149,7 +153,6 @@ async function saveOptions(
 }
 
 async function answeredQuestionIds(tx: Transaction, questionIds: string[]) {
-  if (questionIds.length === 0) return new Set<string>()
   const rows = await tx
     .selectDistinct({ id: eventRegistrationAnswer.questionId })
     .from(eventRegistrationAnswer)
@@ -158,7 +161,6 @@ async function answeredQuestionIds(tx: Transaction, questionIds: string[]) {
 }
 
 async function chosenOptionIds(tx: Transaction, optionIds: string[]) {
-  if (optionIds.length === 0) return new Set<string>()
   const rows = await tx
     .selectDistinct({ id: eventRegistrationAnswerChoice.optionId })
     .from(eventRegistrationAnswerChoice)

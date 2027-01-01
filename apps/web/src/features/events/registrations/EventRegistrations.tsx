@@ -18,7 +18,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { promoteRegistrationMutation } from "../mutations"
 import { eventRegistrationsQuery, type EventRegistrations as Roster } from "../queries"
 import { EventCommandDialog } from "../EventCommandDialog"
-import { useAnswerText } from "./answers"
+import { useAnswerText } from "./use-answer-text"
 
 export function EventRegistrationsDialog({ eventId, secondary }: { eventId: string; secondary: boolean }) {
   const t = useTranslations("Events.registrations")
@@ -181,6 +181,6 @@ function RosterSection({
   )
 }
 
-export function EventRegistrationsSkeleton() {
+function EventRegistrationsSkeleton() {
   return <Skeleton className="h-48 w-full rounded-xl" />
 }

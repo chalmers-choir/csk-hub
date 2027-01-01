@@ -69,7 +69,7 @@ describe.skipIf(!database)("Events lifecycle", () => {
       { eventId: responded, userId: maja, answer: "Maybe" }
     ])
     await t.db.insert(eventAttendance).values({ eventId: responded, userId: lucas, status: "Present" })
-    await t.db.insert(eventRegistration).values({ eventId: registered, userId: maja })
+    await t.db.insert(eventRegistration).values({ eventId: registered, userId: maja, status: "Registered" })
     expectSuccess(await changeEventStatus(t.db, { eventId: responded, status: "Cancelled" }))
 
     expect(await getEventDeletionImpact(t.db, responded)).toEqual({ responses: 2, registrations: 0, attendance: 1 })

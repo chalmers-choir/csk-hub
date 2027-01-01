@@ -20,7 +20,7 @@ import {
 import { withEventPermission } from "../access"
 import { registrationsCsv } from "../read-models/registrations/csv"
 import { type EventRegistrationsView, getEventRegistrations } from "../read-models/registrations/query"
-import { promoteRegistration, saveRegistration, withdrawRegistration } from "../registrations"
+import { promoteRegistration, saveRegistration, withdrawRegistration } from "../registrations/commands"
 import { eventChanged, eventsAccess, iso } from "./context"
 import {
   commandFailures,
@@ -58,7 +58,7 @@ const RosterEntrySchema = z.object({
   queuePosition: z.int().nullable().openapi({ description: "Current eligible place in the queue; null otherwise." }),
   registeredAt: instant().openapi({ description: "The place in the queue: when they signed up or rejoined." }),
   withdrawnAt: instant().nullable(),
-  withdrawnAfterDeadline: z.boolean(),
+  withdrawnAfterDeadline: z.boolean().openapi({ description: "Measured against the current deadline." }),
   answers: z.array(RegistrationAnswerSchema)
 })
 

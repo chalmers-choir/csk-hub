@@ -1338,6 +1338,9 @@ export type EventRegistrations = {
          */
         registeredAt: string;
         withdrawnAt: string | null;
+        /**
+         * Measured against the current deadline.
+         */
         withdrawnAfterDeadline: boolean;
         answers: Array<{
             questionId: string;
@@ -1369,6 +1372,9 @@ export type EventRegistrations = {
          */
         registeredAt: string;
         withdrawnAt: string | null;
+        /**
+         * Measured against the current deadline.
+         */
         withdrawnAfterDeadline: boolean;
         answers: Array<{
             questionId: string;
@@ -1397,6 +1403,9 @@ export type EventRegistrations = {
          */
         registeredAt: string;
         withdrawnAt: string | null;
+        /**
+         * Measured against the current deadline.
+         */
         withdrawnAfterDeadline: boolean;
         answers: Array<{
             questionId: string;

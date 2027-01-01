@@ -7,6 +7,7 @@ import { getEnv } from "@/core/config/env"
 import { activityDelivery } from "@/core/db/schema/activity"
 import { user } from "@/core/db/schema/auth"
 import { event } from "@/core/db/schema/events"
+import { updateUserPreferences } from "@/core/preferences"
 import { directMembership } from "@/core/db/schema/org-structure"
 import { createEventsTestDatabase, uniqueName } from "../test-support"
 
@@ -28,6 +29,7 @@ type Registration = {
   userId: string | null
   name: string | null
   status: string
+  withdrawnAt: string | null
   withdrawnAfterDeadline: boolean
   queuePosition: number | null
   answers: { questionId: string; text: string | null; checked: boolean | null; optionIds: string[] }[]
@@ -260,6 +262,7 @@ describeWithDatabase("Registrations over HTTP", database, (t) => {
     await register(eventId, bo.cookie, allergies(questions, "Nuts"))
     expect(await ownRegistration(eventId, bo.cookie)).toMatchObject({ status: "Waitlisted", queuePosition: 1 })
 
+    await updateUserPreferences(t.db, bo.member.id, { locale: "de" })
     const deliveries = await withOutbox(async () => {
       const withdrawn = await h.request(`/api/v1/events/${eventId}/registration`, {
         method: "DELETE",
@@ -272,7 +275,7 @@ describeWithDatabase("Registrations over HTTP", database, (t) => {
     const promotions = deliveries.filter(({ body }) => body !== null)
     expect(promotions.map(({ userId }) => userId)).toEqual([bo.member.id])
     expect(promotions[0]?.href).toBe(`/events/${eventId}`)
-    expect(promotions[0]?.body).not.toContain("Nuts")
+    expect(promotions[0]?.body).toBe("Ein Platz ist frei geworden und deine Anmeldung ist bestätigt.")
 
     // Rejoining takes a new place at the back of the queue.
     expect(await json(await register(eventId, ada.cookie, allergies(questions)))).toEqual({ status: "Waitlisted" })
@@ -427,11 +430,16 @@ describeWithDatabase("Registrations over HTTP", database, (t) => {
       }
     })
     expect(reopened.status).toBe(204)
-    // A withdrawal after the deadline in force then stays flagged when the deadline moves.
-    expect((await roster(eventId, organiser.cookie)).withdrawn[0]?.withdrawnAfterDeadline).toBe(true)
+    expect((await roster(eventId, organiser.cookie)).withdrawn[0]?.withdrawnAfterDeadline).toBe(false)
     expect(await json(await register(eventId, late.cookie, allergies(questions)))).toEqual({ status: "Waitlisted" })
     const noRoom = await promote(organiser.cookie, (await roster(eventId, organiser.cookie)).waitlisted[0]?.id)
     expect(await json(noRoom)).toEqual({ code: "NO_PLACE_AVAILABLE" })
+
+    // Rejoining clears the withdrawal, even under a deadline it was late for.
+    expect(await json(await register(eventId, ada.cookie, allergies(questions)))).toEqual({ status: "Waitlisted" })
+    await closeSignUps(eventId)
+    const rejoined = (await roster(eventId, organiser.cookie)).waitlisted.find(({ name }) => name === "Ada")
+    expect(rejoined).toMatchObject({ withdrawnAt: null, withdrawnAfterDeadline: false })
   })
 
   test("capacity changes keep promised places and fill new ones in queue order", async () => {

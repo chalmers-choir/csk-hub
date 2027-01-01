@@ -2,7 +2,7 @@
   "type": "diff",
   "version": "10",
   "dialect": "postgres",
-  "id": "a6c38e25-f768-4443-8888-ae840f030e60",
+  "id": "4c87c0a2-9b22-44d1-b8d5-24e9fef0315b",
   "prevIds": [
     "42171c4a-2a2a-4caa-845a-96bfa9e16946"
   ],
@@ -40,44 +40,23 @@
       ]
     },
     {
-      "statementType": "add_column",
+      "statementType": "alter_column",
       "statementTarget": [
         "column",
         "public",
         "event_registration",
-        "withdrawn_after_deadline"
+        "status"
       ],
       "writes": [
-        "s|col|public.event_registration.withdrawn_after_deadline",
-        "n|col|public.event_registration.withdrawn_after_deadline",
-        "e|col|public.event_registration.withdrawn_after_deadline"
-      ],
-      "reads": [
-        "n|tbl|public.event_registration",
-        "n|sch|public"
-      ]
-    },
-    {
-      "statementType": "create_index",
-      "statementTarget": [
-        "index",
-        "public",
-        "event_registration",
-        "event_registration_queue_idx"
-      ],
-      "writes": [
-        "s|idx|public.event_registration_queue_idx",
-        "n|idx|public.event_registration_queue_idx",
-        "e|idx|public.event_registration_queue_idx",
-        "n|rel|public.event_registration_queue_idx"
+        "s|colprop|public.event_registration.status.default"
       ],
       "reads": [
         "n|tbl|public.event_registration",
         "n|sch|public",
-        "n|col|public.event_registration.event_id",
         "n|col|public.event_registration.status",
-        "n|col|public.event_registration.registered_at"
-      ]
+        "n|enum|public.registration_status"
+      ],
+      "sqlHash": "f73381f9ee165311"
     },
     {
       "statementType": "add_check",
@@ -121,59 +100,6 @@
       "op": "create",
       "row": {
         "schema": "public",
-        "table": "event_registration",
-        "name": "withdrawn_after_deadline",
-        "type": "boolean",
-        "typeSchema": null,
-        "notNull": true,
-        "dimensions": 0,
-        "default": "false",
-        "generated": null,
-        "identity": null,
-        "entityType": "columns"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
-        "table": "event_registration",
-        "name": "event_registration_queue_idx",
-        "nameExplicit": true,
-        "columns": [
-          {
-            "value": "event_id",
-            "isExpression": false,
-            "asc": true,
-            "nullsFirst": false,
-            "opclass": null
-          },
-          {
-            "value": "status",
-            "isExpression": false,
-            "asc": true,
-            "nullsFirst": false,
-            "opclass": null
-          },
-          {
-            "value": "registered_at",
-            "isExpression": false,
-            "asc": true,
-            "nullsFirst": false,
-            "opclass": null
-          }
-        ],
-        "isUnique": false,
-        "where": null,
-        "with": "",
-        "method": "btree",
-        "entityType": "indexes"
-      }
-    },
-    {
-      "op": "create",
-      "row": {
-        "schema": "public",
         "table": "event",
         "name": "event_registration_capacity_check",
         "value": "\"registration_capacity\" IS NULL OR (\"registration_capacity\" > 0 AND \"participation_mode\" = 'Registration')",
@@ -189,6 +115,13 @@
           "Waitlisted",
           "Withdrawn"
         ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"event_registration\",\"status\"]",
+      "set": {
+        "default": null
       }
     }
   ]

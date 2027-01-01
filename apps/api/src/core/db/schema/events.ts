@@ -36,7 +36,7 @@ import { voiceFamily } from "./voice"
 //   4. the `event_registration_question_check` trigger and its function
 //   5. the `event_registration_answer_check` trigger and its function
 //   6. the `event_response_erasure` and `event_registration_erasure` triggers and their functions
-// `drizzle/20270101000833_event-registration-capacity/migration.sql` replaces the function of (3).
+// `drizzle/20270101005129_event-registration-capacity/migration.sql` replaces the function of (3).
 // drizzle-kit neither generates nor diffs them. A regenerated migration loses them unless they are
 // copied back, and changing one later takes a hand-written migration. The triggers raise errors
 // that name a constraint, so callers can map them like any other constraint violation.
@@ -327,7 +327,7 @@ export const eventRegistrationQuestionOption = pgTable(
  * No row means not signed up, never a No or an absence. Withdrawing keeps the row and its answers.
  * A surrogate key lets the row outlive its User.
  *
- * Hand-written in drizzle/20270101000833_event-registration-capacity/migration.sql, replacing (3) of the events
+ * Hand-written in drizzle/20270101005129_event-registration-capacity/migration.sql, replacing (3) of the events
  * migration: the `event_registration_check` trigger accepts a Registration only on an Event in
  * Registration mode, and an active one (Registered or Waitlisted) only while the Event is Published
  * (`event_registration_mode_check`).
@@ -342,19 +342,17 @@ export const eventRegistration = pgTable(
       .references(() => event.id, { onDelete: "cascade" }),
     // Null after Erasure.
     userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
-    status: registrationStatus("status").default("Registered").notNull(),
+    // No database default: a forgotten status would take a place without checking the capacity.
+    status: registrationStatus("status").notNull(),
     comment: text("comment"),
     // The place in the waitlist queue. Signing up or rejoining sets it; edits and promotions keep it.
     registeredAt: timestamp("registered_at", { withTimezone: true }).defaultNow().notNull(),
-    withdrawnAt: timestamp("withdrawn_at", { withTimezone: true }),
-    // Set when withdrawn after the sign-up deadline in force then; a later deadline keeps it.
-    withdrawnAfterDeadline: boolean("withdrawn_after_deadline").default(false).notNull()
+    withdrawnAt: timestamp("withdrawn_at", { withTimezone: true })
   },
   (table) => [
     // Erased Users (null) do not collide.
     unique("event_registration_event_user_unique").on(table.eventId, table.userId),
     index("event_registration_user_id_idx").on(table.userId),
-    index("event_registration_queue_idx").on(table.eventId, table.status, table.registeredAt),
     check(
       "event_registration_withdrawn_check",
       sql`(${table.status} = 'Withdrawn') = (${table.withdrawnAt} IS NOT NULL)`

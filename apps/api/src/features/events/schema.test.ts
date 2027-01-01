@@ -63,7 +63,7 @@ describe.skipIf(!database)("events schema constraints", () => {
   async function newRegistration(eventId: string, userId: string, comment?: string) {
     const [row] = await db
       .insert(eventRegistration)
-      .values({ eventId, userId, comment })
+      .values({ eventId, userId, comment, status: "Registered" })
       .returning({ id: eventRegistration.id })
     return row.id
   }
@@ -295,7 +295,7 @@ describe.skipIf(!database)("events schema constraints", () => {
       await expect(
         db
           .insert(eventRegistration)
-          .values({ eventId, userId: await newUser(), withdrawnAt: new Date() })
+          .values({ eventId, userId: await newUser(), status: "Registered", withdrawnAt: new Date() })
           .execute()
       ).rejects.toMatchObject({ cause: { constraint: "event_registration_withdrawn_check" } })
     })

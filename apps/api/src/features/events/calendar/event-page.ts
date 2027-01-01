@@ -20,8 +20,7 @@ import {
 } from "@/features/org-structure"
 import { type EventsAccess, eventGroupContext } from "../access"
 import { attendanceRoster, ownAttendance } from "../attendance"
-import { listRegistrationQuestions } from "../registration-form"
-import { countConfirmed, eligibleRegistrationQueue, getOwnRegistration, registrationOpen } from "../registrations"
+import { getRegistrationForReader } from "../registrations/event-page"
 import { listPickableAbsenceReasons, listResponses } from "../responses"
 import { rehearsalKindOf, rehearsedChoir, targetsOf } from "./targets"
 
@@ -132,39 +131,12 @@ export async function getEventPage(
         })
       : null,
     registration: collectsRegistrations(row.participationMode)
-      ? await registrationForAudience(database, row, viewer.userId, {
+      ? await getRegistrationForReader(database, row, {
+          userId: viewer.userId,
           inAudience: inAudience(memberships, { ...row, targets }, now),
           now
         })
       : null
-  }
-}
-
-/**
- * The form, the headcount and the viewer's own Registration with their answers; never anyone
- * else's. The Audience may sign up while Registration is open, and withdraw until the start.
- */
-async function registrationForAudience(
-  database: Database,
-  row: { id: string; status: EventStatus; startsAt: Date; respondBy: Date | null; registrationCapacity: number | null },
-  viewerId: string,
-  { inAudience, now }: { inAudience: boolean; now: Date }
-) {
-  // One at a time: a transaction runs its queries in turn.
-  const questions = await listRegistrationQuestions(database, row.id)
-  const confirmed = await countConfirmed(database, row.id)
-  const waiting = await eligibleRegistrationQueue(database, row, now)
-  const own = await getOwnRegistration(database, { eventId: row.id, userId: viewerId, waiting })
-  const active = own !== null && own.status !== "Withdrawn"
-  return {
-    respondBy: row.respondBy,
-    capacity: row.registrationCapacity,
-    placesLeft: row.registrationCapacity === null ? null : Math.max(0, row.registrationCapacity - confirmed),
-    waitlisted: waiting.length,
-    canRegister: inAudience && registrationOpen(row, now),
-    canWithdraw: active && row.status === "Published" && now < row.startsAt,
-    questions,
-    own
   }
 }
 
