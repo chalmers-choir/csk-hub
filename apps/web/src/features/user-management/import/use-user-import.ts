@@ -3,6 +3,7 @@ import { normalizedEmailSchema } from "@csk-hub/shared/shared/schemas"
 import { useMutation } from "@tanstack/react-query"
 import { useRef, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
+import { type InvitationChoice, invitationStatusOf } from "../association/InvitationStatusField"
 import { importUsersMutation } from "../mutations"
 import { findExistingUserEmails } from "../queries"
 import type { RowChange } from "./ImportPreviewTable"
@@ -15,6 +16,7 @@ export function useUserImport() {
   const [parseError, setParseError] = useState<string>()
   const [fileName, setFileName] = useState("")
   const [existingEmails, setExistingEmails] = useState<Set<string>>(new Set())
+  const [associationStatus, setAssociationStatus] = useState<InvitationChoice>("active")
   const importUsers = useMutation(importUsersMutation)
   // Counts the files chosen, so an answer about an earlier one is dropped.
   const fileRequest = useRef(0)
@@ -64,12 +66,15 @@ export function useUserImport() {
     setRows(null)
     setParseError(undefined)
     setExistingEmails(new Set())
+    setAssociationStatus("active")
   }
 
   const previewRows = rows && checkRows(rows, existingEmails)
   const readyRows = previewRows?.filter((row) => !row.discarded && !row.error) ?? []
 
   return {
+    associationStatus,
+    setAssociationStatus,
     fileName,
     rows: previewRows,
     readyCount: readyRows.length,
@@ -78,7 +83,11 @@ export function useUserImport() {
     report: importUsers.data,
     chooseFile,
     updateRow,
-    send: () => importUsers.mutate(readyRows.map(({ row, name, email }) => ({ row, name, email }))),
+    send: () =>
+      importUsers.mutate({
+        users: readyRows.map(({ row, name, email }) => ({ row, name, email })),
+        associationStatus: invitationStatusOf(associationStatus)
+      }),
     /** Forgets what became of the last import. */
     resetReport: () => importUsers.reset(),
     clear

@@ -640,6 +640,7 @@ if (!database || !redis) {
         body: { type: "doc" as const, content: [] },
         publisherGroupId: null,
         audienceAll: true,
+        includeFormer: false,
         targets: []
       }
       const post = await createPost(testDatabase.db, { authorId: member.userId, content, publish: false })

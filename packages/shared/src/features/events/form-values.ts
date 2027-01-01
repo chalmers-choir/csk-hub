@@ -36,6 +36,8 @@ export type EventFormValues = {
   contactDetails: string
   costInfo: string
   targets: { groupId: string; voiceFamily: VoiceFamily | "" }[]
+  /** Only counts without Targets. */
+  includeFormer: boolean
   details: { label: string; value: string }[]
   /** Blank for no limit. */
   registrationCapacity: string

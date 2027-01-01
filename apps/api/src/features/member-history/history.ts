@@ -8,6 +8,7 @@ import { group, section } from "@/core/db/schema/org-structure"
 import {
   type GroupLabelParts,
   listAppointmentsOfUser,
+  listAssociationPeriods,
   listDirectMembershipsOfUser,
   listGroupLabelParts
 } from "@/features/org-structure"
@@ -31,7 +32,8 @@ export async function getMemberHistory(db: Database, userId: string): Promise<Me
     .where(eq(user.id, userId))
   if (!person) return null
 
-  const [memberships, appointments, sections, choirs, joinable] = await Promise.all([
+  const [associationPeriods, memberships, appointments, sections, choirs, joinable] = await Promise.all([
+    listAssociationPeriods(db, userId),
     listDirectMembershipsOfUser(db, userId),
     listAppointmentsOfUser(db, userId),
     db
@@ -90,6 +92,7 @@ export async function getMemberHistory(db: Database, userId: string): Promise<Me
   return {
     person: { id: person.id, name: person.name },
     joinedAt: person.joinedAt,
+    associationPeriods,
     placements,
     appointments: appointments.map((appointment) => ({
       id: appointment.id,

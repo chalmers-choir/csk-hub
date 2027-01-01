@@ -64,6 +64,8 @@ export type EventInput = {
   social?: { costInfo?: string | null }
   /** None means everyone in CSK. */
   targets?: EventTargetInput[]
+  /** Kept only without Targets. */
+  includeFormer?: boolean
   details?: EventDetailInput[]
   /** Only in Registration mode; otherwise the Event has neither. */
   registration?: { capacity?: number | null; questions?: RegistrationQuestionInput[] }
@@ -215,7 +217,8 @@ async function eventValues(tx: Transaction, input: EventInput, current: CurrentR
     registrationCapacity: capacity,
     locationId,
     locationText: text(input.locationText),
-    organiserGroupId
+    organiserGroupId,
+    includeFormer: Boolean(input.includeFormer) && !input.targets?.length
   }
 }
 

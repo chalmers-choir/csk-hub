@@ -5,7 +5,8 @@ import { useTranslations } from "@/core/i18n/translations"
 import { SelectField } from "@/shared/forms/Fields"
 import { withForm } from "@/shared/forms/Form"
 import { Button } from "@/shared/ui/base/button"
-import { FieldError } from "@/shared/ui/base/field"
+import { Checkbox } from "@/shared/ui/base/checkbox"
+import { Field, FieldError, FieldLabel } from "@/shared/ui/base/field"
 import { useRowKeys } from "./use-row-keys"
 
 /** Who the Event is for: any number of Groups and Voices, and all of CSK without any. */
@@ -30,7 +31,23 @@ export const TargetRows = withForm({
           {(targets) => (
             <div className="flex flex-col gap-3">
               {targets.state.value.length === 0 ? (
-                <p className="rounded-xl bg-muted/60 px-3 py-2 text-sm font-medium">{t("everyoneInCsk")}</p>
+                <>
+                  <p className="rounded-xl bg-muted/60 px-3 py-2 text-sm font-medium">{t("everyoneInCsk")}</p>
+                  <form.Field name="includeFormer">
+                    {(field) => (
+                      <Field orientation="horizontal">
+                        <Checkbox
+                          id="event-include-former"
+                          checked={field.state.value}
+                          onCheckedChange={field.handleChange}
+                        />
+                        <FieldLabel htmlFor="event-include-former" className="font-normal">
+                          {t("includeFormer")}
+                        </FieldLabel>
+                      </Field>
+                    )}
+                  </form.Field>
+                </>
               ) : null}
               {targets.state.value.map((_, index) => (
                 <div

@@ -28,3 +28,10 @@ export const unavailable = jsonResponse(
   "The change could not be made; nothing says whether trying again will help.",
   z.object({ code: z.literal("UNAVAILABLE") }).openapi("UserAdministrationUnavailable")
 )
+
+export const userNotFound = jsonResponse(
+  "No such User.",
+  z.object({ code: z.literal("USER_NOT_FOUND") }).openapi("UserNotFound")
+)
+
+export const userParams = z.object({ userId: z.string().min(1) })

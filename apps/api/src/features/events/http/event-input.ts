@@ -87,6 +87,9 @@ export const EventFormBodySchema = z
     }),
     social: z.object({ costInfo: optionalText(LONG_TEXT_MAX_LENGTH) }),
     targets: z.array(z.object({ groupId: z.string().optional(), voiceFamily: VoiceFamilySchema.optional() })).max(50),
+    includeFormer: z.boolean().optional().openapi({
+      description: "Whether everyone in CSK includes Former members. Ignored with targets."
+    }),
     details: z
       .array(z.object({ label: z.string().max(DETAIL_LABEL_MAX_LENGTH), value: z.string().max(LONG_TEXT_MAX_LENGTH) }))
       .max(50),
@@ -142,6 +145,7 @@ export const eventFormSchema = z
     targets: z
       .array(z.object({ groupId: z.uuid().optional(), voiceFamily: z.enum(VOICE_FAMILIES).optional() }))
       .max(50),
+    includeFormer: z.boolean().optional(),
     details: z
       .array(z.object({ label: z.string().max(DETAIL_LABEL_MAX_LENGTH), value: z.string().max(LONG_TEXT_MAX_LENGTH) }))
       .max(50),

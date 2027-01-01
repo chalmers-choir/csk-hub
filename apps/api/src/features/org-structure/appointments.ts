@@ -15,6 +15,7 @@ import {
   nested,
   RuleViolation,
   requireDate,
+  requireEndedIfFormer,
   runOrgStructureCommand
 } from "./operation"
 import { isOver, type Period, periodToStore, requireOpenGroup, requireValidPeriod } from "./period-rules"
@@ -51,6 +52,7 @@ export function appointPosition(database: Database, input: TenureInput, today: I
 
     const context = await requireGroup(tx, contextGroupId)
     const tenure = tenureToStore(input, context)
+    await requireEndedIfFormer(tx, { userId, endDate: tenure.endDate, today })
     requireOpenGroup(context, tenure, today)
     const createdMembershipId = await ensurePrerequisite(tx, { userId, positionCode, contextGroupId }, tenure)
     const grantedGroupIds = await requireGrantedGroups(tx, positionCode, context, {
@@ -70,7 +72,11 @@ export function appointPosition(database: Database, input: TenureInput, today: I
 }
 
 /** Corrects a mistaken tenure, keeping its identity. An annual tenure needs its year and an end. */
-export function correctAppointment(database: Database, input: { appointmentId: string } & TenureInput) {
+export function correctAppointment(
+  database: Database,
+  input: { appointmentId: string } & TenureInput,
+  today: IsoDate = stockholmToday()
+) {
   return runOrgStructureCommand(database, async (tx) => {
     const { userId, positionCode } = input
     const contextGroupId = await contextOf(tx, input)
@@ -83,7 +89,7 @@ export function correctAppointment(database: Database, input: { appointmentId: s
 
     const context = await requireGroup(tx, contextGroupId)
     const tenure = tenureToStore({ ...input, endDate: input.endDate ?? null }, context)
-    const today = stockholmToday()
+    await requireEndedIfFormer(tx, { userId, endDate: tenure.endDate, stored: existing, today })
     requireOpenGroup(context, tenure, today)
     if (annual && !(await prerequisiteOf(tx, { userId, positionCode, contextGroupId }, tenure)).met)
       throw new RuleViolation("not-a-member")
@@ -166,12 +172,12 @@ export async function replaceAppointmentHolder(
   async function replace(tx: Transaction) {
     const startDate = requireDate(input.startDate)
     const [expected] = await holderOn(tx, input, startDate)
-    const userIds = expected ? [input.userId, expected.userId] : [input.userId]
+    const userIds = expected?.userId ? [input.userId, expected.userId] : [input.userId]
     await lockUsers(tx, userIds)
     await lockPositions(tx, [input])
 
     const [predecessor] = await holderOn(tx, input, startDate).for("update")
-    if (predecessor && !userIds.includes(predecessor.userId)) {
+    if (predecessor?.userId && !userIds.includes(predecessor.userId)) {
       holderChanged = true
       throw new RuleViolation("position-taken")
     }
@@ -184,7 +190,8 @@ export async function replaceAppointmentHolder(
     }
 
     const appointment = await nested(appointPosition(tx, input, today))
-    if (predecessor && predecessor.userId !== input.userId) await validateUserParticipation(tx, predecessor.userId)
+    if (predecessor?.userId && predecessor.userId !== input.userId)
+      await validateUserParticipation(tx, predecessor.userId)
     return appointment
   }
 
@@ -212,7 +219,7 @@ async function deletePreparedAppointment(tx: Transaction, id: string, today: Iso
     .where(and(eq(positionAppointment.id, id), gte(positionAppointment.startDate, today)))
     .returning()
   if (!deleted) throw new RuleViolation("period-conflict")
-  if (!deleted.createdMembershipId) return
+  if (!deleted.createdMembershipId || !deleted.userId) return
 
   // A Membership corrected since then is no longer the one made for the tenure.
   await tx

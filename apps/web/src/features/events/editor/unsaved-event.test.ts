@@ -23,6 +23,7 @@ const SAVED: EventFormValues = {
   contactDetails: "",
   costInfo: "",
   targets: [],
+  includeFormer: false,
   details: [],
   registrationCapacity: "",
   questions: []
@@ -39,6 +40,7 @@ describe("the Event form's unsaved copy", () => {
       ...SAVED,
       description: paragraph("Kavaj"),
       targets: [{ groupId: "kk", voiceFamily: "" }],
+      includeFormer: true,
       registrationCapacity: "40",
       questions: [
         {

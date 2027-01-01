@@ -66,6 +66,13 @@ export const SEED_USERS: SeedUser[] = Array.from({ length: 100 }, (_, index) => 
   }
 })
 
+/** Singers who take or took time off. They keep their Choir, and get no Positions. */
+export const PASSIVE_MEMBERS = {
+  sinceThisYear: "csk-seed-singer-021",
+  forTwoYears: "csk-seed-singer-026",
+  returned: "csk-seed-singer-034"
+} as const
+
 /** People who sang until the previous Organisational year ended. The first is deactivated. */
 export const FORMER_MEMBERS: readonly [SeedUser, SeedUser] = [
   former("disa", "Disa Dahlgren"),

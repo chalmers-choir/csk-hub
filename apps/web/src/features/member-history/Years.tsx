@@ -15,7 +15,10 @@ import type { HistoryRecord, RecordTarget } from "@/features/org-structure"
 import { useGroupLabel } from "@/features/org-structure/group-label"
 import { type Dated, Nothing, Period, Status } from "./RecordParts"
 
-type Row = { key: string; year: number; startDate: IsoDate; record: HistoryRecord }
+/** What belongs to a year; membership status and Choir placements are listed on their own. */
+type YearRecord = Extract<HistoryRecord, { kind: "appointment" | "membership" }>
+
+type Row = { key: string; year: number; startDate: IsoDate; record: YearRecord }
 
 /** Positions and memberships together, newest year first, since a year is how members remember them. */
 export function Years({
@@ -95,11 +98,10 @@ export function Years({
   )
 }
 
-function RecordRow({ record, today, onOpen }: { record: HistoryRecord; today: IsoDate; onOpen: () => void }) {
+function RecordRow({ record, today, onOpen }: { record: YearRecord; today: IsoDate; onOpen: () => void }) {
   const t = useTranslations("OrgAdmin.memberHistory")
   const labels = useTranslations("Groups.positionLabels")
   const groupLabel = useGroupLabel()
-  if (record.kind === "placement") return null
   const [title, context, kind, Icon, dates]: [string, string | null, string, LucideIcon, Dated] =
     record.kind === "appointment"
       ? [

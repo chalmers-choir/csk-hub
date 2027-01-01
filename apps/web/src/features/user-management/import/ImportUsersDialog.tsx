@@ -12,6 +12,7 @@ import {
 } from "@/shared/ui/base/dialog"
 import { FieldError, FieldGroup } from "@/shared/ui/base/field"
 import { Spinner } from "@/shared/ui/base/spinner"
+import { InvitationStatusField } from "../association/InvitationStatusField"
 import { ImportPreviewTable } from "./ImportPreviewTable"
 import { ImportSummary } from "./ImportSummary"
 import { useUserImport } from "./use-user-import"
@@ -21,8 +22,21 @@ export function ImportUsersDialog() {
   const ui = useTranslations("Ui")
   const [open, setOpen] = useState(false)
   const formRef = useRef<HTMLFormElement>(null)
-  const { fileName, rows, readyCount, error, pending, report, chooseFile, updateRow, send, resetReport, clear } =
-    useUserImport()
+  const {
+    associationStatus,
+    setAssociationStatus,
+    fileName,
+    rows,
+    readyCount,
+    error,
+    pending,
+    report,
+    chooseFile,
+    updateRow,
+    send,
+    resetReport,
+    clear
+  } = useUserImport()
 
   function changeOpen(nextOpen: boolean) {
     if (pending) return
@@ -58,6 +72,7 @@ export function ImportUsersDialog() {
               onChange={(event) => void chooseFile(event.target.files?.[0])}
               description={fileName || t("csvColumns")}
             />
+            <InvitationStatusField value={associationStatus} onChange={setAssociationStatus} />
             <FieldError>{error}</FieldError>
           </FieldGroup>
           {rows ? (

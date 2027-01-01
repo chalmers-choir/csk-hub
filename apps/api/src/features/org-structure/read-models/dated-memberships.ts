@@ -2,12 +2,14 @@ import type { IsoDate } from "@csk-hub/shared/core/dates"
 import { type AnyColumn, and, eq, type SQL, sql } from "drizzle-orm"
 import type { Database } from "@/core/db"
 import { activeOn, endsAfter } from "@/core/db/periods"
+import { user } from "@/core/db/schema/auth"
 import { directMembership, group, positionAppointment } from "@/core/db/schema/org-structure"
 import { appointmentMemberships } from "../appointment-grants"
 
 /*
  * Who is in which Group and when, whether as a stored Membership or because a Position grants it.
- * Archived Groups are included, because past Events were for the members they had then.
+ * Archived Groups are included, because past Events were for the members they had then. What an
+ * erased User left behind is not: it is nobody's Membership.
  */
 
 /** One User's Memberships that end after `from`, coming ones included. */
@@ -39,7 +41,7 @@ export function membershipQuery(
   const grants = appointmentMemberships(database)
   return database
     .select({
-      userId: directMembership.userId,
+      userId: user.id,
       groupId: group.id,
       groupType: group.type,
       choirId: group.choirId,
@@ -48,12 +50,13 @@ export function membershipQuery(
       endDate: directMembership.endDate
     })
     .from(directMembership)
+    .innerJoin(user, eq(user.id, directMembership.userId))
     .innerJoin(group, eq(group.id, directMembership.groupId))
     .where(and(userId ? eq(directMembership.userId, userId) : undefined, within(directMembership)))
     .unionAll(
       database
         .select({
-          userId: positionAppointment.userId,
+          userId: user.id,
           groupId: group.id,
           groupType: group.type,
           choirId: group.choirId,
@@ -64,6 +67,7 @@ export function membershipQuery(
         .from(grants)
         .innerJoin(group, eq(group.id, grants.groupId))
         .innerJoin(positionAppointment, eq(positionAppointment.id, grants.appointmentId))
+        .innerJoin(user, eq(user.id, positionAppointment.userId))
         .where(and(userId ? eq(positionAppointment.userId, userId) : undefined, within(positionAppointment)))
     )
 }

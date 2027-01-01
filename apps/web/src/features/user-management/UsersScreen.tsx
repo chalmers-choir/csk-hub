@@ -48,6 +48,10 @@ export function UsersScreenSkeleton() {
           <Skeleton className="h-4 w-12" />
           <Skeleton className="h-9 w-40" />
         </div>
+        <div className="grid gap-1.5">
+          <Skeleton className="h-4 w-12" />
+          <Skeleton className="h-9 w-40" />
+        </div>
       </div>
 
       <div className="rounded-lg border bg-card">
@@ -57,7 +61,8 @@ export function UsersScreenSkeleton() {
             <TableRow>
               <TableHead>{common("name")}</TableHead>
               <TableHead>{common("email")}</TableHead>
-              <TableHead>{t("status")}</TableHead>
+              <TableHead>{t("associationStatus")}</TableHead>
+              <TableHead>{t("access")}</TableHead>
               <TableHead>{t("joined")}</TableHead>
               <TableHead className="text-right">
                 <span className="sr-only">{t("actions")}</span>
@@ -72,6 +77,9 @@ export function UsersScreenSkeleton() {
                 </TableCell>
                 <TableCell>
                   <Skeleton className="h-4 w-48" />
+                </TableCell>
+                <TableCell>
+                  <Skeleton className="h-5 w-16 rounded-3xl" />
                 </TableCell>
                 <TableCell>
                   <Skeleton className="h-5 w-16 rounded-3xl" />

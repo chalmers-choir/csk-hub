@@ -25,6 +25,7 @@ export async function getEventResponses(
         seriesId: event.seriesId,
         participationMode: event.participationMode,
         startsAt: event.startsAt,
+        includeFormer: event.includeFormer,
         respondBy: event.respondBy
       })
       .from(event)
@@ -55,6 +56,7 @@ export async function getEventResponses(
         userId: response.userId,
         name: response.name,
         answer: response.answer,
+        associationStatus: response.associationStatus,
         respondedAt: response.respondedAt,
         comment: response.comment,
         absenceReasonId: response.absenceReasonId,

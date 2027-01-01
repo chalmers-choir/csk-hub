@@ -7,7 +7,7 @@ import type { Transaction } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import { event, eventTarget } from "@/core/db/schema/events"
 import { queueActivity } from "@/core/realtime/outbox"
-import { getGroupAuthorizationFacts, listMembershipsOnDate } from "@/features/org-structure"
+import { audienceMembersOn, getGroupAuthorizationFacts } from "@/features/org-structure"
 import { eventGroupContext, targetFacts } from "./access"
 
 export async function eventRefreshRecipients(tx: Transaction, selection: SQL) {
@@ -19,7 +19,8 @@ export async function eventRefreshRecipients(tx: Transaction, selection: SQL) {
       status: event.status,
       organiserGroupId: event.organiserGroupId,
       type: event.type,
-      seriesId: event.seriesId
+      seriesId: event.seriesId,
+      includeFormer: event.includeFormer
     })
     .from(event)
     .where(and(selection, ne(event.status, "Draft")))
@@ -41,7 +42,6 @@ export async function eventRefreshRecipients(tx: Transaction, selection: SQL) {
       ),
     ({ eventId }) => eventId
   )
-  if (events.some(({ id }) => !targets.has(id))) return activeUsers.map(({ id }) => id)
 
   const facts = await getGroupAuthorizationFacts(tx)
   const appointmentsByUser = Map.groupBy(facts.positionAppointments, ({ userId }) => userId)
@@ -50,10 +50,7 @@ export async function eventRefreshRecipients(tx: Transaction, selection: SQL) {
   const recipients = new Set<string>()
   const now = new Date()
   for (const [day, dailyEvents] of eventsByDay) {
-    const memberships = Map.groupBy(
-      await listMembershipsOnDate(tx, { date: day, groupIds: null }),
-      ({ userId }) => userId
-    )
+    const memberOf = await audienceMembersOn(tx, day)
     for (const row of dailyEvents) {
       const audienceTargets = targetFacts(facts, targets.get(row.id) ?? [])
       for (const { id, role } of activeUsers) {
@@ -70,7 +67,7 @@ export async function eventRefreshRecipients(tx: Transaction, selection: SQL) {
           ),
           event: row,
           targets: audienceTargets,
-          audienceMemberships: memberships.get(id) ?? [],
+          member: memberOf(id),
           now
         }
         if (evaluatePermission(actor, { action: "event.view", context })) recipients.add(id)

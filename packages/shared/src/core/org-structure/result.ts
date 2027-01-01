@@ -38,7 +38,10 @@ export const ORG_STRUCTURE_VIOLATIONS = [
   "already-holding-elected-post",
   "not-holding-position",
   "period-conflict",
-  "history-changed"
+  "history-changed",
+  "former-member",
+  "association-status-changed",
+  "association-period-not-found"
 ] as const
 
 export type OrgStructureViolation = (typeof ORG_STRUCTURE_VIOLATIONS)[number]

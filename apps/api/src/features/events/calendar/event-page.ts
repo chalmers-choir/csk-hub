@@ -12,9 +12,9 @@ import type { Database } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import { event, eventDetail, eventResponse, gig, location, rehearsal, socialEvent } from "@/core/db/schema/events"
 import {
+  getAudienceMember,
   getGroupAuthorizationFacts,
   listGroupLabelParts,
-  listMembershipsOfUser,
   listMembershipsOnDate,
   lockGroupAuthorizationFacts
 } from "@/features/org-structure"
@@ -62,7 +62,7 @@ export async function getEventPage(
   if (!row || row.status === "Draft") return null
 
   const targets = (await targetsOf(database, [row.id])).get(row.id) ?? []
-  const memberships = await listMembershipsOfUser(database, {
+  const member = await getAudienceMember(database, {
     userId: viewer.userId,
     from: stockholmDate(row.startsAt)
   })
@@ -71,7 +71,7 @@ export async function getEventPage(
     ...eventGroupContext(facts, row.organiserGroupId),
     event: row,
     targets,
-    audienceMemberships: memberships,
+    member,
     now
   }
   if (!evaluatePermission(viewer, { action: "event.view", context })) return null
@@ -85,7 +85,7 @@ export async function getEventPage(
     const own = recorded ? await ownAttendance(database, row.id, viewer.userId) : null
     const canSelfReport = evaluatePermission(viewer, {
       action: "attendance.reportOwn",
-      context: { event: row, targets, memberships, ownRecord: own, now }
+      context: { event: row, targets, member, ownRecord: own, now }
     })
     const canManageAttendance =
       recorded && (canManage || (await attendanceRoster(database, { ...row, targets }, viewer, facts, now)) !== null)
@@ -125,7 +125,7 @@ export async function getEventPage(
     targets: targets.map(({ group, voiceFamily }) => ({ group, voiceFamily })),
     responses: takesResponses
       ? await responsesForAudience(database, row, viewer.userId, {
-          inAudience: inAudience(memberships, { ...row, targets }, now),
+          inAudience: inAudience(member, { ...row, targets }, now),
           choirId: rehearsedChoir(row, targets)?.groupId ?? null,
           now
         })
@@ -133,7 +133,7 @@ export async function getEventPage(
     registration: collectsRegistrations(row.participationMode)
       ? await getRegistrationForReader(database, row, {
           userId: viewer.userId,
-          inAudience: inAudience(memberships, { ...row, targets }, now),
+          inAudience: inAudience(member, { ...row, targets }, now),
           now
         })
       : null
@@ -156,6 +156,7 @@ async function readEvent(database: Database, eventId: string) {
       callTime: event.callTime,
       respondBy: event.respondBy,
       participationMode: event.participationMode,
+      includeFormer: event.includeFormer,
       registrationCapacity: event.registrationCapacity,
       seriesId: event.seriesId,
       locationText: event.locationText,

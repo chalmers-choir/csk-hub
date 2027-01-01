@@ -1,9 +1,10 @@
 import { yearLabel } from "@csk-hub/shared/core/org-structure"
-import type { HistoryChoirPlacement, MemberHistory } from "@csk-hub/api-client"
+import type { AssociationPeriod, HistoryChoirPlacement, MemberHistory } from "@csk-hub/api-client"
 import type { IsoDate } from "@csk-hub/shared/core/dates"
-import { Award, type LucideIcon, Music2, Users } from "lucide-react"
+import { Award, IdCard, type LucideIcon, Music2, Users } from "lucide-react"
 import { useTranslations } from "@/core/i18n/translations"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/ui/base/dialog"
+import { CorrectAssociationDialog, RecordAssociationDialog } from "./AssociationDialogs"
 import type { DialogState } from "./record-options"
 import { CorrectMembershipDialog, RecordCommitteeDialog, RecordGroupDialog } from "./MembershipDialogs"
 import { CorrectPlacementDialog, RecordPlacementDialog } from "./PlacementDialogs"
@@ -14,11 +15,12 @@ type Appointment = MemberHistory["appointments"][number]
 type Membership = MemberHistory["memberships"][number]
 
 export type HistoryRecord =
+  | { kind: "association"; period: AssociationPeriod }
   | { kind: "placement"; placement: HistoryChoirPlacement }
   | { kind: "appointment"; appointment: Appointment }
   | { kind: "membership"; membership: Membership }
 
-type Kind = "placement" | "tenure" | "committee" | "group"
+type Kind = "association" | "placement" | "tenure" | "committee" | "group"
 
 /** What the dialog is for: a new record, perhaps of a known kind or year, or a correction. */
 export type RecordTarget = { mode: "record"; kind?: Kind; year?: number } | { mode: "correct"; record: HistoryRecord }
@@ -39,6 +41,8 @@ export function RecordDialog({
   if (target.mode === "correct") {
     const { record } = target
     switch (record.kind) {
+      case "association":
+        return <CorrectAssociationDialog period={record.period} {...dialog} />
       case "placement":
         return <CorrectPlacementDialog history={history} placement={record.placement} {...dialog} />
       case "appointment":
@@ -51,6 +55,8 @@ export function RecordDialog({
   switch (target.kind) {
     case undefined:
       return <KindPicker history={history} year={year} onPick={onPick} {...dialog} />
+    case "association":
+      return <RecordAssociationDialog history={history} {...dialog} />
     case "placement":
       return <RecordPlacementDialog history={history} {...dialog} />
     case "tenure":
@@ -76,7 +82,8 @@ function KindPicker({
     { kind: "committee", title: t("addCommittee"), hint: t("committeeHint"), icon: Users },
     ...(history.groups.length > 0
       ? [{ kind: "group" as const, title: t("addGroup"), hint: t("groupHint"), icon: Users }]
-      : [])
+      : []),
+    { kind: "association", title: t("addAssociation"), hint: t("associationHint"), icon: IdCard }
   ]
   return (
     <Dialog {...dialog}>

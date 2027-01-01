@@ -25,12 +25,12 @@ export const eventPolicies = {
 
 /** Managers see every Event they manage, Drafts included. The Audience sees it once it is published. */
 function canViewEvent(actor: AuthorizationActor, context: PermissionContext["event.view"]): boolean {
-  const { event, targets, audienceMemberships, now } = context
+  const { event, targets, member, now } = context
   if (!event) return false
   if (canManageEvent(actor, context)) return true
   if (event.status === "Draft") return false
 
-  return inAudience(audienceMemberships, { startsAt: event.startsAt, targets }, now)
+  return inAudience(member, { ...event, targets }, now)
 }
 
 /** Whoever speaks for the organiser. A Choir has nobody who does, so its Concerts have a rule of their own. */

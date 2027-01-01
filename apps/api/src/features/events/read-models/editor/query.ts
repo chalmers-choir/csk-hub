@@ -148,6 +148,7 @@ export async function getEventEditor(access: EventsAccess, eventId: string) {
         groupId: groupId ?? "",
         voiceFamily: voiceFamily ?? ""
       })),
+      includeFormer: stored.includeFormer,
       details,
       registrationCapacity: stored.registrationCapacity === null ? "" : String(stored.registrationCapacity),
       questions: await listRegistrationQuestions(db, eventId)

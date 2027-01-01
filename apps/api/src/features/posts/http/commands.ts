@@ -36,6 +36,9 @@ import { postIdParams, RichTextDocumentSchema } from "./schemas"
 const PostAddressFields = {
   publisherGroupId: z.uuid().nullable(),
   audienceAll: z.boolean(),
+  includeFormer: z.boolean().default(false).openapi({
+    description: "Whether `audienceAll` reaches Former members too. Refused without it."
+  }),
   targets: postTargetValuesSchema.openapi({ description: "Each target names a Group, a Voice family or both." })
 }
 
@@ -82,6 +85,7 @@ function readContent(c: Context, input: z.infer<typeof PostContentSchema>, audie
     body,
     publisherGroupId: input.publisherGroupId,
     audienceAll: input.audienceAll,
+    includeFormer: input.includeFormer,
     targets: targets.data
   }
   return { content }

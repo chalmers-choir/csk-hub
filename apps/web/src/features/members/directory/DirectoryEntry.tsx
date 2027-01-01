@@ -4,6 +4,7 @@ import { ChevronRight } from "lucide-react"
 import { useTranslations } from "@/core/i18n/translations"
 import { choirColor } from "@/shared/ui/choir-colors"
 import { MemberAvatar } from "@/shared/ui/MemberAvatar"
+import { AssociationStatusBadge } from "../association-status"
 
 export type View = "roster" | "tiles"
 
@@ -29,6 +30,7 @@ export function DirectoryEntry({ member, view }: { member: DirectoryMember; view
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <h2 className="font-heading text-lg font-semibold wrap-break-word">{member.name}</h2>
+          {member.associationStatus === "active" ? null : <AssociationStatusBadge status={member.associationStatus} />}
           <ul className="flex flex-wrap gap-x-2 text-sm text-muted-foreground">
             {member.choirs.map((choir) => (
               <li key={choir.id}>{choir.singsAs ?? choir.name}</li>

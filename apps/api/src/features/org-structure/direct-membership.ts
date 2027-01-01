@@ -17,15 +17,16 @@ import {
   requireSungVoice,
   validateUserParticipation
 } from "./membership-rules"
-import { lockUser, nested, RuleViolation, requireDate, runOrgStructureCommand } from "./operation"
+import { lockUser, nested, RuleViolation, requireDate, requireEndedIfFormer, runOrgStructureCommand } from "./operation"
 
 /* Memberships that are stored, as opposed to those a Position grants. */
 
 /** Adds someone to a Group as a member or Helper. Joining a Section joins its Choir too. */
-export function addDirectMembership(database: Database, input: MembershipInput) {
+export function addDirectMembership(database: Database, input: MembershipInput, today: IsoDate = stockholmToday()) {
   return runOrgStructureCommand(database, async (tx) => {
     await lockUser(tx, input.userId)
     const values = await membershipValues(tx, input)
+    await requireEndedIfFormer(tx, { userId: input.userId, endDate: values.endDate, today })
     await requireSungVoice(tx, values)
     await ensureChoirMembership(tx, values)
     const created = await insertMembership(tx, values)
@@ -52,12 +53,14 @@ export function recordMembership(
 /** Corrects a mistaken record, keeping its identity. */
 export function correctDirectMembership(
   database: Database,
-  { membershipId, ...input }: Omit<MembershipInput, "userId"> & { membershipId: string; endDate: IsoDate | null }
+  { membershipId, ...input }: Omit<MembershipInput, "userId"> & { membershipId: string; endDate: IsoDate | null },
+  today: IsoDate = stockholmToday()
 ) {
   return runOrgStructureCommand(database, async (tx) => {
     const current = await membershipForEdit(tx, membershipId)
     await requireAllowedTransfer(tx, current.groupId, input.groupId)
     const values = await membershipValues(tx, { ...input, userId: current.userId })
+    await requireEndedIfFormer(tx, { userId: current.userId, endDate: values.endDate, stored: current, today })
     if (values.voice !== current.voice || values.voiceFamily !== current.voiceFamily) await requireSungVoice(tx, values)
     await tx.update(directMembership).set(values).where(eq(directMembership.id, current.id))
     await tickPlacedVoice(tx, values)
@@ -114,6 +117,7 @@ export function moveDirectMembership(
       endDate: input.endDate,
       voice: input.voice
     })
+    await requireEndedIfFormer(tx, { userId: current.userId, endDate: values.endDate, today })
     const thisMembership = eq(directMembership.id, current.id)
     let moved = { id: current.id }
     if (corrects) {
@@ -168,14 +172,14 @@ export function deleteDirectMembership(database: Database, input: { membershipId
   })
 }
 
-/** Reads a Membership once its User is locked. */
+/** Reads a Membership once its User is locked. Refuses one that an erased User left behind. */
 export async function membershipForEdit(tx: Transaction, id: string) {
   const [initial] = await tx.select().from(directMembership).where(eq(directMembership.id, id))
-  if (!initial) throw new RuleViolation("not-a-member")
+  if (!initial || initial.userId === null) throw new RuleViolation("not-a-member")
   await lockUser(tx, initial.userId)
   const [current] = await tx.select().from(directMembership).where(eq(directMembership.id, id)).for("update")
-  if (!current) throw new RuleViolation("not-a-member")
-  return current
+  if (!current || current.userId === null) throw new RuleViolation("not-a-member")
+  return { ...current, userId: current.userId }
 }
 
 export async function insertMembership(tx: Transaction, values: MembershipValues) {

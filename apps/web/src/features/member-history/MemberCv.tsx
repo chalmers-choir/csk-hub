@@ -3,11 +3,12 @@ import { type IsoDate, stockholmToday } from "@csk-hub/shared/core/dates"
 import { currentOrganisationYear, positionCodeKey, singerLabel, yearLabel } from "@csk-hub/shared/core/org-structure"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
+import { useAssociationStatusLabel } from "@/features/members/association-status"
 import { lastDayOf, useShortDate } from "@/features/org-structure"
 import { useGroupLabel } from "@/features/org-structure/group-label"
 import { memberHistoryQuery } from "@/features/org-structure/queries"
 
-type Kind = "joined" | "position" | "choir" | "group"
+type Kind = "joined" | "association" | "position" | "choir" | "group"
 
 type Row = {
   key: string
@@ -52,12 +53,12 @@ export function useMonthYear() {
 
 /**
  * A member's history as a CV that every member may read: grouped by the organisational year each record began in,
- * newest first, with Positions, then Choir events, then other Groups within a year.
+ * newest first, with membership in CSK, then Positions, Choir events, and other Groups within a year.
  */
 export function MemberCv({ memberId }: { memberId: string }) {
   const { data: history } = useSuspenseQuery(memberHistoryQuery(memberId))
   const rows = useCvRows(history)
-  const order: Kind[] = ["joined", "position", "choir", "group"]
+  const order: Kind[] = ["joined", "association", "position", "choir", "group"]
   const years = [...new Set(rows.map(({ year }) => year))].sort((a, b) => b - a)
   return (
     <div className="flex flex-col gap-10">
@@ -85,6 +86,7 @@ export function MemberCv({ memberId }: { memberId: string }) {
 
 function useCvRows(history: MemberHistory): Row[] {
   const t = useTranslations("MemberCv")
+  const statusLabel = useAssociationStatusLabel()
   const positionLabels = useTranslations("Groups.positionLabels")
   const groupLabel = useGroupLabel()
   const shortDate = useShortDate()
@@ -106,6 +108,18 @@ function useCvRows(history: MemberHistory): Row[] {
       title: t("joinedCsk"),
       current: false
     },
+    ...history.associationPeriods
+      .filter(({ status, startDate }) => status !== "active" || startDate > history.joinedAt)
+      .map(({ id, status, startDate, endDate }) => ({
+        key: id,
+        year: currentOrganisationYear(startDate),
+        date: startDate,
+        kind: "association" as const,
+        when: shortDate(startDate),
+        title: status === "former" ? t("leftCsk") : statusLabel(status),
+        detail: lasted(null, startDate, endDate),
+        current: endDate === null && status !== "former"
+      })),
     ...choirEvents(history, today).map(({ event, stint, date, current }) => ({
       key: `${stint.key}:${event}`,
       year: currentOrganisationYear(date),

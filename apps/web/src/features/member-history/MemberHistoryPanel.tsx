@@ -7,13 +7,14 @@ import { Button } from "@/shared/ui/base/button"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { RecordDialog, type RecordTarget, useShortDate } from "@/features/org-structure"
 import { memberHistoryQuery } from "@/features/org-structure/queries"
+import { AssociationPeriods } from "./AssociationPeriods"
 import { HistoryPlanDialog } from "./history-plan/HistoryPlanDialog"
 import { Placements } from "./Placements"
 import { Years } from "./Years"
 
 /**
- * Everything a member has been part of, for an Admin to fill in or correct: Choir placements on
- * their own, everything else year by year. Each kind of record opens its own editor.
+ * Everything a member has been part of, for an Admin to fill in or correct: membership status and Choir
+ * placements on their own, everything else year by year. Each kind of record opens its own editor.
  */
 export function MemberHistoryPanel({ memberId }: { memberId: string }) {
   const { data: history } = useSuspenseQuery(memberHistoryQuery(memberId))
@@ -41,6 +42,11 @@ export function MemberHistoryPanel({ memberId }: { memberId: string }) {
         <span className="font-medium">{cv("joinedCsk")}</span>
         <span className="text-sm text-muted-foreground tabular-nums">{shortDate(history.joinedAt)}</span>
       </div>
+      <AssociationPeriods
+        history={history}
+        onAdd={() => show({ mode: "record", kind: "association" })}
+        onOpen={(period) => show({ mode: "correct", record: { kind: "association", period } })}
+      />
       <Placements
         history={history}
         today={today}

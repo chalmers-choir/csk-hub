@@ -3,6 +3,7 @@ import { cskPlacement, isUnplaced } from "@csk-hub/shared/features/org-structure
 import { compareVoices, divisionsOf, isVoiceDivision, VOICE_DIVISIONS } from "@csk-hub/shared/features/voice/model"
 import { type ReactNode, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
+import { AssociationStatusBadge } from "@/features/members/association-status"
 import { Badge } from "@/shared/ui/base/badge"
 import { Button } from "@/shared/ui/base/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/base/card"
@@ -230,7 +231,10 @@ function SingerButton({
       onClick={() => onSelect(person.id)}
       className="-mx-2 flex w-[calc(100%+1rem)] cursor-pointer items-center justify-between gap-2 rounded-lg px-2 py-1 text-left outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <span className="min-w-0 truncate">{person.name}</span>
+      <span className="flex min-w-0 items-center gap-2">
+        <span className="truncate">{person.name}</span>
+        {person.associationStatus === "passive" ? <AssociationStatusBadge status="passive" /> : null}
+      </span>
       {children}
     </button>
   )

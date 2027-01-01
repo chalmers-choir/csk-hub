@@ -6,6 +6,7 @@ import { and, asc, desc, eq, inArray, isNull, or } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
 import type { Database } from "@/core/db"
 import { endsAfter } from "@/core/db/periods"
+import { associationMembership, currentAssociationOf } from "@/core/db/schema/association-membership"
 import { user } from "@/core/db/schema/auth"
 import { directMembership, group, positionAppointment, section } from "@/core/db/schema/org-structure"
 import { voiceCapability } from "@/core/db/schema/voice"
@@ -16,8 +17,9 @@ import { voiceCapability } from "@/core/db/schema/voice"
  */
 export async function listPeople(database: Database, date: IsoDate): Promise<Person[]> {
   const users = await database
-    .select({ id: user.id, name: user.name })
+    .select({ id: user.id, name: user.name, associationStatus: associationMembership.status })
     .from(user)
+    .leftJoin(associationMembership, currentAssociationOf(user.id))
     .where(or(isNull(user.banned), eq(user.banned, false)))
     .orderBy(asc(user.name))
   const choirMemberships = await listChoirMemberships(database, date)
@@ -25,7 +27,7 @@ export async function listPeople(database: Database, date: IsoDate): Promise<Per
   const capabilities = await database.select().from(voiceCapability)
 
   return users
-    .map(({ id, name }) => {
+    .map(({ id, name, associationStatus }) => {
       const choirs = choirMemberships
         .filter(({ userId, since }) => userId === id && since <= date)
         .map((choir) => ({ id: choir.id, name: choir.name, since: choir.since }))
@@ -40,6 +42,7 @@ export async function listPeople(database: Database, date: IsoDate): Promise<Per
       return {
         id,
         name,
+        associationStatus,
         choirs,
         placements: current,
         planned: sung.filter(({ startDate }) => startDate > date),
@@ -97,13 +100,14 @@ async function listPlacements(database: Database, date: IsoDate) {
 export async function listDependentAppointments(database: Database, today: IsoDate): Promise<DependentAppointment[]> {
   const rows = await database
     .select({
-      userId: positionAppointment.userId,
+      userId: user.id,
       positionCode: positionAppointment.positionCode,
       contextGroupId: positionAppointment.contextGroupId,
       contextType: group.type,
       choirId: group.choirId
     })
     .from(positionAppointment)
+    .innerJoin(user, eq(user.id, positionAppointment.userId))
     .innerJoin(group, eq(group.id, positionAppointment.contextGroupId))
     .where(and(inArray(group.type, [GroupType.Choir, GroupType.Section]), endsAfter(positionAppointment, today)))
     .orderBy(desc(positionAppointment.startDate))

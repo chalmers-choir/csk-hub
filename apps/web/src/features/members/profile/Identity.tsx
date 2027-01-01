@@ -8,6 +8,7 @@ import { useGroupLabel } from "@/features/org-structure/group-label"
 import { buttonVariants } from "@/shared/ui/base/button"
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/shared/ui/base/dialog"
 import { MemberAvatar } from "@/shared/ui/MemberAvatar"
+import { AssociationStatusBadge } from "../association-status"
 
 const iconButton = buttonVariants({ variant: "outline", size: "icon" })
 
@@ -29,6 +30,9 @@ export function Identity({ data }: { data: MemberProfileView }) {
         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
           {profile.username ? <span>{t("username", { username: profile.username })}</span> : null}
           <GigBadge groups={profile.groups} />
+          {profile.associationStatus === "active" ? null : (
+            <AssociationStatusBadge status={profile.associationStatus} />
+          )}
         </div>
       </div>
       <div className="flex shrink-0 gap-2">

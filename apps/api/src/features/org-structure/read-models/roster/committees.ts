@@ -11,7 +11,7 @@ import { tenureStatus, yearPhase } from "@csk-hub/shared/features/org-structure/
 import { and, asc, eq, inArray, isNotNull, isNull, or } from "drizzle-orm"
 import type { Database } from "@/core/db"
 import { group } from "@/core/db/schema/org-structure"
-import { listRosterMembers } from "./members"
+import { listErasedMembers, listRosterMembers } from "./members"
 
 /**
  * Every committee of a year with its independent members, then the ongoing Groups: continuing committees
@@ -36,9 +36,15 @@ export async function listCommittees(database: Database, year: number, today: Is
     groups.map(({ id }) => id),
     finished ? lastDayOfYear : today
   )
+  const erased = finished
+    ? await listErasedMembers(
+        database,
+        groups.map(({ id }) => id)
+      )
+    : []
   const everyoneIn = (groupId: string | null) => members.filter((member) => member.groupId === groupId)
   const currentIn = (groupId: string | null) =>
-    everyoneIn(groupId).filter((member) => !member.inactive && tenureStatus(member, today) !== "ended")
+    everyoneIn(groupId).filter((member) => !member.deactivated && tenureStatus(member, today) !== "ended")
 
   const committees = COMMITTEE_TYPES.map((type): Committee => {
     const annual = GROUP_POLICIES[type].lifetime === "annual"
@@ -49,7 +55,8 @@ export async function listCommittees(database: Database, year: number, today: Is
       groupId,
       name: null,
       organisationYear: annual ? year : null,
-      members: annual && finished ? everyoneIn(groupId) : currentIn(groupId)
+      members: annual && finished ? everyoneIn(groupId) : currentIn(groupId),
+      erased: annual ? erased.filter((member) => member.groupId === groupId).map(({ period }) => period) : []
     }
   })
   const otherGroups = groups
@@ -60,7 +67,8 @@ export async function listCommittees(database: Database, year: number, today: Is
       groupId: id,
       name,
       organisationYear: null,
-      members: currentIn(id)
+      members: currentIn(id),
+      erased: []
     }))
   return [...committees, ...otherGroups]
 }

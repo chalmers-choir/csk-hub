@@ -1,11 +1,16 @@
-import type { EventStatus } from "@csk-hub/shared/features/events/model"
 import { and, eq } from "drizzle-orm"
 import type { Database } from "@/core/db"
 import { eventRegistration } from "@/core/db/schema/events"
 import { answersByRegistration } from "./answers"
 import { prefilledAnswers } from "./prefill"
 import { listRegistrationQuestions } from "./questions"
-import { countConfirmed, listWaitlist, type QueuedRegistration, registrationOpen } from "./queue"
+import {
+  countConfirmed,
+  listWaitlist,
+  type QueuedRegistration,
+  type RegistrationEvent,
+  registrationOpen
+} from "./queue"
 
 /**
  * What the Event's page shows a reader: the form, how full it is and their own Registration, never
@@ -14,7 +19,7 @@ import { countConfirmed, listWaitlist, type QueuedRegistration, registrationOpen
  */
 export async function getRegistrationForReader(
   database: Database,
-  row: { id: string; status: EventStatus; startsAt: Date; respondBy: Date | null; registrationCapacity: number | null },
+  row: Omit<RegistrationEvent, "title" | "participationMode">,
   { userId, inAudience, now }: { userId: string; inAudience: boolean; now: Date }
 ) {
   const questions = await listRegistrationQuestions(database, row.id)

@@ -10,9 +10,10 @@ import { toast } from "@/shared/ui/base/toast"
 import { ConfirmDialog } from "@/shared/ui/ConfirmDialog"
 import { type UserAction, userActionMutation } from "./mutations"
 import { UserActionsMenu } from "./UserActionsMenu"
+import { AssociationStatusDialog } from "./association/AssociationStatusDialog"
 import { useUserActionCopy } from "./user-action-copy"
 
-type UserActionsProps = Omit<ComponentProps<typeof UserActionsMenu>, "onAction"> & {
+type UserActionsProps = Omit<ComponentProps<typeof UserActionsMenu>, "onAction" | "onChangeStatus"> & {
   userId: string
   email: string
   role: string
@@ -24,8 +25,9 @@ export function UserActions({ userId, email, role, ...menu }: UserActionsProps) 
   const t = useTranslations("Members")
   const copy = useUserActionCopy({ name: userName, email })
   const userAction = useMutation(userActionMutation)
+  const [changingStatus, setChangingStatus] = useState(false)
   const [dialogAction, setDialogAction] = useState<UserAction | null>(null)
-  const dialogCopy = copy[dialogAction ?? "activate"]
+  const dialogCopy = copy[dialogAction ?? "reactivate"]
 
   const form = useAppForm({
     defaultValues: { confirmation: "", admin: hasAdminRole(role) },
@@ -66,7 +68,14 @@ export function UserActions({ userId, email, role, ...menu }: UserActionsProps) 
 
   return (
     <>
-      <UserActionsMenu {...menu} onAction={openDialog} />
+      <UserActionsMenu {...menu} onAction={openDialog} onChangeStatus={() => setChangingStatus(true)} />
+      <AssociationStatusDialog
+        userId={userId}
+        userName={userName}
+        status={menu.associationStatus}
+        open={changingStatus}
+        onOpenChange={setChangingStatus}
+      />
       <ConfirmDialog
         open={dialogAction !== null}
         onOpenChange={(open) => {

@@ -1,6 +1,7 @@
 import type { GroupLabel } from "@csk-hub/api-client"
 import { Users } from "lucide-react"
 import { useTranslations } from "@/core/i18n/translations"
+import { AssociationStatusBadge } from "@/features/members/association-status"
 import { useActingGroupLabel } from "@/features/org-structure/group-label"
 import { MemberAvatar } from "@/shared/ui/MemberAvatar"
 import { PostTime } from "./PostTime"
@@ -8,6 +9,7 @@ import { PostTime } from "./PostTime"
 export function PostByline({
   authorName,
   authorImage,
+  authorIsFormer,
   publisher,
   lastEditorName,
   lastEditorRecorded,
@@ -16,6 +18,7 @@ export function PostByline({
 }: {
   authorName: string | null
   authorImage: string | null
+  authorIsFormer: boolean
   publisher: GroupLabel | null
   lastEditorName: string | null
   lastEditorRecorded: boolean
@@ -24,7 +27,7 @@ export function PostByline({
 }) {
   const t = useTranslations("Posts")
   const groupLabel = useActingGroupLabel()
-  const author = authorName ?? t("formerMember")
+  const author = authorName ?? t("erasedMember")
   return (
     <span className="inline-flex min-w-0 items-center gap-2 align-middle">
       {publisher ? (
@@ -35,12 +38,14 @@ export function PostByline({
         <MemberAvatar name={author} image={authorImage} small />
       )}
       <span className="min-w-0 break-words">
-        {publisher ? groupLabel(publisher) : author} {t("bylineSeparator")} <PostTime date={publishedAt} />
+        {publisher ? groupLabel(publisher) : author}{" "}
+        {!publisher && authorIsFormer ? <AssociationStatusBadge status="former" /> : null} {t("bylineSeparator")}{" "}
+        <PostTime date={publishedAt} />
         {editedAt ? (
           <>
             {" "}
             {t("bylineSeparator")}{" "}
-            {lastEditorRecorded ? t("lastEditedBy", { name: lastEditorName ?? t("formerMember") }) : t("edited")}{" "}
+            {lastEditorRecorded ? t("lastEditedBy", { name: lastEditorName ?? t("erasedMember") }) : t("edited")}{" "}
             <PostTime date={editedAt} withTime />
           </>
         ) : null}

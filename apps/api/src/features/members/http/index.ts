@@ -4,7 +4,7 @@ import { editProfileRouter } from "./edit-profile"
 import { profileRouter } from "./profile"
 
 export { avatarRouter } from "./avatar"
-export { inactiveViewerAnswer } from "./errors"
+export { deactivatedViewerAnswer } from "./errors"
 
 /** Members, mounted under `/api/v1`. */
 export const membersRouter = createRouter()

@@ -52,14 +52,20 @@ in: a party in September is for next year's Sexmästeri, even when this year's p
 
 ## The Audience
 
-An Event without Targets is for every active User, with or without a Choir. Otherwise matching **any**
-Target is enough, and a Target with both a Group and a Voice family needs both.
+An Event without Targets is for everyone in CSK, with or without a Choir. That leaves out Former members
+unless the organiser chooses to include them, as with [Posts](posts.md#choosing-an-audience). Users without a
+membership status are always included. The choice shows only in the editor.
+
+With Targets, matching **any** one is enough, and a Target with both a Group and a Voice family needs both.
 
 Membership counts on the Stockholm date the Event starts, including Membership that comes with a
 Position:
 
 - Before the start, a Membership that has already ended no longer gives access.
 - From the start on, the Membership on that day keeps giving access, also after someone leaves.
+
+Whether someone is a Former member counts on that date too: whoever leaves CSK keeps the Events for everyone that
+started before they left, and loses the coming ones.
 
 The Audience is computed by `inAudience`, which the calendar, the Event page and Responses share. Use it
 rather than writing the rule again.
@@ -68,6 +74,8 @@ rather than writing the rule again.
 
 - Only the Audience of a Published Event answers, and only until it starts. After that, what happened is
   Attendance.
+- Passive and Former members in the Audience may answer, but nobody waits for them: the managers' list of
+  Responses leaves them out of who hasn't answered until asked. An answer they give always shows.
 - An answer after the respond-by deadline counts and is marked late. Changing an answer replaces it.
 - In the strict mode the answer is Yes or No, and a No needs a reason. Otherwise Maybe is allowed and a
   reason is optional.
@@ -88,8 +96,9 @@ An Event in Registration mode collects a sign-up form, and can limit its places.
   the organisers see counted one by one. Blank means that the person eats everything.
 - Every required question needs a valid answer, even to join the Waitlist.
 - **Places go in sign-up order.** A new or returning person joins the back of the queue, and gets a place only when
-  nobody eligible waits ahead and there is room. If someone leaves the Audience or loses access while waiting,
-  they no longer compete for a place; their answers stay in the roster. Confirmed places are not revoked automatically.
+  nobody eligible waits ahead and there is room. If someone leaves the Audience, such as by becoming a Former
+  member, or loses access while waiting, they no longer compete for a place; their answers stay in the roster.
+  Confirmed places are not revoked automatically.
 - **Until the deadline, freed places fill by themselves**, whether from a withdrawal, a raised capacity, a
   later deadline or a reinstated Event. After it, a manager promotes the first in line. Anyone promoted is
   notified; the notification names the Event, never the answers.

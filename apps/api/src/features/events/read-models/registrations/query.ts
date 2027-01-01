@@ -27,6 +27,7 @@ export async function getEventRegistrations(
         status: event.status,
         startsAt: event.startsAt,
         respondBy: event.respondBy,
+        includeFormer: event.includeFormer,
         capacity: event.registrationCapacity
       })
       .from(event)

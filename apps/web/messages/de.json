@@ -106,8 +106,8 @@
             "body": "Kontobezogene OAuth-Freigaben und gespeicherte Zugriffs- und Aktualisierungstoken werden gelöscht. Gehört dem Konto ein OAuth-Client, werden auch der Client und seine abhängigen Freigaben, Token und Ressourcenverknüpfungen gelöscht."
           },
           "membership": {
-            "label": "Mitgliedschaften und Einstellungen",
-            "body": "Aktuelle und frühere Mitgliedschaften in Chören, Stimmgruppen und anderen Gruppen sowie Ämter werden samt Datumsangaben, Stimmzuordnung und Organisationsjahr gelöscht. Gespeicherte Einstellungen, Angaben zu singbaren Stimmlagen und aktuelle sowie frühere Mitgliedschaften in Gruppenunterhaltungen werden ebenfalls gelöscht."
+            "label": "Mitgliedsstatus und Einstellungen",
+            "body": "Der heutige und frühere Mitgliedsstatus mit Zeiträumen, gespeicherte Einstellungen, Angaben zu singbaren Stimmlagen und aktuelle sowie frühere Mitgliedschaften in Gruppenunterhaltungen werden gelöscht."
           },
           "delivery": {
             "label": "Lesestatus und Benachrichtigungen",
@@ -115,11 +115,11 @@
           },
           "posts": {
             "label": "Beiträge und Entwürfe",
-            "body": "Verweise auf die Person, die den Beitrag erstellt oder zuletzt bearbeitet hat, werden entfernt, wenn sie auf das gelöschte Konto zeigen. Persönliche Beiträge und Gruppenbeiträge behalten Titel, formatierten Text, Suchindex, Zielgruppen, Zeitstempel für Veröffentlichung und Bearbeitung, Beitragsstatus und Revisionsstand. Bei Beiträgen im Namen einer Gruppe bleibt die Gruppe als Herausgeberin eingetragen. Wird die Person angezeigt, erscheint nach der Löschung des Verweises „Ehemaliges Mitglied“. Zurückgezogene Beiträge sowie unveröffentlichte und verworfene Entwürfe bleiben in der Datenbank. Private Entwürfe verlieren ihre Zuordnung und verworfene Entwürfe bleiben verborgen."
+            "body": "Verweise auf die Person, die den Beitrag erstellt oder zuletzt bearbeitet hat, werden entfernt, wenn sie auf das gelöschte Konto zeigen. Persönliche Beiträge und Gruppenbeiträge behalten Titel, formatierten Text, Suchindex, Zielgruppen, Zeitstempel für Veröffentlichung und Bearbeitung, Beitragsstatus und Revisionsstand. Bei Beiträgen im Namen einer Gruppe bleibt die Gruppe als Herausgeberin eingetragen. Wird die Person angezeigt, erscheint nach der Löschung des Verweises „Gelöschtes Mitglied“. Zurückgezogene Beiträge sowie unveröffentlichte und verworfene Entwürfe bleiben in der Datenbank. Private Entwürfe verlieren ihre Zuordnung und verworfene Entwürfe bleiben verborgen."
           },
           "messages": {
             "label": "Einzel- und Gruppenunterhaltungen",
-            "body": "Der Absenderverweis in Einzel- und Gruppennachrichten wird entfernt. Verschlüsselter Nachrichtentext, Zeitstempel, Nachrichtenreihenfolge und Schlüssel für wiederholte Anfragen bleiben erhalten. Gruppenunterhaltungen behalten ihren Namen, die übrigen Mitglieder und die Metadaten zur Erstellung, einschließlich eines eventuell gespeicherten Schlüssels für wiederholte Anfragen und eines Hashs aus dem ursprünglichen Namen und den Mitglieds-IDs. Der Verweis auf das gelöschte Konto, das die Gruppe erstellt hat, wird entfernt. Das verbleibende Mitglied kann den bisherigen Direktverlauf unter „Ehemaliges Mitglied“ lesen. Der Hub sperrt neue Nachrichten in der Unterhaltung. Werden beide Konten gelöscht, entfallen beide Teilnehmerverweise und niemand aus der Unterhaltung kann den gespeicherten Verlauf öffnen."
+            "body": "Der Absenderverweis in Einzel- und Gruppennachrichten wird entfernt. Verschlüsselter Nachrichtentext, Zeitstempel, Nachrichtenreihenfolge und Schlüssel für wiederholte Anfragen bleiben erhalten. Gruppenunterhaltungen behalten ihren Namen, die übrigen Mitglieder und die Metadaten zur Erstellung, einschließlich eines eventuell gespeicherten Schlüssels für wiederholte Anfragen und eines Hashs aus dem ursprünglichen Namen und den Mitglieds-IDs. Der Verweis auf das gelöschte Konto, das die Gruppe erstellt hat, wird entfernt. Das verbleibende Mitglied kann den bisherigen Direktverlauf unter „Gelöschtes Mitglied“ lesen. Der Hub sperrt neue Nachrichten in der Unterhaltung. Werden beide Konten gelöscht, entfallen beide Teilnehmerverweise und niemand aus der Unterhaltung kann den gespeicherten Verlauf öffnen."
           },
           "assignments": {
             "label": "Veranstaltungen und Aufgaben",
@@ -156,6 +156,10 @@
           "copies": {
             "label": "Inhalte, Protokolle, Sicherungen und externe Kopien",
             "body": "Text und Kontext können eine Person in gespeicherten Beiträgen, Nachrichten, Veranstaltungsbeschreibungen und Gruppennamen weiterhin identifizierbar machen. Betriebsprotokolle, Sicherungskopien, E-Mails, zugestellte Push-Nachrichten sowie Daten bei verbundenen Diensten, im Browser und auf Geräten werden separat behandelt. Das gilt auch für Token und Daten, die bereits an einen anderen Dienst übermittelt wurden. Melde dich bei uns, wenn du bestimmte Angaben entfernen lassen möchtest."
+          },
+          "participation": {
+            "label": "Mitgliedschaften und Ämter",
+            "body": "Der Verweis auf die Person wird aus Mitgliedschaften in Chören, Stimmgruppen und anderen Gruppen sowie aus Ämtern entfernt. Aktuelle enden am Tag der Löschung, geplante werden gelöscht. Gruppe, Amt, Datumsangaben, Stimmzuordnung und Organisationsjahr bleiben erhalten. Abgeschlossene Jahre zeigen „Gelöschtes Mitglied“. Wer weiß, wer das Amt in dem Jahr innehatte, kann die Person weiterhin erkennen."
           }
         }
       },
@@ -172,7 +176,7 @@
       },
       "choir": {
         "title": "Chormitgliedschaft und Aufgaben",
-        "body": "Wir erfassen aktuelle und frühere Mitgliedschaften in Chören, Stimmgruppen und anderen Gruppen mit Beginn, Ende und gegebenenfalls Stimmlage. Wir speichern auch Ämter mit ihren Zeiträumen und Vereinsjahren, die Stimmlagen, die du singen kannst, und deine gespeicherte Spracheinstellung. Manche Angaben kannst du selbst ändern. Andere tragen die Chorverwaltung und Personen mit der entsprechenden Gruppenberechtigung ein.",
+        "body": "Wir erfassen aktuelle und frühere Mitgliedschaften in Chören, Stimmgruppen und anderen Gruppen mit Beginn, Ende und gegebenenfalls Stimmlage. Wir speichern auch Ämter mit ihren Zeiträumen und Vereinsjahren, die Stimmlagen, die du singen kannst, und deine gespeicherte Spracheinstellung. Außerdem erfassen wir, ob und wann du aktives, passives oder ehemaliges Mitglied des Chors bist oder warst. Angemeldete Mitglieder können das in deinem Verlauf sehen. Manche Angaben kannst du selbst ändern. Andere tragen die Chorverwaltung und Personen mit der entsprechenden Gruppenberechtigung ein.",
         "details": "Unser berechtigtes Interesse nach Art. 6 Abs. 1 Buchst. f besteht darin, Mitgliedschaften und Ämter zu dokumentieren, Zugänge zu vergeben und Choraktivitäten zu planen. Angemeldete Mitglieder können die im Verzeichnis angezeigten Profil- und Chorinformationen sehen. Andere Mitglieder sehen deine E-Mail-Adresse in der Profilansicht nicht. Die berechtigte Kontoverwaltung kann sie einsehen."
       },
       "profilePictures": {
@@ -212,9 +216,9 @@
       },
       "erasure": {
         "title": "Was bei der Kontolöschung entfernt wird",
-        "body": "Wenn die Verwaltung ein deaktiviertes Konto erfolgreich löscht, entfernt der Hub das Konto, seine Zugangsdaten, Zwei-Faktor-Daten und Passkeys, Sitzungen, kontobezogene Freigaben und Token, Einstellungen, singbare Stimmlagen, Mitgliedschaften und Ämter, Lesemarkierungen, Push-Abonnements und Zustelldaten des Kontos.",
-        "details": "Der Hub entfernt den Kontobezug aus geteilten Datensätzen wie Beiträgen, Nachrichten in Einzel- und Gruppenunterhaltungen und Veranstaltungsaufgaben. Geteilte Texte und Veranstaltungsdaten können erhalten bleiben. Bei Zu- und Absagen bleiben Antwort, Zeitpunkt und gegebenenfalls der vorgegebene Abwesenheitsgrund erhalten. Bei Anmeldungen bleiben Status, Zeitpunkte, Checkbox-Antworten und ausgewählte Optionen erhalten. Anwesenheitseinträge behalten Status und Zeitpunkte. Der Hub löscht Kommentare zu Anmeldungen und Rückmeldungen, frei formulierte Abwesenheitsgründe und Freitextantworten auf Anmeldefragen. Text oder Kontext kann dich weiterhin identifizieren.",
-        "limitations": "In einer Einzelunterhaltung kann das verbleibende Mitglied frühere Nachrichten weiterhin lesen. Du wirst als „Ehemaliges Mitglied“ angezeigt. Neue Nachrichten sind in der Unterhaltung ausgeschlossen. Wenn beide Konten gelöscht werden, können die Nachrichten ohne Verknüpfung mit den Konten gespeichert bleiben. Für Kopien in E-Mails, Protokollen, Sicherungen, auf Geräten oder bei verbundenen Diensten gelten gesonderte Abläufe. Kontaktiere uns, wenn du bestimmte Angaben entfernen lassen möchtest."
+        "body": "Wenn die Verwaltung ein deaktiviertes Konto erfolgreich löscht, entfernt der Hub das Konto, seine Zugangsdaten, Zwei-Faktor-Daten und Passkeys, Sitzungen, kontobezogene Freigaben und Token, Einstellungen, singbare Stimmlagen, Mitgliedsstatus, Lesemarkierungen, Push-Abonnements und Zustelldaten des Kontos.",
+        "details": "Der Hub entfernt den Kontobezug aus geteilten Datensätzen wie Beiträgen, Nachrichten in Einzel- und Gruppenunterhaltungen und Veranstaltungsaufgaben. Geteilte Texte und Veranstaltungsdaten können erhalten bleiben. Frühere Mitgliedschaften und Ämter bleiben mit Gruppe, Amt und Datumsangaben, aber ohne deinen Namen erhalten, damit die Geschichte des Chors vollständig bleibt. Ein Amt, das nur eine Person innehatte, kann durch andere Aufzeichnungen weiterhin erkennbar sein. Bei Zu- und Absagen bleiben Antwort, Zeitpunkt und gegebenenfalls der vorgegebene Abwesenheitsgrund erhalten. Bei Anmeldungen bleiben Status, Zeitpunkte, Checkbox-Antworten und ausgewählte Optionen erhalten. Anwesenheitseinträge behalten Status und Zeitpunkte. Der Hub löscht Kommentare zu Anmeldungen und Rückmeldungen, frei formulierte Abwesenheitsgründe und Freitextantworten auf Anmeldefragen. Text oder Kontext kann dich weiterhin identifizieren.",
+        "limitations": "In einer Einzelunterhaltung kann das verbleibende Mitglied frühere Nachrichten weiterhin lesen. Du wirst als „Gelöschtes Mitglied“ angezeigt. Neue Nachrichten sind in der Unterhaltung ausgeschlossen. Wenn beide Konten gelöscht werden, können die Nachrichten ohne Verknüpfung mit den Konten gespeichert bleiben. Für Kopien in E-Mails, Protokollen, Sicherungen, auf Geräten oder bei verbundenen Diensten gelten gesonderte Abläufe. Kontaktiere uns, wenn du bestimmte Angaben entfernen lassen möchtest."
       },
       "rights": {
         "title": "Deine Rechte",
@@ -410,7 +414,7 @@
     "writePost": "Beitrag schreiben",
     "emptyTitle": "Noch keine Beiträge",
     "emptyDescription": "Beiträge des Vorstands werden hier angezeigt.",
-    "formerMember": "Ehemaliges Mitglied",
+    "erasedMember": "Gelöschtes Mitglied",
     "bylineSeparator": "·",
     "unread": "Ungelesen",
     "unreadPosts": "Ungelesen",
@@ -466,6 +470,7 @@
     "moreTargets": "+{count} weitere",
     "chooseAudience": "Zielgruppe auswählen",
     "allCsk": "Ganz CSK",
+    "includeFormer": "Ehemalige Mitglieder einbeziehen",
     "archivedGroup": "{name} (archiviert)",
     "targetNoLongerAvailable": "{name} (nicht mehr verfügbar)",
     "commandConflict": "Dieser Beitrag wurde geändert, seit du ihn geöffnet hast. Lade die Seite neu und prüfe die aktuelle Version, bevor du es erneut versuchst.",
@@ -529,8 +534,7 @@
     "title": "Mitglieder",
     "loading": "Mitglieder werden geladen",
     "search": "Name oder E-Mail suchen",
-    "active": "Aktive Mitglieder",
-    "inactive": "Deaktivierte Mitglieder",
+    "active": "Mit Zugang",
     "all": "Alle Mitglieder",
     "status": "Status",
     "joined": "CSK beigetreten",
@@ -538,8 +542,7 @@
     "actions": "Aktionen",
     "emailVerified": "E-Mail bestätigt",
     "emailNotVerified": "E-Mail nicht bestätigt",
-    "activeStatus": "Aktiv",
-    "inactiveStatus": "Deaktiviert",
+    "activeStatus": "Hat Zugang",
     "pending": "Ausstehend",
     "noMatches": "Keine Mitglieder entsprechen diesen Filtern.",
     "add": "Mitglied hinzufügen",
@@ -594,9 +597,6 @@
     "discard": "Verwerfen",
     "sendingInvites": "Einladungen werden gesendet",
     "confirmAndSendInvites": "Bestätigen und Einladungen senden",
-    "activate": "Aktivieren",
-    "activateDescription": "Dadurch wird der Zugriff des Mitglieds wiederhergestellt, damit es sich erneut bei {appName} anmelden kann.",
-    "memberActivated": "Mitglied aktiviert",
     "memberCanSignIn": "{memberName} kann sich wieder anmelden.",
     "deactivate": "Deaktivieren",
     "deactivateDescription": "Das Mitglied erhält keine Benachrichtigungen mehr und verliert den Zugang zu seinem Konto. Konto und Verlauf bleiben erhalten; ein Administrator kann den Zugriff später wiederherstellen.",
@@ -624,8 +624,6 @@
     "memberActionErrors": {
       "unavailable": "Die Aktion konnte gerade nicht ausgeführt werden. Bitte versuche es erneut.",
       "userNotFound": "Der Benutzer wurde nicht gefunden.",
-      "alreadyActive": "Der Benutzer ist bereits aktiv.",
-      "alreadyInactive": "Der Benutzer ist bereits deaktiviert.",
       "cannotDeactivateSelf": "Du kannst dein eigenes Konto nicht deaktivieren.",
       "cannotEraseSelf": "Du kannst dein eigenes Konto nicht löschen.",
       "cannotChangeOwnRole": "Du kannst deine eigene Rolle nicht ändern.",
@@ -636,14 +634,47 @@
       "confirmationMismatch": "Gib die Löschbestätigung genau ein, um diesen Benutzer zu löschen.",
       "alreadyActivated": "Der Benutzer hat die Kontoaktivierung bereits abgeschlossen.",
       "twoFactorNotEnabled": "Dieser Benutzer nutzt keine Zwei-Faktor-Anmeldung.",
-      "cannotResetOwnTwoFactor": "Schalte deine eigene Zwei-Faktor-Anmeldung in deinen Einstellungen aus."
+      "cannotResetOwnTwoFactor": "Schalte deine eigene Zwei-Faktor-Anmeldung in deinen Einstellungen aus.",
+      "notDeactivated": "Der Benutzer ist nicht deaktiviert.",
+      "alreadyDeactivated": "Der Benutzer ist bereits deaktiviert.",
+      "memberKeepsAccess": "Aktive und passive Mitglieder behalten ihren Zugang. Markiere das Mitglied zuerst als ehemalig."
     },
     "actionsFor": "Aktionen für {memberName}",
     "manageRoles": "Rollen verwalten",
     "dialogTitle": "{action} {memberName}?",
     "typeToConfirm": "Zum Bestätigen {confirmation} eingeben",
     "admin": "Administrator",
-    "adminDescription": "Kann Mitglieder einladen und verwalten."
+    "adminDescription": "Kann Mitglieder einladen und verwalten.",
+    "deactivated": "Deaktivierte Mitglieder",
+    "deactivatedStatus": "Deaktiviert",
+    "reactivate": "Reaktivieren",
+    "reactivateDescription": "Dadurch wird der Zugriff des Mitglieds wiederhergestellt, damit es sich erneut bei {appName} anmelden kann.",
+    "memberReactivated": "Mitglied reaktiviert",
+    "access": "Zugang",
+    "allStatuses": "Alle Status",
+    "changeStatus": "Mitgliedsstatus ändern",
+    "associationStatus": "Mitgliedsstatus",
+    "association": {
+      "title": "Mitgliedsstatus von {memberName}",
+      "description": "Passive Mitglieder behalten ihre Plätze und ihren Zugang während einer Pause. Ehemalige Mitglieder verlassen heute alle aktuellen Besetzungen, können sich aber weiterhin anmelden.",
+      "status": "Mitgliedsstatus",
+      "save": "Status speichern",
+      "saving": "Wird gespeichert…",
+      "saved": "Mitgliedsstatus aktualisiert",
+      "markFormer": "Als ehemalig markieren",
+      "previewLoading": "Aktuelle Plätze werden geprüft…",
+      "previewFailed": "Was enden würde, konnte nicht geladen werden. Bitte versuche es erneut.",
+      "departureSummary": "{memberName} als ehemalig zu markieren gilt ab heute.",
+      "nothingEnds": "{memberName} hat keine aktuellen oder geplanten Plätze.",
+      "endsToday": "Endet heute",
+      "cancelled": "Wird vor Beginn abgesagt",
+      "since": "{label}, seit {date}",
+      "from": "{label}, ab {date}",
+      "positionIn": "{position}, {context}",
+      "keepsAdmin": "{memberName} behält die Admin-Rolle. Ändere Rollen bei Bedarf separat.",
+      "historyKept": "Frühere Zeiträume bleiben im Verlauf. Unterhaltungen bleiben unverändert."
+    },
+    "invitationStatusDescription": "Wähle keine Vereinsmitgliedschaft für jemanden außerhalb von CSK, etwa einen Gastdirigenten."
   },
   "AccountSettings": {
     "pageTitle": "Kontoeinstellungen",
@@ -823,7 +854,7 @@
     "title": "Nachrichten",
     "backToInbox": "Zurück zu den Nachrichten",
     "chooseConversation": "Wähle eine Unterhaltung",
-    "formerMember": "Ehemaliges Mitglied",
+    "erasedMember": "Gelöschtes Mitglied",
     "readOnly": "Diese Unterhaltung ist schreibgeschützt.",
     "ageNow": "jetzt",
     "ageMinutes": "{count}Min",
@@ -850,7 +881,6 @@
     "startConversationFailed": "Die Unterhaltung konnte nicht gestartet werden. Bitte versuche es erneut.",
     "sending": "Wird gesendet…",
     "sendMessage": "Nachricht senden",
-    "otherMemberInactive": "Das Konto des anderen Mitglieds ist deaktiviert.",
     "loadOlder": "Ältere Nachrichten laden",
     "loadOlderFailed": "Ältere Nachrichten konnten nicht geladen werden. Bitte versuche es erneut.",
     "sentAt": "Gesendet {date}",
@@ -862,17 +892,17 @@
       "idempotency-key-required": "Diese Anfrage konnte nicht abgeschlossen werden. Bitte versuche es erneut.",
       "idempotency-key-reused": "Diese Anfrage wurde bereits mit anderen Angaben verwendet. Bitte versuche es erneut.",
       "self-recipient": "Du kannst keine Unterhaltung mit dir selbst beginnen.",
-      "recipient-inactive": "Das Konto dieses Empfängers ist deaktiviert.",
       "conversation-send-forbidden": "Du kannst in dieser Unterhaltung keine Nachrichten senden.",
       "group-management-forbidden": "Du kannst diese Gruppenunterhaltung nicht verwalten.",
       "conversation-unavailable": "Diese Unterhaltung kann keine Nachrichten empfangen.",
-      "conversation-recipient-inactive": "Diese Unterhaltung ist schreibgeschützt, weil das Konto des anderen Mitglieds deaktiviert ist.",
       "conversation-view-forbidden": "Du kannst diese Unterhaltung nicht ansehen.",
       "conversation-not-found": "Diese Unterhaltung wurde nicht gefunden.",
       "read-position-invalid": "Diese Leseposition ist ungültig.",
       "unexpected": "Deine Nachricht konnte nicht gesendet werden. Bitte versuche es erneut.",
       "group-name-invalid": "Gib einen Gruppennamen mit 1–100 Zeichen ein.",
-      "group-members-too-many": "Wähle höchstens 100 Mitglieder auf einmal."
+      "group-members-too-many": "Wähle höchstens 100 Mitglieder auf einmal.",
+      "recipient-deactivated": "Das Konto dieses Empfängers ist deaktiviert.",
+      "conversation-recipient-deactivated": "Diese Unterhaltung ist schreibgeschützt, weil das Konto des anderen Mitglieds deaktiviert ist."
     },
     "conversations": "Unterhaltungen",
     "directConversation": "Direkte Unterhaltung",
@@ -896,7 +926,8 @@
     "noMessages": "Noch keine Nachrichten.",
     "groupUpdated": "Unterhaltung aktualisiert.",
     "savingGroup": "Wird gespeichert…",
-    "groupUpdateFailed": "Die Unterhaltung konnte nicht aktualisiert werden. Bitte versuche es erneut."
+    "groupUpdateFailed": "Die Unterhaltung konnte nicht aktualisiert werden. Bitte versuche es erneut.",
+    "otherMemberDeactivated": "Das Konto des anderen Mitglieds ist deaktiviert."
   },
   "MemberProfiles": {
     "rosterView": "Liste",
@@ -941,9 +972,9 @@
     "backToProfile": "Zurück zum Profil",
     "editErrors": {
       "sign-in-required": "Melde dich an, um dein Profil zu bearbeiten.",
-      "inactive-user": "Dein Konto ist deaktiviert.",
       "invalid-voices": "Wähle nur die aufgeführten Stimmen.",
-      "unexpected": "Dein Profil konnte nicht gespeichert werden. Bitte versuche es erneut."
+      "unexpected": "Dein Profil konnte nicht gespeichert werden. Bitte versuche es erneut.",
+      "deactivated-user": "Dein Konto ist deaktiviert."
     },
     "editHistory": "Verlauf bearbeiten",
     "doneEditingHistory": "Fertig",
@@ -973,6 +1004,7 @@
   },
   "MemberCv": {
     "joinedCsk": "CSK beigetreten",
+    "leftCsk": "CSK verlassen",
     "current": "Aktuell",
     "joined": "{singsAs} beigetreten",
     "transferred": "Gewechselt zu {singsAs}",
@@ -1051,7 +1083,10 @@
       "group-name-derived": "Die Bezeichnung dieser Gruppe wird aus Typ, Organisationsjahr, Chor oder der Stimme der Sektion abgeleitet und kann nicht geändert werden.",
       "voice-not-sung-by-member": "Die Person hat diese Stimme weder angegeben noch singt sie sie in einem Chor.",
       "group-name-ambiguous": "Mehrere Gruppen haben diesen Namen. Benenne eine um oder füge dies von Hand hinzu.",
-      "history-changed": "Der Verlauf hat sich seit der Prüfung des Plans geändert. Prüfe ihn erneut."
+      "history-changed": "Der Verlauf hat sich seit der Prüfung des Plans geändert. Prüfe ihn erneut.",
+      "former-member": "Diese Person hat CSK verlassen. Mache sie zu einem aktiven oder passiven Mitglied, bevor sie einen neuen Platz erhält.",
+      "association-status-changed": "Der Verlauf kann den Status ab heute nicht ändern. Nutze „Mitgliedsstatus ändern“ unter Benutzer.",
+      "association-period-not-found": "Der Mitgliedszeitraum wurde nicht gefunden."
     },
     "positionLabels": {
       "Chair": "Vorsitzende:r",
@@ -1228,7 +1263,8 @@
       "costInfoDescription": "Zum Beispiel \"200 kr inkl. Essen, 150 kr für neue Mitglieder\".",
       "targetsTitle": "Publikum",
       "targetsDescription": "Für wen ist die Veranstaltung?",
-      "everyoneInCsk": "Diese Veranstaltung ist für alle in CSK: jeden Benutzer, unabhängig von seinen Mitgliedschaften.",
+      "everyoneInCsk": "Diese Veranstaltung ist für alle in CSK.",
+      "includeFormer": "Ehemalige Mitglieder einbeziehen",
       "anyGroup": "Jede Gruppe",
       "anyVoice": "Jede Stimmlage",
       "targetGroup": "Zielgruppe {number}: Gruppe",
@@ -1449,7 +1485,9 @@
       "comment": "Kommentar",
       "answeredAt": "Geantwortet",
       "erased": "Gelöschtes Mitglied",
-      "late": "Verspätet"
+      "late": "Verspätet",
+      "includePassive": "Passive Mitglieder einbeziehen",
+      "includeFormer": "Ehemalige Mitglieder einbeziehen"
     },
     "schedule": {
       "title": "Probenplan",
@@ -1719,7 +1757,6 @@
       "vacant": "Unbesetzt",
       "nobody": "Niemand",
       "planned": "Geplant",
-      "inactive": "Deaktiviert",
       "appoint": "Besetzen",
       "replace": "Ersetzen",
       "plan": "Planen",
@@ -1738,7 +1775,9 @@
       "clearPlanTitle": "{name} aus {position} entfernen?",
       "fromDate": "{name} ab {date}",
       "startsOn": "ab {date}",
-      "period": "{start} – {end}"
+      "period": "{start} – {end}",
+      "deactivated": "Deaktiviert",
+      "erased": "Gelöschtes Mitglied"
     },
     "board": {
       "title": "Vorstand",
@@ -1844,6 +1883,16 @@
     },
     "memberHistory": {
       "loading": "Verlauf wird geladen",
+      "associationPeriods": "Mitgliedschaft in CSK",
+      "noAssociationPeriods": "Kein Mitgliedsstatus erfasst.",
+      "addAssociationPeriod": "Früheren Status hinzufügen",
+      "addAssociation": "Mitgliedsstatus",
+      "associationHint": "Aktiv, passiv oder ehemalig, für eine vergangene Zeit",
+      "associationStatus": "Mitgliedsstatus",
+      "recordAssociation": "Fehlenden Mitgliedsstatus hinzufügen",
+      "correctAssociation": "{status} korrigieren",
+      "correctCurrentAssociation": "Korrigiert den Tag, an dem dieser Status begann. Einen anderen Status vergibst du unter Benutzer mit „Mitgliedsstatus ändern“.",
+      "correctEarlierAssociation": "Ändert den Eintrag selbst, als wäre er immer so gewesen.",
       "addPlacement": "Chorplatzierung",
       "addTenure": "Amt",
       "addCommittee": "Ausschussjahr",
@@ -1942,5 +1991,16 @@
     "failedTitle": "Etwas ist schiefgelaufen",
     "failedDescription": "Die Seite konnte nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.",
     "retry": "Erneut versuchen"
+  },
+  "AssociationStatus": {
+    "badge": {
+      "active": "Aktiv",
+      "passive": "Passiv",
+      "former": "Alumni"
+    },
+    "active": "Aktives Mitglied",
+    "passive": "Passives Mitglied",
+    "former": "Ehemaliges Mitglied",
+    "none": "Keine Vereinsmitgliedschaft"
   }
 }

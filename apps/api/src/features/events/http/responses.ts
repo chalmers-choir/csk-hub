@@ -1,5 +1,5 @@
 import { LONG_TEXT_MAX_LENGTH, SHORT_TEXT_MAX_LENGTH } from "@csk-hub/shared/features/events/limits"
-import { RSVP_ANSWER_VALUES } from "@csk-hub/shared/shared/enum-values"
+import { ASSOCIATION_STATUS_VALUES, RSVP_ANSWER_VALUES } from "@csk-hub/shared/shared/enum-values"
 import { createRoute, z } from "@hono/zod-openapi"
 import {
   createRouter,
@@ -28,6 +28,11 @@ export const OwnResponseSchema = z.object({
   late: z.boolean()
 })
 
+const AssociationStatusSchema = z
+  .enum(ASSOCIATION_STATUS_VALUES)
+  .nullable()
+  .openapi({ description: "The person's Association membership status today; null without one." })
+
 export const EventResponsesSchema = z
   .object({
     counts: z.object({ Yes: z.int(), No: z.int(), Maybe: z.int() }),
@@ -41,10 +46,13 @@ export const EventResponsesSchema = z
         reasonLabel: z.string().nullable(),
         reasonText: z.string().nullable(),
         respondedAt: instant(),
-        late: z.boolean()
+        late: z.boolean(),
+        associationStatus: AssociationStatusSchema
       })
     ),
-    notAnswered: z.array(z.object({ id: z.string(), name: z.string() }))
+    notAnswered: z
+      .array(z.object({ id: z.string(), name: z.string(), associationStatus: AssociationStatusSchema }))
+      .openapi({ description: "Everyone in the Audience who has not answered, Passive and Former members included." })
   })
   .openapi("EventResponses")
 

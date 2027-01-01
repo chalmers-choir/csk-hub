@@ -113,12 +113,16 @@ export function postCommandFailure(result: ApiResult<unknown>, command: PostComm
  * Checks the form before sending: a publish, or an edit of a published Post, must name an
  * audience; drafts may not. The API checks all of this again.
  */
-function validated({ title, body, publisherGroupId, audienceAll, targets }: PostFormValues, audienceRequired: boolean) {
+function validated(
+  { title, body, publisherGroupId, audienceAll, includeFormer, targets }: PostFormValues,
+  audienceRequired: boolean
+) {
   const input = postFormSchema.safeParse({
     title,
     body: body ? JSON.stringify(body) : "",
     publisherGroupId: publisherGroupId ?? "",
     audienceAll,
+    includeFormer,
     targets
   })
   if (!input.success) {
@@ -134,8 +138,8 @@ function validated({ title, body, publisherGroupId, audienceAll, targets }: Post
   return requestBody(input.data)
 }
 
-function requestBody({ title, body, publisherGroupId, audienceAll, targets }: PostFormInput) {
-  return { title, body: body as RichTextDocument, publisherGroupId, audienceAll, targets }
+function requestBody({ title, body, publisherGroupId, audienceAll, includeFormer, targets }: PostFormInput) {
+  return { title, body: body as RichTextDocument, publisherGroupId, audienceAll, includeFormer, targets }
 }
 
 async function write<T>(call: () => Promise<ApiResult<T>>): Promise<T> {

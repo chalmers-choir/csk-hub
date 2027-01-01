@@ -1,3 +1,4 @@
+import { type AssociationStatus, keepsHubAccess } from "@csk-hub/shared/features/user-management/association"
 import { MoreHorizontalIcon } from "lucide-react"
 import { useTranslations } from "@/core/i18n/translations"
 import { Button } from "@/shared/ui/base/button"
@@ -9,19 +10,23 @@ import {
 } from "@/shared/ui/base/dropdown-menu"
 import type { UserAction } from "./mutations"
 
-/** The actions that apply to a User as they are now. Only an inactive User can be deleted. */
+/** The actions that apply to a User as they are now. Only a deactivated User can be deleted. */
 export function UserActionsMenu({
   userName,
-  inactive,
+  deactivated,
   hasPassword,
   twoFactorEnabled,
+  onChangeStatus,
+  associationStatus,
   onDetails,
   onAction
 }: {
   userName: string
-  inactive: boolean
+  deactivated: boolean
   hasPassword: boolean
   twoFactorEnabled: boolean
+  onChangeStatus: () => void
+  associationStatus: AssociationStatus | null
   onDetails: () => void
   onAction: (action: UserAction) => void
 }) {
@@ -38,6 +43,7 @@ export function UserActionsMenu({
       />
       <DropdownMenuContent align="end">
         <DropdownMenuItem onClick={onDetails}>{t("details")}</DropdownMenuItem>
+        <DropdownMenuItem onClick={onChangeStatus}>{t("changeStatus")}</DropdownMenuItem>
         <DropdownMenuItem onClick={() => onAction("role")}>{t("manageRoles")}</DropdownMenuItem>
         {!hasPassword ? (
           <DropdownMenuItem onClick={() => onAction("invite")}>{t("sendInvitation")}</DropdownMenuItem>
@@ -45,16 +51,16 @@ export function UserActionsMenu({
         {twoFactorEnabled ? (
           <DropdownMenuItem onClick={() => onAction("resetTwoFactor")}>{t("resetTwoFactor")}</DropdownMenuItem>
         ) : null}
-        {inactive ? (
+        {deactivated ? (
           <>
-            <DropdownMenuItem className="text-warning focus:text-warning" onClick={() => onAction("activate")}>
-              {t("activate")}
+            <DropdownMenuItem className="text-warning focus:text-warning" onClick={() => onAction("reactivate")}>
+              {t("reactivate")}
             </DropdownMenuItem>
             <DropdownMenuItem variant="destructive" onClick={() => onAction("delete")}>
               {t("delete")}
             </DropdownMenuItem>
           </>
-        ) : (
+        ) : keepsHubAccess(associationStatus) ? null : (
           <DropdownMenuItem variant="destructive" onClick={() => onAction("deactivate")}>
             {t("deactivate")}
           </DropdownMenuItem>

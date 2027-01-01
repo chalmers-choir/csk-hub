@@ -69,8 +69,8 @@ async function writePost<Saved extends { id: string }>(
       if (existing && resource?.revision !== existing.revision) return { status: "conflict" as const }
 
       if (content) {
-        const { publisherGroupId, audienceAll, targets: proposedTargets } = content
-        const proposed = { publisherGroupId, audienceAll, targets: proposedTargets }
+        const { publisherGroupId, audienceAll, includeFormer, targets: proposedTargets } = content
+        const proposed = { publisherGroupId, audienceAll, includeFormer, targets: proposedTargets }
         access.requirePermission({ action: "post.address", context: { ...context, proposed, publishing } })
         if (action === "post.publish" && resource) {
           access.requirePermission({ action, context: { ...context, post: { ...resource, publisherGroupId } } })

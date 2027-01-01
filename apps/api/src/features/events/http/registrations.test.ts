@@ -5,10 +5,12 @@ import { describeWithDatabase } from "@test/database"
 import { and, eq } from "drizzle-orm"
 import { getEnv } from "@/core/config/env"
 import { activityDelivery } from "@/core/db/schema/activity"
+import { associationMembership } from "@/core/db/schema/association-membership"
 import { user } from "@/core/db/schema/auth"
-import { event } from "@/core/db/schema/events"
+import { event, eventTarget } from "@/core/db/schema/events"
 import { updateUserPreferences } from "@/core/preferences"
 import { directMembership } from "@/core/db/schema/org-structure"
+import { endParticipation } from "@/features/org-structure"
 import { createEventsTestDatabase, uniqueName } from "../test-support"
 
 const env = getEnv()
@@ -132,6 +134,14 @@ describeWithDatabase("Registrations over HTTP", database, (t) => {
       .update(event)
       .set({ respondBy: new Date(Date.now() - 60_000) })
       .where(eq(event.id, eventId))
+  }
+
+  /** Erasure ends what is current before the User goes. */
+  async function erase(userId: string) {
+    await t.db.transaction(async (tx) => {
+      await endParticipation(tx, { userId, today: stockholmDate(new Date()) })
+      await tx.delete(user).where(eq(user.id, userId))
+    })
   }
 
   /** Runs `work` with the outbox enabled, returning the deliveries it queued. */
@@ -409,6 +419,32 @@ describeWithDatabase("Registrations over HTTP", database, (t) => {
       { name: "Departed", queuePosition: null },
       { name: "Deactivated", queuePosition: null }
     ])
+  })
+
+  test("for everyone in CSK, Former members sign up and get places only when the Event includes them", async () => {
+    const { eventId, choir, questions } = await sittning({ capacity: 1 })
+    await t.db.delete(eventTarget).where(eq(eventTarget.eventId, eventId))
+    const holder = await member(choir, "Holder")
+    const leaving = await member(choir, "Leaving")
+    const waiting = await member(choir, "Waiting")
+    for (const signed of [holder, leaving, waiting]) {
+      expect((await register(eventId, signed.cookie, allergies(questions))).status).toBe(200)
+    }
+    await t.db
+      .insert(associationMembership)
+      .values({ userId: leaving.member.id, status: "former", startDate: stockholmDate(new Date()) })
+    expect(await ownRegistration(eventId, waiting.cookie)).toMatchObject({ queuePosition: 1 })
+
+    const former = await h.signedIn({ name: "Former" })
+    await t.db
+      .insert(associationMembership)
+      .values({ userId: former.member.id, status: "former", startDate: "2020-01-01" })
+    const refused = await register(eventId, former.cookie, allergies(questions))
+    expect((await json(refused)).code).toBe("NOT_IN_AUDIENCE")
+
+    await t.db.update(event).set({ includeFormer: true }).where(eq(event.id, eventId))
+    expect((await register(eventId, former.cookie, allergies(questions))).status).toBe(200)
+    expect(await ownRegistration(eventId, waiting.cookie)).toMatchObject({ queuePosition: 2 })
   })
 
   test("a manager cannot promote an ineligible queue head after the deadline", async () => {
@@ -736,8 +772,8 @@ describeWithDatabase("Registrations over HTTP", database, (t) => {
     await register(eventId, ada.cookie, allergies(questions, "Shellfish"))
     await register(eventId, bo.cookie, allergies(questions))
     await register(eventId, cy.cookie, allergies(questions))
-    await t.db.delete(user).where(eq(user.id, bo.member.id))
-    await t.db.delete(user).where(eq(user.id, ada.member.id))
+    await erase(bo.member.id)
+    await erase(ada.member.id)
 
     // Erasure frees Ada's place; the next change that fills places skips the erased Bo for Cy.
     expect(await json(await register(eventId, cy.cookie, allergies(questions, "Nuts")))).toEqual({

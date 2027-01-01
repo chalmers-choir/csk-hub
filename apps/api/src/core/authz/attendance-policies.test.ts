@@ -17,7 +17,8 @@ const rehearsal: AttendanceEventAttributes = {
   organiserGroupId: null,
   seriesId: null,
   startsAt: starts,
-  endsAt: ends
+  endsAt: ends,
+  includeFormer: false
 }
 const choir: AudienceMembership = {
   groupId: "choir-a",
@@ -47,7 +48,7 @@ describe("reporting your own attendance", () => {
         context: {
           event: rehearsal,
           targets: targetChoir("choir-a"),
-          memberships: [choir, section],
+          member: { memberships: [choir, section], associationPeriods: [] },
           ownRecord: null,
           now: dayAfter,
           ...changes
@@ -68,7 +69,7 @@ describe("reporting your own attendance", () => {
   })
 
   test("is for the Audience of an Event that took place", () => {
-    expect(canReport({ memberships: [] })).toBe(false)
+    expect(canReport({ member: { memberships: [], associationPeriods: [] } })).toBe(false)
     expect(canReport({ event: { ...rehearsal, status: "Cancelled" } })).toBe(false)
   })
 })
@@ -94,7 +95,7 @@ describe("a Stämförälder and their Section's attendance", () => {
     groups: [sectionGroup],
     memberships: [],
     positionAppointments: [sectionParent],
-    memberMemberships: [choir, section],
+    member: { memberships: [choir, section], associationPeriods: [] },
     now: dayAfter
   }
   const can = (action: "attendance.view" | "attendance.record", changes: Partial<typeof context> = {}) =>
@@ -120,7 +121,11 @@ describe("a Stämförälder and their Section's attendance", () => {
   })
 
   test("reaches no other Section and no Event for another Choir", () => {
-    expect(canRecord({ memberMemberships: [choir, { ...section, groupId: "section-b" }] })).toBe(false)
+    expect(
+      canRecord({
+        member: { memberships: [choir, { ...section, groupId: "section-b" }], associationPeriods: [] }
+      })
+    ).toBe(false)
     expect(canRecord({ targets: targetChoir("choir-b") })).toBe(false)
   })
 })

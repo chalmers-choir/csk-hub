@@ -79,7 +79,7 @@ describeWithDatabase("Group Conversations", database, (t) => {
 
     await expect(add([f.outsider, "missing"])).rejects.toMatchObject({ kind: "recipient-required" })
     await t.db.update(user).set({ banned: true }).where(eq(user.id, f.first))
-    await expect(add([f.outsider, f.first])).rejects.toMatchObject({ kind: "recipient-inactive" })
+    await expect(add([f.outsider, f.first])).rejects.toMatchObject({ kind: "recipient-deactivated" })
 
     expect(await members(conversationId)).toHaveLength(3)
   })

@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router"
 import { ChevronLeftIcon } from "lucide-react"
 import { useTranslations } from "@/core/i18n/translations"
+import { AssociationStatusBadge } from "@/features/members/association-status"
 import { MemberAvatar } from "@/shared/ui/MemberAvatar"
 import { cn } from "@/shared/utils"
 import type { Conversation } from "../queries"
@@ -15,13 +16,14 @@ export function ConversationTopBar({
   conversation: Conversation
 }) {
   const t = useTranslations("Messages")
-  const title = conversation.otherMemberName ?? t("formerMember")
+  const title = conversation.otherMemberName ?? t("erasedMember")
   const titleContent = (
     <>
       {conversation.kind === "direct" ? (
         <MemberAvatar small name={title} image={conversation.otherMemberImage} />
       ) : null}
       <span className="truncate">{title}</span>
+      {conversation.otherMemberIsFormer ? <AssociationStatusBadge status="former" /> : null}
     </>
   )
 

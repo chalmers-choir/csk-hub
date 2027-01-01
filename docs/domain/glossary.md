@@ -10,7 +10,8 @@ else here, or that we don't use for this. For how the ideas connect, read the
 ## People and Posts
 
 **User**:
-A person with an account in CSK Hub. User status is distinct from Membership in a Group.
+A person with an account in CSK Hub. Hub access, Association membership and Membership in a
+Group are distinct.
 
 **CSK**:
 Chalmers Sångkör is the single student association served by the platform. CSK is also the name of the collective choir formed when singers from the association appear together.
@@ -31,15 +32,45 @@ obtainable only this way; there is no public sign-up. An Invite creates the User
 immediately — it is an action, not a pending object that can be cancelled.
 _Avoid_: Registration, sign-up, enrolment
 
+**Association membership**:
+A User's relationship with CSK itself, apart from their Hub access, Group Memberships, Position
+appointments and permission roles. Its status is Active, Passive or Former. A User may have none:
+an external Dirigent who has never been a CSK member, or an account awaiting classification. An
+Admin changes it explicitly, and the change applies on the day it is made. Every status is kept with
+its dates, as part of the member's history. The Hub's copy calls its status "Membership status", where the page makes clear it is not a Group's.
+_Avoid_: Membership on its own (which is in a Group), account status
+
+**Active member**:
+A current CSK member participating normally. An Invite makes an Active member unless the Admin
+chooses otherwise.
+
+**Passive member**:
+A current CSK member taking time off. They keep their Choir and Section placements, their access
+and what their Groups can see, and may respond to Events; nobody waits for their Response.
+_Avoid_: Inactive, on leave
+
+**Former member**:
+Someone who has left CSK. Becoming Former ends their current Memberships and Position
+appointments that day, cancels planned ones and keeps earlier periods. They keep their Hub access
+and Admin role until an Admin changes them separately, and get no new place in a Group until they
+are Active or Passive again, though past ones can still be recorded. Returning leaves earlier places
+ended. They are marked as Former on their profile, in the directory, on their personal Posts and when
+someone writes to them. A Post or Event for everyone in CSK reaches them only when it includes them.
+_Avoid_: Deactivated, removed, and alumni except on the Swedish and German tag
+
 **Deactivated User**:
-A User whose access has been withdrawn, typically because they have left the organisation.
-They cannot sign in or receive Hub notifications, and their record preserves their historical participation.
+A User whose Hub access an Admin has withdrawn. They cannot sign in or receive Hub
+notifications and are hidden from the default User list, but the record survives so that historical
+participation remains intact.
+Only a Former member or a User without an Association membership can be deactivated; leaving
+CSK does not deactivate anyone by itself.
 _Avoid_: Inactive, deleted, banned, archived, disabled
 
 **Erasure**:
 The permanent destruction of a User's record at their request, under GDPR. Distinct
 from becoming a Deactivated User: erasure is irreversible, removes the User's identity
-from retained Messages while preserving shared Conversation history.
+from retained Messages while preserving shared Conversation history. Past Memberships and Position
+appointments stay without the person, and a finished year shows them as an erased member.
 _Avoid_: Delete, purge, GDPR-delete
 
 **Post**:
@@ -274,12 +305,12 @@ _Avoid_: Host, owner, Audience
 
 **Target**:
 One rule for who an Event is for: a Group, a Voice family, or both together, as in "B in KK".
-Several Targets add up; an Event with none is for everyone in CSK.
+Several Targets add up; an Event with none is for everyone in CSK, Former members only when it includes them.
 _Avoid_: Invitee, recipient, filter
 
 **Audience**:
-The Users an Event is for, worked out from its Targets and the Memberships on the Event's
-date, never stored. Without Targets it is every User, whatever their Memberships.
+The Users an Event is for, worked out from its Targets and the Memberships and status on
+the Event's date, never stored. Without Targets it is everyone in CSK, whatever their Memberships.
 _Avoid_: Invitees, guest list, attendees
 
 **Participation mode**:

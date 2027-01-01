@@ -3,31 +3,18 @@ import { USER_COMMAND_VIOLATIONS } from "@csk-hub/shared/features/user-managemen
 import { accessRoleNames } from "@csk-hub/shared/shared/roles"
 import { createRoute, z } from "@hono/zod-openapi"
 import type { Context } from "hono"
+import { apiError, commandResponses, createRouter, domainError, domainErrorResponse, jsonBody } from "@/core/http"
 import {
-  apiError,
-  commandResponses,
-  createRouter,
-  domainError,
-  domainErrorResponse,
-  jsonBody,
-  jsonResponse
-} from "@/core/http"
-import {
-  activateUserCommand,
   changeUserRoleCommand,
   deactivateUserCommand,
   eraseUserCommand,
+  reactivateUserCommand,
   resendInvitationCommand,
   resetTwoFactorCommand,
   updateUserDetailsCommand,
   type UserCommandResult
 } from "../commands"
-import { emailExists, unavailable, type UsersEnv } from "./context"
-
-const userNotFound = jsonResponse(
-  "No such User.",
-  z.object({ code: z.literal("USER_NOT_FOUND") }).openapi("UserNotFound")
-)
+import { emailExists, unavailable, userNotFound, userParams, type UsersEnv } from "./context"
 
 const commandFailures = {
   ...commandResponses("Done."),
@@ -35,8 +22,6 @@ const commandFailures = {
   409: domainErrorResponse("UserCommandViolation", USER_COMMAND_VIOLATIONS),
   500: unavailable
 }
-
-const userParams = z.object({ userId: z.string().min(1) })
 
 function command(path: string, operationId: string, summary: string) {
   return createRoute({
@@ -63,7 +48,7 @@ const updateUserDetailsRoute = createRoute({
   responses: { ...commandResponses("Done."), 404: userNotFound, 409: emailExists, 500: unavailable }
 })
 
-const activateUserRoute = command("activate", "activateUser", "Reactivates a deactivated User. Admins only.")
+const reactivateUserRoute = command("reactivate", "reactivateUser", "Reactivates a deactivated User. Admins only.")
 
 const deactivateUserRoute = command(
   "deactivate",
@@ -116,7 +101,7 @@ function answer(c: Context<UsersEnv>, result: UserCommandResult) {
   return domainError(c, result.error)
 }
 
-/** Commands on one User's account: their details, status, roles and way of signing in. */
+/** Commands on one User's account: their details, access, roles and way of signing in. */
 export const accountsRouter = createRouter<UsersEnv>()
   .openapi(updateUserDetailsRoute, async (c) => {
     const result = await updateUserDetailsCommand(
@@ -129,8 +114,8 @@ export const accountsRouter = createRouter<UsersEnv>()
     if (result === "user-not-found") return apiError(c, 404, "USER_NOT_FOUND")
     return apiError(c, 500, "UNAVAILABLE")
   })
-  .openapi(activateUserRoute, async (c) =>
-    answer(c, await activateUserCommand(c.var.administration, c.req.valid("param").userId))
+  .openapi(reactivateUserRoute, async (c) =>
+    answer(c, await reactivateUserCommand(c.var.administration, c.req.valid("param").userId))
   )
   .openapi(deactivateUserRoute, async (c) =>
     answer(c, await deactivateUserCommand(c.var.administration, c.req.valid("param").userId))

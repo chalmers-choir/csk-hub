@@ -147,7 +147,7 @@ export function refillGigGroup(
       .where(eq(directMembership.groupId, groupId))
     const userOf = (membershipId: string) => {
       const membership = memberships.find(({ id }) => id === membershipId)
-      if (!membership) throw new RuleViolation("not-a-member")
+      if (!membership || membership.userId === null) throw new RuleViolation("not-a-member")
       return membership.userId
     }
 

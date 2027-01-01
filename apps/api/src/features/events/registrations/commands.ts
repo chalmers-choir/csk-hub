@@ -4,7 +4,7 @@ import { and, eq, ne } from "drizzle-orm"
 import { inAudience } from "@/core/authz/event-audience"
 import type { Database, Transaction } from "@/core/db"
 import { event, eventRegistration } from "@/core/db/schema/events"
-import { listMembershipsOfUser, lockGroupAuthorizationFacts } from "@/features/org-structure"
+import { getAudienceMember, lockGroupAuthorizationFacts } from "@/features/org-structure"
 import type { EventAuthorizer, EventsAccess } from "../access"
 import { RuleViolation, runEventCommand } from "../operation"
 import { eventRefreshRecipients, queueEventRefresh } from "../refresh"
@@ -103,8 +103,8 @@ async function requireInAudience(
   { userId, now }: { userId: string; now: Date }
 ) {
   const targets = await audienceTargets(tx, row.id)
-  const memberships = await listMembershipsOfUser(tx, { userId, from: stockholmDate(row.startsAt) })
-  if (!inAudience(memberships, { startsAt: row.startsAt, targets }, now)) throw new RuleViolation("not-in-audience")
+  const member = await getAudienceMember(tx, { userId, from: stockholmDate(row.startsAt) })
+  if (!inAudience(member, { ...row, targets }, now)) throw new RuleViolation("not-in-audience")
 }
 
 /** Registrations change only on a Published Event in Registration mode, and never after it starts. */

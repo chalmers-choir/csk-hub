@@ -1,4 +1,5 @@
-import { retireAvatar } from "@/features/members/avatar"
+import { stockholmToday } from "@csk-hub/shared/core/dates"
+import { keepsHubAccess } from "@csk-hub/shared/features/user-management/association"
 import type { UserCommandViolation } from "@csk-hub/shared/features/user-management/violations"
 import { getErrorCode, getErrorStatus } from "@csk-hub/shared/shared/errors"
 import { type AccessRole, ADMIN_ROLE, hasAdminRole, USER_ROLE } from "@csk-hub/shared/shared/roles"
@@ -10,6 +11,8 @@ import { account, session, twoFactor, user, verification } from "@/core/db/schem
 import { memberDetails } from "@/core/db/schema/member-details"
 import type { AuthApi } from "@/core/http"
 import { logger } from "@/core/logging"
+import { retireAvatar } from "@/features/members/avatar"
+import { endParticipation, getAssociationStatus, lockUserParticipation } from "@/features/org-structure"
 import { sendActivationInvitation } from "./invite-user"
 
 /**
@@ -87,12 +90,12 @@ async function run(
   }
 }
 
-export async function activateUserCommand(context: UserAdministration, userId: string) {
+export async function reactivateUserCommand(context: UserAdministration, userId: string) {
   const target = await getUser(context.database, userId)
   if (!target) return refuse("user-not-found")
-  if (!target.banned) return refuse("already-active")
+  if (!target.banned) return refuse("not-deactivated")
   return run(
-    "activate",
+    "reactivate",
     () => logger.audit("user.activated", { userId, actorId: context.actorId }),
     () => context.authApi.unbanUser({ headers: context.headers, body: { userId: target.id } })
   )
@@ -102,7 +105,8 @@ export async function deactivateUserCommand(context: UserAdministration, userId:
   const target = await getUser(context.database, userId)
   if (!target) return refuse("user-not-found")
   if (target.id === context.actorId) return refuse("cannot-change-self")
-  if (target.banned) return refuse("already-inactive")
+  if (target.banned) return refuse("already-deactivated")
+  if (keepsHubAccess(await getAssociationStatus(context.database, target.id))) return refuse("member-keeps-access")
   if (await isLastAdmin(context.database, target, true)) return refuse("last-admin")
   return run(
     "deactivate",
@@ -123,6 +127,8 @@ export async function eraseUserCommand(
 ) {
   try {
     const result = await context.database.transaction(async (tx): Promise<UserCommandResult> => {
+      // Keep the participation lock before the User row lock, as with a profile edit.
+      await lockUserParticipation(tx, userId)
       const [target] = await tx
         .select({ id: user.id, banned: user.banned, name: user.name, role: user.role })
         .from(user)
@@ -134,6 +140,8 @@ export async function eraseUserCommand(
       if (await isLastAdmin(tx, target)) return refuse("last-admin")
       if (confirmation !== `delete ${target.name}`) return refuse("confirmation-mismatch")
 
+      // What the foreign keys then leave without a person must be over, or it would hold its Position for good.
+      await endParticipation(tx, { userId: target.id, today: stockholmToday() })
       // Deleting through the foreign keys keeps credentials and sessions in the same write as the User.
       await retireAvatar(tx, storage, publicOrigin, target.id)
       await tx.delete(user).where(eq(user.id, target.id))

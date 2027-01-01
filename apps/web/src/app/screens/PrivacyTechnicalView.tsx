@@ -8,17 +8,11 @@ const inventory = {
     ["profile", "user"],
     ["credentials", "account", "session", "two_factor", "passkey"],
     ["oauth", "oauth_consent", "oauth_access_token", "oauth_refresh_token", "oauth_client", "oauth_client_resource"],
-    [
-      "membership",
-      "direct_membership",
-      "position_appointment",
-      "voice_capability",
-      "user_preferences",
-      "group_membership"
-    ],
+    ["membership", "association_membership", "voice_capability", "user_preferences", "group_membership"],
     ["delivery", "post_read", "conversation_read_state", "push_subscription", "activity_delivery"]
   ],
   retained: [
+    ["participation", "direct_membership", "position_appointment"],
     ["posts", "post", "post_target"],
     ["messages", "message", "conversation", "direct_conversation", "group_conversation"],
     ["assignments", "event", "rehearsal", "gig"],

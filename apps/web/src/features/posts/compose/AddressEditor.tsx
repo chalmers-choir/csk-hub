@@ -6,6 +6,7 @@ import { useTranslations } from "@/core/i18n/translations"
 import { useValidationMessage } from "@/core/i18n/ValidationErrors"
 import { SelectField } from "@/shared/forms/Fields"
 import { Button } from "@/shared/ui/base/button"
+import { Checkbox } from "@/shared/ui/base/checkbox"
 import { DialogClose, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/base/dialog"
 import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/shared/ui/base/field"
 import { RadioGroup, RadioGroupItem } from "@/shared/ui/base/radio-group"
@@ -26,6 +27,7 @@ export function AddressEditor({
   const common = useTranslations("Common")
   const [publisherGroupId, setPublisherGroupId] = useState(initial.publisherGroupId)
   const [audience, setAudience] = useState<AudienceKind>(initialAudience(initial))
+  const [includeFormer, setIncludeFormer] = useState(initial.includeFormer)
   const [rows, setRows] = useState<TargetRow[]>(() =>
     initial.targets.map((target, index) => ({ ...target, key: String(index) }))
   )
@@ -39,7 +41,12 @@ export function AddressEditor({
 
   function done() {
     const targets: PostAudienceTarget[] = rows.map(({ groupId, voiceFamily }) => ({ groupId, voiceFamily }))
-    onDone({ publisherGroupId, audienceAll: audience === "all", targets: audience === "targets" ? targets : [] })
+    onDone({
+      publisherGroupId,
+      audienceAll: audience === "all",
+      includeFormer: audience === "all" && includeFormer,
+      targets: audience === "targets" ? targets : []
+    })
   }
 
   return (
@@ -50,6 +57,7 @@ export function AddressEditor({
       <div className="flex flex-col gap-4">
         <Publisher {...props} publisherGroupId={publisherGroupId} onChange={changePublisher} />
         <AudienceChoice value={audience} missing={Boolean(audienceInvalid) && audience === ""} onChange={setAudience} />
+        {audience === "all" ? <IncludeFormer checked={includeFormer} onChange={setIncludeFormer} /> : null}
         <AnimatePresence initial={false}>
           {audience === "targets" ? (
             <AudienceTargets
@@ -70,6 +78,20 @@ export function AddressEditor({
         </Button>
       </DialogFooter>
     </>
+  )
+}
+
+/** Everyone in CSK leaves out those who have left, unless the Member includes them. */
+function IncludeFormer({ checked, onChange }: { checked: boolean; onChange: (checked: boolean) => void }) {
+  const t = useTranslations("Posts")
+  const id = useId()
+  return (
+    <Field orientation="horizontal">
+      <Checkbox id={id} checked={checked} onCheckedChange={onChange} />
+      <FieldLabel htmlFor={id} className="font-normal">
+        {t("includeFormer")}
+      </FieldLabel>
+    </Field>
   )
 }
 

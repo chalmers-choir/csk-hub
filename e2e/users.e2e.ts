@@ -80,11 +80,25 @@ test("an Admin invites a User who activates, then erases them with their Convers
     await expect(memberPage).toHaveURL(/\/messages\/[0-9a-f-]+$/)
     const directPath = new URL(memberPage.url()).pathname
 
+    // An Active member keeps their access until they leave CSK.
+    await page
+      .getByRole("button", { name: `Actions for ${name}` })
+      .filter({ visible: true })
+      .click()
+    await expect(page.getByRole("menuitem", { name: "Deactivate", exact: true })).toHaveCount(0)
+    await page.getByRole("menuitem", { name: "Change membership status", exact: true }).click()
+    const statusDialog = page.getByRole("dialog", { name: `Membership status for ${name}` })
+    await statusDialog.getByRole("combobox", { name: "Membership status" }).click()
+    await page.getByRole("option", { name: "Former member", exact: true }).click()
+    await expect(statusDialog.getByText(`${name} has no current or planned places.`)).toBeVisible()
+    await statusDialog.getByRole("button", { name: "Mark as former" }).click()
+    await expect(page.getByText("Membership status updated", { exact: true }).filter({ visible: true })).toBeVisible()
+
     const deactivation = await userMenu(page, name, "Deactivate")
     await deactivation.getByRole("button", { name: "Deactivate" }).click()
     await expect(page.getByText("Member deactivated", { exact: true }).filter({ visible: true })).toBeVisible()
 
-    await page.getByRole("combobox", { name: "Status" }).selectOption({ label: "Deactivated members" })
+    await page.getByRole("combobox", { name: "Access" }).selectOption({ label: "Deactivated members" })
     await expect(
       page.getByRole("row").filter({ hasText: name }).getByText("Deactivated", { exact: true })
     ).toBeVisible()
@@ -99,11 +113,11 @@ test("an Admin invites a User who activates, then erases them with their Convers
     await witnessPage.goto(historyPath)
     const history = witnessPage.locator("section[data-full-screen]").getByRole("region", { name: "Messages" })
     await expect(history.getByText(message)).toBeVisible()
-    await expect(history.getByText("Former member", { exact: true })).toBeVisible()
+    await expect(history.getByText("Erased member", { exact: true })).toBeVisible()
 
     await witnessPage.goto(directPath)
     const directHistory = witnessPage.locator("section[data-full-screen]")
-    await expect(directHistory.getByRole("heading", { name: "Former member" })).toBeVisible()
+    await expect(directHistory.getByRole("heading", { name: "Erased member" })).toBeVisible()
     await expect(directHistory.getByRole("region", { name: "Messages" }).getByText(directMessage)).toBeVisible()
     await expect(directHistory.getByText("This conversation is read-only.")).toBeVisible()
     await expect(directHistory.getByRole("button", { name: "Send message" })).toHaveCount(0)

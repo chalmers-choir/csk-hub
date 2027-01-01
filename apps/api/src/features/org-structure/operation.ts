@@ -2,6 +2,7 @@ import { type IsoDate, isIsoDate } from "@csk-hub/shared/core/dates"
 import type { OrgStructureResult, OrgStructureViolation } from "@csk-hub/shared/core/org-structure"
 import { sql } from "drizzle-orm"
 import type { Database, Transaction } from "@/core/db"
+import { getAssociationStatus } from "./read-models/association-periods"
 
 /** Raised inside a command to roll it back; `runOrgStructureCommand` turns it into a result. */
 export class RuleViolation extends Error {
@@ -16,6 +17,9 @@ export class RuleViolation extends Error {
  * A race between two commands ends here rather than in a raw constraint error.
  */
 const CONSTRAINT_VIOLATIONS: Record<string, OrgStructureViolation> = {
+  association_membership_overlap_excl: "period-conflict",
+  association_membership_current_unique: "period-conflict",
+  association_membership_period_check: "period-conflict",
   group_annual_active_check: "annual-group-lifecycle-derived",
   group_annual_identity_unique: "group-name-taken",
   group_continuing_singleton_unique: "group-name-taken",
@@ -93,6 +97,33 @@ export async function lockPositions(tx: Transaction, positions: { contextGroupId
     ({ contextGroupId, positionCode }) => `org-structure:position:${contextGroupId}:${positionCode}`
   )
   for (const key of [...new Set(keys)].sort()) await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${key}))`)
+}
+
+/**
+ * Refuses new participation for a Former member. Departure changes the status under the same User
+ * lock, so call this after `lockUser`.
+ */
+export async function requireNotFormer(tx: Transaction, userId: string) {
+  if ((await getAssociationStatus(tx, userId)) === "former") throw new RuleViolation("former-member")
+}
+
+/**
+ * Lets a Former member's history be recorded and corrected, but refuses a period that reaches past
+ * `today`, unless it corrects a `stored` one that already did. Call after `lockUser`.
+ */
+export async function requireEndedIfFormer(
+  tx: Transaction,
+  {
+    userId,
+    endDate,
+    stored,
+    today
+  }: { userId: string; endDate: IsoDate | null; stored?: { userId: string; endDate: string | null }; today: IsoDate }
+) {
+  const reachesPast = (end: string | null) => end === null || end > today
+  if (!reachesPast(endDate)) return
+  if (stored?.userId === userId && reachesPast(stored.endDate)) return
+  await requireNotFormer(tx, userId)
 }
 
 export function requireDate(value: IsoDate): IsoDate {

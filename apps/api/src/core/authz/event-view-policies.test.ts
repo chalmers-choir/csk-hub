@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test"
 import { GroupType } from "@csk-hub/shared/core/org-structure"
+import type { AudienceMembership } from "./event-audience"
 import type { AuthorizationActor, PermissionContext } from "./model"
 import { evaluatePermission } from "./policy-registry"
 
@@ -11,9 +12,18 @@ const event = {
   type: "Rehearsal" as const,
   seriesId: null,
   status: "Published" as const,
-  startsAt: new Date("2026-10-01T16:00Z")
+  startsAt: new Date("2026-10-01T16:00Z"),
+  includeFormer: false
 }
 const organiser = { id: "organiser", type: GroupType.Board, active: true, organisationYear: null }
+const membership: AudienceMembership = {
+  groupId: "section",
+  groupType: GroupType.Section,
+  choirId: "choir",
+  voice: "B1",
+  startDate: "2020-01-01",
+  endDate: "2026-10-02"
+}
 const context: PermissionContext["event.view"] = {
   event,
   group: organiser,
@@ -21,16 +31,7 @@ const context: PermissionContext["event.view"] = {
   memberships: [],
   positionAppointments: [],
   targets: [{ groupId: "section", groupType: GroupType.Section, voiceFamily: null }],
-  audienceMemberships: [
-    {
-      groupId: "section",
-      groupType: GroupType.Section,
-      choirId: "choir",
-      voice: "B1",
-      startDate: "2020-01-01",
-      endDate: "2026-10-02"
-    }
-  ],
+  member: { memberships: [membership], associationPeriods: [] },
   now
 }
 
@@ -44,7 +45,7 @@ test("scheduled departure retains access until the boundary; historical membersh
       action: "event.view",
       context: {
         ...request,
-        audienceMemberships: request.audienceMemberships.map((m) => ({ ...m, endDate: null })),
+        member: { memberships: [{ ...membership, endDate: null }], associationPeriods: [] },
         now: new Date("2026-09-30")
       }
     })
@@ -59,11 +60,7 @@ test("scheduled departure retains access until the boundary; historical membersh
       action: "event.view",
       context: {
         ...request,
-        audienceMemberships: request.audienceMemberships.map((m) => ({
-          ...m,
-          startDate: "2026-10-02",
-          endDate: null
-        }))
+        member: { memberships: [{ ...membership, startDate: "2026-10-02", endDate: null }], associationPeriods: [] }
       }
     })
   ).toBe(false)

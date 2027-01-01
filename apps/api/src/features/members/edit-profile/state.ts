@@ -6,5 +6,5 @@ export type EditProfileState =
   | { status: "success"; voices: VoiceDivision[]; placed: PlacedVoice[] }
   | {
       status: "error"
-      error: "sign-in-required" | "inactive-user" | "invalid-voices" | "unexpected"
+      error: "sign-in-required" | "deactivated-user" | "invalid-voices" | "unexpected"
     }

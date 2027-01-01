@@ -22,7 +22,7 @@ describeWithDatabase("Saving your own voices", database, (t) => {
     await t.db.update(user).set({ banned: true }).where(eq(user.id, userId))
     const result = await saveOwnVoiceCapabilities({ database: t.db, actor: { userId }, authorize }, ["B1"])
 
-    expect(result).toEqual({ status: "error", error: "inactive-user" })
+    expect(result).toEqual({ status: "error", error: "deactivated-user" })
     expect(await listVoiceCapabilities(t.db, userId)).toEqual(["T1"])
   })
 })

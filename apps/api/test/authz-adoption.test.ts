@@ -41,6 +41,7 @@ describeWithDatabase("adopted Post authorization", database, (t) => {
         body: { type: "doc", content: [{ type: "paragraph" }] },
         publisherGroupId: null,
         audienceAll: true,
+        includeFormer: false,
         targets: []
       }
     })

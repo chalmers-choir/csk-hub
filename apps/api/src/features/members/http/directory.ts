@@ -1,3 +1,4 @@
+import { ASSOCIATION_STATUS_VALUES } from "@csk-hub/shared/shared/enum-values"
 import { createRoute, z } from "@hono/zod-openapi"
 import { createRouter, errorResponses, jsonResponse, requireMember } from "@/core/http"
 import { DIRECTORY_PAGE_SIZE, listMemberDirectory } from "../service"
@@ -8,6 +9,7 @@ const DirectoryMemberSchema = z
     name: z.string(),
     username: z.string().nullable(),
     image: z.string().nullable(),
+    associationStatus: z.enum(ASSOCIATION_STATUS_VALUES).nullable(),
     choirs: z.array(
       z.object({
         id: z.string(),

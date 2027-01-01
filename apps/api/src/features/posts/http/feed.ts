@@ -27,6 +27,7 @@ const PublishedPostFields = {
     .string()
     .nullable()
     .openapi({ description: "A managed avatar URL for a personal Post by an active member; null for Group Posts." }),
+  authorIsFormer: z.boolean().openapi({ description: "Whether the author, when shown, has since left CSK." }),
   showAuthor: z.boolean(),
   publisher: NullableGroupLabelSchema.openapi({ description: "The publishing Group; null for a personal Post." }),
   audienceAll: z.boolean(),
@@ -77,6 +78,7 @@ function publishedFields(entry: Omit<NewsFeedEntry, "body" | "targets">) {
     title: entry.title,
     authorName: entry.authorName,
     authorImage: entry.authorImage,
+    authorIsFormer: entry.authorIsFormer,
     showAuthor: entry.showAuthor,
     publisher: entry.publisher,
     audienceAll: entry.audienceAll,

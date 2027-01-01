@@ -1,6 +1,7 @@
 import { avatarFileId } from "@csk-hub/shared/shared/avatar-url"
 import { MessagingAccessError } from "@csk-hub/shared/features/messaging/model/messaging-error"
 import { and, asc, desc, eq, isNull, lt } from "drizzle-orm"
+import { associationMembership, currentAssociationOf } from "@/core/db/schema/association-membership"
 import { user } from "@/core/db/schema/auth"
 import {
   conversation,
@@ -36,8 +37,14 @@ async function getDirectConversationPage(
 
   const [otherMember] = otherMemberId
     ? await database
-        .select({ name: user.name, image: user.image, banned: user.banned })
+        .select({
+          name: user.name,
+          image: user.image,
+          banned: user.banned,
+          associationStatus: associationMembership.status
+        })
         .from(user)
+        .leftJoin(associationMembership, currentAssociationOf(user.id))
         .where(eq(user.id, otherMemberId))
         .limit(1)
     : []
@@ -75,6 +82,7 @@ async function getDirectConversationPage(
     members: [] as { id: string; name: string }[],
     conversationId,
     otherMemberName: otherMember?.name ?? null,
+    otherMemberIsFormer: otherMember?.associationStatus === "former",
     otherMemberProfileId: otherMember && !otherMember.banned ? otherMemberId : null,
     otherMemberImage:
       otherMember && !otherMember.banned && otherMemberId && avatarFileId(otherMember.image, otherMemberId)
@@ -153,6 +161,7 @@ async function getGroupConversationPage(
       : []
     return {
       kind: "group" as const,
+      otherMemberIsFormer: false,
       conversationId,
       otherMemberName: membership.name,
       canSend,

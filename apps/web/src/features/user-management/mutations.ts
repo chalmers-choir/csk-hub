@@ -1,5 +1,5 @@
 import {
-  activateUser,
+  changeAssociationStatus,
   changeUserRoles,
   deactivateUser,
   eraseUser,
@@ -7,30 +7,33 @@ import {
   type InviteUserError,
   importUsers as inviteRows,
   inviteUser,
+  reactivateUser,
   resendInvitation,
   resetTwoFactor,
   updateUserDetails,
   type UserImportResult
 } from "@csk-hub/api-client"
+import type { AssociationStatus, InvitationStatus } from "@csk-hub/shared/features/user-management/association"
 import type { ImportUserRow } from "@csk-hub/shared/features/user-management/import/schemas"
 import { USER_COMMAND_VIOLATIONS, type UserCommandViolation } from "@csk-hub/shared/features/user-management/violations"
 import { type AccessRole, accessRoleNames } from "@csk-hub/shared/shared/roles"
 import { type MutationFunctionContext, mutationOptions } from "@tanstack/react-query"
 import { command } from "@/core/api-client/command"
 import { type ApiResult, errorKind, read } from "@/core/api-client/result"
-import { organisationQueryKey } from "@/features/org-structure/queries"
 import { membersQueryKey } from "@/features/members/queries"
+import { organisationQueryKey } from "@/features/org-structure/queries"
 import { CommandError } from "@/shared/forms/command-state"
 import { optionalText } from "@/shared/forms/values"
 import { usersQuery } from "./queries"
 
-export type UserAction = "activate" | "deactivate" | "delete" | "invite" | "resetTwoFactor" | "role"
+export type UserAction = "reactivate" | "deactivate" | "delete" | "invite" | "resetTwoFactor" | "role"
 
 const commandFailures = [...USER_COMMAND_VIOLATIONS, "user-not-found", "unavailable"] as const
 const refusalLabels = {
   "user-not-found": "userNotFound",
-  "already-active": "alreadyActive",
-  "already-inactive": "alreadyInactive",
+  "not-deactivated": "notDeactivated",
+  "already-deactivated": "alreadyDeactivated",
+  "member-keeps-access": "memberKeepsAccess",
   "deactivate-first": "deactivateFirst",
   "confirmation-mismatch": "confirmationMismatch",
   "already-activated": "alreadyActivated",
@@ -70,8 +73,8 @@ export type UserActionInput = {
 function send({ action, userId, confirmation, roles = [] }: UserActionInput): Promise<ApiResult<unknown>> {
   const path = { userId }
   switch (action) {
-    case "activate":
-      return activateUser({ path })
+    case "reactivate":
+      return reactivateUser({ path })
     case "deactivate":
       return deactivateUser({ path })
     case "delete":
@@ -144,7 +147,7 @@ export const addUserMutation = mutationOptions<
     const email = invitation.email.trim().toLowerCase()
     let result: Awaited<ReturnType<typeof inviteUser>>
     try {
-      result = await inviteUser({ body: { name, email } })
+      result = await inviteUser({ body: { name, email, associationStatus: invitation.associationStatus } })
     } catch {
       throw new CommandError("unknown")
     }
@@ -159,9 +162,13 @@ export type ImportReport = Omit<UserImportResult, "failed"> & {
 }
 
 /** Invites every ready row of a CSV import; resolves to what became of each row. */
-export const importUsersMutation = mutationOptions<ImportReport, Error, ImportUserRow[]>({
-  mutationFn: async (users) => {
-    const data = await read(inviteRows({ body: { users } }))
+export const importUsersMutation = mutationOptions<
+  ImportReport,
+  Error,
+  { users: ImportUserRow[]; associationStatus: InvitationStatus | null }
+>({
+  mutationFn: async ({ users, associationStatus }) => {
+    const data = await read(inviteRows({ body: { users, associationStatus } }))
     return {
       ...data,
       failed: data.failed.map(({ row, error }) => ({
@@ -197,5 +204,24 @@ export const updateUserDetailsMutation = mutationOptions<
     void mutationContext.client.invalidateQueries({
       queryKey: [...organisationQueryKey, "member-history", input.userId]
     })
+  }
+})
+
+/**
+ * Sets a User's Association membership status. Departure changes rosters and Positions, so the
+ * organisation reads refresh with the user list.
+ */
+export const changeAssociationStatusMutation = mutationOptions<
+  unknown,
+  CommandError<"user-not-found" | "unavailable" | "invalid-input" | "unexpected">,
+  { userId: string; status: AssociationStatus | null }
+>({
+  mutationFn: ({ userId, status }) =>
+    command(changeAssociationStatus({ path: { userId }, body: { status } }), {
+      kinds: ["user-not-found", "unavailable"] as const
+    }),
+  onSuccess: (data, input, context, mutation) => {
+    refreshUsers(data, input, context, mutation)
+    void mutation.client.invalidateQueries({ queryKey: organisationQueryKey })
   }
 })

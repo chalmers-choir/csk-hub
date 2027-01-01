@@ -16,7 +16,7 @@ import {
 } from "@/features/org-structure"
 import { setVoiceCapabilities } from "@/features/voice"
 import { createTestDatabase } from "@test/database"
-import { DIRECTORY_PAGE_SIZE, getMemberProfile, InactiveViewerError, listMemberDirectory } from "./service"
+import { DIRECTORY_PAGE_SIZE, getMemberProfile, DeactivatedViewerError, listMemberDirectory } from "./service"
 
 const database = await createTestDatabase()
 
@@ -48,11 +48,11 @@ describe.skipIf(!database)("Member profile and directory reads", () => {
     const target = await member()
     await db.update(user).set({ banned: true }).where(eq(user.id, viewer))
     await expect(getMemberProfile(db, { viewerId: viewer, memberId: target })).rejects.toBeInstanceOf(
-      InactiveViewerError
+      DeactivatedViewerError
     )
-    await expect(listMemberDirectory(db, { viewerId: viewer })).rejects.toBeInstanceOf(InactiveViewerError)
+    await expect(listMemberDirectory(db, { viewerId: viewer })).rejects.toBeInstanceOf(DeactivatedViewerError)
     await expect(getMemberProfile(db, { viewerId: "missing", memberId: target })).rejects.toBeInstanceOf(
-      InactiveViewerError
+      DeactivatedViewerError
     )
     const active = await member()
     expect(await getMemberProfile(db, { viewerId: active, memberId: viewer })).toBeNull()

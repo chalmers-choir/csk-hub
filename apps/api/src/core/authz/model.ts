@@ -3,13 +3,20 @@ import type { event } from "@/core/db/schema/events"
 import type { group, positionAppointment } from "@/core/db/schema/org-structure"
 import type { post, postTarget } from "@/core/db/schema/posts"
 import type { AudienceTarget } from "./audience-target"
-import type { AudienceMembership } from "./event-audience"
+import type { AudienceMember, AudienceMembership } from "./event-audience"
 
 /** Loaded on the server by the feature performing the operation. */
 export type PostAttributes = Readonly<
   Pick<
     typeof post.$inferSelect,
-    "id" | "authorId" | "publishedAt" | "discardedAt" | "publisherGroupId" | "firstPublishedAt" | "audienceAll"
+    | "id"
+    | "authorId"
+    | "publishedAt"
+    | "discardedAt"
+    | "publisherGroupId"
+    | "firstPublishedAt"
+    | "audienceAll"
+    | "includeFormer"
   >
 >
 export type GroupAttributes = Readonly<Pick<typeof group.$inferSelect, "id" | "type" | "active" | "organisationYear">>
@@ -23,12 +30,19 @@ export type PositionAppointmentAttributes = Readonly<
 export type PostGroupAttributes = GroupAttributes & Readonly<{ choirId: string | null }>
 export type PostRelationships = Readonly<{
   today: string
+  /** Whether the actor has left CSK. */
+  isFormer: boolean
   groups: readonly PostGroupAttributes[]
   memberships: readonly (Pick<AudienceMembership, "groupId" | "voice" | "startDate" | "endDate"> & { userId: string })[]
   positionAppointments: readonly PositionAppointmentAttributes[]
 }>
 export type PostAudienceTarget = Pick<typeof postTarget.$inferSelect, "groupId" | "voiceFamily">
-export type PostAddress = { publisherGroupId: string | null; audienceAll: boolean; targets: PostAudienceTarget[] }
+export type PostAddress = {
+  publisherGroupId: string | null
+  audienceAll: boolean
+  includeFormer: boolean
+  targets: PostAudienceTarget[]
+}
 type PostContext = Readonly<{
   post: PostAttributes | null
   relationships?: PostRelationships
@@ -56,29 +70,29 @@ export type ProposedEventAttributes = Readonly<{
 }>
 
 export type EventViewAttributes = EventAttributes &
-  Readonly<Pick<typeof event.$inferSelect, "type" | "status" | "startsAt">>
+  Readonly<Pick<typeof event.$inferSelect, "type" | "status" | "startsAt" | "includeFormer">>
 type EventViewContext = Omit<EventContext, "event"> &
   Readonly<{
     event: EventViewAttributes | null
-    audienceMemberships: readonly AudienceMembership[]
+    member: AudienceMember
     now: Date
   }>
 
 export type AttendanceEventAttributes = EventAttributes &
-  Readonly<Pick<typeof event.$inferSelect, "status" | "participationMode" | "startsAt" | "endsAt">>
+  Readonly<Pick<typeof event.$inferSelect, "status" | "participationMode" | "startsAt" | "endsAt" | "includeFormer">>
 type OwnAttendanceContext = Readonly<{
   /** Their own record as it stands, or null when nobody has recorded it. */
   ownRecord: { recordedBy: string | null } | null
   event: Omit<AttendanceEventAttributes, "id" | "organiserGroupId" | "seriesId"> | null
   targets: readonly AudienceTarget[]
-  memberships: readonly AudienceMembership[]
+  member: AudienceMember
   now: Date
 }>
 /** One member's attendance, for the people responsible for the Event or the member. */
 type MemberAttendanceContext = Omit<EventContext, "event"> &
   Readonly<{
     event: AttendanceEventAttributes | null
-    memberMemberships: readonly AudienceMembership[]
+    member: AudienceMember
     now: Date
   }>
 

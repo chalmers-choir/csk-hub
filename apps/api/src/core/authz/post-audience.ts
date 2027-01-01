@@ -1,10 +1,23 @@
 import { periodIncludes } from "@csk-hub/shared/core/dates"
 import { matchesTarget } from "./audience-target"
-import type { AuthorizationActor, PostAudienceTarget, PostRelationships } from "./model"
+import type { AuthorizationActor, PostAttributes, PostAudienceTarget, PostRelationships } from "./model"
 
 /** Memberships effective on this operation's Stockholm calendar date. */
 export function currentPostMemberships(actor: AuthorizationActor, { memberships, today }: PostRelationships) {
   return memberships.filter((membership) => membership.userId === actor.userId && periodIncludes(membership, today))
+}
+
+/** Whether a Post with this address is for the actor, as opposed to one they may read because they manage it. */
+export function inPostAudience(
+  actor: AuthorizationActor,
+  {
+    post,
+    targets
+  }: { post: Pick<PostAttributes, "audienceAll" | "includeFormer">; targets: readonly PostAudienceTarget[] },
+  relationships: PostRelationships
+): boolean {
+  if (post.audienceAll) return post.includeFormer || !relationships.isFormer
+  return targets.some((target) => matchesPostTarget(actor, target, relationships))
 }
 
 /** Whether the actor's Memberships today put them in this Target. */

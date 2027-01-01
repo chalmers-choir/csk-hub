@@ -1,12 +1,14 @@
 import { stockholmToday } from "@csk-hub/shared/core/dates"
 import { currentOrganisationYear, GroupType } from "@csk-hub/shared/core/org-structure"
-import { and, asc, eq, inArray, isNull, lt, or, type SQL, type SQLWrapper, sql } from "drizzle-orm"
+import { and, asc, eq, getTableColumns, inArray, isNull, lt, or, type SQL, type SQLWrapper, sql } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
 import type { Database, Transaction } from "@/core/db"
 import { activeOn } from "@/core/db/periods"
+import { associationMembership, currentAssociationOf } from "@/core/db/schema/association-membership"
 import { user } from "@/core/db/schema/auth"
 import { group, positionAppointment } from "@/core/db/schema/org-structure"
 import { lockUser } from "../operation"
+import { getAssociationStatus } from "./association-periods"
 import { listMembershipsOfUser, membershipQuery } from "./dated-memberships"
 
 /*
@@ -91,24 +93,26 @@ export async function lockCurrentGroupAuthorizationFacts(
 export async function getPostRefreshFacts(database: Database) {
   const today = stockholmToday()
   const users = database
-    .select({ id: user.id, role: user.role })
+    .select({ id: user.id, role: user.role, associationStatus: associationMembership.status })
     .from(user)
+    .leftJoin(associationMembership, currentAssociationOf(user.id))
     .where(or(eq(user.banned, false), isNull(user.banned)))
   const groups = database.select(postGroupColumns).from(group)
   const memberships = membershipQuery(database, { within: (period) => activeOn(period, today) })
   const appointments = database
     .select({
-      userId: positionAppointment.userId,
+      userId: user.id,
       contextGroupId: positionAppointment.contextGroupId,
       positionCode: positionAppointment.positionCode,
       startDate: positionAppointment.startDate,
       endDate: positionAppointment.endDate
     })
     .from(positionAppointment)
+    .innerJoin(user, eq(user.id, positionAppointment.userId))
     .where(activeOn(positionAppointment, today))
   const [snapshot] = await database
     .select({
-      users: asJson<Awaited<typeof users>>(users, sql`"id", "role"`),
+      users: asJson<Awaited<typeof users>>(users, sql`"id", "role", "associationStatus"`),
       groups: asJson<Awaited<typeof groups>>(groups, sql`"id", "type", "active", "choirId", "organisationYear"`),
       memberships: asJson<Awaited<typeof memberships>>(
         memberships,
@@ -131,13 +135,19 @@ async function postRelationships(database: Database, userId: string) {
   const today = stockholmToday()
   const positionAppointments = await listAppointments(database, userId)
   const memberships = await listMembershipsOfUser(database, { userId, from: today })
-  return { today, memberships: memberships.map((membership) => ({ ...membership, userId })), positionAppointments }
+  return {
+    today,
+    isFormer: (await getAssociationStatus(database, userId)) === "former",
+    memberships: memberships.map((membership) => ({ ...membership, userId })),
+    positionAppointments
+  }
 }
 
 function listAppointments(database: Database, userId?: string) {
   return database
-    .select()
+    .select({ ...getTableColumns(positionAppointment), userId: user.id })
     .from(positionAppointment)
+    .innerJoin(user, eq(user.id, positionAppointment.userId))
     .where(userId === undefined ? undefined : eq(positionAppointment.userId, userId))
 }
 

@@ -297,6 +297,7 @@ export type DirectoryMember = {
     name: string;
     username: string | null;
     image: string | null;
+    associationStatus: 'active' | 'passive' | 'former' | null;
     choirs: Array<{
         id: string;
         name: string;
@@ -331,6 +332,7 @@ export type MemberProfile = {
     name: string;
     username: string | null;
     image: string | null;
+    associationStatus: 'active' | 'passive' | 'former' | null;
     /**
      * Present only when the caller may read it.
      */
@@ -428,6 +430,10 @@ export type MemberHistory = {
         name: string;
     };
     joinedAt: string;
+    /**
+     * Every membership status in CSK, newest first. The one without an end is today's.
+     */
+    associationPeriods: Array<AssociationPeriod>;
     placements: Array<HistoryChoirPlacement>;
     appointments: Array<MemberTenure>;
     /**
@@ -453,6 +459,16 @@ export type MemberHistory = {
         type: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'other';
         active: boolean;
     }>;
+};
+
+export type AssociationPeriod = {
+    id: string;
+    status: 'active' | 'passive' | 'former';
+    startDate: string;
+    /**
+     * Exclusive.
+     */
+    endDate: string | null;
 };
 
 export type HistoryChoirPlacement = {
@@ -544,6 +560,7 @@ export type MessageRecipients = {
         id: string;
         name: string;
         username: string | null;
+        associationStatus: 'active' | 'passive' | 'former' | null;
     }>;
 };
 
@@ -551,6 +568,10 @@ export type ConversationPage = {
     kind: 'direct' | 'group';
     conversationId: string;
     otherMemberName: string | null;
+    /**
+     * Direct only: whether the other member has left CSK.
+     */
+    otherMemberIsFormer: boolean;
     /**
      * Direct only: the active member's id.
      */
@@ -586,7 +607,7 @@ export type MessagingError = {
     /**
      * Stable Messaging failure code. Clients must tolerate unknown codes.
      */
-    code: 'GROUP_NAME_INVALID' | 'GROUP_MEMBERS_TOO_MANY' | 'BLANK_MESSAGE' | 'MESSAGE_TOO_LONG' | 'SIGN_IN_REQUIRED' | 'RECIPIENT_REQUIRED' | 'RECIPIENT_INACTIVE' | 'IDEMPOTENCY_KEY_REQUIRED' | 'IDEMPOTENCY_KEY_REUSED' | 'SELF_RECIPIENT' | 'CONVERSATION_SEND_FORBIDDEN' | 'GROUP_MANAGEMENT_FORBIDDEN' | 'CONVERSATION_RECIPIENT_INACTIVE' | 'CONVERSATION_UNAVAILABLE' | 'CONVERSATION_VIEW_FORBIDDEN' | 'CONVERSATION_NOT_FOUND' | 'READ_POSITION_INVALID';
+    code: 'GROUP_NAME_INVALID' | 'GROUP_MEMBERS_TOO_MANY' | 'BLANK_MESSAGE' | 'MESSAGE_TOO_LONG' | 'SIGN_IN_REQUIRED' | 'RECIPIENT_REQUIRED' | 'RECIPIENT_DEACTIVATED' | 'IDEMPOTENCY_KEY_REQUIRED' | 'IDEMPOTENCY_KEY_REUSED' | 'SELF_RECIPIENT' | 'CONVERSATION_SEND_FORBIDDEN' | 'GROUP_MANAGEMENT_FORBIDDEN' | 'CONVERSATION_RECIPIENT_DEACTIVATED' | 'CONVERSATION_UNAVAILABLE' | 'CONVERSATION_VIEW_FORBIDDEN' | 'CONVERSATION_NOT_FOUND' | 'READ_POSITION_INVALID';
 };
 
 export type ConversationRef = {
@@ -649,6 +670,7 @@ export type EditablePost = {
         savedAt: string;
         publisherGroupId: string | null;
         audienceAll: boolean;
+        includeFormer: boolean;
         targets: Array<PostAudienceTarget>;
         revision: number;
         /**
@@ -756,6 +778,10 @@ export type NewsFeedEntry = {
      * A managed avatar URL for a personal Post by an active member; null for Group Posts.
      */
     authorImage: string | null;
+    /**
+     * Whether the author, when shown, has since left CSK.
+     */
+    authorIsFormer: boolean;
     showAuthor: boolean;
     /**
      * The publishing Group; null for a personal Post.
@@ -810,6 +836,10 @@ export type LatestPosts = {
          * A managed avatar URL for a personal Post by an active member; null for Group Posts.
          */
         authorImage: string | null;
+        /**
+         * Whether the author, when shown, has since left CSK.
+         */
+        authorIsFormer: boolean;
         showAuthor: boolean;
         /**
          * The publishing Group; null for a personal Post.
@@ -978,6 +1008,10 @@ export type EventForm = {
         groupId?: string;
         voiceFamily?: 'S' | 'A' | 'T' | 'B';
     }>;
+    /**
+     * Whether everyone in CSK includes Former members. Ignored with targets.
+     */
+    includeFormer?: boolean;
     details: Array<{
         label: string;
         value: string;
@@ -1064,6 +1098,7 @@ export type EventFormValues = {
         groupId: string;
         voiceFamily: 'S' | 'A' | 'T' | 'B' | '';
     }>;
+    includeFormer: boolean;
     details: Array<{
         label: string;
         value: string;
@@ -1257,10 +1292,21 @@ export type EventResponses = {
         reasonText: string | null;
         respondedAt: string;
         late: boolean;
+        /**
+         * The person's Association membership status today; null without one.
+         */
+        associationStatus: 'active' | 'passive' | 'former' | null;
     }>;
+    /**
+     * Everyone in the Audience who has not answered, Passive and Former members included.
+     */
     notAnswered: Array<{
         id: string;
         name: string;
+        /**
+         * The person's Association membership status today; null without one.
+         */
+        associationStatus: 'active' | 'passive' | 'former' | null;
     }>;
 };
 
@@ -1659,7 +1705,7 @@ export type EventPage = {
 };
 
 export type OrgStructureViolation = {
-    code: 'INVALID_DATE' | 'ANNUAL_GROUP_NEEDS_YEAR' | 'ANNUAL_GROUP_LIFECYCLE_DERIVED' | 'ORGANISATION_YEAR_TOO_FAR_AHEAD' | 'INVALID_GROUP_NAME' | 'GROUP_NAME_DERIVED' | 'GROUP_HAS_PARTICIPATION' | 'DIRECT_MEMBERSHIP_FORBIDDEN' | 'MEMBERSHIP_DEPENDENCY' | 'GROUP_NOT_FOUND' | 'GROUP_ARCHIVED' | 'GROUP_NAME_TAKEN' | 'GROUP_NAME_AMBIGUOUS' | 'CHOIR_CREATED_WITH_SECTIONS' | 'SECTION_COUNT' | 'VOICE_IN_SEVERAL_SECTIONS' | 'SECTION_ARCHIVED_WITH_CHOIR' | 'ALREADY_MEMBER' | 'NOT_A_MEMBER' | 'NOT_A_CHOIR_MEMBER' | 'SECTION_REQUIRES_PLACEMENT' | 'INVALID_MEMBERSHIP_VOICE' | 'VOICE_NOT_SUNG_IN_CHOIR' | 'VOICE_NOT_SUNG_IN_SECTION' | 'VOICE_NOT_SUNG_BY_MEMBER' | 'ALREADY_IN_SECTION' | 'NOT_A_SINGER' | 'SAME_VOICE' | 'POSITION_NOT_FOUND' | 'POSITION_NOT_ALLOWED' | 'POSITION_TAKEN' | 'ALREADY_HOLDING_POSITION' | 'ALREADY_HOLDING_ELECTED_POST' | 'NOT_HOLDING_POSITION' | 'PERIOD_CONFLICT' | 'HISTORY_CHANGED';
+    code: 'INVALID_DATE' | 'ANNUAL_GROUP_NEEDS_YEAR' | 'ANNUAL_GROUP_LIFECYCLE_DERIVED' | 'ORGANISATION_YEAR_TOO_FAR_AHEAD' | 'INVALID_GROUP_NAME' | 'GROUP_NAME_DERIVED' | 'GROUP_HAS_PARTICIPATION' | 'DIRECT_MEMBERSHIP_FORBIDDEN' | 'MEMBERSHIP_DEPENDENCY' | 'GROUP_NOT_FOUND' | 'GROUP_ARCHIVED' | 'GROUP_NAME_TAKEN' | 'GROUP_NAME_AMBIGUOUS' | 'CHOIR_CREATED_WITH_SECTIONS' | 'SECTION_COUNT' | 'VOICE_IN_SEVERAL_SECTIONS' | 'SECTION_ARCHIVED_WITH_CHOIR' | 'ALREADY_MEMBER' | 'NOT_A_MEMBER' | 'NOT_A_CHOIR_MEMBER' | 'SECTION_REQUIRES_PLACEMENT' | 'INVALID_MEMBERSHIP_VOICE' | 'VOICE_NOT_SUNG_IN_CHOIR' | 'VOICE_NOT_SUNG_IN_SECTION' | 'VOICE_NOT_SUNG_BY_MEMBER' | 'ALREADY_IN_SECTION' | 'NOT_A_SINGER' | 'SAME_VOICE' | 'POSITION_NOT_FOUND' | 'POSITION_NOT_ALLOWED' | 'POSITION_TAKEN' | 'ALREADY_HOLDING_POSITION' | 'ALREADY_HOLDING_ELECTED_POST' | 'NOT_HOLDING_POSITION' | 'PERIOD_CONFLICT' | 'HISTORY_CHANGED' | 'FORMER_MEMBER' | 'ASSOCIATION_STATUS_CHANGED' | 'ASSOCIATION_PERIOD_NOT_FOUND';
 };
 
 export type GroupNameInput = {
@@ -1750,13 +1796,17 @@ export type PositionSlot = {
      * Earliest first.
      */
     holders: Array<SlotHolder>;
+    /**
+     * Earlier holders who have been erased.
+     */
+    erased: Array<ErasedPeriod>;
 };
 
 export type SlotHolder = {
     appointmentId: string;
     userId: string;
     name: string;
-    inactive: boolean;
+    deactivated: boolean;
     startDate: string;
     /**
      * Exclusive.
@@ -1765,11 +1815,27 @@ export type SlotHolder = {
 };
 
 /**
- * An active User as the Admin pages' pickers and rosters show them. Sorted by name.
+ * What remains of a tenure or Membership once its person is erased.
+ */
+export type ErasedPeriod = {
+    id: string;
+    startDate: string;
+    /**
+     * Exclusive.
+     */
+    endDate: string;
+};
+
+/**
+ * A User who is not deactivated, as the Admin pages' pickers and rosters show them. Sorted by name.
  */
 export type OrganisationPerson = {
     id: string;
     name: string;
+    /**
+     * Null without an Association membership, as for an external Dirigent.
+     */
+    associationStatus: 'active' | 'passive' | 'former' | null;
     choirs: Array<{
         id: string;
         name: string;
@@ -2036,6 +2102,10 @@ export type CommitteeOverview = {
     organisationYear: number | null;
     members: Array<RosterMember>;
     /**
+     * In a finished year, the members who have been erased.
+     */
+    erased: Array<ErasedPeriod>;
+    /**
      * The Positions that grant the committee.
      */
     slots: Array<PositionSlot>;
@@ -2152,6 +2222,24 @@ export type MemberMembershipRecord = {
     lastDay?: string;
 };
 
+export type AssociationPeriodRecord = {
+    status: 'active' | 'passive' | 'former';
+    startDate: string;
+    /**
+     * Inclusive, and before today.
+     */
+    lastDay: string;
+};
+
+export type AssociationPeriodCorrection = {
+    status: 'active' | 'passive' | 'former';
+    startDate: string;
+    /**
+     * Inclusive, and before today. Left out for the status today.
+     */
+    lastDay?: string;
+};
+
 export type HistoryPlanCheck = {
     /**
      * The history it was checked against, for saving.
@@ -2165,7 +2253,7 @@ export type HistoryPlanCheck = {
 
 export type HistoryPlanResult = {
     status: 'new' | 'present' | 'refused';
-    reason: 'invalid-date' | 'annual-group-needs-year' | 'annual-group-lifecycle-derived' | 'organisation-year-too-far-ahead' | 'invalid-group-name' | 'group-name-derived' | 'group-has-participation' | 'direct-membership-forbidden' | 'membership-dependency' | 'group-not-found' | 'group-archived' | 'group-name-taken' | 'group-name-ambiguous' | 'choir-created-with-sections' | 'section-count' | 'voice-in-several-sections' | 'section-archived-with-choir' | 'already-member' | 'not-a-member' | 'not-a-choir-member' | 'section-requires-placement' | 'invalid-membership-voice' | 'voice-not-sung-in-choir' | 'voice-not-sung-in-section' | 'voice-not-sung-by-member' | 'already-in-section' | 'not-a-singer' | 'same-voice' | 'position-not-found' | 'position-not-allowed' | 'position-taken' | 'already-holding-position' | 'already-holding-elected-post' | 'not-holding-position' | 'period-conflict' | 'history-changed' | null;
+    reason: 'invalid-date' | 'annual-group-needs-year' | 'annual-group-lifecycle-derived' | 'organisation-year-too-far-ahead' | 'invalid-group-name' | 'group-name-derived' | 'group-has-participation' | 'direct-membership-forbidden' | 'membership-dependency' | 'group-not-found' | 'group-archived' | 'group-name-taken' | 'group-name-ambiguous' | 'choir-created-with-sections' | 'section-count' | 'voice-in-several-sections' | 'section-archived-with-choir' | 'already-member' | 'not-a-member' | 'not-a-choir-member' | 'section-requires-placement' | 'invalid-membership-voice' | 'voice-not-sung-in-choir' | 'voice-not-sung-in-section' | 'voice-not-sung-by-member' | 'already-in-section' | 'not-a-singer' | 'same-voice' | 'position-not-found' | 'position-not-allowed' | 'position-taken' | 'already-holding-position' | 'already-holding-elected-post' | 'not-holding-position' | 'period-conflict' | 'history-changed' | 'former-member' | 'association-status-changed' | 'association-period-not-found' | null;
 };
 
 export type HistoryPlanEntries = {
@@ -2232,7 +2320,8 @@ export type AdministeredUser = {
     hasPassword: boolean;
     twoFactorEnabled: boolean;
     role: string | null;
-    inactive: boolean | null;
+    deactivated: boolean | null;
+    associationStatus: 'active' | 'passive' | 'former' | null;
     joinedAt: string;
 };
 
@@ -2252,6 +2341,7 @@ export type UserAdministrationUnavailable = {
 export type UserInvitation = {
     name: string;
     email: string;
+    associationStatus?: 'active' | 'passive' | null;
 };
 
 export type ExistingUserEmails = {
@@ -2283,6 +2373,7 @@ export type UserImport = {
         email: string;
         row: number;
     }>;
+    associationStatus?: 'active' | 'passive' | null;
 };
 
 export type UserNotFound = {
@@ -2296,7 +2387,7 @@ export type UserDetailsUpdate = {
 };
 
 export type UserCommandViolation = {
-    code: 'ALREADY_ACTIVE' | 'ALREADY_INACTIVE' | 'ALREADY_ACTIVATED' | 'TWO_FACTOR_NOT_ENABLED' | 'CANNOT_CHANGE_SELF' | 'LAST_ADMIN' | 'DEACTIVATE_FIRST' | 'CONFIRMATION_MISMATCH';
+    code: 'NOT_DEACTIVATED' | 'ALREADY_DEACTIVATED' | 'ALREADY_ACTIVATED' | 'TWO_FACTOR_NOT_ENABLED' | 'CANNOT_CHANGE_SELF' | 'LAST_ADMIN' | 'DEACTIVATE_FIRST' | 'CONFIRMATION_MISMATCH' | 'MEMBER_KEEPS_ACCESS';
 };
 
 export type UserErasure = {
@@ -2305,6 +2396,43 @@ export type UserErasure = {
 
 export type UserRoles = {
     roles: Array<'user' | 'admin'>;
+};
+
+export type AssociationStatusChange = {
+    status: 'active' | 'passive' | 'former' | null;
+};
+
+export type DeparturePreview = {
+    memberships: Array<{
+        id: string;
+        startDate: string;
+        endDate: string | null;
+        /**
+         * `end` closes the period today; `cancel` removes one that would begin today or later.
+         */
+        outcome: 'end' | 'cancel';
+        group: DepartureGroup;
+    }>;
+    appointments: Array<{
+        id: string;
+        startDate: string;
+        endDate: string | null;
+        /**
+         * `end` closes the period today; `cancel` removes one that would begin today or later.
+         */
+        outcome: 'end' | 'cancel';
+        positionCode: 'ordforande' | 'vice-ordforande' | 'kassor' | 'sekreterare' | 'pr-mastare' | 'forsta-konsertmastare' | 'csk-gigmastare' | 'sexmastare' | 'sexmastarinna' | 'ekonomiskt-ansvarig' | 'dirigent' | 'notfiskal' | 'choir-konsertmastare' | 'choir-gigmastare' | 'stamforalder' | 'gigledare';
+        context: DepartureGroup;
+        organisationYear: number | null;
+    }>;
+    keepsAdminRole: boolean;
+};
+
+/**
+ * What a client needs to name a Group in its own locale: annual Groups are named by type and year, Sections by Choir and Section Voice.
+ */
+export type DepartureGroup = GroupLabel & {
+    id: string;
 };
 
 export type BroadcastResult = {
@@ -3184,7 +3312,7 @@ export type StartConversationErrors = {
      */
     404: MessagingError;
     /**
-     * Messaging codes: `RECIPIENT_INACTIVE`, `IDEMPOTENCY_KEY_REUSED`, `CONVERSATION_RECIPIENT_INACTIVE`.
+     * Messaging codes: `RECIPIENT_DEACTIVATED`, `IDEMPOTENCY_KEY_REUSED`, `CONVERSATION_RECIPIENT_DEACTIVATED`.
      */
     409: MessagingError;
     /**
@@ -3331,7 +3459,7 @@ export type SendMessageErrors = {
      */
     404: MessagingError;
     /**
-     * Messaging codes: `RECIPIENT_INACTIVE`, `IDEMPOTENCY_KEY_REUSED`, `CONVERSATION_RECIPIENT_INACTIVE`.
+     * Messaging codes: `RECIPIENT_DEACTIVATED`, `IDEMPOTENCY_KEY_REUSED`, `CONVERSATION_RECIPIENT_DEACTIVATED`.
      */
     409: MessagingError;
     /**
@@ -3422,7 +3550,7 @@ export type AddGroupConversationMembersErrors = {
      */
     404: MessagingError;
     /**
-     * Messaging codes: `RECIPIENT_INACTIVE`, `IDEMPOTENCY_KEY_REUSED`, `CONVERSATION_RECIPIENT_INACTIVE`.
+     * Messaging codes: `RECIPIENT_DEACTIVATED`, `IDEMPOTENCY_KEY_REUSED`, `CONVERSATION_RECIPIENT_DEACTIVATED`.
      */
     409: MessagingError;
     /**
@@ -3655,6 +3783,10 @@ export type CreatePostData = {
         publisherGroupId: string | null;
         audienceAll: boolean;
         /**
+         * Whether `audienceAll` reaches Former members too. Refused without it.
+         */
+        includeFormer?: boolean;
+        /**
          * Each target names a Group, a Voice family or both.
          */
         targets: Array<{
@@ -3716,6 +3848,10 @@ export type SaveDraftData = {
         body: RichTextDocument;
         publisherGroupId: string | null;
         audienceAll: boolean;
+        /**
+         * Whether `audienceAll` reaches Former members too. Refused without it.
+         */
+        includeFormer?: boolean;
         /**
          * Each target names a Group, a Voice family or both.
          */
@@ -3784,6 +3920,10 @@ export type EditPublishedPostData = {
         body: RichTextDocument;
         publisherGroupId: string | null;
         audienceAll: boolean;
+        /**
+         * Whether `audienceAll` reaches Former members too. Refused without it.
+         */
+        includeFormer?: boolean;
         /**
          * Each target names a Group, a Voice family or both.
          */
@@ -6413,6 +6553,135 @@ export type RecordMemberMembershipResponses = {
 
 export type RecordMemberMembershipResponse = RecordMemberMembershipResponses[keyof RecordMemberMembershipResponses];
 
+export type RecordAssociationPeriodData = {
+    body: AssociationPeriodRecord;
+    path: {
+        userId: string;
+    };
+    query?: never;
+    url: '/api/v1/organisation/members/{userId}/association-periods';
+};
+
+export type RecordAssociationPeriodErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * An organisation rule refused the change; nothing was saved.
+     */
+    409: OrgStructureViolation;
+    /**
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
+     */
+    413: ApiError;
+};
+
+export type RecordAssociationPeriodError = RecordAssociationPeriodErrors[keyof RecordAssociationPeriodErrors];
+
+export type RecordAssociationPeriodResponses = {
+    /**
+     * Recorded.
+     */
+    204: void;
+};
+
+export type RecordAssociationPeriodResponse = RecordAssociationPeriodResponses[keyof RecordAssociationPeriodResponses];
+
+export type DeleteAssociationPeriodData = {
+    body?: never;
+    path: {
+        periodId: string;
+    };
+    query?: never;
+    url: '/api/v1/organisation/association-periods/{periodId}';
+};
+
+export type DeleteAssociationPeriodErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * An organisation rule refused the change; nothing was saved.
+     */
+    409: OrgStructureViolation;
+    /**
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
+     */
+    413: ApiError;
+};
+
+export type DeleteAssociationPeriodError = DeleteAssociationPeriodErrors[keyof DeleteAssociationPeriodErrors];
+
+export type DeleteAssociationPeriodResponses = {
+    /**
+     * Deleted.
+     */
+    204: void;
+};
+
+export type DeleteAssociationPeriodResponse = DeleteAssociationPeriodResponses[keyof DeleteAssociationPeriodResponses];
+
+export type CorrectAssociationPeriodData = {
+    body: AssociationPeriodCorrection;
+    path: {
+        periodId: string;
+    };
+    query?: never;
+    url: '/api/v1/organisation/association-periods/{periodId}';
+};
+
+export type CorrectAssociationPeriodErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * An organisation rule refused the change; nothing was saved.
+     */
+    409: OrgStructureViolation;
+    /**
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
+     */
+    413: ApiError;
+};
+
+export type CorrectAssociationPeriodError = CorrectAssociationPeriodErrors[keyof CorrectAssociationPeriodErrors];
+
+export type CorrectAssociationPeriodResponses = {
+    /**
+     * Corrected.
+     */
+    204: void;
+};
+
+export type CorrectAssociationPeriodResponse = CorrectAssociationPeriodResponses[keyof CorrectAssociationPeriodResponses];
+
 export type CheckHistoryPlanData = {
     body: HistoryPlanEntries;
     path: {
@@ -6702,16 +6971,16 @@ export type UpdateUserDetailsResponses = {
 
 export type UpdateUserDetailsResponse = UpdateUserDetailsResponses[keyof UpdateUserDetailsResponses];
 
-export type ActivateUserData = {
+export type ReactivateUserData = {
     body?: never;
     path: {
         userId: string;
     };
     query?: never;
-    url: '/api/v1/users/{userId}/activate';
+    url: '/api/v1/users/{userId}/reactivate';
 };
 
-export type ActivateUserErrors = {
+export type ReactivateUserErrors = {
     /**
      * The request failed validation.
      */
@@ -6742,16 +7011,16 @@ export type ActivateUserErrors = {
     500: UserAdministrationUnavailable;
 };
 
-export type ActivateUserError = ActivateUserErrors[keyof ActivateUserErrors];
+export type ReactivateUserError = ReactivateUserErrors[keyof ReactivateUserErrors];
 
-export type ActivateUserResponses = {
+export type ReactivateUserResponses = {
     /**
      * Done.
      */
     204: void;
 };
 
-export type ActivateUserResponse = ActivateUserResponses[keyof ActivateUserResponses];
+export type ReactivateUserResponse = ReactivateUserResponses[keyof ReactivateUserResponses];
 
 export type DeactivateUserData = {
     body?: never;
@@ -7007,6 +7276,88 @@ export type ChangeUserRolesResponses = {
 };
 
 export type ChangeUserRolesResponse = ChangeUserRolesResponses[keyof ChangeUserRolesResponses];
+
+export type ChangeAssociationStatusData = {
+    body: AssociationStatusChange;
+    path: {
+        userId: string;
+    };
+    query?: never;
+    url: '/api/v1/users/{userId}/association-status';
+};
+
+export type ChangeAssociationStatusErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * No such User.
+     */
+    404: UserNotFound;
+    /**
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
+     */
+    413: ApiError;
+    /**
+     * The change could not be made; nothing says whether trying again will help.
+     */
+    500: UserAdministrationUnavailable;
+};
+
+export type ChangeAssociationStatusError = ChangeAssociationStatusErrors[keyof ChangeAssociationStatusErrors];
+
+export type ChangeAssociationStatusResponses = {
+    /**
+     * Done.
+     */
+    204: void;
+};
+
+export type ChangeAssociationStatusResponse = ChangeAssociationStatusResponses[keyof ChangeAssociationStatusResponses];
+
+export type GetDeparturePreviewData = {
+    body?: never;
+    path: {
+        userId: string;
+    };
+    query?: never;
+    url: '/api/v1/users/{userId}/departure';
+};
+
+export type GetDeparturePreviewErrors = {
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * No such User.
+     */
+    404: UserNotFound;
+};
+
+export type GetDeparturePreviewError = GetDeparturePreviewErrors[keyof GetDeparturePreviewErrors];
+
+export type GetDeparturePreviewResponses = {
+    /**
+     * The Memberships and appointments that departure changes, and whether the User keeps the Admin role.
+     */
+    200: DeparturePreview;
+};
+
+export type GetDeparturePreviewResponse = GetDeparturePreviewResponses[keyof GetDeparturePreviewResponses];
 
 export type SendBroadcastData = {
     body: {

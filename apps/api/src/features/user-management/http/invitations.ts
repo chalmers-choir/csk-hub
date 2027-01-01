@@ -1,4 +1,5 @@
 import { addUserSchema } from "@csk-hub/shared/features/user-management/add/schemas"
+import { invitationStatusSchema } from "@csk-hub/shared/features/user-management/association"
 import { MAX_IMPORT_USERS } from "@csk-hub/shared/features/user-management/import/schemas"
 import { createRoute, z } from "@hono/zod-openapi"
 import { apiError, createRouter, errorResponses, jsonBody, jsonResponse } from "@/core/http"
@@ -20,9 +21,13 @@ const inviteUserRoute = createRoute({
   method: "post",
   path: "/users",
   operationId: "inviteUser",
-  summary: "Creates a User without a password and emails the magic link that activates them. Admins only.",
+  summary: "Creates a User without a password and emails the link to set their first password. Admins only.",
   tags: ["users"],
-  request: jsonBody(withoutImage(addUserSchema).openapi("UserInvitation")),
+  request: jsonBody(
+    withoutImage(addUserSchema.extend({ associationStatus: invitationStatusSchema.default("active") })).openapi(
+      "UserInvitation"
+    )
+  ),
   responses: {
     201: jsonResponse(
       "Created. `email-failed` means the User exists but the invitation email could not be sent.",
@@ -67,7 +72,8 @@ const importUsersRoute = createRoute({
         users: z
           .array(withoutImage(addUserSchema.extend({ row: z.int().positive() })))
           .min(1)
-          .max(MAX_IMPORT_USERS)
+          .max(MAX_IMPORT_USERS),
+        associationStatus: invitationStatusSchema.default("active")
       })
       .openapi("UserImport")
   ),
@@ -100,8 +106,8 @@ export const invitationsRouter = createRouter<UsersEnv>()
     return c.json({ emails }, 200)
   })
   .openapi(importUsersRoute, async (c) => {
-    const rows = c.req.valid("json").users
-    const results = await inviteUsers(c.var.administration, rows)
+    const { users: rows, associationStatus } = c.req.valid("json")
+    const results = await inviteUsers(c.var.administration, { users: rows, associationStatus })
     const created: z.infer<typeof InvitedRowSchema>[] = []
     const emailFailed: z.infer<typeof InvitedRowSchema>[] = []
     const failed: { row: number; error: "EMAIL_EXISTS" | "UNAVAILABLE" }[] = []

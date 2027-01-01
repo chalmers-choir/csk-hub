@@ -1,3 +1,4 @@
+import type { AssociationStatus } from "../user-management/association"
 import type { IsoDate } from "../../core/dates"
 import type { CommitteeType, GroupType, PositionCode } from "../../core/org-structure"
 import type { Voice, VoiceDivision, VoiceFamily } from "../voice/model"
@@ -19,6 +20,7 @@ export type SingerPlacement = Placement & {
 }
 
 export type Person = {
+  associationStatus: AssociationStatus | null
   id: string
   name: string
   choirs: { id: string; name: string; since: IsoDate }[]
@@ -34,10 +36,13 @@ export type SlotHolder = {
   appointmentId: string
   userId: string
   name: string
-  inactive: boolean
+  deactivated: boolean
   startDate: IsoDate
   endDate: IsoDate | null
 }
+
+/** What remains of a tenure or Membership once its person is erased. It is always over. */
+export type ErasedPeriod = { id: string; startDate: IsoDate; endDate: IsoDate }
 
 export type PositionSlot = {
   key: string
@@ -49,6 +54,8 @@ export type PositionSlot = {
   section: { id: string; name: string } | null
   organisationYear: number | null
   holders: SlotHolder[]
+  /** Earlier holders who have been erased. */
+  erased: ErasedPeriod[]
 }
 
 /** Who would stop being a Helper, and where, by the key of the Position they would take. */
@@ -82,6 +89,8 @@ export type Committee = {
   name: string | null
   organisationYear: number | null
   members: RosterMember[]
+  /** In a finished year, the members who have been erased. */
+  erased: ErasedPeriod[]
 }
 
 /** What a committee is missing in a year: vacant Positions, then its own composition. */

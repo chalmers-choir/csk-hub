@@ -67,7 +67,12 @@ const label = (name: string) => {
 
 /** Holds the address as the Post form does. */
 function Address({ changes }: { changes: PostAddress[] }) {
-  const [address, setAddress] = useState<PostAddress>({ publisherGroupId: choir.id, audienceAll: false, targets: [] })
+  const [address, setAddress] = useState<PostAddress>({
+    publisherGroupId: choir.id,
+    audienceAll: false,
+    includeFormer: false,
+    targets: []
+  })
   return (
     <PostAddressFields
       value={address}
@@ -104,5 +109,11 @@ test("the address changes only once the dialog applies it", async () => {
   await click(button("Edit"))
   await click(label("All CSK"))
   await click(button("Done"))
-  expect(changes).toEqual([{ publisherGroupId: choir.id, audienceAll: true, targets: [] }])
+  expect(changes).toEqual([{ publisherGroupId: choir.id, audienceAll: true, includeFormer: false, targets: [] }])
+
+  await click(button("Edit"))
+  await click(label("Include former members"))
+  await click(button("Done"))
+  expect(changes.at(-1)).toEqual({ publisherGroupId: choir.id, audienceAll: true, includeFormer: true, targets: [] })
+  expect(button("Edit").textContent).toContain("All CSKFormer")
 })

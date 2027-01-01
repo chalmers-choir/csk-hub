@@ -1,7 +1,9 @@
+import { ASSOCIATION_STATUS_VALUES } from "@csk-hub/shared/shared/enum-values"
 import { hasAdminRole, USER_ROLE } from "@csk-hub/shared/shared/roles"
 import { CheckIcon, TriangleAlertIcon } from "lucide-react"
 import { useState } from "react"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
+import { AssociationStatusBadge, useAssociationStatusLabel } from "@/features/members/association-status"
 import { Badge } from "@/shared/ui/base/badge"
 import { Input } from "@/shared/ui/base/input"
 import { NativeSelect, NativeSelectOption } from "@/shared/ui/base/native-select"
@@ -9,21 +11,26 @@ import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, Tabl
 import type { UserListItem } from "./queries"
 import { UserDetailsDialog } from "./UserDetailsDialog"
 import { UserActions } from "./UserActions"
+import { choiceOf, type StatusChoice } from "./association/status-choice"
 
+type MembershipFilter = StatusChoice | "all"
 type UserStatusFilter = "active" | "deactivated" | "all"
 
 export function UserList({ users }: { users: UserListItem[] }) {
   const t = useTranslations("Members")
   const common = useTranslations("Common")
   const format = useFormatter()
+  const statusLabel = useAssociationStatusLabel()
+  const [membership, setMembership] = useState<MembershipFilter>("all")
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null)
   const selectedUser = users.find((user) => user.id === selectedUserId)
   const [query, setQuery] = useState("")
   const [status, setStatus] = useState<UserStatusFilter>("active")
   const normalizedQuery = query.trim().toLocaleLowerCase()
   const visibleUsers = users.filter((user) => {
-    if (status === "active" && user.inactive) return false
-    if (status === "deactivated" && !user.inactive) return false
+    if (status === "active" && user.deactivated) return false
+    if (status === "deactivated" && !user.deactivated) return false
+    if (membership !== "all" && choiceOf(user.associationStatus) !== membership) return false
     return !normalizedQuery || `${user.name} ${user.email}`.toLocaleLowerCase().includes(normalizedQuery)
   })
 
@@ -35,11 +42,22 @@ export function UserList({ users }: { users: UserListItem[] }) {
           <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("search")} />
         </label>
         <label className="grid gap-1.5 text-sm font-medium">
-          {t("status")}
+          {t("access")}
           <NativeSelect value={status} onChange={(event) => setStatus(event.target.value as UserStatusFilter)}>
             <NativeSelectOption value="active">{t("active")}</NativeSelectOption>
-            <NativeSelectOption value="deactivated">{t("inactive")}</NativeSelectOption>
+            <NativeSelectOption value="deactivated">{t("deactivated")}</NativeSelectOption>
             <NativeSelectOption value="all">{t("all")}</NativeSelectOption>
+          </NativeSelect>
+        </label>
+        <label className="grid gap-1.5 text-sm font-medium">
+          {t("associationStatus")}
+          <NativeSelect value={membership} onChange={(event) => setMembership(event.target.value as MembershipFilter)}>
+            <NativeSelectOption value="all">{t("allStatuses")}</NativeSelectOption>
+            {[...ASSOCIATION_STATUS_VALUES, null].map((status) => (
+              <NativeSelectOption key={choiceOf(status)} value={choiceOf(status)}>
+                {statusLabel(status)}
+              </NativeSelectOption>
+            ))}
           </NativeSelect>
         </label>
       </div>
@@ -51,7 +69,8 @@ export function UserList({ users }: { users: UserListItem[] }) {
             <TableRow>
               <TableHead>{common("name")}</TableHead>
               <TableHead>{common("email")}</TableHead>
-              <TableHead>{t("status")}</TableHead>
+              <TableHead>{t("associationStatus")}</TableHead>
+              <TableHead>{t("access")}</TableHead>
               <TableHead>{t("joined")}</TableHead>
               <TableHead className="text-right">
                 <span className="sr-only">{t("actions")}</span>
@@ -87,8 +106,11 @@ export function UserList({ users }: { users: UserListItem[] }) {
                       </div>
                     </TableCell>
                     <TableCell>
-                      <Badge variant={user.inactive ? "secondary" : hasPassword ? "default" : "outline"}>
-                        {user.inactive ? t("inactiveStatus") : hasPassword ? t("activeStatus") : t("pending")}
+                      {user.associationStatus ? <AssociationStatusBadge status={user.associationStatus} /> : "—"}
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={user.deactivated ? "secondary" : hasPassword ? "default" : "outline"}>
+                        {user.deactivated ? t("deactivatedStatus") : hasPassword ? t("activeStatus") : t("pending")}
                       </Badge>
                     </TableCell>
                     <TableCell>
@@ -105,7 +127,8 @@ export function UserList({ users }: { users: UserListItem[] }) {
                         userId={user.id}
                         userName={user.name}
                         email={user.email}
-                        inactive={user.inactive ?? false}
+                        deactivated={user.deactivated ?? false}
+                        associationStatus={user.associationStatus}
                         hasPassword={hasPassword}
                         twoFactorEnabled={user.twoFactorEnabled}
                         role={user.role ?? USER_ROLE}
@@ -116,7 +139,7 @@ export function UserList({ users }: { users: UserListItem[] }) {
               })
             ) : (
               <TableRow>
-                <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">
+                <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">
                   {t("noMatches")}
                 </TableCell>
               </TableRow>

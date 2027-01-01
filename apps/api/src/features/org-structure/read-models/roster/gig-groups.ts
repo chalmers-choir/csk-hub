@@ -27,7 +27,7 @@ export async function getGigGroup(database: Database, groupId: string, today: Is
     id: row.id,
     name: row.name ?? "",
     active: row.active,
-    members: members.filter((member) => !member.inactive && tenureStatus(member, today) !== "ended"),
+    members: members.filter((member) => !member.deactivated && tenureStatus(member, today) !== "ended"),
     leader: {
       key: `${PositionCode.GigLeader}:${row.id}`,
       positionCode: PositionCode.GigLeader,
@@ -36,7 +36,8 @@ export async function getGigGroup(database: Database, groupId: string, today: Is
       choir: null,
       section: null,
       organisationYear: null,
-      holders: leaders.map(({ holder }) => holder)
+      holders: leaders.map(({ holder }) => holder),
+      erased: []
     }
   }
 }
@@ -53,7 +54,7 @@ export async function listGigGroups(database: Database, today: IsoDate): Promise
     groups.map(({ id }) => id),
     today
   )
-  const singing = members.filter((member) => !member.inactive && tenureStatus(member, today) === "current")
+  const singing = members.filter((member) => !member.deactivated && tenureStatus(member, today) === "current")
   return groups.map(({ id, name, active }) => ({
     id,
     name: name ?? "",

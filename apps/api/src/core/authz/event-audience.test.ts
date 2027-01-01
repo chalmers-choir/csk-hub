@@ -46,9 +46,13 @@ const voiceFamily = (family: "S" | "A" | "T" | "B", within?: AudienceTarget): Au
 // 18:00 on 7 October 2026 in Stockholm.
 const OCTOBER_7 = new Date("2026-10-07T16:00:00Z")
 
+function isIn(memberships: AudienceMembership[], targets: AudienceTarget[], startsAt = OCTOBER_7) {
+  return inAudience({ memberships, associationPeriods: [] }, { startsAt, includeFormer: false, targets })
+}
+
 function audienceOf(targets: AudienceTarget[], users: Record<string, AudienceMembership[]>, startsAt = OCTOBER_7) {
   return Object.entries(users)
-    .filter(([, memberships]) => inAudience(memberships, { startsAt, targets }))
+    .filter(([, memberships]) => isIn(memberships, targets, startsAt))
     .map(([name]) => name)
 }
 
@@ -130,18 +134,37 @@ describe("inAudience", () => {
         ...singer("MKT1", "T1", "2022-08-20", "2026-10-01"),
         ...singer("MKB1", "B1", "2026-10-01").filter(({ groupType }) => groupType === "section")
       ]
-      expect(inAudience(changed, { startsAt: OCTOBER_7, targets: [voiceFamily("B")] })).toBe(true)
-      expect(inAudience(changed, { startsAt: OCTOBER_7, targets: [voiceFamily("T")] })).toBe(false)
-      expect(inAudience(changed, { startsAt: new Date("2026-09-30T16:00:00Z"), targets: [voiceFamily("T")] })).toBe(
-        true
-      )
+      expect(isIn(changed, [voiceFamily("B")])).toBe(true)
+      expect(isIn(changed, [voiceFamily("T")])).toBe(false)
+      expect(isIn(changed, [voiceFamily("T")], new Date("2026-09-30T16:00:00Z"))).toBe(true)
     })
 
     test("the date that counts is the start date in Stockholm, not in UTC", () => {
       // 00:30 on 8 October in Stockholm is still 7 October in UTC.
       const justAfterMidnight = new Date("2026-10-07T22:30:00Z")
-      expect(inAudience(lastDay, { startsAt: justAfterMidnight, targets: [choir("KK")] })).toBe(false)
-      expect(inAudience(joining, { startsAt: justAfterMidnight, targets: [choir("KK")] })).toBe(true)
+      expect(isIn(lastDay, [choir("KK")], justAfterMidnight)).toBe(false)
+      expect(isIn(joining, [choir("KK")], justAfterMidnight)).toBe(true)
+    })
+  })
+  describe("Former members", () => {
+    const former = { status: "former", startDate: "2026-10-01", endDate: null } as const
+    const active = { status: "active", startDate: "2020-08-20", endDate: "2026-10-01" } as const
+    const left = { memberships: [], associationPeriods: [active, former] }
+    const everyone = { startsAt: OCTOBER_7, includeFormer: false, targets: [] }
+
+    test("are only in an Event for everyone in CSK that includes them", () => {
+      expect(inAudience(left, everyone)).toBe(false)
+      expect(inAudience(left, { ...everyone, includeFormer: true })).toBe(true)
+    })
+
+    test("keep the Events for everyone that started before they left", () => {
+      expect(inAudience(left, { ...everyone, startsAt: new Date("2026-09-30T16:00:00Z") })).toBe(true)
+    })
+
+    test("are back from the day they return", () => {
+      const returned = { status: "passive", startDate: "2026-10-07", endDate: null } as const
+      const associationPeriods = [active, { ...former, endDate: "2026-10-07" }, returned]
+      expect(inAudience({ memberships: [], associationPeriods }, everyone)).toBe(true)
     })
   })
 })

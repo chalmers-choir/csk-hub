@@ -9,6 +9,7 @@ import {
 } from "@csk-hub/shared/core/org-structure"
 import { createApiHarness } from "@test/api"
 import { createTestDatabase, describeWithDatabase } from "@test/database"
+import { associationMembership } from "@/core/db/schema/association-membership"
 import { conversation, directConversation } from "@/core/db/schema/messaging"
 import {
   appointPosition,
@@ -39,6 +40,7 @@ describeWithDatabase("Member directory and profiles over HTTP", database, (t) =>
     const tag = unique()
     const viewer = await signedIn({ name: `Viewer ${tag}` })
     const alto = await hub.createMember({ name: `Alto ${tag}` })
+    await t.db.insert(associationMembership).values({ userId: alto.id, status: "passive", startDate: "2024-08-20" })
     const inactive = await hub.createMember({ name: `Gone ${tag}` })
     await hub.setAccount(inactive.id, { banned: true })
     const choir = success(
@@ -64,6 +66,7 @@ describeWithDatabase("Member directory and profiles over HTTP", database, (t) =>
           name: `Alto ${tag}`,
           username: null,
           image: null,
+          associationStatus: "passive",
           choirs: [{ id: choir.choirId, name: `KK${tag}`, singsAs: `KK${tag}A2` }]
         }
       ]

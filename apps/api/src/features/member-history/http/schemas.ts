@@ -1,3 +1,4 @@
+import { ASSOCIATION_STATUS_VALUES } from "@csk-hub/shared/shared/enum-values"
 import { z } from "@hono/zod-openapi"
 import { GroupLabelSchema } from "@/features/org-structure"
 import {
@@ -9,6 +10,8 @@ import {
   VoiceSchema
 } from "@/features/org-structure/http"
 
+export const AssociationStatusSchema = z.enum(ASSOCIATION_STATUS_VALUES)
+
 const label = GroupLabelSchema
 const exclusiveEnd = day().nullable().openapi({ description: "Exclusive." })
 
@@ -17,6 +20,18 @@ export const MemberHistorySchema = z
   .object({
     person: z.object({ id: z.string(), name: z.string() }),
     joinedAt: day(),
+    associationPeriods: z
+      .array(
+        z
+          .object({
+            id: z.string(),
+            status: AssociationStatusSchema,
+            startDate: day(),
+            endDate: exclusiveEnd
+          })
+          .openapi("AssociationPeriod")
+      )
+      .openapi({ description: "Every membership status in CSK, newest first. The one without an end is today's." }),
     placements: z.array(
       z
         .object({

@@ -23,14 +23,14 @@ export function useUserActionCopy({
   const t = useTranslations("Members")
 
   return {
-    activate: {
-      title: t("activate"),
-      description: t("activateDescription", { appName: app.name }),
-      submitLabel: t("activate"),
+    reactivate: {
+      title: t("reactivate"),
+      description: t("reactivateDescription", { appName: app.name }),
+      submitLabel: t("reactivate"),
       tone: "warning",
       requiresConfirmation: false,
       success: {
-        title: t("memberActivated"),
+        title: t("memberReactivated"),
         description: t("memberCanSignIn", { memberName: name })
       }
     },

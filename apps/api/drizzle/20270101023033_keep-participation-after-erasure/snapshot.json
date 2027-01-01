@@ -1,0 +1,185 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "8b74a8eb-1ed5-4080-9050-0f249bac2d12",
+  "prevIds": [
+    "9cb11114-9887-423e-b2e9-e9ece43ca468"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "direct_membership",
+        "user_id"
+      ],
+      "writes": [
+        "s|colprop|public.direct_membership.user_id.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.direct_membership",
+        "n|sch|public",
+        "n|col|public.direct_membership.user_id"
+      ],
+      "sqlHash": "c998807a81af8564"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "position_appointment",
+        "user_id"
+      ],
+      "writes": [
+        "s|colprop|public.position_appointment.user_id.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.position_appointment",
+        "n|sch|public",
+        "n|col|public.position_appointment.user_id"
+      ],
+      "sqlHash": "1469797cbb125784"
+    },
+    {
+      "statementType": "recreate_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "direct_membership"
+      ],
+      "writes": [
+        "s|fk|public.direct_membership.direct_membership_user_id_user_id_fkey",
+        "n|fk|public.direct_membership.direct_membership_user_id_user_id_fkey",
+        "e|fk|public.direct_membership.direct_membership_user_id_user_id_fkey",
+        "n|con|public.direct_membership.direct_membership_user_id_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.direct_membership",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.direct_membership.user_id",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ],
+      "sqlHash": "38c3a9d05cee4f31"
+    },
+    {
+      "statementType": "recreate_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "position_appointment"
+      ],
+      "writes": [
+        "s|fk|public.position_appointment.position_appointment_user_id_user_id_fkey",
+        "n|fk|public.position_appointment.position_appointment_user_id_user_id_fkey",
+        "e|fk|public.position_appointment.position_appointment_user_id_user_id_fkey",
+        "n|con|public.position_appointment.position_appointment_user_id_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.position_appointment",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.position_appointment.user_id",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ],
+      "sqlHash": "61d38c0e21592b9b"
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "direct_membership"
+      ],
+      "writes": [
+        "s|ck|public.direct_membership.direct_membership_erased_check",
+        "n|ck|public.direct_membership.direct_membership_erased_check",
+        "e|ck|public.direct_membership.direct_membership_erased_check",
+        "n|con|public.direct_membership.direct_membership_erased_check"
+      ],
+      "reads": [
+        "n|tbl|public.direct_membership",
+        "n|sch|public",
+        "n|col|public.direct_membership.user_id",
+        "n|col|public.direct_membership.end_date"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "position_appointment"
+      ],
+      "writes": [
+        "s|ck|public.position_appointment.position_appointment_erased_check",
+        "n|ck|public.position_appointment.position_appointment_erased_check",
+        "e|ck|public.position_appointment.position_appointment_erased_check",
+        "n|con|public.position_appointment.position_appointment_erased_check"
+      ],
+      "reads": [
+        "n|tbl|public.position_appointment",
+        "n|sch|public",
+        "n|col|public.position_appointment.user_id",
+        "n|col|public.position_appointment.end_date"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "direct_membership",
+        "name": "direct_membership_erased_check",
+        "value": "\"user_id\" IS NOT NULL OR \"end_date\" IS NOT NULL",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "position_appointment",
+        "name": "position_appointment_erased_check",
+        "value": "\"user_id\" IS NOT NULL OR \"end_date\" IS NOT NULL",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"direct_membership\",\"user_id\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"position_appointment\",\"user_id\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"direct_membership\",\"direct_membership_user_id_user_id_fkey\"]",
+      "set": {
+        "onDelete": "SET NULL"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"position_appointment\",\"position_appointment_user_id_user_id_fkey\"]",
+      "set": {
+        "onDelete": "SET NULL"
+      }
+    }
+  ]
+}

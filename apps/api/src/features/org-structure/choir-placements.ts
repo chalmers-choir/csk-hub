@@ -1,4 +1,4 @@
-import type { IsoDate } from "@csk-hub/shared/core/dates"
+import { type IsoDate, stockholmToday } from "@csk-hub/shared/core/dates"
 import { GroupType } from "@csk-hub/shared/core/org-structure"
 import { contains, type VoiceDivision } from "@csk-hub/shared/features/voice/model"
 import { and, eq, inArray } from "drizzle-orm"
@@ -8,7 +8,7 @@ import { directMembership, group, section } from "@/core/db/schema/org-structure
 import { insertMembership, membershipForEdit } from "./direct-membership"
 import { requireGroup } from "./lookup"
 import { membershipValues, validateUserParticipation } from "./membership-rules"
-import { lockUser, RuleViolation, requireDate, runOrgStructureCommand } from "./operation"
+import { lockUser, RuleViolation, requireDate, requireEndedIfFormer, runOrgStructureCommand } from "./operation"
 import { type Period, periodToStore } from "./period-rules"
 
 /*
@@ -25,10 +25,15 @@ export type ChoirPlacement = {
   voices: { startDate: IsoDate; voice: VoiceDivision }[]
 }
 
-export function recordChoirPlacement(database: Database, input: { userId: string } & ChoirPlacement) {
+export function recordChoirPlacement(
+  database: Database,
+  input: { userId: string } & ChoirPlacement,
+  today: IsoDate = stockholmToday()
+) {
   return runOrgStructureCommand(database, async (tx) => {
     const { userId } = input
     await lockUser(tx, userId)
+    await requireEndedIfFormer(tx, { userId, endDate: input.endDate, today })
     const period = await placementPeriod(tx, input)
     const created = await insertMembership(
       tx,
@@ -41,9 +46,14 @@ export function recordChoirPlacement(database: Database, input: { userId: string
 }
 
 /** Rewrites a mistaken placement, keeping the Choir Membership's identity. */
-export function correctChoirPlacement(database: Database, input: { membershipId: string } & ChoirPlacement) {
+export function correctChoirPlacement(
+  database: Database,
+  input: { membershipId: string } & ChoirPlacement,
+  today: IsoDate = stockholmToday()
+) {
   return runOrgStructureCommand(database, async (tx) => {
     const { id, userId, ...current } = await placementForEdit(tx, input.membershipId)
+    await requireEndedIfFormer(tx, { userId, endDate: input.endDate, stored: { userId, ...current }, today })
     await deleteSectionPeriods(tx, userId, current.groupId, current)
     const period = await placementPeriod(tx, input)
     const values = await membershipValues(tx, { userId, groupId: input.choirId, ...period })

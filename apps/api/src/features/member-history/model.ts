@@ -1,5 +1,6 @@
 import type { IsoDate } from "@csk-hub/shared/core/dates"
 import type { GroupLabelInput, GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
+import type { AssociationStatus } from "@csk-hub/shared/features/user-management/association"
 import type { Voice, VoiceDivision, VoiceFamily } from "@csk-hub/shared/features/voice/model"
 
 /** One period in a Choir, with the Voices sung during it; each Voice puts the singer in a Section. */
@@ -16,6 +17,14 @@ type ChoirPlacement = {
 export type MemberHistory = {
   person: { id: string; name: string }
   joinedAt: IsoDate
+  /** Every membership status in CSK and when. The one without an end is today's. */
+  associationPeriods: {
+    id: string
+    status: AssociationStatus
+    startDate: IsoDate
+    /** Exclusive. */
+    endDate: IsoDate | null
+  }[]
   placements: ChoirPlacement[]
   appointments: {
     id: string

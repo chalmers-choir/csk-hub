@@ -1,8 +1,9 @@
 import { type IsoDate, periodIncludes, stockholmDate } from "@csk-hub/shared/core/dates"
 import { type GroupType } from "@csk-hub/shared/core/org-structure"
+import type { AssociationStatus } from "@csk-hub/shared/features/user-management/association"
 import { type AudienceTarget, matchesTarget, type VoiceDivision } from "./audience-target"
 
-// Computed from Targets and dated Memberships as of the Event's start date, never stored. Pure so
+// Computed from Targets, dated Memberships and Association membership status as of the Event's start date, never stored. Pure so
 // every Target shape can be tested without a database. Positions and permission roles play no part.
 
 export type AudienceMembership = {
@@ -17,21 +18,32 @@ export type AudienceMembership = {
   endDate: IsoDate | null
 }
 
-export type AudienceEvent = { startsAt: Date; targets: readonly AudienceTarget[] }
+/** What decides whether someone is in an Audience. Without periods they have no Association membership. */
+export type AudienceMember = {
+  memberships: readonly AudienceMembership[]
+  associationPeriods: readonly { status: AssociationStatus; startDate: IsoDate; endDate: IsoDate | null }[]
+}
+
+export type AudienceEvent = {
+  startsAt: Date
+  /** Only matters without Targets. */
+  includeFormer: boolean
+  targets: readonly AudienceTarget[]
+}
 
 /**
- * Whether a User with these Memberships is in the Event's Audience. An Event without Targets is for every User,
- * and one with several is for whoever matches any of them.
+ * Whether someone is in the Event's Audience. An Event without Targets is for everyone in CSK, where Former members
+ * only count when it includes them, and one with several is for whoever matches any of them.
  *
- * Memberships count on the day the Event starts, in Stockholm time. Pass `now` when deciding who may see the Event:
+ * Memberships and status count on the day the Event starts, in Stockholm time. Pass `now` when deciding who may see the Event:
  * until it starts, a Membership that has already ended then gives no access. From the start on it does again, so
  * someone who took part keeps their access after leaving.
  */
-export function inAudience(memberships: readonly AudienceMembership[], event: AudienceEvent, now?: Date): boolean {
-  if (event.targets.length === 0) return true
-
+export function inAudience(member: AudienceMember, event: AudienceEvent, now?: Date): boolean {
   const eventDay = stockholmDate(event.startsAt)
-  let counting = memberships.filter((membership) => periodIncludes(membership, eventDay))
+  if (event.targets.length === 0) return event.includeFormer || !isFormerOn(member, eventDay)
+
+  let counting = member.memberships.filter((membership) => periodIncludes(membership, eventDay))
 
   if (now && now < event.startsAt) {
     const today = stockholmDate(now)
@@ -39,4 +51,9 @@ export function inAudience(memberships: readonly AudienceMembership[], event: Au
   }
 
   return event.targets.some((target) => matchesTarget(target, counting))
+}
+
+/** The current period has no end, so a coming day has the status of today. */
+function isFormerOn({ associationPeriods }: AudienceMember, day: IsoDate): boolean {
+  return associationPeriods.some((period) => period.status === "former" && periodIncludes(period, day))
 }

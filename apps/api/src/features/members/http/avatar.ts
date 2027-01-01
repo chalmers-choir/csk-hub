@@ -14,7 +14,7 @@ import {
   validationFailure
 } from "@/core/http"
 import { changeAvatar, memberAvatarReadScope, normalizeAvatar, readAvatar } from "../avatar"
-import { InactiveViewerError } from "../service"
+import { DeactivatedViewerError } from "../service"
 const unavailable = {
   503: jsonResponse("Avatar storage unavailable", z.object({ code: z.literal("AVATAR_UNAVAILABLE") }))
 }
@@ -105,7 +105,7 @@ export const avatarRouter = router
       await changeAvatar(database, storage, publicOrigin, c.var.actor.userId, bytes)
       return c.body(null, 204)
     } catch (error) {
-      if (error instanceof InactiveViewerError) throw error
+      if (error instanceof DeactivatedViewerError) throw error
       return apiError(c, 503, "AVATAR_UNAVAILABLE")
     }
   })
@@ -127,7 +127,7 @@ export const avatarRouter = router
         "X-Content-Type-Options": "nosniff"
       })
     } catch (error) {
-      if (error instanceof InactiveViewerError) return notFound(c)
+      if (error instanceof DeactivatedViewerError) return notFound(c)
       return apiError(c, 503, "AVATAR_UNAVAILABLE")
     }
   })

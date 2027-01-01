@@ -9,6 +9,7 @@ const entry = (id: string, unread: boolean) => ({
   title: id,
   authorName: null,
   authorImage: null,
+  authorIsFormer: false,
   showAuthor: false,
   publisher: null,
   audienceAll: true,

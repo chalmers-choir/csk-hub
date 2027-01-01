@@ -104,6 +104,23 @@ Section ticks the Voice they sing there.
 - After they change Voice or leave the Choir it stays ticked, and they may untick it.
 - A placement that is already over when it is recorded ticks nothing.
 
+### Leaving CSK
+
+- Marking someone Former ends their Memberships and Position appointments today, removes those that would
+  begin today or later, and keeps earlier periods.
+- A Former member gets no new place, and a correction can't reopen an old one past today. Periods that are
+  already over can still be recorded.
+- Returning as Active or Passive restores access but no places.
+- Becoming Passive changes no place at all.
+- Every status is a period with dates, one at a time. A change ends the current period and begins the next
+  today; changed again the same day, it replaces the first change. Nothing is planned ahead.
+- Someone whose first status is Active has had it since they joined CSK.
+- **Erasure keeps the periods and drops the person.** It first ends what is current, so that no Position
+  stays taken by nobody. What is left belongs to no one: it gives no access, can't be corrected, and shows
+  only in finished years. See
+  [ADR 0021](../adr/0021-erasure-keeps-participation-without-the-person.md). Their
+  membership status is deleted with them, past periods included.
+
 ### Reminders, not rules
 
 Missing Voices, Choirs and holders are pointed out and never refuse a change. A Deactivated User is left
@@ -135,10 +152,14 @@ belong on the pages above. Every member can read it; Admins edit it.
 
 - A Choir placement is one Choir Membership with the Voices sung in turn. The Section follows from the
   Voice, so nobody picks one.
+- Membership status in CSK is part of the history. Admins may add, correct and delete earlier periods. Of the
+  current one only the first day can be corrected: another status also decides places and access, so it is
+  given under Users.
 - Recording a Position or committee in a year that was never set up sets that year up.
 - **Add from plan** adds many records at once from a plan that someone, often an AI assistant, wrote outside
   Hub. Checking it runs the ordinary commands and rolls them back. Approving saves every chosen entry or
-  none, and is refused if the history changed since the check. A plan never changes or deletes a record. See
+  none, and is refused if the history changed since the check. A plan never changes or deletes a record, and
+  has no membership status. See
   [member history](../operations/member-history.md).
 - Deleting is for a record that should never have existed, and is refused while a Position depends on its
   dates. **There is no audit trail**, so it can't be traced or undone; see
@@ -156,11 +177,16 @@ types in [`features/voice/model`](../../packages/shared/src/features/voice/model
 - **Write only through org-structure's commands**, from member history too. They lock per User and then per
   Position, and return a typed violation when a rule refuses. Seeds are the deliberate exception and must
   keep the same rules.
+- **Departure and Association membership status change together**, in one transaction under the same User lock.
+  `setAssociationStatus` stores the status alone; `user-management` runs it together with the departure.
+- **Read today's status with `currentAssociationOf`.** It joins the one period without an end.
+- **A period's `user_id` is null after Erasure.** Join `user` when you read who belongs, so that such a
+  period is never taken for somebody's.
 - **Read who belongs with `listMembershipsOnDate` or `listMembershipsOfUser`.** They include the
   Memberships a Position grants, which are never stored. Permissions use `getGroupAuthorizationFacts`.
 - **Each file is one subject.** `singers.ts`, `appointments.ts`, `direct-membership.ts` and
   `group-management.ts` hold the commands, `roster-commands.ts` combines them for the Admin pages, and
-  `choir-placements.ts` and `history-plan.ts` hold the commands that member history offers, here because
+  `choir-placements.ts`, `association-periods.ts` and `history-plan.ts` hold the commands that member history offers, here because
   they share the locks and rules of the others. `membership-rules.ts` and `period-rules.ts` are the rules
   they share, and `read-models/` is every read.
 - **Permission is the route's job.** Commands and read models check none; a middleware on

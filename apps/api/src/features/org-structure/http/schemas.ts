@@ -1,7 +1,7 @@
 import { GroupType, ORG_STRUCTURE_VIOLATIONS, PositionCode } from "@csk-hub/shared/core/org-structure"
 import { NAME_MAX_LENGTH } from "@csk-hub/shared/features/org-structure/limits"
 import { VOICE_DIVISIONS, VOICE_FAMILIES, type VoiceDivision } from "@csk-hub/shared/features/voice/model"
-import { VOICES } from "@csk-hub/shared/shared/enum-values"
+import { ASSOCIATION_STATUS_VALUES, VOICES } from "@csk-hub/shared/shared/enum-values"
 import { z } from "@hono/zod-openapi"
 import { domainErrorResponse } from "@/core/http"
 
@@ -42,13 +42,17 @@ export const PersonSchema = z
   .object({
     id: z.string(),
     name: z.string(),
+    associationStatus: z
+      .enum(ASSOCIATION_STATUS_VALUES)
+      .nullable()
+      .openapi({ description: "Null without an Association membership, as for an external Dirigent." }),
     choirs: z.array(z.object({ id: z.string(), name: z.string(), since: day() })),
     placements: z.array(SingerPlacementSchema),
     planned: z.array(SingerPlacementSchema),
     voices: z.array(VoiceDivisionSchema).openapi({ description: "Declared or sung in a Section." })
   })
   .openapi("OrganisationPerson", {
-    description: "An active User as the Admin pages' pickers and rosters show them. Sorted by name."
+    description: "A User who is not deactivated, as the Admin pages' pickers and rosters show them. Sorted by name."
   })
 
 export const ChoirStructureSchema = z
@@ -79,11 +83,15 @@ const SlotHolderSchema = z
     appointmentId: z.string(),
     userId: z.string(),
     name: z.string(),
-    inactive: z.boolean(),
+    deactivated: z.boolean(),
     startDate: day(),
     endDate: day().nullable().openapi({ description: "Exclusive." })
   })
   .openapi("SlotHolder")
+
+export const ErasedPeriodSchema = z
+  .object({ id: z.string(), startDate: day(), endDate: day().openapi({ description: "Exclusive." }) })
+  .openapi("ErasedPeriod", { description: "What remains of a tenure or Membership once its person is erased." })
 
 export const PositionSlotSchema = z
   .object({
@@ -97,7 +105,8 @@ export const PositionSlotSchema = z
     choir: IdName.nullable(),
     section: IdName.nullable(),
     organisationYear: z.int().nullable(),
-    holders: z.array(SlotHolderSchema).openapi({ description: "Earliest first." })
+    holders: z.array(SlotHolderSchema).openapi({ description: "Earliest first." }),
+    erased: z.array(ErasedPeriodSchema).openapi({ description: "Earlier holders who have been erased." })
   })
   .openapi("PositionSlot", { description: "One Position in its context, vacant or held." })
 

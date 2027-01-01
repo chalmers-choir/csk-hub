@@ -1,12 +1,18 @@
 import type { IsoDate } from "@csk-hub/shared/core/dates"
 import { GroupType, POSITION_DEFINITIONS, PositionCode } from "@csk-hub/shared/core/org-structure"
 import type { PositionSlot, SlotHolder } from "@csk-hub/shared/features/org-structure/model"
-import { and, asc, eq, isNull, or, type SQL } from "drizzle-orm"
+import { and, asc, eq, getTableColumns, isNull, or, type SQL } from "drizzle-orm"
 import type { Database } from "@/core/db"
 import { endsAfter } from "@/core/db/periods"
 import { user } from "@/core/db/schema/auth"
 import { group, positionAppointment } from "@/core/db/schema/org-structure"
 import { listChoirs } from "./choirs"
+import { erasedPeriod } from "./members"
+
+type HeldPosition = Pick<
+  typeof positionAppointment.$inferSelect,
+  "positionCode" | "contextGroupId" | "organisationYear"
+>
 
 /**
  * Every Position and who holds it in a year, vacant ones included, except Gigledare, who belong to
@@ -14,10 +20,15 @@ import { listChoirs } from "./choirs"
  */
 export async function listPositionSlots(database: Database, year: number, today: IsoDate): Promise<PositionSlot[]> {
   const ongoing = and(isNull(positionAppointment.organisationYear), endsAfter(positionAppointment, today))
-  const [choirs, annualGroups, appointments] = await Promise.all([
+  const [choirs, annualGroups, appointments, erased] = await Promise.all([
     listChoirs(database),
     database.select({ id: group.id, type: group.type }).from(group).where(eq(group.organisationYear, year)),
-    listHolders(database, or(eq(positionAppointment.organisationYear, year), ongoing))
+    listHolders(database, or(eq(positionAppointment.organisationYear, year), ongoing)),
+    database
+      .select()
+      .from(positionAppointment)
+      .where(and(eq(positionAppointment.organisationYear, year), isNull(positionAppointment.userId)))
+      .orderBy(asc(positionAppointment.startDate))
   ])
 
   /** Everywhere a Position is held: in each Choir or Section, or in the one Group of the year. */
@@ -42,28 +53,32 @@ export async function listPositionSlots(database: Database, year: number, today:
     .flatMap((positionCode) => {
       const { context, endPolicy } = POSITION_DEFINITIONS[positionCode]
       const organisationYear = endPolicy === "annual" ? year : null
-      return placesOf(positionCode).map((place) => ({
-        key: `${positionCode}:${place.contextGroupId ?? context}`,
-        positionCode,
-        contextType: context,
-        ...place,
-        organisationYear,
-        holders: appointments
-          .filter(
-            (appointment) =>
-              appointment.positionCode === positionCode &&
-              appointment.contextGroupId === place.contextGroupId &&
-              appointment.organisationYear === organisationYear
-          )
-          .map(({ holder }) => holder)
-      }))
+      return placesOf(positionCode).map((place) => {
+        const isHere = (held: HeldPosition) =>
+          held.positionCode === positionCode &&
+          held.contextGroupId === place.contextGroupId &&
+          held.organisationYear === organisationYear
+        return {
+          key: `${positionCode}:${place.contextGroupId ?? context}`,
+          positionCode,
+          contextType: context,
+          ...place,
+          organisationYear,
+          holders: appointments.filter(isHere).map(({ holder }) => holder),
+          erased: erased.filter(isHere).map(erasedPeriod)
+        }
+      })
     })
 }
 
 /** Matching appointments with their holders, in the order they begin. */
 export async function listHolders(database: Database, filter: SQL | undefined) {
   const rows = await database
-    .select({ appointment: positionAppointment, name: user.name, banned: user.banned })
+    .select({
+      appointment: { ...getTableColumns(positionAppointment), userId: user.id },
+      name: user.name,
+      banned: user.banned
+    })
     .from(positionAppointment)
     .innerJoin(user, eq(user.id, positionAppointment.userId))
     .where(filter)
@@ -73,7 +88,7 @@ export async function listHolders(database: Database, filter: SQL | undefined) {
       appointmentId: appointment.id,
       userId: appointment.userId,
       name,
-      inactive: banned === true,
+      deactivated: banned === true,
       startDate: appointment.startDate,
       endDate: appointment.endDate
     }

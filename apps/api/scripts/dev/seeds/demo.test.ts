@@ -6,6 +6,7 @@ import { verifyPassword } from "better-auth/crypto"
 import { eq } from "drizzle-orm"
 import { fakeRemoteUrl, runCli } from "@/cli/test-support"
 import { postPolicies } from "@/core/authz/post-policies"
+import { associationMembership } from "@/core/db/schema/association-membership"
 import { account, user } from "@/core/db/schema/auth"
 import {
   event,
@@ -24,7 +25,7 @@ import { publishedPostVisibility } from "@/features/posts/access"
 import { countUnreadPosts } from "@/features/posts/unread/service"
 import { createTestDatabase } from "../../../test/database"
 import { accountId, DEMO_ACCOUNTS } from "./accounts"
-import { FORMER_MEMBERS, placementFor, POSITION_HOLDERS, SEED_PASSWORD, SEED_USERS } from "./data"
+import { FORMER_MEMBERS, PASSIVE_MEMBERS, placementFor, POSITION_HOLDERS, SEED_PASSWORD, SEED_USERS } from "./data"
 import { seedDemo } from "./demo"
 
 const database = await createTestDatabase()
@@ -39,7 +40,7 @@ describe.skipIf(!database)("complete local demo seed", () => {
     expect(result.users.created).toBe(100)
     expect(result.accounts.created).toBe(5)
     expect(result.groups.placed).toBe(105)
-    expect(result.posts.created).toBe(42)
+    expect(result.posts.created).toBe(44)
     expect(result.events.created.length).toBeGreaterThan(0)
   }, 30_000)
 
@@ -85,7 +86,7 @@ describe.skipIf(!database)("complete local demo seed", () => {
     expect(capabilities.length).toBeGreaterThan(100)
     const today = stockholmToday()
     for (const { userId, voice, endDate } of memberships) {
-      if (voice && (!endDate || endDate > today)) expect(capabilities).toContainEqual({ userId, voice })
+      if (userId && voice && (!endDate || endDate > today)) expect(capabilities).toContainEqual({ userId, voice })
     }
   })
 
@@ -142,6 +143,42 @@ describe.skipIf(!database)("complete local demo seed", () => {
     expect(memberships.every(({ endDate }) => endDate && endDate <= stockholmToday())).toBe(true)
   })
 
+  test("gives everyone a membership history, with members who are Passive, returned and left", async () => {
+    const periods = await db.select().from(associationMembership)
+    const current = periods.filter(({ endDate }) => endDate === null)
+    expect(current).toHaveLength(107)
+    expect(new Set(current.map(({ userId }) => userId)).size).toBe(107)
+    expect(
+      current
+        .filter(({ status }) => status === "former")
+        .map(({ userId }) => userId)
+        .sort()
+    ).toEqual(FORMER_MEMBERS.map(({ id }) => id))
+    const historyOf = (id: string) =>
+      periods
+        .filter(({ userId }) => userId === id)
+        .sort((a, b) => a.startDate.localeCompare(b.startDate))
+        .map(({ status }) => status)
+    expect(historyOf(PASSIVE_MEMBERS.sinceThisYear)).toEqual(["active", "passive"])
+    expect(historyOf(PASSIVE_MEMBERS.forTwoYears)).toEqual(["active", "passive"])
+    expect(historyOf(PASSIVE_MEMBERS.returned)).toEqual(["active", "passive", "active"])
+  })
+
+  test("shows a Former member only the Posts to everyone that include them, and their own", async () => {
+    const [, left] = FORMER_MEMBERS
+    const visible = await db.transaction(async (tx) => {
+      const relationships = await getPostAuthorizationFacts(tx, left.id)
+      return tx
+        .select({ title: post.title })
+        .from(post)
+        .where(publishedPostVisibility(tx, { userId: left.id, isAdmin: false }, relationships))
+    })
+    expect(visible.map(({ title }) => title).sort()).toEqual([
+      "Jubileumskonsert: gamla körvänner är också välkomna",
+      "Säljer min gamla körpärm"
+    ])
+  })
+
   test("shows each account Posts, Messages and Events that others don't have", async () => {
     const readable = new Map<string, Set<string>>()
     for (const { id, role } of DEMO_ACCOUNTS) {
@@ -182,6 +219,7 @@ describe.skipIf(!database)("complete local demo seed", () => {
       const proposed = {
         publisherGroupId: row.publisherGroupId,
         audienceAll: row.audienceAll,
+        includeFormer: row.includeFormer,
         targets: targets.filter(({ postId }) => postId === row.id)
       }
       const actor = { userId: author?.id as string, isAdmin: author?.role === "admin" }
@@ -202,6 +240,9 @@ describe.skipIf(!database)("complete local demo seed", () => {
       expect(people.every(({ userId }) => userId && audience.has(userId))).toBe(true)
       if (row.startsAt > now) expect(people.some(({ userId }) => userId && accounts.has(userId))).toBe(false)
     }
+    const jubilee = events.find(({ includeFormer }) => includeFormer)
+    const invited = await listActiveAudience(db, jubilee as typeof event.$inferSelect)
+    expect(invited.some(({ associationStatus }) => associationStatus === "former")).toBe(true)
     const concert = events.find(({ title }) => title.startsWith("CSK:s"))
     const [concertMaster] = await db
       .select()
@@ -265,7 +306,7 @@ describe.skipIf(!database)("complete local demo seed", () => {
   test("publishes varied valid documents, then reruns without duplicates or overwriting edited fixtures", async () => {
     const posts = await db.select().from(post)
     const users = await db.select().from(user)
-    expect(posts).toHaveLength(42)
+    expect(posts).toHaveLength(44)
     for (const row of posts) {
       expect(postDocument.parse(JSON.stringify(row.body))).toEqual(row.body)
       expect(users.some(({ id }) => id === row.authorId)).toBe(true)
@@ -283,6 +324,7 @@ describe.skipIf(!database)("complete local demo seed", () => {
       users: { created: 0 },
       accounts: { created: 0 },
       formerMembers: { created: 0 },
+      association: { classified: 0 },
       groups: { created: [], placed: 0 },
       organisation: { added: 0 },
       posts: { created: 0 },
@@ -296,7 +338,7 @@ describe.skipIf(!database)("complete local demo seed", () => {
     expect(await db.select().from(post).where(eq(post.id, first.id))).toMatchObject([
       { title: "Locally edited announcement" }
     ])
-    expect(await db.select().from(post)).toHaveLength(42)
+    expect(await db.select().from(post)).toHaveLength(44)
   })
 
   test("ops runs the complete demo, with annual groups from two years back to the next year", async () => {

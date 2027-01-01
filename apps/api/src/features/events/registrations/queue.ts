@@ -18,6 +18,7 @@ export type RegistrationEvent = {
   participationMode: ParticipationMode
   startsAt: Date
   respondBy: Date | null
+  includeFormer: boolean
   registrationCapacity: number | null
 }
 
@@ -36,6 +37,7 @@ export async function lockRegistrationEvent(tx: Transaction, eventId: string): P
       participationMode: event.participationMode,
       startsAt: event.startsAt,
       respondBy: event.respondBy,
+      includeFormer: event.includeFormer,
       registrationCapacity: event.registrationCapacity
     })
     .from(event)
@@ -65,7 +67,7 @@ export function countConfirmed(database: Database, eventId: string) {
 /** Who competes for a free place, first in line first. Whoever left the Audience keeps a record but is skipped. */
 export async function listWaitlist(
   database: Database,
-  row: Pick<RegistrationEvent, "id" | "startsAt">,
+  row: Pick<RegistrationEvent, "id" | "startsAt" | "includeFormer">,
   now: Date
 ): Promise<QueuedRegistration[]> {
   const waiting = await database

@@ -1,3 +1,4 @@
+import { ASSOCIATION_STATUS_VALUES } from "@csk-hub/shared/shared/enum-values"
 import { createRoute, z } from "@hono/zod-openapi"
 import { createRouter, jsonResponse } from "@/core/http"
 import { listUsers } from "../service"
@@ -13,7 +14,8 @@ const AdministeredUserSchema = z
     hasPassword: z.boolean().openapi({ description: "False until the User completes activation." }),
     twoFactorEnabled: z.boolean(),
     role: z.string().nullable(),
-    inactive: z.boolean().nullable(),
+    deactivated: z.boolean().nullable(),
+    associationStatus: z.enum(ASSOCIATION_STATUS_VALUES).nullable(),
     joinedAt: z.iso.date()
   })
   .openapi("AdministeredUser")

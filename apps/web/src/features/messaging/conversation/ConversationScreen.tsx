@@ -128,7 +128,7 @@ function ClosedNotice({ kind }: { kind: Conversation["kind"] }) {
   return (
     <p className="mb-2 flex items-center justify-center gap-2 rounded-xl border border-dashed bg-muted/50 px-4 py-2.5 text-center text-sm text-muted-foreground">
       <Icon className="size-4 shrink-0" aria-hidden="true" />
-      {t(kind === "group" ? "leftGroup" : "otherMemberInactive")}
+      {t(kind === "group" ? "leftGroup" : "otherMemberDeactivated")}
     </p>
   )
 }

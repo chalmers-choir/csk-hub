@@ -39,7 +39,14 @@ type PostFormProps = {
   cancel: LinkOptions
 }
 
-const NOTHING_WRITTEN = { title: "", body: undefined, publisherGroupId: null, audienceAll: false, targets: [] }
+const NOTHING_WRITTEN = {
+  title: "",
+  body: undefined,
+  publisherGroupId: null,
+  audienceAll: false,
+  includeFormer: false,
+  targets: []
+}
 
 export function PostForm({
   mutation: mutationOptions,
@@ -120,6 +127,7 @@ export function PostForm({
           body: startedFrom?.body,
           publisherGroupId: startedFrom?.publisherGroupId ?? null,
           audienceAll: startedFrom?.audienceAll ?? false,
+          includeFormer: startedFrom?.includeFormer ?? false,
           targets: startedFrom?.targets ?? []
         }}
         onSave={save}

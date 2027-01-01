@@ -73,7 +73,7 @@ function PostArticle({ post, controls }: { post: Omit<NewsFeedItem, "unread">; c
           <p className="min-w-0 text-xs text-muted-foreground">
             <PostByline {...post} />
           </p>
-          <PostAudience audienceAll={post.audienceAll} targets={namedTargets(post.targets)} className="min-w-0" />
+          <PostAudience {...post} targets={namedTargets(post.targets)} className="min-w-0" />
         </div>
         <h1 className="font-heading text-xl font-semibold break-words">{post.title}</h1>
       </header>

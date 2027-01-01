@@ -28,7 +28,12 @@ export function PersonPicker({
   const t = useTranslations("OrgAdmin.picker")
   const id = useId()
   const [search, setSearch] = useState("")
-  const matches = people.filter((person) => person.name.toLowerCase().includes(search.trim().toLowerCase()))
+  // A Former member gets no new place, but one already picked, as in a correction, stays shown.
+  const matches = people.filter(
+    (person) =>
+      (person.associationStatus !== "former" || picked.includes(person.id)) &&
+      person.name.toLowerCase().includes(search.trim().toLowerCase())
+  )
   const chosen = people.filter((person) => picked.includes(person.id))
 
   const toggle = (userId: string) => {

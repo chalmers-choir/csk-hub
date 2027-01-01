@@ -5,6 +5,7 @@ import { activityDelivery } from "@/core/db/schema/activity"
 import { event } from "@/core/db/schema/events"
 import { directMembership } from "@/core/db/schema/org-structure"
 import { describeWithDatabase } from "@test/database"
+import { associationMembership } from "@/core/db/schema/association-membership"
 import { changeEventStatus } from "../lifecycle"
 import { createEventsTestDatabase, expectSuccess, uniqueName } from "../test-support"
 import { createEventsApi, firstDay } from "./test-support"
@@ -82,6 +83,38 @@ describeWithDatabase("the calendar, Responses and attendance over HTTP", databas
       env.REDIS_URL = redisUrl
       await t.db.delete(activityDelivery)
     }
+  })
+
+  test("an Event for everyone in CSK reaches Former members only when it includes them", async () => {
+    const admin = await h.signedIn({ role: "admin" })
+    const external = await h.signedIn()
+    const former = await h.signedIn()
+    await t.db
+      .insert(associationMembership)
+      .values({ userId: former.member.id, status: "former", startDate: "2020-01-01" })
+    const eventId = await stored({ participationMode: "ResponseRequired" })
+    const path = `/api/v1/events/${eventId}`
+
+    async function reaches({ cookie }: { cookie: string }) {
+      const calendar = await json(await h.request("/api/v1/events", { cookie }))
+      const isListed = (calendar.items as { id: string }[]).some(({ id }) => id === eventId)
+      const page = await h.request(path, { cookie })
+      const answer = await h.request(`${path}/response`, { cookie, body: { answer: "Yes" } })
+      expect([isListed, page.ok]).toEqual([answer.ok, answer.ok])
+      return answer.ok
+    }
+    async function save(changes: Record<string, unknown>) {
+      const body = form({ participationMode: "ResponseRequired", ...changes })
+      expect((await h.request(path, { method: "PUT", cookie: admin.cookie, body })).status).toBe(204)
+      const editor = await json(await h.request(`${path}/editor`, { cookie: admin.cookie }))
+      return (editor.values as { includeFormer: boolean }).includeFormer
+    }
+
+    expect(await reaches(external)).toBe(true)
+    expect(await reaches(former)).toBe(false)
+    expect(await save({ includeFormer: true })).toBe(true)
+    expect(await reaches(former)).toBe(true)
+    expect(await save({ includeFormer: true, targets: [{ groupId: await t.choir() }] })).toBe(false)
   })
 
   test("an Event reaches its Audience's calendar and page, and stays hidden from everyone else", async () => {
@@ -220,6 +253,10 @@ describeWithDatabase("the calendar, Responses and attendance over HTTP", databas
     const seen = JSON.stringify(await json(await h.request(`/api/v1/events/${eventId}`, { cookie: other.cookie })))
     expect(seen).not.toContain("Ada Singer")
     expect(seen).not.toContain("Fever")
+    await t.db.insert(associationMembership).values([
+      { userId: singer.member.id, status: "active", startDate: "2024-08-20" },
+      { userId: other.member.id, status: "passive", startDate: "2024-08-20" }
+    ])
     const responsePath = `/api/v1/events/${eventId}/responses`
     expect((await h.request(responsePath, { cookie: other.cookie })).status).toBe(404)
     expect((await h.request(responsePath)).status).toBe(401)
@@ -231,13 +268,14 @@ describeWithDatabase("the calendar, Responses and attendance over HTTP", databas
       responses: [
         {
           name: "Ada Singer",
+          associationStatus: "active",
           answer: "No",
           respondedAt: expect.any(String),
           comment: "Fever",
           absenceReasonId: reasonId
         }
       ],
-      notAnswered: expect.arrayContaining([{ name: "Bo Singer", id: other.member.id }])
+      notAnswered: expect.arrayContaining([{ name: "Bo Singer", id: other.member.id, associationStatus: "passive" }])
     })
     expect(await json(await h.request(responsePath, { cookie: admin.cookie }))).toMatchObject({
       responses: [{ name: "Ada Singer", answer: "No", comment: "Fever", absenceReasonId: reasonId }]
@@ -313,6 +351,7 @@ describeWithDatabase("the calendar, Responses and attendance over HTTP", databas
         {
           userId: singer.member.id,
           name: "Rehearsal singer",
+          associationStatus: null,
           answer: "Yes",
           respondedAt: expect.any(String),
           comment: null,
@@ -322,7 +361,9 @@ describeWithDatabase("the calendar, Responses and attendance over HTTP", databas
           late: false
         }
       ]),
-      notAnswered: expect.arrayContaining([{ id: waiting.member.id, name: "Unanswered singer" }])
+      notAnswered: expect.arrayContaining([
+        { id: waiting.member.id, name: "Unanswered singer", associationStatus: null }
+      ])
     })
     expect(view).not.toHaveProperty("groupByVoice")
     expect((await h.request(`/api/v1/events/${rehearsal}/responses`, { cookie: singer.cookie })).status).toBe(404)

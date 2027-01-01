@@ -106,8 +106,8 @@
             "body": "Kontots OAuth-medgivanden och sparade åtkomst- och uppdateringstoken raderas. Om kontot äger en OAuth-klient raderas även klienten och dess tillhörande medgivanden, token och resurskopplingar."
           },
           "membership": {
-            "label": "Medlemskap och inställningar",
-            "body": "Aktuella och tidigare medlemskap i körer, stämmor och andra grupper samt uppdrag raderas, inklusive datum, stämtillhörighet och verksamhetsår. Sparade inställningar, uppgifter om vilka stämmor medlemmen kan sjunga samt aktuella och tidigare medlemskap i gruppkonversationer raderas också."
+            "label": "Medlemsstatus och inställningar",
+            "body": "Nuvarande och tidigare medlemsstatus med datum, sparade inställningar, uppgifter om vilka stämmor medlemmen kan sjunga samt aktuella och tidigare medlemskap i gruppkonversationer raderas."
           },
           "delivery": {
             "label": "Lässtatus och aviseringar",
@@ -115,11 +115,11 @@
           },
           "posts": {
             "label": "Inlägg och utkast",
-            "body": "Referenser till skribent och senaste redigerare rensas där de pekar på det raderade kontot. Personliga inlägg och gruppinlägg behåller rubrik, formaterad text, sökindex, målgrupper, tidsstämplar för publicering och redigering, inläggets status samt revisionsnummer. Inlägg som publicerats för en grupp behåller gruppen som avsändare. Om skribenten eller redigeraren visas står det ”Tidigare medlem” när referensen har rensats. Återkallade inlägg och opublicerade eller kasserade utkast finns också kvar i databasen. Privata utkast förlorar sin ägare och kasserade utkast förblir dolda."
+            "body": "Referenser till skribent och senaste redigerare rensas där de pekar på det raderade kontot. Personliga inlägg och gruppinlägg behåller rubrik, formaterad text, sökindex, målgrupper, tidsstämplar för publicering och redigering, inläggets status samt revisionsnummer. Inlägg som publicerats för en grupp behåller gruppen som avsändare. Om skribenten eller redigeraren visas står det ”Raderad medlem” när referensen har rensats. Återkallade inlägg och opublicerade eller kasserade utkast finns också kvar i databasen. Privata utkast förlorar sin ägare och kasserade utkast förblir dolda."
           },
           "messages": {
             "label": "Direkt- och gruppkonversationer",
-            "body": "Avsändarreferensen rensas från direkt- och gruppmeddelanden. Krypterad text, tidsstämplar, meddelandenas ordning och nycklar för upprepade anrop finns kvar. Gruppkonversationen behåller sitt namn, återstående medlemmar och uppgifter om hur den skapades, inklusive eventuell nyckel för upprepade anrop och en hash av det ursprungliga namnet och medlems-id:n. Referensen till den raderade skaparen rensas. Den andra deltagaren kan läsa den tidigare direktkonversationen under ”Tidigare medlem”. Hub spärrar nya meddelanden i konversationen. Om båda kontona raderas rensas båda deltagarreferenserna och historiken finns kvar i databasen utan att någon deltagare kan öppna den."
+            "body": "Avsändarreferensen rensas från direkt- och gruppmeddelanden. Krypterad text, tidsstämplar, meddelandenas ordning och nycklar för upprepade anrop finns kvar. Gruppkonversationen behåller sitt namn, återstående medlemmar och uppgifter om hur den skapades, inklusive eventuell nyckel för upprepade anrop och en hash av det ursprungliga namnet och medlems-id:n. Referensen till den raderade skaparen rensas. Den andra deltagaren kan läsa den tidigare direktkonversationen under ”Raderad medlem”. Hub spärrar nya meddelanden i konversationen. Om båda kontona raderas rensas båda deltagarreferenserna och historiken finns kvar i databasen utan att någon deltagare kan öppna den."
           },
           "assignments": {
             "label": "Evenemang och uppdrag",
@@ -156,6 +156,10 @@
           "copies": {
             "label": "Innehåll, loggar, säkerhetskopior och externa kopior",
             "body": "Text och sammanhang kan fortfarande identifiera en person i sparade inlägg, meddelanden, evenemangsbeskrivningar och gruppnamn. Loggar, säkerhetskopior, e-post, levererade pushaviseringar, anslutna tjänster samt data i webbläsare och på enheter hanteras separat. Det gäller även token och uppgifter som redan lämnats ut till en annan tjänst. Kontakta oss om du vill att en viss uppgift ska tas bort."
+          },
+          "participation": {
+            "label": "Medlemskap och uppdrag",
+            "body": "Referensen till personen rensas från medlemskap i körer, stämmor och andra grupper och från uppdrag. Aktuella avslutas samma dag som raderingen och planerade tas bort. Grupp, uppdrag, datum, stämtillhörighet och verksamhetsår finns kvar. Avslutade år visar ”Raderad medlem”. Den som vet vem som hade ett uppdrag det året kan fortfarande känna igen personen."
           }
         }
       },
@@ -172,7 +176,7 @@
       },
       "choir": {
         "title": "Körmedlemskap och uppdrag",
-        "body": "Vi registrerar nuvarande och tidigare medlemskap i körer, stämmor och andra grupper, inklusive start- och slutdatum och i förekommande fall stämtillhörighet. Vi sparar uppdrag, deras datum och verksamhetsår, vilka stämmor du kan sjunga och det språk du valt att spara. Vissa uppgifter kan du ändra själv. Andra uppgifter registreras eller uppdateras av körens administratörer och personer med behörighet att hantera grupper.",
+        "body": "Vi registrerar nuvarande och tidigare medlemskap i körer, stämmor och andra grupper, inklusive start- och slutdatum och i förekommande fall stämtillhörighet. Vi sparar uppdrag, deras datum och verksamhetsår, vilka stämmor du kan sjunga och det språk du valt att spara. Vi registrerar också om du är aktiv, passiv eller tidigare medlem i kören och när du har varit det. Inloggade medlemmar kan se det i din historik. Vissa uppgifter kan du ändra själv. Andra uppgifter registreras eller uppdateras av körens administratörer och personer med behörighet att hantera grupper.",
         "details": "Vårt berättigade intresse enligt artikel 6.1 f är att hålla ordning på medlemskap och uppdrag, tilldela åtkomst och planera körens verksamhet. Inloggade medlemmar kan se de profil- och köruppgifter som visas i medlemsregistret. Din e-postadress döljs när andra medlemmar tittar på din profil och är tillgänglig för behöriga kontoadministratörer."
       },
       "profilePictures": {
@@ -212,9 +216,9 @@
       },
       "erasure": {
         "title": "Vad som tas bort vid radering",
-        "body": "När en administratör har raderat ett avaktiverat konto tar Hub bort kontot och dess inloggningsuppgifter, tvåfaktorsuppgifter och nycklar för lösenordsfri inloggning, sessioner, kontots tillstånd och token för anslutna tjänster, inställningar, uppgifter om vilka stämmor du kan sjunga, medlemskap och uppdrag, läsmarkeringar, pushprenumerationer och kontots leveransposter.",
-        "details": "Hub tar bort kopplingen till ditt konto från gemensamma poster som inlägg, meddelanden i direkt- och gruppkonversationer och evenemangsuppdrag. Delad text och evenemangsposter kan finnas kvar. Evenemangssvar behåller själva svaret, tidpunkten och eventuell förvald frånvaroorsak. Anmälningar behåller status, tidpunkter, kryssrutesvar och valda alternativ. Närvaroposter behåller status och tidpunkter. Hub tar bort svars- och anmälningskommentarer, fritext om frånvaroorsaker och fritextsvar på anmälningsfrågor. Innehåll kan fortfarande identifiera dig genom texten eller sammanhanget.",
-        "limitations": "I en direktkonversation kan den andra medlemmen läsa tidigare meddelanden och ser dig som ”Tidigare medlem”. Det går inte längre att skicka nya meddelanden i konversationen. Om båda kontona raderas kan meddelandena finnas kvar utan koppling till något av kontona. Kopior i e-post, loggar, säkerhetskopior, på enheter och i anslutna tjänster hanteras separat. Kontakta oss om du vill begära att en viss uppgift tas bort."
+        "body": "När en administratör har raderat ett avaktiverat konto tar Hub bort kontot och dess inloggningsuppgifter, tvåfaktorsuppgifter och nycklar för lösenordsfri inloggning, sessioner, kontots tillstånd och token för anslutna tjänster, inställningar, uppgifter om vilka stämmor du kan sjunga, medlemsstatus, läsmarkeringar, pushprenumerationer och kontots leveransposter.",
+        "details": "Hub tar bort kopplingen till ditt konto från gemensamma poster som inlägg, meddelanden i direkt- och gruppkonversationer och evenemangsuppdrag. Delad text och evenemangsposter kan finnas kvar. Tidigare medlemskap och uppdrag finns kvar med grupp, uppdrag och datum men utan ditt namn, så att körens historik förblir komplett. Ett uppdrag som en enda person haft kan fortfarande gå att känna igen genom andra uppgifter. Evenemangssvar behåller själva svaret, tidpunkten och eventuell förvald frånvaroorsak. Anmälningar behåller status, tidpunkter, kryssrutesvar och valda alternativ. Närvaroposter behåller status och tidpunkter. Hub tar bort svars- och anmälningskommentarer, fritext om frånvaroorsaker och fritextsvar på anmälningsfrågor. Innehåll kan fortfarande identifiera dig genom texten eller sammanhanget.",
+        "limitations": "I en direktkonversation kan den andra medlemmen läsa tidigare meddelanden och ser dig som ”Raderad medlem”. Det går inte längre att skicka nya meddelanden i konversationen. Om båda kontona raderas kan meddelandena finnas kvar utan koppling till något av kontona. Kopior i e-post, loggar, säkerhetskopior, på enheter och i anslutna tjänster hanteras separat. Kontakta oss om du vill begära att en viss uppgift tas bort."
       },
       "rights": {
         "title": "Dina rättigheter",
@@ -410,7 +414,7 @@
     "writePost": "Skriv ett inlägg",
     "emptyTitle": "Inget har publicerats ännu",
     "emptyDescription": "Inlägg från styrelsen visas här.",
-    "formerMember": "Tidigare medlem",
+    "erasedMember": "Raderad medlem",
     "bylineSeparator": "·",
     "unread": "Oläst",
     "unreadPosts": "Olästa",
@@ -466,6 +470,7 @@
     "moreTargets": "+{count} till",
     "chooseAudience": "Välj en målgrupp",
     "allCsk": "Hela CSK",
+    "includeFormer": "Ta med före detta medlemmar",
     "archivedGroup": "{name} (arkiverad)",
     "targetNoLongerAvailable": "{name} (inte längre tillgänglig)",
     "commandConflict": "Inlägget har ändrats sedan du öppnade det. Ladda om sidan och granska den senaste versionen innan du försöker igen.",
@@ -529,8 +534,7 @@
     "title": "Medlemmar",
     "loading": "Laddar medlemmar",
     "search": "Sök namn eller e-post",
-    "active": "Aktiva medlemmar",
-    "inactive": "Inaktiverade medlemmar",
+    "active": "Med åtkomst",
     "all": "Alla medlemmar",
     "status": "Status",
     "joined": "Gick med i CSK",
@@ -538,8 +542,7 @@
     "actions": "Åtgärder",
     "emailVerified": "E-post verifierad",
     "emailNotVerified": "E-post inte verifierad",
-    "activeStatus": "Aktiv",
-    "inactiveStatus": "Inaktiverad",
+    "activeStatus": "Har åtkomst",
     "pending": "Väntande",
     "noMatches": "Inga medlemmar matchar dessa filter.",
     "add": "Lägg till medlem",
@@ -594,9 +597,6 @@
     "discard": "Kassera",
     "sendingInvites": "Skickar inbjudningar",
     "confirmAndSendInvites": "Bekräfta och skicka inbjudningar",
-    "activate": "Aktivera",
-    "activateDescription": "Detta återställer medlemmens åtkomst så att de kan logga in på {appName} igen.",
-    "memberActivated": "Medlem aktiverad",
     "memberCanSignIn": "{memberName} kan logga in igen.",
     "deactivate": "Inaktivera",
     "deactivateDescription": "Medlemmen slutar få aviseringar och förlorar åtkomsten till sitt konto. Kontot och historiken behålls och en administratör kan återställa åtkomsten senare.",
@@ -624,8 +624,6 @@
     "memberActionErrors": {
       "unavailable": "Det gick inte att utföra åtgärden just nu. Försök igen.",
       "userNotFound": "Användaren kunde inte hittas.",
-      "alreadyActive": "Användaren är redan aktiv.",
-      "alreadyInactive": "Användaren är redan inaktiverad.",
       "cannotDeactivateSelf": "Du kan inte inaktivera ditt eget konto.",
       "cannotEraseSelf": "Du kan inte radera ditt eget konto.",
       "cannotChangeOwnRole": "Du kan inte ändra din egen roll.",
@@ -636,14 +634,47 @@
       "confirmationMismatch": "Skriv raderingsbekräftelsen exakt för att radera användaren.",
       "alreadyActivated": "Användaren har redan aktiverat sitt konto.",
       "twoFactorNotEnabled": "Användaren har inte tvåfaktorsinloggning.",
-      "cannotResetOwnTwoFactor": "Stäng av din egen tvåfaktorsinloggning i dina inställningar."
+      "cannotResetOwnTwoFactor": "Stäng av din egen tvåfaktorsinloggning i dina inställningar.",
+      "notDeactivated": "Användaren är inte inaktiverad.",
+      "alreadyDeactivated": "Användaren är redan inaktiverad.",
+      "memberKeepsAccess": "Aktiva och passiva medlemmar behåller sin åtkomst. Markera medlemmen som före detta först."
     },
     "actionsFor": "Åtgärder för {memberName}",
     "manageRoles": "Hantera roller",
     "dialogTitle": "{action} {memberName}?",
     "typeToConfirm": "Skriv {confirmation} för att bekräfta",
     "admin": "Administratör",
-    "adminDescription": "Kan bjuda in och hantera medlemmar."
+    "adminDescription": "Kan bjuda in och hantera medlemmar.",
+    "deactivated": "Inaktiverade medlemmar",
+    "deactivatedStatus": "Inaktiverad",
+    "reactivate": "Återaktivera",
+    "reactivateDescription": "Detta återställer medlemmens åtkomst så att de kan logga in på {appName} igen.",
+    "memberReactivated": "Medlem återaktiverad",
+    "access": "Åtkomst",
+    "allStatuses": "Alla statusar",
+    "changeStatus": "Ändra medlemsstatus",
+    "associationStatus": "Medlemsstatus",
+    "association": {
+      "title": "Medlemsstatus för {memberName}",
+      "description": "Passiva medlemmar behåller sina platser och sin åtkomst medan de tar en paus. Före detta medlemmar lämnar alla nuvarande uppställningar i dag men kan fortfarande logga in.",
+      "status": "Medlemsstatus",
+      "save": "Spara status",
+      "saving": "Sparar…",
+      "saved": "Medlemsstatus uppdaterad",
+      "markFormer": "Markera som före detta",
+      "previewLoading": "Kontrollerar nuvarande platser…",
+      "previewFailed": "Det gick inte att visa vad som skulle avslutas. Försök igen.",
+      "departureSummary": "Att markera {memberName} som före detta gäller från i dag.",
+      "nothingEnds": "{memberName} har inga nuvarande eller planerade platser.",
+      "endsToday": "Avslutas i dag",
+      "cancelled": "Ställs in innan det börjar",
+      "since": "{label}, sedan {date}",
+      "from": "{label}, från {date}",
+      "positionIn": "{position}, {context}",
+      "keepsAdmin": "{memberName} behåller administratörsrollen. Ändra roller separat vid behov.",
+      "historyKept": "Tidigare perioder finns kvar i historiken. Konversationer påverkas inte."
+    },
+    "invitationStatusDescription": "Välj inget föreningsmedlemskap för någon utanför CSK, till exempel en gästdirigent."
   },
   "AccountSettings": {
     "pageTitle": "Kontoinställningar",
@@ -823,7 +854,7 @@
     "title": "Meddelanden",
     "backToInbox": "Tillbaka till meddelanden",
     "chooseConversation": "Välj en konversation",
-    "formerMember": "Tidigare medlem",
+    "erasedMember": "Raderad medlem",
     "readOnly": "Den här konversationen är skrivskyddad.",
     "ageNow": "nu",
     "ageMinutes": "{count}min",
@@ -850,7 +881,6 @@
     "startConversationFailed": "Det gick inte att starta konversationen. Försök igen.",
     "sending": "Skickar…",
     "sendMessage": "Skicka meddelande",
-    "otherMemberInactive": "Den andra medlemmens konto är inaktiverat.",
     "loadOlder": "Läs in äldre meddelanden",
     "loadOlderFailed": "Det gick inte att läsa in äldre meddelanden. Försök igen.",
     "sentAt": "Skickat {date}",
@@ -862,17 +892,17 @@
       "idempotency-key-required": "Det gick inte att slutföra begäran. Försök igen.",
       "idempotency-key-reused": "Den här begäran har redan använts med andra uppgifter. Försök igen.",
       "self-recipient": "Du kan inte starta en konversation med dig själv.",
-      "recipient-inactive": "Mottagarens konto är inaktiverat.",
       "conversation-send-forbidden": "Du kan inte skicka meddelanden i den här konversationen.",
       "group-management-forbidden": "Du kan inte hantera den här gruppkonversationen.",
       "conversation-unavailable": "Den här konversationen kan inte ta emot meddelanden.",
-      "conversation-recipient-inactive": "Den här konversationen är skrivskyddad eftersom den andra medlemmens konto är inaktiverat.",
       "conversation-view-forbidden": "Du kan inte visa den här konversationen.",
       "conversation-not-found": "Den här konversationen kunde inte hittas.",
       "read-position-invalid": "Den här läspositionen är ogiltig.",
       "unexpected": "Det gick inte att skicka meddelandet. Försök igen.",
       "group-name-invalid": "Ange ett gruppnamn med 1–100 tecken.",
-      "group-members-too-many": "Välj högst 100 medlemmar åt gången."
+      "group-members-too-many": "Välj högst 100 medlemmar åt gången.",
+      "recipient-deactivated": "Mottagarens konto är inaktiverat.",
+      "conversation-recipient-deactivated": "Den här konversationen är skrivskyddad eftersom den andra medlemmens konto är inaktiverat."
     },
     "conversations": "Konversationer",
     "directConversation": "Direktkonversation",
@@ -896,7 +926,8 @@
     "noMessages": "Inga meddelanden ännu.",
     "groupUpdated": "Konversationen har uppdaterats.",
     "savingGroup": "Sparar…",
-    "groupUpdateFailed": "Det gick inte att uppdatera konversationen. Försök igen."
+    "groupUpdateFailed": "Det gick inte att uppdatera konversationen. Försök igen.",
+    "otherMemberDeactivated": "Den andra medlemmens konto är inaktiverat."
   },
   "MemberProfiles": {
     "rosterView": "Lista",
@@ -941,9 +972,9 @@
     "backToProfile": "Tillbaka till profilen",
     "editErrors": {
       "sign-in-required": "Logga in för att redigera din profil.",
-      "inactive-user": "Ditt konto är inaktiverat.",
       "invalid-voices": "Välj endast de delstämmor som visas.",
-      "unexpected": "Det gick inte att spara din profil. Försök igen."
+      "unexpected": "Det gick inte att spara din profil. Försök igen.",
+      "deactivated-user": "Ditt konto är inaktiverat."
     },
     "editHistory": "Redigera historik",
     "doneEditingHistory": "Klar",
@@ -973,6 +1004,7 @@
   },
   "MemberCv": {
     "joinedCsk": "Gick med i CSK",
+    "leftCsk": "Lämnade CSK",
     "current": "Nuvarande",
     "joined": "Gick med i {singsAs}",
     "transferred": "Bytte till {singsAs}",
@@ -1051,7 +1083,10 @@
       "group-name-derived": "Gruppens namn härleds från dess typ, verksamhetsår, kör eller sektionens stämma och kan inte ändras.",
       "voice-not-sung-by-member": "Personen har varken angett stämman eller sjunger den i en kör.",
       "group-name-ambiguous": "Flera grupper har det här namnet. Byt namn på en av dem eller lägg till det för hand.",
-      "history-changed": "Historiken har ändrats sedan planen kontrollerades. Kontrollera den igen."
+      "history-changed": "Historiken har ändrats sedan planen kontrollerades. Kontrollera den igen.",
+      "former-member": "Personen har lämnat CSK. Gör personen till aktiv eller passiv medlem innan den får en ny plats.",
+      "association-status-changed": "Historiken kan inte ändra någons status i dag eller framåt. Använd Ändra medlemsstatus under Användare.",
+      "association-period-not-found": "Medlemsperioden kunde inte hittas."
     },
     "positionLabels": {
       "Chair": "Ordförande",
@@ -1228,7 +1263,8 @@
       "costInfoDescription": "Till exempel \"200 kr inkl. mat, 150 kr för nya medlemmar\".",
       "targetsTitle": "Målgrupp",
       "targetsDescription": "Vem är evenemanget för?",
-      "everyoneInCsk": "Evenemanget är för alla i CSK: varje användare, oavsett medlemskap.",
+      "everyoneInCsk": "Evenemanget är för alla i CSK.",
+      "includeFormer": "Ta med före detta medlemmar",
       "anyGroup": "Vilken grupp som helst",
       "anyVoice": "Vilken stämma som helst",
       "targetGroup": "Målgrupp {number}: grupp",
@@ -1449,7 +1485,9 @@
       "comment": "Kommentar",
       "answeredAt": "Svarade",
       "erased": "Raderad medlem",
-      "late": "Sent"
+      "late": "Sent",
+      "includePassive": "Visa passiva medlemmar",
+      "includeFormer": "Visa före detta medlemmar"
     },
     "schedule": {
       "title": "Repetitionsschema",
@@ -1719,7 +1757,6 @@
       "vacant": "Vakant",
       "nobody": "Ingen",
       "planned": "Planerad",
-      "inactive": "Inaktiverad",
       "appoint": "Tillsätt",
       "replace": "Ersätt",
       "plan": "Planera",
@@ -1738,7 +1775,9 @@
       "clearPlanTitle": "Ta bort {name} från {position}?",
       "fromDate": "{name} från {date}",
       "startsOn": "från {date}",
-      "period": "{start} – {end}"
+      "period": "{start} – {end}",
+      "deactivated": "Inaktiverad",
+      "erased": "Raderad medlem"
     },
     "board": {
       "title": "Styrelsen",
@@ -1844,6 +1883,16 @@
     },
     "memberHistory": {
       "loading": "Laddar historik",
+      "associationPeriods": "Medlemskap i CSK",
+      "noAssociationPeriods": "Ingen medlemsstatus registrerad.",
+      "addAssociationPeriod": "Lägg till tidigare status",
+      "addAssociation": "Medlemsstatus",
+      "associationHint": "Aktiv, passiv eller före detta, för en tid som har passerat",
+      "associationStatus": "Medlemsstatus",
+      "recordAssociation": "Lägg till saknad medlemsstatus",
+      "correctAssociation": "Rätta {status}",
+      "correctCurrentAssociation": "Rättar dagen då statusen började. För att ge personen en annan status, använd Ändra medlemsstatus under Användare.",
+      "correctEarlierAssociation": "Ändrar själva uppgiften, som om den alltid varit så.",
       "addPlacement": "Körplacering",
       "addTenure": "Post",
       "addCommittee": "Kommittéår",
@@ -1942,5 +1991,16 @@
     "failedTitle": "Något gick fel",
     "failedDescription": "Sidan kunde inte laddas. Kontrollera din anslutning och försök igen.",
     "retry": "Försök igen"
+  },
+  "AssociationStatus": {
+    "badge": {
+      "active": "Aktiv",
+      "passive": "Passiv",
+      "former": "Alumni"
+    },
+    "active": "Aktiv medlem",
+    "passive": "Passiv medlem",
+    "former": "Före detta medlem",
+    "none": "Inget föreningsmedlemskap"
   }
 }

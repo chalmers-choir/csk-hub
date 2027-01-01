@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query"
 import { LoaderCircle } from "lucide-react"
 import { useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
+import { AssociationStatusBadge } from "@/features/members/association-status"
 import { Button } from "@/shared/ui/base/button"
 import {
   Combobox,
@@ -88,6 +89,7 @@ export function MemberCombobox({
               {member.username ? (
                 <span className="text-muted-foreground">{t("usernameHandle", { username: member.username })}</span>
               ) : null}
+              {member.associationStatus === "former" ? <AssociationStatusBadge status="former" /> : null}
             </ComboboxItem>
           ))}
         </ComboboxList>

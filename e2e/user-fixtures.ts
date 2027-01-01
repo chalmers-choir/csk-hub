@@ -4,7 +4,7 @@ import { createDb } from "../apps/api/src/core/db/client"
 import { isLocalDatabase } from "../apps/api/src/core/db/tls"
 import { authMailer } from "../apps/api/src/core/email"
 import type { E2EUser } from "./fixtures"
-import { enableTotp, seedUser, type UserOptions } from "./seed-users"
+import { enableTotp, removeSeedUsers, seedUser, type UserOptions } from "./seed-users"
 import { required } from "./support"
 
 type Users = {
@@ -59,9 +59,7 @@ export const test = base.extend<{ users: Users }>({
         if (verificationIds.length) {
           await database.$client.query("delete from verification where id = any($1::text[])", [verificationIds])
         }
-        if (userIds.length) {
-          await database.$client.query('delete from "user" where id = any($1::text[])', [userIds])
-        }
+        if (userIds.length) await removeSeedUsers(database, userIds)
       } finally {
         await database.$client.end()
       }
