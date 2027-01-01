@@ -1,5 +1,5 @@
 import type { EventFormValues } from "@csk-hub/shared/features/events/form-values"
-import { type Visibility, visibilitySchema, visibleToChoirs } from "@csk-hub/shared/shared/visibility"
+import { type Visibility, NOBODY_ELSE, visibilitySchema, visibleToChoirs } from "@csk-hub/shared/shared/visibility"
 import { wholeChoirs } from "@/features/org-structure/audience-editor"
 import type { EventFormOptions } from "../queries"
 
@@ -15,8 +15,8 @@ export function defaultVisibility(
   { type, audienceAll, targets }: Audience,
   groups: EventFormOptions["groups"]
 ): Visibility {
-  if (type !== "Rehearsal") return visibleToChoirs([])
-  if (audienceAll) return { ...visibleToChoirs([]), csk: true }
+  if (type !== "Rehearsal") return NOBODY_ELSE
+  if (audienceAll) return { ...NOBODY_ELSE, csk: true }
 
   return visibleToChoirs(wholeChoirs(targets, asNamedGroups(groups)))
 }
@@ -26,8 +26,7 @@ export function visibilityAfter(
   before: Audience & Pick<EventFormValues, "visibility">,
   change: Partial<Audience>,
   groups: EventFormOptions["groups"]
-): Visibility | undefined {
-  if (!before.visibility) return undefined
+): Visibility {
   return isSame(before.visibility, defaultVisibility(before, groups))
     ? defaultVisibility({ ...before, ...change }, groups)
     : before.visibility

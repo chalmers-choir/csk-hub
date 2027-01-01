@@ -9,7 +9,7 @@ import {
   type ParticipationMode,
   REHEARSAL_KINDS
 } from "@csk-hub/shared/features/events/model"
-import { VOICE_DIVISIONS, VOICE_FAMILIES } from "@csk-hub/shared/features/voice/model"
+import { VOICE_DIVISIONS } from "@csk-hub/shared/features/voice/model"
 import {
   REGISTRATION_QUESTION_KIND_VALUES,
   REGISTRATION_QUESTION_TOPIC_VALUES,
@@ -26,8 +26,6 @@ export const RehearsalKindSchema = z.enum(REHEARSAL_KINDS)
 export const EventStatusSchema = z.enum(EVENT_STATUSES as [EventStatus, ...EventStatus[]])
 
 export const ParticipationModeSchema = z.enum(PARTICIPATION_MODES as [ParticipationMode, ...ParticipationMode[]])
-
-export const VoiceFamilySchema = z.enum(VOICE_FAMILIES)
 
 // Inline rather than a named component: OpenAPI 3.0 cannot mark a `$ref` nullable, and every use is.
 export const NullableEventDocumentSchema = z.record(z.string(), z.unknown()).nullable().openapi({
@@ -71,7 +69,6 @@ export const VoiceCapabilitySchema = z.enum(VOICE_DIVISIONS)
 
 export const TargetSchema = z.object({
   group: NullableGroupLabelSchema,
-  voiceFamily: VoiceFamilySchema.nullable(),
   voiceCapability: VoiceCapabilitySchema.nullable(),
   pastGroupType: PastGroupTypeSchema.nullable().openapi({
     description: "In place of the rest: every past committee of the type, and with `includesSitting` the sitting one."

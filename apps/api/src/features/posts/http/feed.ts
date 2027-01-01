@@ -20,8 +20,7 @@ import {
   postIdParams,
   RichTextDocumentSchema,
   PastGroupTypeSchema,
-  VoiceCapabilitySchema,
-  VoiceFamilySchema
+  VoiceCapabilitySchema
 } from "./schemas"
 
 const PublishedPostFields = {
@@ -38,44 +37,49 @@ const PublishedPostFields = {
   authorIsFormer: z.boolean().openapi({ description: "Whether the author, when shown, has since left CSK." }),
   showAuthor: z.boolean(),
   publisher: NullableGroupLabelSchema.openapi({ description: "The publishing Group; null for a personal Post." }),
-  audienceMembership: audienceMembershipSchema.nullish(),
-  audienceAll: z.boolean().openapi({ description: "Whether everyone in CSK may read it." }),
+  audienceMembership: audienceMembershipSchema,
+  audienceAll: z.boolean().openapi({ description: "For everyone in CSK, and so without targets." }),
   lastEditorName: z.string().nullable(),
   lastEditorRecorded: z.boolean().openapi({ description: "Whether the byline names the last editor." }),
   publishedAt: instant(),
+  pinnedAt: instant().nullable().openapi({ description: "When the published Post was pinned, or null." }),
   editedAt: instant().nullable().openapi({ description: "When the content or audience last changed after publishing." })
 }
 
 const ReaderTargetSchema = z
   .object({
     group: NullableGroupLabelSchema,
-    voiceFamily: VoiceFamilySchema.nullable(),
     voiceCapability: VoiceCapabilitySchema.nullable(),
     pastGroupType: PastGroupTypeSchema.nullable(),
     includesSitting: z.boolean()
   })
   .openapi("PostReaderTarget", {
     description:
-      "An audience target visible to the reader; null group is all CSK, unless `pastGroupType` names every past committee of a type."
+      "An audience target visible to the reader. Without a group it names a Voice capability, or every past committee of a type."
   })
 
 const NewsFeedEntrySchema = z
   .object({
     ...PublishedPostFields,
     targets: z.array(ReaderTargetSchema).openapi({
-      description:
-        "All targets for Post managers, and for every reader with `audienceAll`; else the reader's matching targets."
+      description: "All targets for Post managers; else the reader's matching targets."
     }),
     body: RichTextDocumentSchema
   })
   .openapi("NewsFeedEntry")
 
 const NewsFeedSchema = cursorPage("NewsFeedPage", NewsFeedEntrySchema.extend({ unread: z.boolean() }))
-  .extend({ permissions: z.object({ create: z.boolean() }) })
+  .extend({
+    pinnedItems: z.array(NewsFeedEntrySchema.extend({ unread: z.boolean() })).openapi({
+      description:
+        "The matching pinned Posts that are for the reader, on the first personal page only; also retained in ordinary pages for cursor stability."
+    }),
+    permissions: z.object({ create: z.boolean() })
+  })
   .openapi("NewsFeed")
 
 const PostViewSchema = NewsFeedEntrySchema.extend({
-  permissions: PostPermissionsSchema,
+  permissions: PostPermissionsSchema.extend({ pin: z.boolean() }),
   revision: z
     .int()
     .nullable()
@@ -100,11 +104,12 @@ function publishedFields(entry: Omit<NewsFeedEntry, "body" | "targets">) {
     authorIsFormer: entry.authorIsFormer,
     showAuthor: entry.showAuthor,
     publisher: entry.publisher,
-    ...(entry.audienceMembership ? { audienceMembership: entry.audienceMembership } : {}),
+    audienceMembership: entry.audienceMembership,
     audienceAll: entry.audienceAll,
     lastEditorName: entry.lastEditorName,
     lastEditorRecorded: entry.lastEditorRecorded,
     publishedAt: iso(entry.publishedAt),
+    pinnedAt: entry.pinnedAt ? iso(entry.pinnedAt) : null,
     editedAt: entry.editedAt ? iso(entry.editedAt) : null
   }
 }
@@ -184,6 +189,7 @@ export const postFeedRouter = createRouter()
     return c.json(
       {
         items: page.entries.map((entry) => ({ ...feedEntry(entry), unread: entry.unread })),
+        pinnedItems: page.pinnedItems.map((entry) => ({ ...feedEntry(entry), unread: entry.unread })),
         nextCursor: page.nextCursor,
         permissions: { create: authorization.can({ action: "post.create" }) }
       },
@@ -207,7 +213,8 @@ export const postFeedRouter = createRouter()
           edit: post.permissions.update,
           publish: false,
           recall: post.permissions.unpublish,
-          discard: false
+          discard: false,
+          pin: post.permissions.pin
         },
         revision: post.manageRevision
       },

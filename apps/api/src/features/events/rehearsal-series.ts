@@ -63,7 +63,7 @@ export function createRehearsalSeries(
         locationId: input.locationId ?? null,
         organiserGroupId: input.choirGroupId,
         audienceAll: false,
-        targets: [{ groupId: input.choirGroupId, voiceFamily: null }],
+        targets: [{ groupId: input.choirGroupId }],
         audienceMembership: ACTIVE_ONLY,
         visibility: visibleToChoirs(choir.name ? [choir.name] : []),
         createdBy: input.createdBy,

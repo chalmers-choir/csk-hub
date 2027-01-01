@@ -8,13 +8,10 @@ import { useActingGroupLabel } from "@/features/org-structure/group-label"
 /** Who a Post is from and to, as the form edits it. */
 export type PostAddress = {
   publisherGroupId: string | null
-  /** Missing on Posts from before the choice. */
-  audienceMembership?: MembershipSelection
-  visibility?: Visibility
-  /** All CSK is the audience when there are no targets. Older posts also use this for extra readers. */
+  audienceMembership: MembershipSelection
+  visibility: Visibility
+  /** For all of CSK, in place of targets. */
   audienceAll: boolean
-  /** Only on Posts from before `audienceMembership`, with `audienceAll`. */
-  includeFormer: boolean
   targets: PostAudienceTarget[]
 }
 
@@ -78,13 +75,7 @@ export type AddressOptions = {
 }
 
 export function isIncomplete(target: PostAudienceTarget | undefined) {
-  return (
-    target !== undefined &&
-    target.groupId === null &&
-    target.voiceFamily === null &&
-    !target.voiceCapability &&
-    !target.pastGroupType
-  )
+  return target !== undefined && target.groupId === null && !target.voiceCapability && !target.pastGroupType
 }
 
 /**

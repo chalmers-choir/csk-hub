@@ -1,7 +1,8 @@
-import { type MembershipSelection, type Visibility, visibleToChoirs } from "@csk-hub/shared/shared/visibility"
+import { type MembershipSelection, NOBODY_ELSE, type Visibility } from "@csk-hub/shared/shared/visibility"
 import { addDays, type IsoDate, stockholmDate, stockholmInstant, stockholmToday } from "@csk-hub/shared/core/dates"
 import {
   isInOrganisationYear,
+  isOneAudienceKind,
   isPastCommittee,
   isPrivateAudience,
   type PastGroupType
@@ -13,7 +14,7 @@ import {
   type EventType,
   type ParticipationMode
 } from "@csk-hub/shared/features/events/model"
-import type { VoiceDivision, VoiceFamily } from "@csk-hub/shared/features/voice/model"
+import type { VoiceDivision } from "@csk-hub/shared/features/voice/model"
 import { eq } from "drizzle-orm"
 import type { Database, Transaction } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
@@ -43,11 +44,11 @@ export type EventSchedule =
   | { allDay: false; startsAt: Date; endsAt: Date }
   | { allDay: true; firstDay: IsoDate; lastDay: IsoDate }
 
+/** Names one thing. */
 export type EventTargetInput = {
   groupId: string | null
-  voiceFamily: VoiceFamily | null
   voiceCapability?: VoiceDivision | null
-  /** In place of the rest: every past committee of the type, and with `includesSitting` the sitting one. */
+  /** Every past committee of the type, and with `includesSitting` the sitting one. */
   pastGroupType?: PastGroupType | null
   includesSitting?: boolean
 }
@@ -75,16 +76,12 @@ export type EventInput = {
   rehearsal?: { leaderUserId?: string | null }
   gig?: { responsibleUserId?: string | null; contactName?: string | null; contactDetails?: string | null }
   social?: { costInfo?: string | null }
-  /**
-   * Everyone in CSK may see it. Without Targets it is for everyone too, and with Targets for those only. An Event
-   * with neither is refused.
-   */
-  audienceMembership?: MembershipSelection
-  visibility?: Visibility
+  audienceMembership: MembershipSelection
+  /** Who may see it outside the audience. */
+  visibility: Visibility
+  /** For everyone in CSK, or else for Targets of one kind. An Event with neither or both is refused. */
   audienceAll?: boolean
   targets?: EventTargetInput[]
-  /** Kept only with everyone in CSK. */
-  includeFormer?: boolean
   details?: EventDetailInput[]
   /** Only in Registration mode; otherwise the Event has neither. */
   registration?: { capacity?: number | null; questions?: RegistrationQuestionInput[] }
@@ -219,17 +216,11 @@ async function eventValues(tx: Transaction, input: EventInput, current: CurrentR
     await requireOrganiser(tx, organiserGroupId, organiserGroupId === current?.organiserGroupId)
   }
 
-  const hasTargets = Boolean(input.targets?.length)
-  if (!input.audienceAll && !hasTargets) throw new RuleViolation("audience-choice-required")
+  const isPrivate = await checkAudience(tx, input)
 
   const participationMode = input.participationMode ?? DEFAULT_PARTICIPATION_MODE[input.type]
   const capacity = collectsRegistrations(participationMode) ? (input.registration?.capacity ?? null) : null
   if (capacity !== null && (!Number.isInteger(capacity) || capacity < 1)) throw new RuleViolation("capacity-invalid")
-
-  const groupIds = (input.targets ?? []).flatMap(({ groupId }) => (groupId ? [groupId] : []))
-  // An Event for a committee or for pateter is private: nobody outside its audience may see it.
-  const isPrivate = isPrivateAudience(input.targets ?? [], await listGroupNames(tx, groupIds))
-  const audienceAll = Boolean(input.audienceAll) && !isPrivate
 
   return {
     type: input.type,
@@ -246,10 +237,24 @@ async function eventValues(tx: Transaction, input: EventInput, current: CurrentR
     locationText: text(input.locationText),
     organiserGroupId,
     audienceMembership: input.audienceMembership,
-    visibility: isPrivate ? visibleToChoirs([]) : input.visibility,
-    audienceAll,
-    includeFormer: audienceAll && Boolean(input.includeFormer)
+    visibility: isPrivate ? NOBODY_ELSE : input.visibility,
+    audienceAll: Boolean(input.audienceAll)
   }
+}
+
+/** Whether an Event with this audience is private, as for a committee or pateter: nobody else may see it. */
+async function checkAudience(tx: Transaction, { audienceAll, targets = [] }: EventInput) {
+  if (!audienceAll && targets.length === 0) throw new RuleViolation("audience-choice-required")
+  if (targets.some(({ groupId, voiceCapability, pastGroupType }) => !groupId && !voiceCapability && !pastGroupType))
+    throw new RuleViolation("target-empty")
+
+  const groups = await listGroupNames(
+    tx,
+    targets.flatMap(({ groupId }) => (groupId ? [groupId] : []))
+  )
+  if ((audienceAll && targets.length > 0) || !isOneAudienceKind(targets, groups))
+    throw new RuleViolation("target-kinds-mixed")
+  return isPrivateAudience(targets, groups)
 }
 
 /**
@@ -294,11 +299,6 @@ async function writeParts(
   await writeExtension(tx, eventId, input)
 
   const targets = input.targets ?? []
-  for (const target of targets) {
-    if (target.voiceFamily && target.voiceCapability) throw new RuleViolation("target-voice-conflict")
-    if (!target.groupId && !target.voiceFamily && !target.voiceCapability && !target.pastGroupType)
-      throw new RuleViolation("target-empty")
-  }
   const groupIds = [...new Set(targets.flatMap(({ groupId }) => (groupId ? [groupId] : [])))]
   for (const groupId of groupIds) {
     await requireTargetGroup(tx, groupId, { startsAt, alreadyUsed: keptGroups.has(groupId) })

@@ -1,3 +1,4 @@
+import { ACTIVE_ONLY, EVERY_STATUS } from "@csk-hub/shared/shared/visibility"
 import { afterAll, expect, test } from "bun:test"
 import { placeSinger } from "@/features/org-structure"
 import { insertMemberships } from "@test/memberships"
@@ -37,7 +38,7 @@ describeWithDatabase("the calendar, Responses and attendance over HTTP", databas
     const eventId = await stored(
       {
         organiserGroupId,
-        targets: [{ groupId: originalChoir, voiceFamily: null }]
+        targets: [{ groupId: originalChoir }]
       },
       false
     )
@@ -93,7 +94,8 @@ describeWithDatabase("the calendar, Responses and attendance over HTTP", databas
     await t.db
       .insert(associationMembership)
       .values({ userId: former.member.id, status: "former", startDate: "2020-01-01" })
-    const eventId = await stored({ participationMode: "ResponseRequired" })
+    const withoutFormer = { ...EVERY_STATUS, former: false }
+    const eventId = await stored({ participationMode: "ResponseRequired", audienceMembership: withoutFormer })
     const path = `/api/v1/events/${eventId}`
 
     async function reaches({ cookie }: { cookie: string }) {
@@ -104,18 +106,12 @@ describeWithDatabase("the calendar, Responses and attendance over HTTP", databas
       expect([isListed, page.ok]).toEqual([answer.ok, answer.ok])
       return answer.ok
     }
-    async function save(changes: Record<string, unknown>) {
-      const body = form({ participationMode: "ResponseRequired", ...changes })
-      expect((await h.request(path, { method: "PUT", cookie: admin.cookie, body })).status).toBe(204)
-      const editor = await json(await h.request(`${path}/editor`, { cookie: admin.cookie }))
-      return (editor.values as { includeFormer: boolean }).includeFormer
-    }
 
     expect(await reaches(external)).toBe(true)
     expect(await reaches(former)).toBe(false)
-    expect(await save({ includeFormer: true })).toBe(true)
+    const body = form({ participationMode: "ResponseRequired", audienceMembership: EVERY_STATUS })
+    expect((await h.request(path, { method: "PUT", cookie: admin.cookie, body })).status).toBe(204)
     expect(await reaches(former)).toBe(true)
-    expect(await save({ includeFormer: true, targets: [{ groupId: await t.choir() }] })).toBe(false)
   })
 
   test("an Event that loses its Target is hidden from Members, not shown to everyone", async () => {
@@ -124,7 +120,7 @@ describeWithDatabase("the calendar, Responses and attendance over HTTP", databas
     await t.member(member.member.id, choirId)
     const eventId = await stored({
       participationMode: "ResponseRequired",
-      targets: [{ groupId: choirId, voiceFamily: null }]
+      targets: [{ groupId: choirId }]
     })
     const path = `/api/v1/events/${eventId}`
     expect((await h.request(path, { cookie: member.cookie })).status).toBe(200)
@@ -151,8 +147,8 @@ describeWithDatabase("the calendar, Responses and attendance over HTTP", databas
     const singer = await h.signedIn()
     await joining(singer.member.id, choir)
     const outsider = await h.signedIn()
-    const published = await stored({ targets: [{ groupId: choir, voiceFamily: null }] })
-    const draft = await stored({ targets: [{ groupId: choir, voiceFamily: null }] }, false)
+    const published = await stored({ targets: [{ groupId: choir }] })
+    const draft = await stored({ targets: [{ groupId: choir }] }, false)
 
     const calendar = await h.request("/api/v1/events", { cookie: singer.cookie })
     expect(calendar.status).toBe(200)
@@ -169,7 +165,7 @@ describeWithDatabase("the calendar, Responses and attendance over HTTP", databas
     expect(await json(page)).toMatchObject({
       id: published,
       status: "Published",
-      targets: [{ group: { type: "choir" }, voiceFamily: null }],
+      targets: [{ group: { type: "choir" } }],
       permissions: { manage: false, respond: false }
     })
 
@@ -192,12 +188,12 @@ describeWithDatabase("the calendar, Responses and attendance over HTTP", databas
     const targeted = await stored({
       type: "Gig",
       participationMode: "ResponseRequired",
-      targets: [{ groupId: choir, voiceFamily: null }]
+      targets: [{ groupId: choir }]
     })
     const ownChoir = await stored({
       type: "Gig",
       participationMode: "ResponseRequired",
-      targets: [{ groupId: otherChoir, voiceFamily: null }]
+      targets: [{ groupId: otherChoir }]
     })
     const everyone = await stored({ type: "Gig", participationMode: "ResponseRequired" })
     const personal = (await json(await h.request("/api/v1/events", { cookie: admin.cookie }))).items as { id: string }[]
@@ -245,7 +241,7 @@ describeWithDatabase("the calendar, Responses and attendance over HTTP", databas
     const eventId = await stored({
       type: "Gig",
       participationMode: "ResponseRequiredStrict",
-      targets: [{ groupId: choir, voiceFamily: null }]
+      targets: [{ groupId: choir }]
     })
 
     const page = await json(await h.request(`/api/v1/events/${eventId}`, { cookie: singer.cookie }))
@@ -352,7 +348,7 @@ describeWithDatabase("the calendar, Responses and attendance over HTTP", databas
     const rehearsal = await stored({
       type: "Rehearsal",
       participationMode: "ResponseRequired",
-      targets: [{ groupId: choir, voiceFamily: null }]
+      targets: [{ groupId: choir }]
     })
     expect(
       (await h.request(`/api/v1/events/${rehearsal}/response`, { cookie: singer.cookie, body: { answer: "Yes" } }))
@@ -400,7 +396,7 @@ describeWithDatabase("the calendar, Responses and attendance over HTTP", databas
     const gig = await stored({
       type: "Gig",
       participationMode: "ResponseRequired",
-      targets: [{ groupId: choir, voiceFamily: null }]
+      targets: [{ groupId: choir }]
     })
     expect(await json(await h.request(`/api/v1/events/${gig}`, { cookie: admin.cookie }))).toMatchObject({
       responses: { summary: { groupByVoice: false, attending: [] } }
@@ -412,7 +408,7 @@ describeWithDatabase("the calendar, Responses and attendance over HTTP", databas
     const singer = await h.signedIn()
     await joining(singer.member.id, choir)
     const outsider = await h.signedIn()
-    const targets = [{ groupId: choir, voiceFamily: null }]
+    const targets = [{ groupId: choir }]
     const open = await stored({ type: "Gig", participationMode: "ResponseRequired", targets })
     const closed = await stored({ type: "Meeting", participationMode: "None", targets })
     const cancelled = await stored({ type: "Gig", participationMode: "ResponseRequired", targets })
@@ -446,7 +442,7 @@ describeWithDatabase("the calendar, Responses and attendance over HTTP", databas
     await joining(singer.member.id, choirId)
     const eventId = await stored({
       type: "Concert",
-      targets: [{ groupId: choirId, voiceFamily: null }],
+      targets: [{ groupId: choirId }],
       participationMode: "ResponseRequired",
       schedule: {
         allDay: false,
@@ -498,7 +494,8 @@ describeWithDatabase("the calendar, Responses and attendance over HTTP", databas
     const choir = await t.choir()
     await t.db.insert(associationMembership).values([
       { userId: active.member.id, status: "active", startDate: "2020-01-01" },
-      { userId: passive.member.id, status: "passive", startDate: "2020-01-01" }
+      { userId: passive.member.id, status: "passive", startDate: "2020-01-01" },
+      { userId: volunteer.member.id, status: "active", startDate: "2020-01-01" }
     ])
     for (const { member, cookie } of [active, passive, unclassified]) {
       await joining(member.id, choir)
@@ -508,20 +505,18 @@ describeWithDatabase("the calendar, Responses and attendance over HTTP", databas
       ).toBe(200)
     }
     const id = await stored({
-      audienceAll: true,
-      audienceMembership: { active: true, passive: false, former: false },
+      audienceMembership: ACTIVE_ONLY,
+      visibility: { ...EVERY_STATUS, csk: true, choirs: [] },
       participationMode: "ResponseRequired",
-      targets: [{ groupId: choir, voiceFamily: null, voiceCapability: "B2" }]
+      targets: [{ groupId: null, voiceCapability: "B2" }]
     })
     const path = `/api/v1/events/${id}`
     const roster = async () => json(await h.request(`${path}/responses`, { cookie: admin.cookie }))
-    expect(await roster()).toMatchObject({ allExpected: true })
     const outstanding = (await roster()).notAnswered as { id: string }[]
     expect(outstanding.map(({ id }) => id).sort()).toEqual([active.member.id, unclassified.member.id].sort())
     expect(await json(await h.request(`${path}/editor`, { cookie: admin.cookie }))).toMatchObject({
       values: {
         audienceMembership: { active: true, passive: false, former: false },
-        visibleToAll: true,
         targets: [{ voiceCapability: "B2" }]
       }
     })
@@ -553,11 +548,11 @@ describeWithDatabase("the calendar, Responses and attendance over HTTP", databas
         })
       ).success
     ).toBe(true)
-    const capability = { groupId: choir, voiceCapability: "B2" } as const
+    const capability = { groupId: null, voiceCapability: "B2" } as const
     const [upcoming, past] = await Promise.all([
-      stored({ targets: [{ ...capability, voiceFamily: null }], participationMode: "ResponseRequired" }),
+      stored({ targets: [{ ...capability }], participationMode: "ResponseRequired" }),
       stored({
-        targets: [{ ...capability, voiceFamily: null }],
+        targets: [{ ...capability }],
         participationMode: "ResponseRequiredStrict",
         schedule: {
           allDay: false,
@@ -586,10 +581,8 @@ describeWithDatabase("the calendar, Responses and attendance over HTTP", databas
     expect((await page(assigned.cookie)).status).toBe(200)
     expect((await respond()).status).toBe(409)
     await declare(["B2"])
-    expect((await page()).status).toBe(404) // A capability does not grant Group Membership.
-    await joining(singer.member.id, choir)
     expect(await json(await page())).toMatchObject({
-      targets: [{ group: { type: "choir" }, voiceFamily: null, voiceCapability: "B2" }],
+      targets: [{ group: null, voiceCapability: "B2" }],
       permissions: { respond: true }
     })
     expect((await json(await page(singer.cookie, "/api/v1/events"))).items).toEqual(
@@ -619,25 +612,9 @@ describeWithDatabase("the calendar, Responses and attendance over HTTP", databas
       responses: expect.arrayContaining([expect.objectContaining({ userId: singer.member.id, answer: "Yes" })])
     })
     expect((await page(assigned.cookie)).status).toBe(200)
-    const rejected = await h.request(path, {
-      method: "PUT",
-      cookie: admin.cookie,
-      body: form({ targets: [{ groupId: choir }] })
-    })
-    expect(rejected.status).toBe(403)
-    const accepted = await h.request(path, {
-      method: "PUT",
-      cookie: admin.cookie,
-      body: form({
-        targets: [capability],
-        participationMode: "ResponseRequired",
-        voiceCapabilityTargetsSupported: true
-      })
-    })
-    expect(accepted.status).toBe(204)
     const invalid = await h.request("/api/v1/events", {
       cookie: admin.cookie,
-      body: form({ targets: [{ ...capability, voiceFamily: "B" }] })
+      body: form({ targets: [{ groupId: choir, voiceCapability: "B2" }] })
     })
     expect(invalid.status).toBe(400)
   })

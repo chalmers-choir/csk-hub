@@ -106,7 +106,7 @@ describe.skipIf(!database)("events schema constraints", () => {
     test("deletes a Draft with its extension row, targets and details", async () => {
       const eventId = await newEvent({ status: "Draft" })
       await db.insert(rehearsal).values({ eventId })
-      await db.insert(eventTarget).values({ eventId, voiceFamily: "B" })
+      await db.insert(eventTarget).values({ eventId, voiceCapability: "B2" })
 
       await db.delete(event).where(eq(event.id, eventId))
       expect(await db.select().from(rehearsal).where(eq(rehearsal.eventId, eventId))).toEqual([])
@@ -114,50 +114,32 @@ describe.skipIf(!database)("events schema constraints", () => {
   })
 
   describe("Targets", () => {
-    test("needs a group, a Voice criterion or both", async () => {
+    test("names exactly one thing", async () => {
       const eventId = await newEvent()
       await expect(db.insert(eventTarget).values({ eventId }).execute()).rejects.toMatchObject({
-        cause: { constraint: "event_target_not_empty_check" }
-      })
-    })
-
-    test("takes a Voice family, never a division", async () => {
-      const eventId = await newEvent()
-      await expect(
-        db
-          .insert(eventTarget)
-          .values({ eventId, voiceFamily: "B1" as "B" })
-          .execute()
-      ).rejects.toMatchObject({ cause: { constraint: "voice_family_check" } })
-    })
-
-    test("accepts distinct capabilities, but not a family and capability together", async () => {
-      const eventId = await newEvent()
-      await db.insert(eventTarget).values([
-        { eventId, voiceCapability: "B1" },
-        { eventId, voiceCapability: "B2" }
-      ])
-      await expect(db.insert(eventTarget).values({ eventId, voiceCapability: "B2" }).execute()).rejects.toMatchObject({
-        cause: { constraint: "event_target_unique" }
+        cause: { constraint: "event_target_one_criterion_check" }
       })
       await expect(
-        db.insert(eventTarget).values({ eventId, voiceFamily: "B", voiceCapability: "B2" }).execute()
-      ).rejects.toMatchObject({ cause: { constraint: "event_target_voice_criterion_check" } })
+        db.insert(eventTarget).values({ eventId, voiceCapability: "B2", pastGroupType: "board" }).execute()
+      ).rejects.toMatchObject({ cause: { constraint: "event_target_one_criterion_check" } })
+      await expect(
+        db.insert(eventTarget).values({ eventId, voiceCapability: "B2", includesSitting: true }).execute()
+      ).rejects.toMatchObject({ cause: { constraint: "event_target_includes_sitting_check" } })
     })
 
-    test("rejects the same rule twice, also when one side is empty", async () => {
+    test("rejects the same Target twice", async () => {
       const eventId = await newEvent()
       const [kk] = await db
         .insert(group)
         .values({ name: "KK targets", type: GroupType.GigGroup })
         .returning({ id: group.id })
       await db.insert(eventTarget).values([
-        { eventId, voiceFamily: "B" },
-        { eventId, groupId: kk.id },
-        { eventId, groupId: kk.id, voiceFamily: "B" }
+        { eventId, voiceCapability: "B1" },
+        { eventId, voiceCapability: "B2" },
+        { eventId, groupId: kk.id }
       ])
 
-      for (const target of [{ voiceFamily: "B" as const }, { groupId: kk.id }]) {
+      for (const target of [{ voiceCapability: "B2" as const }, { groupId: kk.id }]) {
         await expect(
           db
             .insert(eventTarget)

@@ -10,7 +10,6 @@ import { cn } from "@/shared/utils"
 /** A target as a chip shows it: the Group already named in the reader's locale. */
 export type NamedTarget = {
   groupName: string | null
-  voiceFamily: PostReaderTarget["voiceFamily"]
   voiceCapability?: PostReaderTarget["voiceCapability"]
 }
 
@@ -20,42 +19,31 @@ export function useNamedTargets() {
   return (targets: PostReaderTarget[]): NamedTarget[] =>
     targets.map((target) => ({
       groupName: groupLabel(target),
-      voiceFamily: target.voiceFamily,
       voiceCapability: target.voiceCapability
     }))
 }
 
 /**
- * Who the Post is for. The API supplies the complete audience for Post managers and for a Post everyone may read, and
- * matching targets for other readers.
+ * Who the Post is for. The API supplies the complete audience for Post managers, and matching targets for other
+ * readers.
  */
 export function PostAudience({
   audienceMembership,
   audienceAll,
   targets,
-  showVisibility = false,
   className
 }: {
-  audienceMembership?: MembershipSelection | null
+  /** When given, also says which statuses it is for. */
+  audienceMembership?: MembershipSelection
   audienceAll: boolean
   targets: NamedTarget[]
-  /** Also says which statuses it is for, and when everyone may read a Post that is for these targets. */
-  showVisibility?: boolean
   className?: string
 }) {
   const t = useTranslations("Posts")
   const capabilityLabel = useVoiceCapabilityLabel()
-  const isForAll = audienceAll && targets.length === 0
-  const labels = isForAll
+  const labels = audienceAll
     ? [t("allCsk")]
-    : targets.map(({ groupName, voiceFamily, voiceCapability }) => {
-        if (voiceCapability) return capabilityLabel(voiceCapability, groupName)
-        if (voiceFamily)
-          return groupName
-            ? t("voiceInGroup", { voice: voiceFamily, group: groupName })
-            : t("voiceInCsk", { voice: voiceFamily })
-        return groupName ?? t("allCsk")
-      })
+    : targets.map(({ groupName, voiceCapability }) => (voiceCapability ? capabilityLabel(voiceCapability) : groupName))
   if (labels.length === 0) return null
   return (
     <div role="group" aria-label={t("audienceLabel")} className={cn("flex flex-wrap items-center gap-1.5", className)}>
@@ -68,10 +56,7 @@ export function PostAudience({
           {label}
         </Badge>
       ))}
-      {showVisibility ? <AudienceMembership value={audienceMembership} /> : null}
-      {showVisibility && audienceAll && !isForAll ? (
-        <span className="text-xs text-muted-foreground">{t("visibleToAll")}</span>
-      ) : null}
+      {audienceMembership ? <AudienceMembership value={audienceMembership} /> : null}
     </div>
   )
 }

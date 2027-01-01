@@ -1,6 +1,5 @@
 import { stockholmDate } from "@csk-hub/shared/core/dates"
 import { collectsResponses, type ParticipationMode, type RsvpAnswer } from "@csk-hub/shared/features/events/model"
-import type { VoiceFamily } from "@csk-hub/shared/features/voice/model"
 import { and, asc, eq, isNull, or } from "drizzle-orm"
 import type { AudienceTarget } from "@/core/authz/audience-target"
 import { inAudience, isOpenTo } from "@/core/authz/event-audience"
@@ -43,7 +42,6 @@ export function respondToEvent(
         audienceMembership: event.audienceMembership,
         visibility: event.visibility,
         audienceAll: event.audienceAll,
-        includeFormer: event.includeFormer,
         respondBy: event.respondBy
       })
       .from(event)
@@ -198,12 +196,11 @@ export function listActiveEligible(database: Database, eventRow: AudienceRow, no
 }
 
 type AudienceRow = {
-  audienceMembership?: typeof event.$inferSelect.audienceMembership
-  visibility?: typeof event.$inferSelect.visibility
+  audienceMembership: typeof event.$inferSelect.audienceMembership
+  visibility: typeof event.$inferSelect.visibility
   id: string
   startsAt: Date
   audienceAll: boolean
-  includeFormer: boolean
 }
 
 async function listActiveUsers(
@@ -233,10 +230,9 @@ export async function audienceTargets(database: Database, eventId: string): Prom
     database,
     rows.flatMap(({ groupId }) => (groupId ? [groupId] : []))
   )
-  return rows.map(({ groupId, voiceFamily, ...target }) => ({
+  return rows.map(({ groupId, ...target }) => ({
     ...target,
     groupId,
-    groupType: groups.find(({ id }) => id === groupId)?.type ?? null,
-    voiceFamily: voiceFamily as VoiceFamily | null
+    groupType: groups.find(({ id }) => id === groupId)?.type ?? null
   }))
 }

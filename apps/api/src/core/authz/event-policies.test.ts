@@ -7,6 +7,7 @@ import {
   PositionCode
 } from "@csk-hub/shared/core/org-structure"
 import type { AuthorizationActor, GroupAttributes, PermissionContext, PositionAppointmentAttributes } from "./model"
+import { NOBODY_ELSE } from "@csk-hub/shared/shared/visibility"
 import { evaluatePermission } from "./policy-registry"
 
 const owner: AuthorizationActor = { userId: "owner", isAdmin: false }
@@ -30,13 +31,19 @@ const groupContext: PermissionContext["event.create"] = {
 }
 
 describe("Event policies", () => {
-  const event = { id: "event", organiserGroupId: group.id, type: "Gig" as const, seriesId: null, audienceAll: false }
+  const event = {
+    id: "event",
+    organiserGroupId: group.id,
+    type: "Gig" as const,
+    seriesId: null,
+    visibility: NOBODY_ELSE
+  }
   const context = {
     ...groupContext,
     targets: [],
     event,
     proposedOrganiser: group,
-    proposedEvent: { type: "Gig" as const, audienceAll: false, targets: [] }
+    proposedEvent: { type: "Gig" as const, visibility: NOBODY_ELSE, targets: [] }
   }
 
   test("creation requires exact active non-Choir representation or explicit Admin authority", () => {
@@ -92,13 +99,13 @@ describe("Event policies", () => {
 describe("Board scheduling of Choirs' Series Rehearsals", () => {
   // `holding` makes owner a current Position holder in `group`, an active Board.
   const choir: GroupAttributes = { id: "choir", type: GroupType.Choir, active: true, organisationYear: null }
-  const choirTarget = { groupId: choir.id, groupType: GroupType.Choir, voiceFamily: null }
+  const choirTarget = { groupId: choir.id, groupType: GroupType.Choir }
   const rehearsal = {
     id: "rehearsal",
     organiserGroupId: choir.id,
     type: "Rehearsal" as const,
     seriesId: "series",
-    audienceAll: false
+    visibility: NOBODY_ELSE
   }
   const context = {
     group: choir,
@@ -108,7 +115,7 @@ describe("Board scheduling of Choirs' Series Rehearsals", () => {
     targets: [choirTarget],
     event: rehearsal,
     proposedOrganiser: choir,
-    proposedEvent: { type: "Rehearsal" as const, audienceAll: false, targets: [choirTarget] }
+    proposedEvent: { type: "Rehearsal" as const, visibility: NOBODY_ELSE, targets: [choirTarget] }
   }
   const instanceActions = ["event.manage", "event.update", "event.changeStatus", "event.delete"] as const
 
@@ -136,7 +143,7 @@ describe("Board scheduling of Choirs' Series Rehearsals", () => {
         { ...context, event: { ...rehearsal, seriesId: null } },
         { ...context, event: { ...rehearsal, type: "Gig" as const } },
         { ...context, targets: [] },
-        { ...context, targets: [{ ...choirTarget, voiceFamily: "B" as const }] },
+        { ...context, targets: [{ ...choirTarget, groupType: GroupType.GigGroup }] },
         { ...context, targets: [choirTarget, { ...choirTarget, groupId: "other-choir" }] },
         { ...context, targets: [{ ...choirTarget, groupType: GroupType.Section }] },
         { ...context, groups: [{ ...group, active: false }, choir] },
@@ -152,14 +159,14 @@ describe("Board scheduling of Choirs' Series Rehearsals", () => {
     for (const facts of [
       { ...context, proposedOrganiser: { ...group, id: "foreign" } },
       { ...context, proposedOrganiser: null },
-      { ...context, proposedEvent: { type: "Gig" as const, audienceAll: false, targets: [choirTarget] } },
-      { ...context, proposedEvent: { type: "Rehearsal" as const, audienceAll: false, targets: [] } },
+      { ...context, proposedEvent: { type: "Gig" as const, visibility: NOBODY_ELSE, targets: [choirTarget] } },
+      { ...context, proposedEvent: { type: "Rehearsal" as const, visibility: NOBODY_ELSE, targets: [] } },
       {
         ...context,
         proposedEvent: {
           type: "Rehearsal" as const,
-          audienceAll: false,
-          targets: [{ ...choirTarget, voiceFamily: "S" as const }]
+          visibility: NOBODY_ELSE,
+          targets: [{ ...choirTarget, groupType: GroupType.Section }]
         }
       }
     ]) {
@@ -183,26 +190,6 @@ describe("Board scheduling of Choirs' Series Rehearsals", () => {
       { csk: false, choirs: ["MK" as const, "DK" as const] }
     ])
       expect(evaluatePermission(owner, { action: "event.update", context: update(visibility) })).toBe(false)
-  })
-
-  test("scheduling doesn't include showing a rehearsal to the rest of CSK, but one shown to them stays manageable", () => {
-    const opened = { type: "Rehearsal" as const, audienceAll: true, targets: [choirTarget] }
-    const opening = { ...context, proposedEvent: opened }
-    expect(evaluatePermission(owner, { action: "event.update", context: opening })).toBe(false)
-    expect(evaluatePermission(admin, { action: "event.update", context: opening })).toBe(true)
-
-    const alreadyOpen = { ...opening, event: { ...rehearsal, audienceAll: true } }
-    for (const facts of [alreadyOpen, { ...alreadyOpen, proposedEvent: { ...opened, audienceAll: false } }]) {
-      expect(evaluatePermission(owner, { action: "event.update", context: facts })).toBe(true)
-    }
-
-    const representative = {
-      ...opening,
-      proposedOrganiser: group,
-      group,
-      event: { ...rehearsal, organiserGroupId: group.id }
-    }
-    expect(evaluatePermission(owner, { action: "event.update", context: representative })).toBe(true)
   })
 })
 
@@ -240,7 +227,7 @@ describe("A Dirigent and their own Choir's rehearsals", () => {
           memberships: [],
           group: null,
           event: { id: "rehearsal", organiserGroupId, type: "Rehearsal", seriesId: "series" },
-          targets: [{ groupId: choir.id, groupType: GroupType.Choir, voiceFamily: null }]
+          targets: [{ groupId: choir.id, groupType: GroupType.Choir }]
         }
       })
 
@@ -277,7 +264,7 @@ describe("Concerts", () => {
       organiserGroupId: organiser?.id ?? null,
       type: "Concert" as const,
       seriesId: null,
-      audienceAll: false
+      visibility: NOBODY_ELSE
     }
     return evaluatePermission(owner, {
       action: "event.update",
@@ -287,7 +274,7 @@ describe("Concerts", () => {
         event,
         targets: [],
         proposedOrganiser: proposed.organiser ?? organiser,
-        proposedEvent: { type: proposed.type ?? "Concert", audienceAll: false, targets: [] }
+        proposedEvent: { type: proposed.type ?? "Concert", visibility: NOBODY_ELSE, targets: [] }
       }
     })
   }
@@ -326,7 +313,7 @@ describe("an Event of last year's committee", () => {
     organiserGroupId: lastYears.id,
     type: "Social" as const,
     seriesId: null,
-    audienceAll: false
+    visibility: NOBODY_ELSE
   }
 
   const memberOf = (groupId: string) => ({
@@ -343,7 +330,7 @@ describe("an Event of last year's committee", () => {
         event,
         targets: [],
         proposedOrganiser,
-        proposedEvent: { type: "Social", audienceAll: false, targets: [] }
+        proposedEvent: { type: "Social", visibility: NOBODY_ELSE, targets: [] }
       }
     })
 

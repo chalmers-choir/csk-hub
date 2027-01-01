@@ -1,3 +1,4 @@
+import { EVERY_STATUS, NOBODY_ELSE } from "@csk-hub/shared/shared/visibility"
 import { afterAll, expect, test } from "bun:test"
 import { eq, sql } from "drizzle-orm"
 import { AuthorizationDeniedError, createAuthorization } from "@/core/authz/authorization"
@@ -40,8 +41,9 @@ describeWithDatabase("adopted Post authorization", database, (t) => {
         title: "Notice",
         body: { type: "doc", content: [{ type: "paragraph" }] },
         publisherGroupId: null,
+        audienceMembership: EVERY_STATUS,
+        visibility: NOBODY_ELSE,
         audienceAll: true,
-        includeFormer: false,
         targets: []
       }
     })

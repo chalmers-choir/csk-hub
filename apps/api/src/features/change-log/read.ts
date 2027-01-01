@@ -47,6 +47,7 @@ export async function listChanges(
       id: row.id,
       at: row.at,
       kind: row.recordKind,
+      command: row.command,
       actor: person(row.actorId),
       actingAs: person(row.actingAsId),
       member: person(row.subjectUserId),

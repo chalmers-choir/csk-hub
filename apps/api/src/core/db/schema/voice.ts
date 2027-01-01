@@ -23,7 +23,7 @@ export const voiceDivision = customType<{ data: Exclude<(typeof voice.enumValues
   dataType: () => "voice_division"
 })
 
-/** A `voice_family` domain column, for audiences targeted by Voice family; see (1) above. */
+/** A `voice_family` domain column; see (1) above. */
 export const voiceFamily = customType<{ data: "S" | "A" | "T" | "B" }>({
   dataType: () => "voice_family"
 })

@@ -63,32 +63,15 @@ function EventRow({ row }: { row: ManagedEvent }) {
   const targetGroupLabel = useTargetGroupLabel()
   const groupLabel = useActingGroupLabel()
   const { time, until } = useEventTime(row)
-  const audience =
-    row.audienceAll && row.targets.length === 0
-      ? t("everyoneInCsk")
-      : row.targets
-          .map((target) => ({
-            group: targetGroupLabel(target),
-            voiceFamily: target.voiceFamily,
-            voiceCapability: target.voiceCapability
-          }))
-          .sort((a, b) => byPresentValue(a.group, b.group) || byPresentValue(a.voiceFamily, b.voiceFamily))
-          .map(({ group, voiceFamily, voiceCapability }) => {
-            if (voiceCapability) return capabilityLabel(voiceCapability, group)
-            if (group && voiceFamily) return t("voiceInGroup", { voice: voiceFamily, group })
-            if (voiceFamily) return t("voiceInCsk", { voice: voiceFamily })
-            return group ?? ""
-          })
-          .join(", ")
+  const audience = row.audienceAll
+    ? t("everyoneInCsk")
+    : row.targets
+        .map((target) => (target.voiceCapability ? capabilityLabel(target.voiceCapability) : targetGroupLabel(target)))
+        .sort(byPresentValue)
+        .join(", ")
   const cancelled = row.status === "Cancelled"
   const target = row.targets.length === 1 ? row.targets[0] : null
-  const color =
-    row.type === "Rehearsal" &&
-    target?.group?.type === "choir" &&
-    target.voiceFamily === null &&
-    !target.voiceCapability
-      ? choirColor(target.group.name)
-      : undefined
+  const color = row.type === "Rehearsal" && target?.group?.type === "choir" ? choirColor(target.group.name) : undefined
 
   return (
     <Link

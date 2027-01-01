@@ -28,7 +28,6 @@ export async function getEventResponses(
         audienceMembership: event.audienceMembership,
         visibility: event.visibility,
         audienceAll: event.audienceAll,
-        includeFormer: event.includeFormer,
         respondBy: event.respondBy
       })
       .from(event)
@@ -69,7 +68,6 @@ export async function getEventResponses(
         reasonText: response.reasonText,
         late: row.respondBy !== null && response.respondedAt > row.respondBy
       })),
-      allExpected: row.audienceMembership !== null,
       notAnswered: audience.filter(({ id }) => !answered.has(id)).sort((a, b) => a.name.localeCompare(b.name, "sv"))
     }
   })

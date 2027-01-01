@@ -331,9 +331,8 @@ sittning. It decides who may edit the Event, never who it is for.
 _Avoid_: Host, owner, Audience
 
 **Target**:
-One rule for who a Post or Event is for. A Target can name a Group, an assigned Voice family such as B,
-or a Voice capability such as "Can sing B2". Either Voice criterion can be limited to a Group. Matching
-one Target is enough. A Post or Event with Targets can still be visible to everyone.
+One rule for who a Post or Event is for. A Target names one thing: a Group, a Voice capability such as
+"Can sing B2", or every past committee of one type. Targets together are all of one kind. Matching one is enough.
 _Avoid_: Invitee, recipient, filter
 
 **Audience**:

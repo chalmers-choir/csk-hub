@@ -18,3 +18,8 @@ export async function logChanges(tx: Transaction, origin: ChangeOrigin, changes:
     }))
   )
 }
+
+/** Access snapshots contain only explicitly selected, normalized nonsecret settings. */
+export async function logAccessChange(tx: Transaction, origin: ChangeOrigin, change: RecordChange, force = false) {
+  if (force || JSON.stringify(change.before) !== JSON.stringify(change.after)) await logChanges(tx, origin, [change])
+}

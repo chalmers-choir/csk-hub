@@ -232,6 +232,9 @@ describe.skipIf(!database)("complete local demo seed", () => {
     expect(states.filter(({ status }) => status === "Draft")).toHaveLength(3)
     expect(states.filter(({ status }) => status === "Recalled")).toHaveLength(1)
     expect(states.filter(({ editedAt }) => editedAt)).toHaveLength(1)
+    expect(states.filter(({ pinnedAt }) => pinnedAt)).toMatchObject([
+      { title: "Styret har haft möte", status: "Published", audienceAll: true }
+    ])
   })
 
   test("only has Posts that their authors may publish that way", async () => {
@@ -245,7 +248,8 @@ describe.skipIf(!database)("complete local demo seed", () => {
       const proposed = {
         publisherGroupId: row.publisherGroupId,
         audienceAll: row.audienceAll,
-        includeFormer: row.includeFormer,
+        audienceMembership: row.audienceMembership,
+        visibility: row.visibility,
         targets: targets.filter(({ postId }) => postId === row.id)
       }
       const actor = { userId: author?.id as string, isAdmin: author?.role === "admin" }
@@ -266,7 +270,7 @@ describe.skipIf(!database)("complete local demo seed", () => {
       expect(people.every(({ userId }) => userId && audience.has(userId))).toBe(true)
       if (row.startsAt > now) expect(people.some(({ userId }) => userId && accounts.has(userId))).toBe(false)
     }
-    const jubilee = events.find(({ includeFormer }) => includeFormer)
+    const jubilee = events.find(({ audienceMembership }) => audienceMembership.former)
     const invited = await listActiveAudience(db, jubilee as typeof event.$inferSelect)
     expect(invited.some(({ associationStatus }) => associationStatus === "former")).toBe(true)
     const concert = events.find(({ title }) => title.startsWith("CSK:s"))
@@ -338,6 +342,9 @@ describe.skipIf(!database)("complete local demo seed", () => {
       expect(users.some(({ id }) => id === row.authorId)).toBe(true)
       expect(row.publishedAt?.getTime() ?? 0).toBeLessThan(Date.now())
     }
+    const pinned = posts.find(({ pinnedAt }) => pinnedAt)
+    if (!pinned) throw new Error("Missing demo pin")
+    await db.update(post).set({ pinnedAt: null }).where(eq(post.id, pinned.id))
     const first = posts[0] as typeof post.$inferSelect
     await db.update(post).set({ title: "Locally edited announcement" }).where(eq(post.id, first.id))
     const before = {
@@ -365,6 +372,7 @@ describe.skipIf(!database)("complete local demo seed", () => {
       { title: "Locally edited announcement" }
     ])
     expect(await db.select().from(post)).toHaveLength(44)
+    expect(await db.select().from(post).where(eq(post.id, pinned.id))).toMatchObject([{ pinnedAt: null }])
   })
 
   test("ops runs the complete demo, with annual groups from two years back to the next year", async () => {

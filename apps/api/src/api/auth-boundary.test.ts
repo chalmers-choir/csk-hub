@@ -331,6 +331,7 @@ describeWithDatabase("API auth boundary over HTTP", database, (t) => {
       "/update-user",
       "/set-role",
       "/ban-user",
+      "/unban-user",
       "/remove-user",
       "/set-user-password"
     ]) {

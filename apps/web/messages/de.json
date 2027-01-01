@@ -325,7 +325,6 @@
   },
   "Common": {
     "canSing": "Kann {voice} singen",
-    "canSingInGroup": "Kann {voice} in {group} singen",
     "cancel": "Abbrechen",
     "save": "Speichern",
     "delete": "Löschen",
@@ -426,6 +425,13 @@
     "unread": "Ungelesen",
     "unreadPosts": "Ungelesen",
     "readPosts": "Gelesen",
+    "pinnedPosts": "Angeheftet",
+    "pinPost": "Beitrag anheften",
+    "unpinPost": "Beitrag lösen",
+    "pinFailed": "Der Beitrag konnte nicht geändert werden. Bitte versuche es erneut.",
+    "replacePinTitle": "Ältesten angehefteten Beitrag ersetzen?",
+    "replacePinDescription": "Alle Plätze sind belegt. Soll „{title}“ durch diesen Beitrag ersetzt werden?",
+    "replacePin": "Angehefteten Beitrag ersetzen",
     "searchLabel": "Beiträge durchsuchen",
     "searchPlaceholder": "Titel und Text durchsuchen",
     "search": "Suchen",
@@ -484,7 +490,6 @@
     "moreTargets": "+{count} weitere",
     "chooseAudience": "Zielgruppe auswählen",
     "allCsk": "CSK",
-    "visibleToAll": "Alle in CSK können es lesen",
     "archivedGroup": "{name} (archiviert)",
     "targetNoLongerAvailable": "{name} (nicht mehr verfügbar)",
     "commandConflict": "Dieser Beitrag wurde geändert, seit du ihn geöffnet hast. Lade die Seite neu und prüfe die aktuelle Version, bevor du es erneut versuchst.",
@@ -497,9 +502,7 @@
     "unpublishedToGroup": "Der Beitrag wurde zurückgezogen. Aktuelle Gruppenvertreter und Administratoren können ihn bearbeiten oder erneut veröffentlichen.",
     "editRecalled": "Zurückgezogenen Gruppenbeitrag bearbeiten",
     "saveRecalled": "Zurückgezogenen Beitrag speichern",
-    "cannotRepublish": "Der Beitrag kann gespeichert werden. Die veröffentlichende Gruppe ist nicht mehr aktiv, daher kann der Beitrag nicht erneut veröffentlicht werden.",
-    "voiceInGroup": "{voice} in {group}",
-    "voiceInCsk": "{voice} in CSK"
+    "cannotRepublish": "Der Beitrag kann gespeichert werden. Die veröffentlichende Gruppe ist nicht mehr aktiv, daher kann der Beitrag nicht erneut veröffentlicht werden."
   },
   "Audience": {
     "preferences": "Einstellungen",
@@ -534,9 +537,7 @@
     "privatePost": "Nur die Zielgruppe kann ihn lesen",
     "privateEvent": "Nur die Zielgruppe kann ihn sehen",
     "nothingToChoose": "Hier gibt es nichts, was du wählen kannst.",
-    "someChoirsUnavailable": "Die ausgegrauten Chöre kannst du hier nicht wählen.",
-    "visibleToAll": "Alle in CSK",
-    "includeFormer": "Ehemalige Mitglieder einbeziehen"
+    "someChoirsUnavailable": "Die ausgegrauten Chöre kannst du hier nicht wählen."
   },
   "Theme": {
     "label": "Design",
@@ -1263,8 +1264,8 @@
       "target-group-archived": "Eine Zielgruppe nennt eine archivierte Gruppe. Wähle eine aktive.",
       "target-group-other-year": "Eine Zielgruppe gehört zu einem anderen Vereinsjahr als die Veranstaltung. Wähle die Gruppe für das richtige Jahr.",
       "audience-choice-required": "Wähle ganz CSK oder mindestens eine Zielgruppe.",
-      "target-empty": "Wähle für jede Zielgruppe eine Gruppe oder ein Stimmkriterium oder entferne die leere Zielgruppe.",
-      "target-voice-conflict": "Wähle für jede Zielgruppe entweder eine zugewiesene Stimmfamilie oder eine Gesangsfähigkeit.",
+      "target-empty": "Wähle für jede Zielgruppe eine Gruppe oder eine Gesangsfähigkeit oder entferne die leere Zielgruppe.",
+      "target-kinds-mixed": "Wähle entweder ganz CSK oder Zielgruppen einer einzigen Art, zum Beispiel nur Chöre oder nur Stimmen.",
       "target-duplicate": "Zwei Zielgruppen sind gleich. Entferne eine davon.",
       "detail-incomplete": "Jedes Detail braucht eine Bezeichnung und einen Wert.",
       "user-not-found": "Diesen Benutzer gibt es nicht mehr.",
@@ -1412,8 +1413,6 @@
       "noPast": "Keine vergangenen Veranstaltungen gefunden.",
       "allDay": "Ganztägig",
       "everyoneInCsk": "alle in CSK",
-      "voiceInGroup": "{voice} in {group}",
-      "voiceInCsk": "{voice} in CSK",
       "audience": "Für {audience}",
       "organisedBy": "Ausgerichtet von {group}",
       "rehearsalSchedule": "Probenplan",
@@ -1481,15 +1480,7 @@
         "SectionalRehearsal": "Stimmprobe",
         "Rehearsal": "Probe"
       },
-      "voiceFamilies": {
-        "S": "Soprane",
-        "A": "Alte",
-        "T": "Tenöre",
-        "B": "Bässe"
-      },
       "everyoneInCsk": "Alle in CSK",
-      "voiceInGroup": "{voices} in {group}",
-      "voiceInCsk": "{voices} in CSK",
       "page": {
         "manageParticipation": "Teilnahme verwalten",
         "when": "Wann",
@@ -1498,7 +1489,6 @@
         "openMap": "Karte öffnen",
         "organiser": "Organisiert von",
         "audience": "Für",
-        "visibleToAll": "Alle in CSK können es sehen",
         "leader": "Geleitet von",
         "responsible": "Verantwortlich",
         "cost": "Kosten",
@@ -1554,9 +1544,7 @@
       "comment": "Kommentar",
       "answeredAt": "Geantwortet",
       "erased": "Gelöschtes Mitglied",
-      "late": "Verspätet",
-      "includePassive": "Passive Mitglieder einbeziehen",
-      "includeFormer": "Ehemalige Mitglieder einbeziehen"
+      "late": "Verspätet"
     },
     "schedule": {
       "title": "Probenplan",
@@ -2080,7 +2068,7 @@
   },
   "ChangeLog": {
     "title": "Änderungen",
-    "description": "Änderungen an Gruppen, Mitgliedschaften, Ämtern und Mitgliedsstatus. Änderungen aus der Zeit vor dem Protokoll fehlen, und nichts darin lässt sich bearbeiten.",
+    "description": "Änderungen an Organisation, Mitgliedschaften und Zugriff. Änderungen vor Einführung des Protokolls werden nicht angezeigt; nichts im Protokoll kann bearbeitet werden.",
     "member": "Mitglied",
     "everyone": "Alle",
     "empty": "Noch keine Änderungen.",
@@ -2093,6 +2081,26 @@
     "after": "Nachher",
     "by": "Von {actor}",
     "byAs": "Von {actor}, angemeldet als {user}",
-    "erasedActor": "einem gelöschten Mitglied"
+    "erasedActor": "einem gelöschten Mitglied",
+    "client": "Client: {name}",
+    "resource": "API-Ressource: {name}",
+    "clientUpdated": "Client-Einstellungen aktualisiert",
+    "secretRotated": "Client-Geheimnis erneuert",
+    "roles": "Rollen: {roles}",
+    "roleAdmin": "Administrator",
+    "roleMember": "Mitglied",
+    "accountActive": "Aktives Konto",
+    "accountInactive": "Deaktiviertes Konto",
+    "twoFactorEnabled": "Zwei-Faktor-Authentifizierung aktiviert",
+    "twoFactorDisabled": "Zwei-Faktor-Authentifizierung zurückgesetzt",
+    "loginClient": "Anmelde-Client",
+    "serviceClient": "Dienst-Client",
+    "enabled": "Aktiviert",
+    "disabled": "Deaktiviert",
+    "redirects": "Weiterleitungen: {values}",
+    "scopes": "Berechtigungen: {values}",
+    "claims": "Claim-Gruppen: {values}",
+    "serviceScopes": "Dienstberechtigungen: {values}",
+    "none": "Keine"
   }
 }

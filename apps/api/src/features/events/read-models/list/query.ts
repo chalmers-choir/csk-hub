@@ -1,5 +1,4 @@
 import type { EventStatus, EventType } from "@csk-hub/shared/features/events/model"
-import type { VoiceFamily } from "@csk-hub/shared/features/voice/model"
 import { and, asc, desc, eq, gt, inArray, lte, or } from "drizzle-orm"
 import { event, eventTarget, eventTargetColumns } from "@/core/db/schema/events"
 import { listGroupLabelParts } from "@/features/org-structure"
@@ -82,10 +81,9 @@ export async function listManagedEvents(
       organiserGroup: labelOf(organiserGroupId),
       targets: targets
         .filter(({ eventId }) => eventId === row.id)
-        .map(({ eventId: _eventId, groupId, voiceFamily, ...target }) => ({
+        .map(({ eventId: _eventId, groupId, ...target }) => ({
           ...target,
-          group: labelOf(groupId),
-          voiceFamily: voiceFamily as VoiceFamily | null
+          group: labelOf(groupId)
         }))
     }))
   })

@@ -95,7 +95,7 @@ describeWithDatabase("Event delegation at protected reads and writes", database,
     )
     const foreign = expectSuccess(
       await createEvent(t.db, {
-        ...eventInput({ organiserGroupId: otherGroup, targets: [{ groupId: organiser, voiceFamily: null }] }),
+        ...eventInput({ organiserGroupId: otherGroup, targets: [{ groupId: organiser }] }),
         createdBy: holder
       })
     )

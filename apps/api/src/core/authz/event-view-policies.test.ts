@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test"
+import { EVERY_STATUS, NOBODY_ELSE } from "@csk-hub/shared/shared/visibility"
 import { GroupType } from "@csk-hub/shared/core/org-structure"
 import type { AudienceMembership } from "./event-audience"
 import type { AuthorizationActor, PermissionContext } from "./model"
@@ -14,7 +15,8 @@ const event = {
   status: "Published" as const,
   startsAt: new Date("2026-10-01T16:00Z"),
   audienceAll: false,
-  includeFormer: false
+  audienceMembership: EVERY_STATUS,
+  visibility: NOBODY_ELSE
 }
 const organiser = { id: "organiser", type: GroupType.Board, active: true, organisationYear: null }
 const membership: AudienceMembership = {
@@ -31,7 +33,7 @@ const context: PermissionContext["event.view"] = {
   groups: [organiser],
   memberships: [],
   positionAppointments: [],
-  targets: [{ groupId: "section", groupType: GroupType.Section, voiceFamily: null }],
+  targets: [{ groupId: "section", groupType: GroupType.Section }],
   member: { memberships: [membership], associationPeriods: [] },
   holdsPlace: false,
   now

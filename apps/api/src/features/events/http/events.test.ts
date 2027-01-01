@@ -39,15 +39,12 @@ describeWithDatabase("managing Events over HTTP", database, (t) => {
     expect((await h.request(`${managedPath}?scope=invalid`, { cookie: admin.cookie })).status).toBe(400)
   })
 
-  test("the editor returns a selected voice family or an empty string for an unrestricted target", async () => {
+  test("the editor returns each target with blanks for what it leaves out", async () => {
     const admin = await h.signedIn({ role: "admin" })
     const choir = await t.choir()
     const id = await stored(
       {
-        targets: [
-          { groupId: choir, voiceFamily: null },
-          { groupId: null, voiceFamily: "B" }
-        ]
+        targets: [{ groupId: choir }]
       },
       false
     )
@@ -55,10 +52,7 @@ describeWithDatabase("managing Events over HTTP", database, (t) => {
     expect(editor.status).toBe(200)
     expect(await json(editor)).toMatchObject({
       values: {
-        targets: expect.arrayContaining([
-          { groupId: choir, voiceFamily: "", voiceCapability: "", pastGroupType: "", includesSitting: false },
-          { groupId: "", voiceFamily: "B", voiceCapability: "", pastGroupType: "", includesSitting: false }
-        ])
+        targets: [{ groupId: choir, voiceCapability: "", pastGroupType: "", includesSitting: false }]
       }
     })
   })

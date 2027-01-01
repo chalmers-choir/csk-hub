@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test"
+import { EVERY_STATUS, NOBODY_ELSE } from "@csk-hub/shared/shared/visibility"
 import { stockholmToday } from "@csk-hub/shared/core/dates"
 import { currentOrganisationYear, GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
 import type {
@@ -78,7 +79,8 @@ function draft(overrides: Partial<PostAttributes> = {}): PostAttributes {
     authorId: "author",
     publisherGroupId: null,
     audienceAll: false,
-    includeFormer: false,
+    audienceMembership: EVERY_STATUS,
+    visibility: NOBODY_ELSE,
     status: "Draft",
     firstPublishedAt: null,
     ...overrides
@@ -93,7 +95,7 @@ function recalled(overrides: Partial<PostAttributes> = {}) {
   return draft({ status, firstPublishedAt: new Date(), ...overrides })
 }
 
-type Action = "read" | "readAttribution" | "update" | "publish" | "unpublish" | "discard"
+type Action = "read" | "readAttribution" | "update" | "publish" | "unpublish" | "discard" | "pin"
 
 function can(
   { actor, relationships }: Person,
@@ -110,9 +112,12 @@ function allowed(who: Person, post: PostAttributes, targets: PostAudienceTarget[
   return actions.filter((action) => can(who, action, post, targets))
 }
 
-function to(groupId: string | null, voiceFamily: PostAudienceTarget["voiceFamily"] = null): PostAudienceTarget {
-  return { groupId, voiceFamily }
+function to(groupId: string): PostAudienceTarget {
+  return { groupId }
 }
+
+const toWhoeverCanSingB2: PostAudienceTarget = { groupId: null, voiceCapability: "B2" }
+const namingNothing: PostAudienceTarget = { groupId: null }
 
 describe("a personal Post", () => {
   test("can be written by anyone who is signed in", () => {
@@ -226,21 +231,10 @@ describe("reading a published Post", () => {
   })
 
   test("leaves out Former members when it is addressed to everyone, unless it includes them", () => {
-    expect(can(former, "read", published({ audienceAll: true }))).toBe(false)
-    expect(can(former, "read", published({ audienceAll: true, includeFormer: true }))).toBe(true)
-    expect(can(former, "read", published({ audienceAll: true, authorId: "former" }))).toBe(true)
-    expect(can(singer, "read", published({ audienceAll: true, includeFormer: true }))).toBe(true)
-  })
-
-  test("with Targets and everyone, is open to everyone, and to a Former member it includes or is addressed to", () => {
-    const open = published({ audienceAll: true })
-    expect(can(outsider, "read", open, [to("KK")])).toBe(true)
-    expect(can(outsider, "update", open, [to("KK")])).toBe(false)
-    expect(can(former, "read", open, [to("KK")])).toBe(false)
-    expect(can(former, "read", { ...open, includeFormer: true }, [to("KK")])).toBe(true)
-
-    const formerInKk = person("former in KK", { isFormer: true, memberOf: ["KK"] })
-    expect(can(formerInKk, "read", open, [to("KK")])).toBe(true)
+    const toCurrentMembers = { audienceAll: true, audienceMembership: { ...EVERY_STATUS, former: false } }
+    expect(can(former, "read", published(toCurrentMembers))).toBe(false)
+    expect(can(former, "read", published({ ...toCurrentMembers, authorId: "former" }))).toBe(true)
+    expect(can(former, "read", published({ audienceAll: true }))).toBe(true)
   })
 
   test("is for the members of a Group it is addressed to", () => {
@@ -250,22 +244,16 @@ describe("reading a published Post", () => {
     expect(reads(singer, to("MK"))).toBe(false)
   })
 
-  test("is for a Voice family in all of CSK, or only within one Group", () => {
-    expect(reads(singer, to(null, "B"))).toBe(true)
-    expect(reads(singer, to("KK", "B"))).toBe(true)
-    expect(reads(singer, to("KK basses", "B"))).toBe(true)
-
-    expect(reads(singer, to(null, "S"))).toBe(false)
-    expect(reads(singer, to("KK", "S"))).toBe(false)
-    expect(reads(singer, to("MK", "B"))).toBe(false)
-    expect(reads(person("KK member who sings bass in MK", { memberOf: ["KK", "MK basses"] }), to("KK", "B"))).toBe(
-      false
-    )
+  test("takes only one matching Target", () => {
+    expect(reads(singer, to("MK"), to("KK"))).toBe(true)
   })
 
-  test("takes only one matching Target, and a Target must say something", () => {
-    expect(reads(singer, to("MK"), to(null, "B"))).toBe(true)
-    expect(reads(singer, to(null))).toBe(false)
+  test("is for whoever can sing a Voice capability", () => {
+    const { actor, relationships } = singer
+    const withB2 = { actor, relationships: { ...relationships, voiceCapabilities: ["B2" as const] } }
+    expect(reads(withB2, toWhoeverCanSingB2)).toBe(true)
+    expect(reads(singer, toWhoeverCanSingB2)).toBe(false)
+    expect(reads(singer, namingNothing)).toBe(false)
   })
 
   test("ends with the Membership, but not when the Group is archived", () => {
@@ -290,7 +278,8 @@ function mayAddress(
   const address = {
     publisherGroupId: null,
     audienceAll: false,
-    includeFormer: false,
+    audienceMembership: EVERY_STATUS,
+    visibility: NOBODY_ELSE,
     targets: [],
     ...proposed
   }
@@ -344,18 +333,10 @@ describe("choosing the publisher", () => {
 })
 
 describe("choosing the audience", () => {
-  test("is open to everyone for all of CSK or for a Voice family across it", () => {
+  test("is open to everyone for all of CSK or for a Voice capability across it", () => {
     expect(mayPublish(outsider, { audienceAll: true })).toBe(true)
-    expect(mayPublish(outsider, { targets: [to(null, "B")] })).toBe(true)
-    expect(mayPublish(outsider, { targets: [to(null)] })).toBe(false)
-  })
-
-  test("may include Former members only with everyone in CSK, and is as open to a Former author", () => {
-    for (const author of [singer, former]) {
-      expect(mayPublish(author, { audienceAll: true })).toBe(true)
-      expect(mayPublish(author, { audienceAll: true, includeFormer: true })).toBe(true)
-    }
-    expect(mayPublish(singer, { includeFormer: true, targets: [{ groupId: null, voiceFamily: "B" }] })).toBe(false)
+    expect(mayPublish(outsider, { targets: [toWhoeverCanSingB2] })).toBe(true)
+    expect(mayPublish(outsider, { targets: [namingNothing] })).toBe(false)
   })
 
   test("may wait while the Post is a Draft, but is needed to publish", () => {
@@ -364,15 +345,15 @@ describe("choosing the audience", () => {
     expect(mayAddress(author, {}, { post: published(), publishing: false })).toBe(false)
   })
 
-  test("showing it to everyone gives no right to address a Target", () => {
-    expect(mayPublish(author, { audienceAll: true, targets: [to("KK")] })).toBe(true)
-    expect(mayPublish(author, { audienceAll: true, includeFormer: true, targets: [to("KK")] })).toBe(true)
-    expect(mayPublish(author, { audienceAll: true, targets: [to("MK")] })).toBe(false)
+  test("is everyone in CSK or Targets of one kind, even for an Admin", () => {
+    expect(mayPublish(admin, { targets: [to("KK"), to("MK")] })).toBe(true)
+    expect(mayPublish(admin, { targets: [to("KK"), to("KK sopranos")] })).toBe(false)
+    expect(mayPublish(admin, { targets: [to("KK"), toWhoeverCanSingB2] })).toBe(false)
+    expect(mayPublish(admin, { audienceAll: true, targets: [to("KK")] })).toBe(false)
   })
 
   test("covers your own Groups and every Section in your own Choir", () => {
     expect(mayPublish(author, { targets: [to("KK")] })).toBe(true)
-    expect(mayPublish(author, { targets: [to("KK", "B")] })).toBe(true)
     expect(mayPublish(author, { targets: [to("KK sopranos")] })).toBe(true)
 
     for (const groupId of ["MK", "MK basses", "KK committee", "unknown"]) {
@@ -383,7 +364,7 @@ describe("choosing the audience", () => {
 
   test("covers every Choir when publishing as a Group for all of CSK", () => {
     const busy = person("busy", { represents: ["Gig group", "KK committee"] })
-    expect(mayPublish(busy, { ...fromGigGroup, targets: [to("MK", "B")] })).toBe(true)
+    expect(mayPublish(busy, { ...fromGigGroup, targets: [to("MK")] })).toBe(true)
     expect(mayPublish(busy, { ...fromGigGroup, targets: [to("MK basses")] })).toBe(false)
 
     expect(mayPublish(busy, { publisherGroupId: "KK committee", targets: [to("MK")] })).toBe(false)
@@ -407,18 +388,71 @@ describe("choosing the audience", () => {
   test("may stay as it was when an author who has left edits the text, but not when they republish", () => {
     const formerMember = person("author", {})
     const post = published()
-    const targets = [to("KK", "B"), to("KK sopranos")]
+    const targets = [to("KK basses"), to("KK sopranos")]
     const edit = (proposed: PostAudienceTarget[]) =>
       mayAddress(formerMember, { targets: proposed }, { post, targets, publishing: false })
 
     expect(edit(targets)).toBe(true)
     expect(edit(targets.toReversed())).toBe(true)
-    expect(edit([to("KK", "S"), to("KK sopranos")])).toBe(false)
-    expect(edit([to("KK", "B")])).toBe(false)
+    expect(edit([to("MK basses"), to("KK sopranos")])).toBe(false)
+    expect(edit([to("KK basses")])).toBe(false)
     expect(mayAddress(formerMember, { targets }, { post: recalled(), targets, publishing: true })).toBe(false)
   })
 
   test("is only for those who may edit the Post", () => {
     expect(mayPublish(singer, { targets: [to("KK")] }, draft())).toBe(false)
+  })
+})
+
+describe("pinning a Post", () => {
+  const conductor = person("conductor", { memberOf: ["KK"] })
+  const conducting: Person = {
+    ...conductor,
+    relationships: {
+      ...conductor.relationships,
+      positionAppointments: [
+        {
+          userId: "conductor",
+          contextGroupId: "KK",
+          positionCode: PositionCode.Conductor,
+          startDate: "2026-01-01",
+          endDate: null
+        }
+      ]
+    }
+  }
+  const boardMember = person("board member", { memberOf: ["Board"] })
+  const forCsk = published({ audienceAll: true })
+
+  test("is for the Board with all of CSK, a Conductor with their Choir, and an Admin with both", () => {
+    expect(can(boardMember, "pin", forCsk)).toBe(true)
+    expect(can(boardMember, "pin", published(), [to("KK")])).toBe(false)
+    expect(can(conducting, "pin", published(), [to("KK")])).toBe(true)
+    expect(can(conducting, "pin", published(), [to("MK")])).toBe(false)
+    expect(can(conducting, "pin", forCsk)).toBe(false)
+    expect(can(admin, "pin", forCsk)).toBe(true)
+    expect(can(admin, "pin", published(), [to("MK")])).toBe(true)
+    expect(can(author, "pin", published(), [to("KK")])).toBe(false)
+  })
+
+  test("needs a published Post for all of CSK or one whole Choir, also from an Admin", () => {
+    expect(can(admin, "pin", recalled({ audienceAll: true }))).toBe(false)
+    const others: PostAudienceTarget[][] = [
+      [toWhoeverCanSingB2],
+      [{ groupId: null, pastGroupType: GroupType.Board }],
+      [to("KK basses")],
+      [to("Gig group")],
+      [to("KK"), to("MK")]
+    ]
+    for (const targets of others) expect(can(admin, "pin", published(), targets)).toBe(false)
+  })
+
+  test("needs an audience that includes active members", () => {
+    const statuses = (active: boolean, passive: boolean, former: boolean) =>
+      published({ audienceAll: true, audienceMembership: { active, passive, former } })
+    expect(can(admin, "pin", statuses(true, false, false))).toBe(true)
+    expect(can(admin, "pin", statuses(true, true, true))).toBe(true)
+    expect(can(admin, "pin", statuses(false, true, false))).toBe(false)
+    expect(can(admin, "pin", statuses(false, true, true))).toBe(false)
   })
 })

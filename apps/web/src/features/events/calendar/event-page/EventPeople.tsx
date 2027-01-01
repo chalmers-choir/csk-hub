@@ -21,9 +21,6 @@ export function EventPeople({ page }: { page: EventPage }) {
           <p className="text-xs font-medium text-muted-foreground">{t("audience")}</p>
           <p className="font-medium">{audience}</p>
           <AudienceMembership value={page.audienceMembership} />
-          {page.audienceAll && page.targets.length > 0 ? (
-            <p className="text-muted-foreground">{t("visibleToAll")}</p>
-          ) : null}
         </Information>
         {page.organiserGroup ? (
           <Information icon={Users}>
@@ -54,19 +51,10 @@ function useAudienceDescription({ audienceAll, targets }: EventPage) {
   const capabilityLabel = useVoiceCapabilityLabel()
   const format = useFormatter()
   const targetGroupLabel = useTargetGroupLabel()
-  if (audienceAll && targets.length === 0) return t("everyoneInCsk")
+  if (audienceAll) return t("everyoneInCsk")
   const words = targets
-    .map((target) => ({
-      group: targetGroupLabel(target),
-      voiceFamily: target.voiceFamily,
-      voiceCapability: target.voiceCapability
-    }))
-    .sort((a, b) => byPresentValue(a.group, b.group) || byPresentValue(a.voiceFamily, b.voiceFamily))
-    .map(({ group, voiceFamily, voiceCapability }) => {
-      if (voiceCapability) return capabilityLabel(voiceCapability, group)
-      if (!voiceFamily) return group ?? ""
-      const voices = t(`voiceFamilies.${voiceFamily}`)
-      return group ? t("voiceInGroup", { voices, group }) : t("voiceInCsk", { voices })
-    })
+    .map((target) => (target.voiceCapability ? capabilityLabel(target.voiceCapability) : targetGroupLabel(target)))
+    .sort(byPresentValue)
+    .map((label) => label ?? "")
   return format.list(words)
 }

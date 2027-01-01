@@ -76,5 +76,5 @@ function choicesFor(
 }
 
 function isSame(a: AudienceTarget, b: AudienceTarget) {
-  return a.groupId === b.groupId && a.voiceFamily === b.voiceFamily && a.voiceCapability === b.voiceCapability
+  return a.groupId === b.groupId && a.voiceCapability === b.voiceCapability
 }

@@ -1,8 +1,7 @@
-import type { Visibility } from "@csk-hub/shared/shared/visibility"
+import { NOBODY_ELSE, type Visibility } from "@csk-hub/shared/shared/visibility"
 import { stockholmToday } from "@csk-hub/shared/core/dates"
 import { GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
 import type { EventType } from "@csk-hub/shared/features/events/model"
-import type { VoiceFamily } from "@csk-hub/shared/features/voice/model"
 import { and, eq, inArray, or } from "drizzle-orm"
 import { AuthorizationDeniedError, type AuthorizationActor, type RequestAuthorization } from "@/core/authz"
 import type { AudienceTarget } from "@/core/authz/audience-target"
@@ -82,15 +81,12 @@ function scheduledChoirIds(access: EventAccess, facts: GroupFacts) {
     .map(({ id }) => id)
 }
 
-type TargetInput = Pick<AudienceTarget, "groupId" | "voiceCapability" | "pastGroupType" | "includesSitting"> & {
-  voiceFamily: string | null
-}
+type TargetInput = Pick<AudienceTarget, "groupId" | "voiceCapability" | "pastGroupType" | "includesSitting">
 
 export function targetFacts(facts: GroupFacts, targets: readonly TargetInput[]) {
-  return targets.map(({ groupId, voiceFamily, voiceCapability, pastGroupType, includesSitting }) => ({
+  return targets.map(({ groupId, voiceCapability, pastGroupType, includesSitting }) => ({
     groupId,
     groupType: facts.groups.find(({ id }) => id === groupId)?.type ?? null,
-    voiceFamily: voiceFamily as VoiceFamily | null,
     voiceCapability: voiceCapability ?? null,
     pastGroupType: pastGroupType ?? null,
     includesSitting: includesSitting ?? false
@@ -150,9 +146,7 @@ export async function withEventPermission<T>(
       organiserGroupId: string | null
       type?: EventType
       visibility?: Visibility
-      audienceAll?: boolean
       targets?: readonly TargetInput[]
-      voiceCapabilityTargetsSupported?: boolean
     }
   },
   work: (database: Transaction, actorId: string) => Promise<T>
@@ -206,19 +200,13 @@ export async function withEventPermission<T>(
             // Without a stored Event the policy denies before reading this; "Other" only fills the shape.
             proposedEvent: {
               type: proposed?.type ?? resource?.type ?? "Other",
-              visibility: proposed?.visibility ?? resource?.visibility,
-              audienceAll: proposed?.audienceAll ?? resource?.audienceAll ?? false,
+              visibility: proposed?.visibility ?? resource?.visibility ?? NOBODY_ELSE,
               targets: proposed?.targets ? targetFacts(facts, proposed.targets) : targets
             }
           }
         } as const
         access.requirePermission(request)
         if (!(await mayAddressPastGroups(tx, actor, facts, { proposed: proposed?.targets, stored })))
-          throw new AuthorizationDeniedError(request, actor)
-        if (
-          proposed?.voiceCapabilityTargetsSupported === false &&
-          targets.some(({ voiceCapability }) => voiceCapability)
-        )
           throw new AuthorizationDeniedError(request, actor)
       } else {
         access.requirePermission({ action, context })

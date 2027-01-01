@@ -167,18 +167,15 @@ export async function getEventEditor(access: EventsAccess, eventId: string) {
       contactName: row.contactName ?? "",
       contactDetails: row.contactDetails ?? "",
       costInfo: row.costInfo ?? "",
-      targets: targets.map(({ groupId, voiceFamily, voiceCapability, pastGroupType, includesSitting }) => ({
+      targets: targets.map(({ groupId, voiceCapability, pastGroupType, includesSitting }) => ({
         groupId: groupId ?? "",
-        voiceFamily: voiceFamily ?? "",
         voiceCapability: voiceCapability ?? "",
         pastGroupType: pastGroupType ?? "",
         includesSitting
       })),
-      ...(stored.audienceMembership ? { audienceMembership: stored.audienceMembership } : {}),
-      ...(stored.visibility ? { visibility: stored.visibility } : {}),
-      audienceAll: stored.audienceAll && targets.length === 0,
-      visibleToAll: stored.audienceAll && targets.length > 0,
-      includeFormer: stored.includeFormer,
+      audienceMembership: stored.audienceMembership,
+      visibility: stored.visibility,
+      audienceAll: stored.audienceAll,
       details,
       registrationCapacity: stored.registrationCapacity === null ? "" : String(stored.registrationCapacity),
       questions: await listRegistrationQuestions(db, eventId)

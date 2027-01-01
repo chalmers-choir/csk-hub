@@ -11,6 +11,7 @@ export const userAdministrator = defineMiddleware<UsersEnv>(async (c, next) => {
   c.set("administration", {
     database: c.var.services.database,
     authApi: c.var.services.auth.api,
+    authForTransaction: c.var.services.auth.forTransaction,
     headers: c.req.raw.headers,
     actorId: actor.userId,
     author: changeAuthor(c)

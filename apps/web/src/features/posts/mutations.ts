@@ -4,6 +4,7 @@ import {
   editPublishedPost,
   type RichTextDocument,
   saveDraft,
+  setPostPin,
   unpublishPost
 } from "@csk-hub/api-client"
 import { type PostFormInput, postFormSchema } from "@csk-hub/shared/features/posts/compose/schemas"
@@ -114,16 +115,7 @@ export function postCommandFailure(result: ApiResult<unknown>, command: PostComm
  * audience; drafts may not. The API checks all of this again.
  */
 function validated(
-  {
-    title,
-    body,
-    publisherGroupId,
-    visibility,
-    audienceAll,
-    audienceMembership,
-    includeFormer,
-    targets
-  }: PostFormValues,
+  { title, body, publisherGroupId, visibility, audienceAll, audienceMembership, targets }: PostFormValues,
   audienceRequired: boolean
 ) {
   const input = postFormSchema.safeParse({
@@ -133,7 +125,6 @@ function validated(
     visibility,
     audienceAll,
     audienceMembership,
-    includeFormer,
     targets
   })
   if (!input.success) {
@@ -156,7 +147,6 @@ function requestBody({
   visibility,
   audienceAll,
   audienceMembership,
-  includeFormer,
   targets
 }: PostFormInput) {
   return {
@@ -166,7 +156,6 @@ function requestBody({
     visibility,
     audienceAll,
     audienceMembership,
-    includeFormer,
     targets
   }
 }
@@ -210,7 +199,7 @@ export function saveDraftMutation(postId: string) {
       return write(() =>
         saveDraft({
           path: { postId },
-          body: { ...body, publish, revision: current, voiceCapabilityTargetsSupported: true }
+          body: { ...body, publish, revision: current }
         })
       )
     },
@@ -227,7 +216,7 @@ export function editPublishedPostMutation(postId: string) {
       return write(() =>
         editPublishedPost({
           path: { postId },
-          body: { ...body, revision: current, voiceCapabilityTargetsSupported: true }
+          body: { ...body, revision: current }
         })
       )
     },
@@ -279,5 +268,21 @@ export function discardDraftMutation(postId: string) {
   return mutationOptions<unknown, CommandError<PostCommandError>, { revision: number }>({
     mutationFn: ({ revision }) => confirm("discard", () => discardDraft({ path: { postId }, body: { revision } })),
     onSuccess: refreshPostsWithout(postId)
+  })
+}
+
+export type PinCandidate = { postId: string; title: string; pinnedAt: string }
+
+export function postPinMutation(postId: string) {
+  return mutationOptions({
+    mutationFn: async (body: { pinned: boolean; replacement?: Omit<PinCandidate, "title"> }) => {
+      const result = await setPostPin({ path: { postId }, body })
+      if (result.response?.ok) return null
+      if (result.error?.code === "POST_PIN_LIMIT" && result.error.replacement) return result.error.replacement
+      throw new CommandError(result.response?.status === 403 ? "writeUnauthorized" : "pinFailed")
+    },
+    onSuccess: (candidate, input, context, mutationContext) => {
+      if (candidate === null) refreshPosts(candidate, input, context, mutationContext)
+    }
   })
 }

@@ -6,6 +6,7 @@ import {
   listLatestPosts,
   listNewsFeed,
   listOwnDrafts,
+  markPostRead,
   type NewsFeedPage
 } from "@csk-hub/api-client"
 import {
@@ -19,6 +20,7 @@ import {
 import { useEffect } from "react"
 import { z } from "zod"
 import { read } from "@/core/api-client/result"
+import { sessionQuery, sessionScope } from "@/core/auth/session"
 import { firstSearchParam, searchParam } from "@/core/navigation/search"
 
 /** Every Posts read, so a Posts change refreshes them together. */
@@ -44,15 +46,137 @@ export const newsSearch = z.object({
 })
 
 export type NewsFeedItem = ReturnType<typeof published<NewsFeedPage["items"][number]>>
+type FeedPage = Omit<NewsFeedPage, "items" | "pinnedItems"> & {
+  items: NewsFeedItem[]
+  pinnedItems: NewsFeedItem[]
+  permissions: { create: boolean }
+}
+type FeedData = InfiniteData<FeedPage>
+
+const scopeOf = (client: QueryClient) => sessionScope(client.getQueryData(sessionQuery.queryKey))
+const pendingReads = new WeakMap<QueryClient, { ids: Set<string>; active: number; scope: ReturnType<typeof scopeOf> }>()
+const pendingState = (client: QueryClient) => {
+  const state = pendingReads.get(client)
+  return state?.scope === scopeOf(client) ? state : undefined
+}
+const pending = (client: QueryClient) => pendingState(client)?.ids
+
+function markRead(entries: NewsFeedItem[], ids: ReadonlySet<string>) {
+  return entries.map((entry) => (entry.unread && ids.has(entry.id) ? { ...entry, unread: false } : entry))
+}
+
+function markPageRead(page: FeedPage, ids: ReadonlySet<string>): FeedPage {
+  return { ...page, items: markRead(page.items, ids), pinnedItems: markRead(page.pinnedItems ?? [], ids) }
+}
+
+/** Mark only Posts actually displayed, including the cached article before its detail request finishes.
+ * Duplicate mounts share the pending request. Leave cursor positions untouched while changing marks.
+ */
+export async function markDisplayedPostRead(
+  client: QueryClient,
+  postId: string,
+  send: () => Promise<{ data?: { changed: boolean }; response?: { ok: boolean } }> = () =>
+    markPostRead({ path: { postId }, signal: AbortSignal.timeout(15_000) })
+) {
+  const state = pendingState(client) ?? { ids: new Set<string>(), active: 0, scope: scopeOf(client) }
+  if (state.ids.has(postId)) return
+  pendingReads.set(client, state)
+  state.ids.add(postId)
+  state.active++
+  const feeds = client.getQueriesData<FeedData>({ queryKey: newsFeedQueryKey })
+  const latest = client.getQueryData(latestPostsQuery.queryKey)
+  const fromHome = latest?.find(({ id }) => id === postId)
+  const fromFeed = feeds.some(([, data]) =>
+    data?.pages.some((page) =>
+      [...page.items, ...(page.pinnedItems ?? [])].some((item) => item.id === postId && item.unread)
+    )
+  )
+  const wasUnread = Boolean(fromHome || fromFeed)
+  await client.cancelQueries({ queryKey: newsFeedQueryKey })
+  await client.cancelQueries({ queryKey: latestUnreadPostsQueryKey })
+  await client.cancelQueries({ queryKey: postUnreadQueryKey })
+  if (state.scope !== scopeOf(client)) {
+    if (pendingReads.get(client) === state) pendingReads.delete(client)
+    return
+  }
+  const one = new Set([postId])
+  client.setQueriesData<FeedData>(
+    { queryKey: newsFeedQueryKey },
+    (data) => data && { ...data, pages: data.pages.map((page) => markPageRead(page, one)) }
+  )
+  client.setQueryData(latestPostsQuery.queryKey, (posts) => posts?.filter(({ id }) => id !== postId))
+  const before = client.getQueryData<{ count: number; nextChangeAt: number | null }>(postUnreadQueryKey)
+  if (wasUnread && before) {
+    client.setQueryData(postUnreadQueryKey, { ...before, count: Math.max(0, before.count - 1) })
+  }
+  try {
+    const result = await send()
+    if (!result.data || !result.response?.ok) throw new Error("Read failed")
+  } catch {
+    if (state.scope !== scopeOf(client)) return
+    state.ids.delete(postId)
+    // Restore just this mark, not whole query snapshots that might overwrite another read or a live refresh.
+    for (const [key, old] of feeds) {
+      if (
+        !old?.pages.some((page) =>
+          [...page.items, ...(page.pinnedItems ?? [])].some((item) => item.id === postId && item.unread)
+        )
+      )
+        continue
+      const restore = (entries: NewsFeedItem[]) =>
+        entries.map((item) => (item.id === postId ? { ...item, unread: true } : item))
+      client.setQueryData<FeedData>(
+        key,
+        (data) =>
+          data && {
+            ...data,
+            pages: data.pages.map((page) => ({
+              ...page,
+              items: restore(page.items),
+              pinnedItems: restore(page.pinnedItems ?? [])
+            }))
+          }
+      )
+    }
+    if (fromHome)
+      client.setQueryData(
+        latestPostsQuery.queryKey,
+        (posts) =>
+          posts &&
+          [...posts.filter(({ id }) => id !== postId), fromHome]
+            .sort((a, b) => b.publishedAt.getTime() - a.publishedAt.getTime())
+            .slice(0, LATEST_POSTS_LIMIT)
+      )
+    if (wasUnread && before)
+      client.setQueryData(
+        postUnreadQueryKey,
+        (count: typeof before) => count && { ...count, count: count.count + (before.count > 0 ? 1 : 0) }
+      )
+  } finally {
+    state.active--
+    // A successful changed:false can mean another tab already read it. Always reconcile with the server.
+    // Wait for other local reads so a reconciliation cannot undo their pending optimism.
+    if (!state.active && pendingReads.get(client) === state) {
+      pendingReads.delete(client)
+      if (state.scope === scopeOf(client)) {
+        void client.invalidateQueries({ queryKey: postUnreadQueryKey })
+        void client.invalidateQueries({ queryKey: newsFeedQueryKey })
+        void client.invalidateQueries({ queryKey: latestUnreadPostsQueryKey })
+      }
+    }
+  }
+}
 
 /** The News feed, unread first for the personal feed, a page at a time; with `query`, only matching Posts. */
 export function newsFeedQuery(query: string, scope: "personal" | "all" = "personal") {
   return infiniteQueryOptions({
     queryKey: [...newsFeedQueryKey, scope, query],
     initialPageParam: undefined as string | undefined,
-    queryFn: async ({ pageParam, signal }) => {
+    queryFn: async ({ pageParam, signal, client }) => {
       const page = await read(listNewsFeed({ query: { query: query || undefined, cursor: pageParam, scope }, signal }))
-      return { ...page, items: page.items.map(published) }
+      const result = { ...page, items: page.items.map(published), pinnedItems: (page.pinnedItems ?? []).map(published) }
+      const ids = pending(client)
+      return ids?.size ? markPageRead(result, ids) : result
     },
     getNextPageParam: (page) => page.nextCursor ?? undefined
   })
@@ -61,9 +185,11 @@ export function newsFeedQuery(query: string, scope: "personal" | "all" = "person
 /** A Post as a News feed already loaded it: all its page shows, except what the reader may do with it. */
 export function postFromFeed(queryClient: QueryClient, postId: string) {
   return queryClient
-    .getQueriesData<InfiniteData<{ items: NewsFeedItem[] }>>({ queryKey: newsFeedQueryKey })
+    .getQueriesData<InfiniteData<{ items: NewsFeedItem[]; pinnedItems?: NewsFeedItem[] }>>({
+      queryKey: newsFeedQueryKey
+    })
     .flatMap(([, feed]) => feed?.pages ?? [])
-    .flatMap((page) => page.items)
+    .flatMap((page) => [...(page.pinnedItems ?? []), ...page.items])
     .find((post) => post.id === postId)
 }
 
@@ -77,8 +203,10 @@ const LATEST_POSTS_LIMIT = 3
 
 export const latestPostsQuery = queryOptions({
   queryKey: [...latestUnreadPostsQueryKey, LATEST_POSTS_LIMIT],
-  queryFn: async () =>
-    (await read(listLatestPosts({ query: { limit: LATEST_POSTS_LIMIT, unread: "true" } }))).items.map(published)
+  queryFn: async ({ client }) =>
+    (await read(listLatestPosts({ query: { limit: LATEST_POSTS_LIMIT, unread: "true" } }))).items
+      .filter(({ id }) => !pending(client)?.has(id))
+      .map(published)
 })
 
 export function latestPostsQueryFromCache(queryClient: QueryClient) {
@@ -95,7 +223,7 @@ export function latestPostsQueryFromCache(queryClient: QueryClient) {
   return {
     ...latestPostsQuery,
     initialData: () =>
-      !feed?.isInvalidated && complete
+      !feed?.isInvalidated && !pending(queryClient)?.size && complete
         ? unread
             .slice(0, LATEST_POSTS_LIMIT)
             .map(({ body: _body, targets: _targets, unread: _unread, ...post }) => post)
@@ -128,8 +256,12 @@ export const composeOptionsQuery = queryOptions({
 
 export const postUnreadQuery = queryOptions({
   queryKey: postUnreadQueryKey,
-  queryFn: async () => {
+  queryFn: async ({ client }) => {
     const unread = await read(getPostUnread())
+    // While a read is pending the response may precede or include its server transaction.
+    // Keep the optimistic count until the last pending request reconciles.
+    const cached = client.getQueryData<{ count: number; nextChangeAt: number | null }>(postUnreadQueryKey)
+    if (pending(client)?.size && cached) return cached
     return { count: unread.count, nextChangeAt: unread.nextChangeAt ? Date.parse(unread.nextChangeAt) : null }
   }
 })

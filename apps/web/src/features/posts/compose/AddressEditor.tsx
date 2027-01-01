@@ -8,11 +8,9 @@ import {
   AudienceEditor,
   audienceKindOf,
   pastYearOf,
-  audienceMembershipOf,
   type AudienceGroup,
   type AudienceValue,
-  targetsFor,
-  visibilityOf
+  targetsFor
 } from "@/features/org-structure/audience-editor"
 import { Button } from "@/shared/ui/base/button"
 import { DialogClose, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/base/dialog"
@@ -50,13 +48,10 @@ export function AddressEditor({
   const isAudienceMissing = Boolean(audienceInvalid) && audience.kind === ""
 
   function done() {
-    const wasVisibleToAll = initial.audienceAll && initial.targets.length > 0
     onDone({
       ...initial,
-      ...(wasVisibleToAll ? { visibility: initial.visibility ?? visibilityOf(true, initial.includeFormer) } : {}),
       audienceMembership: audience.membership,
       audienceAll: audience.kind === "all",
-      includeFormer: false,
       targets
     })
   }
@@ -89,7 +84,6 @@ export function AddressEditor({
 
 /** Nothing is chosen until the Member picks one, so nobody publishes to everyone by accident. */
 function initialAudience(address: PostAddress, groups: AudienceGroup[]): AudienceValue {
-  const { audienceAll, targets } = address
-  const membership = audienceMembershipOf({ ...address, hasTargets: targets.length > 0 })
-  return { kind: audienceKindOf(audienceAll, targets, groups), targets, membership }
+  const { audienceAll, audienceMembership, targets } = address
+  return { kind: audienceKindOf(audienceAll, targets, groups), targets, membership: audienceMembership }
 }

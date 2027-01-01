@@ -8,18 +8,6 @@ const groups = [
   { id: "board", type: GroupType.Board, name: "KK" }
 ]
 
-test("only a Target for every Voice covers the whole Choir", () => {
+test("only a Target naming the Choir covers all of it", () => {
   expect(wholeChoirs([{ groupId: "mk" }, { groupId: "board" }], groups)).toEqual(["MK"])
-  expect(wholeChoirs([{ groupId: "mk", voiceFamily: "B" }], groups)).toEqual([])
-  expect(wholeChoirs([{ groupId: "mk", voiceCapability: "B2" }], groups)).toEqual([])
-  expect(
-    wholeChoirs(
-      [
-        { groupId: "mk", voiceFamily: "B" },
-        { groupId: "mk", voiceFamily: "" }
-      ],
-      groups
-    )
-  ).toEqual(["MK"])
-  expect(wholeChoirs([{ groupId: null, voiceFamily: "B" }], groups)).toEqual([])
 })

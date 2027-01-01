@@ -1,3 +1,4 @@
+import { EVERY_STATUS, NOBODY_ELSE } from "@csk-hub/shared/shared/visibility"
 import { afterAll, describe, expect, test } from "bun:test"
 import { addDays, stockholmToday } from "@csk-hub/shared/core/dates"
 import { GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
@@ -100,7 +101,8 @@ describe.skipIf(!database)("authorization server enforcement", () => {
       publisherGroupId: null,
       firstPublishedAt: null,
       audienceAll: true,
-      includeFormer: false
+      audienceMembership: EVERY_STATUS,
+      visibility: NOBODY_ELSE
     }
     const request: PermissionRequest = {
       action: "post.update",

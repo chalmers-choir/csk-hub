@@ -26,7 +26,7 @@
     "@chalmers-choir/runtime": "0.2.0",
     "@chalmers-choir/storage": "0.4.0",
     "@csk-hub/shared": "workspace:*",
-    "@hono/zod-openapi": "1.7.2",
+    "@hono/zod-openapi": "1.7.3",
     "@tiptap/core": "3.35.3",
     "better-auth": "1.7.32",
     "drizzle-orm": "1.0.0-rc.6",

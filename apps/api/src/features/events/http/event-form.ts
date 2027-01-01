@@ -31,8 +31,7 @@ import {
   PastGroupTypeSchema,
   RegistrationQuestionSchema,
   violations,
-  VoiceCapabilitySchema,
-  VoiceFamilySchema
+  VoiceCapabilitySchema
 } from "./schemas"
 
 const FormOptionsSchema = z
@@ -78,19 +77,14 @@ const FormValuesSchema = z
     targets: z.array(
       z.object({
         groupId: z.string(),
-        voiceFamily: VoiceFamilySchema.or(z.literal("")),
         voiceCapability: VoiceCapabilitySchema.or(z.literal("")),
         pastGroupType: PastGroupTypeSchema.or(z.literal("")),
         includesSitting: z.boolean()
       })
     ),
     audienceAll: z.boolean().openapi({ description: "For everyone in CSK, and so without targets." }),
-    visibleToAll: z.boolean().openapi({
-      description: "For the targets, but everyone in CSK may see it. Saved as `audienceAll` together with targets."
-    }),
-    audienceMembership: audienceMembershipSchema.optional(),
-    visibility: visibilitySchema.optional(),
-    includeFormer: z.boolean(),
+    audienceMembership: audienceMembershipSchema,
+    visibility: visibilitySchema,
     details: z.array(z.object({ label: z.string(), value: z.string() })),
     registrationCapacity: z.string().openapi({ description: "Blank for no limit." }),
     questions: z.array(RegistrationQuestionSchema)
@@ -240,9 +234,7 @@ export const eventFormRouter = createRouter()
       organiserGroupId: input.organiserGroupId ?? null,
       type: input.type,
       visibility: input.visibility,
-      audienceAll: input.audienceAll,
-      targets: input.targets ?? [],
-      voiceCapabilityTargetsSupported: c.req.valid("json").voiceCapabilityTargetsSupported === true
+      targets: input.targets ?? []
     }
     const result = await withEventPermission(access, { action: "event.update", eventId, proposed }, (database) =>
       updateEvent(database, { ...input, eventId })

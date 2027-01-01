@@ -1,10 +1,9 @@
 import type { GroupType, PastGroupType } from "@csk-hub/shared/core/org-structure"
-import type { VoiceDivision, VoiceFamily } from "@csk-hub/shared/features/voice/model"
+import type { VoiceDivision } from "@csk-hub/shared/features/voice/model"
 
-/** A Group, a Voice criterion, or both, or else every past committee of a type. Null stands for any. */
+/** A Group, a Voice capability, or every past committee of a type. */
 export type AudienceTarget = {
   groupId: string | null
-  voiceFamily: VoiceFamily | null
   voiceCapability: VoiceDivision | null
   pastGroupType: PastGroupType | null
   /** With `pastGroupType`, the sitting committee too. */
@@ -13,7 +12,6 @@ export type AudienceTarget = {
 
 export const NO_TARGET: AudienceTarget = {
   groupId: null,
-  voiceFamily: null,
   voiceCapability: null,
   pastGroupType: null,
   includesSitting: false

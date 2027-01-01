@@ -1,5 +1,6 @@
 import { stockholmToday } from "@csk-hub/shared/core/dates"
 import { currentOrganisationYear, GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
+import { EVERY_STATUS, type MembershipSelection } from "@csk-hub/shared/shared/visibility"
 import type { VoiceDivision } from "@csk-hub/shared/features/voice/model"
 import type { JSONContent } from "@tiptap/core"
 import { and, eq, lt } from "drizzle-orm"
@@ -7,7 +8,7 @@ import { activeOn } from "@/core/db/periods"
 import { group, positionAppointment, section } from "@/core/db/schema/org-structure"
 import { post, postRead, postTarget } from "@/core/db/schema/posts"
 import { accountId, DEMO_ACCOUNTS } from "./accounts"
-import { FORMER_MEMBERS, type SeedDatabase, seedId } from "./data"
+import { CURRENT_MEMBERS, FORMER_MEMBERS, type SeedDatabase, seedId } from "./data"
 import { publishedDaysAgo } from "./posts"
 
 const READ_AFTER_DAYS = 7
@@ -18,6 +19,7 @@ type Fixture = {
   title: string
   paragraphs: string[]
   daysAgo: number
+  pinned?: boolean
   state?: "draft" | "recalled" | "edited"
   /** Whoever holds the Position; an Admin when it is vacant. */
   author:
@@ -25,9 +27,10 @@ type Fixture = {
     | { position: PositionCode; in: string | undefined }
     | { member: string }
   publisher?: string
-  /** Everyone in CSK when left out, without those who have left. */
+  /** Everyone in CSK when left out. */
   targets?: { groupId?: string; voiceCapability?: VoiceDivision }[]
-  includeFormer?: boolean
+  /** Active and Passive members when left out. */
+  audienceMembership?: MembershipSelection
 }
 
 const STATUS_OF = {
@@ -75,6 +78,7 @@ function fixtures({ annual, choir, sectionOf }: Groups): Fixture[] {
         "Rättelse: körmötet börjar 18.30, inte 18.00."
       ],
       daysAgo: 6,
+      pinned: true,
       state: "edited",
       author: { position: PositionCode.Secretary, in: board },
       publisher: board
@@ -88,14 +92,14 @@ function fixtures({ annual, choir, sectionOf }: Groups): Fixture[] {
       daysAgo: 7,
       author: { position: PositionCode.Chair, in: board },
       publisher: board,
-      includeFormer: true
+      audienceMembership: EVERY_STATUS
     },
     {
       title: "Säljer min gamla körpärm",
       paragraphs: ["Jag har slutat i kören men har kvar en pärm i fint skick. Skriv till mig om du vill ha den."],
       daysAgo: 9,
       author: { member: FORMER_MEMBERS[1].id },
-      includeFormer: true
+      audienceMembership: EVERY_STATUS
     },
     {
       title: "Sexmästeriet: vem gör vad på sittningen?",
@@ -142,7 +146,7 @@ function fixtures({ annual, choir, sectionOf }: Groups): Fixture[] {
 export async function seedGroupPosts(database: SeedDatabase) {
   let created = 0
   for (const fixture of fixtures(await listGroups(database))) {
-    const { title, state, publisher, targets = [], includeFormer = false } = fixture
+    const { title, state, publisher, targets = [], audienceMembership = CURRENT_MEMBERS } = fixture
     const authorId = await authorOf(database, fixture.author)
     const writtenAt = publishedDaysAgo(fixture.daysAgo)
     const publishedAt = state === "draft" || state === "recalled" ? null : writtenAt
@@ -158,10 +162,11 @@ export async function seedGroupPosts(database: SeedDatabase) {
         authorId,
         publisherGroupId: publisher ?? null,
         audienceAll: targets.length === 0,
-        includeFormer,
+        audienceMembership,
         status: STATUS_OF[state ?? "published"],
         firstPublishedAt: state === "draft" ? null : writtenAt,
         publishedAt,
+        pinnedAt: fixture.pinned ? publishedAt : null,
         editedAt,
         lastEditorId: editedAt && authorId,
         revision: state === "edited" || state === "recalled" ? 1 : 0,

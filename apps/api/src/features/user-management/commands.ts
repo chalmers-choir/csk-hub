@@ -3,10 +3,11 @@ import { keepsHubAccess } from "@csk-hub/shared/features/user-management/associa
 import type { UserCommandViolation } from "@csk-hub/shared/features/user-management/violations"
 import { getErrorCode, getErrorStatus } from "@csk-hub/shared/shared/errors"
 import { type AccessRole, ADMIN_ROLE, hasAdminRole, USER_ROLE } from "@csk-hub/shared/shared/roles"
-import { and, eq, exists, isNotNull, isNull, like, or } from "drizzle-orm"
+import { and, eq, exists, isNotNull, isNull, like, or, sql } from "drizzle-orm"
 import { DatabaseError } from "pg"
-import { type ChangeAuthor, logChanges } from "@/core/change-log"
-import type { Database } from "@/core/db"
+import type { Auth } from "@/core/auth/create-auth"
+import { type ChangeAuthor, logAccessChange, logChanges, type RecordState } from "@/core/change-log"
+import type { Database, Transaction } from "@/core/db"
 import type { ManagedStorage } from "@/core/storage"
 import { account, session, twoFactor, user, verification } from "@/core/db/schema/auth"
 import { memberDetails } from "@/core/db/schema/member-details"
@@ -23,6 +24,7 @@ import { sendActivationInvitation } from "./invite-user"
 export type UserAdministration = {
   database: Database
   authApi: AuthApi
+  authForTransaction: Auth["forTransaction"]
   headers: Headers
   actorId: string
   /** Whom the change log names. */
@@ -79,46 +81,81 @@ function unavailable(action: string, error: unknown): UserCommandResult {
   return refuse("unavailable")
 }
 
-async function run(
-  action: string,
-  logSuccess: () => void,
-  operation: () => Promise<unknown>
+async function changeAccountAccess(
+  context: UserAdministration,
+  userId: string,
+  command: "reactivateUser" | "deactivateUser" | "changeUserRoles",
+  apply: (
+    tx: Transaction,
+    target: { id: string; banned: boolean | null; role: string | null },
+    auth: AuthApi
+  ) => Promise<UserCommandResult>,
+  logSuccess: () => void
 ): Promise<UserCommandResult> {
   try {
-    await operation()
-    logSuccess()
-    return { ok: true }
+    const result = await context.database.transaction(async (tx): Promise<UserCommandResult> => {
+      // Serialize commands that can remove the last active Admin.
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext('user-administration:access'))`)
+      await lockUserParticipation(tx, userId)
+      const [target] = await tx
+        .select({ id: user.id, banned: user.banned, role: user.role })
+        .from(user)
+        .where(eq(user.id, userId))
+        .for("update")
+      if (!target) return refuse("user-not-found")
+      const result = await apply(tx, target, context.authForTransaction(tx).api)
+      if (!result.ok) return result
+      const [current] = await tx.select({ banned: user.banned, role: user.role }).from(user).where(eq(user.id, userId))
+      if (!current) throw Error("The changed account is missing")
+      const state = (row: { banned: boolean | null; role: string | null }): RecordState => ({
+        active: !row.banned,
+        roles: hasAdminRole(row.role) ? [USER_ROLE, ADMIN_ROLE] : [USER_ROLE]
+      })
+      await logAccessChange(
+        tx,
+        { ...context.author, command },
+        { kind: "account", recordId: userId, subjectUserId: userId, before: state(target), after: state(current) }
+      )
+      return result
+    })
+    if (result.ok) logSuccess()
+    return result
   } catch (error) {
-    return unavailable(action, error)
+    return unavailable(command, error)
   }
 }
 
 export async function reactivateUserCommand(context: UserAdministration, userId: string) {
-  const target = await getUser(context.database, userId)
-  if (!target) return refuse("user-not-found")
-  if (!target.banned) return refuse("not-deactivated")
-  return run(
-    "reactivate",
-    () => logger.audit("user.activated", { userId, actorId: context.actorId }),
-    () => context.authApi.unbanUser({ headers: context.headers, body: { userId: target.id } })
+  return changeAccountAccess(
+    context,
+    userId,
+    "reactivateUser",
+    async (_tx, target, auth) => {
+      if (!target.banned) return refuse("not-deactivated")
+      await auth.unbanUser({ headers: context.headers, body: { userId: target.id } })
+      return { ok: true }
+    },
+    () => logger.audit("user.activated", { userId, actorId: context.actorId })
   )
 }
 
 export async function deactivateUserCommand(context: UserAdministration, userId: string) {
-  const target = await getUser(context.database, userId)
-  if (!target) return refuse("user-not-found")
-  if (target.id === context.actorId) return refuse("cannot-change-self")
-  if (target.banned) return refuse("already-deactivated")
-  if (keepsHubAccess(await getAssociationStatus(context.database, target.id))) return refuse("member-keeps-access")
-  if (await isLastAdmin(context.database, target, true)) return refuse("last-admin")
-  return run(
-    "deactivate",
-    () => logger.audit("user.deactivated", { userId, actorId: context.actorId }),
-    () =>
-      context.authApi.banUser({
+  return changeAccountAccess(
+    context,
+    userId,
+    "deactivateUser",
+    async (tx, target, auth) => {
+      if (target.id === context.actorId) return refuse("cannot-change-self")
+      if (target.banned) return refuse("already-deactivated")
+      if (keepsHubAccess(await getAssociationStatus(tx, target.id))) return refuse("member-keeps-access")
+      if (await isLastAdmin(tx, target, true)) return refuse("last-admin")
+      await auth.banUser({
         headers: context.headers,
         body: { userId: target.id, banReason: "Deactivated by an admin" }
       })
+      return { ok: true }
+    },
+    () => logger.audit("user.deactivated", { userId, actorId: context.actorId })
   )
 }
 
@@ -130,6 +167,7 @@ export async function eraseUserCommand(
 ) {
   try {
     const result = await context.database.transaction(async (tx): Promise<UserCommandResult> => {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext('user-administration:access'))`)
       // Keep the participation lock before the User row lock, as with a profile edit.
       await lockUserParticipation(tx, userId)
       const [target] = await tx
@@ -191,6 +229,17 @@ export async function resetTwoFactorCommand(context: UserAdministration, userId:
         .delete(verification)
         .where(and(eq(verification.value, userId), like(verification.identifier, "trust-device-%")))
       await tx.delete(session).where(eq(session.userId, userId))
+      await logAccessChange(
+        tx,
+        { ...context.author, command: "resetTwoFactor" },
+        {
+          kind: "account",
+          recordId: userId,
+          subjectUserId: userId,
+          before: { twoFactorEnabled: true },
+          after: { twoFactorEnabled: false }
+        }
+      )
       return { ok: true }
     })
     if (result.ok) logger.audit("user.two_factor_reset", { userId, actorId: context.actorId })
@@ -204,16 +253,18 @@ export async function changeUserRoleCommand(
   context: UserAdministration,
   { userId, roles: requested }: { userId: string; roles: AccessRole[] }
 ) {
-  const target = await getUser(context.database, userId)
-  if (!target) return refuse("user-not-found")
-  if (target.id === context.actorId) return refuse("cannot-change-self")
-
   const roles: AccessRole[] = requested.includes(ADMIN_ROLE) ? [USER_ROLE, ADMIN_ROLE] : [USER_ROLE]
-  if (!roles.includes(ADMIN_ROLE) && (await isLastAdmin(context.database, target, true))) return refuse("last-admin")
-  return run(
-    "change-role",
-    () => logger.audit("user.roles_changed", { userId, roles, actorId: context.actorId }),
-    () => context.authApi.setRole({ headers: context.headers, body: { userId: target.id, role: roles } })
+  return changeAccountAccess(
+    context,
+    userId,
+    "changeUserRoles",
+    async (tx, target, auth) => {
+      if (target.id === context.actorId) return refuse("cannot-change-self")
+      if (!roles.includes(ADMIN_ROLE) && (await isLastAdmin(tx, target, true))) return refuse("last-admin")
+      await auth.setRole({ headers: context.headers, body: { userId: target.id, role: roles } })
+      return { ok: true }
+    },
+    () => logger.audit("user.roles_changed", { userId, roles, actorId: context.actorId })
   )
 }
 

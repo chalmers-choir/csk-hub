@@ -1,3 +1,4 @@
+import { EVERY_STATUS, NOBODY_ELSE } from "@csk-hub/shared/shared/visibility"
 import { afterAll, beforeEach, describe, expect, mock, test } from "bun:test"
 import { AsyncLocalStorage } from "node:async_hooks"
 import { createTestDatabase, skipWithout } from "@test/database"
@@ -639,8 +640,9 @@ if (!database || !redis) {
         title: "Private Draft",
         body: { type: "doc" as const, content: [] },
         publisherGroupId: null,
+        audienceMembership: EVERY_STATUS,
+        visibility: NOBODY_ELSE,
         audienceAll: true,
-        includeFormer: false,
         targets: []
       }
       const post = await createPost(testDatabase.db, { authorId: member.userId, content, publish: false })

@@ -1,3 +1,4 @@
+import { EVERY_STATUS, NOBODY_ELSE } from "@csk-hub/shared/shared/visibility"
 import { afterAll, expect, test } from "bun:test"
 import { choirPlacement } from "@/core/db/schema/org-structure"
 import { insertMemberships } from "@test/memberships"
@@ -84,6 +85,8 @@ describeWithDatabase("Registrations over HTTP", database, (t) => {
         gig: {},
         social: { costInfo: "Members 250 kr, guests 300 kr" },
         audienceAll: false,
+        audienceMembership: EVERY_STATUS,
+        visibility: NOBODY_ELSE,
         targets: [{ groupId: choir }],
         details: [],
         registration: { capacity, questions }
@@ -221,6 +224,8 @@ describeWithDatabase("Registrations over HTTP", database, (t) => {
           rehearsal: {},
           gig: {},
           social: {},
+          audienceMembership: EVERY_STATUS,
+          visibility: NOBODY_ELSE,
           audienceAll: false,
           targets: [{ groupId: choir }],
           details: [],
@@ -428,7 +433,10 @@ describeWithDatabase("Registrations over HTTP", database, (t) => {
   test("for everyone in CSK, Former members sign up and get places only when the Event includes them", async () => {
     const { eventId, choir, questions } = await sittning({ capacity: 1 })
     await t.db.delete(eventTarget).where(eq(eventTarget.eventId, eventId))
-    await t.db.update(event).set({ audienceAll: true }).where(eq(event.id, eventId))
+    await t.db
+      .update(event)
+      .set({ audienceAll: true, audienceMembership: { ...EVERY_STATUS, former: false } })
+      .where(eq(event.id, eventId))
     const holder = await member(choir, "Holder")
     const leaving = await member(choir, "Leaving")
     const waiting = await member(choir, "Waiting")
@@ -447,7 +455,7 @@ describeWithDatabase("Registrations over HTTP", database, (t) => {
     const refused = await register(eventId, former.cookie, allergies(questions))
     expect((await json(refused)).code).toBe("NOT_IN_AUDIENCE")
 
-    await t.db.update(event).set({ includeFormer: true }).where(eq(event.id, eventId))
+    await t.db.update(event).set({ audienceMembership: EVERY_STATUS }).where(eq(event.id, eventId))
     expect((await register(eventId, former.cookie, allergies(questions))).status).toBe(200)
     expect(await ownRegistration(eventId, waiting.cookie)).toMatchObject({ queuePosition: 2 })
   })
@@ -615,6 +623,8 @@ describeWithDatabase("Registrations over HTTP", database, (t) => {
         rehearsal: {},
         gig: {},
         social: {},
+        audienceMembership: EVERY_STATUS,
+        visibility: NOBODY_ELSE,
         audienceAll: false,
         targets: [{ groupId: choir }],
         details: [],
@@ -656,6 +666,8 @@ describeWithDatabase("Registrations over HTTP", database, (t) => {
           rehearsal: {},
           gig: {},
           social: {},
+          audienceMembership: EVERY_STATUS,
+          visibility: NOBODY_ELSE,
           audienceAll: false,
           targets: [{ groupId: choir }],
           details: [],
@@ -776,6 +788,8 @@ describeWithDatabase("Registrations over HTTP", database, (t) => {
           rehearsal: {},
           gig: {},
           social: {},
+          audienceMembership: EVERY_STATUS,
+          visibility: NOBODY_ELSE,
           audienceAll: false,
           targets: [{ groupId: choir }],
           details: [],

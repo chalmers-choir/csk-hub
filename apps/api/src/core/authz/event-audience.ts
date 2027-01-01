@@ -38,13 +38,12 @@ export type AudienceMember = {
 
 export type AudienceEvent = {
   startsAt: Date
-  /** Everyone in CSK may see it. Without Targets it is for them too. */
+  /** For everyone in CSK, in place of Targets. */
   audienceAll: boolean
-  /** Only matters when everyone may see it. */
-  includeFormer: boolean
-  visibility?: Visibility | null
-  /** The statuses it is for. Null on Events from before the choice, which keep their original rules. */
-  audienceMembership?: MembershipSelection | null
+  /** Who may see it outside the audience. */
+  visibility: Visibility
+  /** The statuses it is for. */
+  audienceMembership: MembershipSelection
   targets: readonly AudienceTarget[]
 }
 
@@ -55,16 +54,13 @@ export type AudienceEvent = {
  */
 export function inAudience(member: AudienceMember, event: AudienceEvent, now?: Date): boolean {
   const { audienceMembership, audienceAll, targets } = event
-  if (!audienceMembership)
-    return targets.length > 0 ? matchesTargets(member, event, now) : isOpenToEveryone(member, event)
   if (!audienceMembership[audienceStatus(statusOnDay(member, event))]) return false
   return targets.length > 0 ? matchesTargets(member, event, now) : audienceAll
 }
 
 /**
- * Whether someone may see the Event once it is published, and answer or register: its Audience, whoever its visibility
- * adds, and everyone in CSK when an Event with Targets says so. Everyone leaves out Former members unless the Event
- * includes them, but never someone it is for. With neither Targets nor everyone it is open to nobody.
+ * Whether someone may see the Event once it is published, and answer or register: its Audience, and whoever its
+ * visibility adds.
  *
  * Memberships and status count on the day the Event starts, in Stockholm time. Pass `now` when deciding on access:
  * until the Event starts, a Membership that has already ended then gives none. From the start on it does again, so
@@ -72,20 +68,15 @@ export function inAudience(member: AudienceMember, event: AudienceEvent, now?: D
  */
 export function isOpenTo(member: AudienceMember, event: AudienceEvent, now?: Date): boolean {
   if (inAudience(member, event, now)) return true
-  if (event.targets.length > 0 && isOpenToEveryone(member, event)) return true
   const visibility = event.visibility
   const status = statusOnDay(member, event)
-  if (!visibility || !status || !visibility[status]) return false
+  if (!status || !visibility[status]) return false
   return (
     visibility.csk ||
     countingMemberships(member, event, now).some(
       (m) => m.groupType === GroupType.Choir && visibility.choirs.some((name) => name === m.groupName)
     )
   )
-}
-
-function isOpenToEveryone(member: AudienceMember, event: AudienceEvent): boolean {
-  return event.audienceAll && (event.includeFormer || statusOnDay(member, event) !== "former")
 }
 
 function countingMemberships(member: AudienceMember, event: AudienceEvent, now?: Date) {

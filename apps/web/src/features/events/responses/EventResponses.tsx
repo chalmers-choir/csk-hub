@@ -1,12 +1,11 @@
-import { type AssociationStatus, expectedToRespond } from "@csk-hub/shared/features/user-management/association"
+import { expectedToRespond } from "@csk-hub/shared/features/user-management/association"
 import { useQuery } from "@tanstack/react-query"
 import { ListChecks } from "lucide-react"
-import { useId, useState } from "react"
+import { useState } from "react"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
 import { AssociationStatusBadge } from "@/features/members/association-status"
 import { Badge } from "@/shared/ui/base/badge"
 import { Button } from "@/shared/ui/base/button"
-import { Checkbox } from "@/shared/ui/base/checkbox"
 import {
   Dialog,
   DialogContent,
@@ -23,20 +22,7 @@ import { eventResponsesQuery, type EventResponsesView } from "../queries"
 export function EventResponsesDialog({ eventId, secondary }: { eventId: string; secondary: boolean }) {
   const t = useTranslations("Events.responses")
   const [open, setOpen] = useState(false)
-  const [includePassive, setIncludePassive] = useState(false)
-  const [includeFormer, setIncludeFormer] = useState(false)
   const query = useQuery({ ...eventResponsesQuery(eventId), enabled: open })
-  const isMissing = (status: AssociationStatus) =>
-    query.data?.allExpected === false &&
-    query.data.notAnswered.some(({ associationStatus }) => associationStatus === status)
-  const notAnswered =
-    query.data?.notAnswered.filter(
-      ({ associationStatus }) =>
-        query.data.allExpected ||
-        expectedToRespond(associationStatus) ||
-        (includePassive && associationStatus === "passive") ||
-        (includeFormer && associationStatus === "former")
-    ) ?? []
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger render={<Button type="button" variant={secondary ? "outline" : "default"} size="sm" />}>
@@ -48,7 +34,7 @@ export function EventResponsesDialog({ eventId, secondary }: { eventId: string; 
           <DialogTitle>{t("title")}</DialogTitle>
           {query.data && !query.isError ? (
             <DialogDescription>
-              {t("counts", { ...query.data.counts, notAnswered: notAnswered.length })}
+              {t("counts", { ...query.data.counts, notAnswered: query.data.notAnswered.length })}
             </DialogDescription>
           ) : null}
         </DialogHeader>
@@ -57,17 +43,7 @@ export function EventResponsesDialog({ eventId, secondary }: { eventId: string; 
             {t("loadFailed")}
           </p>
         ) : query.data ? (
-          <>
-            <div className="flex flex-wrap gap-4 text-sm empty:hidden">
-              {isMissing("passive") ? (
-                <IncludeStatus label={t("includePassive")} checked={includePassive} onChange={setIncludePassive} />
-              ) : null}
-              {isMissing("former") ? (
-                <IncludeStatus label={t("includeFormer")} checked={includeFormer} onChange={setIncludeFormer} />
-              ) : null}
-            </div>
-            <EventResponses view={{ ...query.data, notAnswered }} />
-          </>
+          <EventResponses view={query.data} />
         ) : (
           <div className="flex flex-col gap-3" aria-busy="true">
             <span className="sr-only">{t("loading")}</span>
@@ -82,24 +58,6 @@ export function EventResponsesDialog({ eventId, secondary }: { eventId: string; 
         )}
       </DialogContent>
     </Dialog>
-  )
-}
-
-function IncludeStatus({
-  label,
-  checked,
-  onChange
-}: {
-  label: string
-  checked: boolean
-  onChange: (checked: boolean) => void
-}) {
-  const id = useId()
-  return (
-    <div className="flex items-center gap-2">
-      <Checkbox id={id} checked={checked} onCheckedChange={onChange} />
-      <label htmlFor={id}>{label}</label>
-    </div>
   )
 }
 

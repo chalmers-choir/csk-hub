@@ -23,12 +23,11 @@ export type NewsFeedEntry = {
   /** The author has since left CSK. */
   authorIsFormer: boolean
   showAuthor: boolean
-  audienceMembership?: typeof post.$inferSelect.audienceMembership
+  audienceMembership: typeof post.$inferSelect.audienceMembership
   audienceAll: boolean
-  /** The complete audience for Post managers, and for all when everyone may read it; else the matching targets. */
+  /** The complete audience for Post managers, else the matching targets. */
   targets: {
     group: GroupLabelParts | null
-    voiceFamily: PostAudienceTarget["voiceFamily"]
     voiceCapability: NonNullable<PostAudienceTarget["voiceCapability"]> | null
     pastGroupType: NonNullable<PostAudienceTarget["pastGroupType"]> | null
     includesSitting: boolean
@@ -37,13 +36,14 @@ export type NewsFeedEntry = {
   lastEditorName: string | null
   lastEditorRecorded: boolean
   publishedAt: Date
+  pinnedAt: Date | null
   editedAt: Date | null
   body: RichTextDocument
 }
 export type PublishedPost = NewsFeedEntry & {
   /** Revision of this detail view, supplied only to readers who can edit or recall it. */
   manageRevision: number | null
-  permissions: { update: boolean; unpublish: boolean }
+  permissions: { update: boolean; unpublish: boolean; pin: boolean }
 }
 
 /** Missing and forbidden Posts are indistinguishable. */
@@ -67,10 +67,11 @@ export async function getPublishedPost(
       if (!visible) return null
 
       const { revision, ...detail } = visible
-      const context = { post: row, relationships }
+      const context = { post: row, relationships, targets: await listTargets(tx, [postId]) }
       const permissions = {
         update: access.can({ action: "post.update", context }),
-        unpublish: access.can({ action: "post.unpublish", context })
+        unpublish: access.can({ action: "post.unpublish", context }),
+        pin: access.can({ action: "post.pin", context })
       }
       const mayManage = permissions.update || permissions.unpublish
       return { ...detail, manageRevision: mayManage ? revision : null, permissions }
@@ -90,6 +91,7 @@ export const publishedPostColumns = {
   authorIsFormer: sql<boolean>`${associationMembership.status} is not distinct from 'former'`,
   lastEditorName: editor.name,
   publishedAt: post.publishedAt,
+  pinnedAt: post.pinnedAt,
   editedAt: post.editedAt,
   authorId: post.authorId,
   publisherGroupId: post.publisherGroupId,
@@ -97,8 +99,7 @@ export const publishedPostColumns = {
   status: post.status,
   audienceMembership: post.audienceMembership,
   visibility: post.visibility,
-  audienceAll: post.audienceAll,
-  includeFormer: post.includeFormer
+  audienceAll: post.audienceAll
 }
 
 export function selectPublishedCandidates<Columns extends SelectedFields>(
@@ -149,7 +150,7 @@ export async function publishedReadModels<Row extends PublishedRow>(
 
     const showAuthor = access.can({ action: "post.readAttribution", context })
     const showEditor = showAuthor && row.publisherGroupId !== null
-    const showAllTargets = row.audienceAll || access.can({ action: "post.update", context })
+    const showAllTargets = access.can({ action: "post.update", context })
     const shownTargets = audience.filter(
       (target) => showAllTargets || (access.actor !== null && matchesPostTarget(access.actor, target, relationships))
     )
