@@ -998,7 +998,7 @@ export type EventForm = {
             /**
              * A standard question, whose text, kind and options the Hub sets.
              */
-            topic: 'meal' | 'diet' | 'alcohol';
+            topic: 'food' | 'drinks' | 'song';
         } | {
             /**
              * A saved question's id; none for a new one.
@@ -1080,7 +1080,7 @@ export type EventFormValues = {
         /**
          * Set for a standard question, which the Hub words: its label and its options' labels are keys.
          */
-        topic: 'meal' | 'diet' | 'alcohol' | null;
+        topic: 'food' | 'drinks' | 'song' | null;
         /**
          * Only for the choice kinds.
          */
@@ -1327,7 +1327,7 @@ export type EventRegistrations = {
         /**
          * Set for a standard question, which the Hub words: its label and its options' labels are keys.
          */
-        topic: 'meal' | 'diet' | 'alcohol' | null;
+        topic: 'food' | 'drinks' | 'song' | null;
         /**
          * Only for the choice kinds.
          */
@@ -1619,7 +1619,7 @@ export type EventPage = {
             /**
              * Set for a standard question, which the Hub words: its label and its options' labels are keys.
              */
-            topic: 'meal' | 'diet' | 'alcohol' | null;
+            topic: 'food' | 'drinks' | 'song' | null;
             /**
              * Only for the choice kinds.
              */

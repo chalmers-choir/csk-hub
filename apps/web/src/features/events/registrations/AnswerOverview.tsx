@@ -1,3 +1,5 @@
+import { answerParts } from "@csk-hub/shared/features/events/standard-questions"
+import { useLocale } from "@/core/i18n/I18nProvider"
 import { useTranslations } from "@/core/i18n/translations"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/shared/ui/base/accordion"
 import type { EventRegistrations as Roster } from "../queries"
@@ -7,6 +9,7 @@ import { tallyAnswers } from "./answer-tally"
 export function AnswerOverview({ roster }: { roster: Roster }) {
   const t = useTranslations("Events.registrations")
   const own = useTranslations("Events.registration")
+  const locale = useLocale()
   // An erased User no longer takes a place, so needs no food either.
   const attending = roster.confirmed.filter(({ userId }) => userId !== null)
 
@@ -14,8 +17,9 @@ export function AnswerOverview({ roster }: { roster: Roster }) {
     <div className="flex flex-col gap-6">
       <p className="text-sm text-muted-foreground">{t("answersExplanation")}</p>
       {roster.questions.map((question) => {
-        const { answers, unanswered } = tallyAnswers(question, attending, { yes: own("yes"), no: own("no") })
-        const rows = [...answers, { key: "unanswered", label: own("unanswered"), registrations: unanswered }]
+        const { answers, unanswered } = tallyAnswers(question, attending, { yes: own("yes"), no: own("no") }, locale)
+        const blank = answerParts(question.topic, locale)?.blank ?? own("unanswered")
+        const rows = [...answers, { key: "unanswered", label: blank, registrations: unanswered }]
         return (
           <section key={question.id} className="flex flex-col gap-2">
             <h3 className="text-sm font-medium">{question.label}</h3>

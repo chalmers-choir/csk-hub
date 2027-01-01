@@ -46,7 +46,7 @@ describe("the Event form's unsaved copy", () => {
           label: "Meal",
           kind: "SingleChoice",
           required: true,
-          topic: "meal",
+          topic: "drinks",
           options: [{ id: "", label: "Fish" }]
         }
       ]

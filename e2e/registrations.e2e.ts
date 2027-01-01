@@ -75,12 +75,12 @@ test("an organiser prepares a sittning's form and capacity, and publishes it", a
 
   await organising.getByRole("spinbutton", { name: "Places" }).fill("40")
   await organising.getByRole("button", { name: "Add a common question" }).click()
-  await organising.getByRole("menuitem", { name: "Meal preference" }).click()
+  await organising.getByRole("menuitem", { name: "Food fuss" }).click()
   await organising.getByRole("button", { name: "Add a common question" }).click()
-  await organising.getByRole("menuitem", { name: "Dietary needs" }).click()
-  const meal = organising.getByRole("group", { name: "Question 1" })
-  await expect(meal.getByText("What do you eat?")).toBeVisible()
-  await expect(meal.getByRole("textbox")).toHaveCount(0)
+  await organising.getByRole("menuitem", { name: "Drink with the meal" }).click()
+  const food = organising.getByRole("group", { name: "Question 1" })
+  await expect(food.getByText("Food fuss")).toBeVisible()
+  await expect(food.getByRole("textbox")).toHaveCount(0)
 
   await organising.getByRole("button", { name: "Save Draft" }).click()
   await expect(organising).toHaveURL(/\/events\/manage\/[0-9a-f-]{36}$/)
@@ -98,12 +98,14 @@ test("a member registers with their answers, and the organiser sees them on the 
   await expect(singing.getByRole("heading", { level: 1, name: title })).toBeVisible()
   await expect(singing.getByText("0/40 places taken")).toBeVisible()
 
-  // The meal is required.
-  await singing.getByRole("textbox", { name: "Allergies or other dietary needs (optional)" }).fill("Lactose")
+  // The drink is required.
+  await singing.getByRole("textbox", { name: "Food fuss (optional)" }).fill("No kiwi")
+  await singing.getByRole("button", { name: "Vegetarian" }).click()
+  await expect(singing.getByRole("textbox", { name: "Food fuss (optional)" })).toHaveValue("No kiwi, Vegetarian")
   await singing.getByRole("button", { name: "Sign up" }).click()
   await expect(singing.getByText("Answer every required question.")).toBeVisible()
 
-  await singing.getByRole("radio", { name: "Vegetarian" }).click()
+  await singing.getByRole("radio", { name: "Without alcohol" }).click()
   await singing.getByRole("button", { name: "Sign up" }).click()
   await expect(singing.getByText("You have a place").first()).toBeVisible()
   await expect(singing.getByText("1/40 places taken")).toBeVisible()
@@ -112,8 +114,8 @@ test("a member registers with their answers, and the organiser sees them on the 
   await organising.goto(managementPath.replace("/manage", ""))
   await organising.getByRole("button", { name: "Registrations", exact: true }).click()
   await organising.getByRole("button", { name: /Singer Sixten/ }).click()
-  await expect(organising.getByRole("definition").filter({ hasText: "Vegetarian" })).toBeVisible()
-  await expect(organising.getByRole("definition").filter({ hasText: "Lactose" })).toBeVisible()
+  await expect(organising.getByRole("definition").filter({ hasText: "No kiwi, Vegetarian" })).toBeVisible()
+  await expect(organising.getByRole("definition").filter({ hasText: "Without alcohol" })).toBeVisible()
   await organising.getByRole("tab", { name: "Answers" }).click()
   await organising.getByRole("button", { name: /Vegetarian\s*1/ }).click()
   await expect(organising.getByRole("listitem").filter({ hasText: "Singer Sixten" })).toBeVisible()

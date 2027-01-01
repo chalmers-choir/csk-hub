@@ -80,10 +80,12 @@ An Event in Registration mode collects a sign-up form, and can limit its places.
 - Only the Audience of a Published Event registers, each person for themselves. **The respond-by deadline is a
   hard one here**: signing up and editing answers close then, or at the start without a deadline.
   Withdrawing stays possible until the start; the roster marks one made after the current deadline.
-- **The standard questions are the same on every form**: meal, diet and alcohol. The Hub defines their text and
+- **The standard questions are the same on every form**: food, drinks and a song to sing. The Hub defines their text and
   options in code, in every language, and an organiser can only add, move or remove them.
-- **A new sign-up starts from the User's last answers** about meal and diet, but not alcohol, which varies from
+- **A new sign-up starts from what the User last wrote about food**, never from their drink or song, which vary from
   party to party. Only their own earlier Registrations are read, and nothing is saved until they sign up.
+- **Food is one written answer**, with common diets and allergies to pick from. Commas separate its parts, which
+  the organisers see counted one by one. Blank means that the person eats everything.
 - Every required question needs a valid answer, even to join the Waitlist.
 - **Places go in sign-up order.** A new or returning person joins the back of the queue, and gets a place only when
   nobody eligible waits ahead and there is room. If someone leaves the Audience or loses access while waiting,

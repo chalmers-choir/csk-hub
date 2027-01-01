@@ -1533,14 +1533,7 @@
       "addCommon": "Häufige Frage hinzufügen",
       "option": "Option {number}",
       "removeOption": "Option {number} entfernen",
-      "addOption": "Option hinzufügen",
-      "presets": {
-        "meal": "Essenswahl",
-        "diet": "Ernährungsbedürfnisse",
-        "song": "Ein Lied singen",
-        "alcohol": "Alkohol im Ticket",
-        "songLabel": "Ich möchte das Lied … singen"
-      }
+      "addOption": "Option hinzufügen"
     },
     "registration": {
       "title": "Anmeldung",

@@ -1,6 +1,8 @@
 import { LONG_TEXT_MAX_LENGTH } from "@csk-hub/shared/features/events/limits"
+import { answerParts, splitAnswer, toggledPart } from "@csk-hub/shared/features/events/standard-questions"
 import { useMutation } from "@tanstack/react-query"
 import { useId } from "react"
+import { useLocale } from "@/core/i18n/I18nProvider"
 import { useTranslations } from "@/core/i18n/translations"
 import { commandState } from "@/shared/forms/command-state"
 import { type AppForm, useTypedForm } from "@/shared/forms/Form"
@@ -8,6 +10,7 @@ import { Button } from "@/shared/ui/base/button"
 import { Checkbox } from "@/shared/ui/base/checkbox"
 import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/shared/ui/base/field"
 import { RadioGroup, RadioGroupItem } from "@/shared/ui/base/radio-group"
+import { Toggle } from "@/shared/ui/base/toggle"
 import { toast } from "@/shared/ui/base/toast"
 import { useEventErrorMessage } from "../errors"
 import { type RegistrationFormInput, saveRegistrationMutation } from "../mutations"
@@ -94,13 +97,39 @@ function QuestionField({
   index: number
 }) {
   const t = useTranslations("Events.registration")
+  const locale = useLocale()
   const id = useId()
+  const parts = answerParts(question.topic, locale)
   const label = question.required ? question.label : t("optional", { label: question.label })
 
   if (question.kind === "Text") {
     return (
       <form.AppField name={`answers[${index}].text`}>
-        {(field) => <field.InputField label={label} maxLength={LONG_TEXT_MAX_LENGTH} required={question.required} />}
+        {(field) => (
+          <div className="flex flex-col gap-2">
+            <field.InputField
+              label={label}
+              description={parts?.description}
+              maxLength={LONG_TEXT_MAX_LENGTH}
+              required={question.required}
+            />
+            {parts ? (
+              <div className="flex flex-wrap gap-2">
+                {parts.suggestions.map((suggestion) => (
+                  <Toggle
+                    key={suggestion}
+                    variant="outline"
+                    size="sm"
+                    pressed={splitAnswer(question.topic, field.state.value, locale).includes(suggestion)}
+                    onPressedChange={() => field.handleChange(toggledPart(field.state.value, suggestion))}
+                  >
+                    {suggestion}
+                  </Toggle>
+                ))}
+              </div>
+            ) : null}
+          </div>
+        )}
       </form.AppField>
     )
   }

@@ -148,23 +148,15 @@ describeWithDatabase("Registrations over HTTP", database, (t) => {
     }
   }
 
-  test("a new sign-up starts from the User's last answers about meal and diet, not alcohol", async () => {
-    const form = [
-      { topic: "diet" },
-      { topic: "meal" },
-      { topic: "alcohol" },
-      { label: "Song", kind: "Text", required: false, options: [] }
-    ]
-    const answersTo = ([diet, meal, alcohol, song]: Question[], { text, eats }: { text?: string; eats: string }) => [
-      { questionId: diet?.id, text },
-      { questionId: meal?.id, optionIds: [optionId(meal, eats)] },
-      { questionId: alcohol?.id, optionIds: [optionId(alcohol, "free")] },
+  test("a new sign-up starts from what the User last wrote about food, but not their drink or song", async () => {
+    const form = [{ topic: "food" }, { topic: "drinks" }, { topic: "song" }]
+    const answersTo = ([food, drinks, song]: Question[], text?: string) => [
+      { questionId: food?.id, text },
+      { questionId: drinks?.id, optionIds: [drinks?.options[1]?.id] },
       { questionId: song?.id, text: "Helan" }
     ]
-    const optionId = (question: Question | undefined, key: string) =>
-      question?.options.find(({ label }) => label === key)?.id as string
     const first = await sittning({ questions: form })
-    const second = await sittning({ questions: form.toReversed() })
+    const second = await sittning({ questions: form })
     const ada = await member(first.choir, "Ada")
     const bo = await member(first.choir, "Bo")
     await t.db
@@ -177,33 +169,29 @@ describeWithDatabase("Registrations over HTTP", database, (t) => {
       return page.registration.prefilled
     }
 
-    const nuts = answersTo(first.questions, { text: "Nuts", eats: "vegan" })
-    expect((await register(first.eventId, ada.cookie, nuts)).status).toBe(200)
-    const [, , meal, diet] = second.questions
-    const vegan = { questionId: meal?.id as string, text: null, checked: null, optionIds: [optionId(meal, "vegan")] }
+    const vegan = answersTo(first.questions, "Vegan, Nut allergy")
+    expect((await register(first.eventId, ada.cookie, vegan)).status).toBe(200)
     expect(await prefilled(ada.cookie)).toEqual([
-      vegan,
-      { questionId: diet?.id as string, text: "Nuts", checked: null, optionIds: [] }
+      { questionId: second.questions[0]?.id as string, text: "Vegan, Nut allergy", checked: null, optionIds: [] }
     ])
     expect(await prefilled(bo.cookie)).toEqual([])
 
-    // Blank allergies replace the earlier ones.
-    expect((await register(first.eventId, ada.cookie, answersTo(first.questions, { eats: "vegan" }))).status).toBe(200)
-    expect(await prefilled(ada.cookie)).toEqual([vegan])
+    expect((await register(first.eventId, ada.cookie, answersTo(first.questions))).status).toBe(200)
+    expect(await prefilled(ada.cookie)).toEqual([])
   })
 
   test("a standard question keeps its text and options, and the CSV words it in the reader's language", async () => {
     const { eventId, choir, organiser, organiserGroupId, questions } = await sittning({
-      questions: [{ topic: "meal", label: "Starter", kind: "Text", required: false, options: [] }, { topic: "diet" }]
+      questions: [{ topic: "drinks", label: "Starter", kind: "Text", required: false, options: [] }, { topic: "food" }]
     })
-    const [meal, diet] = questions as [Question, Question]
-    expect(meal).toMatchObject({ label: "meal", kind: "SingleChoice", required: true })
-    expect(meal.options.map(({ label }) => label)).toEqual(["omnivore", "pescetarian", "vegetarian", "vegan"])
+    const [drinks, food] = questions as [Question, Question]
+    expect(drinks).toMatchObject({ label: "drinks", kind: "SingleChoice", required: true })
+    expect(drinks.options.map(({ label }) => label)).toEqual(["included", "free"])
 
     const ada = await member(choir, "Ada")
     const answers = [
-      { questionId: meal.id, optionIds: [meal.options[3]?.id] },
-      { questionId: diet.id, text: "Nuts" }
+      { questionId: drinks.id, optionIds: [drinks.options[1]?.id] },
+      { questionId: food.id, text: "Vegan" }
     ]
     expect((await register(eventId, ada.cookie, answers)).status).toBe(200)
     const save = (edited: unknown[]) =>
@@ -225,24 +213,26 @@ describeWithDatabase("Registrations over HTTP", database, (t) => {
           registration: { questions: edited }
         }
       })
-    const song = { id: diet.id, label: "Song", kind: "Text", required: false, options: [] }
-    expect(await json(await save([{ id: meal.id, topic: "meal" }, song]))).toEqual({ code: "QUESTION_ANSWERED" })
+    const twice = await save([...questions, { topic: "food" }])
+    expect(await json(twice)).toEqual({ code: "QUESTION_INCOMPLETE" })
+    const song = { id: food.id, label: "Song", kind: "Text", required: false, options: [] }
+    expect(await json(await save([{ id: drinks.id, topic: "drinks" }, song]))).toEqual({ code: "QUESTION_ANSWERED" })
     expect(
       (
         await save([
-          { id: diet.id, topic: "diet" },
-          { id: meal.id, topic: "meal" }
+          { id: food.id, topic: "food" },
+          { id: drinks.id, topic: "drinks" }
         ])
       ).status
     ).toBe(204)
-    expect((await roster(eventId, organiser.cookie)).questions).toEqual([diet, meal])
+    expect((await roster(eventId, organiser.cookie)).questions).toEqual([food, drinks])
 
     const csv = await h.request(`/api/v1/events/${eventId}/registrations/export?locale=sv`, {
       cookie: organiser.cookie
     })
     expect((await csv.text()).replace("\uFEFF", "").trim().split("\r\n")).toEqual([
-      '"Namn","Allergier eller annan specialkost","Vad äter du?"',
-      '"Ada","Nuts","Vegan"'
+      '"Namn","Matgnäll","Måltidsdryck"',
+      '"Ada","Vegan","Alkoholfritt"'
     ])
   })
 

@@ -1533,14 +1533,7 @@
       "addCommon": "Add a common question",
       "option": "Option {number}",
       "removeOption": "Remove option {number}",
-      "addOption": "Add an option",
-      "presets": {
-        "meal": "Meal preference",
-        "diet": "Dietary needs",
-        "song": "Singing a song",
-        "alcohol": "Alcohol in the ticket",
-        "songLabel": "I would like to sing the song …"
-      }
+      "addOption": "Add an option"
     },
     "registration": {
       "title": "Registration",

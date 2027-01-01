@@ -3796,9 +3796,9 @@
                         "topic": {
                           "type": "string",
                           "enum": [
-                            "meal",
-                            "diet",
-                            "alcohol"
+                            "food",
+                            "drinks",
+                            "song"
                           ],
                           "description": "A standard question, whose text, kind and options the Hub sets."
                         }
@@ -4102,9 +4102,9 @@
                   "type": "string",
                   "nullable": true,
                   "enum": [
-                    "meal",
-                    "diet",
-                    "alcohol",
+                    "food",
+                    "drinks",
+                    "song",
                     null
                   ],
                   "description": "Set for a standard question, which the Hub words: its label and its options' labels are keys."
@@ -4971,9 +4971,9 @@
                   "type": "string",
                   "nullable": true,
                   "enum": [
-                    "meal",
-                    "diet",
-                    "alcohol",
+                    "food",
+                    "drinks",
+                    "song",
                     null
                   ],
                   "description": "Set for a standard question, which the Hub words: its label and its options' labels are keys."
@@ -5959,9 +5959,9 @@
                       "type": "string",
                       "nullable": true,
                       "enum": [
-                        "meal",
-                        "diet",
-                        "alcohol",
+                        "food",
+                        "drinks",
+                        "song",
                         null
                       ],
                       "description": "Set for a standard question, which the Hub words: its label and its options' labels are keys."

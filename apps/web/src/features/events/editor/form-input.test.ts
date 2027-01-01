@@ -105,9 +105,9 @@ test("a sittning sends its capacity and questions, keeping saved ids and droppin
 })
 
 test("a standard question is sent by its topic alone", () => {
-  const question = { ...standardQuestion("diet"), id: "", options: [] }
+  const question = { ...standardQuestion("food"), id: "", options: [] }
   const body = eventBody({ ...REHEARSAL, participationMode: "Registration", questions: [question] })
-  expect(body.registration?.questions).toEqual([{ id: undefined, topic: "diet" }])
+  expect(body.registration?.questions).toEqual([{ id: undefined, topic: "food" }])
 })
 
 test("an all-day Gig sends its days and its contact", () => {

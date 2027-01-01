@@ -302,7 +302,7 @@ export const eventRegistrationQuestion = pgTable(
     sortOrder: integer("sort_order").notNull()
   },
   (table) => [
-    index("event_registration_question_event_id_idx").on(table.eventId),
+    unique("event_registration_question_event_topic_unique").on(table.eventId, table.topic),
     check("event_registration_question_label_not_blank_check", sql`length(btrim(${table.label})) > 0`)
   ]
 )

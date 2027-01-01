@@ -24,19 +24,23 @@ type Question = {
   options?: readonly { label: string }[]
 }
 
-const SONG = "Jag vill sjunga sången …"
 const COMMENT = "Något annat vi bör veta?"
 const TEAM = "Lagnamn"
 const TEXT_ANSWERS: Record<string, readonly string[]> = {
-  [standardQuestion("diet").label]: ["Nötter", "Gluten", "Laktos"],
-  [SONG]: ["Helan går", "Punschvisan", "En egenskriven visa om dirigenten"],
+  [standardQuestion("food").label]: [
+    "Vegan",
+    "Vegetarian",
+    "Vegan, Nötallergi",
+    "Glutenfritt",
+    "Laktosfritt, inget kiwi"
+  ],
+  [standardQuestion("song").label]: ["Helan går", "Punschvisan", "En egenskriven visa om dirigenten"],
   [COMMENT]: ["Kommer direkt från labbet, runt halv sju", "Sitter gärna med stämman", "Kan stanna och städa"],
   [TEAM]: ["Kubbkören", "Falska kungar", "Basarna bygger torn"]
 }
 
 export const PARTY_QUESTIONS: readonly Question[] = [
-  standardQuestion("meal"),
-  standardQuestion("diet"),
+  standardQuestion("food"),
   { label: "Jag kommer direkt från repet", kind: "Checkbox" },
   { label: "Vad kan du hjälpa till med?", kind: "MultipleChoice", options: options("Duka", "Servera", "Städa") }
 ]
@@ -70,10 +74,9 @@ export const LIMITED_EVENTS: readonly LimitedEvent[] = [
     capacity: 24,
     costInfo: "180 kr inklusive mat",
     questions: [
-      standardQuestion("meal"),
-      standardQuestion("diet"),
-      standardQuestion("alcohol"),
-      { label: SONG, kind: "Text" },
+      standardQuestion("food"),
+      standardQuestion("drinks"),
+      standardQuestion("song"),
       { label: COMMENT, kind: "Text" }
     ],
     signUps: { withdrawn: 2, registered: 24, waitlisted: 6 },
@@ -87,8 +90,8 @@ export const LIMITED_EVENTS: readonly LimitedEvent[] = [
     capacity: 12,
     costInfo: "150 kr",
     questions: [
-      standardQuestion("alcohol"),
-      standardQuestion("diet"),
+      standardQuestion("drinks"),
+      standardQuestion("food"),
       {
         label: "Vad vill du helst prova?",
         kind: "MultipleChoice",

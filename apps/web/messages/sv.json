@@ -1533,14 +1533,7 @@
       "addCommon": "Lägg till en vanlig fråga",
       "option": "Alternativ {number}",
       "removeOption": "Ta bort alternativ {number}",
-      "addOption": "Lägg till ett alternativ",
-      "presets": {
-        "meal": "Matval",
-        "diet": "Specialkost",
-        "song": "Sjunga en sång",
-        "alcohol": "Alkohol i biljetten",
-        "songLabel": "Jag vill sjunga sången …"
-      }
+      "addOption": "Lägg till ett alternativ"
     },
     "registration": {
       "title": "Anmälan",

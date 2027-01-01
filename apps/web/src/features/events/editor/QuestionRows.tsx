@@ -1,7 +1,14 @@
-import type { EventFormValues } from "@csk-hub/shared/features/events/form-values"
+import type { EventFormValues, RegistrationQuestionValues } from "@csk-hub/shared/features/events/form-values"
 import { MAX_REGISTRATION_QUESTIONS, SHORT_TEXT_MAX_LENGTH } from "@csk-hub/shared/features/events/limits"
-import { hasOptions, REGISTRATION_QUESTION_KINDS } from "@csk-hub/shared/features/events/model"
+import {
+  hasOptions,
+  REGISTRATION_QUESTION_KINDS,
+  type RegistrationQuestionTopic
+} from "@csk-hub/shared/features/events/model"
+import { localizedQuestion, standardQuestion } from "@csk-hub/shared/features/events/standard-questions"
+import { REGISTRATION_QUESTION_TOPIC_VALUES } from "@csk-hub/shared/shared/enum-values"
 import { ArrowDown, ArrowUp, ChevronDown, Plus, X } from "lucide-react"
+import { useLocale } from "@/core/i18n/I18nProvider"
 import { useTranslations } from "@/core/i18n/translations"
 import { withForm } from "@/shared/forms/Form"
 import { Button } from "@/shared/ui/base/button"
@@ -15,7 +22,6 @@ import {
 import { FieldError } from "@/shared/ui/base/field"
 import { OptionRows } from "./OptionRows"
 import { StandardQuestion } from "./StandardQuestion"
-import { QUESTION_PRESETS, usePresetQuestion } from "./use-preset-question"
 import { useRowKeys } from "./use-row-keys"
 
 /** What members answer when they sign up, in the order they are asked. */
@@ -25,8 +31,7 @@ export const QuestionRows = withForm({
   render: function Render({ form, error }) {
     const t = useTranslations("Events.registrationForm")
     const kinds = useTranslations("Events.questionKinds")
-    const presets = useTranslations("Events.registrationForm.presets")
-    const presetQuestion = usePresetQuestion()
+    const locale = useLocale()
     const rows = useRowKeys(form.getFieldValue("questions").length)
 
     return (
@@ -153,16 +158,16 @@ export const QuestionRows = withForm({
                     }
                   />
                   <DropdownMenuContent align="start">
-                    {QUESTION_PRESETS.map((name) => (
+                    {REGISTRATION_QUESTION_TOPIC_VALUES.map(newStandardQuestion).map((standard) => (
                       <DropdownMenuItem
-                        key={name}
-                        disabled={questions.state.value.some(({ topic }) => topic === name)}
+                        key={standard.topic}
+                        disabled={questions.state.value.some(({ topic }) => topic === standard.topic)}
                         onClick={() => {
                           rows.add()
-                          questions.pushValue(presetQuestion(name))
+                          questions.pushValue(standard)
                         }}
                       >
-                        {presets(name)}
+                        {localizedQuestion(standard, locale).label}
                       </DropdownMenuItem>
                     ))}
                   </DropdownMenuContent>
@@ -175,3 +180,8 @@ export const QuestionRows = withForm({
     )
   }
 })
+
+function newStandardQuestion(topic: RegistrationQuestionTopic): RegistrationQuestionValues {
+  const question = standardQuestion(topic)
+  return { ...question, id: "", options: question.options.map((option) => ({ ...option, id: "" })) }
+}

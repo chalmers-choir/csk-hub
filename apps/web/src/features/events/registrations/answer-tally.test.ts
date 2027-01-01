@@ -41,7 +41,7 @@ function names(tally: ReturnType<typeof tallyAnswers>) {
 
 test("counts every choice, also one nobody made, and a person under each of theirs", () => {
   const roster = [registration("Ada", { optionIds: ["Meat", "Fish"] }), registration("Bo", { optionIds: ["Fish"] })]
-  expect(names(tallyAnswers(question("MultipleChoice", ["Meat", "Fish", "Vegan"]), roster, labels))).toEqual({
+  expect(names(tallyAnswers(question("MultipleChoice", ["Meat", "Fish", "Vegan"]), roster, labels, "en"))).toEqual({
     answers: [
       ["Meat", ["Ada"]],
       ["Fish", ["Ada", "Bo"]],
@@ -53,7 +53,7 @@ test("counts every choice, also one nobody made, and a person under each of thei
 
 test("tells an unticked checkbox from one left unanswered", () => {
   const roster = [registration("Ada", { checked: true }), registration("Bo", { checked: false }), registration("Cy")]
-  expect(names(tallyAnswers(question("Checkbox"), roster, labels))).toEqual({
+  expect(names(tallyAnswers(question("Checkbox"), roster, labels, "en"))).toEqual({
     answers: [
       ["Yes", ["Ada"]],
       ["No", ["Bo"]]
@@ -69,11 +69,26 @@ test("groups written answers that say the same, the most common first", () => {
     registration("Cy", { text: " nuts " }),
     registration("Di", { text: null })
   ]
-  expect(names(tallyAnswers(question("Text"), roster, labels))).toEqual({
+  expect(names(tallyAnswers(question("Text"), roster, labels, "en"))).toEqual({
     answers: [
       ["Nuts", ["Bo", "Cy"]],
       ["Gluten", ["Ada"]]
     ],
     unanswered: ["Di"]
+  })
+})
+
+test("counts an answer about food once for each of its parts", () => {
+  const roster = [
+    registration("Ada", { text: "Vegan, nut allergy, vegan" }),
+    registration("Bo", { text: "Nötallergi" }),
+    registration("Cy")
+  ]
+  expect(names(tallyAnswers({ ...question("Text"), topic: "food" }, roster, labels, "en"))).toEqual({
+    answers: [
+      ["Nut allergy", ["Ada", "Bo"]],
+      ["Vegan", ["Ada"]]
+    ],
+    unanswered: ["Cy"]
   })
 })

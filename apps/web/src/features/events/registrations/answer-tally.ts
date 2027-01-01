@@ -1,3 +1,5 @@
+import type { Locale } from "@csk-hub/shared/core/i18n/locales"
+import { splitAnswer } from "@csk-hub/shared/features/events/standard-questions"
 import type { EventRegistrations } from "../queries"
 
 type Question = EventRegistrations["questions"][number]
@@ -11,12 +13,14 @@ export type AnswerTally = {
 
 /**
  * Who gave each answer to one question. A choice nobody made is listed too. Written answers that
- * differ only in case or surrounding space count as the same, the most common first.
+ * differ only in case or surrounding space count as the same, the most common first. An answer about
+ * food counts once for each of its parts.
  */
 export function tallyAnswers(
   question: Question,
   registrations: Registration[],
-  labels: { yes: string; no: string }
+  labels: { yes: string; no: string },
+  locale: Locale
 ): AnswerTally {
   const given = registrations.map((registration) => ({
     registration,
@@ -27,13 +31,19 @@ export function tallyAnswers(
 
   if (question.kind === "Text") {
     const written = given.flatMap(({ registration, answer }) => {
-      const label = answer?.text?.trim()
-      return label ? [{ registration, label, key: label.toLocaleLowerCase("sv") }] : []
+      const text = answer?.text?.trim()
+      return text
+        ? splitAnswer(question.topic, text, locale).map((label) => ({
+            registration,
+            label,
+            key: label.toLocaleLowerCase("sv")
+          }))
+        : []
     })
     const answers = [...Map.groupBy(written, ({ key }) => key)].map(([key, same]) => ({
       key,
       label: same[0]?.label ?? key,
-      registrations: same.map(({ registration }) => registration)
+      registrations: [...new Set(same.map(({ registration }) => registration))]
     }))
     return {
       answers: answers.sort((a, b) => b.registrations.length - a.registrations.length),

@@ -49,6 +49,7 @@ const CONSTRAINT_VIOLATIONS: Record<string, EventViolation> = {
   event_registration_capacity_check: "capacity-invalid",
   event_registration_mode_check: "registrations-closed",
   event_registration_question_mode_check: "participation-mode-locked",
+  event_registration_question_event_topic_unique: "question-incomplete",
   event_registration_question_label_not_blank_check: "question-incomplete",
   event_registration_question_option_label_not_blank_check: "question-incomplete",
   event_registration_answer_question_fk: "question-answered",
