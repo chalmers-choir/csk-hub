@@ -39,7 +39,7 @@ function parseStoredPost(value: unknown): StoredPost | null {
  * Keeps what has been typed into a Post form but not yet saved, so a reload or an
  * accidental navigation does not lose it.
  *
- * `slot` names the Post (or `"new"`), and `version` the stored state the copy was made
+ * `slot` identifies the Post or the publisher of a new Post, and `version` the stored state the copy was made
  * from: a copy of an older version is thrown away rather than laid over newer content.
  * `initial` is what the form starts from without a copy. After a mount the hook may report
  * `restored`, which the form should start from instead. Call `changeTitle`/`changeBody` on

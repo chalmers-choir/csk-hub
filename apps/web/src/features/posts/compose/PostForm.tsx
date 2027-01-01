@@ -31,7 +31,7 @@ type PostFormProps = {
   discard?: { mutation: UseMutationOptions<unknown, CommandError<PostCommandError>, { revision: number }> }
   options: PostComposeOptions
   /**
-   * Where unsaved changes are kept across a reload: the Post's id, or `"new"`, and the
+   * Where unsaved changes are kept across a reload: the Post ID or publisher-specific slot, and the
    * version of the Post the form was loaded from.
    */
   unsaved: { slot: string; version: string }
@@ -126,7 +126,7 @@ export function PostForm({
         startFrom={{
           title: startedFrom?.title ?? "",
           body: startedFrom?.body,
-          publisherGroupId: startedFrom?.publisherGroupId ?? null,
+          publisherGroupId: initial?.publisherGroupId ?? null,
           audienceAll: startedFrom?.audienceAll ?? false,
           aimAtActive: startedFrom?.aimAtActive ?? false,
           includeFormer: startedFrom?.includeFormer ?? false,
@@ -156,7 +156,7 @@ export function PostForm({
                 {t("openLatest")}
               </Link>
             ) : null}
-            <div className="flex flex-wrap items-center justify-end gap-2 border-t pt-3">
+            <div className="flex flex-wrap items-center justify-end gap-2">
               <SubmitButtons stage={stage} canPublish={canPublish} pending={pending} pendingIntent={pendingIntent} />
               <Link {...cancel} className={buttonVariants({ variant: "ghost" })}>
                 {common("cancel")}

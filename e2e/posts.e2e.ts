@@ -60,17 +60,11 @@ test.afterAll(async () => {
 
 const newsLink = (page: Page) => primaryNavigation(page).getByRole("link", { name: /^News/ })
 
-/** Opens the publisher and audience dialog, chooses them, and applies them. */
-async function address(
-  page: Page,
-  { publisher, audience, voice }: { publisher?: string; audience: string; voice?: string }
-) {
-  await page.getByRole("button", { name: /Publish as/ }).click()
-  const dialog = page.getByRole("dialog", { name: "Publisher and audience" })
-  if (publisher) {
-    await dialog.getByRole("combobox", { name: "Publish as" }).click()
-    await page.getByRole("option", { name: publisher }).click()
-  }
+/** Chooses the audience for the selected publisher. */
+async function address(page: Page, { audience, voice }: { audience: string; voice?: string }) {
+  await page.getByRole("button", { name: "Audience", exact: true }).click()
+  const dialog = page.getByRole("dialog", { name: "Edit audience" })
+  await expect(dialog.getByRole("combobox", { name: "Publish as" })).toHaveCount(0)
   await dialog.getByText("Selected audience").click()
   await dialog.getByRole("button", { name: "Add target" }).click()
   await dialog.getByRole("combobox", { name: "Group for target 1" }).click()
@@ -191,8 +185,8 @@ test("a member publishes to a Choir; its singers see the Post unread, live, and 
 test("a member shows a Choir's Post to everyone, for whom it is never unread, and takes that back", async () => {
   async function showTo(choice: string) {
     await writing.goto(`${personalPost}/edit`)
-    await writing.getByRole("button", { name: /Publish as/ }).click()
-    const dialog = writing.getByRole("dialog", { name: "Publisher and audience" })
+    await writing.getByRole("button", { name: "Audience", exact: true }).click()
+    const dialog = writing.getByRole("dialog", { name: "Edit audience" })
     await dialog.getByRole("radio", { name: choice, exact: true }).click()
     await dialog.getByRole("button", { name: "Done" }).click()
     await expect(dialog).toBeHidden()

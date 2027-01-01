@@ -27,6 +27,7 @@ export function NewPostScreen({ publisher }: { publisher?: string }) {
       <ComposeHeader />
       {chosen ? (
         <PostForm
+          key={chosen.id}
           initial={{
             title: "",
             body: undefined,
@@ -43,7 +44,7 @@ export function NewPostScreen({ publisher }: { publisher?: string }) {
             navigate({ to: publish ? "/news/$postId" : "/news/$postId/edit", params: { postId: id } })
           }
           stage="draft"
-          unsaved={{ slot: "new", version: "new" }}
+          unsaved={{ slot: `new.${chosen.id}`, version: "new" }}
           cancel={linkOptions({ to: "/news" })}
         />
       ) : (

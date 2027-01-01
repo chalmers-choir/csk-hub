@@ -108,8 +108,10 @@ async function open(initial = UNADDRESSED) {
 test("the address changes only once the dialog applies it", async () => {
   const changes = await open()
   expect(button("Edit").textContent).toContain("Choose an audience")
-
+  expect(container?.querySelector("dd")?.textContent).toBe(choir.name)
+  expect(button("Edit").textContent).not.toContain(choir.name)
   await click(button("Edit"))
+  expect(document.querySelector('[role="dialog"]')?.textContent).not.toContain("Publish as")
   await click(label("All CSK"))
   await click(button("Cancel"))
   expect(changes).toEqual([])

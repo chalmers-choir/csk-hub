@@ -469,7 +469,7 @@
     "discardUnsaved": "Änderungen verwerfen",
     "publisherLabel": "Veröffentlichen als",
     "choosePublisher": "Wähle, von wem der Beitrag veröffentlicht wird.",
-    "publisherNoLongerAvailable": "Du kannst nicht mehr als {name} veröffentlichen. Wähle vor dem Speichern unter „Veröffentlichen als“ eine andere Option.",
+    "publisherNoLongerAvailable": "Du kannst nicht mehr als {name} veröffentlichen. Kopiere den Text und beginne einen neuen Beitrag mit einem anderen Absender.",
     "publisherGroups": {
       "masteries": "Mästerier",
       "committees": "Komitees",
@@ -479,7 +479,7 @@
     },
     "personalPublisher": "Ich selbst",
     "audienceLabel": "Zielgruppe",
-    "addressTitle": "Absender und Zielgruppe",
+    "addressTitle": "Zielgruppe bearbeiten",
     "addressDone": "Fertig",
     "moreTargets": "+{count} weitere",
     "chooseAudience": "Zielgruppe auswählen",

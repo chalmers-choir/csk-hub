@@ -469,7 +469,7 @@
     "discardUnsaved": "Släng ändringarna",
     "publisherLabel": "Publicera som",
     "choosePublisher": "Välj vem som publicerar inlägget.",
-    "publisherNoLongerAvailable": "Du kan inte längre publicera som {name}. Välj en annan avsändare innan du sparar.",
+    "publisherNoLongerAvailable": "Du kan inte längre publicera som {name}. Kopiera texten och skapa ett nytt inlägg med en annan avsändare.",
     "publisherGroups": {
       "masteries": "Mästerier",
       "committees": "Kommittéer",
@@ -479,7 +479,7 @@
     },
     "personalPublisher": "Mig själv",
     "audienceLabel": "Målgrupp",
-    "addressTitle": "Avsändare och målgrupp",
+    "addressTitle": "Redigera målgrupp",
     "addressDone": "Klar",
     "moreTargets": "+{count} till",
     "chooseAudience": "Välj en målgrupp",

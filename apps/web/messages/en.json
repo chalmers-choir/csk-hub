@@ -469,7 +469,7 @@
     "discardUnsaved": "Discard changes",
     "publisherLabel": "Publish as",
     "choosePublisher": "Choose who the post is from.",
-    "publisherNoLongerAvailable": "You can no longer publish as {name}. Choose another publisher before saving.",
+    "publisherNoLongerAvailable": "You can no longer publish as {name}. Copy your text and start a new post with a different publisher.",
     "publisherGroups": {
       "masteries": "Mästerier",
       "committees": "Committees",
@@ -479,7 +479,7 @@
     },
     "personalPublisher": "Myself",
     "audienceLabel": "Audience",
-    "addressTitle": "Publisher and audience",
+    "addressTitle": "Edit audience",
     "addressDone": "Done",
     "moreTargets": "+{count} more",
     "chooseAudience": "Choose an audience",
