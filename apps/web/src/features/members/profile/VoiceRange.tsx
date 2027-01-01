@@ -4,12 +4,9 @@ import { cn } from "@/shared/utils"
 
 const DIVISIONS: MemberProfile["capabilities"] = ["S1", "S2", "A1", "A2", "T1", "T2", "B1", "B2"]
 
-/** The Voices they can sing, high to low, with the Choir tagged under each Voice they sing there now. */
+/** The Voices they can sing, high to low. */
 export function VoiceRange({ profile }: { profile: MemberProfile }) {
   const t = useTranslations("MemberProfiles")
-  const singing = new Map(
-    profile.choirs.flatMap((choir) => (choir.section?.voice ? [[choir.section.voice, choir.label.name ?? ""]] : []))
-  )
   return (
     <section aria-labelledby="range-title">
       <div className="mb-3 flex items-baseline justify-between">
@@ -20,7 +17,6 @@ export function VoiceRange({ profile }: { profile: MemberProfile }) {
       <ul className="flex items-stretch gap-1">
         {DIVISIONS.map((division) => {
           const can = profile.capabilities.includes(division)
-          const choir = singing.get(division)
           return (
             <li key={division} className="flex flex-1 flex-col items-center gap-1.5">
               <span
@@ -35,12 +31,6 @@ export function VoiceRange({ profile }: { profile: MemberProfile }) {
                 {division}
                 <span className="sr-only">{can ? t("canSingVoice") : t("cannotSingVoice")}</span>
               </span>
-              {choir !== undefined ? (
-                <span className="rounded-full bg-foreground px-1.5 text-[0.6rem] text-background">
-                  <span className="sr-only">{t("singsIn")}</span>
-                  {choir}
-                </span>
-              ) : null}
             </li>
           )
         })}
