@@ -290,6 +290,7 @@ export async function seedPosts(database: SeedDatabase) {
           body,
           authorId: authors[index % authors.length]?.id,
           audienceAll: true,
+          status: "Published",
           publishedAt,
           firstPublishedAt: publishedAt,
           createdAt: publishedAt,

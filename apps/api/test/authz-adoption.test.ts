@@ -79,7 +79,9 @@ describeWithDatabase("adopted Post authorization", database, (t) => {
     await t.db.transaction(async (tx) => {
       const [resource] = await tx.select().from(post).where(eq(post.id, published.id)).for("update")
       await owner.access.requirePermission({ action: "post.update", context: { post: resource } }, tx)
-      await blocked(async (other) => other.update(post).set({ publishedAt: null }).where(eq(post.id, published.id)))
+      await blocked(async (other) =>
+        other.update(post).set({ status: "Draft", publishedAt: null }).where(eq(post.id, published.id))
+      )
     })
     await t.db.update(user).set({ banned: true }).where(eq(user.id, owner.userId))
     expect(

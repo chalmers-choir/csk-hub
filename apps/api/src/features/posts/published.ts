@@ -82,13 +82,12 @@ export const publishedPostColumns = {
   authorBanned: user.banned,
   authorIsFormer: sql<boolean>`${associationMembership.status} is not distinct from 'former'`,
   lastEditorName: editor.name,
-  lastEditorRecorded: post.lastEditorRecorded,
   publishedAt: post.publishedAt,
   editedAt: post.editedAt,
   authorId: post.authorId,
   publisherGroupId: post.publisherGroupId,
   firstPublishedAt: post.firstPublishedAt,
-  discardedAt: post.discardedAt,
+  status: post.status,
   audienceAll: post.audienceAll,
   includeFormer: post.includeFormer
 }
@@ -108,7 +107,7 @@ export function selectPublishedCandidates<Columns extends SelectedFields>(
 }
 
 type PublishedRow = PostAttributes &
-  Omit<NewsFeedEntry, "showAuthor" | "targets" | "publisher" | "publishedAt" | "body"> & {
+  Omit<NewsFeedEntry, "showAuthor" | "targets" | "publisher" | "publishedAt" | "body" | "lastEditorRecorded"> & {
     publishedAt: Date | null
     authorBanned: boolean | null
   }
@@ -151,7 +150,7 @@ export async function publishedReadModels<Row extends PublishedRow>(
       authorBanned: _authorBanned,
       publisherGroupId: _publisherGroupId,
       firstPublishedAt: _firstPublishedAt,
-      discardedAt: _discardedAt,
+      status: _status,
       ...visible
     } = row
     return [
@@ -164,7 +163,7 @@ export async function publishedReadModels<Row extends PublishedRow>(
         authorImage: showAuthor ? authorImage(row) : null,
         authorIsFormer: showAuthor && row.authorIsFormer,
         lastEditorName: showEditor ? row.lastEditorName : null,
-        lastEditorRecorded: showEditor && row.lastEditorRecorded,
+        lastEditorRecorded: showEditor && row.editedAt !== null,
         targets: shownTargets.map(({ groupId, voiceFamily }) => ({ group: labelOf(groupId), voiceFamily }))
       }
     ]

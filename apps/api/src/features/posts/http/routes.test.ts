@@ -544,6 +544,7 @@ describeWithDatabase("Posts and the News feed over HTTP", database, (t) => {
           body,
           authorId: author.member.id,
           audienceAll: false,
+          status: "Published" as const,
           publishedAt: new Date(Date.now() - (index + 1) * 1000),
           firstPublishedAt: new Date(Date.now() - (index + 1) * 1000)
         }))

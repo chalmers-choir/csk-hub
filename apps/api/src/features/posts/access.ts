@@ -1,5 +1,5 @@
 import { VOICE_FAMILIES } from "@csk-hub/shared/features/voice/model"
-import { and, eq, exists, inArray, isNotNull, isNull, or, sql } from "drizzle-orm"
+import { and, eq, exists, inArray, isNull, or, sql } from "drizzle-orm"
 import { AuthorizationDeniedError, type RequestAuthorization } from "@/core/authz"
 import type { AuthorizationActor, PostAddress, PostRelationships } from "@/core/authz/model"
 import { currentPostMemberships, matchesPostTarget } from "@/core/authz/post-audience"
@@ -76,8 +76,7 @@ export function publishedPostAudience(database: Database, actor: AuthorizationAc
     )
   })
   return and(
-    isNotNull(post.publishedAt),
-    isNull(post.discardedAt),
+    eq(post.status, "Published"),
     or(
       relationships.isFormer ? and(post.audienceAll, post.includeFormer) : post.audienceAll,
       exists(
@@ -103,8 +102,7 @@ export function publishedPostVisibility(
   relationships: PostRelationships
 ) {
   return and(
-    isNotNull(post.publishedAt),
-    isNull(post.discardedAt),
+    eq(post.status, "Published"),
     actor.isAdmin
       ? sql`true`
       : or(
@@ -115,18 +113,13 @@ export function publishedPostVisibility(
   )
 }
 
-/** Unpublished personal/private Drafts and shared Recalled Group Posts the actor can manage. */
+/** The actor's own Drafts and the shared Recalled Group Posts the actor can manage. */
 export function editableUnpublishedVisibility(actor: AuthorizationActor, relationships: PostRelationships) {
-  return and(
-    isNull(post.publishedAt),
-    isNull(post.discardedAt),
-    or(
-      and(eq(post.authorId, actor.userId), or(isNull(post.firstPublishedAt), isNull(post.publisherGroupId))),
-      and(
-        isNotNull(post.firstPublishedAt),
-        isNotNull(post.publisherGroupId),
-        actor.isAdmin ? sql`true` : inArray(post.publisherGroupId, managedPostGroupIds(actor, relationships))
-      )
+  return or(
+    and(eq(post.status, "Draft"), eq(post.authorId, actor.userId)),
+    and(
+      eq(post.status, "Recalled"),
+      actor.isAdmin ? sql`true` : inArray(post.publisherGroupId, managedPostGroupIds(actor, relationships))
     )
   )
 }

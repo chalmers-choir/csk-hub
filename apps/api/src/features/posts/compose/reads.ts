@@ -1,5 +1,5 @@
 import type { RichTextDocument } from "@csk-hub/shared/features/rich-text/document"
-import { and, desc, eq, isNull } from "drizzle-orm"
+import { desc, eq } from "drizzle-orm"
 import type { PostAudienceTarget } from "@/core/authz/model"
 import { isCurrentGroup } from "@/core/authz/group-policies"
 import { canAddressPostGroup, canManagePostsOf, canRepresentPostGroup } from "@/core/authz/post-policies"
@@ -45,15 +45,14 @@ export async function listOwnDrafts({ database, withAccess }: PostAccess): Promi
           id: post.id,
           title: post.title,
           savedAt: post.updatedAt,
-          firstPublishedAt: post.firstPublishedAt,
-          publisherGroupId: post.publisherGroupId
+          status: post.status
         })
         .from(post)
         .where(editableUnpublishedVisibility(actor, relationships))
         .orderBy(desc(post.updatedAt))
-      return rows.map(({ firstPublishedAt, publisherGroupId, ...row }) => ({
+      return rows.map(({ status, ...row }) => ({
         ...row,
-        recalled: firstPublishedAt !== null && publisherGroupId !== null
+        recalled: status === "Recalled"
       }))
     },
     database,
@@ -71,10 +70,7 @@ export async function getEditablePost(
   return withAccess(
     async (access, tx): Promise<EditablePost | null> => {
       const { relationships } = await getPostReadScope(tx, access)
-      const [row] = await tx
-        .select()
-        .from(post)
-        .where(and(eq(post.id, postId), isNull(post.discardedAt)))
+      const [row] = await tx.select().from(post).where(eq(post.id, postId))
       access.requirePermission({ action: "post.update", context: { post: row ?? null, relationships } })
       if (!row) return null
 
@@ -83,25 +79,23 @@ export async function getEditablePost(
         .from(postTarget)
         .where(eq(postTarget.postId, postId))
 
-      const published = row.publishedAt !== null
-      const everPublished = published || row.firstPublishedAt !== null
-      const recalled = row.firstPublishedAt !== null && row.publisherGroupId !== null && !published
+      const recalled = row.status === "Recalled"
       const context = { post: row, relationships }
       return {
         id: row.id,
         title: row.title,
         body: row.body,
         savedAt: row.updatedAt,
-        state: published ? "published" : "draft",
+        state: row.status === "Published" ? "published" : "draft",
         publisherGroupId: row.publisherGroupId,
         audienceAll: row.audienceAll,
         includeFormer: row.includeFormer,
         targets,
         revision: row.revision,
-        identityFixed: everPublished,
+        identityFixed: row.firstPublishedAt !== null,
         recalled,
         canRepublish: recalled && access.can({ action: "post.publish", context }),
-        canDiscard: !published && !recalled && access.can({ action: "post.discard", context })
+        canDiscard: access.can({ action: "post.discard", context })
       }
     },
     database,

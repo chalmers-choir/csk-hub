@@ -26,7 +26,7 @@ facts it needs; the typecheck refuses missing or unrelated ones. A `null` resour
 
 Load the context from the database in the same operation. It is trusted, not validated:
 
-- Pass attributes such as `authorId` and `publishedAt`, never a decision such as `isOwnerOrAdmin`.
+- Pass attributes such as `authorId` and `status`, never a decision such as `isOwnerOrAdmin`.
 - Never pass ownership, roles, Memberships or Positions that the client submitted.
 - For Group work, pass the Group, all Groups, and the person's Memberships and appointments. Use
   org-structure's `getGroupAuthorizationFacts`, or `lockRepresentationFacts` for a write; roster summaries leave out fields that

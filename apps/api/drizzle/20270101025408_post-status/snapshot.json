@@ -1,0 +1,246 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "865922fe-ff68-48a0-b70c-b566341e3a2f",
+  "prevIds": [
+    "565a638a-f27d-4074-916c-e9dfb90bbf26"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "post_status"
+      ],
+      "writes": [
+        "s|enum|public.post_status",
+        "n|enum|public.post_status",
+        "e|enum|public.post_status",
+        "n|type|public.post_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "post"
+      ],
+      "writes": [
+        "s|ck|public.post.post_discarded_draft_check",
+        "n|ck|public.post.post_discarded_draft_check",
+        "e|ck|public.post.post_discarded_draft_check",
+        "n|con|public.post.post_discarded_draft_check"
+      ],
+      "reads": [
+        "n|tbl|public.post",
+        "n|sch|public",
+        "e|col|public.post.discarded_at",
+        "e|col|public.post.published_at"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "post",
+        "status"
+      ],
+      "writes": [
+        "s|col|public.post.status",
+        "n|col|public.post.status",
+        "e|col|public.post.status"
+      ],
+      "reads": [
+        "n|tbl|public.post",
+        "n|sch|public",
+        "n|enum|public.post_status"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "post",
+        "last_editor_recorded"
+      ],
+      "writes": [
+        "s|col|public.post.last_editor_recorded",
+        "n|col|public.post.last_editor_recorded",
+        "e|col|public.post.last_editor_recorded"
+      ],
+      "reads": [
+        "n|tbl|public.post",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "post"
+      ],
+      "writes": [
+        "s|ck|public.post.post_published_check",
+        "n|ck|public.post.post_published_check",
+        "e|ck|public.post.post_published_check",
+        "n|con|public.post.post_published_check"
+      ],
+      "reads": [
+        "n|tbl|public.post",
+        "n|sch|public",
+        "n|col|public.post.status",
+        "n|col|public.post.published_at"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "post"
+      ],
+      "writes": [
+        "s|ck|public.post.post_discarded_check",
+        "n|ck|public.post.post_discarded_check",
+        "e|ck|public.post.post_discarded_check",
+        "n|con|public.post.post_discarded_check"
+      ],
+      "reads": [
+        "n|tbl|public.post",
+        "n|sch|public",
+        "n|col|public.post.status",
+        "n|col|public.post.discarded_at"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "post"
+      ],
+      "writes": [
+        "s|ck|public.post.post_first_published_check",
+        "n|ck|public.post.post_first_published_check",
+        "e|ck|public.post.post_first_published_check",
+        "n|con|public.post.post_first_published_check"
+      ],
+      "reads": [
+        "n|tbl|public.post",
+        "n|sch|public",
+        "n|col|public.post.status",
+        "n|col|public.post.first_published_at"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "post"
+      ],
+      "writes": [
+        "s|ck|public.post.post_recalled_check",
+        "n|ck|public.post.post_recalled_check",
+        "e|ck|public.post.post_recalled_check",
+        "n|con|public.post.post_recalled_check"
+      ],
+      "reads": [
+        "n|tbl|public.post",
+        "n|sch|public",
+        "n|col|public.post.status",
+        "n|col|public.post.publisher_group_id",
+        "n|col|public.post.first_published_at"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "post_status",
+        "values": [
+          "Draft",
+          "Published",
+          "Recalled",
+          "Discarded"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "post",
+        "name": "status",
+        "type": "post_status",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'Draft'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "post",
+        "name": "post_published_check",
+        "value": "(\"status\" = 'Published') = (\"published_at\" is not null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "post",
+        "name": "post_discarded_check",
+        "value": "(\"status\" = 'Discarded') = (\"discarded_at\" is not null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "post",
+        "name": "post_first_published_check",
+        "value": "\"status\" <> 'Published' or \"first_published_at\" is not null",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "post",
+        "name": "post_recalled_check",
+        "value": "\"status\" = 'Published' or (\"status\" = 'Recalled') = (\"publisher_group_id\" is not null and \"first_published_at\" is not null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"post\",\"last_editor_recorded\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"post\",\"post_discarded_draft_check\"]"
+    }
+  ]
+}

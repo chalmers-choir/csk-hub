@@ -1,5 +1,5 @@
 import type { RichTextDocument } from "@csk-hub/shared/features/rich-text/document"
-import { and, eq, isNotNull, isNull, or, sql } from "drizzle-orm"
+import { and, eq, or, sql } from "drizzle-orm"
 import type { PostAddress, PostAudienceTarget } from "@/core/authz/model"
 import { samePostTargets } from "@/core/authz/post-audience"
 import type { Database } from "@/core/db"
@@ -17,7 +17,7 @@ const publicationColumns = {
   publisherGroupId: post.publisherGroupId,
   firstPublishedAt: post.firstPublishedAt,
   publishedAt: post.publishedAt,
-  discardedAt: post.discardedAt,
+  status: post.status,
   audienceAll: post.audienceAll,
   includeFormer: post.includeFormer
 }
@@ -26,7 +26,7 @@ function findPublicationForUpdate(tx: Database, id: string) {
   return tx
     .select(publicationColumns)
     .from(post)
-    .where(and(eq(post.id, id), isNotNull(post.publishedAt), isNull(post.discardedAt)))
+    .where(and(eq(post.id, id), eq(post.status, "Published")))
     .for("update")
 }
 
@@ -54,7 +54,13 @@ export async function createPost(
     const now = input.publish ? sql`now()` : null
     const [created] = await tx
       .insert(post)
-      .values({ ...content, authorId: input.authorId, publishedAt: now, firstPublishedAt: now })
+      .values({
+        ...content,
+        authorId: input.authorId,
+        status: input.publish ? "Published" : "Draft",
+        publishedAt: now,
+        firstPublishedAt: now
+      })
       .returning(publicationColumns)
     if (!created) throw new Error("The post insert returned no row.")
     await replaceTargets(tx, created.id, targets)
@@ -79,27 +85,27 @@ async function saveContent(
     const changed = sql`(${post.title} is distinct from ${content.title} or ${post.body} is distinct from ${JSON.stringify(content.body)}::jsonb
       or ${audienceChanged} or ${post.audienceAll} is distinct from ${content.audienceAll}
       or ${post.includeFormer} is distinct from ${content.includeFormer})`
-    const edited = sql`${changed} and (${post.publishedAt} is not null or (${post.publisherGroupId} is not null and ${post.firstPublishedAt} is not null))`
+    const edited = sql`${changed} and ${post.status} <> 'Draft'`
     const groupEdit = sql`${post.publisherGroupId} is not null and ${edited}`
     const state = input.draft
-      ? and(
-          isNull(post.publishedAt),
-          or(eq(post.authorId, input.actorId), and(isNotNull(post.firstPublishedAt), isNotNull(post.publisherGroupId)))
-        )
-      : isNotNull(post.publishedAt)
+      ? or(and(eq(post.status, "Draft"), eq(post.authorId, input.actorId)), eq(post.status, "Recalled"))
+      : eq(post.status, "Published")
     const [saved] = await tx
       .update(post)
       .set({
         ...content,
         editedAt: sql`case when ${edited} then now() else ${post.editedAt} end`,
         lastEditorId: sql`case when ${groupEdit} then ${input.actorId} else ${post.lastEditorId} end`,
-        lastEditorRecorded: sql`case when ${groupEdit} then true else ${post.lastEditorRecorded} end`,
         revision: sql`${post.revision} + 1`,
         ...(input.publish
-          ? { publishedAt: sql`now()`, firstPublishedAt: sql`coalesce(${post.firstPublishedAt}, now())` }
+          ? {
+              status: "Published" as const,
+              publishedAt: sql`now()`,
+              firstPublishedAt: sql`coalesce(${post.firstPublishedAt}, now())`
+            }
           : {})
       })
-      .where(and(eq(post.id, input.postId), isNull(post.discardedAt), state))
+      .where(and(eq(post.id, input.postId), state))
       .returning(publicationColumns)
     if (!saved) return null
     await replaceTargets(tx, saved.id, targets)
@@ -139,12 +145,12 @@ export async function unpublishPost(
     const [recalled] = await tx
       .update(post)
       .set({
+        status: previous.publisherGroupId === null ? "Draft" : "Recalled",
         publishedAt: null,
-        firstPublishedAt: sql`coalesce(${post.firstPublishedAt}, ${post.publishedAt})`,
         editedAt: sql`case when ${post.publisherGroupId} is not null then ${post.editedAt} end`,
         revision: sql`${post.revision} + 1`
       })
-      .where(and(eq(post.id, postId), isNotNull(post.publishedAt)))
+      .where(eq(post.id, postId))
       .returning({ authorId: post.authorId, publisherGroupId: post.publisherGroupId })
     if (recalled) await queuePostRefresh(tx, { post: previous, targets: await readTargets(tx, postId) })
     return recalled ?? null
@@ -156,16 +162,8 @@ export async function discardDraft(database: Database, input: { postId: string; 
   if (!isPostId(input.postId)) return false
   const discarded = await database
     .update(post)
-    .set({ discardedAt: new Date(), revision: sql`${post.revision} + 1` })
-    .where(
-      and(
-        eq(post.id, input.postId),
-        isNull(post.publishedAt),
-        isNull(post.discardedAt),
-        eq(post.authorId, input.authorId),
-        or(isNull(post.publisherGroupId), isNull(post.firstPublishedAt))
-      )
-    )
+    .set({ status: "Discarded", discardedAt: new Date(), revision: sql`${post.revision} + 1` })
+    .where(and(eq(post.id, input.postId), eq(post.status, "Draft"), eq(post.authorId, input.authorId)))
     .returning({ id: post.id })
   return discarded.length > 0
 }

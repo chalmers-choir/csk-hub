@@ -9,14 +9,7 @@ import type { AudienceMember, AudienceMembership } from "./event-audience"
 export type PostAttributes = Readonly<
   Pick<
     typeof post.$inferSelect,
-    | "id"
-    | "authorId"
-    | "publishedAt"
-    | "discardedAt"
-    | "publisherGroupId"
-    | "firstPublishedAt"
-    | "audienceAll"
-    | "includeFormer"
+    "id" | "authorId" | "status" | "publisherGroupId" | "firstPublishedAt" | "audienceAll" | "includeFormer"
   >
 >
 export type GroupAttributes = Readonly<Pick<typeof group.$inferSelect, "id" | "type" | "active" | "organisationYear">>

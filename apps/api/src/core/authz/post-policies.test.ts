@@ -76,17 +76,18 @@ function draft(overrides: Partial<PostAttributes> = {}): PostAttributes {
     publisherGroupId: null,
     audienceAll: false,
     includeFormer: false,
-    publishedAt: null,
+    status: "Draft",
     firstPublishedAt: null,
-    discardedAt: null,
     ...overrides
   }
 }
 function published(overrides: Partial<PostAttributes> = {}) {
-  return draft({ publishedAt: new Date(), firstPublishedAt: new Date(), ...overrides })
+  return draft({ status: "Published", firstPublishedAt: new Date(), ...overrides })
 }
+/** A personal Post goes back to being its author's Draft. */
 function recalled(overrides: Partial<PostAttributes> = {}) {
-  return draft({ firstPublishedAt: new Date(), ...overrides })
+  const status = overrides.publisherGroupId ? "Recalled" : "Draft"
+  return draft({ status, firstPublishedAt: new Date(), ...overrides })
 }
 
 type Action = "read" | "readAttribution" | "update" | "publish" | "unpublish" | "discard"
@@ -206,7 +207,7 @@ describe("a Group's Post", () => {
 })
 
 test("nobody can do anything with a discarded or missing Post", () => {
-  const discarded = draft({ discardedAt: new Date() })
+  const discarded = draft({ status: "Discarded" })
   for (const who of [author, admin]) {
     expect(allowed(who, discarded)).toEqual([])
     expect(evaluatePermission(who.actor, { action: "post.read", context: { post: null } })).toBe(false)
