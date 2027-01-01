@@ -47,7 +47,7 @@ describe.skipIf(!database)("Rehearsal series", () => {
         participationMode: "ResponseRequiredStrict"
       })
       expect(await t.db.select().from(eventTarget).where(eq(eventTarget.eventId, row.id))).toMatchObject([
-        { groupId: values.choirGroupId, voiceFamily: null }
+        { groupId: values.choirGroupId }
       ])
       expect(await t.db.select().from(rehearsal).where(eq(rehearsal.eventId, row.id))).toHaveLength(1)
     }

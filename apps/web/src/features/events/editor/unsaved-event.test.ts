@@ -1,3 +1,4 @@
+import { ACTIVE_ONLY, NOBODY_ELSE } from "@csk-hub/shared/shared/visibility"
 import { describe, expect, test } from "bun:test"
 import type { EventFormValues } from "@csk-hub/shared/features/events/form-values"
 import { eventFormVersion, parseStoredEvent } from "./unsaved-event"
@@ -24,8 +25,8 @@ const SAVED: EventFormValues = {
   costInfo: "",
   targets: [],
   audienceAll: true,
-  visibleToAll: false,
-  includeFormer: false,
+  audienceMembership: ACTIVE_ONLY,
+  visibility: NOBODY_ELSE,
   details: [],
   registrationCapacity: "",
   questions: []
@@ -42,10 +43,8 @@ describe("the Event form's unsaved copy", () => {
       ...SAVED,
       description: paragraph("Kavaj"),
       audienceMembership: { active: true, passive: false, former: false },
-      targets: [{ groupId: "kk", voiceFamily: "", voiceCapability: "B2", pastGroupType: "", includesSitting: false }],
+      targets: [{ groupId: "", voiceCapability: "B2", pastGroupType: "", includesSitting: false }],
       audienceAll: false,
-      visibleToAll: true,
-      includeFormer: true,
       registrationCapacity: "40",
       questions: [
         {
@@ -71,24 +70,9 @@ describe("the Event form's unsaved copy", () => {
     expect(question?.topic).toBeNull()
   })
 
-  test("restores only valid voice families without silently broadening the audience", () => {
-    for (const voiceFamily of ["S", "A", "T", "B", ""] as const) {
-      const values = {
-        ...SAVED,
-        targets: [
-          {
-            groupId: "kk",
-            voiceFamily,
-            voiceCapability: "" as const,
-            pastGroupType: "" as const,
-            includesSitting: false
-          }
-        ]
-      }
-      expect(parseStoredEvent(values)).toEqual(values)
-    }
-    for (const voiceFamily of ["B1", "unknown", null, undefined, 1]) {
-      expect(parseStoredEvent({ ...SAVED, targets: [{ groupId: "kk", voiceFamily }] })).toBeNull()
+  test("throws away a copy with a voice that does not exist, instead of broadening its audience", () => {
+    for (const voiceCapability of ["B", "unknown", 1]) {
+      expect(parseStoredEvent({ ...SAVED, targets: [{ groupId: "", voiceCapability }] })).toBeNull()
     }
   })
 

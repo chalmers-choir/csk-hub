@@ -1,4 +1,5 @@
 // Compile-only interface checks, included by bun run typecheck; never executed as application code.
+import { NOBODY_ELSE } from "@csk-hub/shared/shared/visibility"
 import type { RequestAuthorization } from "@/core/authz/authorization"
 import type {
   AuthorizationPolicies,
@@ -19,9 +20,15 @@ function checkInterface(
   access.requirePermission({ action: "post.update", context: { post } })
   const organiser = { group, groups: [group], memberships: [], positionAppointments: [] }
   access.can({ action: "group.manageEvents", context: organiser })
-  const event = { id: "event", organiserGroupId: group.id, type: "Gig" as const, seriesId: null, audienceAll: false }
+  const event = {
+    id: "event",
+    organiserGroupId: group.id,
+    type: "Gig" as const,
+    seriesId: null,
+    visibility: NOBODY_ELSE
+  }
   const instance = { ...organiser, targets: [], event }
-  const proposedEvent = { type: "Gig" as const, audienceAll: false, targets: [] }
+  const proposedEvent = { type: "Gig" as const, visibility: NOBODY_ELSE, targets: [] }
   access.can({ action: "event.create", context: { ...organiser, type: "Gig" } })
   access.can({ action: "event.manage", context: instance })
   access.can({ action: "event.update", context: { ...instance, proposedOrganiser: group, proposedEvent } })

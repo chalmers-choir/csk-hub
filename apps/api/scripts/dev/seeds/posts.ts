@@ -4,7 +4,7 @@ import { and, asc, eq, inArray, isNull, or } from "drizzle-orm"
 import type { Db } from "@/core/db/client"
 import { user } from "@/core/db/schema/auth"
 import { post } from "@/core/db/schema/posts"
-import { SEED_USERS, type SeedDatabase, seedId } from "./data"
+import { CURRENT_MEMBERS, SEED_USERS, type SeedDatabase, seedId } from "./data"
 import { runSeed } from "./run"
 
 // Fictional announcements, not actual CSK event information.
@@ -290,6 +290,7 @@ export async function seedPosts(database: SeedDatabase) {
           body,
           authorId: authors[index % authors.length]?.id,
           audienceAll: true,
+          audienceMembership: CURRENT_MEMBERS,
           status: "Published",
           publishedAt,
           firstPublishedAt: publishedAt,

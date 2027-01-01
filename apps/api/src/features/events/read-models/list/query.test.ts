@@ -21,17 +21,13 @@ describeWithDatabase("the admin Events list", database, (t) => {
   })
 
   test("names the Organiser group and the Target groups, archived or not", async () => {
-    const choir = await t.choir()
+    const otherGigGroup = await t.group("gig-group")
     const organiser = await t.group("gig-group")
     const { id } = expectSuccess(
       await createEvent(t.db, {
         ...eventInput({
           organiserGroupId: organiser,
-          targets: [
-            { groupId: null, voiceFamily: "S" },
-            { groupId: choir, voiceFamily: "B" },
-            { groupId: organiser, voiceFamily: null }
-          ]
+          targets: [{ groupId: organiser }, { groupId: otherGigGroup }]
         }),
         createdBy: null
       })
@@ -46,14 +42,7 @@ describeWithDatabase("the admin Events list", database, (t) => {
     const row = rows.find((candidate) => candidate.id === id)
 
     expect(row?.organiserGroup).toMatchObject({ type: "gig-group", name: expect.stringMatching(/^gig-group /) })
-    expect(row?.targets.map(({ group, voiceFamily }) => [group?.type ?? null, voiceFamily] as const)).toEqual(
-      expect.arrayContaining([
-        [null, "S"],
-        ["choir", "B"],
-        ["gig-group", null]
-      ])
-    )
-    expect(row?.targets).toHaveLength(3)
+    expect(row?.targets.map(({ group }) => group?.type)).toEqual(["gig-group", "gig-group"])
   })
 
   test("leaves the Organiser group empty when the Event has none", async () => {

@@ -23,10 +23,9 @@ export type EditablePost = {
   state: "draft" | "published"
   savedAt: Date
   publisherGroupId: string | null
-  audienceMembership?: NonNullable<typeof post.$inferSelect.audienceMembership>
-  visibility?: NonNullable<typeof post.$inferSelect.visibility>
+  audienceMembership: typeof post.$inferSelect.audienceMembership
+  visibility: typeof post.$inferSelect.visibility
   audienceAll: boolean
-  includeFormer: boolean
   targets: Pick<typeof postTarget.$inferSelect, keyof typeof postTargetColumns>[]
   revision: number
   identityFixed: boolean
@@ -91,10 +90,9 @@ export async function getEditablePost(
         savedAt: row.updatedAt,
         state: row.status === "Published" ? "published" : "draft",
         publisherGroupId: row.publisherGroupId,
-        ...(row.audienceMembership ? { audienceMembership: row.audienceMembership } : {}),
-        ...(row.visibility ? { visibility: row.visibility } : {}),
+        audienceMembership: row.audienceMembership,
+        visibility: row.visibility,
         audienceAll: row.audienceAll,
-        includeFormer: row.includeFormer,
         targets,
         revision: row.revision,
         identityFixed: row.firstPublishedAt !== null,

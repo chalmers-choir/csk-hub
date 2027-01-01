@@ -126,7 +126,7 @@ export async function getEventPage(
     responsibleName: row.type === "Gig" ? row.responsibleName : null,
     costInfo: row.type === "Social" ? row.costInfo : null,
     audienceAll: row.audienceAll,
-    ...(row.audienceMembership ? { audienceMembership: row.audienceMembership } : {}),
+    audienceMembership: row.audienceMembership,
     targets: targets.map(({ groupId: _groupId, groupType: _groupType, ...target }) => target),
     responses: takesResponses
       ? await responsesForReader(database, row, viewer.userId, {
@@ -166,7 +166,6 @@ async function readEvent(database: Database, eventId: string) {
       audienceMembership: event.audienceMembership,
       visibility: event.visibility,
       audienceAll: event.audienceAll,
-      includeFormer: event.includeFormer,
       registrationCapacity: event.registrationCapacity,
       seriesId: event.seriesId,
       locationText: event.locationText,

@@ -1,3 +1,4 @@
+import { EVERY_STATUS, NOBODY_ELSE } from "@csk-hub/shared/shared/visibility"
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import { insertMemberships } from "@test/memberships"
 import type { EventStatus, ParticipationMode } from "@csk-hub/shared/features/events/model"
@@ -235,24 +236,26 @@ describe.skipIf(!database)("Responses", () => {
     await insertMemberships(t.db, { userId: later, groupId: choirId, startDate: "2026-10-08" })
 
     const eventId = await choirEvent("ResponseRequired")
-    async function audience(everyone: { audienceAll: boolean; includeFormer: boolean }) {
-      const users = await listActiveAudience(t.db, { id: eventId, startsAt: STARTS_AT, ...everyone }, NOW)
+    async function audience({ audienceAll = false, audienceMembership = EVERY_STATUS }) {
+      const row = { id: eventId, startsAt: STARTS_AT, visibility: NOBODY_ELSE, audienceAll, audienceMembership }
+      const users = await listActiveAudience(t.db, row, NOW)
       return users.map(({ id }) => id)
     }
-    const ids = await audience({ audienceAll: false, includeFormer: false })
+    const ids = await audience({ audienceAll: false })
     expect(ids).toContain(singer)
     expect(ids).not.toContain(outsider)
     expect(ids).not.toContain(leaver)
     expect(ids).not.toContain(later)
 
     await t.db.delete(eventTarget).where(eq(eventTarget.eventId, eventId))
-    expect(await audience({ audienceAll: false, includeFormer: false })).toEqual([])
-    const everyone = await audience({ audienceAll: true, includeFormer: false })
+    expect(await audience({ audienceAll: false })).toEqual([])
+    const everyone = await audience({ audienceAll: true })
     expect(everyone).toEqual(expect.arrayContaining([singer, outsider, later]))
     expect(everyone).not.toContain(leaver)
 
     await t.db.insert(associationMembership).values({ userId: outsider, status: "former", startDate: "2026-09-01" })
-    expect(await audience({ audienceAll: true, includeFormer: false })).not.toContain(outsider)
-    expect(await audience({ audienceAll: true, includeFormer: true })).toContain(outsider)
+    const withoutFormer = { ...EVERY_STATUS, former: false }
+    expect(await audience({ audienceAll: true, audienceMembership: withoutFormer })).not.toContain(outsider)
+    expect(await audience({ audienceAll: true })).toContain(outsider)
   })
 })

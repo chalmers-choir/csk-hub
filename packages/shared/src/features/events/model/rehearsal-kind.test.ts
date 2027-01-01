@@ -2,12 +2,11 @@ import { describe, expect, test } from "bun:test"
 import { GroupType } from "../../../core/org-structure"
 import { rehearsalKind } from "./rehearsal-kind"
 
-const kk = { groupType: GroupType.Choir, voiceFamily: null }
-const mk = { groupType: GroupType.Choir, voiceFamily: null }
-const kkb = { groupType: GroupType.Section, voiceFamily: null }
-const basses = { groupType: null, voiceFamily: "B" as const }
-const kkBasses = { groupType: GroupType.Choir, voiceFamily: "B" as const }
-const gigGroup = { groupType: GroupType.GigGroup, voiceFamily: null }
+const kk = { groupType: GroupType.Choir }
+const mk = { groupType: GroupType.Choir }
+const kkb = { groupType: GroupType.Section }
+const mkb = { groupType: GroupType.Section }
+const gigGroup = { groupType: GroupType.GigGroup }
 
 describe("rehearsalKind", () => {
   test("one whole Choir: a Choir rehearsal in a Series, an Extra rehearsal outside one", () => {
@@ -15,10 +14,9 @@ describe("rehearsalKind", () => {
     expect(rehearsalKind({ seriesId: null, targets: [kk] })).toBe("ExtraRehearsal")
   })
 
-  test("every Target a Section or a Voice family: a Sectional rehearsal, in a Series or not", () => {
+  test("every Target a Section: a Sectional rehearsal, in a Series or not", () => {
     expect(rehearsalKind({ seriesId: null, targets: [kkb] })).toBe("SectionalRehearsal")
-    expect(rehearsalKind({ seriesId: null, targets: [kkBasses] })).toBe("SectionalRehearsal")
-    expect(rehearsalKind({ seriesId: "series", targets: [basses, kkb] })).toBe("SectionalRehearsal")
+    expect(rehearsalKind({ seriesId: "series", targets: [mkb, kkb] })).toBe("SectionalRehearsal")
   })
 
   test("anything else is a Rehearsal", () => {

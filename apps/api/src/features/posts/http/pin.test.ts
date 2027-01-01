@@ -1,3 +1,4 @@
+import type { PostAudienceTarget } from "@/core/authz/model"
 import { afterAll, expect, test } from "bun:test"
 import {
   currentOrganisationYear,
@@ -35,7 +36,7 @@ afterAll(() => database?.drop())
 describeWithDatabase("Pinned Posts over HTTP", database, (t) => {
   const h = createApiHarness(t)
   type Client = ReturnType<typeof h.client>
-  async function publish(client: Client, title: string, targets: ReturnType<typeof to>[] = []) {
+  async function publish(client: Client, title: string, targets: PostAudienceTarget[] = []) {
     const { response, data } = await createPost({
       client,
       body: {
@@ -87,7 +88,7 @@ describeWithDatabase("Pinned Posts over HTTP", database, (t) => {
     const k2 = await publish(admin, "Pin KK two", [to(kk)])
     const m = await publish(admin, "Pin MK one", [to(mk)])
     const mixed = await publish(admin, "Pin both choirs", [to(kk), to(mk)])
-    const voice = await publish(admin, "Pin basses", [to(kk, "B")])
+    const voice = await publish(admin, "Pin basses", [{ groupId: null, voiceCapability: "B2" }])
     const [committee] = await t.db.insert(group).values({ type: GroupType.Other, name: "Pin committee" }).returning()
     if (!committee) throw new Error("Missing group")
     const other = await publish(admin, "Pin other", [to(committee.id)])

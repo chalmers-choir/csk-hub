@@ -70,22 +70,12 @@ async function writePost<Saved extends { id: string }>(
       if (existing && resource?.revision !== existing.revision) return { status: "conflict" as const }
 
       if (content) {
-        // An older editor cannot silently drop the extra readers on a text edit.
-        if (resource?.audienceMembership && !content.audienceMembership) return { status: "unauthorized" as const }
-        if (resource?.visibility && !content.visibility) return { status: "unauthorized" as const }
-        if (content.voiceCapabilityTargetsSupported === false && targets.some(({ voiceCapability }) => voiceCapability))
-          return { status: "unauthorized" as const }
-        const { publisherGroupId, audienceAll, includeFormer, targets: proposedTargets } = content
-        const proposed = {
-          audienceMembership: content.audienceMembership,
-          publisherGroupId,
-          audienceAll,
-          includeFormer,
-          targets: proposedTargets
-        }
-        access.requirePermission({ action: "post.address", context: { ...context, proposed, publishing } })
+        access.requirePermission({ action: "post.address", context: { ...context, proposed: content, publishing } })
         if (action === "post.publish" && resource) {
-          access.requirePermission({ action, context: { ...context, post: { ...resource, publisherGroupId } } })
+          access.requirePermission({
+            action,
+            context: { ...context, post: { ...resource, publisherGroupId: content.publisherGroupId } }
+          })
         }
       }
 

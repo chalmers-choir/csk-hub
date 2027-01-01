@@ -1,0 +1,619 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "b44b351d-dc9a-4f53-9082-793931f78ddb",
+  "prevIds": [
+    "199f2f50-732f-4f7a-b204-15695e908bb5"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "event_target"
+      ],
+      "writes": [
+        "s|ck|public.event_target.event_target_not_empty_check",
+        "n|ck|public.event_target.event_target_not_empty_check",
+        "e|ck|public.event_target.event_target_not_empty_check",
+        "n|con|public.event_target.event_target_not_empty_check"
+      ],
+      "reads": [
+        "n|tbl|public.event_target",
+        "n|sch|public",
+        "e|col|public.event_target.group_id",
+        "e|col|public.event_target.voice_family",
+        "e|col|public.event_target.voice_capability",
+        "e|col|public.event_target.past_group_type"
+      ]
+    },
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "event_target"
+      ],
+      "writes": [
+        "s|ck|public.event_target.event_target_voice_criterion_check",
+        "n|ck|public.event_target.event_target_voice_criterion_check",
+        "e|ck|public.event_target.event_target_voice_criterion_check",
+        "n|con|public.event_target.event_target_voice_criterion_check"
+      ],
+      "reads": [
+        "n|tbl|public.event_target",
+        "n|sch|public",
+        "e|col|public.event_target.voice_family",
+        "e|col|public.event_target.voice_capability"
+      ]
+    },
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "event_target"
+      ],
+      "writes": [
+        "s|ck|public.event_target.event_target_past_groups_check",
+        "n|ck|public.event_target.event_target_past_groups_check",
+        "e|ck|public.event_target.event_target_past_groups_check",
+        "n|con|public.event_target.event_target_past_groups_check"
+      ],
+      "reads": [
+        "n|tbl|public.event_target",
+        "n|sch|public",
+        "e|col|public.event_target.past_group_type",
+        "e|col|public.event_target.includes_sitting",
+        "e|col|public.event_target.group_id",
+        "e|col|public.event_target.voice_family",
+        "e|col|public.event_target.voice_capability"
+      ]
+    },
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "post_target"
+      ],
+      "writes": [
+        "s|ck|public.post_target.post_target_not_empty_check",
+        "n|ck|public.post_target.post_target_not_empty_check",
+        "e|ck|public.post_target.post_target_not_empty_check",
+        "n|con|public.post_target.post_target_not_empty_check"
+      ],
+      "reads": [
+        "n|tbl|public.post_target",
+        "n|sch|public",
+        "e|col|public.post_target.group_id",
+        "e|col|public.post_target.voice_family",
+        "e|col|public.post_target.voice_capability",
+        "e|col|public.post_target.past_group_type"
+      ]
+    },
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "post_target"
+      ],
+      "writes": [
+        "s|ck|public.post_target.post_target_voice_criterion_check",
+        "n|ck|public.post_target.post_target_voice_criterion_check",
+        "e|ck|public.post_target.post_target_voice_criterion_check",
+        "n|con|public.post_target.post_target_voice_criterion_check"
+      ],
+      "reads": [
+        "n|tbl|public.post_target",
+        "n|sch|public",
+        "e|col|public.post_target.voice_family",
+        "e|col|public.post_target.voice_capability"
+      ]
+    },
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "post_target"
+      ],
+      "writes": [
+        "s|ck|public.post_target.post_target_past_groups_check",
+        "n|ck|public.post_target.post_target_past_groups_check",
+        "e|ck|public.post_target.post_target_past_groups_check",
+        "n|con|public.post_target.post_target_past_groups_check"
+      ],
+      "reads": [
+        "n|tbl|public.post_target",
+        "n|sch|public",
+        "e|col|public.post_target.past_group_type",
+        "e|col|public.post_target.includes_sitting",
+        "e|col|public.post_target.group_id",
+        "e|col|public.post_target.voice_family",
+        "e|col|public.post_target.voice_capability"
+      ]
+    },
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "post"
+      ],
+      "writes": [
+        "s|ck|public.post.post_include_former_check",
+        "n|ck|public.post.post_include_former_check",
+        "e|ck|public.post.post_include_former_check",
+        "n|con|public.post.post_include_former_check"
+      ],
+      "reads": [
+        "n|tbl|public.post",
+        "n|sch|public",
+        "e|col|public.post.audience_all",
+        "e|col|public.post.include_former"
+      ]
+    },
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "event"
+      ],
+      "writes": [
+        "s|ck|public.event.event_include_former_check",
+        "n|ck|public.event.event_include_former_check",
+        "e|ck|public.event.event_include_former_check",
+        "n|con|public.event.event_include_former_check"
+      ],
+      "reads": [
+        "n|tbl|public.event",
+        "n|sch|public",
+        "e|col|public.event.audience_all",
+        "e|col|public.event.include_former"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "event_target",
+        "voice_family"
+      ],
+      "writes": [
+        "s|col|public.event_target.voice_family",
+        "n|col|public.event_target.voice_family",
+        "e|col|public.event_target.voice_family"
+      ],
+      "reads": [
+        "n|tbl|public.event_target",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "post_target",
+        "voice_family"
+      ],
+      "writes": [
+        "s|col|public.post_target.voice_family",
+        "n|col|public.post_target.voice_family",
+        "e|col|public.post_target.voice_family"
+      ],
+      "reads": [
+        "n|tbl|public.post_target",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "event",
+        "include_former"
+      ],
+      "writes": [
+        "s|col|public.event.include_former",
+        "n|col|public.event.include_former",
+        "e|col|public.event.include_former"
+      ],
+      "reads": [
+        "n|tbl|public.event",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "post",
+        "include_former"
+      ],
+      "writes": [
+        "s|col|public.post.include_former",
+        "n|col|public.post.include_former",
+        "e|col|public.post.include_former"
+      ],
+      "reads": [
+        "n|tbl|public.post",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "event",
+        "audience_membership"
+      ],
+      "writes": [
+        "s|colprop|public.event.audience_membership.notNull",
+        "s|colprop|public.event.audience_membership.default"
+      ],
+      "reads": [
+        "n|tbl|public.event",
+        "n|sch|public",
+        "n|col|public.event.audience_membership"
+      ],
+      "sqlHash": "26044f924efd1e2f"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "event",
+        "visibility"
+      ],
+      "writes": [
+        "s|colprop|public.event.visibility.notNull",
+        "s|colprop|public.event.visibility.default"
+      ],
+      "reads": [
+        "n|tbl|public.event",
+        "n|sch|public",
+        "n|col|public.event.visibility"
+      ],
+      "sqlHash": "790b70fff1af189a"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "post",
+        "audience_membership"
+      ],
+      "writes": [
+        "s|colprop|public.post.audience_membership.notNull",
+        "s|colprop|public.post.audience_membership.default"
+      ],
+      "reads": [
+        "n|tbl|public.post",
+        "n|sch|public",
+        "n|col|public.post.audience_membership"
+      ],
+      "sqlHash": "6688cb19e51bb50a"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "post",
+        "visibility"
+      ],
+      "writes": [
+        "s|colprop|public.post.visibility.notNull",
+        "s|colprop|public.post.visibility.default"
+      ],
+      "reads": [
+        "n|tbl|public.post",
+        "n|sch|public",
+        "n|col|public.post.visibility"
+      ],
+      "sqlHash": "f94c51ffdcf7af30"
+    },
+    {
+      "statementType": "alter_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "event_target"
+      ],
+      "writes": [
+        "s|uq|public.event_target.event_target_unique"
+      ],
+      "reads": [
+        "n|tbl|public.event_target",
+        "n|sch|public",
+        "n|col|public.event_target.event_id",
+        "n|col|public.event_target.group_id",
+        "n|col|public.event_target.voice_capability",
+        "n|col|public.event_target.past_group_type",
+        "n|col|public.event_target.includes_sitting",
+        "e|col|public.event_target.event_id",
+        "e|col|public.event_target.group_id",
+        "e|col|public.event_target.voice_family",
+        "e|col|public.event_target.voice_capability",
+        "e|col|public.event_target.past_group_type",
+        "e|col|public.event_target.includes_sitting"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.event_target.event_id.group_id.includes_sitting.past_group_type.voice_capability.voice_family"
+      ],
+      "sqlHash": "8976793836a28e8f"
+    },
+    {
+      "statementType": "alter_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "post_target"
+      ],
+      "writes": [
+        "s|uq|public.post_target.post_target_unique"
+      ],
+      "reads": [
+        "n|tbl|public.post_target",
+        "n|sch|public",
+        "n|col|public.post_target.post_id",
+        "n|col|public.post_target.group_id",
+        "n|col|public.post_target.voice_capability",
+        "n|col|public.post_target.past_group_type",
+        "n|col|public.post_target.includes_sitting",
+        "e|col|public.post_target.post_id",
+        "e|col|public.post_target.group_id",
+        "e|col|public.post_target.voice_family",
+        "e|col|public.post_target.voice_capability",
+        "e|col|public.post_target.past_group_type",
+        "e|col|public.post_target.includes_sitting"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.post_target.group_id.includes_sitting.past_group_type.post_id.voice_capability.voice_family"
+      ],
+      "sqlHash": "eb5d4f8a241a7860"
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "event_target"
+      ],
+      "writes": [
+        "s|ck|public.event_target.event_target_one_criterion_check",
+        "n|ck|public.event_target.event_target_one_criterion_check",
+        "e|ck|public.event_target.event_target_one_criterion_check",
+        "n|con|public.event_target.event_target_one_criterion_check"
+      ],
+      "reads": [
+        "n|tbl|public.event_target",
+        "n|sch|public",
+        "n|col|public.event_target.group_id",
+        "n|col|public.event_target.voice_capability",
+        "n|col|public.event_target.past_group_type"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "event_target"
+      ],
+      "writes": [
+        "s|ck|public.event_target.event_target_includes_sitting_check",
+        "n|ck|public.event_target.event_target_includes_sitting_check",
+        "e|ck|public.event_target.event_target_includes_sitting_check",
+        "n|con|public.event_target.event_target_includes_sitting_check"
+      ],
+      "reads": [
+        "n|tbl|public.event_target",
+        "n|sch|public",
+        "n|col|public.event_target.past_group_type",
+        "n|col|public.event_target.includes_sitting"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "post_target"
+      ],
+      "writes": [
+        "s|ck|public.post_target.post_target_one_criterion_check",
+        "n|ck|public.post_target.post_target_one_criterion_check",
+        "e|ck|public.post_target.post_target_one_criterion_check",
+        "n|con|public.post_target.post_target_one_criterion_check"
+      ],
+      "reads": [
+        "n|tbl|public.post_target",
+        "n|sch|public",
+        "n|col|public.post_target.group_id",
+        "n|col|public.post_target.voice_capability",
+        "n|col|public.post_target.past_group_type"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "post_target"
+      ],
+      "writes": [
+        "s|ck|public.post_target.post_target_includes_sitting_check",
+        "n|ck|public.post_target.post_target_includes_sitting_check",
+        "e|ck|public.post_target.post_target_includes_sitting_check",
+        "n|con|public.post_target.post_target_includes_sitting_check"
+      ],
+      "reads": [
+        "n|tbl|public.post_target",
+        "n|sch|public",
+        "n|col|public.post_target.past_group_type",
+        "n|col|public.post_target.includes_sitting"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "event_target",
+        "name": "event_target_one_criterion_check",
+        "value": "num_nonnulls(\"group_id\", \"voice_capability\", \"past_group_type\") = 1",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "event_target",
+        "name": "event_target_includes_sitting_check",
+        "value": "\"past_group_type\" IS NOT NULL OR NOT \"includes_sitting\"",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "post_target",
+        "name": "post_target_one_criterion_check",
+        "value": "num_nonnulls(\"group_id\", \"voice_capability\", \"past_group_type\") = 1",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "post_target",
+        "name": "post_target_includes_sitting_check",
+        "value": "\"past_group_type\" IS NOT NULL OR NOT \"includes_sitting\"",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"event_target\",\"voice_family\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"post_target\",\"voice_family\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"event\",\"include_former\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"post\",\"include_former\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"event_target\",\"event_target_not_empty_check\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"post_target\",\"post_target_not_empty_check\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"post\",\"post_include_former_check\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"event\",\"event_include_former_check\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"event_target\",\"event_target_voice_criterion_check\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"event_target\",\"event_target_past_groups_check\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"post_target\",\"post_target_voice_criterion_check\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"post_target\",\"post_target_past_groups_check\"]"
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"event\",\"audience_membership\"]",
+      "set": {
+        "notNull": true,
+        "default": "'{\"active\":true,\"passive\":false,\"former\":false}'"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"event\",\"visibility\"]",
+      "set": {
+        "notNull": true,
+        "default": "'{\"csk\":false,\"choirs\":[],\"active\":true,\"passive\":true,\"former\":false}'"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"post\",\"audience_membership\"]",
+      "set": {
+        "notNull": true,
+        "default": "'{\"active\":true,\"passive\":false,\"former\":false}'"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"post\",\"visibility\"]",
+      "set": {
+        "notNull": true,
+        "default": "'{\"csk\":false,\"choirs\":[],\"active\":true,\"passive\":true,\"former\":false}'"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "uniques\u0000[\"public\",\"event_target\",\"event_target_unique\"]",
+      "set": {
+        "columns": [
+          "event_id",
+          "group_id",
+          "voice_capability",
+          "past_group_type",
+          "includes_sitting"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "uniques\u0000[\"public\",\"post_target\",\"post_target_unique\"]",
+      "set": {
+        "columns": [
+          "post_id",
+          "group_id",
+          "voice_capability",
+          "past_group_type",
+          "includes_sitting"
+        ]
+      }
+    }
+  ]
+}

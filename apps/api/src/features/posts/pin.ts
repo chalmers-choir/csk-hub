@@ -1,5 +1,5 @@
 import { getErrorCode } from "@csk-hub/shared/shared/errors"
-import { and, asc, eq, exists, isNotNull, notExists, sql } from "drizzle-orm"
+import { and, asc, eq, exists, isNotNull, sql } from "drizzle-orm"
 import { AUTHORIZATION_DENIED } from "@/core/authz"
 import { postPinScope } from "@/core/authz/post-policies"
 import { post, postTarget, postTargetColumns } from "@/core/db/schema/posts"
@@ -26,8 +26,6 @@ export async function setPostPin(
       const observed = await readTargets(postId)
       const { relationships } = await getPostScope(tx, access, {
         publisherGroupId: null,
-        audienceAll: false,
-        includeFormer: false,
         targets: observed
       })
       // Pin operations serialize before any Post lock, since a confirmed replacement locks two Posts.
@@ -44,7 +42,6 @@ export async function setPostPin(
       if (Boolean(resource.pinnedAt) === pinned) return { status: "success" }
 
       if (pinned) {
-        const scopeTargets = tx.select({ id: postTarget.id }).from(postTarget).where(eq(postTarget.postId, post.id))
         const choirTargets = tx
           .select({ id: postTarget.id })
           .from(postTarget)
@@ -56,7 +53,7 @@ export async function setPostPin(
             and(
               eq(post.status, "Published"),
               isNotNull(post.pinnedAt),
-              scope === "csk" ? and(post.audienceAll, notExists(scopeTargets)) : exists(choirTargets)
+              scope === "csk" ? post.audienceAll : exists(choirTargets)
             )
           )
           .orderBy(asc(post.pinnedAt), asc(post.id))

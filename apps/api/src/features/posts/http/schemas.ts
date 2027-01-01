@@ -1,4 +1,4 @@
-import { VOICE_DIVISIONS, VOICE_FAMILIES } from "@csk-hub/shared/features/voice/model"
+import { VOICE_DIVISIONS } from "@csk-hub/shared/features/voice/model"
 import { PAST_GROUP_TYPES } from "@csk-hub/shared/core/org-structure"
 import { z } from "@hono/zod-openapi"
 
@@ -6,7 +6,6 @@ export const RichTextDocumentSchema = z.record(z.string(), z.unknown()).openapi(
   description: "The editor's document (ProseMirror JSON), restricted to what a Post body may contain."
 })
 
-export const VoiceFamilySchema = z.enum(VOICE_FAMILIES)
 export const PastGroupTypeSchema = z.enum(PAST_GROUP_TYPES)
 export const VoiceCapabilitySchema = z.enum(VOICE_DIVISIONS)
 

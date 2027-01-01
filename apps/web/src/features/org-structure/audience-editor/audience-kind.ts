@@ -1,8 +1,9 @@
 import type { IsoDate } from "@csk-hub/shared/core/dates"
 import {
+  audienceKindOfGroup,
   type CommitteeEnd,
   currentOrganisationYear,
-  GroupType,
+  type GroupType,
   isPastCommittee,
   type PastGroupType
 } from "@csk-hub/shared/core/org-structure"
@@ -23,13 +24,9 @@ export function pastYearOf(group: CommitteeEnd, day: IsoDate) {
   return group.organisationYear ?? (group.archivedOn ? currentOrganisationYear(group.archivedOn) : undefined)
 }
 
-/** The choice a Group is listed under. One that is over stands for its pateter. The Board, Föräldramötet and every other kind of Group go with the committees. */
+/** The choice a Group is listed under. One that is over stands for its pateter. */
 export function kindOfGroup({ type, pastYear }: Group): ChecklistKind | "pateter" {
-  if (pastYear !== undefined) return "pateter"
-  if (type === GroupType.Choir) return "choirs"
-  if (type === GroupType.Section) return "sections"
-  if (type === GroupType.GigGroup) return "gigGroups"
-  return "committees"
+  return pastYear === undefined ? audienceKindOfGroup(type) : "pateter"
 }
 
 /** The choice that can show all of these Targets, if any. A combination has none, so it must be chosen anew. */
@@ -48,11 +45,9 @@ export function targetsFor(kind: AudienceKind, targets: readonly AudienceTarget[
   return targets.filter((target) => kindOfTarget(target, groups) === kind)
 }
 
-/** A whole Group, every past committee of a type, or a Voice capability across CSK. Anything else has no choice of its own. */
 function kindOfTarget(target: AudienceTarget, groups: readonly Group[]): ChecklistKind | "pateter" | undefined {
   if (target.pastGroupType) return "pateter"
-  if (target.groupId === null) return target.voiceCapability ? "capabilities" : undefined
-  if (target.voiceFamily || target.voiceCapability) return undefined
+  if (target.voiceCapability) return "capabilities"
   const group = groups.find(({ value }) => value === target.groupId)
   return group && kindOfGroup(group)
 }

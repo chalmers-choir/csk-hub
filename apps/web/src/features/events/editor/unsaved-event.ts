@@ -12,7 +12,7 @@ import {
   type RegistrationQuestionTopic
 } from "@csk-hub/shared/features/events/model"
 import { REGISTRATION_QUESTION_TOPIC_VALUES } from "@csk-hub/shared/shared/enum-values"
-import { isVoiceDivision, isVoiceFamily } from "@csk-hub/shared/features/voice/model"
+import { isVoiceDivision } from "@csk-hub/shared/features/voice/model"
 
 const TEXT_FIELDS = [
   "title",
@@ -67,22 +67,17 @@ export function parseStoredEvent(value: unknown): EventFormValues | null {
   const text = (field: string) => (typeof stored[field] === "string" ? (stored[field] as string) : "")
   const list = (field: string) => rows(stored[field])
 
-  const visibility = visibilitySchema.optional().safeParse(stored.visibility)
-  const membership = audienceMembershipSchema.optional().safeParse(stored.audienceMembership)
+  const visibility = visibilitySchema.safeParse(stored.visibility)
+  const membership = audienceMembershipSchema.safeParse(stored.audienceMembership)
   if (!visibility.success || !membership.success) return null
   const targets: EventFormValues["targets"] = []
   for (const row of list("targets")) {
-    const voice = row.voiceFamily
-    // An invalid stored voice must not silently become "any voice", broadening the audience.
-    if (voice !== "" && !isVoiceFamily(voice)) return null
     const capability = row.voiceCapability ?? ""
     if (capability !== "" && !isVoiceDivision(capability)) return null
-    if (voice && capability) return null
     const pastGroupType = row.pastGroupType ? PAST_GROUP_TYPES.find((type) => type === row.pastGroupType) : ""
     if (pastGroupType === undefined) return null
     targets.push({
       groupId: typeof row.groupId === "string" ? row.groupId : "",
-      voiceFamily: voice,
       voiceCapability: capability,
       pastGroupType,
       includesSitting: row.includesSitting === true
@@ -101,10 +96,8 @@ export function parseStoredEvent(value: unknown): EventFormValues | null {
     targets,
     // A copy from before everyone was a choice of its own must be given an audience again, not shown to everyone.
     audienceAll: stored.audienceAll === true,
-    visibleToAll: stored.visibleToAll === true,
-    ...(visibility.data ? { visibility: visibility.data } : {}),
-    ...(membership.data ? { audienceMembership: membership.data } : {}),
-    includeFormer: stored.includeFormer === true,
+    visibility: visibility.data,
+    audienceMembership: membership.data,
     details: list("details").map((row) => ({
       label: typeof row.label === "string" ? row.label : "",
       value: typeof row.value === "string" ? row.value : ""

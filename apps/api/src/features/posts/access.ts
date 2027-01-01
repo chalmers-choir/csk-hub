@@ -1,7 +1,6 @@
 import { audienceStatus } from "@csk-hub/shared/shared/visibility"
 import { PAST_GROUP_TYPES } from "@csk-hub/shared/core/org-structure"
-import { VOICE_FAMILIES } from "@csk-hub/shared/features/voice/model"
-import { and, eq, exists, inArray, isNotNull, isNull, not, or, sql } from "drizzle-orm"
+import { and, eq, exists, inArray, isNull, not, or, sql } from "drizzle-orm"
 import { AuthorizationDeniedError, type RequestAuthorization } from "@/core/authz"
 import type { AuthorizationActor, PostAddress, PostRelationships } from "@/core/authz/model"
 import { matchesPostTarget, postReaderChoirs, targetedPostMemberships } from "@/core/authz/post-audience"
@@ -14,7 +13,11 @@ import { getPostAuthorizationFacts, lockCurrentGroupAuthorizationFacts } from "@
  * For writes only: fresh identity and relationship/archive locks, acquired before any Post lock.
  * The Group ids come from the proposed address, when the write has one, so the locks cover what it will name.
  */
-export async function getPostScope(database: Transaction, access: RequestAuthorization, address?: PostAddress) {
+export async function getPostScope(
+  database: Transaction,
+  access: RequestAuthorization,
+  address?: Pick<PostAddress, "publisherGroupId" | "targets">
+) {
   const actor = access.requirePermission({ action: "app.access" })
   const groupIds = address
     ? [address.publisherGroupId, ...address.targets.map((target) => target.groupId)].filter((id) => id !== null)
@@ -72,14 +75,8 @@ export function publishedPostAudience(database: Database, actor: AuthorizationAc
 function inAudience(database: Database, actor: AuthorizationActor, relationships: PostRelationships) {
   const status = { [audienceStatus(relationships.associationStatus)]: true }
   return and(
-    or(isNull(post.audienceMembership), sql`${post.audienceMembership} @> ${JSON.stringify(status)}::jsonb`),
-    or(
-      and(
-        not(hasTargets(database)),
-        or(openToEveryone(relationships), and(isNotNull(post.audienceMembership), post.audienceAll))
-      ),
-      matchesSomeTarget(database, actor, relationships)
-    )
+    sql`${post.audienceMembership} @> ${JSON.stringify(status)}::jsonb`,
+    or(and(post.audienceAll, not(hasTargets(database))), matchesSomeTarget(database, actor, relationships))
   )
 }
 
@@ -87,25 +84,11 @@ function hasTargets(database: Database) {
   return exists(database.select({ id: postTarget.postId }).from(postTarget).where(eq(postTarget.postId, post.id)))
 }
 
-function openToEveryone({ associationStatus }: PostRelationships) {
-  return associationStatus === "former" ? and(post.audienceAll, post.includeFormer) : post.audienceAll
-}
-
 function matchesSomeTarget(database: Database, actor: AuthorizationActor, relationships: PostRelationships) {
   const memberIds = targetedPostMemberships(actor, relationships).map((m) => m.groupId)
-  const voiceMatches = VOICE_FAMILIES.map((voiceFamily) => {
-    const scopes = relationships.groups
-      .filter((g) => matchesPostTarget(actor, { groupId: g.id, voiceFamily }, relationships))
-      .map((g) => g.id)
-    const cskWide = matchesPostTarget(actor, { groupId: null, voiceFamily }, relationships)
-    return and(
-      sql`${postTarget.voiceFamily}::voice = ${voiceFamily}::voice`,
-      or(cskWide ? isNull(postTarget.groupId) : sql`false`, inArray(postTarget.groupId, scopes))
-    )
-  })
   const typesMatched = (includesSitting: boolean) =>
     PAST_GROUP_TYPES.filter((pastGroupType) =>
-      matchesPostTarget(actor, { groupId: null, voiceFamily: null, pastGroupType, includesSitting }, relationships)
+      matchesPostTarget(actor, { groupId: null, pastGroupType, includesSitting }, relationships)
     )
   return exists(
     database
@@ -115,15 +98,10 @@ function matchesSomeTarget(database: Database, actor: AuthorizationActor, relati
         and(
           eq(postTarget.postId, post.id),
           or(
-            isNull(postTarget.pastGroupType),
+            inArray(postTarget.groupId, memberIds),
+            inArray(sql`${postTarget.voiceCapability}::voice`, relationships.voiceCapabilities ?? []),
             inArray(postTarget.pastGroupType, typesMatched(false)),
             and(postTarget.includesSitting, inArray(postTarget.pastGroupType, typesMatched(true)))
-          ),
-          or(isNull(postTarget.groupId), inArray(postTarget.groupId, memberIds)),
-          or(isNull(postTarget.voiceFamily), ...voiceMatches),
-          or(
-            isNull(postTarget.voiceCapability),
-            inArray(sql`${postTarget.voiceCapability}::voice`, relationships.voiceCapabilities ?? [])
           )
         )
       )
@@ -155,7 +133,6 @@ export function publishedPostVisibility(
           and(isNull(post.publisherGroupId), eq(post.authorId, actor.userId)),
           inArray(post.publisherGroupId, managedPostGroupIds(actor, relationships)),
           inAudience(database, actor, relationships),
-          and(hasTargets(database), openToEveryone(relationships)),
           extraReader(actor, relationships)
         )
   )

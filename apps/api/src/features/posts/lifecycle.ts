@@ -1,6 +1,6 @@
 import type { RichTextDocument } from "@csk-hub/shared/features/rich-text/document"
 import { isPrivateAudience } from "@csk-hub/shared/core/org-structure"
-import { visibleToChoirs } from "@csk-hub/shared/shared/visibility"
+import { NOBODY_ELSE } from "@csk-hub/shared/shared/visibility"
 import { and, eq, or, sql } from "drizzle-orm"
 import type { PostAddress, PostAudienceTarget } from "@/core/authz/model"
 import { samePostTargets } from "@/core/authz/post-audience"
@@ -11,9 +11,7 @@ import { queuePostPublication, queuePostRefresh } from "./refresh"
 import { isPostId } from "./post-id"
 
 /** Validated content with its publisher and audience, which never default to all of CSK. */
-export type PostContent = { title: string; body: RichTextDocument } & PostAddress & {
-    voiceCapabilityTargetsSupported?: boolean
-  }
+export type PostContent = { title: string; body: RichTextDocument } & PostAddress
 type SavedPost = { id: string }
 
 const publicationColumns = {
@@ -25,8 +23,7 @@ const publicationColumns = {
   status: post.status,
   audienceMembership: post.audienceMembership,
   visibility: post.visibility,
-  audienceAll: post.audienceAll,
-  includeFormer: post.includeFormer
+  audienceAll: post.audienceAll
 }
 
 function findPublicationForUpdate(tx: Database, id: string) {
@@ -53,19 +50,10 @@ async function replaceTargets(database: Database, postId: string, targets: PostA
 
 /** A Post for a committee or for pateter is private: nobody outside its audience is added as a reader. */
 async function storedContent(tx: Database, content: PostContent) {
-  const { title, body, publisherGroupId, audienceMembership = null } = content
-  const groupIds = content.targets.flatMap(({ groupId }) => (groupId ? [groupId] : []))
-  const isPrivate = isPrivateAudience(content.targets, await listGroupNames(tx, groupIds))
-  const visibility = content.visibility ?? null
-  return {
-    title,
-    body,
-    publisherGroupId,
-    audienceMembership,
-    audienceAll: content.audienceAll && !isPrivate,
-    includeFormer: content.includeFormer && !isPrivate,
-    visibility: isPrivate && visibility ? visibleToChoirs([]) : visibility
-  }
+  const { targets, ...stored } = content
+  const groupIds = targets.flatMap(({ groupId }) => (groupId ? [groupId] : []))
+  const isPrivate = isPrivateAudience(targets, await listGroupNames(tx, groupIds))
+  return isPrivate ? { ...stored, visibility: NOBODY_ELSE } : stored
 }
 
 /** Persistence only: callers authorize and lock organisational facts in the enclosing transaction. */
@@ -110,11 +98,10 @@ async function saveContent(
     if (!input.draft && !previous) return null
     const oldTargets = await readTargets(tx, input.postId)
     const audienceChanged = sql`(${!samePostTargets(oldTargets, targets)}
-      or ${post.audienceMembership} is distinct from ${content.audienceMembership ? JSON.stringify(content.audienceMembership) : null}::jsonb
-      or ${post.audienceAll} is distinct from ${content.audienceAll}
-      or ${post.includeFormer} is distinct from ${content.includeFormer})`
+      or ${post.audienceMembership} is distinct from ${JSON.stringify(content.audienceMembership)}::jsonb
+      or ${post.audienceAll} is distinct from ${content.audienceAll})`
     const changed = sql`(${post.title} is distinct from ${content.title} or ${post.body} is distinct from ${JSON.stringify(content.body)}::jsonb
-      or ${post.visibility} is distinct from ${content.visibility ? JSON.stringify(content.visibility) : null}::jsonb
+      or ${post.visibility} is distinct from ${JSON.stringify(content.visibility)}::jsonb
       or ${audienceChanged})`
     const edited = sql`${changed} and ${post.status} <> 'Draft'`
     const groupEdit = sql`${post.publisherGroupId} is not null and ${edited}`

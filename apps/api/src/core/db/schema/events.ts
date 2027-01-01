@@ -1,5 +1,5 @@
 import type { PastGroupType } from "@csk-hub/shared/core/org-structure"
-import type { MembershipSelection, Visibility } from "@csk-hub/shared/shared/visibility"
+import { ACTIVE_ONLY, type MembershipSelection, NOBODY_ELSE, type Visibility } from "@csk-hub/shared/shared/visibility"
 import {
   EVENT_STATUS_VALUES,
   EVENT_TYPE_VALUES,
@@ -29,7 +29,7 @@ import {
 } from "drizzle-orm/pg-core"
 import { user } from "./auth"
 import { group, groupType } from "./org-structure"
-import { voiceDivision, voiceFamily } from "./voice"
+import { voiceDivision } from "./voice"
 
 // Drizzle cannot express triggers, so `drizzle/20261008134757_events/migration.sql` carries these additions written
 // by hand, each marked "Hand-written in drizzle/20261008134757_events/migration.sql" here and "Added by hand" there:
@@ -117,14 +117,12 @@ export const event = pgTable(
     participationMode: participationMode("participation_mode").notNull(),
     // Decides who may edit; not the audience.
     organiserGroupId: uuid("organiser_group_id").references(() => group.id, { onDelete: "restrict" }),
-    // Null on Events from before the choice, which keep their original rules for access and answers.
-    audienceMembership: jsonb("audience_membership").$type<MembershipSelection>(),
+    // The defaults reach the fewest: active members in the audience, and nobody else.
+    audienceMembership: jsonb("audience_membership").$type<MembershipSelection>().default(ACTIVE_ONLY).notNull(),
+    visibility: jsonb("visibility").$type<Visibility>().default(NOBODY_ELSE).notNull(),
     // No database default: a forgotten audience would address all of CSK. Without this and without Targets the
     // Event is for nobody, so a Target that goes missing hides the Event instead of showing it to everyone.
-    visibility: jsonb("visibility").$type<Visibility>(),
     audienceAll: boolean("audience_all").notNull(),
-    // Everyone in CSK leaves out Former members unless the organiser includes them.
-    includeFormer: boolean("include_former").default(false).notNull(),
     // The most confirmed Registrations; null for no limit.
     registrationCapacity: integer("registration_capacity"),
     seriesId: uuid("series_id").references(() => eventSeries.id, { onDelete: "restrict" }),
@@ -138,7 +136,6 @@ export const event = pgTable(
     index("event_starts_at_idx").on(table.startsAt),
     index("event_series_id_idx").on(table.seriesId),
     index("event_organiser_group_id_idx").on(table.organiserGroupId),
-    check("event_include_former_check", sql`${table.audienceAll} or not ${table.includeFormer}`),
     check("event_title_not_blank_check", sql`length(btrim(${table.title})) > 0`),
     check("event_period_check", sql`${table.endsAt} > ${table.startsAt}`),
     check("event_call_time_check", sql`${table.callTime} IS NULL OR ${table.callTime} <= ${table.startsAt}`),
@@ -219,9 +216,9 @@ export const socialEvent = pgTable(
 )
 
 /**
- * Several rows are OR'ed; inside a row, the Group and the Voice criterion are AND'ed. Everyone in CSK
- * is said on the Event, never by having no rows. The audience is computed from these and dated
- * Memberships, never stored.
+ * Each row names one thing, and any row is enough. The rows of an Event are all of one kind, which the app
+ * checks. Everyone in CSK is said on the Event, never by having no rows. The audience is computed from these
+ * and dated Memberships, never stored.
  */
 export const eventTarget = pgTable(
   "event_target",
@@ -231,8 +228,6 @@ export const eventTarget = pgTable(
       .notNull()
       .references(() => event.id, { onDelete: "cascade" }),
     groupId: uuid("group_id").references(() => group.id, { onDelete: "restrict" }),
-    // A `voice_family` domain column: filters cast it, `${eventTarget.voiceFamily}::voice = 'B'`.
-    voiceFamily: voiceFamily("voice_family"),
     voiceCapability: voiceDivision("voice_capability"),
     // Every committee of the type that is over, in place of a Group. The sitting one only joins them when asked to.
     pastGroupType: groupType("past_group_type").$type<PastGroupType>(),
@@ -240,25 +235,16 @@ export const eventTarget = pgTable(
   },
   (table) => [
     unique("event_target_unique")
-      .on(
-        table.eventId,
-        table.groupId,
-        table.voiceFamily,
-        table.voiceCapability,
-        table.pastGroupType,
-        table.includesSitting
-      )
+      .on(table.eventId, table.groupId, table.voiceCapability, table.pastGroupType, table.includesSitting)
       .nullsNotDistinct(),
     index("event_target_group_id_idx").on(table.groupId),
     check(
-      "event_target_not_empty_check",
-      sql`${table.groupId} IS NOT NULL OR ${table.voiceFamily} IS NOT NULL OR ${table.voiceCapability} IS NOT NULL OR ${table.pastGroupType} IS NOT NULL`
+      "event_target_one_criterion_check",
+      sql`num_nonnulls(${table.groupId}, ${table.voiceCapability}, ${table.pastGroupType}) = 1`
     ),
-    check("event_target_voice_criterion_check", sql`${table.voiceFamily} IS NULL OR ${table.voiceCapability} IS NULL`),
     check(
-      "event_target_past_groups_check",
-      sql`CASE WHEN ${table.pastGroupType} IS NULL THEN NOT ${table.includesSitting}
-        ELSE num_nonnulls(${table.groupId}, ${table.voiceFamily}, ${table.voiceCapability}) = 0 END`
+      "event_target_includes_sitting_check",
+      sql`${table.pastGroupType} IS NOT NULL OR NOT ${table.includesSitting}`
     )
   ]
 )
@@ -266,7 +252,6 @@ export const eventTarget = pgTable(
 /** What a Target says, for reading it. */
 export const eventTargetColumns = {
   groupId: eventTarget.groupId,
-  voiceFamily: eventTarget.voiceFamily,
   voiceCapability: eventTarget.voiceCapability,
   pastGroupType: eventTarget.pastGroupType,
   includesSitting: eventTarget.includesSitting

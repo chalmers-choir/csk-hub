@@ -1,30 +1,8 @@
-import {
-  isValidMembership,
-  MEMBERSHIP_STATUSES,
-  ACTIVE_ONLY,
-  type MembershipSelection
-} from "@csk-hub/shared/shared/visibility"
+import { isValidMembership, MEMBERSHIP_STATUSES, type MembershipSelection } from "@csk-hub/shared/shared/visibility"
 import { useId } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { Checkbox } from "@/shared/ui/base/checkbox"
 import { FieldError } from "@/shared/ui/base/field"
-
-/** The statuses an address from before the choice reaches, so that the editor shows what already holds. */
-export function audienceMembershipOf({
-  audienceMembership,
-  audienceAll,
-  includeFormer,
-  hasTargets
-}: {
-  audienceMembership?: MembershipSelection
-  audienceAll: boolean
-  includeFormer: boolean
-  hasTargets: boolean
-}): MembershipSelection {
-  if (audienceMembership) return audienceMembership
-  if (!audienceAll && !hasTargets) return ACTIVE_ONLY
-  return { active: true, passive: true, former: hasTargets || includeFormer }
-}
 
 /** The membership statuses an audience or its visibility reaches. */
 export function MembershipFields({
@@ -69,10 +47,9 @@ export function useMembershipNames() {
       .join(", ")
 }
 
-/** Says which statuses an audience is for; nothing for one from before the choice. */
-export function AudienceMembership({ value }: { value: MembershipSelection | null | undefined }) {
+/** Says which statuses an audience is for. */
+export function AudienceMembership({ value }: { value: MembershipSelection }) {
   const t = useTranslations("Audience")
   const names = useMembershipNames()
-  if (!value) return null
   return <span className="text-xs text-muted-foreground">{`${t("membership")} · ${names(value)}`}</span>
 }

@@ -92,19 +92,16 @@ function isActiveSection(groups: readonly GroupAttributes[], groupId: string): b
   return groups.some(({ id, type, active }) => id === groupId && type === GroupType.Section && active)
 }
 
-/** Whether the Event calls this very Section, by itself, through its Choir or by Voice. Other Groups don't count. */
+/** Whether the Event calls this very Section, by itself, through its Choir or by Voice capability. Other Groups don't count. */
 function isSectionCalled(
   section: AudienceMembership,
   targets: readonly AudienceTarget[],
   capabilities: PermissionContext["attendance.view"]["member"]["voiceCapabilities"]
 ): boolean {
-  return targets.some(({ groupId, groupType, voiceFamily, voiceCapability, pastGroupType }) => {
-    if (pastGroupType) return false
+  return targets.some(({ groupId, groupType, voiceCapability }) => {
+    if (voiceCapability) return capabilities?.includes(voiceCapability) === true
     const callsItsChoir = groupType === GroupType.Choir && groupId === section.choirId
     const callsTheSection = groupType === GroupType.Section && groupId === section.groupId
-    const isInScope = groupId === null || callsItsChoir || callsTheSection
-    const singsVoice = voiceFamily === null || section.voice?.slice(0, 1) === voiceFamily
-
-    return isInScope && singsVoice && (!voiceCapability || capabilities?.includes(voiceCapability) === true)
+    return callsItsChoir || callsTheSection
   })
 }

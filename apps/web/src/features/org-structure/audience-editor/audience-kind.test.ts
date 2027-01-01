@@ -10,7 +10,7 @@ const groups = [
   { value: "gig", type: GroupType.GigGroup },
   { value: "earlier-board", type: GroupType.Board, pastYear: 2025 }
 ]
-const any = { groupId: null, voiceFamily: null, voiceCapability: null, pastGroupType: null, includesSitting: false }
+const any = { groupId: null, voiceCapability: null, pastGroupType: null, includesSitting: false }
 const mk = { ...any, groupId: "mk" }
 const kkb = { ...any, groupId: "kkb" }
 const canSingB2 = { ...any, voiceCapability: "B2" as const }
@@ -28,9 +28,7 @@ test("an audience opens under the choice that shows all of it", () => {
 
   const combinations = [
     [mk, kkb],
-    [{ ...canSingB2, groupId: "mk" }],
-    [{ ...mk, voiceFamily: "B" as const }],
-    [{ ...any, voiceFamily: "B" as const }]
+    [mk, canSingB2]
   ]
   for (const targets of combinations) expect(audienceKindOf(false, targets, groups)).toBe("")
 })

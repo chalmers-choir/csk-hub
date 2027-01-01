@@ -1,3 +1,4 @@
+import { ACTIVE_ONLY, NOBODY_ELSE } from "@csk-hub/shared/shared/visibility"
 import { afterEach, beforeEach, describe, expect, test } from "bun:test"
 import { client } from "@csk-hub/api-client"
 import { MutationObserver, QueryClient } from "@tanstack/react-query"
@@ -67,8 +68,9 @@ describe("a Post written from the form", () => {
     title: "Notice",
     body: paragraph,
     publisherGroupId: null,
+    audienceMembership: ACTIVE_ONLY,
+    visibility: NOBODY_ELSE,
     audienceAll: false,
-    includeFormer: false,
     targets: [],
     publish: false
   }
@@ -81,8 +83,9 @@ describe("a Post written from the form", () => {
         title: "Notice",
         body: paragraph,
         publisherGroupId: null,
+        audienceMembership: ACTIVE_ONLY,
+        visibility: NOBODY_ELSE,
         audienceAll: false,
-        includeFormer: false,
         targets: [],
         publish: false
       }

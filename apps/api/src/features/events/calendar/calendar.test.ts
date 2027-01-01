@@ -1,3 +1,4 @@
+import { EVERY_STATUS, NOBODY_ELSE } from "@csk-hub/shared/shared/visibility"
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import { stockholmInstant } from "@csk-hub/shared/core/dates"
 import type { OrgStructureResult } from "@csk-hub/shared/core/org-structure"
@@ -86,6 +87,8 @@ describe.skipIf(!database)("calendar reads", () => {
         type: "Meeting",
         schedule: { allDay: false, startsAt: at("2026-10-21T18:00"), endsAt: at("2026-10-21T21:00") },
         createdBy: null,
+        audienceMembership: EVERY_STATUS,
+        visibility: NOBODY_ELSE,
         audienceAll: !input.targets?.length,
         ...input
       })
@@ -104,7 +107,7 @@ describe.skipIf(!database)("calendar reads", () => {
     const ids: Record<string, string> = {}
 
     beforeAll(async () => {
-      const kkTarget = { groupId: groups.KK as string, voiceFamily: null }
+      const kkTarget = { groupId: groups.KK as string }
       ids.past = await event(
         {
           title: "Past rehearsal",
@@ -138,7 +141,7 @@ describe.skipIf(!database)("calendar reads", () => {
           title: "Bass sectional",
           type: "Rehearsal",
           schedule: { allDay: false, startsAt: at("2026-10-22T18:00"), endsAt: at("2026-10-22T20:00") },
-          targets: [{ groupId: null, voiceFamily: "B" }]
+          targets: [{ groupId: groups.KKB as string }, { groupId: groups.MKB2 as string }]
         },
         "Published"
       )
@@ -147,7 +150,7 @@ describe.skipIf(!database)("calendar reads", () => {
           title: "Alumnikväll",
           type: "Gig",
           schedule: { allDay: false, startsAt: at("2026-11-14T17:00"), endsAt: at("2026-11-14T19:00") },
-          targets: [{ groupId: groups.Alumnikväll as string, voiceFamily: null }]
+          targets: [{ groupId: groups.Alumnikväll as string }]
         },
         "Published"
       )
@@ -200,36 +203,14 @@ describe.skipIf(!database)("calendar reads", () => {
         {
           title: "Multiple choirs",
           type: "Rehearsal",
-          targets: [
-            { groupId: groups.KK as string, voiceFamily: null },
-            { groupId: groups.MK as string, voiceFamily: null }
-          ]
-        },
-        "Published"
-      )
-      const mixed = await event(
-        {
-          title: "Choir plus basses",
-          type: "Rehearsal",
-          targets: [
-            { groupId: groups.KK as string, voiceFamily: null },
-            { groupId: null, voiceFamily: "B" }
-          ]
-        },
-        "Published"
-      )
-      const sectional = await event(
-        {
-          title: "KK basses only",
-          type: "Rehearsal",
-          targets: [{ groupId: groups.KK as string, voiceFamily: "B" }]
+          targets: [{ groupId: groups.KK as string }, { groupId: groups.MK as string }]
         },
         "Published"
       )
       const { events } = await listUpcomingEvents(t.db, { userId: users.Olof as string, isAdmin: false }, { now: NOW })
       const byId = new Map(events.map((row) => [row.id, row.rehearsalChoir]))
       expect(byId.get(ids.extra)).toBe("KK")
-      for (const id of [ids.ongoing, ids.sectional, multi, mixed, sectional]) expect(byId.get(id)).toBeNull()
+      for (const id of [ids.ongoing, ids.sectional, multi]) expect(byId.get(id)).toBeNull()
       const outsider = await listUpcomingEvents(t.db, { userId: users.Sara as string, isAdmin: false }, { now: NOW })
       expect(outsider.events.some(({ id }) => id === ids.extra)).toBe(false)
       const admin = await listUpcomingEvents(t.db, { userId: users.Admin as string, isAdmin: true }, { now: NOW })
@@ -247,7 +228,7 @@ describe.skipIf(!database)("calendar reads", () => {
       ["upcoming", "2026-11-20"]
     ] as const) {
       const schedule = { allDay: false as const, startsAt: at(`${day}T18:00`), endsAt: at(`${day}T21:00`) }
-      const targets = [{ groupId: choirId, voiceFamily: null }]
+      const targets = [{ groupId: choirId }]
       const first = await event({ title: "Pagination A", type: "Concert", schedule, targets }, "Published")
       const second = await event({ title: "Pagination B", type: "Concert", schedule, targets }, "Published")
       await event(
@@ -255,7 +236,7 @@ describe.skipIf(!database)("calendar reads", () => {
           title: "Pagination hidden",
           type: "Concert",
           schedule,
-          targets: [{ groupId: groups.MK as string, voiceFamily: null }]
+          targets: [{ groupId: groups.MK as string }]
         },
         "Published"
       )
@@ -298,7 +279,7 @@ describe.skipIf(!database)("calendar reads", () => {
           title,
           type: "Rehearsal",
           participationMode: mode,
-          targets: [{ groupId: choirId, voiceFamily: null }],
+          targets: [{ groupId: choirId }],
           schedule: { allDay: false, startsAt: at(`${date}T18:00`), endsAt: at(`${date}T21:00`) }
         },
         status
@@ -352,7 +333,7 @@ describe.skipIf(!database)("calendar reads", () => {
           organiserGroupId: groups.Gigmästeri as string,
           callTime: at("2026-10-21T16:30"),
           gig: { responsibleUserId: responsible, contactName: "Eva Berg", contactDetails: "eva.berg@example.com" },
-          targets: [{ groupId: groups.KK as string, voiceFamily: "B" }],
+          targets: [{ groupId: groups.KKB as string }],
           details: [
             { label: "Dress code", value: "Kavaj" },
             { label: "Bring", value: "Music folder" }
@@ -360,10 +341,7 @@ describe.skipIf(!database)("calendar reads", () => {
         },
         "Published"
       )
-      draftId = await event(
-        { title: "Draft page", targets: [{ groupId: groups.KK as string, voiceFamily: null }] },
-        "Draft"
-      )
+      draftId = await event({ title: "Draft page", targets: [{ groupId: groups.KK as string }] }, "Draft")
       socialId = await event(
         { title: "Sittning", type: "Social", social: { costInfo: "200 kr incl. food" } },
         "Cancelled"
@@ -389,9 +367,7 @@ describe.skipIf(!database)("calendar reads", () => {
           { label: "Dress code", value: "Kavaj" },
           { label: "Bring", value: "Music folder" }
         ],
-        targets: [
-          { group: expect.objectContaining({ type: "choir", name: "KK" }), voiceFamily: "B", voiceCapability: null }
-        ]
+        targets: [{ group: expect.objectContaining({ type: "section", choirName: "KK" }), voiceCapability: null }]
       })
       expect(page?.callTime?.toISOString()).toBe(at("2026-10-21T16:30").toISOString())
       expect(JSON.stringify(page)).not.toContain("Eva Berg")
@@ -433,7 +409,7 @@ describe.skipIf(!database)("calendar reads", () => {
           participationMode: "ResponseRequired",
           respondBy,
           schedule: { allDay: false, startsAt: at("2026-10-28T18:30"), endsAt: at("2026-10-28T20:00") },
-          targets: [{ groupId: groups.KK as string, voiceFamily: null }]
+          targets: [{ groupId: groups.KK as string }]
         },
         "Published"
       )

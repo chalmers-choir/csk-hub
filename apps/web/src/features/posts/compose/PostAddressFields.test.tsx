@@ -1,4 +1,4 @@
-import { ACTIVE_ONLY } from "@csk-hub/shared/shared/visibility"
+import { ACTIVE_ONLY, NOBODY_ELSE } from "@csk-hub/shared/shared/visibility"
 import { afterEach, expect, mock, test } from "bun:test"
 import { registerDom } from "@test/dom"
 import { MotionGlobalConfig } from "motion/react"
@@ -71,8 +71,8 @@ const label = (name: string) => {
 const UNADDRESSED: PostAddress = {
   publisherGroupId: choir.id,
   audienceMembership: ACTIVE_ONLY,
+  visibility: NOBODY_ELSE,
   audienceAll: false,
-  includeFormer: false,
   targets: []
 }
 
@@ -132,7 +132,6 @@ test("preferences apply separately from the chosen targets and require passive b
   const targets = [
     {
       groupId: choir.id,
-      voiceFamily: null,
       voiceCapability: "B2" as const,
       pastGroupType: null,
       includesSitting: false
@@ -171,54 +170,14 @@ test("the audience has the same membership choice, and needs at least one status
   expect(button("Edit").textContent).toContain("Passive")
 })
 
-test("an earlier Post keeps its readers until its audience is edited, which starts from who it reached", async () => {
-  const targets = [
-    { groupId: choir.id, voiceFamily: null, voiceCapability: null, pastGroupType: null, includesSitting: false }
-  ]
-  const earlier = { ...UNADDRESSED, audienceMembership: undefined, audienceAll: true, includeFormer: true, targets }
-  const changes = await open(earlier)
-  await click(button("Edit"))
-  await click(button("Done"))
-  expect(changes.at(-1)).toEqual({
-    ...earlier,
-    audienceMembership: { active: true, passive: true, former: true },
-    visibility: { csk: true, choirs: [], active: true, passive: true, former: true },
-    audienceAll: false,
-    includeFormer: false
-  })
-})
-
 test("clearing the last target never addresses everyone", async () => {
-  const targets = [
-    { groupId: choir.id, voiceFamily: null, voiceCapability: null, pastGroupType: null, includesSitting: false }
-  ]
+  const targets = [{ groupId: choir.id, voiceCapability: null, pastGroupType: null, includesSitting: false }]
   const changes = await open({ ...UNADDRESSED, targets })
   await click(button("Edit"))
   await click(label(choir.name))
   expect(button("Done").disabled).toBe(true)
   await click(button("Cancel"))
   expect(changes).toEqual([])
-})
-
-test("a combination must be replaced by one of the choices", async () => {
-  const targets = [
-    {
-      groupId: choir.id,
-      voiceFamily: null,
-      voiceCapability: "B2" as const,
-      pastGroupType: null,
-      includesSitting: false
-    }
-  ]
-  const changes = await open({ ...UNADDRESSED, targets })
-  await click(button("Edit"))
-  expect(button("Done").disabled).toBe(true)
-  await click(label("Section"))
-  await click(label(choir.name))
-  await click(button("Done"))
-  expect(changes.at(-1)?.targets).toEqual([
-    { groupId: choir.id, voiceFamily: null, voiceCapability: null, pastGroupType: null, includesSitting: false }
-  ])
 })
 
 test("publishers start with the personal identity and Board, then follow the group headings", async () => {

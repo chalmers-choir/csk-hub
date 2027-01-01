@@ -325,7 +325,6 @@
   },
   "Common": {
     "canSing": "Can sing {voice}",
-    "canSingInGroup": "Can sing {voice} in {group}",
     "cancel": "Cancel",
     "save": "Save",
     "delete": "Delete",
@@ -491,7 +490,6 @@
     "moreTargets": "+{count} more",
     "chooseAudience": "Choose an audience",
     "allCsk": "CSK",
-    "visibleToAll": "Everyone in CSK can read it",
     "archivedGroup": "{name} (archived)",
     "targetNoLongerAvailable": "{name} (no longer available)",
     "commandConflict": "This post changed since you opened it. Reload the page and review the latest version before trying again.",
@@ -504,9 +502,7 @@
     "unpublishedToGroup": "The post was recalled. Current group representatives and Admins can revise or republish it.",
     "editRecalled": "Edit recalled group post",
     "saveRecalled": "Save recalled post",
-    "cannotRepublish": "This post can be saved. Its publishing group is no longer active, so it cannot be republished.",
-    "voiceInGroup": "{voice} in {group}",
-    "voiceInCsk": "{voice} in CSK"
+    "cannotRepublish": "This post can be saved. Its publishing group is no longer active, so it cannot be republished."
   },
   "Audience": {
     "preferences": "Preferences",
@@ -541,9 +537,7 @@
     "privatePost": "Only the audience can read it",
     "privateEvent": "Only the audience can see it",
     "nothingToChoose": "There is nothing here you can choose.",
-    "someChoirsUnavailable": "You can't address the greyed-out Choirs here.",
-    "visibleToAll": "Everyone in CSK",
-    "includeFormer": "Include former members"
+    "someChoirsUnavailable": "You can't address the greyed-out Choirs here."
   },
   "Theme": {
     "label": "Theme",
@@ -1270,8 +1264,8 @@
       "target-group-archived": "A Target names an archived group. Choose an active one.",
       "target-group-other-year": "A Target belongs to another year than the Event. Choose the group for the right year.",
       "audience-choice-required": "Choose everyone in CSK or at least one target.",
-      "target-empty": "Choose a group or a voice criterion for each Target, or remove the empty Target.",
-      "target-voice-conflict": "Choose either an assigned Voice family or a Voice capability for each Target.",
+      "target-empty": "Choose a group or a Voice capability for each Target, or remove the empty Target.",
+      "target-kinds-mixed": "Choose either everyone in CSK or Targets of a single kind, such as only Choirs or only Sections.",
       "target-duplicate": "Two Targets are the same. Remove one of them.",
       "detail-incomplete": "Each Event detail needs both a label and a value.",
       "user-not-found": "That User no longer exists.",
@@ -1419,8 +1413,6 @@
       "noPast": "No past Events match.",
       "allDay": "All day",
       "everyoneInCsk": "everyone in CSK",
-      "voiceInGroup": "{voice} in {group}",
-      "voiceInCsk": "{voice} in CSK",
       "audience": "For {audience}",
       "organisedBy": "Organised by {group}",
       "rehearsalSchedule": "Rehearsal schedule",
@@ -1488,15 +1480,7 @@
         "SectionalRehearsal": "Sectional rehearsal",
         "Rehearsal": "Rehearsal"
       },
-      "voiceFamilies": {
-        "S": "Sopranos",
-        "A": "Altos",
-        "T": "Tenors",
-        "B": "Basses"
-      },
       "everyoneInCsk": "Everyone in CSK",
-      "voiceInGroup": "{voices} in {group}",
-      "voiceInCsk": "{voices} in CSK",
       "page": {
         "manageParticipation": "Manage participation",
         "when": "When",
@@ -1505,7 +1489,6 @@
         "openMap": "Open map",
         "organiser": "Organised by",
         "audience": "For",
-        "visibleToAll": "Everyone in CSK can see it",
         "leader": "Led by",
         "responsible": "Responsible",
         "cost": "Cost",
@@ -1561,9 +1544,7 @@
       "comment": "Comment",
       "answeredAt": "Answered",
       "erased": "Erased member",
-      "late": "Late",
-      "includePassive": "Include passive members",
-      "includeFormer": "Include former members"
+      "late": "Late"
     },
     "schedule": {
       "title": "Rehearsal schedule",

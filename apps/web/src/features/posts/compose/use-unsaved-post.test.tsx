@@ -1,3 +1,4 @@
+import { ACTIVE_ONLY, NOBODY_ELSE } from "@csk-hub/shared/shared/visibility"
 import { afterEach, beforeEach, describe, expect, test } from "bun:test"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { registerDom } from "@test/dom"
@@ -75,18 +76,17 @@ describe("keeping unsaved changes to a Post", () => {
     await open()
     unsaved.changeAddress({
       publisherGroupId: "board",
+      audienceMembership: ACTIVE_ONLY,
+      visibility: NOBODY_ELSE,
       audienceAll: false,
-      includeFormer: false,
       targets: [
         {
           groupId: "11111111-1111-4111-8111-111111111111",
-          voiceFamily: null,
           voiceCapability: null,
           pastGroupType: null,
           includesSitting: false
         },
-        { groupId: null, voiceFamily: "B", voiceCapability: null, pastGroupType: null, includesSitting: false },
-        { groupId: null, voiceFamily: null, voiceCapability: null, pastGroupType: null, includesSitting: false }
+        { groupId: null, voiceCapability: null, pastGroupType: null, includesSitting: false }
       ]
     })
     unsaved.changeTitle("Group notice")
@@ -97,35 +97,33 @@ describe("keeping unsaved changes to a Post", () => {
       ...SAVED,
       title: "Group notice",
       publisherGroupId: "board",
+      audienceMembership: ACTIVE_ONLY,
+      visibility: NOBODY_ELSE,
       audienceAll: false,
-      includeFormer: false,
       targets: [
         {
           groupId: "11111111-1111-4111-8111-111111111111",
-          voiceFamily: null,
           voiceCapability: null,
           pastGroupType: null,
           includesSitting: false
         },
-        { groupId: null, voiceFamily: "B", voiceCapability: null, pastGroupType: null, includesSitting: false },
-        { groupId: null, voiceFamily: null, voiceCapability: null, pastGroupType: null, includesSitting: false }
+        { groupId: null, voiceCapability: null, pastGroupType: null, includesSitting: false }
       ]
     })
   })
 
   test("a copy whose targets can't be read asks for an audience again, instead of reaching everyone", async () => {
     await open()
-    const unreadable = [
-      { groupId: "not an id", voiceFamily: null, voiceCapability: null, pastGroupType: null, includesSitting: false }
-    ]
+    const unreadable = [{ groupId: "not an id", voiceCapability: null, pastGroupType: null, includesSitting: false }]
     unsaved.changeAddress({
       publisherGroupId: null,
       audienceAll: true,
-      includeFormer: true,
+      audienceMembership: ACTIVE_ONLY,
+      visibility: NOBODY_ELSE,
       targets: unreadable
     })
     await open()
-    expect(unsaved.restored).toMatchObject({ audienceAll: false, includeFormer: false })
+    expect(unsaved.restored).toMatchObject({ audienceAll: false })
     expect(unsaved.restored?.targets).toBeUndefined()
   })
 

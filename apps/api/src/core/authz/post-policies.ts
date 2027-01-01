@@ -1,4 +1,5 @@
-import { GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
+import { GroupType, isOneAudienceKind, PositionCode } from "@csk-hub/shared/core/org-structure"
+import { MEMBERSHIP_STATUSES } from "@csk-hub/shared/shared/visibility"
 import { anyActiveUser } from "./actors"
 import { currentPositions } from "./current-positions"
 import {
@@ -14,12 +15,11 @@ import type {
   AuthorizationActor,
   AuthorizationPolicies,
   PermissionContext,
-  PostAttributes,
   PostAudienceTarget,
   PostGroupAttributes,
   PostRelationships
 } from "./model"
-import { currentPostMemberships, isEmptyTarget, isPostOpenTo, samePostTargets } from "./post-audience"
+import { currentPostMemberships, isPostOpenTo, samePostTargets } from "./post-audience"
 
 export const postPolicies = {
   "post.create": anyActiveUser,
@@ -81,24 +81,17 @@ function canUnpublishPost(actor: AuthorizationActor, context: PermissionContext[
   return context.post?.status === "Published" && canUpdatePost(actor, context)
 }
 
-/** A pin occupies the CSK slot or one whole Choir's slot, never that of a part of a Choir or a mixed audience. */
+/** A pin occupies the CSK slot or one whole Choir's slot, never that of a part of a Choir or several Groups. */
 export function postPinScope({
   post,
   relationships,
   targets = []
 }: PermissionContext["post.pin"]): "csk" | string | null {
-  if (post?.status !== "Published" || !reachesActiveMembers(post)) return null
-  if (post.audienceAll && targets.length === 0) return "csk"
+  if (post?.status !== "Published" || !post.audienceMembership.active) return null
+  if (post.audienceAll) return "csk"
   if (targets.length !== 1) return null
-  const target = targets[0]
-  if (!target || target.voiceFamily || target.voiceCapability) return null
-  const choir = findGroup(relationships, target.groupId)
+  const choir = findGroup(relationships, targets[0]?.groupId ?? null)
   return choir?.type === GroupType.Choir ? choir.id : null
-}
-
-/** A Post from before the choice of membership statuses has none, and reaches every active member. */
-function reachesActiveMembers({ audienceMembership }: PostAttributes): boolean {
-  return !audienceMembership || audienceMembership.active
 }
 
 function canPinPost(actor: AuthorizationActor, context: PermissionContext["post.pin"]): boolean {
@@ -146,14 +139,12 @@ function canChoosePublisher(
   return canRepresentPostGroup(actor, findGroup(relationships, proposed.publisherGroupId), relationships)
 }
 
-/**
- * Everyone in CSK, Targets that the actor may address, or both: then everyone may read a Post that is for the
- * Targets. Only a Draft may leave the audience open.
- */
+/** Everyone in CSK, or Targets of one kind that the actor may address. Only a Draft may leave the audience open. */
 function canChooseAudience(actor: AuthorizationActor, context: PermissionContext["post.address"]): boolean {
   const { post, proposed, relationships, publishing } = context
   const hasTargets = proposed.targets.length > 0
-  if (proposed.includeFormer && !proposed.audienceAll) return false
+  if (proposed.audienceAll && hasTargets) return false
+  if (!isOneAudienceKind(proposed.targets, relationships?.groups ?? [])) return false
 
   const willBePublished = publishing || post?.status === "Published"
   const hasAudience = proposed.audienceAll || hasTargets
@@ -171,15 +162,12 @@ function keepsAddress({ post, targets = [], proposed }: PermissionContext["post.
     post !== null &&
     post.publisherGroupId === proposed.publisherGroupId &&
     post.audienceAll === proposed.audienceAll &&
-    post.includeFormer === proposed.includeFormer &&
-    post.audienceMembership?.active === proposed.audienceMembership?.active &&
-    post.audienceMembership?.passive === proposed.audienceMembership?.passive &&
-    post.audienceMembership?.former === proposed.audienceMembership?.former &&
+    MEMBERSHIP_STATUSES.every((status) => post.audienceMembership[status] === proposed.audienceMembership[status]) &&
     samePostTargets(targets, proposed.targets)
   )
 }
 
-/** Anyone may address a Voice family or capability across CSK. */
+/** Anyone may address a Voice capability across CSK. */
 function canAddressTarget(
   actor: AuthorizationActor,
   target: PostAudienceTarget,
@@ -189,7 +177,7 @@ function canAddressTarget(
   if (target.pastGroupType) {
     return relationships !== undefined && canAddressEveryYearOf(actor, target.pastGroupType, relationships)
   }
-  if (target.groupId === null) return !isEmptyTarget(target)
+  if (target.groupId === null) return Boolean(target.voiceCapability)
 
   const group = findGroup(relationships, target.groupId)
   if (!group || !relationships) return false

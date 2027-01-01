@@ -25,8 +25,7 @@ export async function eventRefreshRecipients(tx: Transaction, selection: SQL) {
       seriesId: event.seriesId,
       audienceMembership: event.audienceMembership,
       visibility: event.visibility,
-      audienceAll: event.audienceAll,
-      includeFormer: event.includeFormer
+      audienceAll: event.audienceAll
     })
     .from(event)
     .where(and(selection, ne(event.status, "Draft")))

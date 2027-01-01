@@ -1,6 +1,6 @@
 import { addDays, type IsoDate, stockholmDate, stockholmInstant } from "@csk-hub/shared/core/dates"
 import { GroupType } from "@csk-hub/shared/core/org-structure"
-import { and, asc, desc, eq, gt, inArray, isNull, lt, lte, ne, or, sql } from "drizzle-orm"
+import { and, asc, desc, eq, gt, inArray, lt, lte, ne, or, sql } from "drizzle-orm"
 import type { Database } from "@/core/db"
 import { event, eventSeries, eventTarget, location } from "@/core/db/schema/events"
 import { group } from "@/core/db/schema/org-structure"
@@ -32,9 +32,7 @@ function soleChoirTargets(database: Database) {
     .from(eventTarget)
     .leftJoin(group, eq(group.id, eventTarget.groupId))
     .groupBy(eventTarget.eventId)
-    .having(
-      sql`count(*) = 1 and bool_and(${group.type} = ${GroupType.Choir} and ${eventTarget.voiceFamily} is null and ${eventTarget.voiceCapability} is null)`
-    )
+    .having(sql`count(*) = 1 and bool_and(${group.type} = ${GroupType.Choir})`)
     .as("sole_choir_target")
 }
 
@@ -94,7 +92,7 @@ export async function getRehearsalSchedule(access: EventsAccess, { now, ...filte
     const visible = rows.filter((row) =>
       access.can({
         action: "event.manage",
-        context: eventContext({ ...row, targets: [{ groupId: row.choirGroupId, voiceFamily: null }] })
+        context: eventContext({ ...row, targets: [{ groupId: row.choirGroupId }] })
       })
     )
     // A Rehearsal's Choir may have been archived since, so it is named apart from the active ones.
@@ -135,8 +133,6 @@ export async function takenRehearsalDates(database: Database, choirGroupId: stri
         eq(event.type, "Rehearsal"),
         ne(event.status, "Cancelled"),
         eq(eventTarget.groupId, choirGroupId),
-        isNull(eventTarget.voiceFamily),
-        isNull(eventTarget.voiceCapability),
         gt(event.endsAt, from),
         lt(event.startsAt, until)
       )

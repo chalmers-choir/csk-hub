@@ -1,3 +1,4 @@
+import { EVERY_STATUS } from "@csk-hub/shared/shared/visibility"
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from "bun:test"
 import { eq } from "drizzle-orm"
 import type { PostAddress } from "@/core/authz/model"
@@ -83,14 +84,6 @@ describeWithDatabase("telling readers about a Post", database, (t) => {
     expect(refreshed).toEqual([author])
   })
 
-  test("a Post for a Choir that everyone may read notifies the Choir, and only refreshes the rest", async () => {
-    await t.publish(author, { ...forKk, audienceAll: true })
-
-    const { notified, refreshed } = await takeDeliveries()
-    expect(notified).toEqual([kkSinger])
-    expect(refreshed).toEqual([admin, author, mkSinger].sort())
-  })
-
   test("a Post for active members only refreshes the passive and former readers its visibility adds", async () => {
     const former = await t.formerMember()
     await t.db.insert(associationMembership).values({ userId: kkSinger, status: "passive", startDate: "2020-01-01" })
@@ -112,9 +105,9 @@ describeWithDatabase("telling readers about a Post", database, (t) => {
   test("a Post for everyone notifies Former members only when it includes them", async () => {
     const former = await t.formerMember()
 
-    await t.publish(author, { audienceAll: true })
+    await t.publish(author, { audienceAll: true, audienceMembership: { ...EVERY_STATUS, former: false } })
     expect((await takeDeliveries()).notified).not.toContain(former)
-    await t.publish(author, { audienceAll: true, includeFormer: true })
+    await t.publish(author, { audienceAll: true })
     expect((await takeDeliveries()).notified).toEqual([admin, former, kkSinger, mkSinger].sort())
 
     await t.db.delete(user).where(eq(user.id, former))

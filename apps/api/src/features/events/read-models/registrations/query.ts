@@ -30,7 +30,6 @@ export async function getEventRegistrations(
         audienceMembership: event.audienceMembership,
         visibility: event.visibility,
         audienceAll: event.audienceAll,
-        includeFormer: event.includeFormer,
         capacity: event.registrationCapacity
       })
       .from(event)

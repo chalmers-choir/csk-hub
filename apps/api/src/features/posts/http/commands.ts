@@ -36,26 +36,22 @@ import { postIdParams, RichTextDocumentSchema } from "./schemas"
 
 const PostAddressFields = {
   publisherGroupId: z.uuid().nullable(),
-  audienceMembership: audienceMembershipSchema.optional(),
-  visibility: visibilitySchema
-    .optional()
-    .openapi({ description: "Additional readers outside the audience. Active and Former together require Passive." }),
+  audienceMembership: audienceMembershipSchema,
+  visibility: visibilitySchema.describe(
+    "Additional readers outside the audience. Active and Former together require Passive."
+  ),
   audienceAll: z.boolean().openapi({
-    description: "Whether everyone in CSK may read it. Without targets it is for everyone too; with targets, for those."
-  }),
-  includeFormer: z.boolean().default(false).openapi({
-    description: "Whether `audienceAll` reaches Former members too. Refused without it."
+    description: "For everyone in CSK. Refused together with targets."
   }),
   targets: postTargetValuesSchema.openapi({
     description:
-      "Each target names a Group, an assigned Voice family or a Voice capability. Either Voice criterion may be scoped to a Group."
+      "Each target names one thing: a Group, a Voice capability or a type of past committee. All are of one kind, where every committee counts as the same kind."
   })
 }
 
 const PostContentSchema = z.object({
   title: z.string().trim().min(1).max(POST_TITLE_MAX_LENGTH),
   body: RichTextDocumentSchema,
-  voiceCapabilityTargetsSupported: z.literal(true).optional(),
   ...PostAddressFields
 })
 
@@ -98,9 +94,7 @@ function readContent(c: Context, input: z.infer<typeof PostContentSchema>, audie
     audienceMembership: input.audienceMembership,
     visibility: input.visibility,
     audienceAll: input.audienceAll,
-    includeFormer: input.includeFormer,
-    targets: targets.data,
-    voiceCapabilityTargetsSupported: input.voiceCapabilityTargetsSupported === true
+    targets: targets.data
   }
   return { content }
 }

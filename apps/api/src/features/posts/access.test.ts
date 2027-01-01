@@ -1,3 +1,4 @@
+import { EVERY_STATUS } from "@csk-hub/shared/shared/visibility"
 import { associationMembership } from "@/core/db/schema/association-membership"
 import { afterAll, beforeAll, expect, test } from "bun:test"
 import { choirPlacement } from "@/core/db/schema/org-structure"
@@ -135,7 +136,7 @@ describeWithDatabase("finding a published Post", database, (t) => {
     const nowhere = { feed: false, latest: false, page: false, unread: false }
 
     for (const includesSitting of [false, true]) {
-      const allPast = { groupId: null, voiceFamily: null, pastGroupType: GroupType.WebTeam, includesSitting }
+      const allPast = { groupId: null, pastGroupType: GroupType.WebTeam, includesSitting }
       const postId = await t.publish(admin, { publisherGroupId: null, targets: [allPast], visibility })
       expect(await t.stored(postId)).toMatchObject({ visibility: { csk: false, choirs: [] } })
       expect(await placesShowing(postId, patet)).toEqual(everywhere)
@@ -147,14 +148,13 @@ describeWithDatabase("finding a published Post", database, (t) => {
   })
 
   test("the feed, the latest Posts, the page and the unread count agree with the policy", async () => {
-    const mk = (await getPostAuthorizationFacts(t.db, mkBass)).memberships[0]?.groupId as string
+    const { memberships } = await getPostAuthorizationFacts(t.db, mkBass)
+    const mk = memberships.find(({ groupType }) => groupType === GroupType.Choir)?.groupId as string
     const audiences: [string, Parameters<typeof t.publish>[1], string[]][] = [
       ["everyone", { audienceAll: true }, [kkBass, mkBass, outsider]],
       ["one Choir", { targets: [to(kk)] }, [kkBass]],
       ["a Section", { targets: [to(kkBasses)] }, [kkBass]],
-      ["basses in CSK", { targets: [to(null, "B")] }, [kkBass, mkBass]],
-      ["basses in one Choir", { targets: [to(kk, "B")] }, [kkBass]],
-      ["either of two Targets", { targets: [to(kk, "S"), to(mk)] }, [mkBass]]
+      ["either of two Targets", { targets: [to(kk), to(mk)] }, [kkBass, mkBass]]
     ]
 
     for (const [audience, address, readers] of audiences) {
@@ -170,32 +170,19 @@ describeWithDatabase("finding a published Post", database, (t) => {
     }
   })
 
-  test("a Post for one Choir that everyone may read is found by all, and unread only for the Choir", async () => {
-    const former = await t.formerMember()
-    const postId = await t.publish(admin, { audienceAll: true, targets: [to(kk)] })
-
-    expect(await placesShowing(postId, kkBass)).toEqual(everywhere)
-    for (const userId of [mkBass, outsider]) {
-      expect(await placesShowing(postId, userId)).toEqual({ ...everywhere, unread: false })
-      expect(await policyAllows(postId, userId)).toBe(true)
-      expect(await markPostRead(t.db, { userId, postId })).toBe(false)
-    }
-    expect(await placesShowing(postId, former)).toEqual(nowhere)
-    expect(await policyAllows(postId, former)).toBe(false)
-  })
-
   test("a Post for everyone reaches a Former member only when it includes them", async () => {
     const former = await t.formerMember()
-    for (const includeFormer of [false, true]) {
-      const postId = await t.publish(admin, { audienceAll: true, includeFormer })
-      expect(await placesShowing(postId, former)).toEqual(includeFormer ? everywhere : nowhere)
-      expect(await policyAllows(postId, former)).toBe(includeFormer)
+    for (const includesFormer of [false, true]) {
+      const audienceMembership = { ...EVERY_STATUS, former: includesFormer }
+      const postId = await t.publish(admin, { audienceAll: true, audienceMembership })
+      expect(await placesShowing(postId, former)).toEqual(includesFormer ? everywhere : nowhere)
+      expect(await policyAllows(postId, former)).toBe(includesFormer)
     }
   })
 
   test("the Group's representatives and Admins find a Post that is not addressed to them, but never as unread", async () => {
     const boardId = (await getPostAuthorizationFacts(t.db, chair)).positionAppointments[0]?.contextGroupId as string
-    const postId = await t.publish(chair, { publisherGroupId: boardId, targets: [to(null, "B")] })
+    const postId = await t.publish(chair, { publisherGroupId: boardId, targets: [to(mkBasses)] })
 
     expect(await placesShowing(postId, chair)).toEqual({ feed: true, latest: true, page: true, unread: false })
 

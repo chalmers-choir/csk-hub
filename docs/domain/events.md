@@ -60,21 +60,17 @@ it is for: Active, Passive and Former. A new Event starts with Active only. Only
 in the Audience. They can see the Event, and are the ones asked to answer. The statuses follow the
 [same rules as for Posts](posts.md#membership-statuses), but the status on the Event date decides.
 
-Events from before this choice have no chosen statuses until someone edits their audience. A Target then
-reaches every status, and all CSK normally excludes Former members.
-
 **Preferences** can add viewers under the [same rules as Posts](posts.md#visibility-preferences).
 Use the Choir placements and membership status on the Event date. Additional viewers can answer
 or register voluntarily. They receive no attendance reminder and do not count as missing a reply.
-Managers can see the Event without being expected to answer it. Earlier Events shared with everyone
-keep their existing access until the organiser changes it.
+Managers can see the Event without being expected to answer it.
 
 A rehearsal starts out visible to the Active and Passive members of the whole Choirs it is for, or of all
 CSK when it is for all CSK. Rehearsals generated in a Series start the same way, for Active members only.
 In the form, the visibility follows the type and audience until someone changes it.
 
-With Targets, matching **any** one is enough. A Target with a Group and a Voice criterion requires both.
-An assigned Voice family follows the singer's Section on the Event date. **Can sing B2** uses the singer's
+With Targets, matching **any** one is enough. Each names one thing, and all are
+[of one kind](posts.md#choosing-an-audience). **Can sing B2** uses the singer's
 current capabilities, even for a past Event. Changing a tick can change access. Existing Responses and
 Attendance records stay.
 
@@ -90,7 +86,7 @@ started before they left, and loses the coming ones.
 `inAudience` computes the Audience, and `isOpenTo` who can see and answer the Event. The calendar, the Event page,
 Responses, Registrations and Attendance share them. Use them rather than writing the rules again.
 
-**Switching an Event to its Targets only** hides it from everyone else at once. Answers they gave stay in the
+**Removing additional viewers** hides the Event from them at once. Answers they gave stay in the
 managers' lists and counts, but they can no longer open the Event to change them. Whoever holds a confirmed place keeps
 it, and keeps seeing the Event until they withdraw or a manager takes them off.
 
@@ -99,9 +95,7 @@ it, and keeps seeing the Event until they withdraw or a manager takes them off.
 - Anyone who can see a Published Event as a member answers, and only until it starts. After that, what happened is
   Attendance. Managing an Event isn't enough to answer it.
 - The managers' list of who hasn't answered holds only the Audience. Anyone else shows once they answer.
-- Everyone in an Audience with chosen membership statuses is expected to answer. Without that choice, nobody
-  waits for Passive and Former members: the managers' list of Responses leaves them out of who hasn't
-  answered until asked. An answer they give always shows.
+- Everyone in the Audience is expected to answer, whatever their membership status.
 - An answer after the respond-by deadline counts and is marked late. Changing an answer replaces it.
 - In the strict mode the answer is Yes or No, and a No needs a reason. Otherwise Maybe is allowed and a
   reason is optional.
