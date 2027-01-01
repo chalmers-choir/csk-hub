@@ -38,16 +38,20 @@ describe.skipIf(!database)("final organisation schema", () => {
     expect(new Map(positions.map(({ code, ...definition }) => [code, definition]))).toEqual(
       new Map(
         Object.values(PositionCode).map((code) => {
-          const { context, endPolicy } = POSITION_DEFINITIONS[code]
-          return [code, { contextType: context, endPolicy }]
+          const { context, endPolicy, firstYear = null, lastYear = null } = POSITION_DEFINITIONS[code]
+          return [code, { contextType: context, endPolicy, firstYear, lastYear }]
         })
       )
     )
 
     const grants = await t.db.select().from(positionGrant)
-    expect(grants.map((grant) => `${grant.positionCode} ${grant.groupType}`).sort()).toEqual(
+    const asText = (code: string, type: string, firstYear?: number | null, lastYear?: number | null) =>
+      `${code} ${type} ${firstYear ?? ""}-${lastYear ?? ""}`
+    expect(grants.map((row) => asText(row.positionCode, row.groupType, row.firstYear, row.lastYear)).sort()).toEqual(
       Object.entries(POSITION_DEFINITIONS)
-        .flatMap(([code, { grants }]) => grants.map((type) => `${code} ${type}`))
+        .flatMap(([code, definition]) =>
+          definition.grants.map((grant) => asText(code, grant.groupType, grant.firstYear, grant.lastYear))
+        )
         .sort()
     )
   })

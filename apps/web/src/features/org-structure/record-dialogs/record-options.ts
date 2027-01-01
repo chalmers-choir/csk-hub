@@ -1,6 +1,7 @@
 import type { MemberHistory } from "@csk-hub/api-client"
 import { addDays, type IsoDate } from "@csk-hub/shared/core/dates"
 import {
+  appliesIn,
   currentOrganisationYear,
   GROUP_POLICIES,
   GroupType,
@@ -20,6 +21,11 @@ const FIRST_YEAR = 1950
 export function recordableYears(today: IsoDate) {
   const last = currentOrganisationYear(today) + 1
   return Array.from({ length: last - FIRST_YEAR + 1 }, (_, index) => last - index)
+}
+
+/** The recordable years that a Position exists in, newest first. */
+export function yearsOf(code: PositionCode, today: IsoDate) {
+  return recordableYears(today).filter((year) => appliesIn(POSITION_DEFINITIONS[code], year))
 }
 
 /** A year's first and last days, as a form holds them. */

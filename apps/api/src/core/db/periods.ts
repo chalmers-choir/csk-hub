@@ -1,12 +1,13 @@
 import type { IsoDate } from "@csk-hub/shared/core/dates"
-import { type AnyColumn, and, gt, isNull, lt, lte, or } from "drizzle-orm"
+import { and, gt, isNull, lt, lte, or, type SQLWrapper } from "drizzle-orm"
 
 /*
  * Conditions on a stored period, such as a Membership or an appointment. Its end is exclusive, and
  * a null end means the period has none.
  */
 
-type PeriodColumns = { startDate: AnyColumn; endDate: AnyColumn }
+/** Columns of a table, or those a subquery works out. */
+export type PeriodColumns = { startDate: SQLWrapper; endDate: SQLWrapper }
 
 /** The period includes the date. */
 export function activeOn(period: PeriodColumns, date: IsoDate) {

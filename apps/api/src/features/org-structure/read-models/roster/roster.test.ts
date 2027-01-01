@@ -81,7 +81,7 @@ describe.skipIf(!database)("rosters and Positions by year", () => {
     expect(slots.find(({ positionCode }) => positionCode === PositionCode.Chair)?.holders).toMatchObject([
       { userId: deactivated, deactivated: true }
     ])
-    expect(slotsGranting(slots, GroupType.GigCommittee).map(({ positionCode }) => positionCode)).toEqual([
+    expect(slotsGranting(slots, GroupType.GigCommittee, 2060).map(({ positionCode }) => positionCode)).toEqual([
       PositionCode.OrganisationGigCoordinator,
       PositionCode.ChoirGigCoordinator,
       PositionCode.ChoirGigCoordinator,

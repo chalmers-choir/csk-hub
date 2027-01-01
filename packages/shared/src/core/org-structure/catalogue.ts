@@ -80,73 +80,80 @@ export const COMMITTEE_TYPES = [
 
 export type CommitteeType = (typeof COMMITTEE_TYPES)[number]
 
-export type PositionDefinition = {
+/**
+ * The Organisational years a rule applies to, both included. Without a first year it always has, and without a
+ * last year it still does.
+ */
+export type RuleYears = { firstYear?: number; lastYear?: number }
+
+export type PositionDefinition = RuleYears & {
   context: GroupType
   prerequisite: boolean
-  grants: readonly GroupType[]
+  /** One Group type may be granted in several ranges of years, if they don't overlap. */
+  grants: readonly (RuleYears & { groupType: GroupType })[]
   endPolicy: "annual" | "fluid"
 }
 
-/** Stable identities, independent of display labels. */
-export const POSITION_DEFINITIONS = {
+/** Stable identities, independent of display labels. Read `grants` through `grantsDuring`, which heeds their years. */
+export const POSITION_DEFINITIONS: Record<PositionCode, PositionDefinition> = {
   [PositionCode.Chair]: {
     context: GroupType.Board,
     prerequisite: false,
-    grants: [GroupType.Board],
+    grants: [{ groupType: GroupType.Board }],
     endPolicy: "annual"
   },
   [PositionCode.ViceChair]: {
     context: GroupType.Board,
     prerequisite: false,
-    grants: [GroupType.Board, GroupType.RecruitmentCommittee],
+    grants: [{ groupType: GroupType.Board }, { groupType: GroupType.RecruitmentCommittee }],
     endPolicy: "annual"
   },
   [PositionCode.Treasurer]: {
     context: GroupType.Board,
     prerequisite: false,
-    grants: [GroupType.Board],
+    grants: [{ groupType: GroupType.Board }],
     endPolicy: "annual"
   },
   [PositionCode.Secretary]: {
     context: GroupType.Board,
     prerequisite: false,
-    grants: [GroupType.Board, GroupType.ParentsMeeting],
+    grants: [{ groupType: GroupType.Board }, { groupType: GroupType.ParentsMeeting }],
     endPolicy: "annual"
   },
   [PositionCode.PublicRelationsOfficer]: {
     context: GroupType.Board,
     prerequisite: false,
-    grants: [GroupType.Board],
+    grants: [{ groupType: GroupType.Board }],
     endPolicy: "annual"
   },
   [PositionCode.FirstConcertMaster]: {
     context: GroupType.Board,
     prerequisite: false,
-    grants: [GroupType.Board, GroupType.ConcertCommittee],
+    grants: [{ groupType: GroupType.Board }, { groupType: GroupType.ConcertCommittee }],
     endPolicy: "annual"
   },
   [PositionCode.OrganisationGigCoordinator]: {
     context: GroupType.Board,
     prerequisite: false,
-    grants: [GroupType.Board, GroupType.GigCommittee],
+    grants: [{ groupType: GroupType.Board }, { groupType: GroupType.GigCommittee }],
     endPolicy: "annual"
   },
   [PositionCode.SocialCoordinator]: {
     context: GroupType.Board,
     prerequisite: false,
-    grants: [GroupType.Board, GroupType.SocialCommittee],
+    grants: [{ groupType: GroupType.Board }, { groupType: GroupType.SocialCommittee }],
     endPolicy: "annual"
   },
   [PositionCode.DeputySocialCoordinator]: {
     context: GroupType.SocialCommittee,
     prerequisite: false,
-    grants: [GroupType.SocialCommittee],
+    grants: [{ groupType: GroupType.SocialCommittee }],
     endPolicy: "annual"
   },
   [PositionCode.FinancialOfficer]: {
     context: GroupType.TourCommittee,
     prerequisite: false,
-    grants: [GroupType.TourCommittee],
+    grants: [{ groupType: GroupType.TourCommittee }],
     endPolicy: "annual"
   },
   [PositionCode.Conductor]: {
@@ -164,19 +171,19 @@ export const POSITION_DEFINITIONS = {
   [PositionCode.ChoirConcertMaster]: {
     context: GroupType.Choir,
     prerequisite: true,
-    grants: [GroupType.ConcertCommittee],
+    grants: [{ groupType: GroupType.ConcertCommittee }],
     endPolicy: "annual"
   },
   [PositionCode.ChoirGigCoordinator]: {
     context: GroupType.Choir,
     prerequisite: true,
-    grants: [GroupType.GigCommittee],
+    grants: [{ groupType: GroupType.GigCommittee }],
     endPolicy: "annual"
   },
   [PositionCode.SectionParent]: {
     context: GroupType.Section,
     prerequisite: true,
-    grants: [GroupType.ParentsMeeting],
+    grants: [{ groupType: GroupType.ParentsMeeting }],
     endPolicy: "fluid"
   },
   [PositionCode.GigLeader]: {
@@ -185,7 +192,7 @@ export const POSITION_DEFINITIONS = {
     grants: [],
     endPolicy: "fluid"
   }
-} as const satisfies Record<PositionCode, PositionDefinition>
+}
 
 /**
  * Exclusive calendar-date bounds; 26/27 is [2026-07-01, 2027-07-01).

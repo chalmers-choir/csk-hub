@@ -1083,6 +1083,7 @@
       "same-voice": "Diese Person singt bereits diese Stimme.",
       "position-not-found": "Das Amt wurde nicht gefunden.",
       "position-not-allowed": "Dieses Amt ist in dieser Art von Gruppe nicht erlaubt.",
+      "position-outside-its-years": "Dieses Amt gibt es nicht im gesamten Zeitraum.",
       "position-taken": "Jemand anderes hat dieses Amt in der Gruppe bereits inne.",
       "already-holding-position": "Diese Person hat dieses Amt bereits inne.",
       "already-holding-elected-post": "In dieser Gruppe hat eine Person nur ein Amt, und diese Person hat bereits eines.",

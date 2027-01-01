@@ -1,5 +1,11 @@
 import type { IsoDate } from "@csk-hub/shared/core/dates"
-import { GroupType, POSITION_DEFINITIONS, PositionCode } from "@csk-hub/shared/core/org-structure"
+import {
+  appliesIn,
+  currentOrganisationYear,
+  GroupType,
+  POSITION_DEFINITIONS,
+  PositionCode
+} from "@csk-hub/shared/core/org-structure"
 import type { PositionSlot, SlotHolder } from "@csk-hub/shared/features/org-structure/model"
 import { and, asc, eq, getTableColumns, isNull, or, type SQL } from "drizzle-orm"
 import type { Database } from "@/core/db"
@@ -16,7 +22,7 @@ type HeldPosition = Pick<
 
 /**
  * Every Position and who holds it in a year, vacant ones included, except Gigledare, who belong to
- * their gig groups. Ongoing Positions list today's and planned holders whatever the year.
+ * their gig groups. One that the year does not have is left out, unless someone held it. Ongoing Positions list today's and planned holders whatever the year.
  */
 export async function listPositionSlots(database: Database, year: number, today: IsoDate): Promise<PositionSlot[]> {
   const ongoing = and(isNull(positionAppointment.organisationYear), endsAfter(positionAppointment, today))
@@ -51,9 +57,11 @@ export async function listPositionSlots(database: Database, year: number, today:
   return Object.values(PositionCode)
     .filter((positionCode) => positionCode !== PositionCode.GigLeader)
     .flatMap((positionCode) => {
-      const { context, endPolicy } = POSITION_DEFINITIONS[positionCode]
-      const organisationYear = endPolicy === "annual" ? year : null
-      return placesOf(positionCode).map((place) => {
+      const definition = POSITION_DEFINITIONS[positionCode]
+      const { context } = definition
+      const organisationYear = definition.endPolicy === "annual" ? year : null
+      const exists = appliesIn(definition, organisationYear ?? currentOrganisationYear(today))
+      const slots = placesOf(positionCode).map((place) => {
         const isHere = (held: HeldPosition) =>
           held.positionCode === positionCode &&
           held.contextGroupId === place.contextGroupId &&
@@ -68,6 +76,7 @@ export async function listPositionSlots(database: Database, year: number, today:
           erased: erased.filter(isHere).map(erasedPeriod)
         }
       })
+      return slots.filter(({ holders, erased }) => exists || holders.length > 0 || erased.length > 0)
     })
 }
 

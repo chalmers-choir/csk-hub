@@ -1083,6 +1083,7 @@
       "same-voice": "This person already sings that Voice.",
       "position-not-found": "That Position could not be found.",
       "position-not-allowed": "This Position is not allowed in this type of group.",
+      "position-outside-its-years": "This Position does not exist for the whole period.",
       "position-taken": "Someone else already holds this Position in the group.",
       "already-holding-position": "This person already holds this Position.",
       "already-holding-elected-post": "In this group a person holds only one Position, and this person already holds one.",

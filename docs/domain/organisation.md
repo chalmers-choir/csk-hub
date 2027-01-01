@@ -28,9 +28,9 @@ erDiagram
 - Someone's **effective Membership** is the two combined. Rosters, audiences and profiles use it. Adding
   up the two kinds yourself misses Groups or counts people twice.
 
-The catalogue's current rules also apply to past appointments, so **editing the catalogue can change
-history**. The database has its rules as rows; see
-[organisation rules as rows](../architecture/data-storage.md#organisation-rules-as-rows).
+The catalogue's rules also apply to past appointments. A rule without years applies to every year, so **editing
+one in place changes history**. To change a rule and keep earlier years as they were, give it a first or last
+year; see [changing a rule from a given year](../architecture/data-storage.md#changing-a-rule-from-a-given-year).
 
 ## Examples
 
@@ -74,6 +74,10 @@ tenure stays in history. For David to continue next year takes a new appointment
   a Section for the tenure. Cancelling a planned Dirigent removes it again.
 - Taking a Position ends a Helper period in the Groups it brings. A Helper period that began within a
   backdated tenure refuses the appointment, so history isn't rewritten silently.
+- A Position, and each Membership it brings, can have a first and a last Organisational year, both included. A
+  tenure lies within the years of its Position. One that runs on past the years of a Membership it brings keeps
+  the Position and has that Membership only until they end.
+- A year's pages leave out a Position that the year doesn't have, unless someone held it then.
 - Replacing a holder means naming the current one, so one Admin can't undo another's choice unseen.
 
 ### Dates and years

@@ -1,10 +1,12 @@
 import { type IsoDate, stockholmToday } from "@csk-hub/shared/core/dates"
 import {
+  appliesIn,
   COMMITTEE_TYPES,
   currentOrganisationYear,
   GroupType,
   type OrgStructureResult,
   organisationYearPeriod,
+  POSITION_DEFINITIONS,
   PositionCode
 } from "@csk-hub/shared/core/org-structure"
 import type { VoiceDivision, VoiceFamily } from "@csk-hub/shared/features/voice/model"
@@ -94,6 +96,7 @@ async function fillYear(database: SeedDatabase, year: number, current: number) {
     suits: (singer: Singer) => boolean = () => true,
     input: { organisationYear?: number; endDate?: IsoDate | null } = {}
   ) => {
+    if (!appliesIn(POSITION_DEFINITIONS[positionCode], year)) return
     if (await isHeld(database, positionCode, contextGroupId, period)) return
     const fixed = isCurrent ? POSITION_HOLDERS[positionCode] : undefined
     const singer = take(singers, (one) => one.userId === fixed && suits(one)) ?? take(singers, isFree(suits))

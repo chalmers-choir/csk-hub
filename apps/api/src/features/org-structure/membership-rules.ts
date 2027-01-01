@@ -51,7 +51,7 @@ export async function validateUserParticipation(tx: Transaction, userId: string)
   const tenures = await tx.select().from(positionAppointment).where(eq(positionAppointment.userId, userId))
   const grants = appointmentMemberships(tx)
   const granted = await tx
-    .select({ groupId: grants.groupId, tenure: positionAppointment })
+    .select({ groupId: grants.groupId, startDate: grants.startDate, endDate: grants.endDate })
     .from(grants)
     .innerJoin(positionAppointment, eq(positionAppointment.id, grants.appointmentId))
     .where(eq(positionAppointment.userId, userId))
@@ -64,7 +64,7 @@ export async function validateUserParticipation(tx: Transaction, userId: string)
     const { type, choirId } = membership.group
 
     const helps = GROUP_POLICIES[type].directMembership === "helpers"
-    if (helps && granted.some((grant) => grant.groupId === period.groupId && overlaps(grant.tenure, period)))
+    if (helps && granted.some((grant) => grant.groupId === period.groupId && overlaps(grant, period)))
       throw new RuleViolation("already-holding-position")
 
     if (choirId && !periodsCoverPeriod(periodsIn(choirId), period)) throw new RuleViolation("not-a-choir-member")

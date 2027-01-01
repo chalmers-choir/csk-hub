@@ -1,7 +1,7 @@
 import type { IsoDate } from "@csk-hub/shared/core/dates"
-import { type AnyColumn, and, eq, type SQL, sql } from "drizzle-orm"
+import { and, eq, type SQL, sql } from "drizzle-orm"
 import type { Database } from "@/core/db"
-import { activeOn, endsAfter } from "@/core/db/periods"
+import { activeOn, endsAfter, type PeriodColumns } from "@/core/db/periods"
 import { user } from "@/core/db/schema/auth"
 import { directMembership, group, positionAppointment } from "@/core/db/schema/org-structure"
 import { appointmentMemberships } from "../appointment-grants"
@@ -35,7 +35,7 @@ export async function listMembershipsOnDate(
 
 export function membershipQuery(
   database: Database,
-  filter: { userId?: string; within: (period: { startDate: AnyColumn; endDate: AnyColumn }) => SQL | undefined }
+  filter: { userId?: string; within: (period: PeriodColumns) => SQL | undefined }
 ) {
   const { userId, within } = filter
   const grants = appointmentMemberships(database)
@@ -61,14 +61,14 @@ export function membershipQuery(
           groupType: group.type,
           choirId: group.choirId,
           voice: sql<null>`NULL`.as("voice"),
-          startDate: positionAppointment.startDate,
-          endDate: positionAppointment.endDate
+          startDate: grants.startDate,
+          endDate: grants.endDate
         })
         .from(grants)
         .innerJoin(group, eq(group.id, grants.groupId))
         .innerJoin(positionAppointment, eq(positionAppointment.id, grants.appointmentId))
         .innerJoin(user, eq(user.id, positionAppointment.userId))
-        .where(and(userId ? eq(positionAppointment.userId, userId) : undefined, within(positionAppointment)))
+        .where(and(userId ? eq(positionAppointment.userId, userId) : undefined, within(grants)))
     )
 }
 
