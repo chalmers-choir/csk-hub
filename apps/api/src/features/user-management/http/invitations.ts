@@ -18,6 +18,15 @@ function withoutImage<T extends z.ZodObject>(schema: T) {
   }, schema)
 }
 
+/** An invitation with what is known already about the member. */
+const knownMemberSchema = addUserSchema.extend({
+  joinedAt: z.iso.date().optional().openapi({ description: "Left out for today." }),
+  singer: z
+    .object({ choirId: z.uuid(), voice: z.enum(VOICE_DIVISIONS) })
+    .optional()
+    .openapi({ description: "The Choir they sing in, and their Voice there, since they joined CSK." })
+})
+
 const inviteUserRoute = createRoute({
   method: "post",
   path: "/users",
@@ -25,7 +34,7 @@ const inviteUserRoute = createRoute({
   summary: "Creates a User without a password and emails the link to set their first password. Admins only.",
   tags: ["users"],
   request: jsonBody(
-    withoutImage(addUserSchema.extend({ associationStatus: invitationStatusSchema.default("active") })).openapi(
+    withoutImage(knownMemberSchema.extend({ associationStatus: invitationStatusSchema.default("active") })).openapi(
       "UserInvitation"
     )
   ),
@@ -73,16 +82,11 @@ const importUsersRoute = createRoute({
         users: z
           .array(
             withoutImage(
-              addUserSchema.extend({
+              knownMemberSchema.extend({
                 row: z.int().positive(),
                 associationStatus: invitationStatusSchema
                   .optional()
-                  .openapi({ description: "Left out for the import's own." }),
-                joinedAt: z.iso.date().optional().openapi({ description: "Left out for today." }),
-                singer: z
-                  .object({ choirId: z.uuid(), voice: z.enum(VOICE_DIVISIONS) })
-                  .optional()
-                  .openapi({ description: "The Choir they sing in, and their Voice there, since they joined CSK." })
+                  .openapi({ description: "Left out for the import's own." })
               })
             )
           )

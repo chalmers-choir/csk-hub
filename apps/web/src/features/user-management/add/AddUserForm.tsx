@@ -1,5 +1,8 @@
-import { useMutation } from "@tanstack/react-query"
+import { singerPlaces, termStart } from "@csk-hub/shared/features/user-management/add/known-member"
+import { stockholmToday } from "@csk-hub/shared/core/dates"
+import { useMutation, useQuery } from "@tanstack/react-query"
 import { useTranslations } from "@/core/i18n/translations"
+import { choirsRosterQuery } from "@/features/org-structure/queries"
 import { useAppForm } from "@/shared/forms/Form"
 import { Button } from "@/shared/ui/base/button"
 import { DialogClose } from "@/shared/ui/base/dialog"
@@ -8,17 +11,34 @@ import { toast } from "@/shared/ui/base/toast"
 import { type InvitationChoice, InvitationStatusField, invitationStatusOf } from "../association/InvitationStatusField"
 import { addUserMutation } from "../mutations"
 
+const NO_PLACE = "none"
+
 export function AddUserForm() {
   const t = useTranslations("Members")
   const common = useTranslations("Common")
   const addUser = useMutation(addUserMutation)
+  const roster = useQuery(choirsRosterQuery)
+  const places = singerPlaces(roster.data?.choirs ?? [])
 
   // The fields clear once the invitation settles, whether or not it went through.
   const form = useAppForm({
-    defaultValues: { name: "", email: "", associationStatus: "active" as InvitationChoice },
-    onSubmit: ({ value }) =>
+    defaultValues: {
+      name: "",
+      email: "",
+      associationStatus: "active" as InvitationChoice,
+      term: "",
+      section: NO_PLACE
+    },
+    onSubmit: ({ value: { name, email, associationStatus, term, section } }) => {
+      const place = places.find(({ label }) => label === section)
       addUser.mutate(
-        { ...value, associationStatus: invitationStatusOf(value.associationStatus) },
+        {
+          name,
+          email,
+          associationStatus: invitationStatusOf(associationStatus),
+          joinedAt: termStart(term, stockholmToday()),
+          singer: place && { choirId: place.choirId, voice: place.voice }
+        },
         {
           onSuccess: ({ delivery, email }) =>
             toast.add(
@@ -29,6 +49,7 @@ export function AddUserForm() {
           onSettled: () => form.reset()
         }
       )
+    }
   })
 
   return (
@@ -49,6 +70,29 @@ export function AddUserForm() {
         <form.AppField name="associationStatus">
           {(field) => (
             <InvitationStatusField value={field.state.value} onChange={(value) => field.handleChange(value)} />
+          )}
+        </form.AppField>
+        <form.AppField
+          name="term"
+          validators={{
+            onSubmit: ({ value }) =>
+              value.trim() && !termStart(value, stockholmToday())
+                ? { message: t("importCellProblems.term-unknown") }
+                : undefined
+          }}
+        >
+          {(field) => <field.InputField label={t("joinedTerm")} description={t("joinedTermDescription")} />}
+        </form.AppField>
+        <form.AppField name="section">
+          {(field) => (
+            <field.SelectField
+              label={t("importColumns.section")}
+              description={t("sectionDescription")}
+              options={[
+                { value: NO_PLACE, label: t("noSection") },
+                ...places.map(({ label }) => ({ value: label, label }))
+              ]}
+            />
           )}
         </form.AppField>
         <FieldError>{addUser.error ? t(`addErrors.${addUser.error.kind}`) : undefined}</FieldError>

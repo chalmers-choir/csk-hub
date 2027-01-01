@@ -18,7 +18,7 @@ export function AddUserDialog() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger render={<Button type="button">{t("add")}</Button>} />
-      <DialogContent>
+      <DialogContent className="max-h-[min(90vh,48rem)] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{t("add")}</DialogTitle>
           <DialogDescription>{t("addDescription")}</DialogDescription>

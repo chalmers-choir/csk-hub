@@ -8569,6 +8569,38 @@
             "type": "string",
             "minLength": 1
           },
+          "joinedAt": {
+            "type": "string",
+            "format": "date",
+            "description": "Left out for today."
+          },
+          "singer": {
+            "type": "object",
+            "properties": {
+              "choirId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "voice": {
+                "type": "string",
+                "enum": [
+                  "S1",
+                  "S2",
+                  "A1",
+                  "A2",
+                  "T1",
+                  "T2",
+                  "B1",
+                  "B2"
+                ]
+              }
+            },
+            "required": [
+              "choirId",
+              "voice"
+            ],
+            "description": "The Choir they sing in, and their Voice there, since they joined CSK."
+          },
           "associationStatus": {
             "type": "string",
             "nullable": true,
@@ -8694,21 +8726,6 @@
                   "type": "string",
                   "minLength": 1
                 },
-                "row": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "exclusiveMinimum": true
-                },
-                "associationStatus": {
-                  "type": "string",
-                  "nullable": true,
-                  "enum": [
-                    "active",
-                    "passive",
-                    null
-                  ],
-                  "description": "Left out for the import's own."
-                },
                 "joinedAt": {
                   "type": "string",
                   "format": "date",
@@ -8740,6 +8757,21 @@
                     "voice"
                   ],
                   "description": "The Choir they sing in, and their Voice there, since they joined CSK."
+                },
+                "row": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "exclusiveMinimum": true
+                },
+                "associationStatus": {
+                  "type": "string",
+                  "nullable": true,
+                  "enum": [
+                    "active",
+                    "passive",
+                    null
+                  ],
+                  "description": "Left out for the import's own."
                 }
               },
               "required": [

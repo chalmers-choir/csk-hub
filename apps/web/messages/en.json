@@ -547,6 +547,10 @@
     "noMatches": "No members match these filters.",
     "add": "Add member",
     "addDescription": "Create a new account for a CSK member.",
+    "joinedTerm": "Joined CSK (optional)",
+    "joinedTermDescription": "The term they joined, such as VT20 or HT20. Left empty, it is today.",
+    "sectionDescription": "They sing there from the day they joined.",
+    "noSection": "No section",
     "addErrors": {
       "name-required": "Name is required.",
       "email-required": "Email is required.",

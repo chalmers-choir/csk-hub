@@ -547,6 +547,10 @@
     "noMatches": "Keine Mitglieder entsprechen diesen Filtern.",
     "add": "Mitglied hinzufügen",
     "addDescription": "Erstelle ein neues Konto für ein CSK-Mitglied.",
+    "joinedTerm": "CSK beigetreten (optional)",
+    "joinedTermDescription": "Das Semester des Beitritts, etwa VT20 oder HT20. Leer gelassen gilt das heutige Datum.",
+    "sectionDescription": "Die Person singt dort ab dem Tag des Beitritts.",
+    "noSection": "Keine Stimme",
     "addErrors": {
       "name-required": "Ein Name ist erforderlich.",
       "email-required": "Eine E-Mail-Adresse ist erforderlich.",

@@ -131,6 +131,24 @@ describeWithDatabase("Association membership over HTTP", database, (t) => {
     )
   })
 
+  test("a single invitation records when they joined and where they sing", async () => {
+    const client = await admin()
+    const { choirId, sectionId } = await placedSinger()
+
+    const invited = await inviteUser({
+      client,
+      body: { ...invitee("Single Siv"), joinedAt: "2021-09-15", singer: { choirId, voice: "B1" } }
+    })
+
+    const memberships = await t.db
+      .select()
+      .from(directMembership)
+      .where(eq(directMembership.userId, invited.data?.id ?? ""))
+    expect(memberships).toContainEqual(
+      expect.objectContaining({ groupId: sectionId, voice: "B1", startDate: "2021-09-15", endDate: null })
+    )
+  })
+
   test("a row whose singer can't be placed fails alone and leaves no User behind", async () => {
     using logs = captureLogs()
     const client = await admin()
