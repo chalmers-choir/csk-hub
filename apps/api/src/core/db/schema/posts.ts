@@ -48,8 +48,8 @@ export const post = pgTable(
     lastEditorRecorded: boolean("last_editor_recorded").default(false).notNull(),
     // Preserved through recall: distinguishes shared recalled Group content from private Drafts.
     firstPublishedAt: timestamp("first_published_at", { withTimezone: true }),
-    // Existing Posts addressed all CSK. New compose forms explicitly choose an audience.
-    audienceAll: boolean("audience_all").default(true).notNull(),
+    // No database default: a forgotten audience would address all of CSK.
+    audienceAll: boolean("audience_all").notNull(),
     revision: integer("revision").default(0).notNull(),
     // Null for private Drafts and shared Recalled Group Posts. Unpublishing clears only this current
     // publication instant; firstPublishedAt preserves the publishing identity. Stored with a zone so the
@@ -87,7 +87,6 @@ export const postTarget = pgTable(
   },
   (table) => [
     unique("post_target_unique").on(table.postId, table.groupId, table.voiceFamily).nullsNotDistinct(),
-    index("post_target_post_idx").on(table.postId),
     index("post_target_group_idx").on(table.groupId),
     check("post_target_not_empty_check", sql`${table.groupId} IS NOT NULL OR ${table.voiceFamily} IS NOT NULL`)
   ]
