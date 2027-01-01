@@ -7,8 +7,8 @@ import { Button } from "@/shared/ui/base/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/base/card"
 import { EventCommandDialog } from "../EventCommandDialog"
 import { withdrawRegistrationMutation } from "../mutations"
+import { AnswerList } from "./AnswerList"
 import { type PageRegistration, RegistrationForm } from "./RegistrationForm"
-import { useAnswerText } from "./use-answer-text"
 
 /**
  * Signing up for an Event in Registration mode: the form, the deadline and the places left, and
@@ -59,7 +59,7 @@ export function RegistrationCard({
             onCancel={active ? () => setEditing(false) : undefined}
           />
         ) : active ? (
-          <OwnAnswers questions={registration.questions} answers={own.answers} />
+          <AnswerList questions={registration.questions} answers={own.answers} />
         ) : !canRegister && !own ? (
           <p className="text-sm text-muted-foreground">{t("notOpen")}</p>
         ) : null}
@@ -115,26 +115,4 @@ function OwnStatus({ own }: { own: NonNullable<PageRegistration["own"]> }) {
     )
   }
   return <p className="text-sm text-muted-foreground">{t("withdrawnStatus")}</p>
-}
-
-function OwnAnswers({
-  questions,
-  answers
-}: {
-  questions: PageRegistration["questions"]
-  answers: NonNullable<PageRegistration["own"]>["answers"]
-}) {
-  const answerText = useAnswerText()
-  const t = useTranslations("Events.registration")
-  if (questions.length === 0) return null
-  return (
-    <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-[auto_1fr]">
-      {questions.map((question) => (
-        <div key={question.id} className="contents">
-          <dt className="font-medium text-muted-foreground">{question.label}</dt>
-          <dd className="break-words whitespace-pre-line">{answerText(question, answers) ?? t("unanswered")}</dd>
-        </div>
-      ))}
-    </dl>
-  )
 }

@@ -93,7 +93,7 @@ An Event in Registration mode collects a sign-up form, and can limit its places.
 - Withdrawing keeps the Registration and its answers. A Cancelled Event keeps its roster but takes no
   changes. An erased User holds no place.
 
-Managers read the roster, download the confirmed Registrations as CSV and promote from the Waitlist.
+Managers read the roster, see how many of those with a place gave each answer, download the confirmed Registrations as CSV and promote from the Waitlist.
 
 ## Who may do what
 

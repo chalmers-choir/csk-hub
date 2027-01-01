@@ -2,7 +2,7 @@ import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { Download, ListChecks } from "lucide-react"
 import { useLocale } from "@/core/i18n/I18nProvider"
-import { useFormatter, useTranslations } from "@/core/i18n/translations"
+import { useTranslations } from "@/core/i18n/translations"
 import {
   Dialog,
   DialogContent,
@@ -11,14 +11,14 @@ import {
   DialogTitle,
   DialogTrigger
 } from "@/shared/ui/base/dialog"
-import { Badge } from "@/shared/ui/base/badge"
 import { Button, buttonVariants } from "@/shared/ui/base/button"
 import { Skeleton } from "@/shared/ui/base/skeleton"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/ui/base/table"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/ui/base/tabs"
 import { promoteRegistrationMutation } from "../mutations"
 import { eventRegistrationsQuery, type EventRegistrations as Roster } from "../queries"
 import { EventCommandDialog } from "../EventCommandDialog"
-import { useAnswerText } from "./use-answer-text"
+import { AnswerOverview } from "./AnswerOverview"
+import { RosterSection } from "./RosterSection"
 
 export function EventRegistrationsDialog({ eventId, secondary }: { eventId: string; secondary: boolean }) {
   const t = useTranslations("Events.registrations")
@@ -30,7 +30,7 @@ export function EventRegistrationsDialog({ eventId, secondary }: { eventId: stri
         <ListChecks aria-hidden="true" />
         {t("title")}
       </DialogTrigger>
-      <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-3xl">
+      <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>{t("title")}</DialogTitle>
         </DialogHeader>
@@ -48,16 +48,18 @@ export function EventRegistrationsDialog({ eventId, secondary }: { eventId: stri
   )
 }
 
-type Entry = Roster["confirmed"][number]
-
 /**
  * The roster for the Event's managers: who holds a place, who waits and in what order, and who
- * withdrew, with every answer. Read-only apart from promoting the next in line, so a cancelled
+ * withdrew, and how many gave each answer. Read-only apart from promoting the next in line, so a cancelled
  * Event keeps showing it.
  */
 function EventRegistrations({ eventId, roster }: { eventId: string; roster: Roster }) {
   const t = useTranslations("Events.registrations")
   const locale = useLocale()
+  const byName = {
+    ...roster,
+    confirmed: roster.confirmed.toSorted((a, b) => (a.name ?? t("erased")).localeCompare(b.name ?? t("erased"), "sv"))
+  }
   const next = roster.waitlisted.find(({ queuePosition }) => queuePosition === 1)
 
   return (
@@ -98,86 +100,48 @@ function EventRegistrations({ eventId, roster }: { eventId: string; roster: Rost
             />
           ) : null}
         </div>
-        <RosterSection
-          title={t("confirmedTitle", { count: roster.confirmed.length })}
-          roster={roster}
-          rows={roster.confirmed}
-        />
-        <RosterSection
-          title={t("waitlistedTitle", { count: roster.waitlisted.length })}
-          roster={roster}
-          rows={roster.waitlisted}
-          numbered
-        />
-        <RosterSection
-          title={t("withdrawnTitle", { count: roster.withdrawn.length })}
-          roster={roster}
-          rows={roster.withdrawn}
-          withdrawn
-        />
+        {roster.questions.length === 0 ? (
+          <People roster={byName} />
+        ) : (
+          <Tabs defaultValue="people" className="gap-4">
+            <TabsList>
+              <TabsTrigger value="people">{t("people")}</TabsTrigger>
+              <TabsTrigger value="answers">{t("answers")}</TabsTrigger>
+            </TabsList>
+            <TabsContent value="people">
+              <People roster={byName} />
+            </TabsContent>
+            <TabsContent value="answers">
+              <AnswerOverview roster={byName} />
+            </TabsContent>
+          </Tabs>
+        )}
       </div>
     </div>
   )
 }
 
-function RosterSection({
-  title,
-  roster,
-  rows,
-  numbered = false,
-  withdrawn = false
-}: {
-  title: string
-  roster: Roster
-  rows: Entry[]
-  /** The queue's order, first in line first. */
-  numbered?: boolean
-  withdrawn?: boolean
-}) {
+function People({ roster }: { roster: Roster }) {
   const t = useTranslations("Events.registrations")
-  const format = useFormatter()
-  const answerText = useAnswerText()
-  const when = (date: Date) => format.dateTime(date, { dateStyle: "medium", timeStyle: "short" })
-
+  const { questions, confirmed, waitlisted, withdrawn } = roster
   return (
-    <section className="flex flex-col gap-2">
-      <h3 className="text-sm font-medium">{title}</h3>
-      {rows.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t("none")}</p>
-      ) : (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              {numbered ? <TableHead>{t("position")}</TableHead> : null}
-              <TableHead>{t("member")}</TableHead>
-              {roster.questions.map((question) => (
-                <TableHead key={question.id}>{question.label}</TableHead>
-              ))}
-              <TableHead>{withdrawn ? t("withdrawnAt") : t("registeredAt")}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.map((row) => (
-              <TableRow key={row.id}>
-                {numbered ? <TableCell>{row.queuePosition ?? t("notEligible")}</TableCell> : null}
-                <TableCell className="font-medium">{row.name ?? t("erased")}</TableCell>
-                {roster.questions.map((question) => (
-                  <TableCell key={question.id} className="whitespace-normal">
-                    {answerText(question, row.answers)}
-                  </TableCell>
-                ))}
-                <TableCell>
-                  <span className="flex flex-wrap items-center gap-2">
-                    {withdrawn && row.withdrawnAt ? when(row.withdrawnAt) : when(row.registeredAt)}
-                    {row.withdrawnAfterDeadline ? <Badge variant="destructive">{t("afterDeadline")}</Badge> : null}
-                  </span>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      )}
-    </section>
+    <div className="flex flex-col gap-6">
+      <RosterSection
+        title={t("confirmedTitle", { count: confirmed.length })}
+        questions={questions}
+        registrations={confirmed}
+      />
+      <RosterSection
+        title={t("waitlistedTitle", { count: waitlisted.length })}
+        questions={questions}
+        registrations={waitlisted}
+      />
+      <RosterSection
+        title={t("withdrawnTitle", { count: withdrawn.length })}
+        questions={questions}
+        registrations={withdrawn}
+      />
+    </div>
   )
 }
 

@@ -1582,6 +1582,9 @@
     },
     "registrations": {
       "title": "Anmälningar",
+      "people": "Personer",
+      "answers": "Svar",
+      "answersExplanation": "Räknar bara dem som har en plats. Tryck på ett svar för att se namnen.",
       "counts": "{limited, select, yes {{confirmed} av {capacity} platser tagna} other {{confirmed} bekräftade}} · {waitlisted} på reservlistan · {withdrawn} avanmälda",
       "download": "Ladda ner bekräftade (CSV)",
       "promote": "Ge nästa i kön en plats",
@@ -1593,10 +1596,8 @@
       "waitlistedTitle": "Reservlista ({count})",
       "withdrawnTitle": "Avanmälda ({count})",
       "none": "Ingen.",
-      "position": "#",
-      "member": "Medlem",
-      "registeredAt": "Anmäld",
-      "withdrawnAt": "Avanmäld",
+      "registeredAt": "Anmäld {date}",
+      "withdrawnAt": "Avanmäld {date}",
       "afterDeadline": "Efter sista dag",
       "loadFailed": "Kunde inte läsa in anmälningarna.",
       "notEligible": "Inte behörig"

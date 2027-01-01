@@ -1582,6 +1582,9 @@
     },
     "registrations": {
       "title": "Anmeldungen",
+      "people": "Personen",
+      "answers": "Antworten",
+      "answersExplanation": "Zählt nur bestätigte Plätze. Wähle eine Antwort, um die Namen zu sehen.",
       "counts": "{limited, select, yes {{confirmed} von {capacity} Plätzen vergeben} other {{confirmed} bestätigt}} · {waitlisted} auf der Warteliste · {withdrawn} abgemeldet",
       "download": "Bestätigte herunterladen (CSV)",
       "promote": "Nächster Person einen Platz geben",
@@ -1593,10 +1596,8 @@
       "waitlistedTitle": "Warteliste ({count})",
       "withdrawnTitle": "Abgemeldet ({count})",
       "none": "Niemand.",
-      "position": "#",
-      "member": "Mitglied",
-      "registeredAt": "Angemeldet",
-      "withdrawnAt": "Abgemeldet",
+      "registeredAt": "Angemeldet am {date}",
+      "withdrawnAt": "Abgemeldet am {date}",
       "afterDeadline": "Nach der Frist",
       "loadFailed": "Anmeldungen konnten nicht geladen werden.",
       "notEligible": "Nicht berechtigt"
