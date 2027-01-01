@@ -22,6 +22,17 @@ async function slowDown(page: Page, path: string) {
   return requests
 }
 
+/** Follows the page's reads of `paths`, so a journey can wait until all of them have been answered. */
+function followReads(page: Page, paths: string[]) {
+  const unanswered = new Set<Request>()
+  page.on("request", (request) => {
+    if (paths.includes(new URL(request.url()).pathname)) unanswered.add(request)
+  })
+  page.on("requestfinished", (request) => unanswered.delete(request))
+  page.on("requestfailed", (request) => unanswered.delete(request))
+  return { answered: () => expect.poll(() => unanswered.size).toBe(0) }
+}
+
 const greeting = (page: Page) => page.getByRole("heading", { level: 1, name: `Hi ${alto.name.split(" ")[0]}` })
 const startPage = (page: Page) => page.getByRole("link", { name: "CSK Hub", exact: true })
 const directory = (page: Page) => page.getByRole("heading", { level: 1, name: "Members" })
@@ -219,6 +230,7 @@ test("switching accounts in another tab refreshes the session and cached profile
 })
 
 test("Home opens instantly from News while the Home reads refresh", async ({ page }) => {
+  const homeReads = followReads(page, ["/api/v1/posts/latest", "/api/v1/events"])
   await signIn(page, alto)
   const latestNews = page.getByRole("heading", { name: "Latest news", exact: true })
   const comingUp = page.getByRole("heading", { name: "Coming up", exact: true })
@@ -226,6 +238,9 @@ test("Home opens instantly from News while the Home reads refresh", async ({ pag
   await expect(latestNews).toBeVisible()
   await page.getByRole("main").getByRole("link", { name: "All news" }).click()
   await expect(newsHeading).toBeVisible()
+  // Another journey's Event can make Home read again just before the click above. Home wouldn't refresh
+  // while that read runs, nor in the first second after its answer.
+  await homeReads.answered()
   await page.waitForTimeout(1_500)
 
   const latestReads = await slowDown(page, "/api/v1/posts/latest")
@@ -250,9 +265,12 @@ test("Home uses a complete cached News feed on its first visit", async ({ page }
       await route.fulfill({ response, json: { ...feed, items: [], nextCursor: null } })
     }
   )
+  const feedReads = followReads(page, ["/api/v1/posts"])
   // A fresh document has the News feed cached and has never loaded Home.
   await page.goto("/news")
   await expect(page.getByRole("heading", { level: 1, name: "News", exact: true })).toBeVisible()
+  // Home only uses the feed once its read, or a live refresh of it, has been answered.
+  await feedReads.answered()
   // Held until Home has shown, so only the cached feed can fill it, however slow the machine is.
   const answer = await holdBack(page, "/api/v1/posts/latest")
   await startPage(page).click()
