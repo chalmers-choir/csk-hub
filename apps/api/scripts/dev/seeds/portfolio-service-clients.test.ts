@@ -15,12 +15,12 @@ const origin = "https://dev-portal.chalmerssangkor.se"
 const scope = "api:csk-hub.members.avatar.read"
 const password = "only-for-this-test"
 const login = "klokkylen,https://dev-klokkylen.chalmerssangkor.se,fixture-login-id,fixture-login-secret"
-const clients: PortfolioServiceClients = {
+const clients = {
   "csk-hub": { clientId: "fixture-hub-service-id", clientSecret: "fixture-hub-service-secret" },
   klokkylen: { clientId: "fixture-klok-service-id", clientSecret: "fixture-klok-service-secret" },
   utantill: { clientId: "fixture-utantill-service-id", clientSecret: "fixture-utantill-service-secret" },
   "chalmers-sangkor": { clientId: "fixture-website-service-id", clientSecret: "fixture-website-service-secret" }
-}
+} satisfies PortfolioServiceClients
 const demo = { password, signInClients: parseSignInClients(login), portfolioServiceClients: clients }
 
 describe("portfolio service seed settings", () => {
@@ -102,7 +102,7 @@ describeWithDatabase("portfolio service clients on shared DEV", database, (t) =>
   })
 
   test("scope grants and deactivation on matching credentials survive reruns", async () => {
-    const pair = clients.klokkylen!
+    const pair = clients.klokkylen
     const signIn = await hub.request("/api/auth/sign-in/email", { body: { email: "admin@example.com", password } })
     expect(signIn.ok).toBe(true)
     const cookie = cookieHeader(signIn)
@@ -118,7 +118,7 @@ describeWithDatabase("portfolio service clients on shared DEV", database, (t) =>
     }
     expect((await hub.request("/api/v1/oidc-clients", { body, cookie })).ok).toBe(true)
     expect((await issue(pair, scope)).ok).toBe(true)
-    expect((await issue(clients.utantill!, scope)).ok).toBe(false)
+    expect((await issue(clients.utantill, scope)).ok).toBe(false)
     expect(
       (
         await hub.request("/api/v1/oidc-clients", {
@@ -136,9 +136,9 @@ describeWithDatabase("portfolio service clients on shared DEV", database, (t) =>
   test("credential mismatch or reuse with login, another seeded service, or existing rows fails without changes", async () => {
     const before = await t.db.select().from(oauthClient)
     for (const changed of [
-      { ...clients, klokkylen: { ...clients.klokkylen!, clientId: "fixture-login-id" } },
-      { ...clients, klokkylen: { ...clients.klokkylen!, clientSecret: clients.utantill!.clientSecret } },
-      { ...clients, klokkylen: { ...clients.klokkylen!, clientSecret: "changed" } }
+      { ...clients, klokkylen: { ...clients.klokkylen, clientId: "fixture-login-id" } },
+      { ...clients, klokkylen: { ...clients.klokkylen, clientSecret: clients.utantill.clientSecret } },
+      { ...clients, klokkylen: { ...clients.klokkylen, clientSecret: "changed" } }
     ]) {
       await expect(seedDemo(t.db, { ...demo, portfolioServiceClients: changed })).rejects.toThrow(
         "conflicts with an existing"
@@ -148,10 +148,10 @@ describeWithDatabase("portfolio service clients on shared DEV", database, (t) =>
     // Existing manually-created row is not silently claimed.
     await expect(
       t.db.transaction(async (tx) => {
-        await tx.delete(oauthClient).where(eq(oauthClient.clientId, clients.utantill!.clientId))
+        await tx.delete(oauthClient).where(eq(oauthClient.clientId, clients.utantill.clientId))
         await tx.insert(oauthClient).values({
           id: "manual-service",
-          clientId: clients.utantill!.clientId,
+          clientId: clients.utantill.clientId,
           redirectUris: [],
           grantTypes: ["client_credentials"]
         })
