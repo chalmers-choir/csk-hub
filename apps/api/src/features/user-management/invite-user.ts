@@ -1,5 +1,6 @@
-import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import type { AssociationStatus } from "@csk-hub/shared/features/user-management/association"
+import { recordInvitedStatus } from "./association"
+import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import { getErrorCode, getErrorStatus } from "@csk-hub/shared/shared/errors"
 import { USER_ROLE } from "@csk-hub/shared/shared/roles"
 import { inArray } from "drizzle-orm"
@@ -7,13 +8,11 @@ import type { Database } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import type { AuthApi } from "@/core/http"
 import { logger } from "@/core/logging"
-import { recordInvitedStatus } from "./association"
 
 /** How an invitation runs: Better Auth's admin operations, as the calling Admin. */
 export type Inviter = { authApi: AuthApi; headers: Headers; actorId: string }
 
-/** Who invites, and where the invited User's Association membership is recorded. */
-export type InvitingAdmin = Inviter & { database: Database; actorId: string }
+export type InvitingAdmin = Inviter & { database: Database }
 
 export type InviteUserInput = { name: string; email: string }
 export type InviteUserResult =
@@ -27,20 +26,17 @@ const INVITE_CONCURRENCY = 5
 /** Invites Users a few at a time, answering each in input order. The caller authorizes. */
 export async function inviteUsers(
   inviter: InvitingAdmin,
-  { users, associationStatus }: { users: InviteUserInput[]; associationStatus: AssociationStatus | null }
+  { users: inputs, associationStatus }: { users: InviteUserInput[]; associationStatus: AssociationStatus | null }
 ): Promise<InviteUserResult[]> {
   const results: InviteUserResult[] = []
-  for (let index = 0; index < users.length; index += INVITE_CONCURRENCY) {
-    const batch = users.slice(index, index + INVITE_CONCURRENCY)
+  for (let index = 0; index < inputs.length; index += INVITE_CONCURRENCY) {
+    const batch = inputs.slice(index, index + INVITE_CONCURRENCY)
     results.push(...(await Promise.all(batch.map((input) => inviteUser(inviter, { ...input, associationStatus })))))
   }
   return results
 }
 
-/**
- * Creates a User without a password, records their Association membership and sends the magic link
- * that activates them. The caller authorizes.
- */
+/** Creates a User without a password and sends the link to set their first password. The caller authorizes. */
 export async function inviteUser(
   inviter: InvitingAdmin,
   input: InviteUserInput & { associationStatus: AssociationStatus | null }
@@ -74,14 +70,9 @@ export async function sendActivationInvitation(
   input: InviteUserInput & { id: string }
 ): Promise<boolean> {
   try {
-    await authApi.signInMagicLink({
+    await authApi.requestPasswordReset({
       headers,
-      body: {
-        email: input.email,
-        name: input.name,
-        callbackURL: ROUTES.activate,
-        errorCallbackURL: ROUTES.activationFailed
-      }
+      body: { email: input.email, redirectTo: `${ROUTES.resetPassword}?email=${encodeURIComponent(input.email)}` }
     })
     logger.info("user.invited", { userId: input.id, actorId })
     return true

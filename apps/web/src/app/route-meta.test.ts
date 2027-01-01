@@ -6,7 +6,7 @@ import { createMemoryHistory } from "@tanstack/react-router"
 import { registerDom } from "@test/dom"
 import { sessionQuery } from "@/core/auth/session"
 import { getTranslator } from "@/core/i18n/messages"
-import { breadcrumbTrail } from "@/core/navigation/breadcrumbs"
+import { breadcrumbTrail, pageBreadcrumb } from "@/core/navigation/breadcrumbs"
 import { postQuery } from "@/features/posts/queries"
 import { createAppRouter } from "./AppRouter"
 
@@ -86,10 +86,9 @@ describe("breadcrumbs", () => {
       { label: "adminEvents", to: "/admin/events" },
       { label: "adminEventLocations", to: "/admin/events/locations" }
     ])
-    expect(trailOf("/events/manage/rehearsals")).toEqual([
-      { label: "events", to: "/events" },
-      { label: "eventsManage", to: "/events/manage" },
-      { label: "eventsRehearsals", to: "/events/manage/rehearsals" }
+    expect(trailOf("/admin/rehearsals")).toEqual([
+      { label: "admin", to: "/admin" },
+      { label: "eventsRehearsals", to: "/admin/rehearsals" }
     ])
   })
 
@@ -108,7 +107,7 @@ describe("breadcrumbs", () => {
   })
 
   test("place Events administration's shared Event pages under Manage Events", () => {
-    expect(trailOf("/admin/events").map(({ label }) => label)).toEqual(["events", "eventsManage"])
+    expect(trailOf("/admin/events").map(({ label }) => label)).toEqual(["admin", "adminEvents"])
     expect(trailOf("/admin/events/new")).toEqual([
       { label: "events", to: "/events" },
       { label: "eventsManage", to: "/events/manage" },
@@ -118,6 +117,49 @@ describe("breadcrumbs", () => {
       { label: "events", to: "/events" },
       { label: "eventsManage", to: "/events/manage" }
     ])
+  })
+
+  test("the shell retains each page's existing breadcrumb and column", () => {
+    const plan = (path: string) => pageBreadcrumb(router().matchRoutes(path))
+    for (const path of [
+      "/",
+      "/news",
+      "/events",
+      "/me",
+      "/members",
+      "/messages",
+      "/admin",
+      `/messages/${id}`,
+      `/news/${id}/edit`,
+      `/members/${id}`
+    ]) {
+      expect(plan(path)).toBeNull()
+    }
+    expect(plan("/admin/users")).toMatchObject({ page: "adminUsers", layout: "wide" })
+    expect(plan("/admin/all-posts")).toMatchObject({ page: "adminAllPosts", layout: "reading" })
+    expect(plan("/admin/all-events")).toMatchObject({ page: "adminAllEvents", layout: "reading" })
+    expect(plan("/admin/rehearsals")).toMatchObject({ page: "eventsRehearsals", layout: "schedule" })
+    expect(plan("/admin/oidc-clients")).toMatchObject({ page: "adminOidcClients", layout: "clients" })
+    expect(plan("/me/settings")).toMatchObject({ page: "accountSettings", layout: "settings" })
+    expect(plan("/events/manage")).toMatchObject({ page: "eventsManage", layout: "readingTight" })
+    expect(plan("/events/manage/new")).toMatchObject({ page: "eventsNew", layout: "editor" })
+    expect(plan(`/news/${id}`)).toMatchObject({
+      links: [{ label: "news", to: "/news" }],
+      page: undefined,
+      layout: "reading"
+    })
+    expect(plan(`/admin/events/${id}`)).toMatchObject({ page: undefined, layout: "editor" })
+    expect(plan(`/admin/gig-groups/${id}`)).toMatchObject({ page: undefined, layout: "wide" })
+  })
+
+  test("does not show a breadcrumb on a refused or failed route", () => {
+    const matches = router().matchRoutes("/admin/users")
+    expect(
+      pageBreadcrumb(matches.map((match, i) => (i === matches.length - 1 ? { ...match, status: "notFound" } : match)))
+    ).toBeNull()
+    expect(
+      pageBreadcrumb(matches.map((match, i) => (i === matches.length - 1 ? { ...match, status: "error" } : match)))
+    ).toBeNull()
   })
 
   // Without its own crumb, a page's breadcrumb would show the section above it as the current page.

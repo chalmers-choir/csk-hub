@@ -1,0 +1,65 @@
+import { createRoute, z } from "@hono/zod-openapi"
+import { createRouter, errorResponses, instant, jsonResponse, requireMember } from "@/core/http"
+import { NullableGroupLabelSchema } from "@/features/org-structure"
+import { getEventManagementCapabilities } from "../access"
+import { listManagedEvents } from "../read-models/list/query"
+import { eventsAccess, iso, permissionsOf } from "./context"
+import { EventStatusSchema, EventTypeSchema, ManagementCapabilitiesSchema, TargetSchema, whenQuery } from "./schemas"
+
+const ManagedEventSchema = z
+  .object({
+    id: z.string(),
+    title: z.string(),
+    type: EventTypeSchema,
+    status: EventStatusSchema,
+    startsAt: instant(),
+    endsAt: instant(),
+    allDay: z.boolean(),
+    organiserGroup: NullableGroupLabelSchema,
+    targets: z.array(TargetSchema)
+  })
+  .openapi("ManagedEvent")
+
+const ManagedEventsSchema = z
+  .object({ items: z.array(ManagedEventSchema), permissions: ManagementCapabilitiesSchema })
+  .openapi("ManagedEvents")
+
+const listManagedEventsRoute = createRoute({
+  method: "get",
+  middleware: requireMember,
+  path: "/events/managed",
+  operationId: "listManagedEvents",
+  summary: "The caller’s own managed Events, or every Event for an Admin requesting all.",
+  tags: ["events"],
+  request: {
+    query: z.object({
+      when: whenQuery,
+      status: EventStatusSchema.optional(),
+      type: EventTypeSchema.optional(),
+      scope: z.enum(["mine", "all"]).optional().openapi({ description: "Mine by default; all requires Admin." })
+    })
+  },
+  responses: {
+    200: jsonResponse("The manageable Events.", ManagedEventsSchema),
+    400: errorResponses[400],
+    401: errorResponses[401],
+    403: errorResponses[403]
+  }
+})
+
+/** The Events the caller may manage. */
+export const managedEventsRouter = createRouter().openapi(listManagedEventsRoute, async (c) => {
+  const access = eventsAccess(c.var.services.database, c.var.actor)
+  const filters = c.req.valid("query")
+  const [rows, capabilities] = await Promise.all([
+    listManagedEvents(access, { ...filters, now: new Date() }),
+    getEventManagementCapabilities(access)
+  ])
+  return c.json(
+    {
+      items: rows.map((row) => ({ ...row, startsAt: iso(row.startsAt), endsAt: iso(row.endsAt) })),
+      permissions: permissionsOf(capabilities)
+    },
+    200
+  )
+})

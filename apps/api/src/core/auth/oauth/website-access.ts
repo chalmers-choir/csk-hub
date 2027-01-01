@@ -1,7 +1,9 @@
-import { cskToday, currentOrganisationYear, GroupType } from "@csk-hub/shared/core/org-structure"
+import { stockholmToday } from "@csk-hub/shared/core/dates"
+import { currentOrganisationYear, GroupType } from "@csk-hub/shared/core/org-structure"
 import { hasAdminRole } from "@csk-hub/shared/shared/roles"
-import { and, eq, gt, isNull, lte, or } from "drizzle-orm"
+import { and, eq } from "drizzle-orm"
 import type { Database } from "@/core/db"
+import { activeOn } from "@/core/db/periods"
 import { user } from "@/core/db/schema/auth"
 import { directMembership, group } from "@/core/db/schema/org-structure"
 
@@ -14,7 +16,7 @@ export async function websiteAccessRoles(database: Database, userId: string): Pr
   if (!actor || actor.banned) return []
   if (hasAdminRole(actor.role)) return ["admin"]
 
-  const today = cskToday()
+  const today = stockholmToday()
   // The Position catalogue gives Webmästeriet its membership through Direct Memberships only.
   const [membership] = await database
     .select({ id: directMembership.id })
@@ -25,8 +27,7 @@ export async function websiteAccessRoles(database: Database, userId: string): Pr
         eq(directMembership.userId, userId),
         eq(group.type, GroupType.WebTeam),
         eq(group.organisationYear, currentOrganisationYear(today)),
-        lte(directMembership.startDate, today),
-        or(isNull(directMembership.endDate), gt(directMembership.endDate, today))
+        activeOn(directMembership, today)
       )
     )
     .limit(1)

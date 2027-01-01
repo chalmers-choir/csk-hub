@@ -1,23 +1,37 @@
 import { createFileRoute } from "@tanstack/react-router"
-import { load, parseUuid } from "@/app/pages"
+import { Suspense } from "react"
+import { load, parseUuid, startLoading } from "@/app/pages"
+import { namedPage } from "@/core/navigation/breadcrumbs"
 import { pageTitle } from "@/core/navigation/page-title"
 import { EventPageScreen, EventPageScreenSkeleton } from "@/features/events"
-import { eventPageQuery } from "@/features/events/queries"
+import { eventFromCalendar, eventPageQuery } from "@/features/events/queries"
 
 export const Route = createFileRoute("/_app/events/$eventId")({
+  staticData: { crumbLayout: "reading", namedCrumb: true },
   params: { parse: ({ eventId }) => ({ eventId: parseUuid(eventId) }) },
   loader: async ({ context, location, params }) => {
     const query = eventPageQuery(params.eventId)
-    await load(context, location, query)
-    const page = context.queryClient.getQueryData(query.queryKey)
-    return { title: page?.title }
+    const known = eventFromCalendar(context.queryClient, params.eventId)
+    if (known) startLoading(context, query)
+    else await load(context, location, query)
+    return namedPage(context.queryClient, query.queryKey, (page) => page.title, known?.title)
   },
   head: ({ match, loaderData }) => pageTitle(match, loaderData?.title),
-  pendingComponent: EventPageScreenSkeleton,
+  pendingComponent: EventPending,
   component: EventRoute
 })
 
+function EventPending() {
+  const { eventId } = Route.useParams()
+  return <EventPageScreenSkeleton eventId={eventId} />
+}
+
 function EventRoute() {
   const { eventId } = Route.useParams()
-  return <EventPageScreen eventId={eventId} />
+  return (
+    // A boundary of its own: the router's still holds the page being left, and would keep it in the document, hidden.
+    <Suspense fallback={<EventPending />}>
+      <EventPageScreen eventId={eventId} />
+    </Suspense>
+  )
 }

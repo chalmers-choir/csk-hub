@@ -17,7 +17,7 @@ import {
   rehearsal
 } from "@/core/db/schema/events"
 import { group } from "@/core/db/schema/org-structure"
-import { createTestDatabase } from "../../../test/database"
+import { createTestDatabase } from "@test/database"
 
 // The constraints and triggers the database enforces by itself for Events, written to directly so
 // that no module's checks can mask a missing one. The rules the scheme tags [app] are not tested here.

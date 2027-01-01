@@ -1,4 +1,5 @@
-import { expect, type Page } from "@playwright/test"
+import { expect, type Page, type Request } from "@playwright/test"
+import firstRelease from "../releases/v0.6.0.json"
 import { chooseLocale, fixtures, mark, marker, primaryNavigation, signIn, skeletons, sql } from "./support"
 import { test } from "./user-fixtures"
 
@@ -79,6 +80,48 @@ test("revisiting a page while its API response is slow shows the cached page and
   await expect.poll(() => refreshes.count).toBeGreaterThan(0)
 })
 
+test("a page moves forward as it opens and back on return, but not to another section or from its loading state", async ({
+  page
+}) => {
+  await page.addInitScript(() => {
+    const moves: string[] = []
+    const start = document.startViewTransition.bind(document)
+    document.startViewTransition = (options) => {
+      if (typeof options === "object") moves.push(...(options?.types ?? []))
+      return start(options)
+    }
+    Object.assign(window, { moves })
+  })
+  const moves = () => page.evaluate(() => (window as Window & { moves?: string[] }).moves)
+  const forgetMoves = () => page.evaluate(() => (window as Window & { moves?: string[] }).moves?.splice(0))
+
+  await signIn(page, alto)
+  await page.goto(tenorsDirectory)
+  // Once opened, the profile's code and data are there, so no loading state shows however slow the machine is.
+  await profileLink(page).click()
+  await expect(profile(page)).toBeVisible()
+  await page.goBack()
+  await expect(directory(page)).toBeVisible()
+  await forgetMoves()
+
+  await profileLink(page).click()
+  await expect(profile(page)).toBeVisible()
+  expect(await moves()).toEqual(["forward"])
+  await page.goBack()
+  await expect(directory(page)).toBeVisible()
+  expect(await moves()).toEqual(["forward", "back"])
+  await primaryNavigation(page).getByRole("link", { name: "Events" }).click()
+  await expect(page.getByRole("heading", { level: 1, name: "Events" })).toBeVisible()
+  expect(await moves()).toEqual(["forward", "back"])
+
+  await page.goto(tenorsDirectory)
+  await slowDown(page, `/api/v1/members/${tenor.id}`)
+  await profileLink(page).click()
+  await expect(skeletons(page).first()).toBeVisible()
+  await expect(profile(page)).toBeVisible({ timeout: 2 * SLOW_API_MS })
+  expect(await moves()).toEqual([])
+})
+
 test("a cached page switches to not found after its background refresh confirms it is gone", async ({ page }) => {
   await signIn(page, alto)
   await page.goto(tenorsDirectory)
@@ -138,7 +181,7 @@ test("switching accounts in another tab refreshes the session and cached profile
   await signIn(page, alto)
   await page.goto(`/members/${alto.id}`)
   const heading = page.getByRole("heading", { name: alto.name, exact: true })
-  const editProfile = page.getByRole("link", { name: "Edit profile" })
+  const editProfile = page.getByRole("main").getByRole("link", { name: "Account settings" })
   await expect(heading).toBeVisible()
   await expect(editProfile).toBeVisible()
   await mark(page)
@@ -147,9 +190,10 @@ test("switching accounts in another tab refreshes the session and cached profile
   const signedIn = Promise.withResolvers<void>()
   const profileRead = Promise.withResolvers<void>()
   // This tab's reads wait for the new session: the event stream refreshes them all when it connects,
-  // and one sent while nobody is signed in would send the tab to the sign-in page.
+  // and one sent while nobody is signed in would send the tab to the sign-in page. Preloading the
+  // settings page reads the session as well.
   await page.route(
-    (url) => url.pathname.startsWith("/api/v1/"),
+    (url) => url.pathname.startsWith("/api/v1/") || url.pathname === "/api/auth/get-session",
     async (route) => {
       await signedIn.promise
       if (new URL(route.request().url()).pathname === `/api/v1/members/${alto.id}`) await profileRead.promise
@@ -194,8 +238,18 @@ test("Home opens instantly from News while the Home reads refresh", async ({ pag
   await expect.poll(() => eventsReads.count).toBeGreaterThan(0)
 })
 
-test("Home uses the cached News feed on its first visit", async ({ page }) => {
+test("Home uses a complete cached News feed on its first visit", async ({ page }) => {
   await signIn(page, alto)
+  // Make this feed snapshot deterministically complete. A partially loaded feed with fewer than
+  // three unread posts cannot establish that there are no older unread posts.
+  await page.route(
+    (url) => url.pathname === "/api/v1/posts",
+    async (route) => {
+      const response = await route.fetch()
+      const feed = await response.json()
+      await route.fulfill({ response, json: { ...feed, items: [], nextCursor: null } })
+    }
+  )
   // A fresh document has the News feed cached and has never loaded Home.
   await page.goto("/news")
   await expect(page.getByRole("heading", { level: 1, name: "News", exact: true })).toBeVisible()
@@ -203,7 +257,33 @@ test("Home uses the cached News feed on its first visit", async ({ page }) => {
   await startPage(page).click()
 
   await expect(page.getByRole("heading", { name: "Latest news", exact: true })).toBeVisible({ timeout: 1_000 })
+  await expect(page.getByText("No unread posts.")).toBeVisible({ timeout: 1_000 })
   await expect(skeletons(page)).toHaveCount(0)
+})
+
+test("Admin navigation cards are usable before attention counts arrive", async ({ page }) => {
+  await signIn(page, admin)
+  const overviewRead = Promise.withResolvers<void>()
+  const requested = Promise.withResolvers<void>()
+  await page.route(
+    (url) => url.pathname === "/api/v1/admin/overview",
+    async (route) => {
+      requested.resolve()
+      await overviewRead.promise
+      await route.fulfill({ json: { attention: { unplaced: 2, board: 0, choirPositions: 0, committees: 0 } } })
+    }
+  )
+  try {
+    await page.goto("/admin")
+    await requested.promise
+    const main = page.getByRole("main")
+    await expect(main.getByRole("link", { name: "Choirs and voices", exact: true })).toBeVisible()
+    await expect(main.getByRole("link", { name: "Members", exact: true })).toBeVisible()
+    await expect(skeletons(page)).toHaveCount(0)
+  } finally {
+    overviewRead.resolve()
+  }
+  await expect(page.getByRole("main").getByRole("link", { name: "Choirs and voices 2 unplaced" })).toBeVisible()
 })
 
 test("an Admin returning to the member list sees cached Users while a fresh read runs", async ({ page }) => {
@@ -225,8 +305,13 @@ test("an Admin returning to the member list sees cached Users while a fresh read
 })
 
 test("navigating between pages does not request the session again", async ({ page }) => {
+  const settingsWarm = page.waitForResponse(
+    (response) => response.ok() && new URL(response.url()).pathname === `/api/v1/members/${alto.id}/profile`
+  )
   await signIn(page, alto)
   await expect(greeting(page)).toBeVisible()
+  // Settings warms its separate account-session query once. Navigation should not reload the session.
+  await settingsWarm
 
   const sessionReads: string[] = []
   page.on("request", (request) => {
@@ -249,6 +334,159 @@ test("navigating between pages does not request the session again", async ({ pag
   await expect(page).toHaveURL(new RegExp(`/members/${tenor.id}$`))
 
   expect(sessionReads).toEqual([])
+})
+
+test("main tabs are warm before the first tap on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const loaded = new Set<string>()
+  const reads: string[] = []
+  const pendingScripts = new Set<Request>()
+  let lastScriptActivity = Date.now()
+  page.on("response", (response) => {
+    if (response.ok()) loaded.add(new URL(response.url()).pathname)
+  })
+  page.on("request", (request) => {
+    if (request.method() === "GET") reads.push(new URL(request.url()).pathname)
+    if (request.resourceType() === "script") {
+      pendingScripts.add(request)
+      lastScriptActivity = Date.now()
+    }
+  })
+  const scriptFinished = (request: Request) => {
+    if (pendingScripts.delete(request)) lastScriptActivity = Date.now()
+  }
+  page.on("requestfinished", scriptFinished)
+  page.on("requestfailed", scriptFinished)
+  await signIn(page, alto)
+  await expect(greeting(page)).toBeVisible()
+
+  const inbox = "/api/v1/conversations"
+  const news = "/api/v1/posts"
+  const events = "/api/v1/events"
+  const ownProfile = `/api/v1/members/${alto.id}`
+  const ownHistory = `${ownProfile}/history`
+  const ownEditor = `${ownProfile}/profile`
+  await expect
+    .poll(() =>
+      [inbox, news, events, ownProfile, ownHistory, ownEditor, "/api/v1/members"].every((path) => loaded.has(path))
+    )
+    .toBe(true)
+  // The information pages follow the list preloads and load code, not API data. Wait for
+  // background scripts to settle, rather than relying on the names of Vite's generated chunks.
+  await expect.poll(() => pendingScripts.size === 0 && Date.now() - lastScriptActivity > 1_000).toBe(true)
+  // Only the list pages and the caller's own profile and settings, not linked resources or Admin reads.
+  expect(
+    reads.filter(
+      (path) =>
+        /^\/api\/v1\/(conversations|posts|events|members)\//.test(path) &&
+        ![
+          ownProfile,
+          ownHistory,
+          ownEditor,
+          `${inbox}/unread`,
+          `${news}/unread`,
+          `${news}/latest`,
+          `${news}/drafts`
+        ].includes(path)
+    )
+  ).toEqual([])
+  expect(reads.filter((path) => path.startsWith("/api/v1/admin") || path === "/api/v1/users")).toEqual([])
+
+  await slowDown(page, inbox)
+  await slowDown(page, news)
+  const bar = page.getByRole("navigation", { name: "Quick access" })
+  await bar.getByRole("link", { name: /^Messages/ }).click()
+  await expect(page.getByRole("heading", { name: "Messages", level: 1 })).toBeVisible({ timeout: 1_000 })
+  await expect(skeletons(page)).toHaveCount(0)
+  await bar.getByRole("link", { name: /^News/ }).click()
+  await expect(page.getByRole("heading", { name: "News", level: 1 })).toBeVisible({ timeout: 1_000 })
+  await expect(skeletons(page)).toHaveCount(0)
+
+  // Any cold code load would exceed the navigation deadline. Click without pointer intent so
+  // these journeys prove background warming rather than the Link's hover preloading.
+  await page.route("**/assets/**", async (route) => {
+    if (route.request().resourceType() === "script") {
+      await new Promise((resolve) => setTimeout(resolve, SLOW_API_MS))
+    }
+    await route.continue().catch(() => {})
+  })
+  await slowDown(page, ownEditor)
+  await slowDown(page, "/api/auth/get-session")
+  await bar.getByRole("link", { name: "Profile", exact: true }).evaluate((link: HTMLAnchorElement) => link.click())
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: "Account settings" })
+    .evaluate((link: HTMLAnchorElement) => link.click())
+  await expect(page.getByRole("combobox", { name: "Language" })).toBeVisible({ timeout: 1_000 })
+  await expect(skeletons(page)).toHaveCount(0)
+
+  await bar.getByRole("link", { name: "Home", exact: true }).click()
+  for (const name of ["Privacy policy", "Support", "Release history"]) {
+    await page.getByRole("link", { name, exact: true }).evaluate((link: HTMLAnchorElement) => link.click())
+    await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible({ timeout: 1_000 })
+    await page.getByRole("link", { name: "Go to the start page" }).click()
+    await expect(greeting(page)).toBeVisible()
+  }
+})
+
+test("home shortcuts use the current environment and keep the widget grid on mobile and desktop", async ({ page }) => {
+  let environment = "development"
+  await page.route("**/api/health", (route) => route.fulfill({ json: { status: "ok", version: "test", environment } }))
+  await signIn(page, alto)
+  const shortcuts = page.getByRole("navigation", { name: "Home shortcuts" })
+  for (const [tier, prefix] of [
+    ["development", "dev-"],
+    ["staging", "staging-"],
+    ["production", ""]
+  ]) {
+    environment = tier
+    await page.reload()
+    await expect(shortcuts.getByRole("link", { name: "Klokkylen" })).toHaveAttribute(
+      "href",
+      `https://${prefix}klokkylen.chalmerssangkor.se`
+    )
+    await expect(shortcuts.getByRole("link", { name: "Utantill" })).toHaveAttribute(
+      "href",
+      `https://${prefix}utantill.chalmerssangkor.se`
+    )
+    await expect(shortcuts.getByRole("link")).toHaveCount(6)
+  }
+
+  for (const [width, columns] of [
+    [390, 2],
+    [1024, 3]
+  ]) {
+    await page.setViewportSize({ width, height: 844 })
+    expect(await shortcuts.evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(" ").length)).toBe(
+      columns
+    )
+  }
+
+  environment = "test"
+  await page.reload()
+  await expect(greeting(page)).toBeVisible()
+  await expect(shortcuts.getByRole("link", { name: "Klokkylen" })).toHaveCount(0)
+  await expect(shortcuts.getByRole("link", { name: "Utantill" })).toHaveCount(0)
+  for (const name of ["Members", "Privacy policy", "Support", "Release history"]) {
+    await expect(shortcuts.getByRole("link", { name, exact: true })).toBeVisible()
+  }
+  await shortcuts.getByRole("link", { name: "Members", exact: true }).click()
+  await expect(directory(page)).toBeVisible()
+})
+
+test("release history shows published notes and returns to Home", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await signIn(page, alto)
+  await mark(page)
+  await page.getByRole("link", { name: "Release history", exact: true }).click()
+  await expect(page).toHaveURL(/\/changelog$/)
+  await expect(page.getByRole("heading", { name: "Release history", level: 1 })).toBeVisible()
+  await expect(
+    page.getByRole("heading", { name: new RegExp(`v${firstRelease.version.replaceAll(".", "\\.")}`) })
+  ).toBeVisible()
+  await page.getByRole("link", { name: "Go to the start page" }).click()
+  await expect(greeting(page)).toBeVisible()
+  expect(await marker(page)).toBe("same document")
 })
 
 test("a link preloaded on intent opens without a loading state", async ({ page }) => {

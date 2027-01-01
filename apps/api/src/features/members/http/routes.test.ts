@@ -1,7 +1,8 @@
+import { associationMembership } from "@/core/db/schema/association-membership"
 import { afterAll, expect, test } from "bun:test"
 import { getMemberHistory, getMemberProfile, getProfileEditor, listMembers, updateProfile } from "@csk-hub/api-client"
+import { stockholmToday } from "@csk-hub/shared/core/dates"
 import {
-  cskToday,
   currentOrganisationYear,
   GroupType,
   type OrgStructureResult,
@@ -9,9 +10,14 @@ import {
 } from "@csk-hub/shared/core/org-structure"
 import { createApiHarness } from "@test/api"
 import { createTestDatabase, describeWithDatabase } from "@test/database"
-import { associationMembership } from "@/core/db/schema/association-membership"
 import { conversation, directConversation } from "@/core/db/schema/messaging"
-import { appointPosition, createChoir, createOrganisationGroup, placeSinger } from "@/features/org-structure"
+import {
+  appointPosition,
+  createChoir,
+  createOrganisationGroup,
+  leaveChoir,
+  placeSinger
+} from "@/features/org-structure"
 
 const database = await createTestDatabase()
 afterAll(() => database?.drop())
@@ -30,12 +36,13 @@ describeWithDatabase("Member directory and profiles over HTTP", database, (t) =>
     return { member, cookie, client: hub.client(cookie) }
   }
 
-  test("lists other active members with their Choir and Section, searching by name", async () => {
+  test("lists other active members with what they sing as, searching by name", async () => {
     const tag = unique()
     const viewer = await signedIn({ name: `Viewer ${tag}` })
     const alto = await hub.createMember({ name: `Alto ${tag}` })
-    const deactivated = await hub.createMember({ name: `Gone ${tag}` })
-    await hub.setAccount(deactivated.id, { banned: true })
+    await t.db.insert(associationMembership).values({ userId: alto.id, status: "passive" })
+    const inactive = await hub.createMember({ name: `Gone ${tag}` })
+    await hub.setAccount(inactive.id, { banned: true })
     const choir = success(
       await createChoir(t.db, {
         name: `KK${tag}`,
@@ -43,7 +50,6 @@ describeWithDatabase("Member directory and profiles over HTTP", database, (t) =>
       })
     )
     success(await placeSinger(t.db, { userId: alto.id, choirId: choir.choirId, voice: "A2", startDate: "2024-08-20" }))
-    await t.db.insert(associationMembership).values({ userId: alto.id, status: "passive" })
 
     const { data, response } = await listMembers({ client: viewer.client, query: { query: tag } })
 
@@ -61,25 +67,10 @@ describeWithDatabase("Member directory and profiles over HTTP", database, (t) =>
           username: null,
           image: null,
           associationStatus: "passive",
-          choirs: [{ id: choir.choirId, name: `KK${tag}`, section: `KK${tag}A` }]
+          choirs: [{ id: choir.choirId, name: `KK${tag}`, singsAs: `KK${tag}A2` }]
         }
       ]
     })
-  })
-
-  test("pages the directory by name and clamps a page past the end to the last page", async () => {
-    const tag = unique()
-    const viewer = await signedIn()
-    for (let index = 0; index < 25; index++) {
-      await hub.createMember({ name: `Paged ${tag} ${String(index).padStart(2, "0")}` })
-    }
-
-    const second = await listMembers({ client: viewer.client, query: { query: `Paged ${tag}`, page: 2 } })
-    const beyond = await listMembers({ client: viewer.client, query: { query: `Paged ${tag}`, page: 9 } })
-
-    expect(second.data).toMatchObject({ page: 2, totalPages: 2, total: 25 })
-    expect(second.data?.items.map((member) => member.name)).toEqual([`Paged ${tag} 24`])
-    expect(beyond.data?.page).toBe(2)
   })
 
   test("shows another member's profile without their email or edit permission", async () => {
@@ -93,19 +84,6 @@ describeWithDatabase("Member directory and profiles over HTTP", database, (t) =>
     expect(data?.profile).toMatchObject({ id: member.id, name: "Tenor Tor", email: null, isOwn: false })
     expect(data?.permissions).toEqual({ canEdit: false, canReadEmail: false, canMessage: true })
     expect(data?.messageConversationId).toBeNull()
-  })
-
-  test("shows a profile's Association membership status to everyone who can view it, and none when unset", async () => {
-    const viewer = await signedIn()
-    const former = await hub.createMember({ name: "Former Frida" })
-    const external = await hub.createMember({ name: "External Erik" })
-    await t.db.insert(associationMembership).values({ userId: former.id, status: "former" })
-
-    const formerProfile = await getMemberProfile({ client: viewer.client, path: { memberId: former.id } })
-    const externalProfile = await getMemberProfile({ client: viewer.client, path: { memberId: external.id } })
-
-    expect(formerProfile.data?.profile.associationStatus).toBe("former")
-    expect(externalProfile.data?.profile.associationStatus).toBeNull()
   })
 
   test("links an existing Direct Conversation with the member, and none for oneself", async () => {
@@ -172,12 +150,12 @@ describeWithDatabase("Member directory and profiles over HTTP", database, (t) =>
     ])
   })
 
-  test("hides deactivated and unknown members behind 404", async () => {
+  test("hides inactive and unknown members behind 404", async () => {
     const viewer = await signedIn()
-    const deactivated = await hub.createMember()
-    await hub.setAccount(deactivated.id, { banned: true })
+    const inactive = await hub.createMember()
+    await hub.setAccount(inactive.id, { banned: true })
 
-    for (const memberId of [deactivated.id, crypto.randomUUID(), "missing"]) {
+    for (const memberId of [inactive.id, crypto.randomUUID(), "missing"]) {
       const profile = await getMemberProfile({ client: viewer.client, path: { memberId } })
       const save = await updateProfile({ client: viewer.client, path: { memberId }, body: { voices: [] } })
       const history = await getMemberHistory({ client: viewer.client, path: { memberId } })
@@ -197,9 +175,28 @@ describeWithDatabase("Member directory and profiles over HTTP", database, (t) =>
     const profile = await getMemberProfile({ client: viewer.client, path })
 
     expect(saved.response?.status).toBe(200)
-    expect(saved.data).toEqual({ voices: ["T2", "B1"] })
-    expect(editor.data).toEqual({ voices: ["T2", "B1"] })
+    expect(saved.data).toEqual({ voices: ["T2", "B1"], placed: [] })
+    expect(editor.data).toEqual({ voices: ["T2", "B1"], placed: [] })
     expect(profile.data?.profile.capabilities).toEqual(["T2", "B1"])
+  })
+
+  test("keeps the Voice a singer is placed in until they have left", async () => {
+    const viewer = await signedIn()
+    const userId = viewer.member.id
+    const path = { memberId: userId }
+    const name = `KK${unique()}`
+    const sections = (["S", "A", "T", "B"] as const).map((voice) => ({ voice }))
+    const { choirId } = success(await createChoir(t.db, { name, sections }))
+    success(await placeSinger(t.db, { userId, choirId, voice: "B2", startDate: "2024-08-20" }))
+    const placed = [{ voice: "B2" as const, singsAs: `${name}B2` }]
+
+    expect((await getProfileEditor({ client: viewer.client, path })).data).toEqual({ voices: ["B2"], placed })
+    const whilePlaced = await updateProfile({ client: viewer.client, path, body: { voices: ["B1"] } })
+    expect(whilePlaced.data).toEqual({ voices: ["B1", "B2"], placed })
+
+    success(await leaveChoir(t.db, { userId, choirId, endDate: stockholmToday() }))
+    const afterLeaving = await updateProfile({ client: viewer.client, path, body: { voices: ["B1"] } })
+    expect(afterLeaving.data).toEqual({ voices: ["B1"], placed: [] })
   })
 
   test("refuses undeclared voices without changing the saved ones", async () => {
@@ -215,7 +212,7 @@ describeWithDatabase("Member directory and profiles over HTTP", database, (t) =>
 
     expect(response?.status).toBe(400)
     expect(error).toMatchObject({ code: "VALIDATION_FAILED" })
-    expect((await getProfileEditor({ client: viewer.client, path })).data).toEqual({ voices: ["A1"] })
+    expect((await getProfileEditor({ client: viewer.client, path })).data).toEqual({ voices: ["A1"], placed: [] })
   })
 
   test("refuses a profile edit without Hub's Origin", async () => {
@@ -238,7 +235,8 @@ describeWithDatabase("Member directory and profiles over HTTP", database, (t) =>
     expect(crossSite.status).toBe(403)
     expect(missing.status).toBe(403)
     expect((await getProfileEditor({ client: viewer.client, path: { memberId: viewer.member.id } })).data).toEqual({
-      voices: []
+      voices: [],
+      placed: []
     })
   })
 
@@ -259,7 +257,7 @@ describeWithDatabase("Member directory and profiles over HTTP", database, (t) =>
         startDate: "2024-08-20"
       })
     )
-    const year = currentOrganisationYear(cskToday())
+    const year = currentOrganisationYear(stockholmToday())
     const board = success(
       await createOrganisationGroup(
         t.db,

@@ -1,0 +1,57 @@
+{
+  "version": "0.10.0",
+  "date": "2026-12-29",
+  "locales": {
+    "en": {
+      "summary": "Navigation in Hub is smoother, and it's easier to set up the web app and notifications.",
+      "changes": [
+        {
+          "title": "Faster navigation",
+          "description": "Frequently used pages load more quickly, and the menus stay in place more reliably when scrolling."
+        },
+        {
+          "title": "Help and privacy",
+          "description": "You can open Support and the privacy policy without leaving the signed-in app. Support now explains how to install Hub and enable notifications."
+        },
+        {
+          "title": "Version history",
+          "description": "It is easier to browse previous updates and return to the app."
+        }
+      ]
+    },
+    "sv": {
+      "summary": "Det går smidigare att navigera i Hub, och det är enklare att komma igång med webbappen och notiser.",
+      "changes": [
+        {
+          "title": "Snabbare navigering",
+          "description": "Vanliga sidor laddas snabbare, och menyerna ligger kvar bättre när du scrollar."
+        },
+        {
+          "title": "Support och integritet",
+          "description": "Du kan öppna Support och integritetspolicyn utan att lämna den inloggade appen. På supportsidan finns nu instruktioner för att installera Hub och aktivera notiser."
+        },
+        {
+          "title": "Versionshistorik",
+          "description": "Det är enklare att bläddra bland tidigare uppdateringar och återgå till appen."
+        }
+      ]
+    },
+    "de": {
+      "summary": "Die Navigation in Hub ist flüssiger, und die Web-App und Benachrichtigungen lassen sich leichter einrichten.",
+      "changes": [
+        {
+          "title": "Schnellere Navigation",
+          "description": "Häufig genutzte Seiten laden schneller, und die Menüs bleiben beim Scrollen zuverlässiger an ihrem Platz."
+        },
+        {
+          "title": "Support und Datenschutz",
+          "description": "Du kannst den Support und die Datenschutzerklärung öffnen, ohne die angemeldete App zu verlassen. Auf der Supportseite wird nun erklärt, wie du Hub installierst und Benachrichtigungen aktivierst."
+        },
+        {
+          "title": "Versionsverlauf",
+          "description": "Du kannst frühere Updates leichter durchsehen und zur App zurückkehren."
+        }
+      ]
+    }
+  }
+}

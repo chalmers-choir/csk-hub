@@ -1,5 +1,6 @@
-import type { CommitteeType, GroupLabelInput, GroupType, IsoDate, PositionCode } from "../../core/org-structure"
 import type { AssociationStatus } from "../user-management/association"
+import type { IsoDate } from "../../core/dates"
+import type { CommitteeType, GroupType, PositionCode } from "../../core/org-structure"
 import type { Voice, VoiceDivision, VoiceFamily } from "../voice/model"
 import type { Placement } from "./roster"
 
@@ -11,16 +12,17 @@ import type { Placement } from "./roster"
 export type SingerPlacement = Placement & {
   membershipId: string
   sectionId: string
-  sectionName: string
+  /** What this makes them: KKB2. */
+  singsAs: string
   startDate: IsoDate
   /** The first day of a planned change away from this placement. */
   endDate: IsoDate | null
 }
 
 export type Person = {
+  associationStatus: AssociationStatus | null
   id: string
   name: string
-  associationStatus: AssociationStatus | null
   choirs: { id: string; name: string; since: IsoDate }[]
   placements: SingerPlacement[]
   planned: SingerPlacement[]
@@ -108,18 +110,6 @@ export type GigGroupSummary = {
   voices: VoiceDivision[]
 }
 
-export type HistoryTenure = {
-  id: string
-  userId: string
-  name: string
-  positionCode: PositionCode
-  contextGroupId: string
-  organisationYear: number | null
-  startDate: IsoDate
-  /** Exclusive. */
-  endDate: IsoDate | null
-}
-
 /** The year a year-by-year page shows, and the years it can step to. */
 export type YearContext = {
   today: IsoDate
@@ -128,38 +118,4 @@ export type YearContext = {
   year: number
   /** Whether the year's annual Groups exist yet. */
   setUp: boolean
-}
-
-/** One period in a Choir, with the Voices sung during it; each Voice puts the singer in a Section. */
-export type HistoryChoirPlacement = {
-  membershipId: string
-  choirId: string
-  startDate: IsoDate
-  /** Exclusive. */
-  endDate: IsoDate | null
-  voices: { sectionId: string; voice: VoiceDivision; startDate: IsoDate; endDate: IsoDate | null }[]
-}
-
-/** Everything one person has been part of, as an Admin records and corrects it. */
-export type MemberHistory = {
-  person: { id: string; name: string }
-  placements: HistoryChoirPlacement[]
-  appointments: (Omit<HistoryTenure, "userId" | "name"> & { contextLabel: Required<GroupLabelInput> })[]
-  /** Memberships outside the Choirs and their Sections. */
-  memberships: {
-    id: string
-    groupId: string
-    label: Required<GroupLabelInput>
-    type: GroupType
-    organisationYear: number | null
-    voice: VoiceDivision | null
-    voiceFamily: VoiceFamily | null
-    startDate: IsoDate
-    /** Exclusive. */
-    endDate: IsoDate | null
-  }[]
-  /** Every Choir with its Sections, archived ones included. */
-  choirs: { id: string; name: string; active: boolean; sections: { id: string; voice: Voice; active: boolean }[] }[]
-  /** The Groups without a year that take Members directly, such as gig groups, archived ones included. */
-  groups: { id: string; label: Required<GroupLabelInput>; type: GroupType; active: boolean }[]
 }

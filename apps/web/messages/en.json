@@ -2,6 +2,12 @@
   "HomePage": {
     "greeting": "Hi {name}",
     "greetingAnonymous": "Welcome",
+    "shortcuts": {
+      "ops": "CSK Ops",
+      "label": "Home shortcuts",
+      "klokkylen": "Klokkylen",
+      "utantill": "Utantill"
+    },
     "events": {
       "title": "Next up",
       "seeAll": "All Events",
@@ -17,7 +23,7 @@
     "news": {
       "title": "Latest news",
       "seeAll": "All news",
-      "empty": "Nothing has been published yet."
+      "empty": "No unread posts."
     }
   },
   "WhatsNew": {
@@ -38,12 +44,30 @@
       "privacyTitle": "Privacy policy",
       "supportTitle": "Support",
       "contactTitle": "Contact",
-      "supportIntro": "Need help with CSK Hub? Contact us by email.",
+      "supportIntro": "Need help with CSK Hub? Find setup instructions below or contact us by email.",
       "supportDetails": "Tell us what you were trying to do, what went wrong, and which device and browser you use. Never send your password or two-factor codes.",
       "loginHelpTitle": "Trouble signing in?",
       "loginHelpBody": "Use your existing Hub account. If you forgot your password, request a reset below. For account access or two-factor problems, email us.",
       "resetPassword": "Reset password",
-      "signIn": "Sign in to Hub"
+      "signIn": "Sign in to Hub",
+      "installationTitle": "Install CSK Hub",
+      "installationIntro": "You can add Hub to your Home Screen or computer without an app store. Open Hub in your browser and follow the steps for your device.",
+      "iosTitle": "iPhone and iPad (Safari)",
+      "iosStep1": "Open the Share menu (from the Page Menu if needed).",
+      "iosStep2": "Choose Add to Home Screen. If you see Open as Web App, leave it enabled, then tap Add.",
+      "iosStep3": "Open CSK Hub from its new Home Screen icon and sign in.",
+      "androidTitle": "Android (Chrome)",
+      "androidStep1": "Open the three-dot menu next to the address bar.",
+      "androidStep2": "Choose Install app or Install and create shortcut, then Install. Older versions may call this Add to Home screen.",
+      "androidStep3": "Open the new CSK Hub icon and sign in.",
+      "desktopTitle": "Computer (optional)",
+      "desktopBody": "On a Mac, open Hub in Safari and choose File → Add to Dock. In Chrome on a computer, use the install icon in the address bar or the browser menu’s Install page as app option. You can also keep using Hub in your normal browser.",
+      "notificationsTitle": "Enable notifications",
+      "notificationsIntro": "Notifications are set up separately on each device. On iPhone and iPad, you need iOS or iPadOS 16.4 or later and must open Hub from its Home Screen icon.",
+      "notificationStep1": "Sign in, open your avatar menu and go to <settings>Settings</settings>. Choose the Notifications tab.",
+      "notificationStep2": "Choose Enable notifications and allow notifications when your device asks.",
+      "notificationStep3": "Choose Send test to confirm notifications work.",
+      "notificationHelp": "If permission was denied, allow notifications for CSK Hub in your device or browser settings and try again. Check your device’s Focus or Do Not Disturb settings if you do not see the test. You can disable notifications in the same Hub settings."
     },
     "privacy": {
       "viewLabel": "Privacy policy view",
@@ -125,6 +149,10 @@
             "label": "Live delivery broker",
             "body": "Where Redis is enabled, the stream for the account may still hold delivery IDs under a key derived from the account ID. The stream expires 24 hours after its last write."
           },
+          "profilePictures": {
+            "label": "Profile picture files",
+            "body": "The account’s image URL is cleared and its managed WebP file is marked for removal in the same database transaction as account erasure. The old URL no longer provides access. The file and its storage record can remain until the storage retention period has elapsed and cleanup has succeeded."
+          },
           "copies": {
             "label": "Content, logs, backups and external copies",
             "body": "Text and context can still identify someone in retained posts, messages, event descriptions or group names. Account erasure also leaves copies in operational logs, backups, email, delivered push notifications, connected services and browser or device storage to their own handling. This includes tokens or data already issued to another service. Contact us about removal of specific information."
@@ -147,6 +175,11 @@
         "body": "We record current and past memberships in choirs, sections and other groups, including their start and end dates, voice part where applicable, and role appointments, their dates and their organisational year. The Hub also stores which voice parts you can sing and your saved language preference. You can update some details yourself. Choir administrators and people authorised to manage groups record or update others.",
         "details": "Our legitimate interest under Article 6(1)(f) is to maintain member and role records, allocate access and plan choir activities. Signed-in members can see profile and choir information made available in the directory. Your email address is hidden from other members’ profile views and is available to authorised account administrators."
       },
+      "profilePictures": {
+        "title": "Profile pictures",
+        "body": "Adding a profile picture is optional. You choose and crop the image yourself. Hub stores the cropped image as a WebP file without the original image metadata in private file storage, linked to your account. We use it to help members recognise one another. Active, signed-in Hub members can see your picture; it is not public.",
+        "details": "A connected service may receive your profile picture address when you sign in, but the address alone does not grant access to the image. Services with explicit permission to read member pictures can retrieve the current picture of any active member. You can replace or remove your picture at any time in your profile. When your account is deactivated the picture remains stored but is no longer available in Hub. Replacing or removing the picture, or erasing your account, withdraws access to the old file and schedules it for deletion after the storage retention period. Copies already received by other services or held in backups are handled separately."
+      },
       "content": {
         "title": "Posts and conversations",
         "body": "Hub stores post titles and content, drafts, authors and editors, publishing groups and audiences, timestamps and individual read status. In direct and group conversations we record participants, group names and membership history, who sent each message and when, message text and how far each participant has read. Message text is encrypted in our database. It is not end-to-end encrypted, so those who run the Hub hold the key and could technically read it. Group names, participants and times are not encrypted.",
@@ -155,11 +188,11 @@
       "events": {
         "title": "Events and attendance",
         "body": "For rehearsals and other events we store responses and when you responded, comments, preset or free-text absence reasons, registrations and withdrawal dates, and answers to event questions. We also store recorded attendance, who recorded it and when, and assignments such as event creator, leader or responsible member.",
-        "details": "Our legitimate interest under Article 6(1)(f) is to plan and run events and keep participation records. You provide your responses and registration details. Authorised organisers enter attendance and assignments. Response comments and absence reasons are available to you and authorised organisers. Some events require an answer to register or an absence reason when declining. Use a general reason where possible and avoid including sensitive details such as a diagnosis in free text."
+        "details": "Our legitimate interest under Article 6(1)(f) is to plan and run events and keep participation records. You provide your responses and registration details. You can report your own attendance; authorised organisers and administrators can record and correct attendance, and current section parents may do so for members of their section at rehearsals and concerts. Attendance is visible only to you and those authorised to manage it. Members who can view an event can see who has answered yes, grouped by voice for choir rehearsals. Organisers can see all responses and the time of each response. Response comments and absence reasons are available only to you, the event’s organisers and administrators. Some events require an answer to register or an absence reason when declining. Use a general reason where possible and avoid including sensitive details such as a diagnosis in free text."
       },
       "security": {
         "title": "Sign-in, security and notifications",
-        "body": "Hub stores a hash of your password, session tokens and expiry times, IP addresses and browser information associated with sessions, and temporary verification records for invitations, account recovery and sign-in codes. If you enable two-factor authentication or passkeys, it also stores the necessary two-factor credentials and recovery codes or passkey public keys, credential identifiers and device details.",
+        "body": "Hub stores a hash of your password, session tokens and expiry times, IP addresses and browser information associated with sessions, and temporary verification records for invitations and account recovery. If you enable two-factor authentication or passkeys, it also stores the necessary two-factor credentials and recovery codes or passkey public keys, credential identifiers and device details.",
         "details": "Our legitimate interest under Article 6(1)(f) is to secure accounts and keep the service available. To deliver notifications requested through your browser, we store the device label, subscription endpoint and encryption keys, browser details and delivery status. The Hub also stores activity and delivery records, which can include titles, previews and links. You can switch off push in Hub settings or revoke browser permission."
       },
       "sharing": {
@@ -175,7 +208,7 @@
       "retention": {
         "title": "How long data is kept",
         "body": "We keep account data while it is needed to provide access and administer choir membership. Deactivating an account ends its sessions and blocks sign-in. The account, membership history and content stay in the Hub and the account can be reactivated. The Hub has no automatic account deletion deadline after deactivation. We keep shared choir records for as long as they are needed to organise activities and preserve their history.",
-        "details": "Invitation links expire after seven days and email verification codes after five minutes. An expired link or code can no longer be used. Activity deliveries older than seven days are eligible for automatic cleanup when the delivery worker runs. Operational logs can include request paths, status codes and email addresses associated with some account emails. The handling of logs, operational backups and data already delivered to other services depends on the systems involved. Contact us for retention details that apply to your data."
+        "details": "Invitation and password recovery links expire after one hour; email verification links after five minutes. Expired links cannot be used. Activity deliveries older than seven days are eligible for automatic cleanup when the delivery worker runs. Operational logs can include request paths, status codes and email addresses associated with some account emails. The handling of logs, operational backups and data already delivered to other services depends on the systems involved. Contact us for retention details that apply to your data."
       },
       "erasure": {
         "title": "What account erasure removes",
@@ -188,36 +221,6 @@
         "body": "You can ask for access to your data and a copy, or ask us to correct or erase it, restrict its use or consider an objection. You can ask for portability where processing is automated and based on consent or a contract. Where consent applies, you can withdraw it at any time. Withdrawal affects future processing. Hub’s permissions use account and role rules. The Hub does not make decisions about you based solely on automated processing that have legal or similarly significant effects.",
         "details": "Contact <email></email> with your request. We may ask for information to confirm your identity. We normally respond within one month. You can also lodge a complaint with the <imy>Swedish Authority for Privacy Protection (IMY)</imy> or another competent supervisory authority."
       }
-    },
-    "activation": {
-      "pageTitle": "Activate your account",
-      "title": "Activate your CSK account",
-      "description": "Set a password to finish creating your account.",
-      "privacyNotice": "Read the <policy>privacy policy</policy> before activating your account. It opens in a new tab.",
-      "privacyRead": "I have read the privacy policy.",
-      "password": "Password",
-      "confirmPassword": "Confirm password",
-      "submitting": "Activating…",
-      "submit": "Activate account",
-      "completeTitle": "Account activated",
-      "completeDescription": "Taking you to CSK Hub…",
-      "continue": "Continue to CSK Hub",
-      "invalidLink": "This activation link is invalid or has expired.",
-      "requestFreshLink": "Request a fresh password link",
-      "errors": {
-        "password-required": "Password is required.",
-        "password-too-short": "Use a password with at least {count} characters.",
-        "confirm-password-required": "Confirm your password.",
-        "passwords-mismatch": "Passwords do not match.",
-        "invalid-link": "This activation link is invalid or has expired.",
-        "unavailable": "Unable to activate your account right now. Please try again."
-      }
-    },
-    "activationFailed": {
-      "pageTitle": "Activation link expired",
-      "title": "Activation link expired",
-      "description": "This activation link is invalid, expired, or has already been used.",
-      "requestFreshLink": "Request a fresh password link"
     },
     "signInError": {
       "title": "Sign-in failed",
@@ -234,7 +237,6 @@
     "login": {
       "pageTitle": "Sign in",
       "title": "Sign in",
-      "description": "Use your choir account email and password",
       "identifier": "Email or username",
       "password": "Password",
       "rememberMe": "Keep me signed in",
@@ -253,6 +255,7 @@
       },
       "errors": {
         "invalidCredentials": "Unable to sign in. Check your email or username and password and try again.",
+        "emailNotVerified": "Verify your email address using the link just sent to you, then sign in again.",
         "oauthRequestExpired": "This sign-in request expired. Return to the application and try again.",
         "unavailable": "Unable to sign in right now. Check your connection and try again.",
         "passkeyFailed": "Unable to sign in with your passkey. Try again or use your email and password.",
@@ -272,6 +275,7 @@
       "resetDescription": "Enter your email and confirm your new password.",
       "resetCompleteTitle": "Password updated",
       "resetCompleteDescription": "Your password has been changed. Sign in with your new password to continue.",
+      "verificationRequired": "Your password has been set. Open the verification link we sent to your email, then sign in.",
       "invalidLink": "This reset link is invalid or has expired. Request a new one below.",
       "email": "Email",
       "newPassword": "New password",
@@ -331,6 +335,10 @@
     }
   },
   "Ui": {
+    "loadMore": "Load more",
+    "loadingMore": "Loading more…",
+    "retryLoadMore": "Try again",
+    "cancel": "Cancel",
     "close": "Close",
     "closeToast": "Close toast",
     "more": "More",
@@ -349,6 +357,7 @@
     "leave": "Leave"
   },
   "Navigation": {
+    "backToHome": "Go to the start page",
     "admin": "Admin",
     "myAccount": "My account",
     "news": "News",
@@ -376,12 +385,13 @@
       "adminUsers": "Members",
       "adminNotifications": "Notifications",
       "adminGigGroups": "Gig groups",
-      "adminEvents": "Events",
-      "adminEventsNew": "New Event",
+      "adminAllEvents": "All Events",
+      "adminAllPosts": "All Posts",
+      "adminEvents": "Event settings",
       "adminEventLocations": "Locations",
       "adminAbsenceReasons": "Absence reasons",
       "eventsNew": "New Event",
-      "eventsManage": "Manage Events",
+      "eventsManage": "My Events",
       "adminOidcClients": "OIDC clients",
       "eventsRehearsals": "Rehearsal schedule",
       "adminChoirs": "Choirs and voices",
@@ -397,14 +407,14 @@
   },
   "Posts": {
     "title": "News",
-    "description": "What is happening in the choir.",
     "writePost": "Write a post",
     "emptyTitle": "Nothing posted yet",
     "emptyDescription": "Posts from the board will show up here.",
     "formerMember": "Former member",
     "bylineSeparator": "·",
     "unread": "Unread",
-    "loadMore": "Load more",
+    "unreadPosts": "Unread",
+    "readPosts": "Read",
     "searchLabel": "Search posts",
     "searchPlaceholder": "Search titles and text",
     "search": "Search",
@@ -418,7 +428,6 @@
     "publishing": "Publishing…",
     "publish": "Publish",
     "formInvalid": "Please check the form and try again.",
-    "composeDescription": "Save a private draft to finish later. Publishing makes the post visible to its selected audience.",
     "saveDraft": "Save draft",
     "savingDraft": "Saving…",
     "saveChanges": "Save changes",
@@ -427,10 +436,8 @@
     "editDraft": "Edit draft",
     "editPublished": "Edit post",
     "draftSaved": "Saved",
-    "draftDescription": "Only you can see this draft until you publish it.",
-    "editPublishedDescription": "Changes are visible to readers immediately. Changes to content or audience record the last editor.",
     "edited": "edited",
-    "yourDrafts": "Your drafts",
+    "yourDrafts": "Drafts",
     "unpublish": "Unpublish",
     "unpublishing": "Unpublishing…",
     "unpublishTitle": "Unpublish this post?",
@@ -450,6 +457,7 @@
     "unsavedRestored": "Your unsaved changes from before were restored.",
     "discardUnsaved": "Discard changes",
     "publisherLabel": "Publish as",
+    "choosePublisher": "Choose who the post is from.",
     "publisherNoLongerAvailable": "You can no longer publish as {name}. Choose another publisher before saving.",
     "personalPublisher": "Myself",
     "audienceLabel": "Audience",
@@ -463,7 +471,6 @@
     "commandConflict": "This post changed since you opened it. Reload the page and review the latest version before trying again.",
     "editConflict": "Someone changed this post. Your unsaved changes are still here. Open the latest version in a new tab and reconcile your changes before saving.",
     "openLatest": "Open latest version",
-    "postedBy": "Posted by {name}",
     "lastEditedBy": "Last edited by {name}",
     "unpublishedPosts": "Drafts and recalled group posts",
     "recalled": "Recalled",
@@ -474,13 +481,11 @@
     "cannotRepublish": "This post can be saved. Its publishing group is no longer active, so it cannot be republished.",
     "selectedTargets": "Selected groups / voice families",
     "audienceTargets": "Audience targets",
-    "targetsDescription": "Targets are combined with OR. Within each target, Group and Voice family must both match. Voices follow current Section assignments, not self-reported capabilities.",
     "targetGroup": "Group for target {number}",
     "targetVoice": "Voice family",
     "anyVoice": "Any voice",
     "removeTarget": "Remove target {number}",
     "addTarget": "Add target",
-    "audienceSummary": "Audience: {audience}",
     "voiceInGroup": "{voice} in {group}",
     "voiceInCsk": "{voice} across CSK"
   },
@@ -491,26 +496,18 @@
     "system": "System"
   },
   "Admin": {
+    "allEvents": "All Events",
+    "allPosts": "All Posts",
     "title": "Admin",
-    "description": "Manage CSK Hub resources.",
     "members": "Members",
-    "membersDescription": "View and manage Hub members.",
     "notifications": "Notifications",
-    "notificationsDescription": "Send push notifications to members.",
     "choirs": "Choirs and voices",
-    "choirsDescription": "Place singers in Choirs and Sections, and see the balance across CSK.",
     "gigGroups": "Gig groups",
-    "gigGroupsDescription": "Line-ups for paid performances, and their balance.",
     "events": "Events",
-    "eventsDescription": "Create Events in the CSK calendar, publish, cancel and delete them, and keep the Locations.",
     "oidcClients": "OIDC clients",
-    "oidcClientsDescription": "Manage trusted applications that offer Sign in with CSK Hub.",
     "board": "Board",
-    "boardDescription": "The Board's Positions, now and next year.",
     "choirPositions": "Choir Positions",
-    "choirPositionsDescription": "Each Choir's own Positions, and the Section parents.",
     "committees": "Committees",
-    "committeesDescription": "Committees and other groups, with their Helpers and members.",
     "attention": {
       "vacant": "{count} vacant",
       "missing": "{count} missing",
@@ -519,25 +516,28 @@
     "sections": {
       "organisation": "Organization",
       "advanced": "Advanced"
-    }
+    },
+    "rehearsalSchedule": "Rehearsal schedule",
+    "eventSettings": "Event settings"
   },
   "Members": {
+    "details": "Edit member details",
+    "detailsSaved": "Member details saved",
+    "detailsFailed": "Unable to save member details. Check the fields and try again.",
+    "emailChangeWarning": "A changed email address must be verified again.",
+    "userId": "User ID",
     "title": "Members",
-    "description": "Manage everyone with access to {appName}.",
     "loading": "Loading members",
     "search": "Search name or email",
     "active": "With access",
-    "deactivated": "Deactivated members",
     "all": "All members",
-    "roles": "Roles",
-    "role": "Role",
     "status": "Status",
-    "joined": "Joined",
+    "joined": "Joined CSK",
+    "adminBadge": "Admin",
     "actions": "Actions",
     "emailVerified": "Email verified",
     "emailNotVerified": "Email not verified",
     "activeStatus": "Has access",
-    "deactivatedStatus": "Deactivated",
     "pending": "Pending",
     "noMatches": "No members match these filters.",
     "add": "Add member",
@@ -559,11 +559,7 @@
     "importUsers": "Import users",
     "importDescription": "Upload a CSV with name and email columns, then review each row before inviting.",
     "importActionErrors": {
-      "invalid-preview": "The import preview is invalid. Please upload the CSV again.",
-      "file-required": "Please choose a CSV file.",
-      "file-extension": "Please choose a file with a .csv extension.",
-      "file-too-large": "The CSV must be 1 MB or smaller.",
-      "no-valid-rows": "Keep at least one valid row to import."
+      "invalid-preview": "The import preview is invalid. Please upload the CSV again."
     },
     "importRowErrors": {
       "email-exists": "A user with that email already exists.",
@@ -596,9 +592,6 @@
     "discard": "Discard",
     "sendingInvites": "Sending invites",
     "confirmAndSendInvites": "Confirm and send invites",
-    "reactivate": "Reactivate",
-    "reactivateDescription": "This restores the member's access so they can sign in to {appName} again.",
-    "memberReactivated": "Member reactivated",
     "memberCanSignIn": "{memberName} can sign in again.",
     "deactivate": "Deactivate",
     "deactivateDescription": "The member will stop receiving notifications and lose access to their account. Their account and history will be kept, and an admin can restore access later.",
@@ -626,8 +619,6 @@
     "memberActionErrors": {
       "unavailable": "Unable to complete that user action right now. Please try again.",
       "userNotFound": "That user could not be found.",
-      "notDeactivated": "That user is not deactivated.",
-      "alreadyDeactivated": "That user is already deactivated.",
       "cannotDeactivateSelf": "You cannot deactivate your own account.",
       "cannotEraseSelf": "You cannot erase your own account.",
       "cannotChangeOwnRole": "You cannot change your own role.",
@@ -639,6 +630,8 @@
       "alreadyActivated": "That user has already completed account activation.",
       "twoFactorNotEnabled": "That user does not use two-factor sign-in.",
       "cannotResetOwnTwoFactor": "Turn off your own two-factor sign-in in your settings.",
+      "notDeactivated": "That user is not deactivated.",
+      "alreadyDeactivated": "That user is already deactivated.",
       "memberKeepsAccess": "Active and passive members keep their access. Mark the member as former first."
     },
     "actionsFor": "Actions for {memberName}",
@@ -647,6 +640,11 @@
     "typeToConfirm": "Type {confirmation} to confirm",
     "admin": "Admin",
     "adminDescription": "Can invite and manage members.",
+    "deactivated": "Deactivated members",
+    "deactivatedStatus": "Deactivated",
+    "reactivate": "Reactivate",
+    "reactivateDescription": "This restores the member's access so they can sign in to {appName} again.",
+    "memberReactivated": "Member reactivated",
     "access": "Access",
     "allStatuses": "All statuses",
     "changeStatus": "Change membership status",
@@ -675,7 +673,6 @@
   },
   "AccountSettings": {
     "pageTitle": "Account settings",
-    "pageDescription": "Manage your account and sign-in methods.",
     "name": "Name",
     "username": "Username",
     "usernameHandle": "@{username}",
@@ -692,15 +689,10 @@
     "emailNotVerified": "Email not verified",
     "verify": "Verify",
     "sending": "Sending…",
-    "verifyEmail": "Verify email",
-    "verifyEmailTitle": "Verify your email",
-    "verifyEmailDescription": "Enter the six-digit code sent to {email}.",
     "verificationCode": "Verification code",
-    "resendCode": "Resend code",
     "verifying": "Verifying…",
-    "verificationSent": "A verification code was sent to {email}. It expires in 5 minutes.",
-    "sendVerificationFailed": "Unable to send a verification code right now. Please try again.",
-    "verifyCodeFailed": "Unable to verify this code right now. Please try again.",
+    "verificationSent": "A verification link was sent to {email}. It expires in 5 minutes.",
+    "sendVerificationFailed": "Unable to send a verification link right now. Please try again.",
     "passwordTitle": "Password",
     "passwordDescription": "Change your password and sign out other sessions.",
     "currentPassword": "Current password",
@@ -713,7 +705,6 @@
     "passwordChangeUnconfirmed": "We couldn't confirm whether your password changed. Check your account before trying again.",
     "twoFactorRequestFailed": "We couldn't confirm whether two-factor authentication changed. Check its status before trying again.",
     "passkeysTitle": "Passkeys",
-    "passkeysDescription": "Use a device passkey to sign in without a password.",
     "loadingPasskeys": "Loading passkeys…",
     "passkeysLoadFailed": "Unable to load passkeys right now.",
     "retryPasskeys": "Retry loading passkeys",
@@ -721,9 +712,6 @@
     "passkey": "Passkey",
     "passkeyName": "Passkey name",
     "passkeyAdded": "Passkey added.",
-    "passkeyAddFailed": "Unable to add the passkey right now. Please try again.",
-    "passkeyRenameFailed": "Unable to rename the passkey right now. Please try again.",
-    "passkeyDeleteFailed": "Unable to delete the passkey right now. Please try again.",
     "added": "Added {date}",
     "recently": "recently",
     "rename": "Rename",
@@ -736,12 +724,8 @@
     "deletePasskey": "Delete passkey",
     "deletingPasskey": "Deleting passkey…",
     "languageTitle": "Language",
-    "languageDescription": "Use this language whenever you sign in.",
     "languageUpdateFailed": "Unable to update your language right now.",
-    "themeTitle": "Theme",
-    "themeDescription": "Choose how the app looks on this device.",
     "sessionsTitle": "Active sessions",
-    "sessionsDescription": "Devices currently signed in to your account.",
     "unknownDevice": "Unknown device",
     "thisDevice": "This device",
     "signOut": "Sign out",
@@ -753,7 +737,6 @@
     "sessionsLoadFailed": "Unable to load active sessions.",
     "sessionRevokeFailed": "Unable to revoke the session.",
     "authenticatorTitle": "Authenticator app",
-    "authenticatorDescription": "Protect your account with a time-based one-time password.",
     "twoFactorEnabled": "Two-factor authentication is enabled.",
     "twoFactorPrompt": "Require verification when signing in.",
     "enableTwoFactor": "Enable two-factor authentication",
@@ -866,8 +849,6 @@
     "title": "Messages",
     "backToInbox": "Back to messages",
     "chooseConversation": "Choose a conversation",
-    "description": "Your private conversations.",
-    "directConversations": "Direct conversations",
     "formerMember": "Former member",
     "readOnly": "This conversation is read-only.",
     "ageNow": "now",
@@ -879,7 +860,6 @@
     "unread": "{count} unread",
     "empty": "No conversations yet.",
     "startTitle": "Start a conversation",
-    "startDescription": "Find an active member to send a private message.",
     "searchPlaceholder": "Search name or username",
     "searchLabel": "Search members",
     "search": "Search",
@@ -896,7 +876,6 @@
     "startConversationFailed": "Unable to start the conversation. Please try again.",
     "sending": "Sending…",
     "sendMessage": "Send message",
-    "otherMemberDeactivated": "The other member’s account is deactivated.",
     "loadOlder": "Load older messages",
     "loadOlderFailed": "Older messages couldn’t be loaded. Please try again.",
     "sentAt": "Sent {date}",
@@ -904,23 +883,21 @@
       "blank-message": "Enter a message.",
       "message-too-long": "Messages can be at most 4,000 characters.",
       "sign-in-required": "Sign in to use Messages.",
-      "inactive-member": "Only active members can use Messages.",
       "recipient-required": "Choose a recipient.",
       "idempotency-key-required": "Unable to complete this request. Please try again.",
       "idempotency-key-reused": "This request was already used with different details. Please try again.",
       "self-recipient": "You cannot start a conversation with yourself.",
-      "recipient-deactivated": "That recipient’s account is deactivated.",
       "conversation-send-forbidden": "You cannot send messages in this conversation.",
       "group-management-forbidden": "You cannot manage this group conversation.",
       "conversation-unavailable": "This conversation cannot receive messages.",
-      "conversation-read-only": "This conversation is read-only.",
-      "conversation-recipient-deactivated": "This conversation is read-only while the other member’s account is deactivated.",
       "conversation-view-forbidden": "You cannot view this conversation.",
       "conversation-not-found": "That conversation could not be found.",
       "read-position-invalid": "That read position is invalid.",
       "unexpected": "Unable to send your message. Please try again.",
       "group-name-invalid": "Enter a group name of 1–100 characters.",
-      "group-members-too-many": "Choose at most 100 members at a time."
+      "group-members-too-many": "Choose at most 100 members at a time.",
+      "recipient-deactivated": "That recipient’s account is deactivated.",
+      "conversation-recipient-deactivated": "This conversation is read-only while the other member’s account is deactivated."
     },
     "conversations": "Conversations",
     "directConversation": "Direct conversation",
@@ -944,7 +921,8 @@
     "noMessages": "No messages yet.",
     "groupUpdated": "Conversation updated.",
     "savingGroup": "Saving…",
-    "groupUpdateFailed": "Unable to update the conversation. Please try again."
+    "groupUpdateFailed": "Unable to update the conversation. Please try again.",
+    "otherMemberDeactivated": "The other member’s account is deactivated."
   },
   "MemberProfiles": {
     "rosterView": "Roster",
@@ -953,40 +931,45 @@
     "loadingMoreMembers": "Loading more members…",
     "retryLoadingMembers": "Retry loading members",
     "directoryTitle": "Members",
-    "directoryDescription": "Meet the people who make up CSK.",
+    "directoryTitleWithCount": "Members ({count, number})",
     "searchLabel": "Find a member",
     "searchPlaceholder": "Search name or username",
     "search": "Search",
     "clearSearch": "Clear search",
-    "memberCount": "{count, plural, one {# member} other {# members}}",
     "noResults": "No members match your search.",
     "emptyDirectory": "There are no other active members to show.",
     "pagination": "Member directory pages",
     "previous": "Previous",
     "next": "Next",
-    "pageOf": "Page {page} of {total}",
-    "choirSection": "{choir} · {section}",
     "email": "Email",
     "settings": "Account settings",
     "message": "Message",
     "positions": "Positions",
     "groups": "Groups",
-    "notRecorded": "Not yet recorded",
     "username": "@{username}",
     "searching": "Searching…",
     "editProfile": "Edit profile",
-    "editProfileDescription": "Share which Voices you can sing.",
-    "capabilitiesDescription": "Select every Voice division you can sing. These are self-reported capabilities and do not change your Choir assignments. Clear the selection if you have no capabilities to record.",
-    "selfReported": "Self-reported",
+    "picture": "Profile picture",
+    "viewPicture": "View profile picture",
+    "cropHint": "Drag to move. Pinch to zoom.",
+    "adjustCrop": "Adjust with sliders",
+    "choosePicture": "Choose picture",
+    "savePicture": "Save picture",
+    "removePicture": "Remove picture",
+    "cancelPicture": "Cancel",
+    "zoom": "Zoom",
+    "horizontal": "Horizontal position",
+    "vertical": "Vertical position",
+    "pictureFailed": "Could not change your picture. Try a JPEG, PNG or WebP under 20 MB.",
     "saveProfile": "Save profile",
     "savingProfile": "Saving…",
     "profileSaved": "Your profile has been saved.",
     "backToProfile": "Back to profile",
     "editErrors": {
       "sign-in-required": "Sign in to edit your profile.",
-      "deactivated-user": "Your account is deactivated.",
       "invalid-voices": "Choose only the listed Voice divisions.",
-      "unexpected": "Your profile could not be saved. Please try again."
+      "unexpected": "Your profile could not be saved. Please try again.",
+      "deactivated-user": "Your account is deactivated."
     },
     "editHistory": "Edit history",
     "doneEditingHistory": "Done editing",
@@ -1008,16 +991,16 @@
       "section": "Section",
       "gig": "Gig group"
     },
-    "association": "CSK",
     "canSing": "Can sing",
+    "placedVoices": "You are placed as {names}, so that always stays ticked.",
     "committee": "Committee",
     "committees": "Committees"
   },
   "MemberCv": {
-    "nothingRecorded": "Nothing recorded yet.",
+    "joinedCsk": "Joined CSK",
     "current": "Current",
-    "joined": "Joined {section}",
-    "transferred": "Transferred to {section}",
+    "joined": "Joined {singsAs}",
+    "transferred": "Transferred to {singsAs}",
     "left": "Left {choir}",
     "positionIn": "{position} {group}",
     "lasted": "for {duration}",
@@ -1119,6 +1102,30 @@
     }
   },
   "Events": {
+    "attendance": {
+      "responseMismatch": "RSVP: {answer}",
+      "manageAttendance": "Manage attendance",
+      "viewAttendance": "View attendance",
+      "reportPending": "Report attendance",
+      "pending": "Attendance not reported",
+      "title": "Attendance",
+      "question": "Were you there?",
+      "yes": "Yes",
+      "no": "No",
+      "Present": "Present",
+      "Absent": "Absent",
+      "Excused": "Excused",
+      "unknown": "Not recorded",
+      "selfReported": "Self-reported",
+      "staffRecorded": "Recorded by staff",
+      "recordedCount": "{recorded} of {total} recorded",
+      "ungrouped": "Other",
+      "empty": "No members",
+      "loadFailed": "Could not load attendance.",
+      "recent": "Previous",
+      "upcoming": "Upcoming",
+      "noRecent": "No previous events"
+    },
     "working": "Working…",
     "types": {
       "Rehearsal": "Rehearsal",
@@ -1140,11 +1147,7 @@
       "None": "Nothing collected",
       "ResponseRequired": "Response required",
       "ResponseRequiredStrict": "Response required, attendance expected",
-      "Registration": "Registration",
-      "NoneDescription": "The Event collects nothing in advance, as for a room Booking.",
-      "ResponseRequiredDescription": "The audience answers Yes, No or Maybe.",
-      "ResponseRequiredStrictDescription": "The audience answers Yes or No and is expected to attend; a No needs a reason.",
-      "RegistrationDescription": "Whoever wants to attend registers. The audience is not expected to attend."
+      "Registration": "Registration"
     },
     "answers": {
       "Yes": "Yes",
@@ -1169,8 +1172,10 @@
       "invalid-map-url": "The map link must be a web address starting with https:// or http://.",
       "organiser-group-not-found": "That Organiser group no longer exists.",
       "organiser-group-archived": "That group is archived and cannot organise Events.",
+      "organiser-group-other-year": "That group belongs to another year and cannot organise new Events.",
       "target-group-not-found": "A Target's group no longer exists.",
       "target-group-archived": "A Target names an archived group. Choose an active one.",
+      "target-group-other-year": "A Target belongs to another year than the Event. Choose the group for the right year.",
       "target-empty": "Each Target needs a group, a Voice family, or both. Remove the empty one.",
       "target-duplicate": "Two Targets are the same. Remove one of them.",
       "detail-incomplete": "Each Event detail needs both a label and a value.",
@@ -1178,6 +1183,7 @@
       "not-in-audience": "Only the people this Event is for can answer it.",
       "responses-closed": "This Event takes no answers.",
       "event-started": "The Event has started, so answers can no longer be changed.",
+      "attendance-not-allowed": "Attendance cannot be changed for this event or member.",
       "maybe-not-allowed": "This Event needs a Yes or a No.",
       "absence-reason-required": "Choose a reason, or describe one under Other.",
       "absence-reason-conflict": "Give one reason: a listed one or your own, not both.",
@@ -1214,7 +1220,6 @@
       "endsAt": "Ends",
       "callTime": "Call time",
       "callTimeDescription": "When to arrive, at or before the start.",
-      "participationTitle": "Participation",
       "participationMode": "Participation mode",
       "respondBy": "Respond by",
       "whereTitle": "Where",
@@ -1223,11 +1228,9 @@
       "locationText": "Place or detail",
       "locationTextDescription": "A detail such as \"room 3\", or a one-off place. Shown instead of the Location's name when set.",
       "organiserTitle": "Responsibility",
-      "organiserDescription": "Who is responsible for the Event. This is not its audience.",
-      "organiserGroup": "Organiser group",
+      "organiserGroup": "Organiser",
       "noOrganiserGroup": "No Organiser group",
       "leader": "Leader",
-      "leaderDescription": "Who leads the rehearsal, if not the usual conductor.",
       "noLeader": "The usual conductor",
       "responsible": "Responsible",
       "responsibleDescription": "The person CSK appointed for this gig.",
@@ -1238,7 +1241,7 @@
       "costInfo": "Cost",
       "costInfoDescription": "For example \"200 kr incl. food, 150 kr for new members\".",
       "targetsTitle": "Audience",
-      "targetsDescription": "Each Target names a group, a Voice family, or both. The Event is for everyone any Target matches.",
+      "targetsDescription": "Who is the event for?",
       "everyoneInCsk": "This Event is for everyone in CSK: every User, whatever their Memberships.",
       "anyGroup": "Any group",
       "anyVoice": "Any voice",
@@ -1247,7 +1250,6 @@
       "removeTarget": "Remove Target {number}",
       "addTarget": "Add Target",
       "detailsTitle": "Event details",
-      "detailsDescription": "Practical information shown on the Event, in this order.",
       "detailLabel": "Detail {number} label",
       "detailLabelPlaceholder": "Dress code",
       "detailValue": "Value",
@@ -1257,7 +1259,11 @@
       "removeDetail": "Remove detail {number}",
       "addDetail": "Add detail",
       "unsavedRestored": "Your unsaved changes from before were restored.",
-      "discardUnsaved": "Discard changes"
+      "discardUnsaved": "Discard changes",
+      "audienceAndParticipation": "Audience and participation",
+      "advancedTitle": "Advanced settings",
+      "advancedDescription": "Arrival time, response deadline, contacts and practical details",
+      "organisingAs": "Organising as: {name}"
     },
     "lifecycle": {
       "title": "Status",
@@ -1286,10 +1292,17 @@
     "newPage": {
       "title": "New Event",
       "description": "The Event is saved as a Draft. Publish it from its page when it is ready.",
-      "submit": "Save Draft"
+      "submit": "Save Draft",
+      "organiseAs": "Organising as:",
+      "organiseAsDescription": "Choose the group responsible for this event. The audience is chosen separately.",
+      "concertsOnly": "{name} (concerts only)",
+      "noOrganisers": "No organising context is available."
     },
     "editPage": {
-      "submit": "Save changes"
+      "submit": "Save changes",
+      "view": "View event",
+      "sections": "Event management",
+      "details": "Edit event"
     },
     "list": {
       "title": "Events",
@@ -1312,7 +1325,10 @@
       "voiceInCsk": "{voice} in CSK",
       "audience": "For {audience}",
       "organisedBy": "Organised by {group}",
-      "rehearsalSchedule": "Rehearsal schedule"
+      "rehearsalSchedule": "Rehearsal schedule",
+      "allEvents": "All events",
+      "filters": "Filters",
+      "mine": "My Events"
     },
     "locations": {
       "title": "Locations",
@@ -1359,6 +1375,7 @@
       "responseCount": "{count, plural, =0 {Not given in any answer} one {Given in # answer} other {Given in # answers}}"
     },
     "calendar": {
+      "otherAudience": "Other audience",
       "title": "Upcoming Events",
       "description": "What is coming up for you in the CSK calendar.",
       "allDay": "All day",
@@ -1368,7 +1385,6 @@
       "filterLabel": "Type",
       "anyType": "All types",
       "noMatchTitle": "Nothing of this type",
-      "noMatchDescription": "There are no upcoming Events of this type for you. Choose All types to see everything.",
       "rehearsalKinds": {
         "ChoirRehearsal": "Choir rehearsal",
         "ExtraRehearsal": "Extra rehearsal",
@@ -1385,6 +1401,7 @@
       "voiceInGroup": "{voices} in {group}",
       "voiceInCsk": "{voices} in CSK",
       "page": {
+        "manageParticipation": "Manage participation",
         "when": "When",
         "callTime": "Call time",
         "where": "Where",
@@ -1394,7 +1411,12 @@
         "leader": "Led by",
         "responsible": "Responsible",
         "cost": "Cost",
-        "edit": "Edit Event"
+        "edit": "Edit Event",
+        "about": "About this event",
+        "people": "People and audience",
+        "practical": "Good to know",
+        "noPlace": "Location not set",
+        "arriveAt": "Arrive at {time}"
       }
     },
     "respond": {
@@ -1402,7 +1424,6 @@
       "respondBy": "Answer by {deadline}",
       "yourAnswer": "Your answer: {answer}",
       "late": "Late",
-      "answerCount": "{answer} ({count})",
       "nobody": "Nobody yet",
       "notAnswered": "{count, plural, =0 {Everyone has answered.} one {# person has not answered yet.} other {# people have not answered yet.}}",
       "notAnsweredBy": "Not answered · answer by {deadline}",
@@ -1429,7 +1450,11 @@
       "changeAnswer": "Change your answer"
     },
     "responses": {
+      "viewResponses": "View responses",
+      "voiceNotRecorded": "Voice not recorded",
       "title": "Responses",
+      "loading": "Loading responses…",
+      "loadFailed": "Could not load responses.",
       "counts": "Yes {Yes} · No {No} · Maybe {Maybe} · Not answered {notAnswered}",
       "none": "Nobody has answered yet.",
       "member": "Member",
@@ -1439,8 +1464,6 @@
       "answeredAt": "Answered",
       "erased": "Erased member",
       "late": "Late",
-      "notAnsweredTitle": "Not answered ({count})",
-      "everyoneAnswered": "Everyone has answered.",
       "includePassive": "Include passive members",
       "includeFormer": "Include former members"
     },
@@ -1494,6 +1517,14 @@
         "explanation": "{count, plural, one {# Draft rehearsal in this list becomes} other {# Draft rehearsals in this list become}} visible to their choir, who can then answer. Published rehearsals can be cancelled later, but never become Drafts again.",
         "done": "The Drafts were published."
       }
+    },
+    "settings": {
+      "title": "Event settings",
+      "description": "Manage shared locations and absence reasons used when creating events.",
+      "locations": "Locations",
+      "locationsDescription": "Saved rehearsal rooms, concert venues and other places.",
+      "absenceReasons": "Absence reasons",
+      "absenceReasonsDescription": "Reasons members can choose when declining an event."
     }
   },
   "Realtime": {
@@ -1504,8 +1535,8 @@
     "open": "Open"
   },
   "OidcClients": {
-    "title": "OIDC clients",
-    "description": "Manage trusted applications that offer Sign in with CSK Hub.",
+    "title": "Clients",
+    "description": "Manage sign-in and service access independently for each application.",
     "discoveryUrl": "Discovery URL",
     "create": "Create client",
     "edit": "Edit client",
@@ -1514,6 +1545,9 @@
     "disable": "Disable",
     "enabled": "Enabled",
     "disabled": "Disabled",
+    "delete": "Delete client",
+    "deleteWarning": "Permanently delete {name}? This removes the registration and its grants and cannot be undone. Existing signed tokens or application sessions may remain valid until they expire.",
+    "clientMustBeDisabled": "Deactivate the client before deleting it.",
     "empty": "No clients registered.",
     "name": "Name",
     "redirectUrls": "Redirect URLs",
@@ -1524,16 +1558,9 @@
     "apiResources": "Can access these API resources",
     "apiWarning": "These scopes give the client access without any User's restrictions.",
     "noResources": "No resources are available yet.",
-    "accessRequired": "Allow sign-in or select at least one API resource.",
     "scopes": {
       "profile": "Basic profile",
       "email": "Email address"
-    },
-    "apiScopes": {
-      "website-revalidate": {
-        "title": "Refresh the choir website",
-        "description": "Tells the website to fetch Concerts again. Used by Bookie."
-      }
     },
     "claimGroups": {
       "website-access": {
@@ -1555,6 +1582,26 @@
     },
     "save": "Save",
     "error": "The action could not be completed. Check the values and try again.",
+    "signInRequired": "Sign in again before making changes.",
+    "accessDenied": "You do not have permission to manage clients or APIs.",
+    "notFound": "The client or API no longer exists. Refresh the list and try again.",
+    "invalidName": "Enter a name within the allowed length.",
+    "invalidOrigin": "Use an HTTPS origin such as https://api.example.org, without a path, query or fragment.",
+    "invalidScopeFormat": "Enter at least one scope in the format api:service.read, user:member.service or user:admin.service. Use only letters, numbers, colons, dots, underscores or hyphens.",
+    "invalidGrant": "Select only scopes that are registered, enabled and permitted for this client type.",
+    "invalidRedirectUrls": "Enter at least one valid redirect URL for sign-in, one per line. HTTPS is required in production.",
+    "invalidClaimGroups": "Choose valid claim groups for a sign-in client.",
+    "resourceAlreadyRegistered": "An API with this HTTPS origin is already registered. Edit that API to add the new scopes.",
+    "editExistingApi": "Edit existing API",
+    "changeAudience": "Change audience",
+    "newAudience": "New audience (HTTPS origin)",
+    "changeAudienceWarning": "Existing client grants will target the new HTTPS origin. Hub stops issuing tokens for the old audience, but already-issued tokens for it can remain valid until they expire. Unsaved edits to the name or scopes are not saved by this action.",
+    "confirmAudienceChange": "Confirm audience change",
+    "resourceOriginInUse": "Another API already uses this HTTPS origin. Choose a different origin.",
+    "resourceMissing": "This API is no longer registered. Refresh the list before trying again.",
+    "existingScopeRequired": "Keep the existing scopes and add new ones. To revoke access, edit the client or disable the API.",
+    "duplicateScope": "A scope appears more than once. Enter each scope only once.",
+    "scopeAlreadyRegistered": "A scope is already registered to another API or reserved by an existing client. Each scope must belong to one API.",
     "rotateWarning": "The current secret stops working immediately. Update the application with the new secret.",
     "credentials": "Client credentials",
     "secretWarning": "Copy this secret now. It will not be displayed again.",
@@ -1566,7 +1613,19 @@
     "consentTitle": "Sign in to {name}",
     "consentDescription": "Allow this application to receive the requested identity information?",
     "allow": "Allow",
-    "deny": "Deny"
+    "deny": "Deny",
+    "applications": "Applications",
+    "registry": "API resources",
+    "register": "Register API",
+    "audience": "Audience (HTTPS origin)",
+    "permissions": "Scopes, one per line",
+    "editApi": "Edit API",
+    "cancelApi": "Cancel",
+    "unique": "You can add scopes. Revoke existing access on the client. Each scope belongs to one API. Use api: for services, user:member. for signed-in users or user:admin. for admins. Disabling an API pauses new tokens for all callers.",
+    "search": "Search name, ID, redirect or scope",
+    "login": "Login Client",
+    "service": "Service Client",
+    "clientTypeImmutable": "A client cannot change type. Register a separate client instead."
   },
   "OrgAdmin": {
     "picker": {
@@ -1598,7 +1657,6 @@
       "vacant": "Vacant",
       "nobody": "Nobody",
       "planned": "Planned",
-      "deactivated": "Deactivated",
       "appoint": "Appoint",
       "replace": "Replace",
       "plan": "Plan",
@@ -1617,7 +1675,8 @@
       "clearPlanTitle": "Remove {name} from {position}?",
       "fromDate": "{name} from {date}",
       "startsOn": "from {date}",
-      "period": "{start} – {end}"
+      "period": "{start} – {end}",
+      "deactivated": "Deactivated"
     },
     "board": {
       "title": "Board",
@@ -1684,9 +1743,8 @@
       "singsNothing": "No Voices declared",
       "choir": "Choir",
       "voice": "Voice",
-      "voiceInSection": "{voice} ({section})",
-      "placedIn": "{voice} in {section}. In the Choir since {date}.",
-      "plannedChange": "{voice} in {section} from {date}",
+      "inChoirSince": "In the Choir since {date}.",
+      "plannedChange": "{singsAs} from {date}",
       "firstDay": "First day",
       "lastDay": "Last day",
       "from": "From",
@@ -1821,8 +1879,7 @@
     "forbiddenDescription": "You do not have access to this page.",
     "failedTitle": "Something went wrong",
     "failedDescription": "The page could not be loaded. Check your connection and try again.",
-    "retry": "Try again",
-    "home": "Go to the start page"
+    "retry": "Try again"
   },
   "AssociationStatus": {
     "active": "Active member",

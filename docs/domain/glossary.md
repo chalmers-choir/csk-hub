@@ -126,8 +126,9 @@ B can sing B1 and B2.
 _Avoid_: Part, sub-voice
 
 **Voice capability**:
-A User's self-reported ability to sing a Voice division, independent of their Section
-Memberships. Being able to sing a whole Voice family means being able to sing both of its divisions.
+A User's ability to sing a Voice division: one they report themselves, or are placed to sing in a
+Section, which they cannot take back while placed there. Being able to sing a whole Voice family means
+being able to sing both of its divisions.
 Joining a gig group or Rekryteringskommittén in a Voice requires a matching capability or a Section
 Voice when joining; later changes to either do not end the participation.
 _Avoid_: Section Membership, vocal range
@@ -158,6 +159,11 @@ A person explicitly added to a Group without a Position in it; taking a Position
 participation as a Helper from the day it begins. The Board has no Helpers, while Choir and Section singers
 retain their singing Membership when they take or leave a Position.
 _Avoid_: Position holder, singer
+
+**Representative**:
+Someone who publishes Posts and organises Events in a Group's name: any member of the Board or a
+committee, a Section's Stämförälder, or a gig group's Gigledare. Nobody represents a Choir.
+_Avoid_: Owner, Admin, Position holder
 
 **Organisational year**:
 The period from 1 July through 30 June, labelled by its two calendar years: 26/27 means
@@ -362,7 +368,7 @@ _Avoid_: Choir-scoped, Section-scoped, Login Claim
 
 **Delegated Access**:
 An API Scope with the `user:` prefix, which acts on behalf of the signed-in User. It is issued
-only through sign-in and is limited by that User's own restrictions.
+through token exchange after explicit consent at sign-in and is limited by the User's current permissions.
 _Avoid_: Impersonation, user scope
 
 **Machine Access**:

@@ -8,7 +8,7 @@ import {
   createLocation,
   createRehearsalSeries,
   deleteEvent,
-  type EventForm as EventFormBody,
+  type EventAttendanceInput,
   type EventResponseInput,
   type EventStatusChange,
   type LocationInput,
@@ -18,6 +18,7 @@ import {
   type RehearsalSeriesInput,
   type RehearsalSeriesPreview,
   type RehearsalSeriesPreviewInput,
+  recordEventAttendance,
   renameAbsenceReason,
   respondToEvent,
   setEventLocation,
@@ -32,8 +33,13 @@ import type { ApiResult } from "@/core/api-client/result"
 import type { CommandError } from "@/shared/forms/command-state"
 import { optionalText } from "@/shared/forms/values"
 import { eventsQueryKey } from "./queries"
-import type { EventCommandError } from "./ui/command-state"
-import { eventBody } from "./ui/editor/form-input"
+import type { EventCommandError } from "./command-state"
+import { eventBody } from "./editor/form-input"
+
+export const recordAttendanceMutation = eventMutation(
+  ({ eventId, input }: { eventId: string; input: EventAttendanceInput }) =>
+    recordEventAttendance({ path: { eventId }, body: input })
+)
 
 /** The reason picker's value for the User's own words. */
 export const OTHER_REASON = "other"
@@ -60,14 +66,10 @@ function eventMutation<Input, T>(send: (input: Input) => Promise<ApiResult<T>>) 
   })
 }
 
-export const createEventMutation = eventMutation((values: EventFormValues) =>
-  createEvent({ body: eventBody(values) as EventFormBody })
-)
+export const createEventMutation = eventMutation((values: EventFormValues) => createEvent({ body: eventBody(values) }))
 
 export function updateEventMutation(eventId: string) {
-  return eventMutation((values: EventFormValues) =>
-    updateEvent({ path: { eventId }, body: eventBody(values) as EventFormBody })
-  )
+  return eventMutation((values: EventFormValues) => updateEvent({ path: { eventId }, body: eventBody(values) }))
 }
 
 export const changeEventStatusMutation = eventMutation(({ eventId, status }: { eventId: string } & EventStatusChange) =>

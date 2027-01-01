@@ -2,8 +2,8 @@ import { afterAll, beforeEach, describe, expect, test } from "bun:test"
 import { GROUP_POLICIES, GroupType, sectionName } from "@csk-hub/shared/core/org-structure"
 import { eq, sql } from "drizzle-orm"
 import { choir, group, section } from "@/core/db/schema/org-structure"
-import { createTestDatabase } from "../../../../test/database"
-import { createChoir } from "../structure"
+import { createTestDatabase } from "@test/database"
+import { createChoir } from "../group-management"
 import { bootstrapOrgStructure } from "."
 
 const database = await createTestDatabase()

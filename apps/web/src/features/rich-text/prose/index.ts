@@ -1,1 +1,1 @@
-export { RichTextProse } from "./rich-text-prose"
+export { RichTextProse } from "./RichTextProse"

@@ -1,7 +1,8 @@
+import { associationMembership } from "@/core/db/schema/association-membership"
 import { and, asc, eq, exists, isNotNull } from "drizzle-orm"
 import type { Database } from "@/core/db"
-import { associationMembership } from "@/core/db/schema/association-membership"
 import { account, user } from "@/core/db/schema/auth"
+import { memberDetails, memberJoinedAt } from "@/core/db/schema/member-details"
 
 /** Every User, by name, with their status. The caller authorizes `user.administer`. */
 export async function listUsers(database: Database) {
@@ -22,9 +23,10 @@ export async function listUsers(database: Database) {
       role: user.role,
       deactivated: user.banned,
       associationStatus: associationMembership.status,
-      createdAt: user.createdAt
+      joinedAt: memberJoinedAt
     })
     .from(user)
     .leftJoin(associationMembership, eq(associationMembership.userId, user.id))
+    .leftJoin(memberDetails, eq(memberDetails.userId, user.id))
     .orderBy(asc(user.name), asc(user.email))
 }

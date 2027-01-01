@@ -38,24 +38,24 @@ test("an Admin invites a User who activates, then erases them with their Convers
   await invite.getByRole("button", { name: "Cancel" }).click()
 
   const verification = await sql(
-    "select identifier from verification where identifier like 'magic-link:%' and value like $1",
-    [`%"${email}"%`]
+    `select identifier from verification join "user" on verification.value = "user".id
+     where identifier like 'reset-password:%' and "user".email = $1`,
+    [email]
   )
   expect(verification.rows).toHaveLength(1)
-  const token = verification.rows[0].identifier.slice("magic-link:".length)
-  const activation = new URLSearchParams({ token, callbackURL: "/activate", errorCallbackURL: "/activation-failed" })
+  const token = verification.rows[0].identifier.slice("reset-password:".length)
+  const redirect = `/reset-password?email=${encodeURIComponent(email)}`
   const invited = await browser.newContext()
   const witness = await browser.newContext()
   try {
     const memberPage = await invited.newPage()
     await chooseLocale(memberPage, "en")
-    await memberPage.goto(`/api/auth/magic-link/verify?${activation}`)
-    await expect(memberPage).toHaveURL(/\/activate$/)
-    await memberPage.getByLabel("Password", { exact: true }).fill("activated-password")
-    await memberPage.getByLabel("Confirm password").fill("activated-password")
-    await memberPage.getByRole("checkbox", { name: "I have read the privacy policy." }).check()
-    await memberPage.getByRole("button", { name: "Activate account" }).click()
-    await expect(memberPage.getByRole("heading", { level: 1, name: `Hi ${name.split(" ")[0]}` })).toBeVisible()
+    await memberPage.goto(`/api/auth/reset-password/${token}?callbackURL=${encodeURIComponent(redirect)}`)
+    await memberPage.getByLabel("New password", { exact: true }).fill("activated-password")
+    await memberPage.getByLabel("Confirm new password").fill("activated-password")
+    await memberPage.getByRole("button", { name: "Update password" }).click()
+    const landing = memberPage.getByRole("heading", { level: 1, name: `Hi ${name.split(" ")[0]}` })
+    await expect(landing).toBeVisible()
 
     await memberPage.goto("/messages")
     await memberPage.getByRole("button", { name: "Start a conversation" }).click()
@@ -193,4 +193,42 @@ test("a non-Admin is denied on each Admin page", async ({ page }) => {
     await page.goto(path)
     await expect(page.getByRole("heading", { name: "No access" })).toBeVisible()
   }
+})
+
+test("an Admin views account details and corrects a fresh member", async ({ page }) => {
+  const unique = crypto.randomUUID().slice(0, 8)
+  const name = `Member ${unique}`
+  const email = `${unique}@example.test`
+  await signIn(page, fixtures.admin)
+  await page.goto("/admin/users")
+  await page.getByRole("button", { name: "Add member" }).click()
+  const invite = page.getByRole("dialog")
+  await invite.getByLabel("Name").fill(name)
+  await invite.getByLabel("Email").fill(email)
+  await invite.getByRole("button", { name: "Add member" }).click()
+  await expect(page.getByText("Invite sent", { exact: true }).filter({ visible: true })).toBeVisible()
+  await invite.getByRole("button", { name: "Cancel" }).click()
+  await page.getByRole("button", { name: `Actions for ${name}` }).click()
+  await page.getByRole("menuitem", { name: "Edit member details", exact: true }).click()
+  const details = page.getByRole("dialog")
+  await expect(details.getByText("User ID", { exact: true })).toBeVisible()
+  await expect(details.getByText("Password set", { exact: true })).toHaveCount(0)
+  await expect(details.getByText("Two-factor enabled", { exact: true })).toHaveCount(0)
+  await details.getByLabel("Joined CSK").fill("2019-09-01")
+  await expect(details.getByText("A changed email address must be verified again.", { exact: true })).toBeVisible()
+  await details.getByLabel("Name").fill(`Corrected ${name}`)
+  await details.getByLabel("Email").fill(`corrected-${email}`)
+  await details.getByRole("button", { name: "Save", exact: true }).click()
+  await expect(page.getByRole("row").filter({ hasText: `Corrected ${name}` })).toContainText(`corrected-${email}`)
+  await page.reload()
+  await expect(page.getByRole("row").filter({ hasText: `Corrected ${name}` })).toContainText(`corrected-${email}`)
+  await page.getByRole("button", { name: `Actions for Corrected ${name}` }).click()
+  await page.getByRole("menuitem", { name: "Edit member details", exact: true }).click()
+  const reopened = page.getByRole("dialog")
+  await expect(reopened.getByLabel("Joined CSK")).toHaveValue("2019-09-01")
+  const memberId = await reopened.locator("dd").innerText()
+  await page.goto(`/members/${memberId}/history`)
+  await expect(page.getByText("Joined CSK", { exact: true })).toBeVisible()
+  await page.getByRole("button", { name: "Edit history" }).click()
+  await expect(page.getByText("Joined CSK", { exact: true })).toBeVisible()
 })

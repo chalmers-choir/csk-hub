@@ -1,0 +1,179 @@
+import type { RichTextDocument } from "@csk-hub/shared/features/rich-text/document"
+import { avatarFileId } from "@csk-hub/shared/shared/avatar-url"
+import { and, eq, inArray, type SQL } from "drizzle-orm"
+import { alias, type SelectedFields } from "drizzle-orm/pg-core"
+import type { RequestAuthorization } from "@/core/authz"
+import type { PostAttributes, PostAudienceTarget, PostRelationships } from "@/core/authz/model"
+import { matchesPostTarget } from "@/core/authz/post-audience"
+import type { Database } from "@/core/db"
+import { user } from "@/core/db/schema/auth"
+import { post, postTarget } from "@/core/db/schema/posts"
+import { type GroupLabelParts, listGroupLabelParts } from "@/features/org-structure"
+import { getPostReadScope, hiddenWhenDenied, POST_READ, type PostAccess, publishedPostVisibility } from "./access"
+import { isPostId } from "./post-id"
+
+/* Published Posts as their readers see them: which targets, author and editor each reader gets. */
+
+export type NewsFeedEntry = {
+  id: string
+  title: string
+  authorName: string | null
+  authorImage: string | null
+  showAuthor: boolean
+  audienceAll: boolean
+  /** Complete audience for Post managers; matching targets for other readers. */
+  targets: { group: GroupLabelParts | null; voiceFamily: PostAudienceTarget["voiceFamily"] }[]
+  publisher: GroupLabelParts | null
+  lastEditorName: string | null
+  lastEditorRecorded: boolean
+  publishedAt: Date
+  editedAt: Date | null
+  body: RichTextDocument
+}
+export type PublishedPost = NewsFeedEntry & {
+  /** Revision of this detail view, supplied only to readers who can edit or recall it. */
+  manageRevision: number | null
+  permissions: { update: boolean; unpublish: boolean }
+}
+
+/** Missing and forbidden Posts are indistinguishable. */
+export async function getPublishedPost(
+  { database, withAccess }: PostAccess,
+  postId: string
+): Promise<PublishedPost | null> {
+  if (!isPostId(postId)) return null
+
+  return withAccess(
+    async (access, tx) => {
+      const { actor, relationships } = await getPostReadScope(tx, access)
+      const [row] = await selectPublishedCandidates(
+        tx,
+        { ...publishedPostColumns, revision: post.revision },
+        and(eq(post.id, postId), publishedPostVisibility(tx, actor, relationships))
+      )
+      if (!row) return null
+
+      const [visible] = await publishedReadModels([row], tx, access, relationships)
+      if (!visible) return null
+
+      const { revision, ...detail } = visible
+      const context = { post: row, relationships }
+      const permissions = {
+        update: access.can({ action: "post.update", context }),
+        unpublish: access.can({ action: "post.unpublish", context })
+      }
+      const mayManage = permissions.update || permissions.unpublish
+      return { ...detail, manageRevision: mayManage ? revision : null, permissions }
+    },
+    database,
+    POST_READ
+  ).catch(hiddenWhenDenied)
+}
+
+const editor = alias(user, "post_editor")
+export const publishedPostColumns = {
+  title: post.title,
+  body: post.body,
+  authorName: user.name,
+  authorImage: user.image,
+  authorBanned: user.banned,
+  lastEditorName: editor.name,
+  lastEditorRecorded: post.lastEditorRecorded,
+  publishedAt: post.publishedAt,
+  editedAt: post.editedAt,
+  authorId: post.authorId,
+  publisherGroupId: post.publisherGroupId,
+  firstPublishedAt: post.firstPublishedAt,
+  discardedAt: post.discardedAt,
+  audienceAll: post.audienceAll
+}
+
+export function selectPublishedCandidates<Columns extends SelectedFields>(
+  database: Database,
+  columns: Columns,
+  filter: SQL | undefined
+) {
+  return database
+    .select({ id: post.id, ...columns })
+    .from(post)
+    .leftJoin(user, eq(post.authorId, user.id))
+    .leftJoin(editor, eq(post.lastEditorId, editor.id))
+    .where(filter)
+}
+
+type PublishedRow = PostAttributes &
+  Omit<NewsFeedEntry, "showAuthor" | "targets" | "publisher" | "publishedAt" | "body"> & {
+    publishedAt: Date | null
+    authorBanned: boolean | null
+  }
+
+/** Call in the same read-only transaction as the Post rows and relationship facts, so the targets agree with both. */
+export async function publishedReadModels<Row extends PublishedRow>(
+  rows: Row[],
+  database: Database,
+  access: RequestAuthorization,
+  relationships: PostRelationships
+) {
+  if (rows.length === 0) return []
+  const targets = await listTargets(
+    database,
+    rows.map(({ id }) => id)
+  )
+  const groupIds = [...rows, ...targets.map(({ groupId }) => ({ publisherGroupId: groupId }))]
+    .map(({ publisherGroupId }) => publisherGroupId)
+    .filter((id) => id !== null)
+  const labels = await listGroupLabelParts(database, [...new Set(groupIds)])
+  const labelOf = (groupId: string | null) => (groupId ? (labels.get(groupId) ?? null) : null)
+
+  return rows.flatMap((row) => {
+    if (!row.publishedAt) return []
+    const audience = targets.filter(({ postId }) => postId === row.id)
+
+    // The policy has the last word over the SQL filter that selected the row.
+    const context = { post: row, relationships, targets: audience }
+    if (!access.can({ action: "post.read", context })) return []
+
+    const showAuthor = access.can({ action: "post.readAttribution", context })
+    const showEditor = showAuthor && row.publisherGroupId !== null
+    const showAllTargets = access.can({ action: "post.update", context })
+    const shownTargets = audience.filter(
+      (target) => showAllTargets || (access.actor !== null && matchesPostTarget(access.actor, target, relationships))
+    )
+
+    const {
+      authorId: _authorId,
+      authorBanned: _authorBanned,
+      publisherGroupId: _publisherGroupId,
+      firstPublishedAt: _firstPublishedAt,
+      discardedAt: _discardedAt,
+      ...visible
+    } = row
+    return [
+      {
+        ...visible,
+        publishedAt: row.publishedAt,
+        publisher: labelOf(row.publisherGroupId),
+        showAuthor,
+        authorName: showAuthor ? row.authorName : null,
+        authorImage: showAuthor ? authorImage(row) : null,
+        lastEditorName: showEditor ? row.lastEditorName : null,
+        lastEditorRecorded: showEditor && row.lastEditorRecorded,
+        targets: shownTargets.map(({ groupId, voiceFamily }) => ({ group: labelOf(groupId), voiceFamily }))
+      }
+    ]
+  })
+}
+
+/** Only a personal Post by an active member shows a picture, and only one that Hub stores for them. */
+function authorImage({ publisherGroupId, authorId, authorBanned, authorImage }: PublishedRow) {
+  if (publisherGroupId || !authorId || authorBanned) return null
+  return avatarFileId(authorImage, authorId) ? authorImage : null
+}
+
+function listTargets(database: Database, postIds: string[]) {
+  return database
+    .select({ postId: postTarget.postId, groupId: postTarget.groupId, voiceFamily: postTarget.voiceFamily })
+    .from(postTarget)
+    .where(inArray(postTarget.postId, postIds))
+    .orderBy(postTarget.id)
+}

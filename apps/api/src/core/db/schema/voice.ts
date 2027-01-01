@@ -1,5 +1,4 @@
 import { VOICES } from "@csk-hub/shared/shared/enum-values"
-import { defineRelations } from "drizzle-orm"
 import { customType, pgEnum, pgTable, primaryKey, text } from "drizzle-orm/pg-core"
 import { user } from "./auth"
 
@@ -44,9 +43,3 @@ export const voiceCapability = pgTable(
   },
   (table) => [primaryKey({ columns: [table.userId, table.voice] })]
 )
-
-export const voiceRelations = defineRelations({ user, voiceCapability }, (r) => ({
-  voiceCapability: {
-    user: r.one.user({ from: [r.voiceCapability.userId], to: [r.user.id], alias: "voiceCapability" })
-  }
-}))

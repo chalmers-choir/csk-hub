@@ -1,7 +1,9 @@
-import { cskToday, currentOrganisationYear, GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
+import { stockholmToday } from "@csk-hub/shared/core/dates"
+import { currentOrganisationYear, GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
 import type { VoiceFamily } from "@csk-hub/shared/features/voice/model"
 import type { JSONContent } from "@tiptap/core"
-import { and, eq, gt, isNull, lt, lte, or } from "drizzle-orm"
+import { and, eq, lt } from "drizzle-orm"
+import { activeOn } from "@/core/db/periods"
 import { group, positionAppointment, section } from "@/core/db/schema/org-structure"
 import { post, postRead, postTarget } from "@/core/db/schema/posts"
 import { accountId, DEMO_ACCOUNTS } from "./accounts"
@@ -166,7 +168,7 @@ function documentOf(paragraphs: string[]): JSONContent {
 }
 
 async function holderOf(database: SeedDatabase, code: PositionCode, contextGroupId: string | undefined) {
-  const today = cskToday()
+  const today = stockholmToday()
   const [holder] = contextGroupId
     ? await database
         .select({ userId: positionAppointment.userId })
@@ -175,8 +177,7 @@ async function holderOf(database: SeedDatabase, code: PositionCode, contextGroup
           and(
             eq(positionAppointment.positionCode, code),
             eq(positionAppointment.contextGroupId, contextGroupId),
-            lte(positionAppointment.startDate, today),
-            or(isNull(positionAppointment.endDate), gt(positionAppointment.endDate, today))
+            activeOn(positionAppointment, today)
           )
         )
     : []
@@ -184,7 +185,7 @@ async function holderOf(database: SeedDatabase, code: PositionCode, contextGroup
 }
 
 async function listGroups(database: SeedDatabase) {
-  const year = currentOrganisationYear(cskToday())
+  const year = currentOrganisationYear(stockholmToday())
   const rows = await database
     .select({
       id: group.id,

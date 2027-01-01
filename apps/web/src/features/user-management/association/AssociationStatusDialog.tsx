@@ -7,7 +7,7 @@ import { useMutation, useQuery } from "@tanstack/react-query"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
 import { useAssociationStatusLabel } from "@/features/members/association-status"
 import { useGroupLabel } from "@/features/org-structure/group-label"
-import { useAppForm } from "@/shared/forms/form"
+import { useAppForm } from "@/shared/forms/Form"
 import { Button } from "@/shared/ui/base/button"
 import {
   Dialog,

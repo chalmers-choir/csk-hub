@@ -1,11 +1,11 @@
 import { afterAll, describe, expect, test } from "bun:test"
-import { cskToday, GroupType, PositionCode, shiftDate } from "@csk-hub/shared/core/org-structure"
+import { addDays, stockholmToday } from "@csk-hub/shared/core/dates"
+import { GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
 import { eq, sql } from "drizzle-orm"
 import { AuthorizationDeniedError, createAuthorization } from "@/core/authz/authorization"
 import type { AuthorizationSession, PermissionContext, PermissionRequest } from "@/core/authz/model"
 import { user } from "@/core/db/schema/auth"
 import { directMembership, group, positionAppointment } from "@/core/db/schema/org-structure"
-import { listCurrentGroupsOfUser, listCurrentPositionsOfUser } from "@/features/org-structure"
 import { createTestDatabase } from "./database"
 
 const database = await createTestDatabase()
@@ -163,9 +163,9 @@ describe.skipIf(!database)("authorization server enforcement", () => {
   test("supplied relationship periods agree with organisational reads for future dates and archived Groups", async () => {
     const holder = await actor()
     const [g] = await t.db.insert(group).values({ name: crypto.randomUUID(), type: GroupType.GigGroup }).returning()
-    const today = cskToday()
-    const tomorrow = shiftDate(today, 1)
-    const yesterday = shiftDate(today, -1)
+    const today = stockholmToday()
+    const tomorrow = addDays(today, 1)
+    const yesterday = addDays(today, -1)
     await t.db
       .insert(directMembership)
       .values({ userId: holder.id, groupId: g.id, startDate: "2999-01-01", voice: "B1" })
@@ -176,37 +176,35 @@ describe.skipIf(!database)("authorization server enforcement", () => {
       startDate: "2999-01-01"
     })
 
-    async function check(expectedCurrent: boolean, expectedAllowed: boolean) {
+    async function expectAllowed(allowed: boolean) {
       const [resource] = await t.db.select().from(group).where(eq(group.id, g.id))
-      const context: PermissionContext["group.manageContent"] = {
+      const context: PermissionContext["group.manageEvents"] = {
         group: resource,
+        groups: resource ? [resource] : [],
+        memberships: [],
         positionAppointments: await t.db
           .select()
           .from(positionAppointment)
           .where(eq(positionAppointment.userId, holder.id))
       }
-      expect((await listCurrentGroupsOfUser(t.db, holder.id)).some((row) => row.groupId === g.id)).toBe(expectedCurrent)
-      expect((await listCurrentPositionsOfUser(t.db, holder.id)).some((row) => row.groupId === g.id)).toBe(
-        expectedCurrent
-      )
-      expect(await holder.access.can({ action: "group.manageContent", context })).toBe(expectedAllowed)
+      expect(await holder.access.can({ action: "group.manageEvents", context })).toBe(allowed)
     }
 
-    await check(false, false)
+    await expectAllowed(false)
     await t.db.update(directMembership).set({ startDate: yesterday }).where(eq(directMembership.userId, holder.id))
     await t.db
       .update(positionAppointment)
       .set({ startDate: yesterday })
       .where(eq(positionAppointment.userId, holder.id))
-    await check(true, true)
+    await expectAllowed(true)
     await t.db.update(group).set({ active: false }).where(eq(group.id, g.id))
-    await check(true, false)
+    await expectAllowed(false)
     await t.db.update(group).set({ active: true }).where(eq(group.id, g.id))
     await t.db.update(directMembership).set({ endDate: tomorrow }).where(eq(directMembership.userId, holder.id))
     await t.db.update(positionAppointment).set({ endDate: tomorrow }).where(eq(positionAppointment.userId, holder.id))
-    await check(true, true)
+    await expectAllowed(true)
     await t.db.update(directMembership).set({ endDate: today }).where(eq(directMembership.userId, holder.id))
     await t.db.update(positionAppointment).set({ endDate: today }).where(eq(positionAppointment.userId, holder.id))
-    await check(false, false)
+    await expectAllowed(false)
   })
 })

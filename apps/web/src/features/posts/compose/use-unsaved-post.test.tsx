@@ -35,7 +35,7 @@ async function open(version = "v1") {
   document.body.appendChild(container)
   root = createRoot(container)
   const client = new QueryClient()
-  await client.fetchQuery({
+  await client.query({
     queryKey: sessionQuery.queryKey,
     queryFn: async () => ({ user: { id: "member" } })
   })

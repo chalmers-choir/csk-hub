@@ -1,10 +1,14 @@
 import { keepsHubAccess } from "@csk-hub/shared/features/user-management/association"
+import { retireAvatar } from "@/features/members/avatar"
 import type { UserCommandViolation } from "@csk-hub/shared/features/user-management/violations"
 import { getErrorCode, getErrorStatus } from "@csk-hub/shared/shared/errors"
 import { type AccessRole, ADMIN_ROLE, hasAdminRole, USER_ROLE } from "@csk-hub/shared/shared/roles"
 import { and, eq, exists, isNotNull, isNull, like, or } from "drizzle-orm"
+import { DatabaseError } from "pg"
 import type { Database } from "@/core/db"
+import type { ManagedStorage } from "@/core/storage"
 import { account, session, twoFactor, user, verification } from "@/core/db/schema/auth"
+import { memberDetails } from "@/core/db/schema/member-details"
 import type { AuthApi } from "@/core/http"
 import { logger } from "@/core/logging"
 import { getAssociationStatus } from "./association"
@@ -116,7 +120,9 @@ export async function deactivateUserCommand(context: UserAdministration, userId:
 
 export async function eraseUserCommand(
   context: UserAdministration,
-  { userId, confirmation }: { userId: string; confirmation: string | undefined }
+  { userId, confirmation }: { userId: string; confirmation: string | undefined },
+  storage: ManagedStorage,
+  publicOrigin: string
 ) {
   try {
     const result = await context.database.transaction(async (tx): Promise<UserCommandResult> => {
@@ -132,6 +138,7 @@ export async function eraseUserCommand(
       if (confirmation !== `delete ${target.name}`) return refuse("confirmation-mismatch")
 
       // Deleting through the foreign keys keeps credentials and sessions in the same write as the User.
+      await retireAvatar(tx, storage, publicOrigin, target.id)
       await tx.delete(user).where(eq(user.id, target.id))
       return { ok: true }
     })
@@ -197,4 +204,52 @@ export async function changeUserRoleCommand(
     () => logger.audit("user.roles_changed", { userId, roles, actorId: context.actorId }),
     () => context.authApi.setRole({ headers: context.headers, body: { userId: target.id, role: roles } })
   )
+}
+
+export async function updateUserDetailsCommand(
+  context: UserAdministration,
+  userId: string,
+  details: { name: string; email: string; joinedAt?: string }
+): Promise<"updated" | "user-not-found" | "email-exists" | "unavailable"> {
+  try {
+    const result = await context.database.transaction(async (tx) => {
+      const [target] = await tx.select({ email: user.email }).from(user).where(eq(user.id, userId)).for("update")
+      if (!target) return "user-not-found" as const
+
+      const emailChanged = target.email !== details.email
+      await tx
+        .update(user)
+        .set({ name: details.name, email: details.email, ...(emailChanged && { emailVerified: false }) })
+        .where(eq(user.id, userId))
+      if (details.joinedAt !== undefined) {
+        await tx
+          .insert(memberDetails)
+          .values({ userId, joinedAt: details.joinedAt })
+          .onConflictDoUpdate({
+            target: memberDetails.userId,
+            set: { joinedAt: details.joinedAt }
+          })
+      }
+      if (!emailChanged) return "updated" as const
+
+      // Password links are bound to the User ID; invalidate them when the registered address changes.
+      await tx
+        .delete(verification)
+        .where(and(like(verification.identifier, "reset-password:%"), eq(verification.value, userId)))
+      return "updated" as const
+    })
+    if (result === "updated") logger.audit("user.details_updated", { userId, actorId: context.actorId })
+    return result
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      error.cause instanceof DatabaseError &&
+      error.cause.code === "23505" &&
+      error.cause.constraint === "user_email_unique"
+    ) {
+      return "email-exists"
+    }
+    unavailable("update-details", error)
+    return "unavailable"
+  }
 }

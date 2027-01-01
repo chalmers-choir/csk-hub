@@ -3,6 +3,7 @@ import { hashPassword } from "better-auth/crypto"
 import { inArray } from "drizzle-orm"
 import type { Db } from "@/core/db/client"
 import { account, user } from "@/core/db/schema/auth"
+import { memberDetails } from "@/core/db/schema/member-details"
 import { SEED_PASSWORD, SEED_USERS, type SeedDatabase, type SeedUser } from "./data"
 import { runSeed } from "./run"
 
@@ -40,6 +41,7 @@ export async function seedUsers(
         emailVerified: true,
         createdAt: new Date(`${singer.joined}T12:00:00Z`)
       })
+      await tx.insert(memberDetails).values({ userId: singer.id, joinedAt: singer.joined })
       if (!hash) continue
       await tx.insert(account).values({
         id: `${singer.id}-credential`,

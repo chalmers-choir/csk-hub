@@ -3,12 +3,11 @@ import {
   type ClaimGroupId,
   claimGroups,
   type OAuthCatalogue,
-  signInScope,
-  websiteRevalidateScope
+  signInScope
 } from "@csk-hub/shared/core/auth/oauth/catalogue"
+import { stockholmToday } from "@csk-hub/shared/core/dates"
 import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import {
-  cskToday,
   currentOrganisationYear,
   GroupType,
   organisationYearPeriod,
@@ -21,9 +20,9 @@ import { and, eq } from "drizzle-orm"
 import * as schema from "@/core/db/schema/auth"
 import { choir, directMembership, group, positionAppointment } from "@/core/db/schema/org-structure"
 import { totp } from "../../../../../../e2e/totp"
-import { createTestDatabase, describeWithDatabase } from "../../../../test/database"
-import { captureLogs } from "../../../../test/logs"
-import { createTestMailer } from "../../../../test/mailer"
+import { createTestDatabase, describeWithDatabase } from "@test/database"
+import { captureLogs } from "@test/logs"
+import { createTestMailer } from "@test/mailer"
 import { createAuth } from "../create-auth"
 import { readClaimSettings, readClientMetadata, withReleasedClaims } from "./client-claims"
 import { createOAuthProvider } from "./provider"
@@ -43,11 +42,69 @@ describeWithDatabase("Hub OIDC provider", database, (t) => {
     baseURL: origin,
     secret: "oidc-provider-integration-test-secret-123456789",
     database: t.db,
-    production: false,
+    requireEmailVerification: false,
     allowLocalCallbacks: true,
     mailer
   })
   afterAll(() => t.drop())
+  test("exchanges a scoped login once, preserving the current Admin and actor", async () => {
+    const owner = await account("admin")
+    const member = await account("user")
+    const grant = "urn:ietf:params:oauth:grant-type:token-exchange"
+    const resource = "https://calendar.example.test"
+    const scope = "user:admin.calendar"
+    const consent = "user:delegate:admin.calendar"
+    await t.db
+      .insert(schema.oauthResource)
+      .values({ id: crypto.randomUUID(), identifier: resource, name: "Calendar", allowedScopes: [scope] })
+    const plugin = auth.options.plugins?.find((plugin) => plugin.id === "oauth-provider")
+    plugin?.options?.scopes?.push(consent)
+    const client = await auth.api.adminCreateOAuthClient({
+      headers: owner.headers,
+      body: {
+        client_name: "Calendar",
+        redirect_uris: ["http://localhost:8787/callback"],
+        application_type: "web",
+        token_endpoint_auth_method: "client_secret_basic",
+        grant_types: ["authorization_code", grant],
+        response_types: ["code"],
+        scope: `openid ${consent}`,
+        require_pkce: true,
+        skip_consent: true
+      }
+    })
+    plugin?.options?.scopes?.pop()
+    const basic = `Basic ${Buffer.from(`${client.client_id}:${client.client_secret}`).toString("base64")}`
+    const trade = (token: string) =>
+      request(
+        "/oauth2/token",
+        new URLSearchParams({
+          grant_type: grant,
+          resource,
+          scope,
+          subject_token: token,
+          subject_token_type: "urn:ietf:params:oauth:token-type:access_token"
+        }),
+        "",
+        basic
+      )
+    const login = (subject: typeof owner, requested = `openid ${consent}`) =>
+      accessToken(client.client_id, client.client_secret as string, subject, requested)
+    expect((await trade(await login(member))).status).toBe(400)
+    expect((await trade(await login(owner, "openid"))).status).toBe(400)
+    const token = await login(owner)
+    const result = await trade(token)
+    expect(result.status).toBe(200)
+    const body = await result.json()
+    expect(body.issued_token_type).toBe("urn:ietf:params:oauth:token-type:access_token")
+    const keys = await (await request("/jwks")).json()
+    const payload = await verifyBearerToken(body.access_token, {
+      jwksFetch: async () => keys,
+      verifyOptions: { issuer: `${origin}/api/auth`, audience: resource }
+    })
+    expect(payload).toMatchObject({ sub: owner.id, act: { sub: client.client_id }, scope })
+    expect((await trade(token)).status).toBe(400)
+  })
 
   async function request(
     path: string,
@@ -269,8 +326,12 @@ describeWithDatabase("Hub OIDC provider", database, (t) => {
     expect((await request("/token", undefined, first.cookie)).status).toBe(404)
     const metadata = await request("/.well-known/openid-configuration")
     expect(await metadata.json()).toMatchObject({
-      grant_types_supported: ["authorization_code", "client_credentials"],
-      scopes_supported: [signInScope, "profile", "email", websiteRevalidateScope]
+      grant_types_supported: [
+        "authorization_code",
+        "client_credentials",
+        "urn:ietf:params:oauth:grant-type:token-exchange"
+      ],
+      scopes_supported: [signInScope, "profile", "email"]
     })
 
     const authorized = await request(authorization(client.client_id), undefined, member.cookie)
@@ -411,7 +472,7 @@ describeWithDatabase("Hub OIDC provider", database, (t) => {
     const notEnabledToken = await accessToken(notEnabled.client_id, notEnabled.client_secret as string, admin, scope)
     expect((await (await userInfo(notEnabledToken)).json())[website]).toBeUndefined()
 
-    const today = cskToday()
+    const today = stockholmToday()
     const organisationYear = currentOrganisationYear(today)
     const [webTeam] = await t.db
       .insert(group)
@@ -465,7 +526,7 @@ describeWithDatabase("Hub OIDC provider", database, (t) => {
       )[bookie]
     ).toBeUndefined()
 
-    const today = cskToday()
+    const today = stockholmToday()
     const year = currentOrganisationYear(today)
     const period = organisationYearPeriod(year)
     const [board] = await t.db.insert(group).values({ type: GroupType.Board, organisationYear: year }).returning()
@@ -528,7 +589,7 @@ describeWithDatabase("Hub OIDC provider", database, (t) => {
     expect(await releasedTo(admin)).toEqual(["klokkyl_admin"])
     expect(await releasedTo(admin, notEnabled)).toBeUndefined()
 
-    const today = cskToday()
+    const today = stockholmToday()
     const year = currentOrganisationYear(today)
     const period = organisationYearPeriod(year)
     // The Board is a singleton per year, and an earlier test in this file may have created it.
@@ -648,7 +709,7 @@ describeWithDatabase("Hub OIDC provider", database, (t) => {
     }
     const provider = betterAuth({
       ...auth.options,
-      plugins: [admin(), jwt({ disableSettingJwtHeader: true }), createOAuthProvider(t.db, true, undefined, catalogue)]
+      plugins: [admin(), jwt({ disableSettingJwtHeader: true }), createOAuthProvider(t.db, true, catalogue)]
     })
     const machineBody: {
       application_type: "web"
@@ -714,11 +775,12 @@ describeWithDatabase("Hub OIDC provider", database, (t) => {
       })
     ).rejects.toThrow()
 
-    // A sign-in client becomes a machine client through the same update the admin form sends.
+    // The provider independently refuses client credentials on a Login Client, even if
+    // machine scopes exist in an inconsistent stored registration.
     const signIn = await provider.api.adminCreateOAuthClient({
       headers: owner.headers,
       body: {
-        client_name: "Converted",
+        client_name: "Login",
         redirect_uris: ["http://localhost:8787/callback"],
         application_type: "web",
         token_endpoint_auth_method: "client_secret_basic",
@@ -729,37 +791,33 @@ describeWithDatabase("Hub OIDC provider", database, (t) => {
         skip_consent: true
       }
     })
-    await provider.api.adminUpdateOAuthClient({
-      headers: owner.headers,
-      body: {
-        client_id: signIn.client_id,
-        update: {
-          grant_types: ["client_credentials"],
-          response_types: [],
-          scope: "",
-          client_credentials_scopes: ["api:test:read"]
-        }
-      }
-    })
-    const converted = await clientCredentials(signIn.client_id, signIn.client_secret as string, "api:test:read")
-    expect(converted.status).toBe(200)
+    await t.db
+      .update(schema.oauthClient)
+      .set({ clientCredentialsScopes: ["api:test:read"] })
+      .where(eq(schema.oauthClient.clientId, signIn.client_id))
+    expect(
+      (await clientCredentials(signIn.client_id, signIn.client_secret as string, "api:test:read")).status
+    ).not.toBe(200)
   })
 
   test("issues website tokens only to a client granted the scope, with the website as audience", async () => {
     const owner = await account("admin")
+    const websiteRevalidateScope = "api:website.revalidate"
     const websiteOrigin = "https://website.example.test"
     const otherScope = "api:test:read"
     const catalogue: OAuthCatalogue = {
       userScopes: [],
       apiScopes: [{ scope: websiteRevalidateScope }, { scope: otherScope }]
     }
+    await t.db.insert(schema.oauthResource).values({
+      id: crypto.randomUUID(),
+      identifier: websiteOrigin,
+      name: "Website",
+      allowedScopes: [websiteRevalidateScope]
+    })
     const withWebsite = betterAuth({
       ...auth.options,
-      plugins: [
-        admin(),
-        jwt({ disableSettingJwtHeader: true }),
-        createOAuthProvider(t.db, true, websiteOrigin, catalogue)
-      ]
+      plugins: [admin(), jwt({ disableSettingJwtHeader: true }), createOAuthProvider(t.db, true, catalogue)]
     })
     const createMachine = (scope: string) =>
       withWebsite.api.adminCreateOAuthClient({
@@ -817,7 +875,16 @@ describeWithDatabase("Hub OIDC provider", database, (t) => {
 
   test("refuses website tokens when no website is configured", async () => {
     const owner = await account("admin")
-    const client = await auth.api.adminCreateOAuthClient({
+    const websiteRevalidateScope = "api:website.revalidate"
+    const configured = betterAuth({
+      ...auth.options,
+      plugins: [
+        admin(),
+        jwt({ disableSettingJwtHeader: true }),
+        createOAuthProvider(t.db, true, { userScopes: [], apiScopes: [{ scope: websiteRevalidateScope }] })
+      ]
+    })
+    const client = await configured.api.adminCreateOAuthClient({
       headers: owner.headers,
       body: {
         client_name: "Machine",

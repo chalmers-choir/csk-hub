@@ -13,10 +13,12 @@ const event = {
   status: "Published" as const,
   startsAt: new Date("2026-10-01T16:00Z")
 }
+const organiser = { id: "organiser", type: GroupType.Board, active: true, organisationYear: null }
 const context: PermissionContext["event.view"] = {
   event,
-  group: { id: "organiser", type: GroupType.Board, active: true },
-  groups: [{ id: "organiser", type: GroupType.Board, active: true }],
+  group: organiser,
+  groups: [organiser],
+  memberships: [],
   positionAppointments: [],
   targets: [{ groupId: "section", groupType: GroupType.Section, voiceFamily: null }],
   audienceMemberships: [

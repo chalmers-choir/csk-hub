@@ -99,9 +99,17 @@ export type CurrentCapabilities = {
      */
     permissions: {
         /**
-         * May open the administration area.
+         * May access full administration.
          */
         admin: boolean;
+        /**
+         * May manage all Gig groups.
+         */
+        manageGigGroups: boolean;
+        /**
+         * May use the Rehearsal schedule.
+         */
+        scheduleRehearsals: boolean;
         administerUsers: boolean;
         /**
          * May manage Groups, Memberships and Positions.
@@ -175,18 +183,6 @@ export type PushSubscriptionRemoval = {
     removed: boolean;
 };
 
-export type ActivationError = {
-    /**
-     * Why activation failed. Tolerate unknown codes.
-     */
-    code: 'PASSWORD_REQUIRED' | 'PASSWORD_TOO_SHORT' | 'CONFIRM_PASSWORD_REQUIRED' | 'PASSWORDS_MISMATCH' | 'INVALID_LINK';
-};
-
-export type Activation = {
-    password: string;
-    confirmPassword: string;
-};
-
 export type ConsentRequest = {
     clientName: string;
     /**
@@ -206,6 +202,13 @@ export type ConsentRequestQuery = {
 
 export type OidcClients = {
     items: Array<OidcClient>;
+    resources: Array<{
+        name: string;
+        identifier: string;
+        scopes: Array<string>;
+        id: string;
+        disabled: boolean;
+    }>;
     discoveryUrl: string;
 };
 
@@ -251,6 +254,28 @@ export type OidcClientCommand = {
     action: 'disable';
     clientId: string;
     disabled: boolean;
+} | {
+    action: 'delete';
+    clientId: string;
+} | {
+    name: string;
+    identifier: string;
+    scopes: Array<string>;
+    action: 'registerResource';
+} | {
+    name: string;
+    identifier: string;
+    scopes: Array<string>;
+    action: 'editResource';
+} | {
+    action: 'changeResourceOrigin';
+    resourceId: string;
+    identifier: string;
+    newIdentifier: string;
+} | {
+    action: 'toggleResource';
+    identifier: string;
+    disabled: boolean;
 };
 
 export type MemberDirectory = {
@@ -272,17 +297,14 @@ export type DirectoryMember = {
     name: string;
     username: string | null;
     image: string | null;
-    /**
-     * The member's Association membership status; null without one, as for an external Dirigent.
-     */
     associationStatus: 'active' | 'passive' | 'former' | null;
     choirs: Array<{
         id: string;
         name: string;
         /**
-         * The member's current Section in this Choir.
+         * The Choir and the member's own Voice, such as KKB2.
          */
-        section: string | null;
+        singsAs: string | null;
     }>;
 };
 
@@ -310,17 +332,14 @@ export type MemberProfile = {
     name: string;
     username: string | null;
     image: string | null;
+    associationStatus: 'active' | 'passive' | 'former' | null;
     /**
      * Present only when the caller may read it.
      */
     email: string | null;
     isOwn: boolean;
     /**
-     * The member's Association membership status; null without one, as for an external Dirigent.
-     */
-    associationStatus: 'active' | 'passive' | 'former' | null;
-    /**
-     * Self-reported voices the member can sing.
+     * The voices the member can sing: those they report, and those they are placed to sing.
      */
     capabilities: Array<'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2'>;
     choirs: Array<{
@@ -410,6 +429,7 @@ export type MemberHistory = {
         id: string;
         name: string;
     };
+    joinedAt: string;
     placements: Array<HistoryChoirPlacement>;
     appointments: Array<MemberTenure>;
     /**
@@ -486,6 +506,13 @@ export type MemberGroupMembership = {
 
 export type ProfileEditor = {
     voices: Array<'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2'>;
+    /**
+     * The voices the member is placed to sing, now or later, which always stay among their voices.
+     */
+    placed: Array<{
+        voice: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2';
+        singsAs: string;
+    }>;
 };
 
 export type ProfileUpdate = {
@@ -707,7 +734,7 @@ export type NewsFeed = NewsFeedPage & {
 };
 
 /**
- * An audience target that matches the reader; null group is all CSK.
+ * An audience target visible to the reader; null group is all CSK.
  */
 export type PostReaderTarget = {
     group: {
@@ -727,6 +754,10 @@ export type NewsFeedEntry = {
      * Null when the reader may not see who wrote a Group Post, or after Erasure.
      */
     authorName: string | null;
+    /**
+     * A managed avatar URL for a personal Post by an active member; null for Group Posts.
+     */
+    authorImage: string | null;
     showAuthor: boolean;
     /**
      * The publishing Group; null for a personal Post.
@@ -750,7 +781,7 @@ export type NewsFeedEntry = {
      */
     editedAt: string | null;
     /**
-     * Only the targets the reader matches.
+     * All targets for Post managers; matching targets for other readers.
      */
     targets: Array<PostReaderTarget>;
     body: RichTextDocument;
@@ -777,6 +808,10 @@ export type LatestPosts = {
          * Null when the reader may not see who wrote a Group Post, or after Erasure.
          */
         authorName: string | null;
+        /**
+         * A managed avatar URL for a personal Post by an active member; null for Group Posts.
+         */
+        authorImage: string | null;
         showAuthor: boolean;
         /**
          * The publishing Group; null for a personal Post.
@@ -882,6 +917,10 @@ export type EventFormOptions = {
      */
     organiserGroupIds: Array<string>;
     /**
+     * Further Groups that the caller may organise only a Concert for.
+     */
+    concertOrganiserGroupIds: Array<string>;
+    /**
      * Emails only for Admins; null for everyone else.
      */
     users: Array<{
@@ -896,7 +935,7 @@ export type CreatedEvent = {
 };
 
 export type EventViolation = {
-    code: 'EVENT_NOT_FOUND' | 'TITLE_REQUIRED' | 'DESCRIPTION_INVALID' | 'INVALID_DATE' | 'ENDS_BEFORE_START' | 'CALL_TIME_AFTER_START' | 'RESPOND_BY_AFTER_START' | 'RESPOND_BY_WITHOUT_PARTICIPATION' | 'PARTICIPATION_MODE_LOCKED' | 'STATUS_CHANGE_NOT_ALLOWED' | 'LOCATION_NOT_FOUND' | 'LOCATION_ARCHIVED' | 'LOCATION_NAME_REQUIRED' | 'LOCATION_NAME_TAKEN' | 'INVALID_MAP_URL' | 'ORGANISER_GROUP_NOT_FOUND' | 'ORGANISER_GROUP_ARCHIVED' | 'TARGET_GROUP_NOT_FOUND' | 'TARGET_GROUP_ARCHIVED' | 'TARGET_EMPTY' | 'TARGET_DUPLICATE' | 'DETAIL_INCOMPLETE' | 'USER_NOT_FOUND' | 'NOT_IN_AUDIENCE' | 'RESPONSES_CLOSED' | 'EVENT_STARTED' | 'MAYBE_NOT_ALLOWED' | 'ABSENCE_REASON_REQUIRED' | 'ABSENCE_REASON_CONFLICT' | 'REASON_ONLY_WITH_NO' | 'ABSENCE_REASON_NOT_FOUND' | 'ABSENCE_REASON_ARCHIVED' | 'ABSENCE_REASON_LABEL_REQUIRED' | 'ABSENCE_REASON_LABEL_TAKEN' | 'LAST_DAY_BEFORE_FIRST' | 'DATE_IN_PAST' | 'NO_DATES' | 'TOO_MANY_DATES' | 'SERIES_NAME_REQUIRED' | 'NOT_A_CHOIR';
+    code: 'EVENT_NOT_FOUND' | 'TITLE_REQUIRED' | 'DESCRIPTION_INVALID' | 'INVALID_DATE' | 'ENDS_BEFORE_START' | 'CALL_TIME_AFTER_START' | 'RESPOND_BY_AFTER_START' | 'RESPOND_BY_WITHOUT_PARTICIPATION' | 'PARTICIPATION_MODE_LOCKED' | 'STATUS_CHANGE_NOT_ALLOWED' | 'LOCATION_NOT_FOUND' | 'LOCATION_ARCHIVED' | 'LOCATION_NAME_REQUIRED' | 'LOCATION_NAME_TAKEN' | 'INVALID_MAP_URL' | 'ORGANISER_GROUP_NOT_FOUND' | 'ORGANISER_GROUP_ARCHIVED' | 'ORGANISER_GROUP_OTHER_YEAR' | 'TARGET_GROUP_NOT_FOUND' | 'TARGET_GROUP_ARCHIVED' | 'TARGET_GROUP_OTHER_YEAR' | 'TARGET_EMPTY' | 'TARGET_DUPLICATE' | 'DETAIL_INCOMPLETE' | 'USER_NOT_FOUND' | 'NOT_IN_AUDIENCE' | 'RESPONSES_CLOSED' | 'EVENT_STARTED' | 'ATTENDANCE_NOT_ALLOWED' | 'MAYBE_NOT_ALLOWED' | 'ABSENCE_REASON_REQUIRED' | 'ABSENCE_REASON_CONFLICT' | 'REASON_ONLY_WITH_NO' | 'ABSENCE_REASON_NOT_FOUND' | 'ABSENCE_REASON_ARCHIVED' | 'ABSENCE_REASON_LABEL_REQUIRED' | 'ABSENCE_REASON_LABEL_TAKEN' | 'LAST_DAY_BEFORE_FIRST' | 'DATE_IN_PAST' | 'NO_DATES' | 'TOO_MANY_DATES' | 'SERIES_NAME_REQUIRED' | 'NOT_A_CHOIR';
 };
 
 /**
@@ -961,45 +1000,6 @@ export type EventEditor = {
         registrations: number;
         attendance: number;
     };
-    /**
-     * Every Response with its reason and comment, for Admins only; null for anyone else.
-     */
-    responses: {
-        counts: {
-            Yes: number;
-            No: number;
-            Maybe: number;
-        };
-        responses: Array<{
-            /**
-             * Null after Erasure.
-             */
-            userId: string | null;
-            name: string | null;
-            answer: 'Yes' | 'No' | 'Maybe';
-            comment: string | null;
-            absenceReasonId: string | null;
-            reasonLabel: string | null;
-            reasonText: string | null;
-            respondedAt: string;
-            late: boolean;
-            /**
-             * The person's Association membership status today; null without one.
-             */
-            associationStatus: 'active' | 'passive' | 'former' | null;
-        }>;
-        /**
-         * Everyone in the Audience who has not answered, Passive and Former members included.
-         */
-        notAnswered: Array<{
-            id: string;
-            name: string;
-            /**
-             * The person's Association membership status today; null without one.
-             */
-            associationStatus: 'active' | 'passive' | 'former' | null;
-        }>;
-    } | null;
 };
 
 /**
@@ -1032,7 +1032,7 @@ export type EventFormValues = {
     costInfo: string;
     targets: Array<{
         groupId: string;
-        voiceFamily: string;
+        voiceFamily: 'S' | 'A' | 'T' | 'B' | '';
     }>;
     details: Array<{
         label: string;
@@ -1187,11 +1187,74 @@ export type EventResponseInput = {
     reasonText?: string;
 };
 
+export type EventResponses = {
+    counts: {
+        Yes: number;
+        No: number;
+        Maybe: number;
+    };
+    responses: Array<{
+        /**
+         * Null after Erasure.
+         */
+        userId: string | null;
+        name: string | null;
+        answer: 'Yes' | 'No' | 'Maybe';
+        comment: string | null;
+        absenceReasonId: string | null;
+        reasonLabel: string | null;
+        reasonText: string | null;
+        respondedAt: string;
+        late: boolean;
+        /**
+         * The person's Association membership status today; null without one.
+         */
+        associationStatus: 'active' | 'passive' | 'former' | null;
+    }>;
+    /**
+     * Everyone in the Audience who has not answered, Passive and Former members included.
+     */
+    notAnswered: Array<{
+        id: string;
+        name: string;
+        /**
+         * The person's Association membership status today; null without one.
+         */
+        associationStatus: 'active' | 'passive' | 'former' | null;
+    }>;
+};
+
+export type EventAttendanceRoster = {
+    canEdit: boolean;
+    members: Array<{
+        userId: string;
+        name: string;
+        voice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
+        status: 'Present' | 'Absent' | 'Excused' | null;
+        recordedAt: string | null;
+        selfReported: boolean;
+    }>;
+};
+
+export type EventAttendanceInput = {
+    kind: 'self';
+    status: 'Present' | 'Absent';
+} | {
+    kind: 'management';
+    subjectId: string;
+    status: 'Present' | 'Absent' | 'Excused';
+};
+
 /**
  * Soonest first; an Event stays upcoming until it has ended.
  */
 export type UpcomingEvents = {
     items: Array<UpcomingEvent>;
+    nextCursor: string | null;
+    /**
+     * Recently ended Events with required attendance not yet recorded for the caller.
+     */
+    pendingAttendance: Array<UpcomingEvent>;
     permissions: EventManagementCapabilities;
 };
 
@@ -1203,6 +1266,14 @@ export type UpcomingEvent = {
      * Set exactly on a Rehearsal.
      */
     rehearsalKind: 'ChoirRehearsal' | 'ExtraRehearsal' | 'SectionalRehearsal' | 'Rehearsal' | null;
+    /**
+     * Name of the single whole choir targeted by a Rehearsal, otherwise null.
+     */
+    rehearsalChoir: string | null;
+    /**
+     * Whether the Event actually targets the caller, independent of management visibility.
+     */
+    inAudience: boolean;
     status: 'Published' | 'Cancelled';
     startsAt: string;
     endsAt: string;
@@ -1212,7 +1283,7 @@ export type UpcomingEvent = {
      */
     location: string | null;
     /**
-     * Set exactly on a Published Event that collects Responses; `answer` is the caller's.
+     * Set on a Published Event taking Responses when the caller is in its Audience; `answer` is the caller's.
      */
     response: {
         answer: 'Yes' | 'No' | 'Maybe' | null;
@@ -1281,10 +1352,25 @@ export type EventPage = {
          */
         manage: boolean;
         /**
+         * May open the managing Event responses view.
+         */
+        viewResponses: boolean;
+        /**
          * In the Audience of a Published Event that has not started.
          */
         respond: boolean;
     };
+    /**
+     * Only the caller’s own actual attendance and their independently enforced permissions.
+     */
+    attendance: {
+        own: {
+            status: 'Present' | 'Absent' | 'Excused';
+            selfReported: boolean;
+        } | null;
+        canSelfReport: boolean;
+        canManage: boolean;
+    } | null;
     /**
      * Null when the Event collects no Responses. Never carries others' comments or reasons.
      */
@@ -1307,17 +1393,209 @@ export type EventPage = {
             label: string;
         }>;
         /**
-         * Names per answer; null on a Rehearsal for those who do not manage it.
+         * Attending names and, for a whole-choir rehearsal, their voice on the event date.
          */
         summary: {
-            byAnswer: {
-                Yes: Array<string>;
-                No: Array<string>;
-                Maybe: Array<string>;
-            };
-            notAnswered: number;
-        } | null;
+            groupByVoice: boolean;
+            attending: Array<{
+                name: string;
+                voice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
+            }>;
+        };
     } | null;
+};
+
+export type OrgStructureViolation = {
+    code: 'INVALID_DATE' | 'ANNUAL_GROUP_NEEDS_YEAR' | 'ANNUAL_GROUP_LIFECYCLE_DERIVED' | 'ORGANISATION_YEAR_TOO_FAR_AHEAD' | 'INVALID_GROUP_NAME' | 'GROUP_NAME_DERIVED' | 'GROUP_HAS_PARTICIPATION' | 'DIRECT_MEMBERSHIP_FORBIDDEN' | 'MEMBERSHIP_DEPENDENCY' | 'GROUP_NOT_FOUND' | 'GROUP_ARCHIVED' | 'GROUP_NAME_TAKEN' | 'GROUP_NAME_AMBIGUOUS' | 'CHOIR_CREATED_WITH_SECTIONS' | 'SECTION_COUNT' | 'VOICE_IN_SEVERAL_SECTIONS' | 'SECTION_ARCHIVED_WITH_CHOIR' | 'ALREADY_MEMBER' | 'NOT_A_MEMBER' | 'NOT_A_CHOIR_MEMBER' | 'SECTION_REQUIRES_PLACEMENT' | 'INVALID_MEMBERSHIP_VOICE' | 'VOICE_NOT_SUNG_IN_CHOIR' | 'VOICE_NOT_SUNG_IN_SECTION' | 'VOICE_NOT_SUNG_BY_MEMBER' | 'ALREADY_IN_SECTION' | 'NOT_A_SINGER' | 'SAME_VOICE' | 'POSITION_NOT_FOUND' | 'POSITION_NOT_ALLOWED' | 'POSITION_TAKEN' | 'ALREADY_HOLDING_POSITION' | 'ALREADY_HOLDING_ELECTED_POST' | 'NOT_HOLDING_POSITION' | 'PERIOD_CONFLICT' | 'HISTORY_CHANGED' | 'FORMER_MEMBER';
+};
+
+export type GroupNameInput = {
+    name: string;
+};
+
+export type GigGroupList = {
+    gigGroups: Array<GigGroupSummary>;
+    permissions: OrganisationPermissions;
+};
+
+export type GigGroupSummary = {
+    id: string;
+    name: string;
+    active: boolean;
+    /**
+     * Of those singing in it today.
+     */
+    voices: Array<'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2'>;
+};
+
+/**
+ * UI hints; every operation checks again.
+ */
+export type OrganisationPermissions = {
+    /**
+     * May change the organisation.
+     */
+    manage: boolean;
+};
+
+export type GigGroupDetail = {
+    today: string;
+    gigGroup: GigGroup;
+    people: Array<OrganisationPerson>;
+    permissions: OrganisationPermissions;
+};
+
+export type GigGroup = {
+    id: string;
+    name: string;
+    active: boolean;
+    /**
+     * Current and planned.
+     */
+    members: Array<RosterMember>;
+    leader: PositionSlot;
+};
+
+export type RosterMember = {
+    membershipId: string;
+    userId: string;
+    name: string;
+    voice: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
+    voiceFamily: 'S' | 'A' | 'T' | 'B' | null;
+    choirs: Array<{
+        id: string;
+        name: string;
+    }>;
+    startDate: string;
+    /**
+     * Exclusive.
+     */
+    endDate: string | null;
+};
+
+/**
+ * One Position in its context, vacant or held.
+ */
+export type PositionSlot = {
+    key: string;
+    positionCode: 'ordforande' | 'vice-ordforande' | 'kassor' | 'sekreterare' | 'pr-mastare' | 'forsta-konsertmastare' | 'csk-gigmastare' | 'sexmastare' | 'sexmastarinna' | 'ekonomiskt-ansvarig' | 'dirigent' | 'notfiskal' | 'choir-konsertmastare' | 'choir-gigmastare' | 'stamforalder' | 'gigledare';
+    contextType: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'other';
+    /**
+     * Null for an annual Group whose year is not set up yet.
+     */
+    contextGroupId: string | null;
+    choir: {
+        id: string;
+        name: string;
+    } | null;
+    section: {
+        id: string;
+        name: string;
+    } | null;
+    organisationYear: number | null;
+    /**
+     * Earliest first.
+     */
+    holders: Array<SlotHolder>;
+};
+
+export type SlotHolder = {
+    appointmentId: string;
+    userId: string;
+    name: string;
+    deactivated: boolean;
+    startDate: string;
+    /**
+     * Exclusive.
+     */
+    endDate: string | null;
+};
+
+/**
+ * A User who is not deactivated, as the Admin pages' pickers and rosters show them. Sorted by name.
+ */
+export type OrganisationPerson = {
+    id: string;
+    name: string;
+    /**
+     * Null without an Association membership, as for an external Dirigent.
+     */
+    associationStatus: 'active' | 'passive' | 'former' | null;
+    choirs: Array<{
+        id: string;
+        name: string;
+        since: string;
+    }>;
+    placements: Array<SingerPlacement>;
+    planned: Array<SingerPlacement>;
+    /**
+     * Declared or sung in a Section.
+     */
+    voices: Array<'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2'>;
+};
+
+export type SingerPlacement = {
+    membershipId: string;
+    choirId: string;
+    choirName: string;
+    /**
+     * Whether the Section sings a division (MK, DK) or a family (KK).
+     */
+    divided: boolean;
+    sectionId: string;
+    /**
+     * The Choir and their own Voice, such as KKB2.
+     */
+    singsAs: string;
+    voice: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2';
+    /**
+     * When they joined the Choir; a Voice change does not restart it.
+     */
+    choirSince: string;
+    startDate: string;
+    /**
+     * The first day of a planned change away from it.
+     */
+    endDate: string | null;
+};
+
+export type GigGroupRefill = {
+    date: string;
+    /**
+     * Membership ids.
+     */
+    leave: Array<string>;
+    voices: Array<{
+        membershipId: string;
+        voice: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2';
+    }>;
+    join: Array<{
+        userId: string;
+        voice: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2';
+    }>;
+};
+
+export type PositionFill = {
+    userId: string;
+    positionCode: 'ordforande' | 'vice-ordforande' | 'kassor' | 'sekreterare' | 'pr-mastare' | 'forsta-konsertmastare' | 'csk-gigmastare' | 'sexmastare' | 'sexmastarinna' | 'ekonomiskt-ansvarig' | 'dirigent' | 'notfiskal' | 'choir-konsertmastare' | 'choir-gigmastare' | 'stamforalder' | 'gigledare';
+    contextGroupId?: string;
+    organisationYear?: number;
+    /**
+     * The appointment being swapped out; a swap without it is refused.
+     */
+    replaces?: string;
+    startDate: string;
+    /**
+     * Inclusive. Without it the tenure runs to the next holder or the year's end.
+     */
+    lastDay?: string;
+};
+
+export type AppointmentEnd = {
+    /**
+     * Inclusive. Without it, removes a holder who has not begun before today.
+     */
+    lastDay?: string;
 };
 
 export type AdminOverview = {
@@ -1366,51 +1644,6 @@ export type ChoirStructure = {
 };
 
 /**
- * A User who is not deactivated, as the Admin pages' pickers and rosters show them. Sorted by name.
- */
-export type OrganisationPerson = {
-    id: string;
-    name: string;
-    /**
-     * Null without an Association membership, as for an external Dirigent.
-     */
-    associationStatus: 'active' | 'passive' | 'former' | null;
-    choirs: Array<{
-        id: string;
-        name: string;
-        since: string;
-    }>;
-    placements: Array<SingerPlacement>;
-    planned: Array<SingerPlacement>;
-    /**
-     * Declared or sung in a Section.
-     */
-    voices: Array<'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2'>;
-};
-
-export type SingerPlacement = {
-    membershipId: string;
-    choirId: string;
-    choirName: string;
-    /**
-     * Whether the Section sings a division (MK, DK) or a family (KK).
-     */
-    divided: boolean;
-    sectionId: string;
-    sectionName: string;
-    voice: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2';
-    /**
-     * When they joined the Choir; a Voice change does not restart it.
-     */
-    choirSince: string;
-    startDate: string;
-    /**
-     * The first day of a planned change away from it.
-     */
-    endDate: string | null;
-};
-
-/**
  * A current or planned appointment that ends with a singer's place in their Choir or Section.
  */
 export type DependentAppointment = {
@@ -1419,16 +1652,6 @@ export type DependentAppointment = {
     contextGroupId: string;
     contextType: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'other';
     choirId: string | null;
-};
-
-/**
- * UI hints; every operation checks again.
- */
-export type OrganisationPermissions = {
-    /**
-     * May change the organisation.
-     */
-    manage: boolean;
 };
 
 export type BoardRoster = {
@@ -1450,44 +1673,6 @@ export type BoardRoster = {
     slots: Array<PositionSlot>;
     helpers: HelperNotices;
     permissions: OrganisationPermissions;
-};
-
-/**
- * One Position in its context, vacant or held.
- */
-export type PositionSlot = {
-    key: string;
-    positionCode: 'ordforande' | 'vice-ordforande' | 'kassor' | 'sekreterare' | 'pr-mastare' | 'forsta-konsertmastare' | 'csk-gigmastare' | 'sexmastare' | 'sexmastarinna' | 'ekonomiskt-ansvarig' | 'dirigent' | 'notfiskal' | 'choir-konsertmastare' | 'choir-gigmastare' | 'stamforalder' | 'gigledare';
-    contextType: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'other';
-    /**
-     * Null for an annual Group whose year is not set up yet.
-     */
-    contextGroupId: string | null;
-    choir: {
-        id: string;
-        name: string;
-    } | null;
-    section: {
-        id: string;
-        name: string;
-    } | null;
-    organisationYear: number | null;
-    /**
-     * Earliest first.
-     */
-    holders: Array<SlotHolder>;
-};
-
-export type SlotHolder = {
-    appointmentId: string;
-    userId: string;
-    name: string;
-    deactivated: boolean;
-    startDate: string;
-    /**
-     * Exclusive.
-     */
-    endDate: string | null;
 };
 
 /**
@@ -1534,10 +1719,6 @@ export type ChoirPositionsRoster = {
     permissions: OrganisationPermissions;
 };
 
-export type OrgStructureViolation = {
-    code: 'INVALID_DATE' | 'ANNUAL_GROUP_NEEDS_YEAR' | 'ANNUAL_GROUP_LIFECYCLE_DERIVED' | 'ORGANISATION_YEAR_TOO_FAR_AHEAD' | 'INVALID_GROUP_NAME' | 'GROUP_NAME_DERIVED' | 'GROUP_HAS_PARTICIPATION' | 'DIRECT_MEMBERSHIP_FORBIDDEN' | 'MEMBERSHIP_DEPENDENCY' | 'GROUP_NOT_FOUND' | 'GROUP_ARCHIVED' | 'GROUP_NAME_TAKEN' | 'GROUP_NAME_AMBIGUOUS' | 'CHOIR_CREATED_WITH_SECTIONS' | 'SECTION_COUNT' | 'VOICE_IN_SEVERAL_SECTIONS' | 'SECTION_ARCHIVED_WITH_CHOIR' | 'ALREADY_MEMBER' | 'NOT_A_MEMBER' | 'NOT_A_CHOIR_MEMBER' | 'SECTION_REQUIRES_PLACEMENT' | 'INVALID_MEMBERSHIP_VOICE' | 'VOICE_NOT_SUNG_IN_CHOIR' | 'VOICE_NOT_SUNG_IN_SECTION' | 'VOICE_NOT_SUNG_BY_MEMBER' | 'ALREADY_IN_SECTION' | 'NOT_A_SINGER' | 'SAME_VOICE' | 'POSITION_NOT_FOUND' | 'POSITION_NOT_ALLOWED' | 'POSITION_TAKEN' | 'ALREADY_HOLDING_POSITION' | 'ALREADY_HOLDING_ELECTED_POST' | 'NOT_HOLDING_POSITION' | 'PERIOD_CONFLICT' | 'HISTORY_CHANGED' | 'FORMER_MEMBER';
-};
-
 export type SingerPlacementInput = {
     userId: string;
     voice: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2';
@@ -1562,29 +1743,6 @@ export type ChoirDeparture = {
      * Also end the Positions that need the participation; set only after naming them.
      */
     endAppointments?: boolean;
-};
-
-export type PositionFill = {
-    userId: string;
-    positionCode: 'ordforande' | 'vice-ordforande' | 'kassor' | 'sekreterare' | 'pr-mastare' | 'forsta-konsertmastare' | 'csk-gigmastare' | 'sexmastare' | 'sexmastarinna' | 'ekonomiskt-ansvarig' | 'dirigent' | 'notfiskal' | 'choir-konsertmastare' | 'choir-gigmastare' | 'stamforalder' | 'gigledare';
-    contextGroupId?: string;
-    organisationYear?: number;
-    /**
-     * The appointment being swapped out; a swap without it is refused.
-     */
-    replaces?: string;
-    startDate: string;
-    /**
-     * Inclusive. Without it the tenure runs to the next holder or the year's end.
-     */
-    lastDay?: string;
-};
-
-export type AppointmentEnd = {
-    /**
-     * Inclusive. Without it, removes a holder who has not begun before today.
-     */
-    lastDay?: string;
 };
 
 export type CommitteesRoster = {
@@ -1639,23 +1797,6 @@ export type CommitteeOverview = {
     };
 };
 
-export type RosterMember = {
-    membershipId: string;
-    userId: string;
-    name: string;
-    voice: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
-    voiceFamily: 'S' | 'A' | 'T' | 'B' | null;
-    choirs: Array<{
-        id: string;
-        name: string;
-    }>;
-    startDate: string;
-    /**
-     * Exclusive.
-     */
-    endDate: string | null;
-};
-
 export type GroupMembersInput = {
     groupId?: string;
     type?: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'other';
@@ -1674,59 +1815,6 @@ export type GroupMemberRemoval = {
      * Inclusive. Without it, removes someone who has not begun before today.
      */
     lastDay?: string;
-};
-
-export type GroupNameInput = {
-    name: string;
-};
-
-export type GigGroupList = {
-    gigGroups: Array<GigGroupSummary>;
-    permissions: OrganisationPermissions;
-};
-
-export type GigGroupSummary = {
-    id: string;
-    name: string;
-    active: boolean;
-    /**
-     * Of those singing in it today.
-     */
-    voices: Array<'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2'>;
-};
-
-export type GigGroupDetail = {
-    today: string;
-    gigGroup: GigGroup;
-    people: Array<OrganisationPerson>;
-    permissions: OrganisationPermissions;
-};
-
-export type GigGroup = {
-    id: string;
-    name: string;
-    active: boolean;
-    /**
-     * Current and planned.
-     */
-    members: Array<RosterMember>;
-    leader: PositionSlot;
-};
-
-export type GigGroupRefill = {
-    date: string;
-    /**
-     * Membership ids.
-     */
-    leave: Array<string>;
-    voices: Array<{
-        membershipId: string;
-        voice: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2';
-    }>;
-    join: Array<{
-        userId: string;
-        voice: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2';
-    }>;
 };
 
 export type MembershipCorrection = {
@@ -1896,11 +1984,8 @@ export type AdministeredUser = {
     twoFactorEnabled: boolean;
     role: string | null;
     deactivated: boolean | null;
-    /**
-     * Null for a User without an Association membership, such as an external Dirigent.
-     */
     associationStatus: 'active' | 'passive' | 'former' | null;
-    createdAt: string;
+    joinedAt: string;
 };
 
 export type InvitedUser = {
@@ -1951,9 +2036,6 @@ export type UserImport = {
         email: string;
         row: number;
     }>;
-    /**
-     * Given to every imported User.
-     */
     associationStatus?: 'active' | 'passive' | null;
 };
 
@@ -1961,16 +2043,14 @@ export type UserNotFound = {
     code: 'USER_NOT_FOUND';
 };
 
+export type UserDetailsUpdate = {
+    name: string;
+    email: string;
+    joinedAt?: string;
+};
+
 export type UserCommandViolation = {
     code: 'NOT_DEACTIVATED' | 'ALREADY_DEACTIVATED' | 'ALREADY_ACTIVATED' | 'TWO_FACTOR_NOT_ENABLED' | 'CANNOT_CHANGE_SELF' | 'LAST_ADMIN' | 'DEACTIVATE_FIRST' | 'CONFIRMATION_MISMATCH' | 'MEMBER_KEEPS_ACCESS';
-};
-
-export type UserErasure = {
-    confirmation?: string;
-};
-
-export type UserRoles = {
-    roles: Array<'user' | 'admin'>;
 };
 
 export type AssociationStatusChange = {
@@ -2008,6 +2088,14 @@ export type DeparturePreview = {
  */
 export type DepartureGroup = GroupLabel & {
     id: string;
+};
+
+export type UserErasure = {
+    confirmation?: string;
+};
+
+export type UserRoles = {
+    roles: Array<'user' | 'admin'>;
 };
 
 export type BroadcastResult = {
@@ -2374,43 +2462,6 @@ export type RemovePushSubscriptionResponses = {
 
 export type RemovePushSubscriptionResponse = RemovePushSubscriptionResponses[keyof RemovePushSubscriptionResponses];
 
-export type ActivateAccountData = {
-    body: Activation;
-    path?: never;
-    query?: never;
-    url: '/api/v1/account/activation';
-};
-
-export type ActivateAccountErrors = {
-    /**
-     * The passwords break the password policy, or the request failed validation.
-     */
-    400: ValidationError | ActivationError;
-    /**
-     * `INVALID_LINK`: no valid magic-link session.
-     */
-    401: ActivationError;
-    /**
-     * The request's Origin is missing or does not match the Hub. Returns `FORBIDDEN`.
-     */
-    403: ApiError;
-    /**
-     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
-     */
-    413: ApiError;
-};
-
-export type ActivateAccountError = ActivateAccountErrors[keyof ActivateAccountErrors];
-
-export type ActivateAccountResponses = {
-    /**
-     * Activated.
-     */
-    204: void;
-};
-
-export type ActivateAccountResponse = ActivateAccountResponses[keyof ActivateAccountResponses];
-
 export type DescribeConsentRequestData = {
     body: ConsentRequestQuery;
     path?: never;
@@ -2470,7 +2521,7 @@ export type ListOidcClientsError = ListOidcClientsErrors[keyof ListOidcClientsEr
 
 export type ListOidcClientsResponses = {
     /**
-     * Login Clients without credentials.
+     * Login and Service Clients without credentials.
      */
     200: OidcClients;
 };
@@ -2517,6 +2568,179 @@ export type UpdateOidcClientResponses = {
 };
 
 export type UpdateOidcClientResponse = UpdateOidcClientResponses[keyof UpdateOidcClientResponses];
+
+export type RemoveAvatarData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/me/avatar';
+};
+
+export type RemoveAvatarErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
+     */
+    413: ApiError;
+    /**
+     * Avatar storage unavailable
+     */
+    503: {
+        code: 'AVATAR_UNAVAILABLE';
+    };
+};
+
+export type RemoveAvatarError = RemoveAvatarErrors[keyof RemoveAvatarErrors];
+
+export type RemoveAvatarResponses = {
+    /**
+     * Profile picture changed
+     */
+    204: void;
+};
+
+export type RemoveAvatarResponse = RemoveAvatarResponses[keyof RemoveAvatarResponses];
+
+export type ReplaceAvatarData = {
+    body: {
+        image: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/me/avatar';
+};
+
+export type ReplaceAvatarErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * Profile picture upload exceeds its bounded limit
+     */
+    413: {
+        code: 'PAYLOAD_TOO_LARGE';
+    };
+    /**
+     * Avatar storage unavailable
+     */
+    503: {
+        code: 'AVATAR_UNAVAILABLE';
+    };
+};
+
+export type ReplaceAvatarError = ReplaceAvatarErrors[keyof ReplaceAvatarErrors];
+
+export type ReplaceAvatarResponses = {
+    /**
+     * Profile picture changed
+     */
+    204: void;
+};
+
+export type ReplaceAvatarResponse = ReplaceAvatarResponses[keyof ReplaceAvatarResponses];
+
+export type GetAvatarData = {
+    body?: never;
+    path: {
+        memberId: string;
+        version: string;
+    };
+    query?: never;
+    url: '/api/v1/members/{memberId}/avatar/{version}';
+};
+
+export type GetAvatarErrors = {
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The resource does not exist or is not visible to the current User.
+     */
+    404: ApiError;
+    /**
+     * Avatar storage unavailable
+     */
+    503: {
+        code: 'AVATAR_UNAVAILABLE';
+    };
+};
+
+export type GetAvatarError = GetAvatarErrors[keyof GetAvatarErrors];
+
+export type GetAvatarResponses = {
+    /**
+     * Private profile picture
+     */
+    200: Blob | File;
+};
+
+export type GetAvatarResponse = GetAvatarResponses[keyof GetAvatarResponses];
+
+export type GetMemberAvatarForServiceData = {
+    body?: never;
+    path: {
+        memberId: string;
+    };
+    query?: never;
+    url: '/api/v1/members/{memberId}/avatar';
+};
+
+export type GetMemberAvatarForServiceErrors = {
+    /**
+     * Invalid or missing service token
+     */
+    401: {
+        code: 'invalid_token';
+    };
+    /**
+     * Missing avatar scope
+     */
+    403: {
+        code: 'insufficient_scope';
+    };
+    /**
+     * The resource does not exist or is not visible to the current User.
+     */
+    404: ApiError;
+    /**
+     * Avatar storage or token verification unavailable
+     */
+    503: {
+        code: 'AVATAR_UNAVAILABLE' | 'hub_unavailable';
+    };
+};
+
+export type GetMemberAvatarForServiceError = GetMemberAvatarForServiceErrors[keyof GetMemberAvatarForServiceErrors];
+
+export type GetMemberAvatarForServiceResponses = {
+    /**
+     * Private profile picture
+     */
+    200: Blob | File;
+};
+
+export type GetMemberAvatarForServiceResponse = GetMemberAvatarForServiceResponses[keyof GetMemberAvatarForServiceResponses];
 
 export type ListMembersData = {
     body?: never;
@@ -3184,6 +3408,7 @@ export type ListNewsFeedData = {
         cursor?: string;
         limit?: number;
         query?: string;
+        scope?: 'personal' | 'all';
     };
     url: '/api/v1/posts';
 };
@@ -3197,6 +3422,10 @@ export type ListNewsFeedErrors = {
      * No active signed-in User.
      */
     401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
 };
 
 export type ListNewsFeedError = ListNewsFeedErrors[keyof ListNewsFeedErrors];
@@ -3584,6 +3813,7 @@ export type ListLatestPostsData = {
     path?: never;
     query?: {
         limit?: number;
+        unread?: 'true' | 'false';
     };
     url: '/api/v1/posts/latest';
 };
@@ -3648,6 +3878,10 @@ export type ListManagedEventsData = {
         when?: 'upcoming' | 'past';
         status?: 'Draft' | 'Published' | 'Cancelled';
         type?: 'Rehearsal' | 'Gig' | 'Concert' | 'Social' | 'Rephelg' | 'Körmöte' | 'Booking' | 'Meeting' | 'Other';
+        /**
+         * Mine by default; all requires Admin.
+         */
+        scope?: 'mine' | 'all';
     };
     url: '/api/v1/events/managed';
 };
@@ -3661,6 +3895,10 @@ export type ListManagedEventsErrors = {
      * No active signed-in User.
      */
     401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
 };
 
 export type ListManagedEventsError = ListManagedEventsErrors[keyof ListManagedEventsErrors];
@@ -3706,15 +3944,32 @@ export type GetEventFormOptionsResponse = GetEventFormOptionsResponses[keyof Get
 export type ListUpcomingEventsData = {
     body?: never;
     path?: never;
-    query?: never;
+    query?: {
+        /**
+         * The `nextCursor` of the previous page.
+         */
+        cursor?: string;
+        limit?: number;
+        when?: 'upcoming' | 'recent';
+        type?: 'Rehearsal' | 'Gig' | 'Concert' | 'Social' | 'Rephelg' | 'Körmöte' | 'Booking' | 'Meeting' | 'Other';
+        scope?: 'personal' | 'all';
+    };
     url: '/api/v1/events';
 };
 
 export type ListUpcomingEventsErrors = {
     /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
      * No active signed-in User.
      */
     401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
 };
 
 export type ListUpcomingEventsError = ListUpcomingEventsErrors[keyof ListUpcomingEventsErrors];
@@ -4517,6 +4772,433 @@ export type RespondToEventResponses = {
 
 export type RespondToEventResponse = RespondToEventResponses[keyof RespondToEventResponses];
 
+export type GetEventResponsesData = {
+    body?: never;
+    path: {
+        eventId: string;
+    };
+    query?: never;
+    url: '/api/v1/events/{eventId}/responses';
+};
+
+export type GetEventResponsesErrors = {
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The resource does not exist or is not visible to the current User.
+     */
+    404: ApiError;
+};
+
+export type GetEventResponsesError = GetEventResponsesErrors[keyof GetEventResponsesErrors];
+
+export type GetEventResponsesResponses = {
+    /**
+     * The Event responses.
+     */
+    200: EventResponses;
+};
+
+export type GetEventResponsesResponse = GetEventResponsesResponses[keyof GetEventResponsesResponses];
+
+export type GetEventAttendanceData = {
+    body?: never;
+    path: {
+        eventId: string;
+    };
+    query?: never;
+    url: '/api/v1/events/{eventId}/attendance';
+};
+
+export type GetEventAttendanceErrors = {
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The resource does not exist or is not visible to the current User.
+     */
+    404: ApiError;
+};
+
+export type GetEventAttendanceError = GetEventAttendanceErrors[keyof GetEventAttendanceErrors];
+
+export type GetEventAttendanceResponses = {
+    /**
+     * Attendance records; null status means not recorded.
+     */
+    200: EventAttendanceRoster;
+};
+
+export type GetEventAttendanceResponse = GetEventAttendanceResponses[keyof GetEventAttendanceResponses];
+
+export type RecordEventAttendanceData = {
+    body: EventAttendanceInput;
+    path: {
+        eventId: string;
+    };
+    query?: never;
+    url: '/api/v1/events/{eventId}/attendance';
+};
+
+export type RecordEventAttendanceErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * An Events rule refused the operation; nothing was saved.
+     */
+    409: EventViolation;
+    /**
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
+     */
+    413: ApiError;
+};
+
+export type RecordEventAttendanceError = RecordEventAttendanceErrors[keyof RecordEventAttendanceErrors];
+
+export type RecordEventAttendanceResponses = {
+    /**
+     * Attendance recorded.
+     */
+    204: void;
+};
+
+export type RecordEventAttendanceResponse = RecordEventAttendanceResponses[keyof RecordEventAttendanceResponses];
+
+export type RenameGroupData = {
+    body: GroupNameInput;
+    path: {
+        groupId: string;
+    };
+    query?: never;
+    url: '/api/v1/organisation/groups/{groupId}/name';
+};
+
+export type RenameGroupErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * An organisation rule refused the change; nothing was saved.
+     */
+    409: OrgStructureViolation;
+    /**
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
+     */
+    413: ApiError;
+};
+
+export type RenameGroupError = RenameGroupErrors[keyof RenameGroupErrors];
+
+export type RenameGroupResponses = {
+    /**
+     * Renamed.
+     */
+    204: void;
+};
+
+export type RenameGroupResponse = RenameGroupResponses[keyof RenameGroupResponses];
+
+export type ArchiveGroupData = {
+    body?: never;
+    path: {
+        groupId: string;
+    };
+    query?: never;
+    url: '/api/v1/organisation/groups/{groupId}/archive';
+};
+
+export type ArchiveGroupErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * An organisation rule refused the change; nothing was saved.
+     */
+    409: OrgStructureViolation;
+    /**
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
+     */
+    413: ApiError;
+};
+
+export type ArchiveGroupError = ArchiveGroupErrors[keyof ArchiveGroupErrors];
+
+export type ArchiveGroupResponses = {
+    /**
+     * Archived.
+     */
+    204: void;
+};
+
+export type ArchiveGroupResponse = ArchiveGroupResponses[keyof ArchiveGroupResponses];
+
+export type GetGigGroupsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/organisation/gig-groups';
+};
+
+export type GetGigGroupsErrors = {
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+};
+
+export type GetGigGroupsError = GetGigGroupsErrors[keyof GetGigGroupsErrors];
+
+export type GetGigGroupsResponses = {
+    /**
+     * The gig groups.
+     */
+    200: GigGroupList;
+};
+
+export type GetGigGroupsResponse = GetGigGroupsResponses[keyof GetGigGroupsResponses];
+
+export type CreateGigGroupData = {
+    body: GroupNameInput;
+    path?: never;
+    query?: never;
+    url: '/api/v1/organisation/gig-groups';
+};
+
+export type CreateGigGroupErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * An organisation rule refused the change; nothing was saved.
+     */
+    409: OrgStructureViolation;
+    /**
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
+     */
+    413: ApiError;
+};
+
+export type CreateGigGroupError = CreateGigGroupErrors[keyof CreateGigGroupErrors];
+
+export type CreateGigGroupResponses = {
+    /**
+     * Created.
+     */
+    204: void;
+};
+
+export type CreateGigGroupResponse = CreateGigGroupResponses[keyof CreateGigGroupResponses];
+
+export type GetGigGroupData = {
+    body?: never;
+    path: {
+        groupId: string;
+    };
+    query?: never;
+    url: '/api/v1/organisation/gig-groups/{groupId}';
+};
+
+export type GetGigGroupErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * The resource does not exist or is not visible to the current User.
+     */
+    404: ApiError;
+};
+
+export type GetGigGroupError = GetGigGroupErrors[keyof GetGigGroupErrors];
+
+export type GetGigGroupResponses = {
+    /**
+     * The gig group.
+     */
+    200: GigGroupDetail;
+};
+
+export type GetGigGroupResponse = GetGigGroupResponses[keyof GetGigGroupResponses];
+
+export type RefillGigGroupData = {
+    body: GigGroupRefill;
+    path: {
+        groupId: string;
+    };
+    query?: never;
+    url: '/api/v1/organisation/gig-groups/{groupId}/refill';
+};
+
+export type RefillGigGroupErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * An organisation rule refused the change; nothing was saved.
+     */
+    409: OrgStructureViolation;
+    /**
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
+     */
+    413: ApiError;
+};
+
+export type RefillGigGroupError = RefillGigGroupErrors[keyof RefillGigGroupErrors];
+
+export type RefillGigGroupResponses = {
+    /**
+     * Changed.
+     */
+    204: void;
+};
+
+export type RefillGigGroupResponse = RefillGigGroupResponses[keyof RefillGigGroupResponses];
+
+export type FillPositionData = {
+    body: PositionFill;
+    path?: never;
+    query?: never;
+    url: '/api/v1/organisation/positions';
+};
+
+export type FillPositionErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * An organisation rule refused the change; nothing was saved.
+     */
+    409: OrgStructureViolation;
+    /**
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
+     */
+    413: ApiError;
+};
+
+export type FillPositionError = FillPositionErrors[keyof FillPositionErrors];
+
+export type FillPositionResponses = {
+    /**
+     * Filled.
+     */
+    204: void;
+};
+
+export type FillPositionResponse = FillPositionResponses[keyof FillPositionResponses];
+
+export type EndAppointmentData = {
+    body: AppointmentEnd;
+    path: {
+        appointmentId: string;
+    };
+    query?: never;
+    url: '/api/v1/organisation/appointments/{appointmentId}/end';
+};
+
+export type EndAppointmentErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * An organisation rule refused the change; nothing was saved.
+     */
+    409: OrgStructureViolation;
+    /**
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
+     */
+    413: ApiError;
+};
+
+export type EndAppointmentError = EndAppointmentErrors[keyof EndAppointmentErrors];
+
+export type EndAppointmentResponses = {
+    /**
+     * Ended.
+     */
+    204: void;
+};
+
+export type EndAppointmentResponse = EndAppointmentResponses[keyof EndAppointmentResponses];
+
 export type GetAdminOverviewData = {
     body?: never;
     path?: never;
@@ -4773,90 +5455,6 @@ export type LeaveChoirResponses = {
 
 export type LeaveChoirResponse = LeaveChoirResponses[keyof LeaveChoirResponses];
 
-export type FillPositionData = {
-    body: PositionFill;
-    path?: never;
-    query?: never;
-    url: '/api/v1/organisation/positions';
-};
-
-export type FillPositionErrors = {
-    /**
-     * The request failed validation.
-     */
-    400: ValidationError;
-    /**
-     * No active signed-in User.
-     */
-    401: ApiError;
-    /**
-     * The current User may not perform this operation.
-     */
-    403: ApiError;
-    /**
-     * An organisation rule refused the change; nothing was saved.
-     */
-    409: OrgStructureViolation;
-    /**
-     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
-     */
-    413: ApiError;
-};
-
-export type FillPositionError = FillPositionErrors[keyof FillPositionErrors];
-
-export type FillPositionResponses = {
-    /**
-     * Filled.
-     */
-    204: void;
-};
-
-export type FillPositionResponse = FillPositionResponses[keyof FillPositionResponses];
-
-export type EndAppointmentData = {
-    body: AppointmentEnd;
-    path: {
-        appointmentId: string;
-    };
-    query?: never;
-    url: '/api/v1/organisation/appointments/{appointmentId}/end';
-};
-
-export type EndAppointmentErrors = {
-    /**
-     * The request failed validation.
-     */
-    400: ValidationError;
-    /**
-     * No active signed-in User.
-     */
-    401: ApiError;
-    /**
-     * The current User may not perform this operation.
-     */
-    403: ApiError;
-    /**
-     * An organisation rule refused the change; nothing was saved.
-     */
-    409: OrgStructureViolation;
-    /**
-     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
-     */
-    413: ApiError;
-};
-
-export type EndAppointmentError = EndAppointmentErrors[keyof EndAppointmentErrors];
-
-export type EndAppointmentResponses = {
-    /**
-     * Ended.
-     */
-    204: void;
-};
-
-export type EndAppointmentResponse = EndAppointmentResponses[keyof EndAppointmentResponses];
-
 export type GetCommitteesRosterData = {
     body?: never;
     path?: never;
@@ -5019,244 +5617,6 @@ export type CreateOtherGroupResponses = {
 };
 
 export type CreateOtherGroupResponse = CreateOtherGroupResponses[keyof CreateOtherGroupResponses];
-
-export type RenameGroupData = {
-    body: GroupNameInput;
-    path: {
-        groupId: string;
-    };
-    query?: never;
-    url: '/api/v1/organisation/groups/{groupId}/name';
-};
-
-export type RenameGroupErrors = {
-    /**
-     * The request failed validation.
-     */
-    400: ValidationError;
-    /**
-     * No active signed-in User.
-     */
-    401: ApiError;
-    /**
-     * The current User may not perform this operation.
-     */
-    403: ApiError;
-    /**
-     * An organisation rule refused the change; nothing was saved.
-     */
-    409: OrgStructureViolation;
-    /**
-     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
-     */
-    413: ApiError;
-};
-
-export type RenameGroupError = RenameGroupErrors[keyof RenameGroupErrors];
-
-export type RenameGroupResponses = {
-    /**
-     * Renamed.
-     */
-    204: void;
-};
-
-export type RenameGroupResponse = RenameGroupResponses[keyof RenameGroupResponses];
-
-export type ArchiveGroupData = {
-    body?: never;
-    path: {
-        groupId: string;
-    };
-    query?: never;
-    url: '/api/v1/organisation/groups/{groupId}/archive';
-};
-
-export type ArchiveGroupErrors = {
-    /**
-     * The request failed validation.
-     */
-    400: ValidationError;
-    /**
-     * No active signed-in User.
-     */
-    401: ApiError;
-    /**
-     * The current User may not perform this operation.
-     */
-    403: ApiError;
-    /**
-     * An organisation rule refused the change; nothing was saved.
-     */
-    409: OrgStructureViolation;
-    /**
-     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
-     */
-    413: ApiError;
-};
-
-export type ArchiveGroupError = ArchiveGroupErrors[keyof ArchiveGroupErrors];
-
-export type ArchiveGroupResponses = {
-    /**
-     * Archived.
-     */
-    204: void;
-};
-
-export type ArchiveGroupResponse = ArchiveGroupResponses[keyof ArchiveGroupResponses];
-
-export type GetGigGroupsData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/api/v1/organisation/gig-groups';
-};
-
-export type GetGigGroupsErrors = {
-    /**
-     * No active signed-in User.
-     */
-    401: ApiError;
-    /**
-     * The current User may not perform this operation.
-     */
-    403: ApiError;
-};
-
-export type GetGigGroupsError = GetGigGroupsErrors[keyof GetGigGroupsErrors];
-
-export type GetGigGroupsResponses = {
-    /**
-     * The gig groups.
-     */
-    200: GigGroupList;
-};
-
-export type GetGigGroupsResponse = GetGigGroupsResponses[keyof GetGigGroupsResponses];
-
-export type CreateGigGroupData = {
-    body: GroupNameInput;
-    path?: never;
-    query?: never;
-    url: '/api/v1/organisation/gig-groups';
-};
-
-export type CreateGigGroupErrors = {
-    /**
-     * The request failed validation.
-     */
-    400: ValidationError;
-    /**
-     * No active signed-in User.
-     */
-    401: ApiError;
-    /**
-     * The current User may not perform this operation.
-     */
-    403: ApiError;
-    /**
-     * An organisation rule refused the change; nothing was saved.
-     */
-    409: OrgStructureViolation;
-    /**
-     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
-     */
-    413: ApiError;
-};
-
-export type CreateGigGroupError = CreateGigGroupErrors[keyof CreateGigGroupErrors];
-
-export type CreateGigGroupResponses = {
-    /**
-     * Created.
-     */
-    204: void;
-};
-
-export type CreateGigGroupResponse = CreateGigGroupResponses[keyof CreateGigGroupResponses];
-
-export type GetGigGroupData = {
-    body?: never;
-    path: {
-        groupId: string;
-    };
-    query?: never;
-    url: '/api/v1/organisation/gig-groups/{groupId}';
-};
-
-export type GetGigGroupErrors = {
-    /**
-     * The request failed validation.
-     */
-    400: ValidationError;
-    /**
-     * No active signed-in User.
-     */
-    401: ApiError;
-    /**
-     * The current User may not perform this operation.
-     */
-    403: ApiError;
-    /**
-     * The resource does not exist or is not visible to the current User.
-     */
-    404: ApiError;
-};
-
-export type GetGigGroupError = GetGigGroupErrors[keyof GetGigGroupErrors];
-
-export type GetGigGroupResponses = {
-    /**
-     * The gig group.
-     */
-    200: GigGroupDetail;
-};
-
-export type GetGigGroupResponse = GetGigGroupResponses[keyof GetGigGroupResponses];
-
-export type RefillGigGroupData = {
-    body: GigGroupRefill;
-    path: {
-        groupId: string;
-    };
-    query?: never;
-    url: '/api/v1/organisation/gig-groups/{groupId}/refill';
-};
-
-export type RefillGigGroupErrors = {
-    /**
-     * The request failed validation.
-     */
-    400: ValidationError;
-    /**
-     * No active signed-in User.
-     */
-    401: ApiError;
-    /**
-     * The current User may not perform this operation.
-     */
-    403: ApiError;
-    /**
-     * An organisation rule refused the change; nothing was saved.
-     */
-    409: OrgStructureViolation;
-    /**
-     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
-     */
-    413: ApiError;
-};
-
-export type RefillGigGroupError = RefillGigGroupErrors[keyof RefillGigGroupErrors];
-
-export type RefillGigGroupResponses = {
-    /**
-     * Changed.
-     */
-    204: void;
-};
-
-export type RefillGigGroupResponse = RefillGigGroupResponses[keyof RefillGigGroupResponses];
 
 export type DeleteMembershipData = {
     body?: never;
@@ -5881,6 +6241,143 @@ export type ImportUsersResponses = {
 
 export type ImportUsersResponse = ImportUsersResponses[keyof ImportUsersResponses];
 
+export type UpdateUserDetailsData = {
+    body: UserDetailsUpdate;
+    path: {
+        userId: string;
+    };
+    query?: never;
+    url: '/api/v1/users/{userId}/details';
+};
+
+export type UpdateUserDetailsErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * No such User.
+     */
+    404: UserNotFound;
+    /**
+     * A User already has this email.
+     */
+    409: EmailExists;
+    /**
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
+     */
+    413: ApiError;
+    /**
+     * The change could not be made; nothing says whether trying again will help.
+     */
+    500: UserAdministrationUnavailable;
+};
+
+export type UpdateUserDetailsError = UpdateUserDetailsErrors[keyof UpdateUserDetailsErrors];
+
+export type UpdateUserDetailsResponses = {
+    /**
+     * Done.
+     */
+    204: void;
+};
+
+export type UpdateUserDetailsResponse = UpdateUserDetailsResponses[keyof UpdateUserDetailsResponses];
+
+export type ChangeAssociationStatusData = {
+    body: AssociationStatusChange;
+    path: {
+        userId: string;
+    };
+    query?: never;
+    url: '/api/v1/users/{userId}/association-status';
+};
+
+export type ChangeAssociationStatusErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * No such User.
+     */
+    404: UserNotFound;
+    /**
+     * A domain rule refused the operation.
+     */
+    409: UserCommandViolation;
+    /**
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
+     */
+    413: ApiError;
+    /**
+     * The change could not be made; nothing says whether trying again will help.
+     */
+    500: UserAdministrationUnavailable;
+};
+
+export type ChangeAssociationStatusError = ChangeAssociationStatusErrors[keyof ChangeAssociationStatusErrors];
+
+export type ChangeAssociationStatusResponses = {
+    /**
+     * Done.
+     */
+    204: void;
+};
+
+export type ChangeAssociationStatusResponse = ChangeAssociationStatusResponses[keyof ChangeAssociationStatusResponses];
+
+export type GetDeparturePreviewData = {
+    body?: never;
+    path: {
+        userId: string;
+    };
+    query?: never;
+    url: '/api/v1/users/{userId}/departure';
+};
+
+export type GetDeparturePreviewErrors = {
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * No such User.
+     */
+    404: UserNotFound;
+};
+
+export type GetDeparturePreviewError = GetDeparturePreviewErrors[keyof GetDeparturePreviewErrors];
+
+export type GetDeparturePreviewResponses = {
+    /**
+     * The Memberships and appointments that departure changes, and whether the User keeps the Admin role.
+     */
+    200: DeparturePreview;
+};
+
+export type GetDeparturePreviewResponse = GetDeparturePreviewResponses[keyof GetDeparturePreviewResponses];
+
 export type ReactivateUserData = {
     body?: never;
     path: {
@@ -6187,92 +6684,6 @@ export type ChangeUserRolesResponses = {
 
 export type ChangeUserRolesResponse = ChangeUserRolesResponses[keyof ChangeUserRolesResponses];
 
-export type ChangeAssociationStatusData = {
-    body: AssociationStatusChange;
-    path: {
-        userId: string;
-    };
-    query?: never;
-    url: '/api/v1/users/{userId}/association-status';
-};
-
-export type ChangeAssociationStatusErrors = {
-    /**
-     * The request failed validation.
-     */
-    400: ValidationError;
-    /**
-     * No active signed-in User.
-     */
-    401: ApiError;
-    /**
-     * The current User may not perform this operation.
-     */
-    403: ApiError;
-    /**
-     * No such User.
-     */
-    404: UserNotFound;
-    /**
-     * A domain rule refused the operation.
-     */
-    409: UserCommandViolation;
-    /**
-     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
-     */
-    413: ApiError;
-    /**
-     * The change could not be made; nothing says whether trying again will help.
-     */
-    500: UserAdministrationUnavailable;
-};
-
-export type ChangeAssociationStatusError = ChangeAssociationStatusErrors[keyof ChangeAssociationStatusErrors];
-
-export type ChangeAssociationStatusResponses = {
-    /**
-     * Done.
-     */
-    204: void;
-};
-
-export type ChangeAssociationStatusResponse = ChangeAssociationStatusResponses[keyof ChangeAssociationStatusResponses];
-
-export type GetDeparturePreviewData = {
-    body?: never;
-    path: {
-        userId: string;
-    };
-    query?: never;
-    url: '/api/v1/users/{userId}/departure';
-};
-
-export type GetDeparturePreviewErrors = {
-    /**
-     * No active signed-in User.
-     */
-    401: ApiError;
-    /**
-     * The current User may not perform this operation.
-     */
-    403: ApiError;
-    /**
-     * No such User.
-     */
-    404: UserNotFound;
-};
-
-export type GetDeparturePreviewError = GetDeparturePreviewErrors[keyof GetDeparturePreviewErrors];
-
-export type GetDeparturePreviewResponses = {
-    /**
-     * The Memberships and appointments that departure changes, and whether the User keeps the Admin role.
-     */
-    200: DeparturePreview;
-};
-
-export type GetDeparturePreviewResponse = GetDeparturePreviewResponses[keyof GetDeparturePreviewResponses];
-
 export type SendBroadcastData = {
     body: {
         message: string;
@@ -6380,3 +6791,328 @@ export type GetHealthResponses = {
 };
 
 export type GetHealthResponse = GetHealthResponses[keyof GetHealthResponses];
+
+export type RunOpsStorageCleanupData = {
+    body: {
+        requestId: string;
+        expectedVersion: string;
+        actorId: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/ops/maintenance/storage-cleanup';
+};
+
+export type RunOpsStorageCleanupErrors = {
+    /**
+     * Invalid or unbounded request.
+     */
+    400: {
+        code: 'invalid-request' | 'not-found' | 'version-mismatch' | 'request-conflict' | 'busy' | 'capacity' | 'audit-unavailable';
+    };
+    /**
+     * Missing or invalid service bearer token.
+     */
+    401: {
+        code: 'invalid_token' | 'insufficient_scope' | 'hub_unavailable' | 'diagnostics_disabled' | 'not_found' | 'method_not_allowed';
+    };
+    /**
+     * Missing required machine scope.
+     */
+    403: {
+        code: 'invalid_token' | 'insufficient_scope' | 'hub_unavailable' | 'diagnostics_disabled' | 'not_found' | 'method_not_allowed';
+    };
+    /**
+     * Command unavailable.
+     */
+    404: {
+        code: 'invalid-request' | 'not-found' | 'version-mismatch' | 'request-conflict' | 'busy' | 'capacity' | 'audit-unavailable';
+    };
+    /**
+     * Conflicting request, command in progress, or version mismatch.
+     */
+    409: {
+        code: 'invalid-request' | 'not-found' | 'version-mismatch' | 'request-conflict' | 'busy' | 'capacity' | 'audit-unavailable';
+    };
+    /**
+     * Verification, command capacity or audit unavailable.
+     */
+    503: {
+        code: 'invalid_token' | 'insufficient_scope' | 'hub_unavailable' | 'diagnostics_disabled' | 'not_found' | 'method_not_allowed';
+    } | {
+        code: 'invalid-request' | 'not-found' | 'version-mismatch' | 'request-conflict' | 'busy' | 'capacity' | 'audit-unavailable';
+    };
+};
+
+export type RunOpsStorageCleanupError = RunOpsStorageCleanupErrors[keyof RunOpsStorageCleanupErrors];
+
+export type RunOpsStorageCleanupResponses = {
+    /**
+     * Maintenance execution outcome.
+     */
+    200: {
+        runtime: {
+            appId: 'csk-hub';
+            environment: 'development' | 'staging' | 'production';
+            version: string;
+        };
+        commandId: 'storage-cleanup';
+        requestId: string;
+        startedAt: string;
+        reportedAt: string;
+        outcome: 'unknown';
+    } | {
+        runtime: {
+            appId: 'csk-hub';
+            environment: 'development' | 'staging' | 'production';
+            version: string;
+        };
+        commandId: 'storage-cleanup';
+        requestId: string;
+        startedAt: string;
+        reportedAt: string;
+        outcome: 'succeeded' | 'partial' | 'failed';
+        values: {
+            deleted: number;
+            failed: number;
+        };
+    };
+};
+
+export type RunOpsStorageCleanupResponse = RunOpsStorageCleanupResponses[keyof RunOpsStorageCleanupResponses];
+
+export type GetOpsFeatureHealthData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/ops/feature-health';
+};
+
+export type GetOpsFeatureHealthErrors = {
+    /**
+     * Missing or invalid service bearer token.
+     */
+    401: {
+        code: 'invalid_token' | 'insufficient_scope' | 'hub_unavailable' | 'diagnostics_disabled' | 'not_found' | 'method_not_allowed';
+    };
+    /**
+     * Missing required machine scope.
+     */
+    403: {
+        code: 'invalid_token' | 'insufficient_scope' | 'hub_unavailable' | 'diagnostics_disabled' | 'not_found' | 'method_not_allowed';
+    };
+    /**
+     * Hub verification or diagnostics unavailable.
+     */
+    503: {
+        code: 'invalid_token' | 'insufficient_scope' | 'hub_unavailable' | 'diagnostics_disabled' | 'not_found' | 'method_not_allowed';
+    };
+};
+
+export type GetOpsFeatureHealthError = GetOpsFeatureHealthErrors[keyof GetOpsFeatureHealthErrors];
+
+export type GetOpsFeatureHealthResponses = {
+    /**
+     * Read-only feature observations.
+     */
+    200: {
+        runtime: {
+            appId: 'csk-hub';
+            environment: 'development' | 'staging' | 'production';
+            version: string;
+        };
+        checks: Array<{
+            feature: string;
+            checkedAt: string;
+            reuseMs?: number;
+            state: 'off';
+        } | {
+            feature: string;
+            checkedAt: string;
+            reuseMs?: number;
+            state: 'ok';
+            durationMs: number;
+        } | {
+            feature: string;
+            checkedAt: string;
+            reuseMs?: number;
+            state: 'failed';
+            durationMs: number;
+            reason: 'timeout' | 'error';
+        }>;
+    };
+};
+
+export type GetOpsFeatureHealthResponse = GetOpsFeatureHealthResponses[keyof GetOpsFeatureHealthResponses];
+
+export type GetOpsDiagnosticsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/ops/diagnostics';
+};
+
+export type GetOpsDiagnosticsErrors = {
+    /**
+     * Missing or invalid service bearer token.
+     */
+    401: {
+        code: 'invalid_token' | 'insufficient_scope' | 'hub_unavailable' | 'diagnostics_disabled' | 'not_found' | 'method_not_allowed';
+    };
+    /**
+     * Missing required machine scope.
+     */
+    403: {
+        code: 'invalid_token' | 'insufficient_scope' | 'hub_unavailable' | 'diagnostics_disabled' | 'not_found' | 'method_not_allowed';
+    };
+    /**
+     * Hub verification or diagnostics unavailable.
+     */
+    503: {
+        code: 'invalid_token' | 'insufficient_scope' | 'hub_unavailable' | 'diagnostics_disabled' | 'not_found' | 'method_not_allowed';
+    };
+};
+
+export type GetOpsDiagnosticsError = GetOpsDiagnosticsErrors[keyof GetOpsDiagnosticsErrors];
+
+export type GetOpsDiagnosticsResponses = {
+    /**
+     * Read-only diagnostic descriptors.
+     */
+    200: {
+        runtime: {
+            appId: 'csk-hub';
+            environment: 'development' | 'staging' | 'production';
+            version: string;
+        };
+        diagnostics: Array<{
+            id: string;
+            label: string;
+            description: string;
+            effect: 'read';
+            environments: Array<'development' | 'staging' | 'production'>;
+            parameters: Array<string>;
+        }>;
+    };
+};
+
+export type GetOpsDiagnosticsResponse = GetOpsDiagnosticsResponses[keyof GetOpsDiagnosticsResponses];
+
+export type GetOpsDiagnosticData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/api/ops/diagnostics/{id}';
+};
+
+export type GetOpsDiagnosticErrors = {
+    /**
+     * Missing or invalid service bearer token.
+     */
+    401: {
+        code: 'invalid_token' | 'insufficient_scope' | 'hub_unavailable' | 'diagnostics_disabled' | 'not_found' | 'method_not_allowed';
+    };
+    /**
+     * Missing required machine scope.
+     */
+    403: {
+        code: 'invalid_token' | 'insufficient_scope' | 'hub_unavailable' | 'diagnostics_disabled' | 'not_found' | 'method_not_allowed';
+    };
+    /**
+     * Unknown diagnostic.
+     */
+    404: {
+        code: 'invalid_token' | 'insufficient_scope' | 'hub_unavailable' | 'diagnostics_disabled' | 'not_found' | 'method_not_allowed';
+    };
+    /**
+     * Hub verification or diagnostics unavailable.
+     */
+    503: {
+        code: 'invalid_token' | 'insufficient_scope' | 'hub_unavailable' | 'diagnostics_disabled' | 'not_found' | 'method_not_allowed';
+    };
+};
+
+export type GetOpsDiagnosticError = GetOpsDiagnosticErrors[keyof GetOpsDiagnosticErrors];
+
+export type GetOpsDiagnosticResponses = {
+    /**
+     * Read-only diagnostic result.
+     */
+    200: {
+        runtime: {
+            appId: 'csk-hub';
+            environment: 'development' | 'staging' | 'production';
+            version: string;
+        };
+        result: {
+            state: 'ok' | 'partial';
+            checkedAt: string;
+            values: {
+                [key: string]: number | boolean | unknown;
+            };
+        } | {
+            state: 'unavailable';
+            checkedAt: string;
+        };
+    };
+};
+
+export type GetOpsDiagnosticResponse = GetOpsDiagnosticResponses[keyof GetOpsDiagnosticResponses];
+
+export type GetOpsMaintenanceData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/ops/maintenance';
+};
+
+export type GetOpsMaintenanceErrors = {
+    /**
+     * Missing or invalid service bearer token.
+     */
+    401: {
+        code: 'invalid_token' | 'insufficient_scope' | 'hub_unavailable' | 'diagnostics_disabled' | 'not_found' | 'method_not_allowed';
+    };
+    /**
+     * Missing required machine scope.
+     */
+    403: {
+        code: 'invalid_token' | 'insufficient_scope' | 'hub_unavailable' | 'diagnostics_disabled' | 'not_found' | 'method_not_allowed';
+    };
+    /**
+     * Hub verification or diagnostics unavailable.
+     */
+    503: {
+        code: 'invalid_token' | 'insufficient_scope' | 'hub_unavailable' | 'diagnostics_disabled' | 'not_found' | 'method_not_allowed';
+    };
+};
+
+export type GetOpsMaintenanceError = GetOpsMaintenanceErrors[keyof GetOpsMaintenanceErrors];
+
+export type GetOpsMaintenanceResponses = {
+    /**
+     * Maintenance catalog.
+     */
+    200: {
+        runtime: {
+            appId: 'csk-hub';
+            environment: 'development' | 'staging' | 'production';
+            version: string;
+        };
+        commands: Array<{
+            id: string;
+            group: string;
+            label: string;
+            effect: 'read' | 'write';
+            change?: string;
+            destructive: boolean;
+            environments: Array<'development' | 'staging' | 'production'>;
+            parameters: Array<string>;
+            metricKeys: Array<string>;
+        }>;
+    };
+};
+
+export type GetOpsMaintenanceResponse = GetOpsMaintenanceResponses[keyof GetOpsMaintenanceResponses];

@@ -9,7 +9,8 @@ import {
   listUsers,
   reactivateUser
 } from "@csk-hub/api-client"
-import { cskToday, PositionCode } from "@csk-hub/shared/core/org-structure"
+import { stockholmToday } from "@csk-hub/shared/core/dates"
+import { PositionCode } from "@csk-hub/shared/core/org-structure"
 import { createApiHarness } from "@test/api"
 import { createTestDatabase, describeWithDatabase } from "@test/database"
 import { eq } from "drizzle-orm"
@@ -140,7 +141,7 @@ describeWithDatabase("Association membership over HTTP", database, (t) => {
   test("a Former member leaves every roster today, keeps signing in, and returns without their old places", async () => {
     const client = await admin()
     const singer = await placedSinger("Leaving Lars")
-    const today = cskToday()
+    const today = stockholmToday()
 
     expect((await setStatus(client, singer.member.id, "former")).response?.status).toBe(204)
 

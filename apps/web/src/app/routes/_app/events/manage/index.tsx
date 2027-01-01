@@ -6,10 +6,12 @@ import { eventListFilters, eventListSearch, managedEventsQuery } from "@/feature
 
 /** The Events the caller organises; the API answers with only those. */
 export const Route = createFileRoute("/_app/events/manage/")({
+  staticData: { crumbLayout: "readingTight" },
   validateSearch: eventListSearch,
-  loaderDeps: ({ search }) => ({ filters: eventListFilters(search) }),
-  loader: ({ context, location, deps: { filters } }) => load(context, location, managedEventsQuery(filters)),
-  head: ({ match }) => pageTitle(match, match.context.t("Events.list.title")),
+  loaderDeps: ({ search }) => ({ filters: eventListFilters({ ...search, when: undefined }) }),
+  loader: ({ context, location, deps: { filters } }) =>
+    load(context, location, managedEventsQuery(filters), managedEventsQuery({ ...filters, when: "past" })),
+  head: ({ match }) => pageTitle(match, match.context.t("Events.list.mine")),
   pendingComponent: EventsScreenSkeleton,
   component: EventsRoute
 })

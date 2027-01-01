@@ -81,6 +81,42 @@ test("a member starts a Direct Conversation from a profile, and the unread badge
   expect(await marker(reading)).toBe("same document")
 })
 
+test("loading a conversation on a phone keeps the fullscreen chat instead of flashing the inbox", async () => {
+  const originalViewport = reading.viewportSize()
+  await reading.setViewportSize({ width: 390, height: 844 })
+  const inboxPath = (url: URL) => url.pathname === "/api/v1/conversations"
+  const conversationPath = (url: URL) => url.pathname === `/api/v1${direct.replace("/messages", "/conversations")}`
+  const inboxReady = Promise.withResolvers<void>()
+  const conversationReady = Promise.withResolvers<void>()
+  await reading.route(inboxPath, async (route) => {
+    await inboxReady.promise
+    await route.continue()
+  })
+  await reading.route(conversationPath, async (route) => {
+    await conversationReady.promise
+    await route.continue()
+  })
+  try {
+    await reading.goto(direct)
+    const loading = reading.locator("section[data-full-screen][aria-busy=true]")
+    await expect(loading).toBeVisible()
+    await expect(loading.locator("[data-slot=skeleton]").first()).toBeVisible()
+    await expect(reading.getByRole("heading", { level: 1, name: "Messages" })).toBeHidden()
+    await expect(reading.getByRole("navigation", { name: "Quick access" })).toBeHidden()
+    inboxReady.resolve()
+    await expect(loading).toBeVisible()
+    conversationReady.resolve()
+    await expect(reading.getByLabel("Message", { exact: true })).toBeVisible()
+    await expect(loading).toHaveCount(0)
+  } finally {
+    inboxReady.resolve()
+    conversationReady.resolve()
+    await reading.unroute(inboxPath)
+    await reading.unroute(conversationPath)
+    if (originalViewport) await reading.setViewportSize(originalViewport)
+  }
+})
+
 test("two members exchange Messages live", async () => {
   test.skip(!realtime, "Real-time delivery needs Redis (REDIS_URL).")
   const connected = reading.waitForResponse(

@@ -1,5 +1,4 @@
 import { describe, expect, test } from "bun:test"
-import { app } from "@csk-hub/shared/core/config/app"
 import messages from "@messages/en.json"
 import swedishMessages from "@messages/sv.json"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
@@ -17,17 +16,18 @@ function UserList({ users }: { users: UserListItem[] }) {
 }
 
 describe("UserList", () => {
-  test("formats the table caption with the application name", () => {
+  test("uses the members title as the table caption without the role column", () => {
     const markup = renderToStaticMarkup(
       <IntlProvider locale="en" messages={messages}>
         <UserList users={[]} />
       </IntlProvider>
     )
 
-    expect(markup).toContain(`Manage everyone with access to ${app.name}.`)
+    expect(markup).toContain(">Members</caption>")
+    expect(markup).not.toContain(">Roles</th>")
   })
 
-  test("formats joined dates with the provider locale and time zone", () => {
+  test("renders organisation join dates without a time zone shift and marks only admins", () => {
     const member = {
       id: "member-1",
       name: "Ada Lovelace",
@@ -36,17 +36,20 @@ describe("UserList", () => {
       emailVerified: true,
       hasPassword: true,
       twoFactorEnabled: false,
-      role: "member",
+      role: "admin",
       deactivated: false,
-      associationStatus: "active",
-      createdAt: new Date("2026-09-08T23:30:00-02:00")
+      associationStatus: null,
+      joinedAt: "2026-09-09"
     } satisfies UserListItem
     const markup = renderToStaticMarkup(
-      <IntlProvider locale="sv" messages={swedishMessages} timeZone="UTC">
-        <UserList users={[member]} />
+      <IntlProvider locale="sv" messages={swedishMessages} timeZone="Pacific/Auckland">
+        <UserList
+          users={[member, { ...member, id: "member-2", name: "Other Member", role: "user", joinedAt: "2024-01-01" }]}
+        />
       </IntlProvider>
     )
 
     expect(markup).toContain("2026-09-09")
+    expect(markup.match(/>Admin<\//g)).toHaveLength(1)
   })
 })

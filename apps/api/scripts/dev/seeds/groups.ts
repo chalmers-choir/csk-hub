@@ -5,7 +5,7 @@ import type { Db } from "@/core/db/client"
 import { user } from "@/core/db/schema/auth"
 import { directMembership, group, section } from "@/core/db/schema/org-structure"
 import { voiceCapability } from "@/core/db/schema/voice"
-import { SEED_USERS, type SeedDatabase } from "./data"
+import { placementFor, SEED_USERS, type SeedDatabase } from "./data"
 import { runSeed } from "./run"
 
 /**
@@ -58,7 +58,7 @@ async function seed(database: Database) {
         notExists(database.select().from(directMembership).where(eq(directMembership.userId, user.id)))
       )
     )
-    .orderBy(user.createdAt)
+    .orderBy(user.createdAt, user.id)
 
   for (const [index, { id }] of unplaced.entries()) {
     const choirId = [...new Set(slots.map((slot) => slot.choirId))].sort(
@@ -66,16 +66,21 @@ async function seed(database: Database) {
         slots.filter((slot) => slot.choirId === a).reduce((sum, slot) => sum + slot.members, 0) -
         slots.filter((slot) => slot.choirId === b).reduce((sum, slot) => sum + slot.members, 0)
     )[0]
-    const slot = slots.filter((slot) => slot.choirId === choirId).sort((a, b) => a.members - b.members)[0]
+    const planned = placementFor(id)
+    const plannedSlot =
+      planned && slots.find((slot) => slot.choirName === planned.choir && slot.divisions.includes(planned.voice))
+    const slot =
+      plannedSlot ?? slots.filter((slot) => slot.choirId === choirId).sort((a, b) => a.members - b.members)[0]
     if (!slot) throw new Error("No Section is available.")
     const singer = SEED_USERS.find((singer) => singer.id === id)
     const startDate = singer?.joined ?? SEED_START_DATE
-    const voice = slot.divisions[slot.members % slot.divisions.length] as Division
+    const voice =
+      plannedSlot && planned ? planned.voice : (slot.divisions[slot.members % slot.divisions.length] as Division)
     const changed = singer && index % 5 === 0
     const previous =
       slot.divisions.length > 1
         ? slot
-        : slots.find((other) => other.choirId === choirId && other.sectionId !== slot.sectionId)
+        : slots.find((other) => other.choirId === slot.choirId && other.sectionId !== slot.sectionId)
     if (changed && previous) {
       await database.insert(directMembership).values({
         userId: id,
@@ -89,14 +94,12 @@ async function seed(database: Database) {
       { userId: id, groupId: slot.choirId, startDate },
       { userId: id, groupId: slot.sectionId, startDate: changed ? "2026-02-01" : startDate, voice }
     ])
-    if (singer && index % 7 !== 0) {
-      const capabilities =
-        index % 3 === 0 ? [voice, `${voice[0]}${voice.endsWith("1") ? "2" : "1"}` as Division] : [voice]
-      await database
-        .insert(voiceCapability)
-        .values(capabilities.map((voice) => ({ userId: id, voice })))
-        .onConflictDoNothing()
-    }
+    const otherVoice = `${voice[0]}${voice.endsWith("1") ? "2" : "1"}` as Division
+    const capabilities = singer && index % 3 === 0 ? [voice, otherVoice] : [voice]
+    await database
+      .insert(voiceCapability)
+      .values(capabilities.map((voice) => ({ userId: id, voice })))
+      .onConflictDoNothing()
     slot.members++
   }
 
@@ -110,7 +113,7 @@ async function seed(database: Database) {
 async function sectionSlots(database: Database) {
   const choirGroup = alias(group, "choir_group")
   const sections = await database
-    .select({ choirId: choirGroup.id, sectionId: group.id, voice: section.voice })
+    .select({ choirId: choirGroup.id, choirName: choirGroup.name, sectionId: group.id, voice: section.voice })
     .from(section)
     .innerJoin(group, eq(group.id, section.groupId))
     .innerJoin(choirGroup, eq(choirGroup.id, group.choirId))
@@ -132,8 +135,9 @@ async function sectionSlots(database: Database) {
     .from(directMembership)
     .where(isNull(directMembership.endDate))
     .groupBy(directMembership.groupId)
-  return sections.map(({ choirId, sectionId, voice }) => ({
+  return sections.map(({ choirId, choirName, sectionId, voice }) => ({
     choirId,
+    choirName,
     sectionId,
     divisions: (voice.length === 1 ? [`${voice}1`, `${voice}2`] : [voice]) as Division[],
     members: sizes.find(({ groupId }) => groupId === sectionId)?.members ?? 0

@@ -1,9 +1,22 @@
 import { createECDH } from "node:crypto"
-import { answers, CheckError, type Check as ScheduledCheck } from "@chalmers-choir/maintenance/checks"
+import {
+  answers,
+  CheckError,
+  checkReuseMs,
+  smtpCheckPolicy,
+  type Check as RuntimeCheck
+} from "@chalmers-choir/maintenance/checks"
+import { MailError } from "@chalmers-choir/mail"
 import { Client } from "pg"
-import { describeFeatures, type Env, envSchema, type Feature } from "@/core/config/env"
+import {
+  describeFeatures,
+  type Env,
+  envSettingsSchema,
+  mailSchema,
+  runtimeSchema,
+  type Feature
+} from "@/core/config/env"
 import { secureConnection } from "@/core/db/tls"
-import { createSmtpTransport } from "@/core/email/client"
 import { keyId, parseKeys } from "@/core/encryption"
 import { createBrokerClient } from "@/core/realtime/broker"
 
@@ -15,6 +28,7 @@ import { createBrokerClient } from "@/core/realtime/broker"
 export type FailureReason =
   | "invalid-settings"
   | "missing-settings"
+  | "connection"
   | "refused"
   | "closed"
   | "host-not-found"
@@ -33,7 +47,7 @@ export type FeatureResult = { feature: Feature["name"]; durationMs?: number } & 
   /** `missing` is empty when the feature is off by choice. */
   | { state: "off"; missing: string[] }
   /** `settings` are the ones to look at. */
-  | { state: "failed"; reason: FailureReason; settings: string[] }
+  | { state: "failed"; reason: FailureReason; settings: string[]; detail?: string }
 )
 
 type Check = {
@@ -52,12 +66,12 @@ class CheckFailure extends Error {
 const checks: Partial<Record<Feature["name"], Check>> = {
   Database: { settings: ["DATABASE_URL"], probe: checkDatabase },
   Messages: { settings: ["MESSAGE_ENCRYPTION_KEYS", "DATABASE_URL"], probe: checkMessageKeys },
-  Email: { settings: ["SMTP_HOST", "SMTP_PORT", "SMTP_USERNAME", "SMTP_PASSWORD", "SMTP_FROM"], probe: checkSmtp },
+  Email: { settings: ["mail"], probe: checkMail },
   "Push notifications": { settings: ["VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY"], probe: checkVapidKeys },
   "Live updates": { settings: ["REDIS_URL"], probe: checkRedis }
 }
 
-/** The names the health page in Grafana shows, shared with the other CSK applications. */
+/** The feature names shared with the other CSK applications. */
 const reportedNames: Partial<Record<Feature["name"], string>> = {
   Database: "database",
   Messages: "messages",
@@ -66,9 +80,9 @@ const reportedNames: Partial<Record<Feature["name"], string>> = {
   "Live updates": "live-updates"
 }
 
-/** The same checks for the running API to repeat, and whether Hub answers on its public address. */
-export function scheduledChecks(env: Env): ScheduledCheck[] {
-  const features = describeFeatures(env).flatMap((feature): ScheduledCheck[] => {
+/** Checks served on demand by the running API, including whether Hub answers on its public address. */
+export function runtimeFeatureChecks(env: Env): RuntimeCheck[] {
+  const features = describeFeatures(env).flatMap((feature): RuntimeCheck[] => {
     const check = checks[feature.name]
     const name = reportedNames[feature.name]
     if (!check || !name) return []
@@ -76,8 +90,7 @@ export function scheduledChecks(env: Env): ScheduledCheck[] {
     return [
       {
         feature: name,
-        // Signing in to the mail server too often can get the account blocked.
-        reuseMs: feature.name === "Email" ? 30 * 60_000 : undefined,
+        ...(feature.name === "Email" ? smtpCheckPolicy : { reuseMs: checkReuseMs }),
         run: async () => {
           const result = await checkFeature(feature, check, env, [], 5_000)
           if (result.state === "failed") throw new CheckError(result.reason)
@@ -85,7 +98,10 @@ export function scheduledChecks(env: Env): ScheduledCheck[] {
       }
     ]
   })
-  return [...features, { feature: "public-address", run: answers(new URL("/api/health", env.APP_ORIGIN)) }]
+  return [
+    ...features,
+    { feature: "public-address", run: answers(new URL("/api/health", env.APP_ORIGIN)), reuseMs: checkReuseMs }
+  ]
 }
 
 /** Runs every check at the same time, each with its own `timeout` in milliseconds. */
@@ -93,9 +109,19 @@ export async function checkFeatures(
   environment: Record<string, string | undefined> = process.env,
   { timeout = 5_000 }: { timeout?: number } = {}
 ): Promise<{ env: Partial<Env>; invalid: string[]; results: FeatureResult[] }> {
-  const { env, invalid } = readSettings(environment)
+  const { env, invalid, mailProblem } = readSettings(environment)
   const results = await Promise.all(
-    describeFeatures(env).flatMap((feature) => {
+    describeFeatures(env).flatMap((feature): (FeatureResult | Promise<FeatureResult>)[] => {
+      if (feature.name === "Email" && mailProblem)
+        return [
+          {
+            feature: feature.name,
+            state: "failed",
+            reason: "invalid-settings",
+            settings: ["mail"],
+            detail: mailProblem
+          }
+        ]
       const check = checks[feature.name]
       return check ? [checkFeature(feature, check, env, invalid, timeout)] : []
     })
@@ -107,14 +133,19 @@ export async function checkFeatures(
 function readSettings(environment: Record<string, string | undefined>) {
   const env: Record<string, unknown> = {}
   const invalid: string[] = []
-  for (const [name, schema] of Object.entries(envSchema.shape)) {
+  const runtime = runtimeSchema.safeParse(environment)
+  if (runtime.success) Object.assign(env, runtime.data)
+  else invalid.push(...runtime.error.issues.map((issue) => String(issue.path[0])))
+  for (const [name, schema] of Object.entries(envSettingsSchema.shape)) {
     const parsed = schema.safeParse(environment[name])
     if (parsed.success) env[name] = parsed.data
     else invalid.push(name)
   }
   if (!environment.BETTER_AUTH_SECRET?.trim() && !invalid.includes("BETTER_AUTH_SECRET"))
     invalid.push("BETTER_AUTH_SECRET")
-  return { env: env as Partial<Env>, invalid }
+  const mail = mailSchema.safeParse(environment)
+  if (mail.success) env.mail = mail.data.mail
+  return { env: env as Partial<Env>, invalid, mailProblem: mail.error?.issues[0]?.message }
 }
 
 async function checkFeature(
@@ -187,19 +218,8 @@ async function checkRedis(env: Partial<Env>, { signal }: { signal: AbortSignal }
   if ((await client.ping()) !== "PONG") throw new CheckFailure("unexpected-answer")
 }
 
-/** Signs in and disconnects. No message is sent. */
-async function checkSmtp(env: Partial<Env>, { timeout }: { timeout: number }) {
-  const transport = createSmtpTransport(
-    {
-      host: env.SMTP_HOST as string,
-      port: env.SMTP_PORT as number,
-      secure: false,
-      auth: env.SMTP_USERNAME && env.SMTP_PASSWORD ? { user: env.SMTP_USERNAME, pass: env.SMTP_PASSWORD } : undefined,
-      from: env.SMTP_FROM as string
-    },
-    { timeout }
-  )
-  await transport.verify()
+async function checkMail({ mail }: Partial<Env>) {
+  if (mail?.enabled) await mail.verify()
 }
 
 async function checkVapidKeys(env: Partial<Env>) {
@@ -230,6 +250,11 @@ const reasonsByCode: Record<string, FailureReason> = {
 }
 
 function reasonFor(error: unknown): FailureReason {
+  if (error instanceof MailError) {
+    if (error.category === "authentication") return "sign-in-refused"
+    if (error.category === "timeout") return "timeout"
+    if (error.category === "connection") return "connection"
+  }
   if (error instanceof CheckFailure) return error.reason
   if (error instanceof AggregateError && error.errors.length > 0) return reasonFor(error.errors[0])
   const { code = "", message = "" } = (error ?? {}) as { code?: string; message?: string }

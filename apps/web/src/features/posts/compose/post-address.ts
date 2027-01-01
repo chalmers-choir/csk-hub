@@ -1,5 +1,5 @@
 import type { PostComposeOptions as ApiComposeOptions, PostAudienceTarget } from "@csk-hub/api-client"
-import { useGroupLabel } from "@/features/org-structure/group-label"
+import { useActingGroupLabel } from "@/features/org-structure/group-label"
 
 /** Who a Post is from and to, as the form edits it. */
 export type PostAddress = { publisherGroupId: string | null; audienceAll: boolean; targets: PostAudienceTarget[] }
@@ -15,7 +15,7 @@ export type PostComposeOptions = {
 }
 
 export function useComposeOptions() {
-  const groupLabel = useGroupLabel()
+  const groupLabel = useActingGroupLabel()
   return (options: ApiComposeOptions): PostComposeOptions => {
     const groups = options.groups
       .map(({ id, active, label }) => ({ id, active, name: groupLabel(label) }))
@@ -26,4 +26,28 @@ export function useComposeOptions() {
       audiencesByPublisher: options.audiencesByPublisher
     }
   }
+}
+
+/** What the address fields can choose from, and what the server said was wrong with the last attempt. */
+export type AddressOptions = {
+  options: PostComposeOptions
+  /** A published Post keeps the publisher it was published as. */
+  identityFixed: boolean
+  targetErrors?: readonly number[]
+  audienceInvalid?: boolean
+}
+
+export function isIncomplete(target: PostAudienceTarget | undefined) {
+  return target !== undefined && target.groupId === null && target.voiceFamily === null
+}
+
+/**
+ * A draft's publisher can stop being one the Member may represent. Keep it visible so the
+ * Member sees the Group, and say it must change before the Post can be saved.
+ */
+export function lostPublisher(publisherGroupId: string | null, { options, identityFixed }: AddressOptions) {
+  const mayPublish = publisherGroupId === null || options.publishers.some((group) => group.id === publisherGroupId)
+  if (identityFixed || mayPublish) return undefined
+
+  return { id: publisherGroupId, name: options.groups.find((group) => group.id === publisherGroupId)?.name ?? "" }
 }

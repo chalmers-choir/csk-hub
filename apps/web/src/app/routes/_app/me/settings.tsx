@@ -4,11 +4,20 @@ import { capabilitiesQuery } from "@/core/api-client/capabilities"
 import { pageTitle } from "@/core/navigation/page-title"
 import { AccountSettingsPending, AccountSettingsScreen } from "@/features/account/settings"
 import { accountSessionQuery } from "@/features/account/settings/queries"
+import { memberProfileQuery, profileEditorQuery } from "@/features/members/queries"
 
 export const Route = createFileRoute("/_app/me/settings")({
-  staticData: { crumb: "accountSettings" },
+  staticData: { crumbLayout: "settings", crumb: "accountSettings" },
   // The capabilities read refuses a User who is no longer active, which Better Auth's session does not.
-  loader: ({ context, location }) => load(context, location, capabilitiesQuery, accountSessionQuery),
+  loader: ({ context, location }) =>
+    load(
+      context,
+      location,
+      capabilitiesQuery,
+      accountSessionQuery,
+      memberProfileQuery(context.session.user.id),
+      profileEditorQuery(context.session.user.id)
+    ),
   head: ({ match }) => pageTitle(match, match.context.t("AccountSettings.pageTitle")),
   pendingComponent: AccountSettingsPending,
   component: AccountSettingsScreen

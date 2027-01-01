@@ -1,3 +1,4 @@
+import { memoryStorage } from "@chalmers-choir/storage"
 import { describe, expect, spyOn, test } from "bun:test"
 import { captureLogs } from "@test/logs"
 import { createAuth } from "@/core/auth"
@@ -5,9 +6,10 @@ import { AuthorizationDeniedError, type RequestAuthorization } from "@/core/auth
 import { evaluatePermission } from "@/core/authz/policy-registry"
 import { getEnv } from "@/core/config/env"
 import { createDb } from "@/core/db"
+import { createFileStorage } from "@/core/storage"
 import { type ApiHost, createRequestResolver } from "@/core/http"
 import { logger } from "@/core/logging"
-import { createTestMailer } from "../../test/mailer"
+import { createTestMailer } from "@test/mailer"
 import { createApi } from "./app"
 import { getApiContract } from "./contract"
 
@@ -37,13 +39,14 @@ const secret = "api-assembly-test-secret-0123456789abcdef"
 const auth = createAuth({
   database: db,
   baseURL: "http://hub.test",
-  production: false,
+  requireEmailVerification: false,
   secret,
   mailer: createTestMailer().mailer
 })
 
 function apiWith(overrides: Partial<ApiHost> = {}, publicOrigin = "http://hub.test") {
   return createApi({
+    storage: createFileStorage(db, memoryStorage()),
     auth,
     database: db,
     publicOrigin,
@@ -61,7 +64,7 @@ describe("API assembly", () => {
         process.execPath,
         "--no-env-file",
         "-e",
-        `const { getApiContract } = await import("@/api/contract")
+        `const { getApiContract } = await import("./src/api/contract")
          const contract = getApiContract()
          console.log(contract.openapi, contract.paths["/api/v1/me"].get.operationId)`
       ],
@@ -100,6 +103,9 @@ describe("API assembly", () => {
     }
     const undocumented = Object.values(contract.paths)
       .flatMap((operations) => Object.values(operations))
+      // The Ops write is manually registered and reads a bounded stream after verifying its
+      // machine scope. Its shared remote-command rejection contract is not the Hono hook.
+      .filter((operation) => operation.operationId !== "runOpsStorageCleanup")
       .filter((operation) => operation.requestBody || operation.parameters?.some((p) => p.in === "query"))
       .filter(
         (operation) =>
@@ -110,6 +116,13 @@ describe("API assembly", () => {
       .map((operation) => operation.operationId)
 
     expect(undocumented).toEqual([])
+    expect(
+      contract.paths["/api/ops/maintenance/storage-cleanup"]?.post?.responses["400"]?.content?.["application/json"]
+        ?.schema
+    ).toMatchObject({
+      properties: { code: { enum: expect.arrayContaining(["invalid-request"]) } },
+      required: ["code"]
+    })
   })
 
   test("documents the shared body limit on application writes and realtime acknowledgements", () => {

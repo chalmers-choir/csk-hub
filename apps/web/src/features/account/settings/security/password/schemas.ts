@@ -8,6 +8,6 @@ export const changePasswordSchema = z
     confirmation: passwordSchema
   })
   .refine((value) => value.newPassword === value.confirmation, {
-    message: validationMessageIds.passwordsMismatch,
+    error: validationMessageIds.passwordsMismatch,
     path: ["confirmation"]
   })

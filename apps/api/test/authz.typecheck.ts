@@ -17,20 +17,19 @@ function checkInterface(
 ) {
   access.can({ action: "post.create" })
   access.requirePermission({ action: "post.update", context: { post } })
-  access.can({ action: "group.manageContent", context: { group, positionAppointments: [] } })
-  access.can({ action: "group.manageMemberships", context: { group } })
-  const organiser = { group, positionAppointments: [] }
+  const organiser = { group, groups: [group], memberships: [], positionAppointments: [] }
+  access.can({ action: "group.manageEvents", context: organiser })
   const event = { id: "event", organiserGroupId: group.id, type: "Gig" as const, seriesId: null }
-  const instance = { ...organiser, groups: [group], targets: [], event }
+  const instance = { ...organiser, targets: [], event }
   const proposedEvent = { type: "Gig" as const, targets: [] }
-  access.can({ action: "event.create", context: organiser })
-  access.can({ action: "event.read", context: instance })
-  access.can({ action: "event.update", context: { ...instance, proposedOrganiser: organiser, proposedEvent } })
+  access.can({ action: "event.create", context: { ...organiser, type: "Gig" } })
+  access.can({ action: "event.manage", context: instance })
+  access.can({ action: "event.update", context: { ...instance, proposedOrganiser: group, proposedEvent } })
   access.can({ action: "event.scheduleRehearsals", context: { groups: [group], positionAppointments: [] } })
   // @ts-expect-error Board scheduling is decided from Group and appointment facts, never assumed.
   access.can({ action: "event.scheduleRehearsals" })
   // @ts-expect-error Event IDs alone cannot establish organiser authority.
-  access.can({ action: "event.read", context: { eventId: event.id } })
+  access.can({ action: "event.manage", context: { eventId: event.id } })
   // @ts-expect-error Updates require proposed organiser facts as well as the existing Event.
   access.can({ action: "event.update", context: { ...organiser, event } })
 
@@ -44,9 +43,9 @@ function checkInterface(
   // @ts-expect-error Member facts cannot satisfy a Post action.
   access.can({ action: "post.update", context: { member: { id: "member", banned: false } } })
   // @ts-expect-error Group work requires relationship facts, even for a potential Admin actor.
-  access.can({ action: "group.manageContent", context: { group } })
+  access.can({ action: "group.manageEvents", context: { group } })
   // @ts-expect-error A permission boolean cannot substitute for resource and relationship facts.
-  access.can({ action: "group.manageContent", context: { group, canManage: true } })
+  access.can({ action: "group.manageEvents", context: { group, canManage: true } })
   // @ts-expect-error An actor cannot be supplied by the calling feature.
   access.can({ action: "post.create", actor: { userId: "forged", isAdmin: true } })
   // @ts-expect-error Context must remain correlated when the action itself is a union.

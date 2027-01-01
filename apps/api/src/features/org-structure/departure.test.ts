@@ -3,22 +3,18 @@ import { GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
 import { eq } from "drizzle-orm"
 import { associationMembership } from "@/core/db/schema/association-membership"
 import { directMembership, positionAppointment } from "@/core/db/schema/org-structure"
-import {
-  appointPosition,
-  correctAnnualAppointment,
-  correctFluidAppointment,
-  createOrganisationGroup
-} from "./appointments"
+import { appointPosition, correctAppointment } from "./appointments"
+import { createOrganisationGroup } from "./group-management"
 import { departFromGroups, planDeparture } from "./departure"
-import { addDirectMembership, changeDirectMembership, correctDirectMembership } from "./direct-membership"
-import { correctChoirPlacement, recordChoirPlacement } from "./member-history"
-import { placeSinger, startMembership } from "./membership"
+import { addDirectMembership, moveDirectMembership, correctDirectMembership } from "./direct-membership"
+import { correctChoirPlacement, recordChoirPlacement } from "./choir-placements"
+import { placeSinger } from "./singers"
 import {
   createOrgStructureTestDatabase,
   expectSuccess,
   type OrgStructureTestDatabase,
   uniqueName
-} from "./test-support"
+} from "@test/org-structure"
 
 const database = await createOrgStructureTestDatabase()
 describe.skipIf(!database)("departure from CSK", () => {
@@ -26,9 +22,7 @@ describe.skipIf(!database)("departure from CSK", () => {
 
   beforeAll(async () => {
     t = database as OrgStructureTestDatabase
-    expectSuccess(
-      await createOrganisationGroup(t.db, { name: uniqueName("Parents"), type: GroupType.ParentsMeeting }, "4000-01-01")
-    )
+    await t.ongoingGroup(GroupType.ParentsMeeting)
   })
   afterAll(async () => {
     await t.drop()
@@ -164,7 +158,7 @@ describe.skipIf(!database)("departure from CSK", () => {
       expect(
         await placeSinger(t.db, { userId, choirId: await t.groupId("MK"), voice: "T1", startDate: "2073-01-01" })
       ).toEqual({ success: false, error: "former-member" })
-      expect(await startMembership(t.db, { userId, groupId: committee.id, startDate: "2073-01-01" })).toEqual({
+      expect(await addDirectMembership(t.db, { userId, groupId: committee.id, startDate: "2073-01-01" })).toEqual({
         success: false,
         error: "former-member"
       })
@@ -181,13 +175,7 @@ describe.skipIf(!database)("departure from CSK", () => {
     test("keeps a correctable history, but no correction reopens it past today", async () => {
       const userId = await t.singer("B1")
       const section = await t.groupId("KKB")
-      const board = expectSuccess(
-        await createOrganisationGroup(
-          t.db,
-          { name: uniqueName("Board"), type: GroupType.Board, organisationYear: 2020 },
-          "4000-01-01"
-        )
-      )
+      const board = { id: await t.annualGroup(GroupType.Board, 2020) }
       expectSuccess(
         await placeSinger(t.db, { userId, choirId: await t.groupId("KK"), voice: "B1", startDate: "2020-01-01" })
       )
@@ -220,7 +208,7 @@ describe.skipIf(!database)("departure from CSK", () => {
           today
         )
       const correctParent = (endDate: string | null) =>
-        correctFluidAppointment(
+        correctAppointment(
           t.db,
           {
             appointmentId: parent.id,
@@ -233,7 +221,7 @@ describe.skipIf(!database)("departure from CSK", () => {
           today
         )
       const correctChair = (endDate: string) =>
-        correctAnnualAppointment(
+        correctAppointment(
           t.db,
           {
             appointmentId: chair.id,
@@ -316,7 +304,7 @@ describe.skipIf(!database)("departure from CSK", () => {
       await t.db.insert(associationMembership).values({ userId, status: "former" })
 
       expect(
-        await changeDirectMembership(
+        await moveDirectMembership(
           t.db,
           {
             membershipId: membership.id,

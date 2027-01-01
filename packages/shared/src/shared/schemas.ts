@@ -13,11 +13,11 @@ export const minPasswordLength = 8
 
 export const passwordSchema = z
   .string({ error: validationMessageIds.required })
-  .min(1, { message: validationMessageIds.required })
-  .pipe(z.string().min(minPasswordLength, { message: validationMessageIds.passwordTooShort }))
+  .min(1, validationMessageIds.required)
+  .pipe(z.string().min(minPasswordLength, validationMessageIds.passwordTooShort))
 
 export const normalizedEmailSchema = z
   .string({ error: validationMessageIds.required })
   .trim()
-  .min(1, { message: validationMessageIds.required })
-  .pipe(z.email({ message: validationMessageIds.invalidEmail }).toLowerCase())
+  .min(1, validationMessageIds.required)
+  .pipe(z.email(validationMessageIds.invalidEmail).toLowerCase())

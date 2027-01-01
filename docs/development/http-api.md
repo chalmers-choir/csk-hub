@@ -83,13 +83,13 @@ when refreshing authority after a 401 or an account-status event.
   `mountRoutes(router, realtime)`, which mounts the realtime router and then `applicationRoutes`.
   That order is the order of paths in `openapi.json`.
 - `app.ts`: `createApi(host)` first applies the shared `requestLogger` to every
-  request, then mounts Better Auth, applies the request middleware from `core/http/middleware`
+  request, then mounts the public health and machine-only Ops diagnostic routes and Better Auth, applies the request middleware from `core/http/middleware`
   (`bindRequest`, `noStore`, `limitBody`, `requireHubOriginForWrites` and
   `requireHubOriginForStream`), calls `mountRoutes`, and answers unknown paths and errors.
 - `domain-errors.ts`: `domainErrors`, the answers to domain errors that services throw (see
   "Route implementation").
 - `contract.ts`: `getApiContract()`, built by `mountRoutes` on a bare router (no host), so it
-  documents exactly the routes `createApi` serves. It also documents
+  documents exactly the routes `createApi` serves, including the machine-only Ops routes. It also documents
   the answers the middleware adds to writes (403 and 413).
 - `host.ts`: `createHost(env, …)` builds the `ApiHost` once: the database, Better Auth, session
   resolution and outbox delivery.
@@ -128,12 +128,16 @@ Generation installs those pinned dependencies on demand.
 
 ## Authentication endpoints
 
-Better Auth owns sign-in, session cookies, origin and CSRF checks, passkeys, two-factor, magic
-links, its admin endpoints and OIDC. The API mounts its handler at `/api/auth/*` and serves the
+Better Auth owns sign-in, session cookies, origin and CSRF checks, passkeys, two-factor, email verification, password recovery,
+its admin endpoints and OIDC. The API mounts its handler at `/api/auth/*` and serves the
 OIDC discovery documents. Hosts use the same `createAuth(settings)` without framework-specific
 cookie plugins. Members sign in with a password, followed by their second factor if they turned it on, or
-with a passkey. Email codes and links are not a way to sign in, except the invitation link the Hub sends.
-Use the Better Auth client and its `/api/auth/reference` for these endpoints.
+with a passkey. Invitations and password recovery both use Better Auth’s password-reset link, which
+also verifies the address. Email verification can also use its native verification link, which never
+signs the recipient in. Hub reserves account creation,
+editing, role changes, deactivation and erasure for its own administration commands. Other native
+Admin endpoints retain Better Auth’s own permissions. Use the Better Auth client and its
+`/api/auth/reference` for the exposed endpoints.
 See the [auth boundary decision](../adr/0009-better-auth-stays-outside-the-api-contract.md) and the
 [OIDC integration guide](../../apps/api/src/core/auth/oauth/README.md).
 
@@ -148,14 +152,14 @@ See the [auth boundary decision](../adr/0009-better-auth-stays-outside-the-api-c
   `PAYLOAD_TOO_LARGE`, `INTERNAL`) or a feature code. Clients branch on the code and supply the
   display text. Validation failures are 400 and add
   `issues: [{ path, code }]`, where `code` is the validation message ID the schema names, or else
-  the Zod issue code. The application body limit returns 413 `PAYLOAD_TOO_LARGE` above 1 MiB.
+  the Zod issue code. The application body limit returns 413 `PAYLOAD_TOO_LARGE` above 1 MiB,
+  except the profile-picture upload, which permits a bounded lossless crop (about 1.4 MiB of JSON).
   The standalone server returns an empty 413 above its 2 MiB transport limit. Use 401 when the
   request has no actor, 403 when the actor lacks authority, and 404 when existence itself is private.
 - **Feature codes on other statuses.** Where a feature's screens tell failures apart that the
   shared codes merge, it may supply a documented feature code on 400, 401, 403, 404 or 500 while
   keeping that HTTP status.
-  Messaging uses feature codes on 400, 401, 403, 404 and 409. Account activation uses password-policy
-  codes on 400 and `INVALID_LINK` on 401. Push uses `INVALID_SUBSCRIPTION` on 400, and broadcasts
+  Messaging uses feature codes on 400, 401, 403, 404 and 409. Push uses `INVALID_SUBSCRIPTION` on 400, and broadcasts
   use `MESSAGE_REQUIRED` and `USER_REQUIRED` on 400. User administration uses `USER_NOT_FOUND`
   on 404 and `UNAVAILABLE` on 500.
 - **Domain failures.** A command refused by a domain rule answers 409 with the feature's failure

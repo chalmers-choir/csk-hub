@@ -1,8 +1,11 @@
+import type { createServiceVerifier } from "@chalmers-choir/api"
 import type { RequestIdVariables } from "hono/request-id"
 import type { Auth } from "@/core/auth/create-auth"
 import type { RequestAuthorization } from "@/core/authz/authorization"
 import type { AuthorizationActor } from "@/core/authz/model"
 import type { Database } from "@/core/db"
+import type { OpsReceiver } from "@/core/ops/receiver"
+import type { ManagedStorage } from "@/core/storage"
 import type { ConnectActivityBroker } from "@/core/realtime/broker"
 
 /** Trusted facts for one protected operation, resolved from the request's own credentials. */
@@ -26,7 +29,7 @@ export type ResolvedRequest = Readonly<{
  */
 type AdministrationEndpoint =
   | "createUser"
-  | "signInMagicLink"
+  | "requestPasswordReset"
   | "banUser"
   | "unbanUser"
   | "setRole"
@@ -46,6 +49,9 @@ export type RequestResolver = (headers: Headers, responseHeaders: Headers) => Pr
 /** What the hosting process gives the API: built once by `createHost`, or by a test. */
 export type ApiHost = Readonly<{
   auth: Auth
+  storage: ManagedStorage
+  ops?: OpsReceiver
+  verifyAvatarRead?: ReturnType<typeof createServiceVerifier>
   database: Database
   /** The origin state-changing requests must come from. */
   publicOrigin: string
@@ -60,7 +66,10 @@ export type ApiHost = Readonly<{
 }>
 
 /** The host's long-lived services, as handlers read them from `c.var.services`. */
-export type ApiServices = Pick<ApiHost, "auth" | "database" | "scheduleDelivery">
+export type ApiServices = Pick<
+  ApiHost,
+  "auth" | "database" | "storage" | "scheduleDelivery" | "publicOrigin" | "verifyAvatarRead"
+>
 
 export type ApiEnv = {
   Variables: RequestIdVariables & {

@@ -1,7 +1,7 @@
 import { INVITATION_STATUSES } from "@csk-hub/shared/features/user-management/association"
 import { useTranslations } from "@/core/i18n/translations"
 import { useAssociationStatusLabel } from "@/features/members/association-status"
-import { SelectField } from "@/shared/forms/fields"
+import { SelectField } from "@/shared/forms/Fields"
 import { type StatusChoice, statusOf } from "./status-choice"
 
 /** What an invitation can make someone: a current member, or a User without an Association membership. */

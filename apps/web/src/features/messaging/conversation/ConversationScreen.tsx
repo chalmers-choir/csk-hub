@@ -1,0 +1,149 @@
+import { timeZone } from "@csk-hub/shared/core/i18n/time-zone"
+import { useSuspenseInfiniteQuery } from "@tanstack/react-query"
+import { UserRoundXIcon, UsersRoundIcon } from "lucide-react"
+import { Fragment, useEffect, useRef } from "react"
+import { useTranslations } from "@/core/i18n/translations"
+import { Button } from "@/shared/ui/base/button"
+import { FieldError } from "@/shared/ui/base/field"
+import {
+  MessageScroller,
+  MessageScrollerButton,
+  MessageScrollerContent,
+  MessageScrollerItem,
+  MessageScrollerProvider,
+  MessageScrollerViewport,
+  useMessageScroller
+} from "@/shared/ui/base/message-scroller"
+import { type Conversation, conversationQuery } from "../queries"
+import { ConversationTopBar } from "./ConversationTopBar"
+import { composerClass, paneClass, screenClass, timelineTopClass } from "./layout-classes"
+import { MessageBubble } from "./MessageBubble"
+import { MessageComposer } from "./MessageComposer"
+import { ReadMarker } from "./ReadMarker"
+import { getMessageLayout } from "./timeline-layout"
+import { TimelineBreak } from "./TimelineBreak"
+import { createMessageCalendarDayKey } from "./timestamp"
+import { useLoadOlderNearTop } from "./use-load-older-near-top"
+import { useVisibleViewport } from "./use-visible-viewport"
+
+export function ConversationScreen({ conversationId }: { conversationId: string }) {
+  const {
+    data: conversation,
+    hasNextPage: hasOlder,
+    fetchNextPage: loadOlder,
+    isFetchingNextPage: loadingOlder,
+    isFetching,
+    // Loaded Messages stay on screen when older ones fail, so the error boundary never sees it.
+    isFetchNextPageError: loadOlderFailed
+  } = useSuspenseInfiniteQuery(conversationQuery(conversationId))
+  const t = useTranslations("Messages")
+  const layout = getMessageLayout(conversation.messages, createMessageCalendarDayKey(timeZone))
+  const first = conversation.messages[0]
+
+  const screen = useRef<HTMLElement>(null)
+  useVisibleViewport(screen)
+
+  const timelineTop = useRef<HTMLDivElement>(null)
+  useLoadOlderNearTop(timelineTop, { hasOlder, isFetching, failed: loadOlderFailed, loadOlder })
+
+  return (
+    <section ref={screen} aria-labelledby="conversation-title" className={screenClass} data-full-screen="">
+      <ConversationTopBar conversationId={conversationId} conversation={conversation} />
+      <MessageScrollerProvider autoScroll defaultScrollPosition="end">
+        <MessageScroller className={paneClass}>
+          {/* One pixel of overflow lets short threads bounce inside the list without moving the page.
+              Avoid a mask on phones because it makes iOS repaint the entire pane every frame. */}
+          <MessageScrollerViewport
+            aria-label={t("title")}
+            className="relative after:absolute after:top-full after:size-px max-md:mask-none"
+          >
+            {/*
+             * The scroller keeps its first item in place when older Messages load above it, so each
+             * item holds only its Message: the button, the first day and the breaks between Messages
+             * sit outside the items, and a break that goes away cannot move the Message below it.
+             */}
+            <div ref={timelineTop} className={timelineTopClass}>
+              {hasOlder ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="self-center"
+                  disabled={loadingOlder}
+                  aria-busy={loadingOlder}
+                  onClick={() => void loadOlder()}
+                >
+                  {t("loadOlder")}
+                </Button>
+              ) : null}
+              {loadOlderFailed && !loadingOlder ? (
+                <FieldError className="mt-2 self-center text-center">{t("loadOlderFailed")}</FieldError>
+              ) : null}
+              {first ? <TimelineBreak item={first} layout={layout[0]} /> : null}
+            </div>
+            <MessageScrollerContent className="gap-0 px-4 pb-4">
+              {!first ? <p className="text-sm text-muted-foreground">{t("noMessages")}</p> : null}
+              {conversation.messages.map((item, index) => {
+                const itemLayout = layout[index]
+                return (
+                  <Fragment key={item.id}>
+                    {index > 0 ? <TimelineBreak item={item} layout={itemLayout} /> : null}
+                    {/* No scrollAnchor: the scroller would pin an anchor to the top and pad empty space below it. */}
+                    <MessageScrollerItem messageId={item.id} className="pt-1">
+                      <MessageBubble
+                        message={item}
+                        showsAuthor={conversation.kind === "group" && itemLayout.startsNewGroup && !item.isOwnMessage}
+                      />
+                    </MessageScrollerItem>
+                  </Fragment>
+                )
+              })}
+            </MessageScrollerContent>
+          </MessageScrollerViewport>
+          <MessageScrollerButton />
+        </MessageScroller>
+        <ReadMarker
+          conversationId={conversationId}
+          sequence={conversation.newestSequence}
+          token={conversation.readToken}
+        />
+        <FollowOwnMessage
+          sequence={conversation.newestSequence}
+          own={conversation.messages.at(-1)?.isOwnMessage ?? false}
+        />
+        <div className={composerClass}>
+          {conversation.canSend ? null : <ClosedNotice kind={conversation.kind} />}
+          <MessageComposer conversationId={conversationId} readOnly={!conversation.canSend} />
+        </div>
+      </MessageScrollerProvider>
+    </section>
+  )
+}
+
+/** Why nobody can write here any more. */
+function ClosedNotice({ kind }: { kind: Conversation["kind"] }) {
+  const t = useTranslations("Messages")
+  const Icon = kind === "group" ? UsersRoundIcon : UserRoundXIcon
+
+  return (
+    <p className="mb-2 flex items-center justify-center gap-2 rounded-xl border border-dashed bg-muted/50 px-4 py-2.5 text-center text-sm text-muted-foreground">
+      <Icon className="size-4 shrink-0" aria-hidden="true" />
+      {t(kind === "group" ? "leftGroup" : "otherMemberDeactivated")}
+    </p>
+  )
+}
+
+/**
+ * Scrolls to a Message the member sent once it is on the page. The send finishes before the conversation is read
+ * again, so the composer cannot scroll to it then.
+ */
+function FollowOwnMessage({ sequence, own }: { sequence: number; own: boolean }) {
+  const { scrollToEnd } = useMessageScroller()
+  const shown = useRef(sequence)
+  useEffect(() => {
+    const arrived = sequence > shown.current
+    shown.current = sequence
+    if (arrived && own) scrollToEnd({ behavior: "smooth" })
+  }, [sequence, own, scrollToEnd])
+  return null
+}

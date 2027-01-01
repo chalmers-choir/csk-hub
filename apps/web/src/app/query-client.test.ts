@@ -1,5 +1,5 @@
 import { describe, expect, mock, test } from "bun:test"
-import { MutationObserver, onlineManager } from "@tanstack/react-query"
+import { MutationObserver, noop, onlineManager } from "@tanstack/react-query"
 import { ApiRequestError } from "@/core/api-client/result"
 import { createQueryClient } from "./query-client"
 
@@ -10,7 +10,7 @@ describe("the app's query client", () => {
     client.setQueryData(queryKey, { title: "Previously visible" })
 
     const error = new ApiRequestError(status, { code: "NOT_FOUND" })
-    await client.prefetchQuery({ queryKey, queryFn: () => Promise.reject(error) })
+    await client.query({ queryKey, queryFn: () => Promise.reject(error) }).catch(noop)
 
     expect(client.getQueryData(queryKey)).toBeUndefined()
     expect(client.getQueryState(queryKey)?.error).toBe(error)
@@ -20,7 +20,7 @@ describe("the app's query client", () => {
     const client = createQueryClient()
     const queryFn = mock(() => Promise.reject(new ApiRequestError(404, { code: "NOT_FOUND" })))
 
-    await client.prefetchQuery({ queryKey: ["missing"], queryFn })
+    await client.query({ queryKey: ["missing"], queryFn }).catch(noop)
 
     expect(queryFn).toHaveBeenCalledTimes(1)
     expect(client.getDefaultOptions().queries?.refetchOnWindowFocus).toBe(false)

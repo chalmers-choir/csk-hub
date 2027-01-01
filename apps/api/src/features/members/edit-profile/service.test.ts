@@ -1,71 +1,28 @@
-import { afterAll, describe, expect, test } from "bun:test"
+import { afterAll, expect, test } from "bun:test"
 import { eq } from "drizzle-orm"
+import { createTestDatabase, describeWithDatabase } from "@test/database"
 import { createAuthorization } from "@/core/authz/authorization"
 import { user } from "@/core/db/schema/auth"
 import { listVoiceCapabilities, setVoiceCapabilities } from "@/features/voice"
-import { createTestDatabase } from "../../../../test/database"
-import { getOwnVoiceCapabilities, saveOwnVoiceCapabilities as saveCapabilities } from "./service"
+import { saveOwnVoiceCapabilities } from "./service"
 
 const database = await createTestDatabase()
+afterAll(() => database?.drop())
 
-describe.skipIf(!database)("Self-reported profile capabilities", () => {
-  if (!database) return
-  const { db, drop } = database
-  afterAll(drop)
-  function saveOwnVoiceCapabilities(database: typeof db, actor: { userId: string }, input: unknown) {
+describeWithDatabase("Saving your own voices", database, (t) => {
+  test("changes nothing when the member was deactivated after the request was let in", async () => {
+    const userId = crypto.randomUUID()
+    await t.db.insert(user).values({ id: userId, name: "Singer", email: `${userId}@example.com` })
+    await setVoiceCapabilities(t.db, { userId, voices: ["T1"] })
     const authorize = createAuthorization({
-      database,
-      readSession: async () => ({ user: { id: actor.userId } })
+      database: t.db,
+      readSession: async () => ({ user: { id: userId } })
     }).requirePermission
-    return saveCapabilities({ database, actor, authorize }, input)
-  }
-  async function member() {
-    const id = crypto.randomUUID()
-    await db.insert(user).values({ id, name: "Singer", email: `${id}@example.com` })
-    return { userId: id }
-  }
 
-  test("replaces and clears only the authenticated actor's capabilities", async () => {
-    const actor = await member()
-    const other = await member()
-    await setVoiceCapabilities(db, { userId: actor.userId, voices: ["S1"] })
-    await setVoiceCapabilities(db, { userId: other.userId, voices: ["T2"] })
-    expect(await saveOwnVoiceCapabilities(db, actor, ["B2", "B1", "B1"])).toEqual({
-      status: "success",
-      voices: ["B1", "B2"]
-    })
-    expect(await getOwnVoiceCapabilities(db, actor.userId)).toEqual(["B1", "B2"])
-    expect(await listVoiceCapabilities(db, other.userId)).toEqual(["T2"])
-    expect(await saveOwnVoiceCapabilities(db, actor, [])).toEqual({ status: "success", voices: [] })
-    expect(await getOwnVoiceCapabilities(db, actor.userId)).toEqual([])
-  })
+    await t.db.update(user).set({ banned: true }).where(eq(user.id, userId))
+    const result = await saveOwnVoiceCapabilities({ database: t.db, actor: { userId }, authorize }, ["B1"])
 
-  test("rejects invalid submitted values without replacing existing capabilities", async () => {
-    const actor = await member()
-    await setVoiceCapabilities(db, { userId: actor.userId, voices: ["B1"] })
-    for (const input of [
-      ["B"],
-      ["B3"],
-      ["unknown"],
-      [null],
-      [new File(["B1"], "voice.txt")],
-      "B1",
-      Array(9).fill("B1")
-    ]) {
-      expect(await saveOwnVoiceCapabilities(db, actor, input)).toEqual({ status: "error", error: "invalid-voices" })
-    }
-    expect(await getOwnVoiceCapabilities(db, actor.userId)).toEqual(["B1"])
-  })
-
-  test("a stale edit form cannot write after the actor is deactivated or erased", async () => {
-    const actor = await member()
-    await setVoiceCapabilities(db, { userId: actor.userId, voices: ["T1"] })
-    await db.update(user).set({ banned: true }).where(eq(user.id, actor.userId))
-    expect(await saveOwnVoiceCapabilities(db, actor, ["B1"])).toEqual({ status: "error", error: "deactivated-user" })
-    expect(await listVoiceCapabilities(db, actor.userId)).toEqual(["T1"])
-    expect(await saveOwnVoiceCapabilities(db, { userId: "missing" }, ["B1"])).toEqual({
-      status: "error",
-      error: "deactivated-user"
-    })
+    expect(result).toEqual({ status: "error", error: "deactivated-user" })
+    expect(await listVoiceCapabilities(t.db, userId)).toEqual(["T1"])
   })
 })

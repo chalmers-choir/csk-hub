@@ -20,7 +20,7 @@ export type ActivityChange = z.infer<typeof activityChangeSchema>
 export const activityEventSchema = activityChangeSchema.extend({
   id: z.uuid(),
   notify: z.boolean(),
-  notifyUntil: z.number().finite().optional(),
+  notifyUntil: z.number().optional(),
   href: z.string().optional()
 })
 

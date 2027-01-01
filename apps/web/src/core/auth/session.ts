@@ -45,5 +45,5 @@ export function sessionScope(session: BrowserSession | null | undefined) {
 }
 
 export function reloadSession(queryClient: QueryClient) {
-  return queryClient.fetchQuery({ ...sessionQuery, staleTime: 0 })
+  return queryClient.query({ ...sessionQuery, staleTime: 0 })
 }

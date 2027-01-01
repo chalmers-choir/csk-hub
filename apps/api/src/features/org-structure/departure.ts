@@ -1,10 +1,11 @@
-import type { GroupType, IsoDate, PositionCode } from "@csk-hub/shared/core/org-structure"
+import type { IsoDate } from "@csk-hub/shared/core/dates"
+import type { GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
 import type { Voice } from "@csk-hub/shared/features/voice/model"
 import { and, eq, gt, inArray, isNull, or } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
 import type { Database, Transaction } from "@/core/db"
 import { directMembership, group, positionAppointment, section } from "@/core/db/schema/org-structure"
-import { validateUserParticipation } from "./direct-membership"
+import { validateUserParticipation } from "./membership-rules"
 import { lockPositions, lockUser, requireDate, runOrgStructureCommand } from "./operation"
 
 /** `end` closes a period on the day of departure; `cancel` removes one that would begin on or after it. */

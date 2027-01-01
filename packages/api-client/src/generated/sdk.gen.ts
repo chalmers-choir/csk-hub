@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, ServerSentEventsResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AcknowledgeActivityData, AcknowledgeActivityErrors, AcknowledgeActivityResponses, ActivateAccountData, ActivateAccountErrors, ActivateAccountResponses, AddGroupConversationMembersData, AddGroupConversationMembersErrors, AddGroupConversationMembersResponses, AddOrganisationGroupMembersData, AddOrganisationGroupMembersErrors, AddOrganisationGroupMembersResponses, ApplyHistoryPlanData, ApplyHistoryPlanErrors, ApplyHistoryPlanResponses, ArchiveAbsenceReasonData, ArchiveAbsenceReasonErrors, ArchiveAbsenceReasonResponses, ArchiveGroupData, ArchiveGroupErrors, ArchiveGroupResponses, ArchiveLocationData, ArchiveLocationErrors, ArchiveLocationResponses, ChangeAssociationStatusData, ChangeAssociationStatusErrors, ChangeAssociationStatusResponses, ChangeEventStatusData, ChangeEventStatusErrors, ChangeEventStatusResponses, ChangeSingerVoiceData, ChangeSingerVoiceErrors, ChangeSingerVoiceResponses, ChangeUserRolesData, ChangeUserRolesErrors, ChangeUserRolesResponses, CheckHistoryPlanData, CheckHistoryPlanErrors, CheckHistoryPlanResponses, CorrectAppointmentData, CorrectAppointmentErrors, CorrectAppointmentResponses, CorrectChoirPlacementData, CorrectChoirPlacementErrors, CorrectChoirPlacementResponses, CorrectMembershipData, CorrectMembershipErrors, CorrectMembershipResponses, CreateAbsenceReasonData, CreateAbsenceReasonErrors, CreateAbsenceReasonResponses, CreateEventData, CreateEventErrors, CreateEventResponses, CreateGigGroupData, CreateGigGroupErrors, CreateGigGroupResponses, CreateLocationData, CreateLocationErrors, CreateLocationResponses, CreateOtherGroupData, CreateOtherGroupErrors, CreateOtherGroupResponses, CreatePostData, CreatePostErrors, CreatePostResponses, CreateRehearsalSeriesData, CreateRehearsalSeriesErrors, CreateRehearsalSeriesResponses, DeactivateUserData, DeactivateUserErrors, DeactivateUserResponses, DeleteAppointmentData, DeleteAppointmentErrors, DeleteAppointmentResponses, DeleteChoirPlacementData, DeleteChoirPlacementErrors, DeleteChoirPlacementResponses, DeleteEventData, DeleteEventErrors, DeleteEventResponses, DeleteMembershipData, DeleteMembershipErrors, DeleteMembershipResponses, DescribeConsentRequestData, DescribeConsentRequestErrors, DescribeConsentRequestResponses, DiscardDraftData, DiscardDraftErrors, DiscardDraftResponses, EditPublishedPostData, EditPublishedPostErrors, EditPublishedPostResponses, EndAppointmentData, EndAppointmentErrors, EndAppointmentResponses, EraseUserData, EraseUserErrors, EraseUserResponses, FillPositionData, FillPositionErrors, FillPositionResponses, FindExistingUserEmailsData, FindExistingUserEmailsErrors, FindExistingUserEmailsResponses, GetAdminOverviewData, GetAdminOverviewErrors, GetAdminOverviewResponses, GetBoardRosterData, GetBoardRosterErrors, GetBoardRosterResponses, GetChoirPositionsRosterData, GetChoirPositionsRosterErrors, GetChoirPositionsRosterResponses, GetChoirsRosterData, GetChoirsRosterErrors, GetChoirsRosterResponses, GetCommitteesRosterData, GetCommitteesRosterErrors, GetCommitteesRosterResponses, GetConversationData, GetConversationErrors, GetConversationResponses, GetConversationUnreadData, GetConversationUnreadErrors, GetConversationUnreadResponses, GetCurrentActorData, GetCurrentActorErrors, GetCurrentActorResponses, GetCurrentCapabilitiesData, GetCurrentCapabilitiesErrors, GetCurrentCapabilitiesResponses, GetDeparturePreviewData, GetDeparturePreviewErrors, GetDeparturePreviewResponses, GetEditablePostData, GetEditablePostErrors, GetEditablePostResponses, GetEventEditorData, GetEventEditorErrors, GetEventEditorResponses, GetEventFormOptionsData, GetEventFormOptionsErrors, GetEventFormOptionsResponses, GetEventPageData, GetEventPageErrors, GetEventPageResponses, GetGigGroupData, GetGigGroupErrors, GetGigGroupResponses, GetGigGroupsData, GetGigGroupsErrors, GetGigGroupsResponses, GetHealthData, GetHealthErrors, GetHealthResponses, GetMemberHistoryData, GetMemberHistoryErrors, GetMemberHistoryResponses, GetMemberProfileData, GetMemberProfileErrors, GetMemberProfileResponses, GetPostComposeOptionsData, GetPostComposeOptionsErrors, GetPostComposeOptionsResponses, GetPostData, GetPostErrors, GetPostResponses, GetPostUnreadData, GetPostUnreadErrors, GetPostUnreadResponses, GetProfileEditorData, GetProfileEditorErrors, GetProfileEditorResponses, GetPushPublicKeyData, GetPushPublicKeyErrors, GetPushPublicKeyResponses, GetPushSubscriptionStatusData, GetPushSubscriptionStatusErrors, GetPushSubscriptionStatusResponses, GetRehearsalScheduleData, GetRehearsalScheduleErrors, GetRehearsalScheduleResponses, ImportUsersData, ImportUsersErrors, ImportUsersResponses, InviteUserData, InviteUserErrors, InviteUserResponses, LeaveChoirData, LeaveChoirErrors, LeaveChoirResponses, LeaveGroupConversationData, LeaveGroupConversationErrors, LeaveGroupConversationResponses, ListAbsenceReasonsData, ListAbsenceReasonsErrors, ListAbsenceReasonsResponses, ListConversationsData, ListConversationsErrors, ListConversationsResponses, ListLatestPostsData, ListLatestPostsErrors, ListLatestPostsResponses, ListLocationsData, ListLocationsErrors, ListLocationsResponses, ListManagedEventsData, ListManagedEventsErrors, ListManagedEventsResponses, ListMembersData, ListMembersErrors, ListMembersResponses, ListNewsFeedData, ListNewsFeedErrors, ListNewsFeedResponses, ListOidcClientsData, ListOidcClientsErrors, ListOidcClientsResponses, ListOwnDraftsData, ListOwnDraftsErrors, ListOwnDraftsResponses, ListUpcomingEventsData, ListUpcomingEventsErrors, ListUpcomingEventsResponses, ListUsersData, ListUsersErrors, ListUsersResponses, MarkConversationReadData, MarkConversationReadErrors, MarkConversationReadResponses, MarkPostReadData, MarkPostReadErrors, MarkPostReadResponses, PlaceSingerData, PlaceSingerErrors, PlaceSingerResponses, PreviewRehearsalSeriesData, PreviewRehearsalSeriesErrors, PreviewRehearsalSeriesResponses, PublishRehearsalDraftsData, PublishRehearsalDraftsErrors, PublishRehearsalDraftsResponses, ReactivateUserData, ReactivateUserErrors, ReactivateUserResponses, RecordAppointmentData, RecordAppointmentErrors, RecordAppointmentResponses, RecordChoirPlacementData, RecordChoirPlacementErrors, RecordChoirPlacementResponses, RecordMemberMembershipData, RecordMemberMembershipErrors, RecordMemberMembershipResponses, RefillGigGroupData, RefillGigGroupErrors, RefillGigGroupResponses, RegisterPushSubscriptionData, RegisterPushSubscriptionErrors, RegisterPushSubscriptionResponses, RemoveGroupMemberData, RemoveGroupMemberErrors, RemoveGroupMemberResponses, RemovePushSubscriptionData, RemovePushSubscriptionErrors, RemovePushSubscriptionResponses, RenameAbsenceReasonData, RenameAbsenceReasonErrors, RenameAbsenceReasonResponses, RenameGroupConversationData, RenameGroupConversationErrors, RenameGroupConversationResponses, RenameGroupData, RenameGroupErrors, RenameGroupResponses, ResendInvitationData, ResendInvitationErrors, ResendInvitationResponses, ResetTwoFactorData, ResetTwoFactorErrors, ResetTwoFactorResponses, RespondToEventData, RespondToEventErrors, RespondToEventResponses, SaveDraftData, SaveDraftErrors, SaveDraftResponses, SearchBroadcastRecipientsData, SearchBroadcastRecipientsErrors, SearchBroadcastRecipientsResponses, SearchMessageRecipientsData, SearchMessageRecipientsErrors, SearchMessageRecipientsResponses, SendBroadcastData, SendBroadcastErrors, SendBroadcastResponses, SendMessageData, SendMessageErrors, SendMessageResponses, SendTestPushNotificationData, SendTestPushNotificationErrors, SendTestPushNotificationResponses, SetEventLocationData, SetEventLocationErrors, SetEventLocationResponses, StartConversationData, StartConversationErrors, StartConversationResponses, StreamActivityData, StreamActivityErrors, StreamActivityResponse, StreamActivityResponses, UnpublishPostData, UnpublishPostErrors, UnpublishPostResponses, UpdateEventData, UpdateEventErrors, UpdateEventResponses, UpdateLocalePreferenceData, UpdateLocalePreferenceErrors, UpdateLocalePreferenceResponses, UpdateLocationData, UpdateLocationErrors, UpdateLocationResponses, UpdateOidcClientData, UpdateOidcClientErrors, UpdateOidcClientResponses, UpdateProfileData, UpdateProfileErrors, UpdateProfileResponses } from './types.gen';
+import type { AcknowledgeActivityData, AcknowledgeActivityErrors, AcknowledgeActivityResponses, AddGroupConversationMembersData, AddGroupConversationMembersErrors, AddGroupConversationMembersResponses, AddOrganisationGroupMembersData, AddOrganisationGroupMembersErrors, AddOrganisationGroupMembersResponses, ApplyHistoryPlanData, ApplyHistoryPlanErrors, ApplyHistoryPlanResponses, ArchiveAbsenceReasonData, ArchiveAbsenceReasonErrors, ArchiveAbsenceReasonResponses, ArchiveGroupData, ArchiveGroupErrors, ArchiveGroupResponses, ArchiveLocationData, ArchiveLocationErrors, ArchiveLocationResponses, ChangeAssociationStatusData, ChangeAssociationStatusErrors, ChangeAssociationStatusResponses, ChangeEventStatusData, ChangeEventStatusErrors, ChangeEventStatusResponses, ChangeSingerVoiceData, ChangeSingerVoiceErrors, ChangeSingerVoiceResponses, ChangeUserRolesData, ChangeUserRolesErrors, ChangeUserRolesResponses, CheckHistoryPlanData, CheckHistoryPlanErrors, CheckHistoryPlanResponses, CorrectAppointmentData, CorrectAppointmentErrors, CorrectAppointmentResponses, CorrectChoirPlacementData, CorrectChoirPlacementErrors, CorrectChoirPlacementResponses, CorrectMembershipData, CorrectMembershipErrors, CorrectMembershipResponses, CreateAbsenceReasonData, CreateAbsenceReasonErrors, CreateAbsenceReasonResponses, CreateEventData, CreateEventErrors, CreateEventResponses, CreateGigGroupData, CreateGigGroupErrors, CreateGigGroupResponses, CreateLocationData, CreateLocationErrors, CreateLocationResponses, CreateOtherGroupData, CreateOtherGroupErrors, CreateOtherGroupResponses, CreatePostData, CreatePostErrors, CreatePostResponses, CreateRehearsalSeriesData, CreateRehearsalSeriesErrors, CreateRehearsalSeriesResponses, DeactivateUserData, DeactivateUserErrors, DeactivateUserResponses, DeleteAppointmentData, DeleteAppointmentErrors, DeleteAppointmentResponses, DeleteChoirPlacementData, DeleteChoirPlacementErrors, DeleteChoirPlacementResponses, DeleteEventData, DeleteEventErrors, DeleteEventResponses, DeleteMembershipData, DeleteMembershipErrors, DeleteMembershipResponses, DescribeConsentRequestData, DescribeConsentRequestErrors, DescribeConsentRequestResponses, DiscardDraftData, DiscardDraftErrors, DiscardDraftResponses, EditPublishedPostData, EditPublishedPostErrors, EditPublishedPostResponses, EndAppointmentData, EndAppointmentErrors, EndAppointmentResponses, EraseUserData, EraseUserErrors, EraseUserResponses, FillPositionData, FillPositionErrors, FillPositionResponses, FindExistingUserEmailsData, FindExistingUserEmailsErrors, FindExistingUserEmailsResponses, GetAdminOverviewData, GetAdminOverviewErrors, GetAdminOverviewResponses, GetAvatarData, GetAvatarErrors, GetAvatarResponses, GetBoardRosterData, GetBoardRosterErrors, GetBoardRosterResponses, GetChoirPositionsRosterData, GetChoirPositionsRosterErrors, GetChoirPositionsRosterResponses, GetChoirsRosterData, GetChoirsRosterErrors, GetChoirsRosterResponses, GetCommitteesRosterData, GetCommitteesRosterErrors, GetCommitteesRosterResponses, GetConversationData, GetConversationErrors, GetConversationResponses, GetConversationUnreadData, GetConversationUnreadErrors, GetConversationUnreadResponses, GetCurrentActorData, GetCurrentActorErrors, GetCurrentActorResponses, GetCurrentCapabilitiesData, GetCurrentCapabilitiesErrors, GetCurrentCapabilitiesResponses, GetDeparturePreviewData, GetDeparturePreviewErrors, GetDeparturePreviewResponses, GetEditablePostData, GetEditablePostErrors, GetEditablePostResponses, GetEventAttendanceData, GetEventAttendanceErrors, GetEventAttendanceResponses, GetEventEditorData, GetEventEditorErrors, GetEventEditorResponses, GetEventFormOptionsData, GetEventFormOptionsErrors, GetEventFormOptionsResponses, GetEventPageData, GetEventPageErrors, GetEventPageResponses, GetEventResponsesData, GetEventResponsesErrors, GetEventResponsesResponses, GetGigGroupData, GetGigGroupErrors, GetGigGroupResponses, GetGigGroupsData, GetGigGroupsErrors, GetGigGroupsResponses, GetHealthData, GetHealthErrors, GetHealthResponses, GetMemberAvatarForServiceData, GetMemberAvatarForServiceErrors, GetMemberAvatarForServiceResponses, GetMemberHistoryData, GetMemberHistoryErrors, GetMemberHistoryResponses, GetMemberProfileData, GetMemberProfileErrors, GetMemberProfileResponses, GetOpsDiagnosticData, GetOpsDiagnosticErrors, GetOpsDiagnosticResponses, GetOpsDiagnosticsData, GetOpsDiagnosticsErrors, GetOpsDiagnosticsResponses, GetOpsFeatureHealthData, GetOpsFeatureHealthErrors, GetOpsFeatureHealthResponses, GetOpsMaintenanceData, GetOpsMaintenanceErrors, GetOpsMaintenanceResponses, GetPostComposeOptionsData, GetPostComposeOptionsErrors, GetPostComposeOptionsResponses, GetPostData, GetPostErrors, GetPostResponses, GetPostUnreadData, GetPostUnreadErrors, GetPostUnreadResponses, GetProfileEditorData, GetProfileEditorErrors, GetProfileEditorResponses, GetPushPublicKeyData, GetPushPublicKeyErrors, GetPushPublicKeyResponses, GetPushSubscriptionStatusData, GetPushSubscriptionStatusErrors, GetPushSubscriptionStatusResponses, GetRehearsalScheduleData, GetRehearsalScheduleErrors, GetRehearsalScheduleResponses, ImportUsersData, ImportUsersErrors, ImportUsersResponses, InviteUserData, InviteUserErrors, InviteUserResponses, LeaveChoirData, LeaveChoirErrors, LeaveChoirResponses, LeaveGroupConversationData, LeaveGroupConversationErrors, LeaveGroupConversationResponses, ListAbsenceReasonsData, ListAbsenceReasonsErrors, ListAbsenceReasonsResponses, ListConversationsData, ListConversationsErrors, ListConversationsResponses, ListLatestPostsData, ListLatestPostsErrors, ListLatestPostsResponses, ListLocationsData, ListLocationsErrors, ListLocationsResponses, ListManagedEventsData, ListManagedEventsErrors, ListManagedEventsResponses, ListMembersData, ListMembersErrors, ListMembersResponses, ListNewsFeedData, ListNewsFeedErrors, ListNewsFeedResponses, ListOidcClientsData, ListOidcClientsErrors, ListOidcClientsResponses, ListOwnDraftsData, ListOwnDraftsErrors, ListOwnDraftsResponses, ListUpcomingEventsData, ListUpcomingEventsErrors, ListUpcomingEventsResponses, ListUsersData, ListUsersErrors, ListUsersResponses, MarkConversationReadData, MarkConversationReadErrors, MarkConversationReadResponses, MarkPostReadData, MarkPostReadErrors, MarkPostReadResponses, PlaceSingerData, PlaceSingerErrors, PlaceSingerResponses, PreviewRehearsalSeriesData, PreviewRehearsalSeriesErrors, PreviewRehearsalSeriesResponses, PublishRehearsalDraftsData, PublishRehearsalDraftsErrors, PublishRehearsalDraftsResponses, ReactivateUserData, ReactivateUserErrors, ReactivateUserResponses, RecordAppointmentData, RecordAppointmentErrors, RecordAppointmentResponses, RecordChoirPlacementData, RecordChoirPlacementErrors, RecordChoirPlacementResponses, RecordEventAttendanceData, RecordEventAttendanceErrors, RecordEventAttendanceResponses, RecordMemberMembershipData, RecordMemberMembershipErrors, RecordMemberMembershipResponses, RefillGigGroupData, RefillGigGroupErrors, RefillGigGroupResponses, RegisterPushSubscriptionData, RegisterPushSubscriptionErrors, RegisterPushSubscriptionResponses, RemoveAvatarData, RemoveAvatarErrors, RemoveAvatarResponses, RemoveGroupMemberData, RemoveGroupMemberErrors, RemoveGroupMemberResponses, RemovePushSubscriptionData, RemovePushSubscriptionErrors, RemovePushSubscriptionResponses, RenameAbsenceReasonData, RenameAbsenceReasonErrors, RenameAbsenceReasonResponses, RenameGroupConversationData, RenameGroupConversationErrors, RenameGroupConversationResponses, RenameGroupData, RenameGroupErrors, RenameGroupResponses, ReplaceAvatarData, ReplaceAvatarErrors, ReplaceAvatarResponses, ResendInvitationData, ResendInvitationErrors, ResendInvitationResponses, ResetTwoFactorData, ResetTwoFactorErrors, ResetTwoFactorResponses, RespondToEventData, RespondToEventErrors, RespondToEventResponses, RunOpsStorageCleanupData, RunOpsStorageCleanupErrors, RunOpsStorageCleanupResponses, SaveDraftData, SaveDraftErrors, SaveDraftResponses, SearchBroadcastRecipientsData, SearchBroadcastRecipientsErrors, SearchBroadcastRecipientsResponses, SearchMessageRecipientsData, SearchMessageRecipientsErrors, SearchMessageRecipientsResponses, SendBroadcastData, SendBroadcastErrors, SendBroadcastResponses, SendMessageData, SendMessageErrors, SendMessageResponses, SendTestPushNotificationData, SendTestPushNotificationErrors, SendTestPushNotificationResponses, SetEventLocationData, SetEventLocationErrors, SetEventLocationResponses, StartConversationData, StartConversationErrors, StartConversationResponses, StreamActivityData, StreamActivityErrors, StreamActivityResponse, StreamActivityResponses, UnpublishPostData, UnpublishPostErrors, UnpublishPostResponses, UpdateEventData, UpdateEventErrors, UpdateEventResponses, UpdateLocalePreferenceData, UpdateLocalePreferenceErrors, UpdateLocalePreferenceResponses, UpdateLocationData, UpdateLocationErrors, UpdateLocationResponses, UpdateOidcClientData, UpdateOidcClientErrors, UpdateOidcClientResponses, UpdateProfileData, UpdateProfileErrors, UpdateProfileResponses, UpdateUserDetailsData, UpdateUserDetailsErrors, UpdateUserDetailsResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -121,18 +121,6 @@ export const removePushSubscription = <ThrowOnError extends boolean = false>(opt
 });
 
 /**
- * Sets an invited User's first password from the session their magic link opened.
- */
-export const activateAccount = <ThrowOnError extends boolean = false>(options: Options<ActivateAccountData, ThrowOnError>): RequestResult<ActivateAccountResponses, ActivateAccountErrors, ThrowOnError> => (options.client ?? client).post<ActivateAccountResponses, ActivateAccountErrors, ThrowOnError>({
-    url: '/api/v1/account/activation',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
  * What the consent screen shows for a signed OAuth authorization request.
  *
  * Takes the query string the provider redirected to `/oauth/consent` with. A read sent as POST so the signed request stays out of API logs. Answer it with Better Auth's `oauth2/consent`.
@@ -147,12 +135,12 @@ export const describeConsentRequest = <ThrowOnError extends boolean = false>(opt
 });
 
 /**
- * Lists the Hub’s Login Clients and OpenID discovery URL.
+ * Lists clients, API resources and the OpenID discovery URL.
  */
 export const listOidcClients = <ThrowOnError extends boolean = false>(options?: Options<ListOidcClientsData, ThrowOnError>): RequestResult<ListOidcClientsResponses, ListOidcClientsErrors, ThrowOnError> => (options?.client ?? client).get<ListOidcClientsResponses, ListOidcClientsErrors, ThrowOnError>({ url: '/api/v1/oidc-clients', ...options });
 
 /**
- * Creates, edits, enables or disables a Login Client, or rotates its secret.
+ * Manages clients, credentials and API resources.
  */
 export const updateOidcClient = <ThrowOnError extends boolean = false>(options: Options<UpdateOidcClientData, ThrowOnError>): RequestResult<UpdateOidcClientResponses, UpdateOidcClientErrors, ThrowOnError> => (options.client ?? client).post<UpdateOidcClientResponses, UpdateOidcClientErrors, ThrowOnError>({
     url: '/api/v1/oidc-clients',
@@ -161,6 +149,43 @@ export const updateOidcClient = <ThrowOnError extends boolean = false>(options: 
         'Content-Type': 'application/json',
         ...options.headers
     }
+});
+
+/**
+ * Remove your profile picture
+ */
+export const removeAvatar = <ThrowOnError extends boolean = false>(options?: Options<RemoveAvatarData, ThrowOnError>): RequestResult<RemoveAvatarResponses, RemoveAvatarErrors, ThrowOnError> => (options?.client ?? client).delete<RemoveAvatarResponses, RemoveAvatarErrors, ThrowOnError>({ url: '/api/v1/me/avatar', ...options });
+
+/**
+ * Replace your profile picture
+ */
+export const replaceAvatar = <ThrowOnError extends boolean = false>(options: Options<ReplaceAvatarData, ThrowOnError>): RequestResult<ReplaceAvatarResponses, ReplaceAvatarErrors, ThrowOnError> => (options.client ?? client).post<ReplaceAvatarResponses, ReplaceAvatarErrors, ThrowOnError>({
+    url: '/api/v1/me/avatar',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Read a current profile picture
+ */
+export const getAvatar = <ThrowOnError extends boolean = false>(options: Options<GetAvatarData, ThrowOnError>): RequestResult<GetAvatarResponses, GetAvatarErrors, ThrowOnError> => (options.client ?? client).get<GetAvatarResponses, GetAvatarErrors, ThrowOnError>({ url: '/api/v1/members/{memberId}/avatar/{version}', ...options });
+
+/**
+ * Read a member's current profile picture using a service token
+ *
+ * Requires the exact api:csk-hub.members.avatar.read scope on the Hub API resource.
+ */
+export const getMemberAvatarForService = <ThrowOnError extends boolean = false>(options: Options<GetMemberAvatarForServiceData, ThrowOnError>): RequestResult<GetMemberAvatarForServiceResponses, GetMemberAvatarForServiceErrors, ThrowOnError> => (options.client ?? client).get<GetMemberAvatarForServiceResponses, GetMemberAvatarForServiceErrors, ThrowOnError>({
+    security: [{
+            key: 'ServiceBearer',
+            scheme: 'bearer',
+            type: 'http'
+        }],
+    url: '/api/v1/members/{memberId}/avatar',
+    ...options
 });
 
 /**
@@ -186,7 +211,7 @@ export const getMemberHistory = <ThrowOnError extends boolean = false>(options: 
 export const getProfileEditor = <ThrowOnError extends boolean = false>(options: Options<GetProfileEditorData, ThrowOnError>): RequestResult<GetProfileEditorResponses, GetProfileEditorErrors, ThrowOnError> => (options.client ?? client).get<GetProfileEditorResponses, GetProfileEditorErrors, ThrowOnError>({ url: '/api/v1/members/{memberId}/profile', ...options });
 
 /**
- * Replaces the voices a member can sing. Only the member themself may.
+ * Replaces the voices a member can sing, keeping those they are placed to sing. Only the member themself may.
  */
 export const updateProfile = <ThrowOnError extends boolean = false>(options: Options<UpdateProfileData, ThrowOnError>): RequestResult<UpdateProfileResponses, UpdateProfileErrors, ThrowOnError> => (options.client ?? client).put<UpdateProfileResponses, UpdateProfileErrors, ThrowOnError>({
     url: '/api/v1/members/{memberId}/profile',
@@ -306,7 +331,7 @@ export const getPostComposeOptions = <ThrowOnError extends boolean = false>(opti
 export const getEditablePost = <ThrowOnError extends boolean = false>(options: Options<GetEditablePostData, ThrowOnError>): RequestResult<GetEditablePostResponses, GetEditablePostErrors, ThrowOnError> => (options.client ?? client).get<GetEditablePostResponses, GetEditablePostErrors, ThrowOnError>({ url: '/api/v1/posts/{postId}/edit', ...options });
 
 /**
- * A page of the News feed, newest first, with the caller's unread marks.
+ * A page of the News feed, unread first for personal scope and newest first within each group.
  *
  * With `query`, only Posts whose title or body match it, in web-search syntax.
  */
@@ -385,7 +410,7 @@ export const getPostUnread = <ThrowOnError extends boolean = false>(options?: Op
 export const markPostRead = <ThrowOnError extends boolean = false>(options: Options<MarkPostReadData, ThrowOnError>): RequestResult<MarkPostReadResponses, MarkPostReadErrors, ThrowOnError> => (options.client ?? client).post<MarkPostReadResponses, MarkPostReadErrors, ThrowOnError>({ url: '/api/v1/posts/{postId}/read', ...options });
 
 /**
- * The newest published Posts without their bodies, for overviews.
+ * The newest published Posts without their bodies, optionally unread only.
  */
 export const listLatestPosts = <ThrowOnError extends boolean = false>(options?: Options<ListLatestPostsData, ThrowOnError>): RequestResult<ListLatestPostsResponses, ListLatestPostsErrors, ThrowOnError> => (options?.client ?? client).get<ListLatestPostsResponses, ListLatestPostsErrors, ThrowOnError>({ url: '/api/v1/posts/latest', ...options });
 
@@ -397,7 +422,7 @@ export const listLatestPosts = <ThrowOnError extends boolean = false>(options?: 
 export const getPost = <ThrowOnError extends boolean = false>(options: Options<GetPostData, ThrowOnError>): RequestResult<GetPostResponses, GetPostErrors, ThrowOnError> => (options.client ?? client).get<GetPostResponses, GetPostErrors, ThrowOnError>({ url: '/api/v1/posts/{postId}', ...options });
 
 /**
- * The Events the caller may manage, upcoming soonest first or past most recent first.
+ * The caller’s own managed Events, or every Event for an Admin requesting all.
  */
 export const listManagedEvents = <ThrowOnError extends boolean = false>(options?: Options<ListManagedEventsData, ThrowOnError>): RequestResult<ListManagedEventsResponses, ListManagedEventsErrors, ThrowOnError> => (options?.client ?? client).get<ListManagedEventsResponses, ListManagedEventsErrors, ThrowOnError>({ url: '/api/v1/events/managed', ...options });
 
@@ -407,7 +432,7 @@ export const listManagedEvents = <ThrowOnError extends boolean = false>(options?
 export const getEventFormOptions = <ThrowOnError extends boolean = false>(options?: Options<GetEventFormOptionsData, ThrowOnError>): RequestResult<GetEventFormOptionsResponses, GetEventFormOptionsErrors, ThrowOnError> => (options?.client ?? client).get<GetEventFormOptionsResponses, GetEventFormOptionsErrors, ThrowOnError>({ url: '/api/v1/events/form-options', ...options });
 
 /**
- * The caller's upcoming Events: Published and Cancelled ones in their Audience, never a Draft.
+ * The caller's upcoming or ended Events, never a Draft.
  */
 export const listUpcomingEvents = <ThrowOnError extends boolean = false>(options?: Options<ListUpcomingEventsData, ThrowOnError>): RequestResult<ListUpcomingEventsResponses, ListUpcomingEventsErrors, ThrowOnError> => (options?.client ?? client).get<ListUpcomingEventsResponses, ListUpcomingEventsErrors, ThrowOnError>({ url: '/api/v1/events', ...options });
 
@@ -604,6 +629,107 @@ export const respondToEvent = <ThrowOnError extends boolean = false>(options: Op
 });
 
 /**
+ * Every Response to an Event, with comments and reasons, for those who manage it.
+ */
+export const getEventResponses = <ThrowOnError extends boolean = false>(options: Options<GetEventResponsesData, ThrowOnError>): RequestResult<GetEventResponsesResponses, GetEventResponsesErrors, ThrowOnError> => (options.client ?? client).get<GetEventResponsesResponses, GetEventResponsesErrors, ThrowOnError>({ url: '/api/v1/events/{eventId}/responses', ...options });
+
+/**
+ * The attendance roster restricted to authorized managers or the caller's rehearsal section.
+ */
+export const getEventAttendance = <ThrowOnError extends boolean = false>(options: Options<GetEventAttendanceData, ThrowOnError>): RequestResult<GetEventAttendanceResponses, GetEventAttendanceErrors, ThrowOnError> => (options.client ?? client).get<GetEventAttendanceResponses, GetEventAttendanceErrors, ThrowOnError>({ url: '/api/v1/events/{eventId}/attendance', ...options });
+
+/**
+ * Record or correct the caller's own attendance, or a managed member's attendance.
+ */
+export const recordEventAttendance = <ThrowOnError extends boolean = false>(options: Options<RecordEventAttendanceData, ThrowOnError>): RequestResult<RecordEventAttendanceResponses, RecordEventAttendanceErrors, ThrowOnError> => (options.client ?? client).post<RecordEventAttendanceResponses, RecordEventAttendanceErrors, ThrowOnError>({
+    url: '/api/v1/events/{eventId}/attendance',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Renames a Group that carries a name of its own.
+ */
+export const renameGroup = <ThrowOnError extends boolean = false>(options: Options<RenameGroupData, ThrowOnError>): RequestResult<RenameGroupResponses, RenameGroupErrors, ThrowOnError> => (options.client ?? client).put<RenameGroupResponses, RenameGroupErrors, ThrowOnError>({
+    url: '/api/v1/organisation/groups/{groupId}/name',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Archives a non-annual Group; a Choir takes its Sections with it. Its history stays.
+ */
+export const archiveGroup = <ThrowOnError extends boolean = false>(options: Options<ArchiveGroupData, ThrowOnError>): RequestResult<ArchiveGroupResponses, ArchiveGroupErrors, ThrowOnError> => (options.client ?? client).post<ArchiveGroupResponses, ArchiveGroupErrors, ThrowOnError>({ url: '/api/v1/organisation/groups/{groupId}/archive', ...options });
+
+/**
+ * Every gig group, archived ones included, with the Voices singing in it today.
+ */
+export const getGigGroups = <ThrowOnError extends boolean = false>(options?: Options<GetGigGroupsData, ThrowOnError>): RequestResult<GetGigGroupsResponses, GetGigGroupsErrors, ThrowOnError> => (options?.client ?? client).get<GetGigGroupsResponses, GetGigGroupsErrors, ThrowOnError>({ url: '/api/v1/organisation/gig-groups', ...options });
+
+/**
+ * Creates a gig group.
+ */
+export const createGigGroup = <ThrowOnError extends boolean = false>(options: Options<CreateGigGroupData, ThrowOnError>): RequestResult<CreateGigGroupResponses, CreateGigGroupErrors, ThrowOnError> => (options.client ?? client).post<CreateGigGroupResponses, CreateGigGroupErrors, ThrowOnError>({
+    url: '/api/v1/organisation/gig-groups',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * One gig group's line-up and Gigledare, with everyone who could join.
+ */
+export const getGigGroup = <ThrowOnError extends boolean = false>(options: Options<GetGigGroupData, ThrowOnError>): RequestResult<GetGigGroupResponses, GetGigGroupErrors, ThrowOnError> => (options.client ?? client).get<GetGigGroupResponses, GetGigGroupErrors, ThrowOnError>({ url: '/api/v1/organisation/gig-groups/{groupId}', ...options });
+
+/**
+ * Changes a gig group's line-up in one go. All of it happens, or none.
+ *
+ * Leavers are gone and joiners are in from `date`. A leaving Gigledare stops leading.
+ */
+export const refillGigGroup = <ThrowOnError extends boolean = false>(options: Options<RefillGigGroupData, ThrowOnError>): RequestResult<RefillGigGroupResponses, RefillGigGroupErrors, ThrowOnError> => (options.client ?? client).post<RefillGigGroupResponses, RefillGigGroupErrors, ThrowOnError>({
+    url: '/api/v1/organisation/gig-groups/{groupId}/refill',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Gives a Position a holder from a day, replacing whoever holds it then.
+ *
+ * An annual Position is named by its year, the first one filled in the current or next year sets up that year. Others name their Choir, Section or gig group.
+ */
+export const fillPosition = <ThrowOnError extends boolean = false>(options: Options<FillPositionData, ThrowOnError>): RequestResult<FillPositionResponses, FillPositionErrors, ThrowOnError> => (options.client ?? client).post<FillPositionResponses, FillPositionErrors, ThrowOnError>({
+    url: '/api/v1/organisation/positions',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Leaves a Position vacant after a holder's last day, or removes a holder who has not begun.
+ */
+export const endAppointment = <ThrowOnError extends boolean = false>(options: Options<EndAppointmentData, ThrowOnError>): RequestResult<EndAppointmentResponses, EndAppointmentErrors, ThrowOnError> => (options.client ?? client).post<EndAppointmentResponses, EndAppointmentErrors, ThrowOnError>({
+    url: '/api/v1/organisation/appointments/{appointmentId}/end',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
  * What the Admin overview shows beside its links: what needs attention this year.
  */
 export const getAdminOverview = <ThrowOnError extends boolean = false>(options?: Options<GetAdminOverviewData, ThrowOnError>): RequestResult<GetAdminOverviewResponses, GetAdminOverviewErrors, ThrowOnError> => (options?.client ?? client).get<GetAdminOverviewResponses, GetAdminOverviewErrors, ThrowOnError>({ url: '/api/v1/admin/overview', ...options });
@@ -660,32 +786,6 @@ export const leaveChoir = <ThrowOnError extends boolean = false>(options: Option
 });
 
 /**
- * Gives a Position a holder from a day, replacing whoever holds it then.
- *
- * An annual Position is named by its year, the first one filled in the current or next year sets up that year. Others name their Choir, Section or gig group.
- */
-export const fillPosition = <ThrowOnError extends boolean = false>(options: Options<FillPositionData, ThrowOnError>): RequestResult<FillPositionResponses, FillPositionErrors, ThrowOnError> => (options.client ?? client).post<FillPositionResponses, FillPositionErrors, ThrowOnError>({
-    url: '/api/v1/organisation/positions',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Leaves a Position vacant after a holder's last day, or removes a holder who has not begun.
- */
-export const endAppointment = <ThrowOnError extends boolean = false>(options: Options<EndAppointmentData, ThrowOnError>): RequestResult<EndAppointmentResponses, EndAppointmentErrors, ThrowOnError> => (options.client ?? client).post<EndAppointmentResponses, EndAppointmentErrors, ThrowOnError>({
-    url: '/api/v1/organisation/appointments/{appointmentId}/end',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
  * Every committee of a year with its members and what it is missing, then the ongoing Groups.
  */
 export const getCommitteesRoster = <ThrowOnError extends boolean = false>(options?: Options<GetCommitteesRosterData, ThrowOnError>): RequestResult<GetCommitteesRosterResponses, GetCommitteesRosterErrors, ThrowOnError> => (options?.client ?? client).get<GetCommitteesRosterResponses, GetCommitteesRosterErrors, ThrowOnError>({ url: '/api/v1/organisation/committees', ...options });
@@ -721,59 +821,6 @@ export const removeGroupMember = <ThrowOnError extends boolean = false>(options:
  */
 export const createOtherGroup = <ThrowOnError extends boolean = false>(options: Options<CreateOtherGroupData, ThrowOnError>): RequestResult<CreateOtherGroupResponses, CreateOtherGroupErrors, ThrowOnError> => (options.client ?? client).post<CreateOtherGroupResponses, CreateOtherGroupErrors, ThrowOnError>({
     url: '/api/v1/organisation/groups',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Renames a Group that carries a name of its own.
- */
-export const renameGroup = <ThrowOnError extends boolean = false>(options: Options<RenameGroupData, ThrowOnError>): RequestResult<RenameGroupResponses, RenameGroupErrors, ThrowOnError> => (options.client ?? client).put<RenameGroupResponses, RenameGroupErrors, ThrowOnError>({
-    url: '/api/v1/organisation/groups/{groupId}/name',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Archives a non-annual Group; a Choir takes its Sections with it. Its history stays.
- */
-export const archiveGroup = <ThrowOnError extends boolean = false>(options: Options<ArchiveGroupData, ThrowOnError>): RequestResult<ArchiveGroupResponses, ArchiveGroupErrors, ThrowOnError> => (options.client ?? client).post<ArchiveGroupResponses, ArchiveGroupErrors, ThrowOnError>({ url: '/api/v1/organisation/groups/{groupId}/archive', ...options });
-
-/**
- * Every gig group, archived ones included, with the Voices singing in it today.
- */
-export const getGigGroups = <ThrowOnError extends boolean = false>(options?: Options<GetGigGroupsData, ThrowOnError>): RequestResult<GetGigGroupsResponses, GetGigGroupsErrors, ThrowOnError> => (options?.client ?? client).get<GetGigGroupsResponses, GetGigGroupsErrors, ThrowOnError>({ url: '/api/v1/organisation/gig-groups', ...options });
-
-/**
- * Creates a gig group.
- */
-export const createGigGroup = <ThrowOnError extends boolean = false>(options: Options<CreateGigGroupData, ThrowOnError>): RequestResult<CreateGigGroupResponses, CreateGigGroupErrors, ThrowOnError> => (options.client ?? client).post<CreateGigGroupResponses, CreateGigGroupErrors, ThrowOnError>({
-    url: '/api/v1/organisation/gig-groups',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * One gig group's line-up and Gigledare, with everyone who could join.
- */
-export const getGigGroup = <ThrowOnError extends boolean = false>(options: Options<GetGigGroupData, ThrowOnError>): RequestResult<GetGigGroupResponses, GetGigGroupErrors, ThrowOnError> => (options.client ?? client).get<GetGigGroupResponses, GetGigGroupErrors, ThrowOnError>({ url: '/api/v1/organisation/gig-groups/{groupId}', ...options });
-
-/**
- * Changes a gig group's line-up in one go. All of it happens, or none.
- *
- * Leavers are gone and joiners are in from `date`. A leaving Gigledare stops leading.
- */
-export const refillGigGroup = <ThrowOnError extends boolean = false>(options: Options<RefillGigGroupData, ThrowOnError>): RequestResult<RefillGigGroupResponses, RefillGigGroupErrors, ThrowOnError> => (options.client ?? client).post<RefillGigGroupResponses, RefillGigGroupErrors, ThrowOnError>({
-    url: '/api/v1/organisation/gig-groups/{groupId}/refill',
     ...options,
     headers: {
         'Content-Type': 'application/json',
@@ -906,7 +953,7 @@ export const applyHistoryPlan = <ThrowOnError extends boolean = false>(options: 
 export const listUsers = <ThrowOnError extends boolean = false>(options?: Options<ListUsersData, ThrowOnError>): RequestResult<ListUsersResponses, ListUsersErrors, ThrowOnError> => (options?.client ?? client).get<ListUsersResponses, ListUsersErrors, ThrowOnError>({ url: '/api/v1/users', ...options });
 
 /**
- * Creates a User without a password and emails the magic link that activates them. Admins only.
+ * Creates a User without a password and emails the link to set their first password. Admins only.
  */
 export const inviteUser = <ThrowOnError extends boolean = false>(options: Options<InviteUserData, ThrowOnError>): RequestResult<InviteUserResponses, InviteUserErrors, ThrowOnError> => (options.client ?? client).post<InviteUserResponses, InviteUserErrors, ThrowOnError>({
     url: '/api/v1/users',
@@ -944,7 +991,38 @@ export const importUsers = <ThrowOnError extends boolean = false>(options: Optio
 });
 
 /**
- * Reactivates a Deactivated User. Admins only.
+ * Corrects the registered name, email and organisation join date. Admins only.
+ */
+export const updateUserDetails = <ThrowOnError extends boolean = false>(options: Options<UpdateUserDetailsData, ThrowOnError>): RequestResult<UpdateUserDetailsResponses, UpdateUserDetailsErrors, ThrowOnError> => (options.client ?? client).put<UpdateUserDetailsResponses, UpdateUserDetailsErrors, ThrowOnError>({
+    url: '/api/v1/users/{userId}/details',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Sets a User's Association membership status, or clears it. Admins only.
+ *
+ * Becoming `former` ends the User's current Group Memberships and Position appointments today and cancels later ones, all with the status change. Becoming `active` or `passive` restores withdrawn Hub access.
+ */
+export const changeAssociationStatus = <ThrowOnError extends boolean = false>(options: Options<ChangeAssociationStatusData, ThrowOnError>): RequestResult<ChangeAssociationStatusResponses, ChangeAssociationStatusErrors, ThrowOnError> => (options.client ?? client).post<ChangeAssociationStatusResponses, ChangeAssociationStatusErrors, ThrowOnError>({
+    url: '/api/v1/users/{userId}/association-status',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * What marking a User Former today would end and cancel. Admins only.
+ */
+export const getDeparturePreview = <ThrowOnError extends boolean = false>(options: Options<GetDeparturePreviewData, ThrowOnError>): RequestResult<GetDeparturePreviewResponses, GetDeparturePreviewErrors, ThrowOnError> => (options.client ?? client).get<GetDeparturePreviewResponses, GetDeparturePreviewErrors, ThrowOnError>({ url: '/api/v1/users/{userId}/departure', ...options });
+
+/**
+ * Reactivates a deactivated User. Admins only.
  */
 export const reactivateUser = <ThrowOnError extends boolean = false>(options: Options<ReactivateUserData, ThrowOnError>): RequestResult<ReactivateUserResponses, ReactivateUserErrors, ThrowOnError> => (options.client ?? client).post<ReactivateUserResponses, ReactivateUserErrors, ThrowOnError>({ url: '/api/v1/users/{userId}/reactivate', ...options });
 
@@ -954,7 +1032,7 @@ export const reactivateUser = <ThrowOnError extends boolean = false>(options: Op
 export const deactivateUser = <ThrowOnError extends boolean = false>(options: Options<DeactivateUserData, ThrowOnError>): RequestResult<DeactivateUserResponses, DeactivateUserErrors, ThrowOnError> => (options.client ?? client).post<DeactivateUserResponses, DeactivateUserErrors, ThrowOnError>({ url: '/api/v1/users/{userId}/deactivate', ...options });
 
 /**
- * Erases a Deactivated User. The confirmation must read `delete <name>`.
+ * Erases a deactivated User. The confirmation must read `delete <name>`.
  */
 export const eraseUser = <ThrowOnError extends boolean = false>(options: Options<EraseUserData, ThrowOnError>): RequestResult<EraseUserResponses, EraseUserErrors, ThrowOnError> => (options.client ?? client).post<EraseUserResponses, EraseUserErrors, ThrowOnError>({
     url: '/api/v1/users/{userId}/erase',
@@ -988,25 +1066,6 @@ export const changeUserRoles = <ThrowOnError extends boolean = false>(options: O
 });
 
 /**
- * Sets a User's Association membership status, or clears it. Admins only.
- *
- * Becoming `former` ends the User's current Group Memberships and Position appointments today and cancels later ones, all with the status change. Becoming `active` or `passive` restores withdrawn Hub access.
- */
-export const changeAssociationStatus = <ThrowOnError extends boolean = false>(options: Options<ChangeAssociationStatusData, ThrowOnError>): RequestResult<ChangeAssociationStatusResponses, ChangeAssociationStatusErrors, ThrowOnError> => (options.client ?? client).post<ChangeAssociationStatusResponses, ChangeAssociationStatusErrors, ThrowOnError>({
-    url: '/api/v1/users/{userId}/association-status',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * What marking a User Former today would end and cancel. Admins only.
- */
-export const getDeparturePreview = <ThrowOnError extends boolean = false>(options: Options<GetDeparturePreviewData, ThrowOnError>): RequestResult<GetDeparturePreviewResponses, GetDeparturePreviewErrors, ThrowOnError> => (options.client ?? client).get<GetDeparturePreviewResponses, GetDeparturePreviewErrors, ThrowOnError>({ url: '/api/v1/users/{userId}/departure', ...options });
-
-/**
  * Sends an Admin broadcast to every active User or to the selected Users.
  *
  * Push is sent immediately. When realtime is configured, in-app notifications are queued separately.
@@ -1029,3 +1088,72 @@ export const searchBroadcastRecipients = <ThrowOnError extends boolean = false>(
  * Whether the API can use its database, and its version and environment
  */
 export const getHealth = <ThrowOnError extends boolean = false>(options?: Options<GetHealthData, ThrowOnError>): RequestResult<GetHealthResponses, GetHealthErrors, ThrowOnError> => (options?.client ?? client).get<GetHealthResponses, GetHealthErrors, ThrowOnError>({ url: '/api/health', ...options });
+
+/**
+ * Machine bearer with api:csk-hub.maintenance.storage-cleanup.run: clean up eligible managed files
+ */
+export const runOpsStorageCleanup = <ThrowOnError extends boolean = false>(options: Options<RunOpsStorageCleanupData, ThrowOnError>): RequestResult<RunOpsStorageCleanupResponses, RunOpsStorageCleanupErrors, ThrowOnError> => (options.client ?? client).post<RunOpsStorageCleanupResponses, RunOpsStorageCleanupErrors, ThrowOnError>({
+    security: [{
+            key: 'OpsBearer',
+            scheme: 'bearer',
+            type: 'http'
+        }],
+    url: '/api/ops/maintenance/storage-cleanup',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Machine bearer only: observe Hub feature health
+ */
+export const getOpsFeatureHealth = <ThrowOnError extends boolean = false>(options?: Options<GetOpsFeatureHealthData, ThrowOnError>): RequestResult<GetOpsFeatureHealthResponses, GetOpsFeatureHealthErrors, ThrowOnError> => (options?.client ?? client).get<GetOpsFeatureHealthResponses, GetOpsFeatureHealthErrors, ThrowOnError>({
+    security: [{
+            key: 'OpsBearer',
+            scheme: 'bearer',
+            type: 'http'
+        }],
+    url: '/api/ops/feature-health',
+    ...options
+});
+
+/**
+ * Machine bearer only: list supported read-only diagnostics
+ */
+export const getOpsDiagnostics = <ThrowOnError extends boolean = false>(options?: Options<GetOpsDiagnosticsData, ThrowOnError>): RequestResult<GetOpsDiagnosticsResponses, GetOpsDiagnosticsErrors, ThrowOnError> => (options?.client ?? client).get<GetOpsDiagnosticsResponses, GetOpsDiagnosticsErrors, ThrowOnError>({
+    security: [{
+            key: 'OpsBearer',
+            scheme: 'bearer',
+            type: 'http'
+        }],
+    url: '/api/ops/diagnostics',
+    ...options
+});
+
+/**
+ * Machine bearer only: run one read-only diagnostic
+ */
+export const getOpsDiagnostic = <ThrowOnError extends boolean = false>(options: Options<GetOpsDiagnosticData, ThrowOnError>): RequestResult<GetOpsDiagnosticResponses, GetOpsDiagnosticErrors, ThrowOnError> => (options.client ?? client).get<GetOpsDiagnosticResponses, GetOpsDiagnosticErrors, ThrowOnError>({
+    security: [{
+            key: 'OpsBearer',
+            scheme: 'bearer',
+            type: 'http'
+        }],
+    url: '/api/ops/diagnostics/{id}',
+    ...options
+});
+
+/**
+ * Machine bearer only: list registered maintenance commands
+ */
+export const getOpsMaintenance = <ThrowOnError extends boolean = false>(options?: Options<GetOpsMaintenanceData, ThrowOnError>): RequestResult<GetOpsMaintenanceResponses, GetOpsMaintenanceErrors, ThrowOnError> => (options?.client ?? client).get<GetOpsMaintenanceResponses, GetOpsMaintenanceErrors, ThrowOnError>({
+    security: [{
+            key: 'OpsBearer',
+            scheme: 'bearer',
+            type: 'http'
+        }],
+    url: '/api/ops/maintenance',
+    ...options
+});

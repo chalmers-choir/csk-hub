@@ -2,7 +2,7 @@ import { afterAll, describe, expect, test } from "bun:test"
 import { drizzleAdapter } from "@better-auth/drizzle-adapter/relations-v2"
 import { betterAuth } from "better-auth"
 import * as schema from "@/core/db/schema/auth"
-import { createTestDatabase } from "../../../test/database"
+import { createTestDatabase } from "@test/database"
 
 const database = await createTestDatabase()
 

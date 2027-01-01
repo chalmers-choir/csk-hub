@@ -1,5 +1,7 @@
+import type { AssociationStatus, INVITATION_STATUSES } from "@csk-hub/shared/features/user-management/association"
 import {
   changeAssociationStatus,
+  reactivateUser,
   changeUserRoles,
   deactivateUser,
   eraseUser,
@@ -7,20 +9,19 @@ import {
   type InviteUserError,
   importUsers as inviteRows,
   inviteUser,
-  reactivateUser,
   resendInvitation,
   resetTwoFactor,
+  updateUserDetails,
   type UserImportResult
 } from "@csk-hub/api-client"
-import type { AssociationStatus, INVITATION_STATUSES } from "@csk-hub/shared/features/user-management/association"
 import type { ImportUserRow } from "@csk-hub/shared/features/user-management/import/schemas"
 import { USER_COMMAND_VIOLATIONS, type UserCommandViolation } from "@csk-hub/shared/features/user-management/violations"
 import { type AccessRole, accessRoleNames } from "@csk-hub/shared/shared/roles"
 import { type MutationFunctionContext, mutationOptions } from "@tanstack/react-query"
 import { command } from "@/core/api-client/command"
 import { type ApiResult, errorKind, read } from "@/core/api-client/result"
-import { membersQueryKey } from "@/features/members/queries"
 import { organisationQueryKey } from "@/features/org-structure/queries"
+import { membersQueryKey } from "@/features/members/queries"
 import { CommandError } from "@/shared/forms/command-state"
 import { optionalText } from "@/shared/forms/values"
 import { usersQuery } from "./queries"
@@ -32,11 +33,11 @@ const refusalLabels = {
   "user-not-found": "userNotFound",
   "not-deactivated": "notDeactivated",
   "already-deactivated": "alreadyDeactivated",
+  "member-keeps-access": "memberKeepsAccess",
   "deactivate-first": "deactivateFirst",
   "confirmation-mismatch": "confirmationMismatch",
   "already-activated": "alreadyActivated",
   "two-factor-not-enabled": "twoFactorNotEnabled",
-  "member-keeps-access": "memberKeepsAccess",
   unavailable: "unavailable",
   "invalid-input": "unavailable",
   unexpected: "unavailable"
@@ -160,7 +161,7 @@ export type ImportReport = Omit<UserImportResult, "failed"> & {
   failed: Array<{ row: number; error: "email-exists" | "create-failed" }>
 }
 
-/** Invites every ready row of a CSV import with one status; resolves to what became of each row. */
+/** Invites every ready row of a CSV import; resolves to what became of each row. */
 export const importUsersMutation = mutationOptions<
   ImportReport,
   Error,
@@ -177,6 +178,33 @@ export const importUsersMutation = mutationOptions<
     }
   },
   onSuccess: refreshUsers
+})
+
+export const updateUserDetailsMutation = mutationOptions<
+  unknown,
+  CommandError<"email-exists" | "user-not-found" | "unavailable" | "invalid-input" | "unexpected">,
+  { userId: string; name: string; email: string; joinedAt: string; initialJoinedAt: string }
+>({
+  mutationFn: ({ userId, name, email, joinedAt, initialJoinedAt }) =>
+    command(
+      updateUserDetails({
+        path: { userId },
+        body: {
+          name: name.trim(),
+          email: email.trim().toLowerCase(),
+          ...(joinedAt !== initialJoinedAt && { joinedAt })
+        }
+      }),
+      {
+        kinds: ["email-exists", "user-not-found", "unavailable"] as const
+      }
+    ),
+  onSuccess: (data, input, context, mutationContext) => {
+    refreshUsers(data, input, context, mutationContext)
+    void mutationContext.client.invalidateQueries({
+      queryKey: [...organisationQueryKey, "member-history", input.userId]
+    })
+  }
 })
 
 export type AssociationStatusError = (typeof refusalLabels)[keyof typeof refusalLabels]

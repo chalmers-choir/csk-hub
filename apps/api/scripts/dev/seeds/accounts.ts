@@ -1,5 +1,5 @@
+import { stockholmToday } from "@csk-hub/shared/core/dates"
 import {
-  cskToday,
   currentOrganisationYear,
   GroupType,
   type OrgStructureResult,
@@ -44,7 +44,7 @@ export function seedAccounts(database: SeedDatabase, password: string) {
  * changes. A local database may already have someone else as Concert Master, who then stays.
  */
 export async function giveAccountsAccess(database: SeedDatabase) {
-  const today = cskToday()
+  const today = stockholmToday()
   const current = currentOrganisationYear(today)
   for (const year of [current, current + 1]) {
     const startDate = year === current ? today : organisationYearPeriod(year).startDate

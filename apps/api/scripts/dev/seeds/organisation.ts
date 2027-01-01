@@ -1,15 +1,15 @@
+import { type IsoDate, stockholmToday } from "@csk-hub/shared/core/dates"
 import {
   COMMITTEE_TYPES,
-  cskToday,
   currentOrganisationYear,
   GroupType,
-  type IsoDate,
   type OrgStructureResult,
   organisationYearPeriod,
   PositionCode
 } from "@csk-hub/shared/core/org-structure"
 import type { VoiceDivision, VoiceFamily } from "@csk-hub/shared/features/voice/model"
-import { and, asc, eq, gt, inArray, isNull, lt, lte, notInArray, or } from "drizzle-orm"
+import { and, asc, eq, inArray, isNull, lte, notInArray, or } from "drizzle-orm"
+import { overlapping } from "@/core/db/periods"
 import { alias } from "drizzle-orm/pg-core"
 import { user } from "@/core/db/schema/auth"
 import { directMembership, group, positionAppointment, section } from "@/core/db/schema/org-structure"
@@ -22,6 +22,7 @@ import { FORMER_MEMBERS, POSITION_HOLDERS, SEED_USERS, type SeedDatabase } from 
 const EARLIER_YEARS = 2
 const HELPERS = 3
 const RECRUITMENT_VOICES = ["S", "A", "T", "B"] as const
+const SINGERS_PER_GIG_VOICE = 2
 const GIG_VOICES = ["S1", "S2", "A1", "A2", "T1", "T2", "B1", "B2"] as const
 
 const ANNUAL_POSITIONS = [
@@ -43,7 +44,7 @@ type Period = { startDate: IsoDate; endDate: IsoDate }
 type Singer = Awaited<ReturnType<typeof availableSingers>>[number]
 
 /** They need a history before the other singers are placed, or they would be placed as well. */
-export async function giveFormerMembersTheirHistory(database: SeedDatabase, today = cskToday()) {
+export async function giveFormerMembersTheirHistory(database: SeedDatabase, today = stockholmToday()) {
   const { startDate: endDate } = organisationYearPeriod(currentOrganisationYear(today))
   for (const [index, voice] of (["S1", "T1"] as const).entries()) {
     const member = FORMER_MEMBERS[index as 0 | 1]
@@ -66,7 +67,7 @@ export async function giveFormerMembersTheirHistory(database: SeedDatabase, toda
  * Fills what is vacant: a Position or committee that already has someone is left alone, and nobody gets a
  * second responsibility in the same year.
  */
-export async function seedOrganisation(database: SeedDatabase, today = cskToday()) {
+export async function seedOrganisation(database: SeedDatabase, today = stockholmToday()) {
   const current = currentOrganisationYear(today)
   let added = 0
   for (let year = current - EARLIER_YEARS; year <= current; year++) {
@@ -157,9 +158,14 @@ async function fillYear(database: SeedDatabase, year: number, current: number) {
     for (const { id } of await groupsOfType(database, GroupType.GigGroup)) {
       if (await hasMembers(database, id)) continue
       const lineUp: Singer[] = []
-      for (const voice of GIG_VOICES) {
-        const singer = await join(id, (candidate) => candidate.voice === voice, { voice })
-        if (singer) lineUp.push(singer)
+      for (let round = 0; round < SINGERS_PER_GIG_VOICE; round++) {
+        for (const voice of GIG_VOICES) {
+          const matching = singers.filter(isFree((candidate) => candidate.voice === voice))
+          const counts = (choirId: string) => lineUp.filter((member) => member.choirId === choirId).length
+          const preferred = matching.sort((a, b) => counts(a.choirId) - counts(b.choirId))[0]
+          const singer = preferred && (await join(id, (candidate) => candidate.userId === preferred.userId, { voice }))
+          if (singer) lineUp.push(singer)
+        }
       }
       const [leader] = lineUp
       if (!leader) continue
@@ -220,19 +226,13 @@ async function availableSingers(database: SeedDatabase, { startDate, endDate }: 
     .where(
       and(
         notInArray(group.type, [GroupType.Choir, GroupType.Section]),
-        lt(directMembership.startDate, endDate),
-        or(isNull(directMembership.endDate), gt(directMembership.endDate, startDate))
+        overlapping(directMembership, { startDate, endDate })
       )
     )
   const holders = await database
     .select({ userId: positionAppointment.userId })
     .from(positionAppointment)
-    .where(
-      and(
-        lt(positionAppointment.startDate, endDate),
-        or(isNull(positionAppointment.endDate), gt(positionAppointment.endDate, startDate))
-      )
-    )
+    .where(overlapping(positionAppointment, { startDate, endDate }))
   const busy = new Set([...helpers, ...holders].map(({ userId }) => userId))
   return singers.filter(({ userId }) => !busy.has(userId))
 }
@@ -250,8 +250,7 @@ async function isHeld(database: SeedDatabase, code: PositionCode, contextGroupId
       and(
         eq(positionAppointment.positionCode, code),
         eq(positionAppointment.contextGroupId, contextGroupId),
-        lt(positionAppointment.startDate, period.endDate),
-        or(isNull(positionAppointment.endDate), gt(positionAppointment.endDate, period.startDate))
+        overlapping(positionAppointment, period)
       )
     )
     .limit(1)

@@ -3,7 +3,7 @@
 The CSK calendar: what happens, who it is for, who answers and who manages it. Terms are in the
 [glossary](glossary.md#events).
 
-Hub collects Responses today. Registrations and Attendance have tables but
+Hub collects Responses and Attendance today. Registrations have tables but
 [no workflow yet](#registrations-and-attendance).
 
 ## How it fits together
@@ -44,6 +44,10 @@ An all-day Event runs from midnight on its first day to midnight after its last,
 Location, Organiser group or Target must be active when it is chosen, but an Event keeps one that is
 archived later, so editing an old Event never forces a change.
 
+An annual Group is only for its own year. The Organiser group must be this year's when it is chosen, also
+for an Admin, and stays on the Event afterwards. A Target must be the Group of the year the Event takes place
+in: a party in September is for next year's Sexmästeri, even when this year's plans it in May.
+
 ## The Audience
 
 An Event without Targets is for every active User, with or without a Choir. Otherwise matching **any**
@@ -72,22 +76,24 @@ rather than writing the rule again.
 ## Who may do what
 
 Exact rules are in
-[`event-policies.ts`](../../apps/api/src/core/authz/event-policies.ts).
+[`event-policies.ts`](../../apps/api/src/core/authz/event-policies.ts) and
+[`attendance-policies.ts`](../../apps/api/src/core/authz/attendance-policies.ts).
 
 | Who | May |
 | --- | --- |
 | Audience | See the Event once published, and answer. |
-| Current Position holders in the Organiser group | Manage its Events, Drafts included, if the Group is active and not a Choir. |
+| [Representatives](../architecture/authorization.md#acting-for-a-group) of the Organiser group | Create and manage its Events, Drafts included, and those of earlier years' Groups of the same type. |
+| Konsertmästare | [Create and manage Concerts](#concerts). |
 | Position holders on an active Board, and a Choir's current Dirigent | [Work with Choir rehearsals](#scheduling-choir-rehearsals). |
 | Admins | Manage every Event, including those with a Choir, an archived Group or no organiser. Only they manage Locations and Absence reasons. |
 
 Having created an Event, or being in its Audience, gives no right to manage it. An update is checked
-against both the current and the proposed organiser.
+against both the current and the proposed organiser and type.
 
 ### Scheduling Choir rehearsals
 
-A Choir can't manage its own Events, so rehearsals have a grant of their own, at
-`/events/manage/rehearsals`:
+Nobody represents a Choir, so its rehearsals have a grant of their own, at
+`/admin/rehearsals`:
 
 - **The Board** creates Series of Draft rehearsals, publishes them in bulk, and manages any rehearsal in a
   Series whose only Target is one whole Choir. An update must keep the organiser, type, Series and that
@@ -96,20 +102,28 @@ A Choir can't manage its own Events, so rehearsals have a grant of their own, at
   is both the organiser and the only Target. They don't create Series or publish in bulk, and an update
   must keep that scope.
 
+### Concerts
+
+- **A Choir's Konsertmästare** creates and manages the Concerts that their own Choir organises.
+- **The Första konsertmästare** on the Board creates Concerts for any Choir, and manages every Concert.
+
+Neither may organise other Events for a Choir, or turn a Choir's Concert into something else. All of them are
+also members of Konsertmästeriet, and manage whatever it organises.
+
 ### What others can see
 
 - An Event page someone may not see looks exactly like a missing one. A Draft has no Event page, not even
   for Admins, who use the editor.
-- The Event page shows who answered what, by name, to the Audience. On a **Rehearsal** only those who
-  manage it see the names.
-- A comment or reason is shown only to the person who wrote it, and to Admins in the editor.
+- The Event page shows the names of those who answered Yes to everyone who can see the Event, by Voice when
+  a Rehearsal calls one whole Choir. Only those who manage the Event see the other answers.
+- A comment or reason is shown only to the person who wrote it, and to those who manage the Event: its
+  organisers and Admins.
 - A Gig's external contact is personal data for its organisers. The calendar never reads it.
 - Delegated managers pick from names; only Admins also see email addresses.
 
 ## Registrations and Attendance
 
-The tables, constraints and their tests exist, but nothing in the app writes them. These rules were agreed
-for when they are built ([the discussion](https://github.com/chalmers-choir/csk-hub/issues/120)):
+Registration tables and constraints exist; the Attendance workflow uses the existing table. These rules were agreed ([the discussion](https://github.com/chalmers-choir/csk-hub/issues/120)):
 
 - Private Response comments and reasons, and everything in a Registration, also a withdrawn one, are for
   the person who wrote it, Admins and current managers. After Erasure, managers still see the record
@@ -120,10 +134,19 @@ for when they are built ([the discussion](https://github.com/chalmers-choir/csk-
   A current Stämförälder may also record it for Rehearsals and Concerts, for people who were in their
   exact Section when the Event started.
 - Recording Attendance needs a Published Event and a person in its Audience. Records stay readable after a
-  cancellation.
+  cancellation. Members can report Present or Absent for seven days after the event ends; once
+  another authorized person records or corrects attendance, the member cannot overwrite it. Staff may
+  record from the start. Only events collecting participation offer attendance; an RSVP never creates
+  an attendance record. A missing record means unknown. The upcoming calendar separately prompts
+  the member for missing required attendance during the self-report window, using the event-date audience.
 - A question that has answers, and an option someone chose, can't be deleted. The check that an answer and
   its question belong to the same Event runs only when the answer is written, so a workflow that moves
   either between Events must keep that true itself.
+
+The normal calendar (including Home) uses the same audience and organising relationships for
+Admins as for other members. All Events in Admin includes every Published and Cancelled Event.
+The admin-only list does not create personal attendance reminders. Detail and management
+authorization is unchanged.
 
 ## Working in the code
 

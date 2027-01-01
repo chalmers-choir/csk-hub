@@ -5,7 +5,7 @@ import { samePostTargets } from "@/core/authz/post-audience"
 import type { Database } from "@/core/db"
 import { post, postTarget } from "@/core/db/schema/posts"
 import { queuePostPublication, queuePostRefresh } from "./refresh"
-import { isPostId } from "./service"
+import { isPostId } from "./post-id"
 
 /** Validated content with its publisher and audience, which never default to all of CSK. */
 export type PostContent = { title: string; body: RichTextDocument } & PostAddress

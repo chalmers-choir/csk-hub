@@ -10,7 +10,8 @@ the Compose stack in [`deploy/`](../../deploy).
 1. Change `VERSION`. Nothing else declares a release.
 2. Add `releases/v<VERSION>.json` with the announcement in `sv`, `en` and `de`
    ([format](https://github.com/chalmers-choir/csk-shared/tree/main/packages/release-notes)). Members
-   read it at `/changelog`. For a release with nothing to tell them, a reviewer can exempt it with the
+   read it at `/changelog`. Shared DEV commit previews show the release history up to the
+   checked-out `VERSION` without a current-release announcement. For a release with nothing to tell them, a reviewer can exempt it with the
    label `skip-whats-new`.
 3. Open the PR and review the preview it gets: the announcement, the list of PRs and where it deploys.
 4. Merge. The workflow runs the [checks](../development/testing.md#which-checks-to-run) on the merged
@@ -44,18 +45,25 @@ the five named accounts can sign in. Their password is in csk-infra's `secrets/d
 | `ENVIRONMENT` | `development`. The command refuses anything else |
 | `DEMO_PASSWORD` | The password of the five accounts |
 | `DEMO_SIGN_IN_CLIENTS` | The other applications' sign-in clients, separated by spaces: `<application>,<origin>,<client ID>,<client secret>` |
+| `DEMO_BOOKIE_SERVICE_CLIENT` | JSON object with distinct `clientId` and `clientSecret`, matching Bookie service credentials; required when Bookie login is seeded |
+| `DEMO_OPS_SERVICE_CLIENT` | Optional JSON object with `clientId` and `clientSecret`, matching the `development` credentials in staging Ops |
 
 The command also refuses a database with anyone in it who isn't a demo person, and then adds nothing.
 
 The clients live in Hub's database, so without them nobody could sign in to the other applications on dev
 after a reset. When an application's callback or access changes, also change `sign-in-clients.ts` beside
-the seeds.
+the seeds. Bookie has a separate service identity for Website revalidation. The configured
+`DEMO_BOOKIE_SERVICE_CLIENT` is required when Bookie login is configured. When the optional Ops
+service client is configured, the seed also registers the five DEV API origins and
+their read-only diagnostics scopes. It preserves existing scopes (including website revalidation), refuses incompatible
+existing clients or resources, and never prints the credential pair. Keep the pair in encrypted infrastructure settings.
 
 ## Run the local stack
 
-This runs the release images the way a deployment does, with a PostgreSQL and Redis of its own. Use it
+This runs the release images the way a deployment does, with its own PostgreSQL, Redis and Garage. Use it
 to try the images or to run the [browser journeys](../development/testing.md#browser-journeys) against
-them. For everyday development, use [`bun run dev`](../getting-started.md) instead.
+them. The local stack runs the production images with the explicit `test` environment; deployed environments
+are selected by Compose, not built into an image. For everyday development, use [`bun run dev`](../getting-started.md) instead.
 
 You need Docker and Bun (`bun install` first).
 
@@ -65,12 +73,12 @@ deploy/local-stack.sh validate   # routing, headers, OIDC discovery, sign-in and
                                  # (restarts the API, stops Redis briefly; about two minutes)
 deploy/local-stack.sh logs       # follow the services' logs
 deploy/local-stack.sh down       # stop it, keeping its data
-deploy/local-stack.sh reset      # stop it and delete its database, Redis and certificate data
+deploy/local-stack.sh reset      # stop it and delete its database, Redis, Garage and certificate data
 ```
 
 The Compose project, the database and the local image tags are named after the worktree (its
 directory name and a checksum of its path), so parallel worktrees don't share containers, volumes
-or data. The first `up` writes `deploy/local.env` (ignored by git) with fresh secrets, VAPID keys
+or data. The first `up` writes `deploy/local.env` (ignored by git) with fresh secrets, Garage credentials, VAPID keys
 and the first free ports from 8443 (HTTPS) and 5434 (database); it prints the origin. If another
 program later takes a port, edit `APP_PORT` and `APP_ORIGIN` together, or `DB_PORT`. To
 start over with new secrets, `reset`, then delete `deploy/local.env`.
@@ -82,8 +90,7 @@ it is trusted. This exports it:
 deploy/local-stack.sh compose cp web:/data/caddy/pki/authorities/local/root.crt .
 ```
 
-Email is printed to the API's logs (`EMAIL_MODE=log`). To sign in, create an Admin and open the
-link in the printed invitation:
+The local stack prints its private Mailpit inbox URL on startup. To sign in, create an Admin and open the invitation in that inbox:
 
 ```bash
 deploy/local-stack.sh compose exec api bun cli.ts org bootstrap --yes

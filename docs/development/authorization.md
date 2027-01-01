@@ -28,8 +28,8 @@ Load the context from the database in the same operation. It is trusted, not val
 
 - Pass attributes such as `authorId` and `publishedAt`, never a decision such as `isOwnerOrAdmin`.
 - Never pass ownership, roles, Memberships or Positions that the client submitted.
-- For Group work, pass the Group and complete appointment records. Use org-structure's
-  `getGroupAuthorizationFacts` or `lockGroupAuthorizationFacts`; roster summaries leave out fields that
+- For Group work, pass the Group, all Groups, and the person's Memberships and appointments. Use
+  org-structure's `getGroupAuthorizationFacts`, or `lockRepresentationFacts` for a write; roster summaries leave out fields that
   the policies need.
 - When an operation changes a fact that decides access, pass the proposed value too, so the policy
   can check both. An Event update passes the current and the proposed organiser.
@@ -70,10 +70,12 @@ each feature uses.
 
 1. Add the action and the facts it needs to `PermissionContext` in `model.ts`, or `undefined` if it
    needs none.
-2. Write a synchronous policy function in the matching `*-policies.ts` file and map the action to it in
-   that file's exported object. `adminPolicies` lists its action names in its type; extend that too. A
-   missing policy fails the typecheck.
-3. Cover grants and denials in `policies.test.ts`: missing resources, other actors, each relevant state
+2. Map the action to a rule in the matching `*-policies.ts` file. The file opens with the table of who may
+   do what, and the rules follow as synchronous functions. Name the conditions, so that a rule reads like
+   the sentence in the [domain page](../domain/README.md). Use `isAdmin` or `anyActiveUser` from `actors.ts`
+   when that is the whole rule, and `current-positions.ts` for what someone's Positions allow. A missing
+   policy fails the typecheck.
+3. Cover grants and denials in the test beside the policy file: missing resources, other actors, each relevant state
    of the resource, and an Admin.
 4. From `apps/api`, run `bun run test src/core/authz`, and then `bun run typecheck` from the root.
    `test/authz.typecheck.ts` checks that actions and contexts match.

@@ -76,6 +76,7 @@ export function useUnsavedForm<T>({
       return
     }
     hasCopy.current = true
+    // oxlint-disable-next-line react/set-state-in-effect -- the copy arrives after the first render on purpose.
     setRestored(value)
   }, [storageKey, version])
 

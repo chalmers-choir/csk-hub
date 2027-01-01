@@ -1,5 +1,5 @@
 import { type Browser, expect, type Page, test } from "@playwright/test"
-import { fixtures, mark, marker, primaryNavigation, signIn, sql } from "./support"
+import { fixtures, holdBack, mark, marker, primaryNavigation, signIn, skeletons, sql } from "./support"
 
 const { author, listener, admin, tenor } = fixtures
 
@@ -84,7 +84,13 @@ test("a member publishes to a Choir; its singers see the Post unread, live, and 
   await mark(listening)
 
   await writing.goto("/news")
+  await expect(writing.getByRole("button", { name: "Drafts", exact: true })).toHaveCount(0)
   await writing.getByRole("link", { name: "Write a post" }).click()
+  const publisher = writing.getByRole("dialog", { name: "Publish as" })
+  await expect(publisher).toBeVisible()
+  await expect(writing.getByLabel("Title")).toHaveCount(0)
+  await publisher.getByRole("button", { name: "Myself" }).click()
+  await expect(publisher).toBeHidden()
   await expect(writing.getByRole("heading", { level: 1, name: "Write a post" })).toBeVisible()
   await write(writing, title, "Bring warm clothes.")
   // A Post without an audience cannot be published, and the Member keeps what they wrote.
@@ -110,7 +116,7 @@ test("a member publishes to a Choir; its singers see the Post unread, live, and 
   if (realtime) expect(await marker(listening)).toBe("same document")
   await newsLink(listening).click()
   const card = listening.getByRole("listitem").filter({ hasText: title })
-  await expect(card.getByText("Unread", { exact: true })).toBeVisible()
+  await expect(card.getByRole("img", { name: "Unread" })).toBeVisible()
   await expect(card).toContainText(`${author.name} ·`)
   await card.getByRole("link").click()
   await expect(listening.getByRole("heading", { level: 1, name: title })).toBeVisible()
@@ -118,7 +124,9 @@ test("a member publishes to a Choir; its singers see the Post unread, live, and 
   await expect(newsLink(listening)).not.toContainText("unread")
   await expect(listening.getByRole("button", { name: "Unpublish" })).toHaveCount(0)
   await listening.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "News" }).click()
-  await expect(card.getByText("Unread", { exact: true })).toHaveCount(0)
+  await expect(card.getByRole("img", { name: "Unread" })).toHaveCount(0)
+  await listening.goto("/")
+  await expect(listening.getByRole("main").getByRole("link", { name: new RegExp(title) })).toHaveCount(0)
 
   // A member outside the audience finds nothing, not even by the Post's own address.
   await outside.goto("/news")
@@ -126,6 +134,19 @@ test("a member publishes to a Choir; its singers see the Post unread, live, and 
   await expect(outside.getByText(title)).toHaveCount(0)
   await outside.goto(personalPost)
   await expect(outside.getByRole("heading", { name: "Page not found" })).toBeVisible()
+
+  await coEditing.goto("/news")
+  await expect(coEditing.getByText(title, { exact: true })).toHaveCount(0)
+  await coEditing.goto("/admin")
+  await coEditing.locator('a[href="/admin/all-posts"]').click()
+  await expect(coEditing.getByRole("heading", { name: "All Posts", exact: true, level: 1 })).toBeVisible()
+  const adminCard = coEditing.getByRole("listitem").filter({ hasText: title })
+  await expect(adminCard).toBeVisible()
+  await expect(adminCard.getByRole("img", { name: "Unread" })).toHaveCount(0)
+  await adminCard.getByRole("link").click()
+  await expect(coEditing.getByRole("heading", { name: title, exact: true, level: 1 })).toBeVisible()
+  await outside.goto("/admin/all-posts")
+  await expect(outside.getByRole("heading", { name: "No access" })).toBeVisible()
 })
 
 test("searching the feed finds a Post by a word in its text", async () => {
@@ -163,7 +184,8 @@ test("a Group's recalled Post is shared with its co-editors, who can revise and 
   await listening.goto("/news")
   await mark(listening)
   await writing.goto("/news/new")
-  await address(writing, { publisher: gigName, audience: choirName })
+  await writing.getByRole("dialog", { name: "Publish as" }).getByRole("button", { name: gigName }).click()
+  await address(writing, { audience: choirName })
   await write(writing, title, "Meet at the north pier.")
   await writing.getByRole("button", { name: "Publish", exact: true }).click()
   await expect(writing.getByRole("heading", { level: 1, name: title })).toBeVisible()
@@ -180,11 +202,13 @@ test("a Group's recalled Post is shared with its co-editors, who can revise and 
   await writing.getByRole("alertdialog").getByRole("button", { name: "Unpublish" }).click()
   await expect(writing).toHaveURL(/\/news$/)
   await expect(writing.getByText("Post unpublished")).toBeVisible()
+  await writing.getByRole("button", { name: "Drafts", exact: true }).click()
   await expect(writing.getByRole("link", { name: new RegExp(`${title}\\s*Recalled`) })).toBeVisible()
   await listening.reload()
   await expect(listening.getByText(title)).toHaveCount(0)
 
   await coEditing.goto("/news")
+  await coEditing.getByRole("button", { name: "Drafts", exact: true }).click()
   const shared = coEditing.getByRole("link", { name: new RegExp(`${title}\\s*Recalled`) })
   await shared.click()
   await expect(coEditing.getByRole("heading", { level: 1, name: "Edit recalled group post" })).toBeVisible()
@@ -192,7 +216,73 @@ test("a Group's recalled Post is shared with its co-editors, who can revise and 
   await coEditing.getByRole("button", { name: "Publish", exact: true }).click()
   await expect(coEditing.getByRole("heading", { level: 1, name: `${title} (new time)` })).toBeVisible()
   await expect(coEditing.getByText(`Last edited by ${admin.name}`)).toBeVisible()
+  await expect(coEditing.getByText(`Posted by ${author.name}`)).toHaveCount(0)
 
   await listening.goto("/news")
   await expect(listening.getByRole("listitem").filter({ hasText: `${title} (new time)` })).toBeVisible()
+})
+
+test("scrolling the last post into view loads the next page automatically", async () => {
+  const keyword = `paging${run}`
+  const body = {
+    type: "doc",
+    content: [{ type: "paragraph", content: [{ type: "text", text: "A pagination fixture." }] }]
+  }
+  const choir = await sql('select id from "group" where name = $1', [choirName])
+  const inserted = await sql(
+    `insert into post (title, body, author_id, audience_all, published_at, first_published_at)
+     select $1 || ' ' || number, $2::jsonb, $3, false, now() - number * interval '1 second', now() - number * interval '1 second'
+     from generate_series(1, 21) as number returning id`,
+    [keyword, JSON.stringify(body), author.id]
+  )
+  for (const row of inserted.rows)
+    await sql("insert into post_target (post_id, group_id) values ($1, $2)", [row.id, choir.rows[0].id])
+  await listening.setViewportSize({ width: 390, height: 844 })
+  await listening.goto(`/news?query=${keyword}`)
+  const last = listening.getByRole("listitem").filter({ hasText: `${keyword} 20` })
+  await expect(last).toBeVisible()
+  await expect(listening.getByText(`${keyword} 21`, { exact: true })).toHaveCount(0)
+  await last.scrollIntoViewIfNeeded()
+  await expect(listening.getByText(`${keyword} 21`, { exact: true })).toBeVisible()
+})
+
+test("a Post opens from the feed before its own read answers, which then brings the controls or refuses it", async () => {
+  const title = `Opens at once ${run}`
+  const text = `All of the text ${run}`
+  const body = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text }] }] }
+  const inserted = await sql(
+    `insert into post (title, body, author_id, audience_all, published_at, first_published_at)
+     values ($1, $2::jsonb, $3, true, now(), now()) returning id`,
+    [title, JSON.stringify(body), author.id]
+  )
+  const id = inserted.rows[0].id
+  const readPath = `/api/v1/posts/${id}`
+  const post = writing.getByRole("article")
+  const edit = writing.getByRole("main").getByRole("link", { name: "Edit" })
+
+  await writing.goto(`/news?query=${encodeURIComponent(title)}`)
+  const answer = await holdBack(writing, readPath)
+  const markedRead = writing.waitForRequest((request) => new URL(request.url()).pathname === `${readPath}/read`)
+  await writing.getByRole("link", { name: new RegExp(title) }).click()
+  await expect(post.getByRole("heading", { level: 1, name: title })).toBeVisible()
+  await expect(post.getByText(text)).toBeVisible()
+  await expect(skeletons(writing)).toHaveCount(0)
+  await expect(writing).toHaveTitle(new RegExp(title))
+  await expect(edit).toHaveCount(0)
+  await markedRead
+  // The feed is gone, not kept hidden behind the Post.
+  await expect(writing.getByText(text)).toHaveCount(1)
+  answer()
+  await expect(edit).toBeVisible()
+  await expect(post.getByText(text)).toBeVisible()
+
+  // A feed that still lists a Post the reader may no longer see ends on the same page as its address does.
+  await writing.goto(`/news?query=${encodeURIComponent(title)}`)
+  await writing.route(
+    (url) => url.pathname === readPath,
+    (route) => route.fulfill({ status: 404, json: { code: "NOT_FOUND" } })
+  )
+  await writing.getByRole("link", { name: new RegExp(title) }).click()
+  await expect(writing.getByRole("heading", { name: "Page not found" })).toBeVisible()
+  await expect(post).toHaveCount(0)
 })

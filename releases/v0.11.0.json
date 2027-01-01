@@ -1,0 +1,33 @@
+{
+  "version": "0.11.0",
+  "date": "2026-12-29",
+  "locales": {
+    "en": {
+      "summary": "Administrators have more control over how applications connect to CSK Hub.",
+      "changes": [
+        {
+          "title": "Application and API access",
+          "description": "Administrators can register APIs, manage application sign-in and service access separately, and control which permissions applications can use."
+        }
+      ]
+    },
+    "sv": {
+      "summary": "Administratörer får bättre kontroll över hur applikationer ansluter till CSK Hub.",
+      "changes": [
+        {
+          "title": "Applikationer och API-åtkomst",
+          "description": "Administratörer kan registrera API:er, hantera inloggning och tjänsteåtkomst separat och styra vilka behörigheter applikationerna får använda."
+        }
+      ]
+    },
+    "de": {
+      "summary": "Administratoren können besser steuern, wie Anwendungen auf CSK Hub zugreifen.",
+      "changes": [
+        {
+          "title": "Anwendungen und API-Zugriff",
+          "description": "Administratoren können APIs registrieren, die Anmeldung und den Dienstzugriff getrennt verwalten und festlegen, welche Berechtigungen Anwendungen nutzen dürfen."
+        }
+      ]
+    }
+  }
+}

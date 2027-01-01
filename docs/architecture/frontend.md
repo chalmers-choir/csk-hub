@@ -69,14 +69,58 @@ follows the system setting while the choice is system and applies a choice made 
 Components read and change the choice with `useTheme()`. When you change what the choice means,
 change the script in `index.html` too; `e2e/theme.e2e.ts` checks the first paint.
 
+## Design language
+
+How the app looks and moves is decided in `shared/ui`, so that it can change without touching a screen:
+
+- `theme.css` holds the colours, corners, fonts and materials. A screen names a role, such as `text-success` or
+  `bg-muted`, never a shade such as `text-green-700`; an architecture test checks it.
+- `motion.ts` holds the springs and shared movements. `main.tsx` applies the visitor's reduced-motion setting to
+  everything built with Motion, so components don't.
+- `page-movement.css` says how one page gives way to the next, with the browser's view transitions. See
+  [page movement](#page-movement).
+- `base/` holds shadcn's full set of controls, also those no screen uses yet. Change a control's look here rather than
+  overriding it where it is used.
+
+Wrap base controls in a component of their own when they share **behaviour**, not when they look alike.
+`ConfirmDialog` stays open while its action runs and shows what went wrong, and `CommandDialog` does the same for a
+form, so a screen can't forget it. Dialogs that only look similar stay separate: each new option such a wrapper needs
+for one caller is a sign that it should not be shared.
+
+### Page movement
+
+Opening a page below the one on screen, such as a Post from News, moves forward; returning moves back, also with the
+browser's own back button. `app/page-movement.ts` works the direction out from the two addresses, so a new page
+needs nothing of its own. Sections lie side by side and change without movement. The header and the quick-access bar
+stay still, and `app/globals.css` names the parts that move.
+
+- A page that takes long enough to show its loading state doesn't move: the loading state takes its place at once.
+- A route shown inside the page above it, as a conversation is beside the inbox, sets `staticData: { pane: true }`.
+  It moves as a page on phones; from `md` up the page around it stays.
+- With reduced motion the pages only fade. A browser without view transitions changes page at once.
+
+The router starts the transition, not React's `<ViewTransition>`. The router's pages come from an external store,
+which React always renders at once, and `<ViewTransition>` only animates updates that React may defer.
+
 ## Data and instant navigation
 
 Queries default to `staleTime: 0`, a 30-minute `gcTime` and no refetch on focus. A revisited page
 renders its cached data at once and refreshes it in the background; the loading state shows only
 when nothing is cached. Links (TanStack Router's `Link`) load the destination's code and data on
-hover, focus or touch. Real-time events invalidate the queries they affect: add a
+hover, focus or touch. After the first signed-in page renders, the shell also warms the main
+entry pages a few at a time during idle time, and the code of the pages for a single Post, Event, member
+and Conversation, without reading individual records or Admin pages.
+It skips hidden, offline and data-saving browsers. Real-time events invalidate the queries they affect: add a
 feature's query keys to `affectedReads` in `realtime-reads.ts` for the event kinds that change them
 (see [real-time delivery](realtime.md)).
+
+A Post or Event opened from a list doesn't wait for its own read. When the News feed or the calendar already
+holds it, its route calls `startLoading` instead of `load`, so the page opens at once. The screen suspends on the
+read inside the route's own `Suspense`, whose fallback shows what the list knew: the whole Post, or the Event's title,
+time and place.
+What the reader may do, such as editing or answering, appears with the page's own read. Look the record up in the
+feature's `queries.ts` (`postFromFeed`, `eventFromCalendar`) and never put it in the cache as the page's own data,
+which would claim permissions the list doesn't know.
 
 A paged collection is an `infiniteQueryOptions` read in the feature's `queries.ts`. The screen
 reads it with `useSuspenseInfiniteQuery` and loads more in place with `fetchNextPage`, not through

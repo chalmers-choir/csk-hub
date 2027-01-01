@@ -1,8 +1,9 @@
-import { createRootRouteWithContext, HeadContent, Outlet, redirect } from "@tanstack/react-router"
-import { RouteError } from "@/app/ErrorScreens"
+import { createRootRouteWithContext, HeadContent, Outlet, redirect, useMatches } from "@tanstack/react-router"
+import { lazy, Suspense } from "react"
+import { PendingScreen, RouteError } from "@/app/ErrorScreens"
 import type { RouterContext } from "@/app/pages"
 import { canonicalPathname } from "@/core/auth/route-access"
-import { sessionQuery } from "@/core/auth/session"
+import { sessionQuery, sessionScope, useSession } from "@/core/auth/session"
 import { appTitle } from "@/core/navigation/page-title"
 
 /**
@@ -20,18 +21,49 @@ export const Route = createRootRouteWithContext<RouterContext>()({
       const suffix = location.href.match(/[?#].*$/)?.[0] ?? ""
       throw redirect({ href: pathname + suffix, replace: true })
     }
-    return { session: await context.queryClient.ensureQueryData(sessionQuery) }
+    return { session: await context.queryClient.query({ ...sessionQuery, staleTime: "static" }) }
   },
   head: () => appTitle,
   component: Root,
   errorComponent: RouteError
 })
 
+declare module "@tanstack/react-router" {
+  interface StaticDataRouteOption {
+    /** Layout only. The _app route owns the sign-in guard; optional pages also render publicly. */
+    shell?: "required" | "optional"
+    /** Shown inside the page of the route above, which stays in place when this one opens. */
+    pane?: true
+  }
+}
+
+const SignedInShell = lazy(() =>
+  import("@/app/shell/SignedInShell").then((module) => ({ default: module.SignedInShell }))
+)
+
 function Root() {
   return (
     <>
       <HeadContent />
-      <Outlet />
+      <ShellOutlet />
     </>
+  )
+}
+
+function ShellOutlet() {
+  const shell = useMatches({
+    select: (matches) => matches.findLast((match) => match.staticData.shell)?.staticData.shell
+  })
+  const session = useSession()
+
+  if (!shell) return <Outlet />
+  if (!session) return shell === "optional" ? <Outlet /> : null
+
+  return (
+    <Suspense fallback={<PendingScreen />}>
+      <SignedInShell key={sessionScope(session)}>
+        <Outlet />
+      </SignedInShell>
+    </Suspense>
   )
 }

@@ -2,7 +2,8 @@ import type { user } from "@/core/db/schema/auth"
 import type { event } from "@/core/db/schema/events"
 import type { group, positionAppointment } from "@/core/db/schema/org-structure"
 import type { post, postTarget } from "@/core/db/schema/posts"
-import type { AudienceMembership, AudienceTarget } from "./event-audience"
+import type { AudienceTarget } from "./audience-target"
+import type { AudienceMembership } from "./event-audience"
 
 /** Loaded on the server by the feature performing the operation. */
 export type PostAttributes = Readonly<
@@ -11,7 +12,7 @@ export type PostAttributes = Readonly<
     "id" | "authorId" | "publishedAt" | "discardedAt" | "publisherGroupId" | "firstPublishedAt" | "audienceAll"
   >
 >
-export type GroupAttributes = Readonly<Pick<typeof group.$inferSelect, "id" | "type" | "active">>
+export type GroupAttributes = Readonly<Pick<typeof group.$inferSelect, "id" | "type" | "active" | "organisationYear">>
 export type MemberAttributes = Readonly<Pick<typeof user.$inferSelect, "id" | "banned">>
 
 /** Dated appointments use Stockholm calendar dates and exclusive end boundaries. */
@@ -33,19 +34,21 @@ type PostContext = Readonly<{
   relationships?: PostRelationships
   targets?: readonly PostAudienceTarget[]
 }>
-type GroupContext = Readonly<{ group: GroupAttributes | null }>
-type GroupWorkContext = GroupContext &
-  Readonly<{
-    positionAppointments: readonly PositionAppointmentAttributes[]
-  }>
-/** Every Group's type and state, so a policy can tell which appointments and Targets name the Board or a Choir. */
-type GroupCatalogueContext = Readonly<{ groups: readonly GroupAttributes[] }>
-type RehearsalScheduleContext = GroupCatalogueContext &
-  Readonly<{ positionAppointments: readonly PositionAppointmentAttributes[] }>
+/** Every Group with the actor's appointments, so a policy can tell which of them are on the Board or in a Choir. */
+export type OrganisationFacts = Readonly<{
+  groups: readonly GroupAttributes[]
+  positionAppointments: readonly PositionAppointmentAttributes[]
+}>
+/** Being in a Group, whether directly or through a Position. */
+export type GroupMembershipAttributes = Readonly<
+  { userId: string } & Pick<AudienceMembership, "groupId" | "startDate" | "endDate">
+>
+/** What decides which Groups the actor may act for, on `today` or else the current date. */
+export type RepresentationFacts = OrganisationFacts &
+  Readonly<{ memberships: readonly GroupMembershipAttributes[]; today?: string }>
+type GroupWorkContext = RepresentationFacts & Readonly<{ group: GroupAttributes | null }>
 export type EventAttributes = Readonly<Pick<typeof event.$inferSelect, "id" | "organiserGroupId" | "type" | "seriesId">>
-type EventContext = GroupWorkContext &
-  GroupCatalogueContext &
-  Readonly<{ event: EventAttributes | null; targets: readonly AudienceTarget[] }>
+type EventContext = GroupWorkContext & Readonly<{ event: EventAttributes | null; targets: readonly AudienceTarget[] }>
 /** What an update would make the Event, for checking that a scheduling grant still applies. */
 export type ProposedEventAttributes = Readonly<{
   type: (typeof event.$inferSelect)["type"]
@@ -60,6 +63,25 @@ type EventViewContext = Omit<EventContext, "event"> &
     audienceMemberships: readonly AudienceMembership[]
     now: Date
   }>
+
+export type AttendanceEventAttributes = EventAttributes &
+  Readonly<Pick<typeof event.$inferSelect, "status" | "participationMode" | "startsAt" | "endsAt">>
+type OwnAttendanceContext = Readonly<{
+  /** Their own record as it stands, or null when nobody has recorded it. */
+  ownRecord: { recordedBy: string | null } | null
+  event: Omit<AttendanceEventAttributes, "id" | "organiserGroupId" | "seriesId"> | null
+  targets: readonly AudienceTarget[]
+  memberships: readonly AudienceMembership[]
+  now: Date
+}>
+/** One member's attendance, for the people responsible for the Event or the member. */
+type MemberAttendanceContext = Omit<EventContext, "event"> &
+  Readonly<{
+    event: AttendanceEventAttributes | null
+    memberMemberships: readonly AudienceMembership[]
+    now: Date
+  }>
+
 type MemberContext = Readonly<{ member: MemberAttributes | null }>
 
 /**
@@ -68,6 +90,7 @@ type MemberContext = Readonly<{ member: MemberAttributes | null }>
  */
 export type PermissionContext = {
   "app.access": undefined
+
   "post.create": undefined
   "post.read": PostContext
   "post.readAttribution": PostContext
@@ -76,27 +99,34 @@ export type PermissionContext = {
   "post.unpublish": PostContext
   "post.discard": PostContext
   "post.address": PostContext & Readonly<{ proposed: PostAddress; publishing: boolean }>
-  "group.publishPost": GroupWorkContext & Readonly<{ today?: string }>
-  "group.manageContent": GroupWorkContext
+
+  "group.publishPost": GroupWorkContext
   "group.manageEvents": GroupWorkContext
-  "group.manageMemberships": GroupContext
-  "group.managePositions": GroupContext
+
   "member.read": MemberContext
   "member.readEmail": MemberContext
   "member.editProfile": MemberContext
-  "oidcClient.manage": undefined
-  "admin.access": undefined
-  "event.create": GroupWorkContext
-  "event.read": EventContext
+
+  "event.create": GroupWorkContext & Readonly<{ type: EventAttributes["type"] }>
   "event.view": EventViewContext
+  "event.manage": EventContext
   "event.update": EventContext &
-    Readonly<{ proposedOrganiser: GroupWorkContext; proposedEvent: ProposedEventAttributes }>
+    Readonly<{ proposedOrganiser: GroupAttributes | null; proposedEvent: ProposedEventAttributes }>
   "event.changeStatus": EventContext
   "event.delete": EventContext
   "event.administer": undefined
-  "event.scheduleRehearsals": RehearsalScheduleContext & Readonly<{ choirGroupId?: string }>
+  "event.scheduleRehearsals": OrganisationFacts & Readonly<{ choirGroupId?: string }>
+
+  "attendance.reportOwn": OwnAttendanceContext
+  "attendance.view": MemberAttendanceContext
+  "attendance.record": MemberAttendanceContext
+
   "org.manage": undefined
+  "org.manageGigGroups": OrganisationFacts
+
+  "admin.access": undefined
   "user.administer": undefined
+  "oidcClient.manage": undefined
   "notification.broadcast": undefined
 }
 

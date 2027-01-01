@@ -1,0 +1,211 @@
+import { createRoute, z } from "@hono/zod-openapi"
+import type { Context } from "hono"
+import {
+  commandResponses,
+  createRouter,
+  domainError,
+  errorResponses,
+  forbidden,
+  jsonBody,
+  jsonResponse,
+  notFound,
+  requireMember,
+  validationFailure,
+  validationHook,
+  zodIssues
+} from "@/core/http"
+import { GroupLabelSchema } from "@/features/org-structure"
+import { withEventPermission } from "../access"
+import { createEvent, updateEvent } from "../events"
+import { getEventEditor, getEventFormOptions } from "../read-models/editor/query"
+import { eventChanged, eventsAccess } from "./context"
+import { EventFormBodySchema, eventFormSchema } from "./event-input"
+import {
+  commandFailures,
+  eventIdParams,
+  EventStatusSchema,
+  EventTypeSchema,
+  NullableEventDocumentSchema,
+  ParticipationModeSchema,
+  violations,
+  VoiceFamilySchema
+} from "./schemas"
+
+const FormOptionsSchema = z
+  .object({
+    locations: z.array(z.object({ id: z.string(), name: z.string(), active: z.boolean() })),
+    groups: z
+      .array(z.object({ id: z.string(), active: z.boolean(), label: GroupLabelSchema }))
+      .openapi({ description: "Every Group the form may name, unsorted: clients sort by their own label." }),
+    organiserGroupIds: z.array(z.string()).openapi({ description: "The Groups offered as the Organiser group." }),
+    concertOrganiserGroupIds: z
+      .array(z.string())
+      .openapi({ description: "Further Groups that the caller may organise only a Concert for." }),
+    users: z
+      .array(z.object({ id: z.string(), name: z.string(), email: z.string().nullable() }))
+      .openapi({ description: "Emails only for Admins; null for everyone else." })
+  })
+  .openapi("EventFormOptions", { description: "Presentation only; every write validates its choices again." })
+
+const FormValuesSchema = z
+  .object({
+    type: EventTypeSchema,
+    title: z.string(),
+    description: NullableEventDocumentSchema,
+    allDay: z.boolean(),
+    startsAt: z.string(),
+    endsAt: z.string(),
+    firstDay: z.string(),
+    lastDay: z.string(),
+    callTime: z.string(),
+    respondBy: z.string(),
+    participationMode: ParticipationModeSchema,
+    locationId: z.string(),
+    locationText: z.string(),
+    organiserGroupId: z.string(),
+    leaderUserId: z.string(),
+    responsibleUserId: z.string(),
+    contactName: z.string(),
+    contactDetails: z.string(),
+    costInfo: z.string(),
+    targets: z.array(z.object({ groupId: z.string(), voiceFamily: VoiceFamilySchema.or(z.literal("")) })),
+    details: z.array(z.object({ label: z.string(), value: z.string() }))
+  })
+  .openapi("EventFormValues", {
+    description:
+      "The stored Event in the form's terms: Stockholm wall-clock times, calendar dates, blanks as empty strings."
+  })
+
+const EventEditorSchema = z
+  .object({
+    id: z.string(),
+    title: z.string(),
+    status: EventStatusSchema,
+    values: FormValuesSchema,
+    options: FormOptionsSchema,
+    impact: z
+      .object({ responses: z.int(), registrations: z.int(), attendance: z.int() })
+      .openapi({ description: "What deleting the Event removes with it." })
+  })
+  .openapi("EventEditor")
+
+/** The Event form as the module's input, or the 400 explaining why there is none. */
+function readForm(c: Context, body: z.infer<typeof EventFormBodySchema>) {
+  const parsed = eventFormSchema.safeParse(body)
+  if (parsed.success) return { input: parsed.data }
+  return { failure: validationFailure(c, zodIssues(parsed.error)) }
+}
+
+const getEventFormOptionsRoute = createRoute({
+  method: "get",
+  middleware: requireMember,
+  path: "/events/form-options",
+  operationId: "getEventFormOptions",
+  summary: "What the new Event form may choose from. Refused to a caller who may create no Event.",
+  tags: ["events"],
+  responses: {
+    200: jsonResponse("The options.", FormOptionsSchema),
+    401: errorResponses[401],
+    403: errorResponses[403]
+  }
+})
+
+const createEventRoute = createRoute({
+  method: "post",
+  middleware: requireMember,
+  path: "/events",
+  operationId: "createEvent",
+  summary: "Creates a Draft Event, organised by a Group the caller may organise for (any, for Admins).",
+  tags: ["events"],
+  request: jsonBody(EventFormBodySchema),
+  responses: {
+    201: jsonResponse("The new Event.", z.object({ id: z.string() }).openapi("CreatedEvent")),
+    ...commandFailures
+  }
+})
+
+const getEventEditorRoute = createRoute({
+  method: "get",
+  middleware: requireMember,
+  path: "/events/{eventId}/editor",
+  operationId: "getEventEditor",
+  summary: "An Event as its managers edit it, with the form's options and what deleting it would remove.",
+  description: "404 for an Event the caller may not manage, as for a missing one.",
+  tags: ["events"],
+  request: { params: eventIdParams },
+  responses: {
+    200: jsonResponse("The Event.", EventEditorSchema),
+    401: errorResponses[401],
+    404: errorResponses[404]
+  }
+})
+
+const updateEventRoute = createRoute({
+  method: "put",
+  middleware: requireMember,
+  path: "/events/{eventId}",
+  operationId: "updateEvent",
+  summary: "Saves the whole Event form as one change. The status is untouched.",
+  description: "The caller must manage the Event both as it is and as it would be after the change.",
+  tags: ["events"],
+  request: { params: eventIdParams, ...jsonBody(EventFormBodySchema) },
+  responses: { ...commandResponses("Saved."), 409: violations }
+})
+
+/** The Event form: what it chooses from, the Event it opens with, and saving it. */
+export const eventFormRouter = createRouter()
+  .openapi(getEventFormOptionsRoute, async (c) => {
+    const access = eventsAccess(c.var.services.database, c.var.actor)
+    const { canCreate, ...options } = await getEventFormOptions(access)
+    if (!canCreate) return forbidden(c)
+    return c.json(options, 200)
+  })
+  .openapi(createEventRoute, async (c) => {
+    const access = eventsAccess(c.var.services.database, c.var.actor)
+    const { input, failure } = readForm(c, c.req.valid("json"))
+    if (failure) return failure
+    const result = await withEventPermission(
+      access,
+      {
+        action: "event.create",
+        eventId: null,
+        proposed: { organiserGroupId: input.organiserGroupId ?? null, type: input.type }
+      },
+      (database, actorId) => createEvent(database, { ...input, createdBy: actorId })
+    )
+    if (!result.success) return domainError(c, result.error)
+    return c.json({ id: result.data.id }, 201)
+  })
+  .openapi(
+    getEventEditorRoute,
+    async (c) => {
+      const access = eventsAccess(c.var.services.database, c.var.actor)
+      const { eventId } = c.req.valid("param")
+      const editor = await getEventEditor(access, eventId)
+      if (!editor) return notFound(c)
+      const { canCreate: _canCreate, ...options } = editor.options
+      return c.json(
+        {
+          ...editor,
+          options
+        },
+        200
+      )
+    },
+    validationHook({ invalidParams: notFound })
+  )
+  .openapi(updateEventRoute, async (c) => {
+    const access = eventsAccess(c.var.services.database, c.var.actor)
+    const { eventId } = c.req.valid("param")
+    const { input, failure } = readForm(c, c.req.valid("json"))
+    if (failure) return failure
+    const proposed = {
+      organiserGroupId: input.organiserGroupId ?? null,
+      type: input.type,
+      targets: input.targets ?? []
+    }
+    const result = await withEventPermission(access, { action: "event.update", eventId, proposed }, (database) =>
+      updateEvent(database, { ...input, eventId })
+    )
+    return eventChanged(c, result)
+  })

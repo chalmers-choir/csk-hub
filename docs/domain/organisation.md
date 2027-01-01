@@ -63,15 +63,6 @@ tenure stays in history. For David to continue next year takes a new appointment
 - An archived Group keeps its history, and past periods can still be recorded or corrected in it.
   Archiving a Choir archives its Sections. Annual Groups end with their year and aren't archived by hand.
 
-### Leaving CSK
-
-- Marking someone as a [Former member](glossary.md#people-and-posts) ends their current periods that day and removes those that
-  begin on it or later. Earlier ones stay as they are. The form first shows what will change.
-- A Former member gets no place that reaches past today: no such new Membership or appointment, and no
-  correction that makes a period do so when it didn't before. Past periods can still be recorded and
-  corrected, so that their history can be filled in.
-- Returning as an Active or Passive member brings no earlier place back.
-
 ### Positions
 
 - A Position has at most one holder in its context at a time, and a person holds at most one Position on
@@ -96,13 +87,22 @@ tenure stays in history. For David to continue next year takes a new appointment
 ### Names
 
 - Only Choirs, gig groups and Other Groups store a name. An annual Group is named by its type and year.
+- As publisher, organiser or audience, this year's Group goes by its type alone: people post as the Board, not
+  as Board 26/27. The year returns once another Board has taken over, and history always shows it.
 - A Section is named by its Choir and Voice, such as KKB, which holds both B1 and B2 singers. Renaming
   a Choir renames its Sections and changes nothing else.
+- A singer goes by their Choir and own Voice division, such as KKB1, also when the Section is KKB. KKB
+  means the Section as a whole, as when it books a rehearsal.
 
 ### Voices
 
-A Voice is a family (S, A, T, B) or one of its divisions (S1 to B2). What someone can sing is
-self-reported, stored in divisions, edited only by themselves, and separate from their placement.
+A Voice is a family (S, A, T, B) or one of its divisions (S1 to B2). What someone can sing is stored in
+divisions. They tick it themselves, and nobody else can change it, with one exception: being placed in a
+Section ticks the Voice they sing there.
+
+- They cannot untick a Voice while they are placed to sing it, now or from a later date.
+- After they change Voice or leave the Choir it stays ticked, and they may untick it.
+- A placement that is already over when it is recorded ticks nothing.
 
 ### Reminders, not rules
 
@@ -112,8 +112,12 @@ is shown with a way to replace them.
 
 ## Managing it
 
-All of these pages are for Admins today. Each has one future audience, so access can later be given page
-by page.
+The Admin menu shows only the pages the signed-in User is authorized to use. Admins manage the full
+organisation. Current organisation or choir Gigmästare (in an active Board or Choir, respectively)
+may manage every gig group, including its name, archive, line-up and Gigledare. This does not grant
+access to any other organisation or history administration. A Gigledare or membership in Gigmästeriet
+alone does not grant gig group management. Rehearsal scheduling is separately available to Board
+position holders and conductors (for their own Choir).
 
 | Page | What it manages |
 | --- | --- |
@@ -142,17 +146,24 @@ belong on the pages above. Every member can read it; Admins edit it.
 
 ## Working in the code
 
-The feature is [`features/org-structure`](../../apps/api/src/features/org-structure) in the API. The
-catalogue and date rules that both apps use are in
+The feature is [`features/org-structure`](../../apps/api/src/features/org-structure) in the API. One
+person's side of it, reading and correcting their history, is
+[`features/member-history`](../../apps/api/src/features/member-history), which uses org-structure through its
+public entrypoints and never the other way round. The catalogue and date rules that both apps use are in
 [`core/org-structure`](../../packages/shared/src/core/org-structure) in the shared package, and the Voice
 types in [`features/voice/model`](../../packages/shared/src/features/voice/model).
 
-- **Write only through the feature's commands.** They lock per User and then per Position, and return a
-  typed violation when a rule refuses. Seeds are the deliberate exception and must keep the same rules.
-- **The departure and the status change are one transaction.** `departFromGroups` takes the same lock per
-  User that the check for a Former member relies on; `planDeparture` lists what it would do.
-- **Read with the `listEffective…` functions** when you need who belongs, and
-  `getGroupAuthorizationFacts` for permissions.
+- **Write only through org-structure's commands**, from member history too. They lock per User and then per
+  Position, and return a typed violation when a rule refuses. Seeds are the deliberate exception and must
+  keep the same rules.
+- **Departure and Association membership status change together.** Departing ends or cancels the relevant periods under the same User lock.
+- **Read who belongs with `listMembershipsOnDate` or `listMembershipsOfUser`.** They include the
+  Memberships a Position grants, which are never stored. Permissions use `getGroupAuthorizationFacts`.
+- **Each file is one subject.** `singers.ts`, `appointments.ts`, `direct-membership.ts` and
+  `group-management.ts` hold the commands, `roster-commands.ts` combines them for the Admin pages, and
+  `choir-placements.ts` and `history-plan.ts` hold the commands that member history offers, here because
+  they share the locks and rules of the others. `membership-rules.ts` and `period-rules.ts` are the rules
+  they share, and `read-models/` is every read.
 - **Permission is the route's job.** Commands and read models check none; a middleware on
   `/api/v1/organisation` requires `org.manage`.
 - **Adding a Group type or Position** starts in `identifiers.ts` and `catalogue.ts`, which the typecheck

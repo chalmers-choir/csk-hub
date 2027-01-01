@@ -22,7 +22,9 @@ group. People belong through a dated **Membership**. Sections belong to a Choir;
 
 **A Position is a responsibility, not a permission level.** Someone is appointed to a Position, such as
 Ordförande or Stämförälder, in one Group and for a period. That one appointment can also make them a
-member of other Groups, and lets them act for the Group it is held in. An **Admin** is something else: a
+member of other Groups. **Who acts for a Group** depends on its type: any member of a committee, but only
+the Stämförälder of a Section. See
+[Acting for a Group](../architecture/authorization.md#acting-for-a-group). An **Admin** is something else: a
 role on the account.
 
 **Memberships have dates, and the dates decide.** Who may read a Post, who an Event is for and who may
@@ -30,7 +32,8 @@ manage it are worked out from Memberships and appointments when they are needed,
 list. Periods use Stockholm calendar dates, and include the first day but not the end date.
 
 **The Organisational year runs from 1 July to 30 June.** Most committees are a new Group each year:
-Styret 26/27 and Styret 27/28 are two Groups.
+Styret 26/27 and Styret 27/28 are two Groups. **Acting is done as the body, and looking back by year:** whoever
+is on this year's Board posts as the Board, and the year's Group records who that was.
 
 **Publisher and audience are separate.** A Post or an Event can come from one Group and be meant for
 others. Organising an Event for a Choir doesn't make you its audience.

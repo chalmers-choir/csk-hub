@@ -15,3 +15,32 @@ export const capabilitiesQuery = queryOptions({
 export function useCapabilities(): CurrentCapabilities | undefined {
   return useQuery(capabilitiesQuery).data
 }
+
+type AdminPermissions = CurrentCapabilities["permissions"]
+
+const adminPagePermissions = {
+  users: "administerUsers",
+  board: "manageOrganisation",
+  choirs: "manageOrganisation",
+  "choir-positions": "manageOrganisation",
+  committees: "manageOrganisation",
+  "gig-groups": "manageGigGroups",
+  rehearsals: "scheduleRehearsals",
+  events: "administerEvents",
+  notifications: "broadcastNotifications"
+} as const satisfies Record<string, keyof AdminPermissions>
+
+/** The Admin menu contains pages for several independent capabilities. */
+export function canOpenAdmin(permissions: AdminPermissions) {
+  return permissions.admin || Object.values(adminPagePermissions).some((permission) => permissions[permission])
+}
+
+/** New Admin pages default to full Admin access; only explicitly delegated sections use a different capability. */
+export function canOpenAdminPage(permissions: AdminPermissions, pathname: string) {
+  if (pathname === "/admin") return canOpenAdmin(permissions)
+  const section = pathname.split("/")[2]
+  const capability = Object.hasOwn(adminPagePermissions, section)
+    ? adminPagePermissions[section as keyof typeof adminPagePermissions]
+    : "admin"
+  return permissions[capability]
+}

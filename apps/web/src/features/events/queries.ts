@@ -1,7 +1,9 @@
 import {
+  getEventAttendance,
   getEventEditor,
   getEventFormOptions,
   getEventPage,
+  getEventResponses,
   getRehearsalSchedule,
   listAbsenceReasons,
   listLocations,
@@ -11,7 +13,7 @@ import {
 import type { EventFormValues } from "@csk-hub/shared/features/events/form-values"
 import { EVENT_STATUSES, EVENT_TYPES, type EventStatus, type EventType } from "@csk-hub/shared/features/events/model"
 import type { RichTextDocument } from "@csk-hub/shared/features/rich-text/document"
-import { queryOptions } from "@tanstack/react-query"
+import { type InfiniteData, infiniteQueryOptions, type QueryClient, queryOptions } from "@tanstack/react-query"
 import { z } from "zod"
 import { type QueryData, read } from "@/core/api-client/result"
 import { firstSearchParam, searchParam } from "@/core/navigation/search"
@@ -28,26 +30,66 @@ function dateOrNull(value: string | null) {
 
 /** Every Events read, so an Events change refreshes them together. */
 export const eventsQueryKey = ["events"] as const
+const calendarQueryKey = [...eventsQueryKey, "calendar"] as const
+
+/** The chosen organising context survives a reload of the new Event form. */
+export const newEventSearch = z.object({ organiser: searchParam(z.union([z.uuid(), z.literal("unassigned")])) })
 
 /** The Events page's address: `?type=` shows only Events of that type. */
-export const upcomingEventsSearch = z.object({ type: firstSearchParam(z.enum(EVENT_TYPES)) })
+export const upcomingEventsSearch = z.object({
+  type: firstSearchParam(z.enum(EVENT_TYPES)),
+  when: firstSearchParam(z.enum(["upcoming", "recent"]))
+})
 
-/** The caller's upcoming Events and their Events capabilities. */
+type CalendarPeriod = "upcoming" | "recent"
+
+async function readCalendar(query: {
+  when: CalendarPeriod
+  type?: EventType
+  limit?: number
+  cursor?: string
+  scope?: "personal" | "all"
+}) {
+  const data = await read(listUpcomingEvents({ query }))
+  const parse = (item: (typeof data.items)[number]) => ({
+    ...dated(item),
+    response: item.response && { answer: item.response.answer, respondBy: dateOrNull(item.response.respondBy) }
+  })
+  return {
+    events: data.items.map(parse),
+    pendingAttendance: (data.pendingAttendance ?? []).map(parse),
+    permissions: data.permissions,
+    nextCursor: data.nextCursor
+  }
+}
+
+type CalendarPage = Awaited<ReturnType<typeof readCalendar>>
+
+export const memberEventsQuery = (when: CalendarPeriod, type?: EventType, scope: "personal" | "all" = "personal") =>
+  infiniteQueryOptions({
+    queryKey: [...calendarQueryKey, scope, when, type],
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) => readCalendar({ when, type, limit: 20, cursor: pageParam, scope }),
+    getNextPageParam: (page) => page.nextCursor ?? undefined
+  })
+
+// Home's next personal event may be beyond the first page of an administrator's overall calendar.
 export const upcomingEventsQuery = queryOptions({
   queryKey: [...eventsQueryKey, "upcoming"],
-  queryFn: async () => {
-    const upcoming = await read(listUpcomingEvents())
-    return {
-      events: upcoming.items.map((item) => ({
-        ...dated(item),
-        response: item.response && { answer: item.response.answer, respondBy: dateOrNull(item.response.respondBy) }
-      })),
-      permissions: upcoming.permissions
-    }
-  }
+  queryFn: () => readCalendar({ when: "upcoming" })
 })
 
 export type UpcomingEvent = QueryData<typeof upcomingEventsQuery>["events"][number]
+
+/** An Event as Home or the calendar already loaded it: its title, status, time and place. */
+export function eventFromCalendar(queryClient: QueryClient, eventId: string) {
+  const home = queryClient.getQueryData(upcomingEventsQuery.queryKey)
+  const calendars = queryClient.getQueriesData<InfiniteData<CalendarPage>>({ queryKey: calendarQueryKey })
+  const pages = [...(home ? [home] : []), ...calendars.flatMap(([, calendar]) => calendar?.pages ?? [])]
+  return pages
+    .flatMap(({ events, pendingAttendance }) => [...events, ...pendingAttendance])
+    .find((event) => event.id === eventId)
+}
 
 export function eventPageQuery(eventId: string) {
   return queryOptions({
@@ -75,6 +117,7 @@ export type EventPage = QueryData<ReturnType<typeof eventPageQuery>>
 export type EventListFilters = {
   /** Upcoming Events have not ended yet; past ones have. */
   when: "upcoming" | "past"
+  scope: "mine" | "all"
   status?: EventStatus
   type?: EventType
 }
@@ -84,21 +127,22 @@ const when = searchParam(z.enum(["upcoming", "past"]))
 /** The management list's address: `?when=past`, `?status=` and `?type=` filter it. */
 export const eventListSearch = z.object({
   when,
+  scope: searchParam(z.enum(["mine", "all"])),
   status: searchParam(z.enum(EVENT_STATUSES)),
   type: searchParam(z.enum(EVENT_TYPES))
 })
 
 /** The filters an address asks for; the list shows upcoming Events unless it asks for past ones. */
-export function eventListFilters({ when, status, type }: z.output<typeof eventListSearch>): EventListFilters {
-  return { when: when ?? "upcoming", status, type }
+export function eventListFilters({ when, scope, status, type }: z.output<typeof eventListSearch>): EventListFilters {
+  return { when: when ?? "upcoming", scope: scope ?? "mine", status, type }
 }
 
 /** The Events the caller may manage, and their Events capabilities. */
-export function managedEventsQuery({ when, status, type }: EventListFilters) {
+export function managedEventsQuery({ when, scope, status, type }: EventListFilters) {
   return queryOptions({
-    queryKey: [...eventsQueryKey, "managed", { when, status, type }],
+    queryKey: [...eventsQueryKey, "managed", { when, scope, status, type }],
     queryFn: async () => {
-      const managed = await read(listManagedEvents({ query: { when, status, type } }))
+      const managed = await read(listManagedEvents({ query: { when, scope, status, type } }))
       return { items: managed.items.map(dated), permissions: managed.permissions }
     }
   })
@@ -123,20 +167,37 @@ export function eventEditorQuery(eventId: string) {
         values: {
           ...editor.values,
           description: editor.values.description as RichTextDocument | null
-        } as EventFormValues,
-        responses: editor.responses && {
-          ...editor.responses,
-          responses: editor.responses.responses.map((response) => ({
-            ...response,
-            respondedAt: new Date(response.respondedAt)
-          }))
-        }
+        } satisfies EventFormValues
       }
     }
   })
 }
 
 export type EventEditor = QueryData<ReturnType<typeof eventEditorQuery>>
+
+export function eventResponsesQuery(eventId: string) {
+  return queryOptions({
+    queryKey: [...eventsQueryKey, "responses", eventId],
+    queryFn: async () => {
+      const view = await read(getEventResponses({ path: { eventId } }))
+      return {
+        ...view,
+        responses: view.responses.map((response) => ({ ...response, respondedAt: new Date(response.respondedAt) }))
+      }
+    }
+  })
+}
+
+export function eventAttendanceQuery(eventId: string) {
+  return queryOptions({
+    queryKey: [...eventsQueryKey, "attendance", eventId],
+    queryFn: () => read(getEventAttendance({ path: { eventId } }))
+  })
+}
+
+export type EventAttendanceRoster = QueryData<ReturnType<typeof eventAttendanceQuery>>
+
+export type EventResponsesView = QueryData<ReturnType<typeof eventResponsesQuery>>
 
 export const locationsQuery = queryOptions({
   queryKey: [...eventsQueryKey, "locations"],

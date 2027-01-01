@@ -1,25 +1,152 @@
 import { GroupType } from "@csk-hub/shared/core/org-structure"
-import { groupPolicies } from "./group-policies"
+import { anyActiveUser } from "./actors"
+import { canManageWorkOf, groupPolicies, isCurrentGroup } from "./group-policies"
 import type {
   AuthorizationActor,
   AuthorizationPolicies,
   PermissionContext,
+  PostAttributes,
+  PostAudienceTarget,
   PostGroupAttributes,
   PostRelationships
 } from "./model"
 import { currentPostMemberships, matchesPostTarget, samePostTargets } from "./post-audience"
 
-/** Exact active Group representation; Choirs cannot publish Posts, including for Admins. */
-export function canRepresentPostGroup(
+export const postPolicies = {
+  "post.create": anyActiveUser,
+  "post.read": canReadPost,
+  "post.readAttribution": canReadPostAttribution,
+  "post.update": canUpdatePost,
+  "post.address": canAddressPost,
+  "post.publish": canPublishPost,
+  "post.unpublish": canUnpublishPost,
+  "post.discard": canDiscardPost
+} satisfies Pick<AuthorizationPolicies, `post.${string}` & keyof AuthorizationPolicies>
+
+/** A published Post is for its audience and whoever manages it. Anything else is only for those who may edit it. */
+function canReadPost(actor: AuthorizationActor, context: PermissionContext["post.read"]): boolean {
+  const { post, relationships, targets = [] } = context
+  if (!post || post.discardedAt !== null) return false
+  if (post.publishedAt === null) return canUpdatePost(actor, context)
+
+  const isOwnPersonalPost = post.publisherGroupId === null && post.authorId === actor.userId
+  if (actor.isAdmin || isOwnPersonalPost || managesPublisher(actor, context)) return true
+
+  if (post.audienceAll) return true
+  if (!relationships) return false
+  return targets.some((target) => matchesPostTarget(actor, target, relationships))
+}
+
+/** Readers see that a Group published a Post; only those who manage that Group see who wrote it. */
+function canReadPostAttribution(
   actor: AuthorizationActor,
-  group: PostGroupAttributes | null | undefined,
-  relationships?: PostRelationships
+  context: PermissionContext["post.readAttribution"]
 ): boolean {
-  return groupPolicies["group.publishPost"](actor, {
-    group: group ?? null,
-    positionAppointments: relationships?.positionAppointments ?? [],
-    today: relationships?.today
-  })
+  if (!canReadPost(actor, context)) return false
+  return context.post?.publisherGroupId === null || managesPublisher(actor, context)
+}
+
+/**
+ * A Draft that was never published belongs to its author alone, even for an Admin. After that, a Group's Post
+ * follows whoever represents the Group now, and a personal Post stays with its author.
+ */
+function canUpdatePost(actor: AuthorizationActor, context: PermissionContext["post.update"]): boolean {
+  const { post } = context
+  if (!post || post.discardedAt !== null) return false
+
+  const isAuthor = post.authorId === actor.userId
+  if (!hasBeenPublished(post)) return isAuthor
+  if (post.publisherGroupId !== null) return managesPublisher(actor, context)
+
+  const isCurrentlyPublished = post.publishedAt !== null
+  return isAuthor || (actor.isAdmin && isCurrentlyPublished)
+}
+
+function canPublishPost(actor: AuthorizationActor, context: PermissionContext["post.publish"]): boolean {
+  const { post, relationships } = context
+  if (!post || post.publishedAt !== null) return false
+  if (!canUpdatePost(actor, context)) return false
+  if (post.publisherGroupId === null) return true
+
+  return canRepresentPostGroup(actor, findGroup(relationships, post.publisherGroupId), relationships)
+}
+
+function canUnpublishPost(actor: AuthorizationActor, context: PermissionContext["post.unpublish"]): boolean {
+  if (!context.post || context.post.publishedAt === null) return false
+  return canUpdatePost(actor, context)
+}
+
+/** A Group's Post that has been published can be recalled but never discarded. */
+function canDiscardPost(actor: AuthorizationActor, context: PermissionContext["post.discard"]): boolean {
+  const { post } = context
+  if (!post || post.publishedAt !== null) return false
+
+  const isRecalledGroupPost = post.publisherGroupId !== null && post.firstPublishedAt !== null
+  return !isRecalledGroupPost && canUpdatePost(actor, context)
+}
+
+/** Whether the actor may give the Post the proposed publisher and audience. */
+function canAddressPost(actor: AuthorizationActor, context: PermissionContext["post.address"]): boolean {
+  if (!context.relationships) return false
+  if (context.post && !canUpdatePost(actor, context)) return false
+
+  return canChoosePublisher(actor, context) && canChooseAudience(actor, context)
+}
+
+/** Whoever published a Post first stays its publisher. */
+function canChoosePublisher(
+  actor: AuthorizationActor,
+  { post, proposed, relationships, publishing }: PermissionContext["post.address"]
+): boolean {
+  const isPublisherFixed = post !== null && hasBeenPublished(post)
+  if (isPublisherFixed && post.publisherGroupId !== proposed.publisherGroupId) return false
+  if (proposed.publisherGroupId === null) return true
+
+  // The Post of an archived Group, or of last year's committee, can be edited and recalled but never published again.
+  const isEditingPublishedPost = isPublisherFixed && !publishing
+  if (isEditingPublishedPost) return true
+
+  return canRepresentPostGroup(actor, findGroup(relationships, proposed.publisherGroupId), relationships)
+}
+
+/** Everyone in CSK, or Targets that the actor may address. Only a Draft may leave the audience open. */
+function canChooseAudience(actor: AuthorizationActor, context: PermissionContext["post.address"]): boolean {
+  const { post, proposed, relationships, publishing } = context
+  const hasTargets = proposed.targets.length > 0
+  if (proposed.audienceAll && hasTargets) return false
+
+  const willBePublished = publishing || (post !== null && post.publishedAt !== null)
+  const hasAudience = proposed.audienceAll || hasTargets
+  if (willBePublished && !hasAudience) return false
+
+  // Text edits stay possible for an author who has since left the audience.
+  if (!publishing && keepsAddress(context)) return true
+
+  const publisher = findGroup(relationships, proposed.publisherGroupId)
+  return proposed.targets.every((target) => canAddressTarget(actor, target, publisher, relationships))
+}
+
+function keepsAddress({ post, targets = [], proposed }: PermissionContext["post.address"]): boolean {
+  return (
+    post !== null &&
+    post.publisherGroupId === proposed.publisherGroupId &&
+    post.audienceAll === proposed.audienceAll &&
+    samePostTargets(targets, proposed.targets)
+  )
+}
+
+/** Anyone may address a Voice family across CSK. */
+function canAddressTarget(
+  actor: AuthorizationActor,
+  target: PostAudienceTarget,
+  publisher: PostGroupAttributes | undefined,
+  relationships: PostRelationships | undefined
+): boolean {
+  if (target.groupId === null) return target.voiceFamily !== null
+
+  const group = findGroup(relationships, target.groupId)
+  if (!group || !relationships) return false
+  return canAddressPostGroup(actor, group, publisher, relationships)
 }
 
 /** Current audience-selection authority. This never grants ordinary readership. */
@@ -29,110 +156,52 @@ export function canAddressPostGroup(
   publisher: PostGroupAttributes | null | undefined,
   relationships: PostRelationships
 ): boolean {
-  if (!target.active) return false
+  if (!isCurrentGroup(target, relationships.today)) return false
   if (actor.isAdmin) return true
-  if (publisher?.type === GroupType.Board && canRepresentPostGroup(actor, publisher, relationships)) return true
+
   const memberships = currentPostMemberships(actor, relationships)
-  const memberOf = (id: string | null) => memberships.some((m) => m.groupId === id)
-  return (
-    memberOf(target.id) ||
-    (target.type === GroupType.Section && memberOf(target.choirId)) ||
-    (target.type === GroupType.Choir &&
-      publisher?.choirId === null &&
-      canRepresentPostGroup(actor, publisher, relationships))
-  )
+  const isMemberOf = (groupId: string | null) => memberships.some((membership) => membership.groupId === groupId)
+  if (isMemberOf(target.id)) return true
+  if (target.type === GroupType.Section && isMemberOf(target.choirId)) return true
+
+  if (!publisher || !canManagePostsOf(actor, publisher, relationships)) return false
+  const isCskWidePublisher = publisher.choirId === null
+  return publisher.type === GroupType.Board || (isCskWidePublisher && target.type === GroupType.Choir)
 }
 
-function managesGroup(actor: AuthorizationActor, context: PermissionContext["post.read"]): boolean {
-  const id = context.post?.publisherGroupId
-  return Boolean(
-    id &&
-    (actor.isAdmin ||
-      canRepresentPostGroup(
-        actor,
-        context.relationships?.groups.find((g) => g.id === id),
-        context.relationships
-      ))
-  )
+/** Whether the actor may publish as the Group. Nobody publishes as a Choir, not even an Admin. */
+export function canRepresentPostGroup(
+  actor: AuthorizationActor,
+  group: PostGroupAttributes | null | undefined,
+  relationships?: PostRelationships
+): boolean {
+  if (!group || !relationships) return false
+  return groupPolicies["group.publishPost"](actor, { ...relationships, group })
 }
 
-function canUpdatePost(actor: AuthorizationActor, context: PermissionContext["post.update"]): boolean {
-  const { post } = context
-  if (!post || post.discardedAt !== null) return false
-  if (post.firstPublishedAt === null && post.publishedAt === null) return post.authorId === actor.userId
-  if (post.publisherGroupId) return managesGroup(actor, context)
-  return post.authorId === actor.userId || (post.publishedAt !== null && actor.isAdmin)
+/** Whether the actor looks after the Posts the Group has published, also when its year is over. */
+export function canManagePostsOf(
+  actor: AuthorizationActor,
+  group: PostGroupAttributes,
+  relationships: PostRelationships
+): boolean {
+  return group.type !== GroupType.Choir && canManageWorkOf(actor, group, relationships)
 }
 
-function canReadPost(actor: AuthorizationActor, context: PermissionContext["post.read"]): boolean {
-  const { post, relationships, targets } = context
-  if (!post || post.discardedAt !== null) return false
-  if (post.publishedAt === null) return canUpdatePost(actor, context)
-  if (
-    actor.isAdmin ||
-    (post.publisherGroupId === null && post.authorId === actor.userId) ||
-    managesGroup(actor, context)
-  )
-    return true
-  return (
-    post.audienceAll ||
-    Boolean(relationships && targets?.some((target) => matchesPostTarget(actor, target, relationships)))
-  )
+/** An Admin manages every Group's Posts, also when the Group is archived. */
+function managesPublisher(actor: AuthorizationActor, { post, relationships }: PermissionContext["post.read"]): boolean {
+  if (!post || post.publisherGroupId === null) return false
+  if (actor.isAdmin) return true
+
+  const publisher = findGroup(relationships, post.publisherGroupId)
+  return Boolean(publisher && relationships && canManagePostsOf(actor, publisher, relationships))
 }
 
-function canPublishPost(actor: AuthorizationActor, context: PermissionContext["post.publish"]): boolean {
-  const { post, relationships } = context
-  if (!post || post.publishedAt !== null || !canUpdatePost(actor, context)) return false
-  return (
-    post.publisherGroupId === null ||
-    canRepresentPostGroup(
-      actor,
-      relationships?.groups.find((g) => g.id === post.publisherGroupId),
-      relationships
-    )
-  )
+/** Also true for a Post that has since been recalled. */
+function hasBeenPublished(post: PostAttributes): boolean {
+  return post.firstPublishedAt !== null || post.publishedAt !== null
 }
 
-function canAddressPost(actor: AuthorizationActor, context: PermissionContext["post.address"]): boolean {
-  const { post, proposed, relationships, publishing, targets = [] } = context
-  if (!relationships) return false
-  if (post && !canUpdatePost(actor, context)) return false
-  const publisher = relationships.groups.find((g) => g.id === proposed.publisherGroupId)
-  const fixed = post && (post.firstPublishedAt !== null || post.publishedAt !== null)
-  if (fixed && post.publisherGroupId !== proposed.publisherGroupId) return false
-  // Existing archived publishers may be edited or recalled by Admin, but never republished.
-  if (
-    proposed.publisherGroupId !== null &&
-    (publishing || !fixed) &&
-    !canRepresentPostGroup(actor, publisher, relationships)
-  )
-    return false
-  if (proposed.audienceAll && proposed.targets.length > 0) return false
-  if ((publishing || post?.publishedAt) && !proposed.audienceAll && proposed.targets.length === 0) return false
-  const unchanged =
-    post &&
-    post.publisherGroupId === proposed.publisherGroupId &&
-    post.audienceAll === proposed.audienceAll &&
-    samePostTargets(targets, proposed.targets)
-  if (!publishing && unchanged) return true
-  return proposed.targets.every((rule) => {
-    if (rule.groupId === null) return rule.voiceFamily !== null
-    const target = relationships.groups.find((g) => g.id === rule.groupId)
-    return target && canAddressPostGroup(actor, target, publisher, relationships)
-  })
+function findGroup(relationships: PostRelationships | undefined, groupId: string | null) {
+  return relationships?.groups.find((group) => group.id === groupId)
 }
-
-export const postPolicies = {
-  "post.create": () => true,
-  "post.read": canReadPost,
-  "post.readAttribution": (actor, context) =>
-    canReadPost(actor, context) && (context.post?.publisherGroupId === null || managesGroup(actor, context)),
-  "post.update": canUpdatePost,
-  "post.publish": canPublishPost,
-  "post.address": canAddressPost,
-  "post.unpublish": (actor, context) => context.post?.publishedAt != null && canUpdatePost(actor, context),
-  "post.discard": (actor, context) =>
-    context.post?.publishedAt === null &&
-    (context.post.publisherGroupId === null || context.post.firstPublishedAt === null) &&
-    canUpdatePost(actor, context)
-} satisfies Pick<AuthorizationPolicies, `post.${string}` & keyof AuthorizationPolicies>

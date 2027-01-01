@@ -1,12 +1,12 @@
 import { logger } from "@/core/logging"
-import { cskToday, type IsoDate } from "@csk-hub/shared/core/org-structure"
+import { stockholmToday, type IsoDate } from "@csk-hub/shared/core/dates"
 import { type AssociationStatus, keepsHubAccess } from "@csk-hub/shared/features/user-management/association"
 import { hasAdminRole } from "@csk-hub/shared/shared/roles"
 import { eq } from "drizzle-orm"
 import type { Database } from "@/core/db"
 import { associationMembership } from "@/core/db/schema/association-membership"
 import { user } from "@/core/db/schema/auth"
-import { departFromGroups, planDeparture } from "@/features/org-structure"
+import { departFromGroups, lockUserParticipation, planDeparture } from "@/features/org-structure"
 
 export async function getAssociationStatus(database: Database, userId: string): Promise<AssociationStatus | null> {
   const [row] = await database
@@ -19,7 +19,7 @@ export async function getAssociationStatus(database: Database, userId: string): 
 /** What marking a User Former today would end and cancel, and whether they keep the Admin role. */
 export async function getDeparturePreview(
   database: Database,
-  { userId, today = cskToday() }: { userId: string; today?: IsoDate }
+  { userId, today = stockholmToday() }: { userId: string; today?: IsoDate }
 ) {
   const [target] = await database.select({ role: user.role }).from(user).where(eq(user.id, userId))
   if (!target) return null
@@ -34,10 +34,12 @@ class DepartureRefused extends Error {}
  */
 export async function changeAssociationStatusCommand(
   { database, actorId }: { database: Database; actorId: string },
-  { userId, status, today = cskToday() }: { userId: string; status: AssociationStatus | null; today?: IsoDate }
+  { userId, status, today = stockholmToday() }: { userId: string; status: AssociationStatus | null; today?: IsoDate }
 ): Promise<{ ok: true } | { ok: false; error: "user-not-found" | "unavailable" }> {
   try {
     return await database.transaction(async (tx) => {
+      // Keep the participation lock before the User row lock, as with a profile edit.
+      await lockUserParticipation(tx, userId)
       const [target] = await tx
         .select({ id: user.id, banned: user.banned })
         .from(user)

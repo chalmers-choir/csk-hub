@@ -1,0 +1,107 @@
+import { AssociationStatusBadge } from "../association-status"
+import type { MemberProfile, MemberProfileView } from "@csk-hub/api-client"
+import { Link } from "@tanstack/react-router"
+import { MessageCircle, Settings, Sparkles } from "lucide-react"
+import { useState } from "react"
+import { useTranslations } from "@/core/i18n/translations"
+import { StartConversationDialog } from "@/features/messaging"
+import { useGroupLabel } from "@/features/org-structure/group-label"
+import { buttonVariants } from "@/shared/ui/base/button"
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/shared/ui/base/dialog"
+import { MemberAvatar } from "@/shared/ui/MemberAvatar"
+
+const iconButton = buttonVariants({ variant: "outline", size: "icon" })
+
+/** Who they are, with the actions on them at the far right. */
+export function Identity({ data }: { data: MemberProfileView }) {
+  const { profile, permissions, messageConversationId } = data
+  const t = useTranslations("MemberProfiles")
+  const messageIcon = (
+    <>
+      <MessageCircle aria-hidden="true" />
+      <span className="sr-only">{t("message")}</span>
+    </>
+  )
+  return (
+    <header className="flex items-center gap-4">
+      <ProfilePicture key={profile.image} profile={profile} />
+      <div className="min-w-0 flex-1">
+        <h1 className="font-heading text-2xl font-semibold wrap-break-word sm:text-3xl">{profile.name}</h1>
+        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+          {profile.username ? <span>{t("username", { username: profile.username })}</span> : null}
+          <GigBadge groups={profile.groups} />
+          <AssociationStatusBadge status={profile.associationStatus} />
+        </div>
+      </div>
+      <div className="flex shrink-0 gap-2">
+        {profile.isOwn ? (
+          <Link to="/me/settings" className={iconButton} title={t("settings")}>
+            <Settings aria-hidden="true" />
+            <span className="sr-only">{t("settings")}</span>
+          </Link>
+        ) : null}
+        {permissions.canMessage && messageConversationId ? (
+          <Link
+            to="/messages/$conversationId"
+            params={{ conversationId: messageConversationId }}
+            className={buttonVariants({ size: "icon" })}
+            title={t("message")}
+          >
+            {messageIcon}
+          </Link>
+        ) : permissions.canMessage ? (
+          <StartConversationDialog initialMember={{ id: profile.id, name: profile.name }} size="icon">
+            {messageIcon}
+          </StartConversationDialog>
+        ) : null}
+      </div>
+    </header>
+  )
+}
+
+function ProfilePicture({ profile }: { profile: MemberProfile }) {
+  const t = useTranslations("MemberProfiles")
+  const [loaded, setLoaded] = useState(false)
+  const avatar = <MemberAvatar name={profile.name} image={profile.image} onAvailabilityChange={setLoaded} />
+  if (!profile.image) return avatar
+  return (
+    <Dialog>
+      <DialogTrigger
+        disabled={!loaded}
+        aria-label={t("viewPicture")}
+        className="shrink-0 rounded-full enabled:cursor-zoom-in focus-visible:ring-2 focus-visible:ring-primary"
+      >
+        {avatar}
+      </DialogTrigger>
+      <DialogContent className="w-[min(88vw,75dvh,512px)] rounded-full bg-transparent p-0 shadow-none ring-0 sm:max-w-none dark:ring-0">
+        <DialogTitle className="sr-only">{profile.name}</DialogTitle>
+        <MemberAvatar
+          name={profile.name}
+          image={profile.image}
+          className="aspect-square size-full [&_[data-slot=avatar-fallback]]:text-6xl"
+        />
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+/** Gig groups as one badge: people are usually in one, and the rest collapse into "+N". */
+function GigBadge({ groups }: Pick<MemberProfile, "groups">) {
+  const t = useTranslations("MemberProfiles")
+  const groupLabel = useGroupLabel()
+  const gigs = groups.filter((group) => group.label.type === "gig-group")
+  const [first, ...rest] = gigs
+  if (!first) return null
+  return (
+    <span
+      className="inline-flex items-center gap-1.5 rounded-full border border-dashed px-2.5 py-0.5 text-xs text-foreground"
+      title={gigs.map((gig) => groupLabel(gig.label)).join(", ")}
+    >
+      <Sparkles className="size-3 text-primary" aria-hidden="true" />
+      {groupLabel(first.label)}
+      {rest.length ? (
+        <span className="font-medium text-muted-foreground">{t("moreGigGroups", { count: rest.length })}</span>
+      ) : null}
+    </span>
+  )
+}

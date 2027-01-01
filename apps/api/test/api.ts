@@ -1,9 +1,11 @@
+import { memoryStorage } from "@chalmers-choir/storage"
 import { expect } from "bun:test"
 import { createClient } from "@csk-hub/api-client/client"
 import { eq } from "drizzle-orm"
 import { createApi } from "@/api/app"
 import { createAuth } from "@/core/auth"
 import { user } from "@/core/db/schema/auth"
+import { createFileStorage } from "@/core/storage"
 import { type ApiHost, createRequestResolver } from "@/core/http"
 import { totp } from "../../../e2e/totp"
 import type { TestDatabase } from "./database"
@@ -23,9 +25,11 @@ export function createApiHarness(
   database: TestDatabase,
   {
     origin = testOrigin,
+    requireEmailVerification = false,
     override = (host) => host
   }: {
     origin?: string
+    requireEmailVerification?: boolean
     /** Replaces parts of the host, to fail an outside service or to act in the middle of a request. */
     override?: (host: ApiHost) => ApiHost
   } = {}
@@ -34,7 +38,7 @@ export function createApiHarness(
   const auth = createAuth({
     database: database.db,
     baseURL: origin,
-    production: false,
+    requireEmailVerification,
     allowLocalCallbacks: true,
     secret,
     // Better Auth otherwise skips origin checks under NODE_ENV=test.
@@ -46,6 +50,7 @@ export function createApiHarness(
   const api = createApi(
     override({
       auth,
+      storage: createFileStorage(database.db, memoryStorage()),
       database: database.db,
       publicOrigin: origin,
       connectBroker: null,

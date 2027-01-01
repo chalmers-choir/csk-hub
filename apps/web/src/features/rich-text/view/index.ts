@@ -1,1 +1,1 @@
-export { RichTextContent, renderRichText } from "./rich-text-content"
+export { RichTextContent, renderRichText } from "./RichTextContent"
