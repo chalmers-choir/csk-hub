@@ -1,17 +1,16 @@
 import { byPresentValue } from "@csk-hub/shared/features/events/model"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { Plus } from "lucide-react"
 import { useTranslations } from "@/core/i18n/translations"
 import { useActingGroupLabel } from "@/features/org-structure/group-label"
 import { ContentPage } from "@/shared/layouts/ContentPage"
-import { buttonVariants } from "@/shared/ui/base/button"
 import { Empty, EmptyHeader, EmptyTitle } from "@/shared/ui/base/empty"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { choirColor } from "@/shared/ui/choir-colors"
 import { cn } from "@/shared/utils"
 import { useEventTime } from "../calendar/event-time"
 import { EventCalendarList, EventCalendarListSkeleton } from "../calendar/EventCalendarList"
+import { NewEventButton } from "../editor/NewEventButton"
 import { type EventListFilters, type ManagedEvent, managedEventsQuery } from "../queries"
 import { StatusBadge } from "../StatusBadge"
 import { EventFilters } from "./EventFilters"
@@ -49,14 +48,7 @@ function EventsHeader({ canCreate, loading = false }: { canCreate: boolean; load
         {loading ? (
           <Skeleton className="size-8 rounded-full" aria-hidden="true" />
         ) : canCreate ? (
-          <Link
-            to="/events/manage/new"
-            aria-label={t("new")}
-            title={t("new")}
-            className={buttonVariants({ size: "icon-sm" })}
-          >
-            <Plus aria-hidden="true" />
-          </Link>
+          <NewEventButton />
         ) : null}
       </div>
     </div>

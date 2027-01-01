@@ -1,6 +1,5 @@
 import { useSuspenseInfiniteQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { Plus } from "lucide-react"
 import { useTranslations } from "@/core/i18n/translations"
 import { ContentPage } from "@/shared/layouts/ContentPage"
 import { buttonVariants } from "@/shared/ui/base/button"
@@ -8,6 +7,7 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/shared/ui/ba
 import { Input } from "@/shared/ui/base/input"
 import { InfiniteListEnd } from "@/shared/ui/InfiniteListEnd"
 import { Reveal } from "@/shared/ui/Reveal"
+import { NewPostButton } from "./compose/NewPostButton"
 import { NewsCard } from "./NewsCard"
 import { NewsHeader, type NewsScope } from "./NewsHeader"
 import { NewsSearchButton, NewsSearchForm } from "./NewsSearch"
@@ -36,14 +36,7 @@ export function NewsScreen({ query, scope = "personal" }: { query: string; scope
         {scope === "personal" && canPublish ? (
           <div className="flex items-center gap-2">
             <OwnDrafts />
-            <Link
-              to="/news/new"
-              aria-label={t("writePost")}
-              title={t("writePost")}
-              className={buttonVariants({ size: "icon-sm" })}
-            >
-              <Plus aria-hidden="true" />
-            </Link>
+            <NewPostButton />
           </div>
         ) : null}
       </NewsHeader>

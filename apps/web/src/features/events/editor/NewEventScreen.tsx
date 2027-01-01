@@ -1,18 +1,16 @@
 import { DEFAULT_PARTICIPATION_MODE, EVENT_TYPES, type EventType } from "@csk-hub/shared/features/events/model"
-import { hasAdminRole } from "@csk-hub/shared/shared/roles"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { linkOptions, useNavigate } from "@tanstack/react-router"
-import { useSession } from "@/core/auth/session"
 import { useTranslations } from "@/core/i18n/translations"
-import { useActingGroupLabel } from "@/features/org-structure/group-label"
-import { Button } from "@/shared/ui/base/button"
 import { Card, CardContent, CardHeader } from "@/shared/ui/base/card"
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/shared/ui/base/dialog"
+import { Dialog } from "@/shared/ui/base/dialog"
+import { IdentityChoiceContent } from "@/shared/ui/CreateAsDialog"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { createEventMutation } from "../mutations"
 import { eventFormOptionsQuery } from "../queries"
 import { EventForm } from "./EventForm"
 import { EMPTY_EVENT_FORM } from "./form-input"
+import { useOrganiserChoices } from "./organiser-choices"
 
 const FIRST_TYPE = EVENT_TYPES[0] as EventType
 
@@ -21,19 +19,8 @@ export function NewEventScreen({ organiser }: { organiser?: string }) {
   const { data: options } = useSuspenseQuery(eventFormOptionsQuery)
   const t = useTranslations("Events")
   const navigate = useNavigate()
-  const groupLabel = useActingGroupLabel()
-  const session = useSession()
   const isOnlyForConcerts = (id: string) => options.concertOrganiserGroupIds.includes(id)
-  const choices = [
-    ...(hasAdminRole(session?.user.role) ? [{ id: "unassigned", name: t("form.noOrganiserGroup") }] : []),
-    ...options.groups
-      .filter(({ id }) => options.organiserGroupIds.includes(id) || isOnlyForConcerts(id))
-      .map(({ id, label }) => {
-        const name = groupLabel(label)
-        return { id, name: isOnlyForConcerts(id) ? t("newPage.concertsOnly", { name }) : name }
-      })
-      .sort((a, b) => a.name.localeCompare(b.name))
-  ]
+  const choices = useOrganiserChoices()(options)
   const chosen = choices.find(({ id }) => id === organiser) ?? (choices.length === 1 ? choices[0] : undefined)
   const firstType = chosen && isOnlyForConcerts(chosen.id) ? "Concert" : FIRST_TYPE
 
@@ -65,25 +52,13 @@ export function NewEventScreen({ organiser }: { organiser?: string }) {
             if (!open) void navigate({ to: "/events", replace: true })
           }}
         >
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>{t("newPage.organiseAs")}</DialogTitle>
-              <DialogDescription>{t("newPage.organiseAsDescription")}</DialogDescription>
-            </DialogHeader>
-            <div className="flex max-h-[60dvh] flex-col gap-2 overflow-y-auto">
-              {choices.map(({ id, name }) => (
-                <Button
-                  key={id}
-                  variant="outline"
-                  className="h-auto min-h-10 justify-start whitespace-normal text-left"
-                  onClick={() => void navigate({ to: "/events/manage/new", search: { organiser: id }, replace: true })}
-                >
-                  {name}
-                </Button>
-              ))}
-              {choices.length === 0 ? <p className="text-muted-foreground">{t("newPage.noOrganisers")}</p> : null}
-            </div>
-          </DialogContent>
+          <IdentityChoiceContent
+            title={t("newPage.organiseAs")}
+            description={t("newPage.organiseAsDescription")}
+            empty={t("newPage.noOrganisers")}
+            choices={choices}
+            onChoose={(id) => void navigate({ to: "/events/manage/new", search: { organiser: id }, replace: true })}
+          />
         </Dialog>
       )}
     </main>
