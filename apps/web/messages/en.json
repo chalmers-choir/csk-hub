@@ -324,6 +324,8 @@
     }
   },
   "Common": {
+    "canSing": "Can sing {voice}",
+    "canSingInGroup": "Can sing {voice} in {group}",
     "cancel": "Cancel",
     "save": "Save",
     "delete": "Delete",
@@ -338,8 +340,8 @@
       "passwordTooShort": "Use at least {count} characters.",
       "invalidEmail": "Enter a valid email address.",
       "passwordsMismatch": "Passwords do not match.",
-      "audienceTargetIncomplete": "Choose a group or voice family, or remove this audience target.",
-      "audienceRequired": "Choose who can read this post: All CSK, or at least one group or voice family."
+      "audienceTargetIncomplete": "Choose a group or a voice criterion, or remove this audience target.",
+      "audienceRequired": "Choose who can read this post: All CSK or at least one audience target."
     }
   },
   "Ui": {
@@ -493,16 +495,19 @@
     "voiceInCsk": "{voice} in CSK"
   },
   "Audience": {
+    "aimAtActive": "Aim at active members",
+    "aimHelp": "Passive and former members keep the same access but won’t be notified or asked to respond. People without a membership status are included.",
+    "forActive": "For active members",
     "label": "Audience",
     "allCsk": "All CSK",
-    "selectedTargets": "Selected groups / voice families",
+    "selectedTargets": "Selected audience",
     "visibility": "Who can see it",
     "visibleToTargets": "Only the selected",
     "visibleToAll": "Everyone in CSK",
     "includeFormer": "Include former members",
     "targets": "Audience targets",
     "targetGroup": "Group for target {number}",
-    "targetVoice": "Voice family",
+    "targetVoice": "Voice criterion",
     "anyGroup": "Any group",
     "anyVoice": "Any voice",
     "removeTarget": "Remove target {number}",
@@ -1212,8 +1217,9 @@
       "target-group-not-found": "A Target's group no longer exists.",
       "target-group-archived": "A Target names an archived group. Choose an active one.",
       "target-group-other-year": "A Target belongs to another year than the Event. Choose the group for the right year.",
-      "audience-choice-required": "Choose everyone in CSK, or at least one group or Voice family.",
-      "target-empty": "Each Target needs a group, a Voice family, or both. Remove the empty one.",
+      "audience-choice-required": "Choose everyone in CSK or at least one target.",
+      "target-empty": "Choose a group or a voice criterion for each Target, or remove the empty Target.",
+      "target-voice-conflict": "Choose either an assigned Voice family or a Voice capability for each Target.",
       "target-duplicate": "Two Targets are the same. Remove one of them.",
       "detail-incomplete": "Each Event detail needs both a label and a value.",
       "user-not-found": "That User no longer exists.",

@@ -9,6 +9,7 @@ export type PostAddress = {
   audienceAll: boolean
   /** Only with `audienceAll`, which otherwise leaves out Former members. */
   includeFormer: boolean
+  aimAtActive: boolean
   targets: PostAudienceTarget[]
 }
 
@@ -51,7 +52,7 @@ export type AddressOptions = {
 }
 
 export function isIncomplete(target: PostAudienceTarget | undefined) {
-  return target !== undefined && target.groupId === null && target.voiceFamily === null
+  return target !== undefined && target.groupId === null && target.voiceFamily === null && !target.voiceCapability
 }
 
 /**

@@ -3,6 +3,7 @@ import { currentOrganisationYear, GroupType } from "@csk-hub/shared/core/org-str
 import { and, asc, eq, getTableColumns, inArray, isNull, lt, or, type SQL, type SQLWrapper, sql } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
 import type { Database, Transaction } from "@/core/db"
+import { listVoiceCapabilities } from "@/features/voice"
 import { activeOn } from "@/core/db/periods"
 import { associationMembership, currentAssociationOf } from "@/core/db/schema/association-membership"
 import { user } from "@/core/db/schema/auth"
@@ -137,7 +138,8 @@ async function postRelationships(database: Database, userId: string) {
   const memberships = await listMembershipsOfUser(database, { userId, from: today })
   return {
     today,
-    isFormer: (await getAssociationStatus(database, userId)) === "former",
+    associationStatus: await getAssociationStatus(database, userId),
+    voiceCapabilities: await listVoiceCapabilities(database, userId),
     memberships: memberships.map((membership) => ({ ...membership, userId })),
     positionAppointments
   }

@@ -100,6 +100,7 @@ describe.skipIf(!database)("authorization server enforcement", () => {
       publisherGroupId: null,
       firstPublishedAt: null,
       audienceAll: true,
+      aimAtActive: false,
       includeFormer: false
     }
     const request: PermissionRequest = {

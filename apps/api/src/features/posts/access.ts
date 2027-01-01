@@ -1,5 +1,6 @@
+import { expectedToRespond } from "@csk-hub/shared/features/user-management/association"
 import { VOICE_FAMILIES } from "@csk-hub/shared/features/voice/model"
-import { and, eq, exists, inArray, isNull, notExists, or, sql } from "drizzle-orm"
+import { and, eq, exists, inArray, isNull, not, notExists, or, sql } from "drizzle-orm"
 import { AuthorizationDeniedError, type RequestAuthorization } from "@/core/authz"
 import type { AuthorizationActor, PostAddress, PostRelationships } from "@/core/authz/model"
 import { currentPostMemberships, matchesPostTarget } from "@/core/authz/post-audience"
@@ -70,12 +71,13 @@ export function publishedPostAudience(database: Database, actor: AuthorizationAc
     .where(eq(postTarget.postId, post.id))
   return and(
     eq(post.status, "Published"),
+    expectedToRespond(relationships.associationStatus) ? undefined : not(post.aimAtActive),
     or(and(openToEveryone(relationships), notExists(targetsOfPost)), matchesSomeTarget(database, actor, relationships))
   )
 }
 
-function openToEveryone({ isFormer }: PostRelationships) {
-  return isFormer ? and(post.audienceAll, post.includeFormer) : post.audienceAll
+function openToEveryone({ associationStatus }: PostRelationships) {
+  return associationStatus === "former" ? and(post.audienceAll, post.includeFormer) : post.audienceAll
 }
 
 function matchesSomeTarget(database: Database, actor: AuthorizationActor, relationships: PostRelationships) {
@@ -98,7 +100,11 @@ function matchesSomeTarget(database: Database, actor: AuthorizationActor, relati
         and(
           eq(postTarget.postId, post.id),
           or(isNull(postTarget.groupId), inArray(postTarget.groupId, memberIds)),
-          or(isNull(postTarget.voiceFamily), ...voiceMatches)
+          or(isNull(postTarget.voiceFamily), ...voiceMatches),
+          or(
+            isNull(postTarget.voiceCapability),
+            inArray(sql`${postTarget.voiceCapability}::voice`, relationships.voiceCapabilities ?? [])
+          )
         )
       )
   )

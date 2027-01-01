@@ -69,7 +69,11 @@ export function recordAttendance(
     const [row] = await tx.select().from(event).where(eq(event.id, eventId)).for("share")
     if (!row || row.organiserGroupId !== observed.organiserGroupId) throw new RuleViolation("attendance-not-allowed")
     const stored = await tx
-      .select({ groupId: eventTarget.groupId, voiceFamily: eventTarget.voiceFamily })
+      .select({
+        groupId: eventTarget.groupId,
+        voiceFamily: eventTarget.voiceFamily,
+        voiceCapability: eventTarget.voiceCapability
+      })
       .from(eventTarget)
       .where(eq(eventTarget.eventId, eventId))
     const targets = targetFacts(facts, stored)
@@ -209,7 +213,11 @@ export async function getAttendanceRoster({ database, authorize }: EventsAccess,
 
     const facts = await getGroupAuthorizationFacts(tx, actor.userId)
     const targets = await tx
-      .select({ groupId: eventTarget.groupId, voiceFamily: eventTarget.voiceFamily })
+      .select({
+        groupId: eventTarget.groupId,
+        voiceFamily: eventTarget.voiceFamily,
+        voiceCapability: eventTarget.voiceCapability
+      })
       .from(eventTarget)
       .where(eq(eventTarget.eventId, row.id))
     return attendanceRoster(tx, { ...row, targets: targetFacts(facts, targets) }, actor, facts, now)

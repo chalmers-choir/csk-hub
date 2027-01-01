@@ -63,7 +63,8 @@ export async function listManagedEvents(
             .select({
               eventId: eventTarget.eventId,
               groupId: eventTarget.groupId,
-              voiceFamily: eventTarget.voiceFamily
+              voiceFamily: eventTarget.voiceFamily,
+              voiceCapability: eventTarget.voiceCapability
             })
             .from(eventTarget)
             .where(
@@ -83,9 +84,10 @@ export async function listManagedEvents(
       organiserGroup: labelOf(organiserGroupId),
       targets: targets
         .filter(({ eventId }) => eventId === row.id)
-        .map(({ groupId, voiceFamily }) => ({
+        .map(({ groupId, voiceFamily, voiceCapability }) => ({
           group: labelOf(groupId),
-          voiceFamily: voiceFamily as VoiceFamily | null
+          voiceFamily: voiceFamily as VoiceFamily | null,
+          voiceCapability
         }))
     }))
   })

@@ -68,17 +68,24 @@ export function PostFields({
         <FieldGroup className="gap-4">
           <form.Subscribe
             selector={({ values }) =>
-              [values.publisherGroupId, values.audienceAll, values.includeFormer, values.targets] as const
+              [
+                values.publisherGroupId,
+                values.audienceAll,
+                values.aimAtActive,
+                values.includeFormer,
+                values.targets
+              ] as const
             }
           >
-            {([publisherGroupId, audienceAll, includeFormer, targets]) => (
+            {([publisherGroupId, audienceAll, aimAtActive, includeFormer, targets]) => (
               <PostAddressFields
-                value={{ publisherGroupId, audienceAll, includeFormer, targets }}
+                value={{ publisherGroupId, audienceAll, aimAtActive, includeFormer, targets }}
                 options={options}
                 identityFixed={identityFixed}
                 onChange={(address) => {
                   form.setFieldValue("publisherGroupId", address.publisherGroupId)
                   form.setFieldValue("audienceAll", address.audienceAll)
+                  form.setFieldValue("aimAtActive", address.aimAtActive)
                   form.setFieldValue("includeFormer", address.includeFormer)
                   form.setFieldValue("targets", address.targets)
                   unsaved.changeAddress(address)

@@ -70,7 +70,14 @@ membership status are always included. Whether it includes them shows only in th
 that everyone can see, the choice covers only the "everyone": a Former member whom a Target matches is in the
 Audience either way.
 
-With Targets, matching **any** one is enough, and a Target with both a Group and a Voice family needs both.
+With Targets, matching **any** one is enough. A Target with a Group and a Voice criterion requires both.
+An assigned Voice family follows the singer's Section on the Event date. **Can sing B2** uses the singer's
+current capabilities, even for a past Event. Changing a tick can change access. Existing Responses and
+Attendance records stay.
+
+**Aim at active members** narrows who is asked to answer, including for Events with Targets. Passive and
+Former members keep their access and can volunteer. They receive no reminders and do not count as missing
+a Response. Someone without a status still counts. The status on the Event date decides.
 
 Membership counts on the Stockholm date the Event starts, including Membership that comes with a
 Position:

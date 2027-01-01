@@ -114,7 +114,7 @@ describe.skipIf(!database)("events schema constraints", () => {
   })
 
   describe("Targets", () => {
-    test("needs a group, a Voice family or both", async () => {
+    test("needs a group, a Voice criterion or both", async () => {
       const eventId = await newEvent()
       await expect(db.insert(eventTarget).values({ eventId }).execute()).rejects.toMatchObject({
         cause: { constraint: "event_target_not_empty_check" }
@@ -129,6 +129,20 @@ describe.skipIf(!database)("events schema constraints", () => {
           .values({ eventId, voiceFamily: "B1" as "B" })
           .execute()
       ).rejects.toMatchObject({ cause: { constraint: "voice_family_check" } })
+    })
+
+    test("accepts distinct capabilities, but not a family and capability together", async () => {
+      const eventId = await newEvent()
+      await db.insert(eventTarget).values([
+        { eventId, voiceCapability: "B1" },
+        { eventId, voiceCapability: "B2" }
+      ])
+      await expect(db.insert(eventTarget).values({ eventId, voiceCapability: "B2" }).execute()).rejects.toMatchObject({
+        cause: { constraint: "event_target_unique" }
+      })
+      await expect(
+        db.insert(eventTarget).values({ eventId, voiceFamily: "B", voiceCapability: "B2" }).execute()
+      ).rejects.toMatchObject({ cause: { constraint: "event_target_voice_criterion_check" } })
     })
 
     test("rejects the same rule twice, also when one side is empty", async () => {

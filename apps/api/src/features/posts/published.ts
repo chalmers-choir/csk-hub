@@ -23,9 +23,14 @@ export type NewsFeedEntry = {
   /** The author has since left CSK. */
   authorIsFormer: boolean
   showAuthor: boolean
+  aimAtActive: boolean
   audienceAll: boolean
   /** The complete audience for Post managers, and for all when everyone may read it; else the matching targets. */
-  targets: { group: GroupLabelParts | null; voiceFamily: PostAudienceTarget["voiceFamily"] }[]
+  targets: {
+    group: GroupLabelParts | null
+    voiceFamily: PostAudienceTarget["voiceFamily"]
+    voiceCapability: NonNullable<PostAudienceTarget["voiceCapability"]> | null
+  }[]
   publisher: GroupLabelParts | null
   lastEditorName: string | null
   lastEditorRecorded: boolean
@@ -89,6 +94,7 @@ export const publishedPostColumns = {
   firstPublishedAt: post.firstPublishedAt,
   status: post.status,
   audienceAll: post.audienceAll,
+  aimAtActive: post.aimAtActive,
   includeFormer: post.includeFormer
 }
 
@@ -164,7 +170,11 @@ export async function publishedReadModels<Row extends PublishedRow>(
         authorIsFormer: showAuthor && row.authorIsFormer,
         lastEditorName: showEditor ? row.lastEditorName : null,
         lastEditorRecorded: showEditor && row.editedAt !== null,
-        targets: shownTargets.map(({ groupId, voiceFamily }) => ({ group: labelOf(groupId), voiceFamily }))
+        targets: shownTargets.map(({ groupId, voiceFamily, voiceCapability }) => ({
+          group: labelOf(groupId),
+          voiceFamily,
+          voiceCapability
+        }))
       }
     ]
   })
@@ -178,7 +188,12 @@ function authorImage({ publisherGroupId, authorId, authorBanned, authorImage }: 
 
 function listTargets(database: Database, postIds: string[]) {
   return database
-    .select({ postId: postTarget.postId, groupId: postTarget.groupId, voiceFamily: postTarget.voiceFamily })
+    .select({
+      postId: postTarget.postId,
+      groupId: postTarget.groupId,
+      voiceFamily: postTarget.voiceFamily,
+      voiceCapability: postTarget.voiceCapability
+    })
     .from(postTarget)
     .where(inArray(postTarget.postId, postIds))
     .orderBy(postTarget.id)

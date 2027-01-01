@@ -8,7 +8,9 @@ import { queuePostPublication, queuePostRefresh } from "./refresh"
 import { isPostId } from "./post-id"
 
 /** Validated content with its publisher and audience, which never default to all of CSK. */
-export type PostContent = { title: string; body: RichTextDocument } & PostAddress
+export type PostContent = { title: string; body: RichTextDocument } & PostAddress & {
+    voiceCapabilityTargetsSupported?: boolean
+  }
 type SavedPost = { id: string }
 
 const publicationColumns = {
@@ -19,6 +21,7 @@ const publicationColumns = {
   publishedAt: post.publishedAt,
   status: post.status,
   audienceAll: post.audienceAll,
+  aimAtActive: post.aimAtActive,
   includeFormer: post.includeFormer
 }
 
@@ -32,7 +35,11 @@ function findPublicationForUpdate(tx: Database, id: string) {
 
 function readTargets(tx: Database, id: string) {
   return tx
-    .select({ groupId: postTarget.groupId, voiceFamily: postTarget.voiceFamily })
+    .select({
+      groupId: postTarget.groupId,
+      voiceFamily: postTarget.voiceFamily,
+      voiceCapability: postTarget.voiceCapability
+    })
     .from(postTarget)
     .where(eq(postTarget.postId, id))
 }
@@ -48,8 +55,8 @@ export async function createPost(
   input: { authorId: string; content: PostContent; publish: boolean }
 ): Promise<SavedPost> {
   return database.transaction(async (tx) => {
-    const { targets, title, body, publisherGroupId, audienceAll, includeFormer } = input.content
-    const content = { title, body, publisherGroupId, audienceAll, includeFormer }
+    const { targets, title, body, publisherGroupId, audienceAll, aimAtActive, includeFormer } = input.content
+    const content = { title, body, publisherGroupId, audienceAll, aimAtActive, includeFormer }
     // Unread Posts compare publication times with the database clock, so it stamps them too.
     const now = input.publish ? sql`now()` : null
     const [created] = await tx
@@ -76,15 +83,15 @@ async function saveContent(
 ): Promise<SavedPost | null> {
   if (!isPostId(input.postId)) return null
   return database.transaction(async (tx) => {
-    const { targets, title, body, publisherGroupId, audienceAll, includeFormer } = input.content
-    const content = { title, body, publisherGroupId, audienceAll, includeFormer }
+    const { targets, title, body, publisherGroupId, audienceAll, aimAtActive, includeFormer } = input.content
+    const content = { title, body, publisherGroupId, audienceAll, aimAtActive, includeFormer }
     const [previous] = input.draft ? [] : await findPublicationForUpdate(tx, input.postId)
     if (!input.draft && !previous) return null
     const oldTargets = await readTargets(tx, input.postId)
     const audienceChanged = !samePostTargets(oldTargets, targets)
     const changed = sql`(${post.title} is distinct from ${content.title} or ${post.body} is distinct from ${JSON.stringify(content.body)}::jsonb
       or ${audienceChanged} or ${post.audienceAll} is distinct from ${content.audienceAll}
-      or ${post.includeFormer} is distinct from ${content.includeFormer})`
+      or ${post.aimAtActive} is distinct from ${content.aimAtActive} or ${post.includeFormer} is distinct from ${content.includeFormer})`
     const edited = sql`${changed} and ${post.status} <> 'Draft'`
     const groupEdit = sql`${post.publisherGroupId} is not null and ${edited}`
     const state = input.draft

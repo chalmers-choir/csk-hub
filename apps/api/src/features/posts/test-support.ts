@@ -116,6 +116,7 @@ export function content(address: Partial<PostAddress> = {}, title = "Notice"): P
     body: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Notice" }] }] },
     publisherGroupId: null,
     audienceAll: false,
+    aimAtActive: false,
     includeFormer: false,
     targets: [],
     ...address

@@ -7,7 +7,7 @@ import {
   type EventType,
   type ParticipationMode
 } from "@csk-hub/shared/features/events/model"
-import type { VoiceFamily } from "@csk-hub/shared/features/voice/model"
+import type { VoiceDivision, VoiceFamily } from "@csk-hub/shared/features/voice/model"
 import { eq } from "drizzle-orm"
 import type { Database, Transaction } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
@@ -37,7 +37,11 @@ export type EventSchedule =
   | { allDay: false; startsAt: Date; endsAt: Date }
   | { allDay: true; firstDay: IsoDate; lastDay: IsoDate }
 
-export type EventTargetInput = { groupId: string | null; voiceFamily: VoiceFamily | null }
+export type EventTargetInput = {
+  groupId: string | null
+  voiceFamily: VoiceFamily | null
+  voiceCapability?: VoiceDivision | null
+}
 
 /** Such as "Dress code: Kavaj". */
 export type EventDetailInput = { label: string; value: string }
@@ -70,6 +74,7 @@ export type EventInput = {
   targets?: EventTargetInput[]
   /** Kept only with everyone in CSK. */
   includeFormer?: boolean
+  aimAtActive?: boolean
   details?: EventDetailInput[]
   /** Only in Registration mode; otherwise the Event has neither. */
   registration?: { capacity?: number | null; questions?: RegistrationQuestionInput[] }
@@ -226,6 +231,7 @@ async function eventValues(tx: Transaction, input: EventInput, current: CurrentR
     locationText: text(input.locationText),
     organiserGroupId,
     audienceAll: Boolean(input.audienceAll),
+    aimAtActive: Boolean(input.aimAtActive),
     includeFormer: Boolean(input.audienceAll && input.includeFormer)
   }
 }
@@ -273,14 +279,15 @@ async function writeParts(
 
   const targets = input.targets ?? []
   for (const target of targets) {
-    if (!target.groupId && !target.voiceFamily) throw new RuleViolation("target-empty")
+    if (target.voiceFamily && target.voiceCapability) throw new RuleViolation("target-voice-conflict")
+    if (!target.groupId && !target.voiceFamily && !target.voiceCapability) throw new RuleViolation("target-empty")
   }
   const groupIds = [...new Set(targets.flatMap(({ groupId }) => (groupId ? [groupId] : [])))]
   for (const groupId of groupIds) {
     await requireTargetGroup(tx, groupId, { startsAt, alreadyUsed: keptGroups.has(groupId) })
   }
   if (targets.length > 0) {
-    await tx.insert(eventTarget).values(targets.map(({ groupId, voiceFamily }) => ({ eventId, groupId, voiceFamily })))
+    await tx.insert(eventTarget).values(targets.map((target) => ({ eventId, ...target })))
   }
 
   const details = (input.details ?? []).map(({ label, value }) => ({ label: label.trim(), value: value.trim() }))

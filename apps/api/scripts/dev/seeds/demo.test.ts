@@ -245,6 +245,7 @@ describe.skipIf(!database)("complete local demo seed", () => {
       const proposed = {
         publisherGroupId: row.publisherGroupId,
         audienceAll: row.audienceAll,
+        aimAtActive: row.aimAtActive,
         includeFormer: row.includeFormer,
         targets: targets.filter(({ postId }) => postId === row.id)
       }

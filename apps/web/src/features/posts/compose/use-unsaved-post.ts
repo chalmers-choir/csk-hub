@@ -12,7 +12,8 @@ export type UnsavedPost = { title: string; body: RichTextDocument | undefined } 
 
 function parseStoredPost(value: unknown): StoredPost | null {
   if (typeof value !== "object" || value === null) return null
-  const { title, body, publisherGroupId, audienceAll, includeFormer, targets } = value as Partial<StoredPost>
+  const { title, body, publisherGroupId, audienceAll, aimAtActive, includeFormer, targets } =
+    value as Partial<StoredPost>
   if (typeof title !== "string") return null
   const parsedTargets = postTargetValuesSchema.safeParse(targets)
   return {
@@ -20,10 +21,17 @@ function parseStoredPost(value: unknown): StoredPost | null {
     body: typeof body === "string" ? body : null,
     ...(publisherGroupId === null || typeof publisherGroupId === "string" ? { publisherGroupId } : {}),
     ...(typeof audienceAll === "boolean" ? { audienceAll } : {}),
+    ...(typeof aimAtActive === "boolean" ? { aimAtActive } : {}),
     ...(typeof includeFormer === "boolean" ? { includeFormer } : {}),
-    ...(parsedTargets.success ? { targets: parsedTargets.data } : {}),
+    ...(parsedTargets.success
+      ? {
+          targets: parsedTargets.data.map((target) => ({ ...target, voiceCapability: target.voiceCapability ?? null }))
+        }
+      : {}),
     // Losing targets that can't be read must not leave a Post for everyone behind.
-    ...(targets !== undefined && !parsedTargets.success ? { audienceAll: false, includeFormer: false } : {})
+    ...(targets !== undefined && !parsedTargets.success
+      ? { audienceAll: false, includeFormer: false, aimAtActive: false }
+      : {})
   }
 }
 
@@ -49,7 +57,15 @@ export function useUnsavedPost({ slot, version, initial }: { slot: string; versi
   }
 
   // The first edit copies the untouched field from the restored copy or `initial`, so the copy is always whole.
-  const { title: initialTitle, body: initialBody, publisherGroupId, audienceAll, includeFormer, targets } = initial
+  const {
+    title: initialTitle,
+    body: initialBody,
+    publisherGroupId,
+    audienceAll,
+    aimAtActive,
+    includeFormer,
+    targets
+  } = initial
   function change(values: Partial<StoredPost>) {
     const base = latest.current ??
       unsaved.restored ?? {
@@ -57,6 +73,7 @@ export function useUnsavedPost({ slot, version, initial }: { slot: string; versi
         body: initialBody ? JSON.stringify(initialBody) : null,
         ...(publisherGroupId !== undefined ? { publisherGroupId } : {}),
         ...(audienceAll !== undefined ? { audienceAll } : {}),
+        ...(aimAtActive !== undefined ? { aimAtActive } : {}),
         ...(includeFormer !== undefined ? { includeFormer } : {}),
         ...(targets ? { targets } : {})
       }

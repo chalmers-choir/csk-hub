@@ -32,12 +32,16 @@ export function respondToEvent(
   }: { userId: string; eventId: string; response: ResponseInput; now?: Date }
 ) {
   return runEventCommand(database, async (tx) => {
+    // A concurrent capability edit must not invalidate the response eligibility check.
+    const [reader] = await tx.select({ banned: user.banned }).from(user).where(eq(user.id, userId)).for("share")
+    if (!reader || reader.banned) throw new RuleViolation("not-in-audience")
     const [row] = await tx
       .select({
         status: event.status,
         participationMode: event.participationMode,
         startsAt: event.startsAt,
         audienceAll: event.audienceAll,
+        aimAtActive: event.aimAtActive,
         includeFormer: event.includeFormer,
         respondBy: event.respondBy
       })
@@ -192,7 +196,7 @@ export function listActiveEligible(database: Database, eventRow: AudienceRow, no
   return listActiveUsers(database, eventRow, { rule: isOpenTo, now })
 }
 
-type AudienceRow = { id: string; startsAt: Date; audienceAll: boolean; includeFormer: boolean }
+type AudienceRow = { id: string; startsAt: Date; audienceAll: boolean; includeFormer: boolean; aimAtActive?: boolean }
 
 async function listActiveUsers(
   database: Database,
@@ -212,16 +216,21 @@ async function listActiveUsers(
 
 export async function audienceTargets(database: Database, eventId: string): Promise<AudienceTarget[]> {
   const rows = await database
-    .select({ groupId: eventTarget.groupId, voiceFamily: eventTarget.voiceFamily })
+    .select({
+      groupId: eventTarget.groupId,
+      voiceFamily: eventTarget.voiceFamily,
+      voiceCapability: eventTarget.voiceCapability
+    })
     .from(eventTarget)
     .where(eq(eventTarget.eventId, eventId))
   const groups = await listGroupNames(
     database,
     rows.flatMap(({ groupId }) => (groupId ? [groupId] : []))
   )
-  return rows.map(({ groupId, voiceFamily }) => ({
+  return rows.map(({ groupId, voiceFamily, voiceCapability }) => ({
     groupId,
     groupType: groups.find(({ id }) => id === groupId)?.type ?? null,
-    voiceFamily: voiceFamily as VoiceFamily | null
+    voiceFamily: voiceFamily as VoiceFamily | null,
+    voiceCapability
   }))
 }

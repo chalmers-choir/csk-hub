@@ -47,6 +47,7 @@ test.beforeAll(async ({ browser }) => {
      values ($1, 'gigledare', $2, '2020-01-01')`,
     [author.id, gigId]
   )
+  await sql(`insert into voice_capability (user_id, voice) values ($1, 'B2') on conflict do nothing`, [listener.id])
   writing = await signedInPage(browser, author)
   listening = await signedInPage(browser, listener)
   coEditing = await signedInPage(browser, admin)
@@ -60,17 +61,25 @@ test.afterAll(async () => {
 const newsLink = (page: Page) => primaryNavigation(page).getByRole("link", { name: /^News/ })
 
 /** Opens the publisher and audience dialog, chooses them, and applies them. */
-async function address(page: Page, { publisher, audience }: { publisher?: string; audience: string }) {
+async function address(
+  page: Page,
+  { publisher, audience, voice }: { publisher?: string; audience: string; voice?: string }
+) {
   await page.getByRole("button", { name: /Publish as/ }).click()
   const dialog = page.getByRole("dialog", { name: "Publisher and audience" })
   if (publisher) {
     await dialog.getByRole("combobox", { name: "Publish as" }).click()
     await page.getByRole("option", { name: publisher }).click()
   }
-  await dialog.getByText("Selected groups / voice families").click()
+  await dialog.getByText("Selected audience").click()
   await dialog.getByRole("button", { name: "Add target" }).click()
   await dialog.getByRole("combobox", { name: "Group for target 1" }).click()
   await page.getByRole("option", { name: audience }).click()
+  if (voice) {
+    await dialog.getByRole("checkbox", { name: "Aim at active members" }).click()
+    await dialog.getByRole("combobox", { name: "Voice criterion" }).click()
+    await page.getByRole("option", { name: voice, exact: true }).click()
+  }
   await dialog.getByRole("button", { name: "Done" }).click()
   await expect(dialog).toBeHidden()
 }
@@ -126,16 +135,16 @@ test("a member publishes to a Choir; its singers see the Post unread, live, and 
   // A Post without an audience cannot be published, and the Member keeps what they wrote.
   await writing.getByRole("button", { name: "Publish", exact: true }).click()
   await expect(
-    writing.getByText("Choose who can read this post: All CSK, or at least one group or voice family.")
+    writing.getByText("Choose who can read this post: All CSK or at least one audience target.")
   ).toBeVisible()
   await expect(writing.getByLabel("Title")).toHaveValue(title)
 
-  await address(writing, { audience: choirName })
+  await address(writing, { audience: choirName, voice: "Can sing B2" })
   await writing.getByRole("button", { name: "Publish", exact: true }).click()
   await expect(writing).toHaveURL(/\/news\/[0-9a-f-]+$/)
   personalPost = new URL(writing.url()).pathname
   await expect(writing.getByRole("heading", { level: 1, name: title })).toBeVisible()
-  await expect(writing.getByRole("group", { name: "Audience" })).toContainText(choirName)
+  await expect(writing.getByRole("group", { name: "Audience" })).toContainText(`Can sing B2 in ${choirName}`)
 
   // Without Redis nothing is pushed to the open page; opening it again reads the new state.
   if (!realtime) await listening.reload()
@@ -195,8 +204,10 @@ test("a member shows a Choir's Post to everyone, for whom it is never unread, an
   await outside.goto("/news")
   const card = outside.getByRole("listitem").filter({ hasText: "Rehearsal moves to the crypt" })
   await expect(card).toContainText(choirName)
+  await expect(card).not.toContainText("For active members")
   await expect(card.getByRole("img", { name: "Unread" })).toHaveCount(0)
   await card.getByRole("link").click()
+  await expect(outside.getByText("For active members", { exact: true })).toBeVisible()
   await expect(outside.getByText("Everyone in CSK can read it", { exact: true })).toBeVisible()
 
   await showTo("Only the selected")

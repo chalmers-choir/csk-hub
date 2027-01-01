@@ -10,7 +10,7 @@ import {
   type RegistrationQuestionTopic
 } from "@csk-hub/shared/features/events/model"
 import { REGISTRATION_QUESTION_TOPIC_VALUES } from "@csk-hub/shared/shared/enum-values"
-import { isVoiceFamily } from "@csk-hub/shared/features/voice/model"
+import { isVoiceDivision, isVoiceFamily } from "@csk-hub/shared/features/voice/model"
 
 const TEXT_FIELDS = [
   "title",
@@ -70,7 +70,14 @@ export function parseStoredEvent(value: unknown): EventFormValues | null {
     const voice = row.voiceFamily
     // An invalid stored voice must not silently become "any voice", broadening the audience.
     if (voice !== "" && !isVoiceFamily(voice)) return null
-    targets.push({ groupId: typeof row.groupId === "string" ? row.groupId : "", voiceFamily: voice })
+    const capability = row.voiceCapability ?? ""
+    if (capability !== "" && !isVoiceDivision(capability)) return null
+    if (voice && capability) return null
+    targets.push({
+      groupId: typeof row.groupId === "string" ? row.groupId : "",
+      voiceFamily: voice,
+      voiceCapability: capability
+    })
   }
 
   return {
@@ -86,6 +93,7 @@ export function parseStoredEvent(value: unknown): EventFormValues | null {
     // A copy from before everyone was a choice of its own must be given an audience again, not shown to everyone.
     audienceAll: stored.audienceAll === true,
     visibleToAll: stored.visibleToAll === true,
+    aimAtActive: stored.aimAtActive === true,
     includeFormer: stored.includeFormer === true,
     details: list("details").map((row) => ({
       label: typeof row.label === "string" ? row.label : "",

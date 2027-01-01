@@ -315,13 +315,14 @@ sittning. It decides who may edit the Event, never who it is for.
 _Avoid_: Host, owner, Audience
 
 **Target**:
-One rule for who an Event is for: a Group, a Voice family, or both together, as in "B in KK".
-Several Targets add up. An Event for everyone in CSK has none. One with Targets can still be visible to everyone.
+One rule for who a Post or Event is for. A Target can name a Group, an assigned Voice family such as B,
+or a Voice capability such as "Can sing B2". Either Voice criterion can be limited to a Group. Matching
+one Target is enough. A Post or Event with Targets can still be visible to everyone.
 _Avoid_: Invitee, recipient, filter
 
 **Audience**:
 The Users an Event is for, worked out from its Targets and the Memberships and status on
-the Event's date, never stored. Without Targets it can be everyone in CSK, whatever their Memberships, with Former
+the Event's date, and current Voice capabilities. The Audience is never stored. Without Targets it can be everyone in CSK, whatever their Memberships, with Former
 members only when it includes them. Others may be able to see an Event without being in its Audience.
 _Avoid_: Invitees, guest list, attendees
 

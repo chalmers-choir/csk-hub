@@ -28,10 +28,14 @@ chosen, as publisher or audience, only during its Organisational year. A CSK-wid
 
 Personal Posts and Group Posts may address all CSK, and a Former member may too. That leaves out Former
 members unless the author chooses to include them. Users without a membership status, such as an external
-Dirigent, are always included. Alternatively, choose one or more
-Group/Voice-family targets. Targets are OR'ed; Group and Voice family within a target are AND'ed.
-A target may contain a Group, a Voice family (S/A/T/B), or both. The acting Member must qualify
-for **every** selected Group:
+Dirigent, are included. The author can also choose one or more Targets. Each can name a Group,
+an assigned Voice family (S/A/T/B), or a Voice capability. Either Voice criterion can be limited to a Group.
+
+**Aim at active members** applies to all CSK or to the selected Targets. A Passive or Former member who
+can read the Post still can, but receives no notification or unread mark. The reader's status today
+counts. Someone without a status still receives Posts addressed to them.
+
+The acting Member must qualify for **every** selected Group.
 
 | Audience | Who may select it? |
 | --- | --- |
@@ -51,7 +55,8 @@ choose any active Group, including Sections and committees.
 Personal Posts and Posts for other Groups follow their ordinary audience-selection rules.
 
 A Voice-only target is available to every active Member: selecting B with no Group means
-bass singers across CSK. A Voice filter on a Group target narrows its audience without
+bass singers across CSK. "Can sing B2" reaches everyone who has ticked B2. A Voice filter on a Group
+target narrows its audience without
 changing who may select that Group.
 
 Audience permission is checked at publication, republication and whenever the selected
@@ -70,7 +75,9 @@ only if it includes them. The status today decides, so someone who leaves loses 
 goes for a Post with targets that is visible to everyone, which whoever a target matches can also read. For selected
 targets, matching **any one** target is enough. A Group criterion requires current Membership
 in that exact Group. A Voice-family criterion matches the Voice division in a current Section
-Membership, never self-reported voice capabilities. With a Choir criterion, that Section must
+Membership, never self-reported Voice capabilities. A Voice-capability criterion is the opposite: it
+matches the reader’s current ticks, including those added by Choir placement. With a Voice family
+and a Choir, that Section must
 belong to the Choir; with a Section criterion, it must be that exact Section. Other Groups
 allow Voice matching through any current Section Membership. Membership is checked when
 reading: newcomers see earlier Posts; former Members lose audience-based access.

@@ -26,6 +26,7 @@ export async function getEventResponses(
         participationMode: event.participationMode,
         startsAt: event.startsAt,
         audienceAll: event.audienceAll,
+        aimAtActive: event.aimAtActive,
         includeFormer: event.includeFormer,
         respondBy: event.respondBy
       })
@@ -34,7 +35,11 @@ export async function getEventResponses(
     if (!row || row.status === "Draft") return null
     const facts = await getGroupAuthorizationFacts(tx, actor.userId)
     const targets = await tx
-      .select({ groupId: eventTarget.groupId, voiceFamily: eventTarget.voiceFamily })
+      .select({
+        groupId: eventTarget.groupId,
+        voiceFamily: eventTarget.voiceFamily,
+        voiceCapability: eventTarget.voiceCapability
+      })
       .from(eventTarget)
       .where(eq(eventTarget.eventId, row.id))
     const audiences = targetFacts(facts, targets)

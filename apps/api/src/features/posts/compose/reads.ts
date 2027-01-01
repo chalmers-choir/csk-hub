@@ -1,6 +1,5 @@
 import type { RichTextDocument } from "@csk-hub/shared/features/rich-text/document"
 import { desc, eq } from "drizzle-orm"
-import type { PostAudienceTarget } from "@/core/authz/model"
 import { isCurrentGroup } from "@/core/authz/group-policies"
 import { canAddressPostGroup, canManagePostsOf, canRepresentPostGroup } from "@/core/authz/post-policies"
 import { post, postTarget } from "@/core/db/schema/posts"
@@ -25,8 +24,9 @@ export type EditablePost = {
   savedAt: Date
   publisherGroupId: string | null
   audienceAll: boolean
+  aimAtActive: boolean
   includeFormer: boolean
-  targets: PostAudienceTarget[]
+  targets: Pick<typeof postTarget.$inferSelect, "groupId" | "voiceFamily" | "voiceCapability">[]
   revision: number
   identityFixed: boolean
   recalled: boolean
@@ -75,7 +75,11 @@ export async function getEditablePost(
       if (!row) return null
 
       const targets = await tx
-        .select({ groupId: postTarget.groupId, voiceFamily: postTarget.voiceFamily })
+        .select({
+          groupId: postTarget.groupId,
+          voiceFamily: postTarget.voiceFamily,
+          voiceCapability: postTarget.voiceCapability
+        })
         .from(postTarget)
         .where(eq(postTarget.postId, postId))
 
@@ -89,6 +93,7 @@ export async function getEditablePost(
         state: row.status === "Published" ? "published" : "draft",
         publisherGroupId: row.publisherGroupId,
         audienceAll: row.audienceAll,
+        aimAtActive: row.aimAtActive,
         includeFormer: row.includeFormer,
         targets,
         revision: row.revision,

@@ -1,6 +1,6 @@
 import type { IsoDate, LocalDateTime } from "../../core/dates"
 import type { RichTextDocument } from "../rich-text/document"
-import type { VoiceFamily } from "../voice/model"
+import type { VoiceDivision, VoiceFamily } from "../voice/model"
 import type { EventType, ParticipationMode, RegistrationQuestionKind, RegistrationQuestionTopic } from "./model"
 
 /** A question of the Registration form. `id` is empty until it is saved; a saved one keeps its answers. */
@@ -35,13 +35,14 @@ export type EventFormValues = {
   contactName: string
   contactDetails: string
   costInfo: string
-  targets: { groupId: string; voiceFamily: VoiceFamily | "" }[]
+  targets: { groupId: string; voiceFamily: VoiceFamily | ""; voiceCapability?: VoiceDivision | "" }[]
   /** For everyone in CSK, in place of any Targets. */
   audienceAll: boolean
   /** For the Targets, but everyone in CSK may see it. Only counts with Targets. */
   visibleToAll: boolean
   /** Only counts when everyone may see it. */
   includeFormer: boolean
+  aimAtActive: boolean
   details: { label: string; value: string }[]
   /** Blank for no limit. */
   registrationCapacity: string

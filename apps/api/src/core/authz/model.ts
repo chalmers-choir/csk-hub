@@ -1,3 +1,5 @@
+import type { AssociationStatus } from "@csk-hub/shared/features/user-management/association"
+import type { VoiceDivision } from "@csk-hub/shared/features/voice/model"
 import type { user } from "@/core/db/schema/auth"
 import type { event } from "@/core/db/schema/events"
 import type { group, positionAppointment } from "@/core/db/schema/org-structure"
@@ -9,7 +11,14 @@ import type { AudienceMember, AudienceMembership } from "./event-audience"
 export type PostAttributes = Readonly<
   Pick<
     typeof post.$inferSelect,
-    "id" | "authorId" | "status" | "publisherGroupId" | "firstPublishedAt" | "audienceAll" | "includeFormer"
+    | "id"
+    | "authorId"
+    | "status"
+    | "publisherGroupId"
+    | "firstPublishedAt"
+    | "aimAtActive"
+    | "audienceAll"
+    | "includeFormer"
   >
 >
 export type GroupAttributes = Readonly<Pick<typeof group.$inferSelect, "id" | "type" | "active" | "organisationYear">>
@@ -22,17 +31,20 @@ export type PositionAppointmentAttributes = Readonly<
 
 export type PostGroupAttributes = GroupAttributes & Readonly<{ choirId: string | null }>
 export type PostRelationships = Readonly<{
+  voiceCapabilities?: readonly VoiceDivision[]
   today: string
-  /** Whether the actor has left CSK. */
-  isFormer: boolean
+  associationStatus: AssociationStatus | null
   groups: readonly PostGroupAttributes[]
   memberships: readonly (Pick<AudienceMembership, "groupId" | "voice" | "startDate" | "endDate"> & { userId: string })[]
   positionAppointments: readonly PositionAppointmentAttributes[]
 }>
-export type PostAudienceTarget = Pick<typeof postTarget.$inferSelect, "groupId" | "voiceFamily">
+export type PostAudienceTarget = Pick<typeof postTarget.$inferSelect, "groupId" | "voiceFamily"> & {
+  voiceCapability?: VoiceDivision | null
+}
 export type PostAddress = {
   publisherGroupId: string | null
   audienceAll: boolean
+  aimAtActive: boolean
   includeFormer: boolean
   targets: PostAudienceTarget[]
 }

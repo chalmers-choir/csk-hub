@@ -76,11 +76,12 @@ describe("keeping unsaved changes to a Post", () => {
     unsaved.changeAddress({
       publisherGroupId: "board",
       audienceAll: false,
+      aimAtActive: false,
       includeFormer: false,
       targets: [
-        { groupId: "11111111-1111-4111-8111-111111111111", voiceFamily: null },
-        { groupId: null, voiceFamily: "B" },
-        { groupId: null, voiceFamily: null }
+        { groupId: "11111111-1111-4111-8111-111111111111", voiceFamily: null, voiceCapability: null },
+        { groupId: null, voiceFamily: "B", voiceCapability: null },
+        { groupId: null, voiceFamily: null, voiceCapability: null }
       ]
     })
     unsaved.changeTitle("Group notice")
@@ -92,21 +93,28 @@ describe("keeping unsaved changes to a Post", () => {
       title: "Group notice",
       publisherGroupId: "board",
       audienceAll: false,
+      aimAtActive: false,
       includeFormer: false,
       targets: [
-        { groupId: "11111111-1111-4111-8111-111111111111", voiceFamily: null },
-        { groupId: null, voiceFamily: "B" },
-        { groupId: null, voiceFamily: null }
+        { groupId: "11111111-1111-4111-8111-111111111111", voiceFamily: null, voiceCapability: null },
+        { groupId: null, voiceFamily: "B", voiceCapability: null },
+        { groupId: null, voiceFamily: null, voiceCapability: null }
       ]
     })
   })
 
   test("a copy whose targets can't be read asks for an audience again, instead of reaching everyone", async () => {
     await open()
-    const unreadable = [{ groupId: "not an id", voiceFamily: null }]
-    unsaved.changeAddress({ publisherGroupId: null, audienceAll: true, includeFormer: true, targets: unreadable })
+    const unreadable = [{ groupId: "not an id", voiceFamily: null, voiceCapability: null }]
+    unsaved.changeAddress({
+      publisherGroupId: null,
+      audienceAll: true,
+      aimAtActive: false,
+      includeFormer: true,
+      targets: unreadable
+    })
     await open()
-    expect(unsaved.restored).toMatchObject({ audienceAll: false, includeFormer: false })
+    expect(unsaved.restored).toMatchObject({ audienceAll: false, aimAtActive: false, includeFormer: false })
     expect(unsaved.restored?.targets).toBeUndefined()
   })
 

@@ -1,8 +1,10 @@
 import { afterAll, beforeAll, expect, test } from "bun:test"
 import { insertMemberships } from "@test/memberships"
 import {
+  type CreatePostData,
   createPost,
   discardDraft,
+  type EditPublishedPostData,
   editPublishedPost,
   getEditablePost,
   getPost,
@@ -13,7 +15,8 @@ import {
   listOwnDrafts,
   markPostRead,
   saveDraft,
-  unpublishPost
+  unpublishPost,
+  updateProfile
 } from "@csk-hub/api-client"
 import { stockholmToday } from "@csk-hub/shared/core/dates"
 import {
@@ -29,7 +32,8 @@ import { user } from "@/core/db/schema/auth"
 import { post, postRead, postTarget } from "@/core/db/schema/posts"
 import { createApiHarness, testOrigin } from "@test/api"
 import { createTestDatabase, describeWithDatabase } from "@test/database"
-import { choirPlacement, choir, group, positionAppointment } from "@/core/db/schema/org-structure"
+import { placeSinger } from "@/features/org-structure"
+import { section, choirPlacement, choir, group, positionAppointment } from "@/core/db/schema/org-structure"
 
 const database = await createTestDatabase()
 const today = stockholmToday()
@@ -63,7 +67,7 @@ describeWithDatabase("Posts and the News feed over HTTP", database, (t) => {
   function uniqueWord() {
     return `ord${crypto.randomUUID().replaceAll("-", "")}`
   }
-  const toKk = [{ groupId: "", voiceFamily: null }]
+  const toKk: CreatePostData["body"]["targets"] = [{ groupId: "", voiceFamily: null }]
   function audience(groupId: string) {
     return [{ groupId, voiceFamily: null }]
   }
@@ -132,8 +136,15 @@ describeWithDatabase("Posts and the News feed over HTTP", database, (t) => {
           authorIsFormer: false,
           showAuthor: true,
           publisher: null,
+          aimAtActive: false,
           audienceAll: false,
-          targets: [{ group: expect.objectContaining({ name: "KK", type: GroupType.Choir }), voiceFamily: null }],
+          targets: [
+            {
+              group: expect.objectContaining({ name: "KK", type: GroupType.Choir }),
+              voiceFamily: null,
+              voiceCapability: null
+            }
+          ],
           lastEditorName: null,
           lastEditorRecorded: false,
           publishedAt: expect.any(String),
@@ -280,6 +291,178 @@ describeWithDatabase("Posts and the News feed over HTTP", database, (t) => {
     expect(
       (await listLatestPosts({ client: outsider.client, query: { limit: 20, unread: "true" } })).data?.items
     ).not.toContainEqual(expect.objectContaining({ id: older.id }))
+  })
+
+  test("aiming at active singers keeps a passive singer's access without marking the Post unread", async () => {
+    const author = await kkSinger()
+    const singer = await kkSinger()
+    const outsider = await signedIn()
+    await t.db
+      .insert(associationMembership)
+      .values({ userId: singer.member.id, status: "passive", startDate: "2020-01-01" })
+    await updateProfile({ client: singer.client, path: { memberId: singer.member.id }, body: { voices: ["B2"] } })
+    const title = uniqueWord()
+    const created = await createPost({
+      client: author.client,
+      body: {
+        title,
+        body,
+        publisherGroupId: null,
+        audienceAll: false,
+        aimAtActive: true,
+        targets: [{ groupId: kk, voiceFamily: null, voiceCapability: "B2" }],
+        publish: true
+      }
+    })
+    expect(created.response?.status).toBe(201)
+    const path = { postId: created.data?.id ?? "" }
+    expect((await getPost({ client: singer.client, path })).data).toMatchObject({
+      aimAtActive: true,
+      targets: [{ voiceCapability: "B2" }]
+    })
+    expect((await listNewsFeed({ client: singer.client, query: { query: title } })).data?.items).toMatchObject([
+      { unread: false }
+    ])
+    expect((await getPost({ client: outsider.client, path })).response?.status).toBe(404)
+  })
+
+  test("current declarations control access and unread state for an already published Post", async () => {
+    const author = await signedIn()
+    const singer = await signedIn()
+    const word = uniqueWord()
+    const targets: CreatePostData["body"]["targets"] = [
+      { groupId: null, voiceFamily: null, voiceCapability: "B1" },
+      { groupId: null, voiceFamily: null, voiceCapability: "B2" }
+    ]
+    const { id } = await write(author, word, { targets })
+    const path = { postId: id }
+    const detail = () => getPost({ client: singer.client, path })
+    const unread = async () => (await getPostUnread({ client: singer.client })).data
+    const declare = async (voices: ("B1" | "B2")[]) => {
+      const saved = await updateProfile({
+        client: singer.client,
+        path: { memberId: singer.member.id },
+        body: { voices }
+      })
+      expect(saved.response?.status).toBe(200)
+    }
+
+    const before = await unread()
+    expect((await detail()).response?.status).toBe(404)
+    expect(await feedIds(singer, word)).toEqual([])
+    await declare(["B2"])
+    expect(await feedIds(singer, word)).toEqual([id])
+    expect((await detail()).data).toMatchObject({
+      targets: [{ group: null, voiceCapability: "B2" }]
+    })
+    expect((await unread())?.count).toBe((before?.count ?? 0) + 1)
+    await markPostRead({ client: singer.client, path })
+    await declare([])
+    expect((await detail()).response?.status).toBe(404)
+    expect(await feedIds(singer, word)).toEqual([])
+    await declare(["B1"])
+    expect((await detail()).data).toMatchObject({
+      targets: [{ group: null, voiceCapability: "B1" }]
+    })
+    expect((await unread())?.count).toBe(before?.count)
+  })
+
+  test("a Group capability Target and a Section Target have independent matching rules", async () => {
+    const author = await kkSinger()
+    const outsider = await signedIn()
+    const capableTenor = await kkSinger()
+    const assignedBass = await kkSinger()
+    const [tenors, basses] = await t.db
+      .insert(group)
+      .values([
+        { type: GroupType.Section, choirId: kk },
+        { type: GroupType.Section, choirId: kk }
+      ])
+      .returning()
+    if (!tenors || !basses) throw new Error("Missing Section fixtures")
+    await t.db.insert(section).values([
+      { groupId: tenors.id, voice: "T" },
+      { groupId: basses.id, voice: "B" }
+    ])
+    expect(
+      (
+        await placeSinger(t.db, {
+          userId: capableTenor.member.id,
+          choirId: kk,
+          voice: "T2",
+          startDate: "2020-01-01"
+        })
+      ).success
+    ).toBe(true)
+    expect(
+      (
+        await placeSinger(t.db, {
+          userId: assignedBass.member.id,
+          choirId: kk,
+          voice: "B2",
+          startDate: "2020-01-01"
+        })
+      ).success
+    ).toBe(true)
+    for (const singer of [capableTenor, outsider]) {
+      const saved = await updateProfile({
+        client: singer.client,
+        path: { memberId: singer.member.id },
+        body: { voices: ["B2"] }
+      })
+      expect(saved.response?.status).toBe(200)
+    }
+    const capability = { groupId: kk, voiceFamily: null, voiceCapability: "B2" } as const
+    const scoped = await write(author, uniqueWord(), { targets: [capability] })
+    const mixed = await write(author, uniqueWord(), {
+      targets: [capability, { groupId: basses.id, voiceFamily: null }]
+    })
+    const read = (reader: Caller, postId: string) => getPost({ client: reader.client, path: { postId } })
+    expect((await read(capableTenor, scoped.id)).data?.targets).toMatchObject([{ voiceCapability: "B2" }])
+    expect((await read(assignedBass, scoped.id)).data?.targets).toMatchObject([{ voiceCapability: "B2" }])
+    expect((await read(outsider, scoped.id)).response?.status).toBe(404)
+    expect((await read(capableTenor, mixed.id)).data?.targets).toMatchObject([{ voiceCapability: "B2" }])
+    expect((await read(assignedBass, mixed.id)).data?.targets).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ voiceCapability: "B2" }),
+        expect.objectContaining({ group: expect.objectContaining({ type: "section" }), voiceCapability: null })
+      ])
+    )
+    const attempt = (caller: Caller, target: CreatePostData["body"]["targets"][number]) =>
+      createPost({
+        client: caller.client,
+        body: {
+          title: uniqueWord(),
+          body,
+          publisherGroupId: null,
+          audienceAll: false,
+          targets: [target],
+          publish: true
+        }
+      })
+    const legacyBody = {
+      revision: scoped.revision,
+      title: uniqueWord(),
+      body,
+      publisherGroupId: null,
+      audienceAll: false,
+      targets: [{ groupId: kk, voiceFamily: null }]
+    }
+    const editScoped = (body: EditPublishedPostData["body"]) =>
+      editPublishedPost({ client: author.client, path: { postId: scoped.id }, body })
+    expect((await editScoped(legacyBody)).response?.status).toBe(403)
+    expect((await read(assignedBass, scoped.id)).data?.targets).toMatchObject([{ voiceCapability: "B2" }])
+    expect(
+      (
+        await editScoped({
+          ...legacyBody,
+          voiceCapabilityTargetsSupported: true,
+          targets: [capability]
+        })
+      ).response?.status
+    ).toBe(200)
+    expect((await attempt(outsider, capability)).response?.status).toBe(403)
+    expect((await attempt(author, { ...capability, voiceFamily: "B" })).response?.status).toBe(400)
   })
 
   test("a Post's page carries the reader's permissions and the revision only its managers need", async () => {

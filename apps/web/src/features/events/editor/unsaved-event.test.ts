@@ -25,6 +25,7 @@ const SAVED: EventFormValues = {
   targets: [],
   audienceAll: true,
   visibleToAll: false,
+  aimAtActive: false,
   includeFormer: false,
   details: [],
   registrationCapacity: "",
@@ -41,7 +42,8 @@ describe("the Event form's unsaved copy", () => {
     const values: EventFormValues = {
       ...SAVED,
       description: paragraph("Kavaj"),
-      targets: [{ groupId: "kk", voiceFamily: "" }],
+      aimAtActive: true,
+      targets: [{ groupId: "kk", voiceFamily: "", voiceCapability: "B2" }],
       audienceAll: false,
       visibleToAll: true,
       includeFormer: true,
@@ -72,7 +74,7 @@ describe("the Event form's unsaved copy", () => {
 
   test("restores only valid voice families without silently broadening the audience", () => {
     for (const voiceFamily of ["S", "A", "T", "B", ""] as const) {
-      const values = { ...SAVED, targets: [{ groupId: "kk", voiceFamily }] }
+      const values = { ...SAVED, targets: [{ groupId: "kk", voiceFamily, voiceCapability: "" as const }] }
       expect(parseStoredEvent(values)).toEqual(values)
     }
     for (const voiceFamily of ["B1", "unknown", null, undefined, 1]) {

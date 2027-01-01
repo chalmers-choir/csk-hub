@@ -324,6 +324,8 @@
     }
   },
   "Common": {
+    "canSing": "Kann {voice} singen",
+    "canSingInGroup": "Kann {voice} in {group} singen",
     "cancel": "Abbrechen",
     "save": "Speichern",
     "delete": "Löschen",
@@ -338,8 +340,8 @@
       "passwordTooShort": "Verwende mindestens {count} Zeichen.",
       "invalidEmail": "Gib eine gültige E-Mail-Adresse ein.",
       "passwordsMismatch": "Die Passwörter stimmen nicht überein.",
-      "audienceTargetIncomplete": "Wähle eine Gruppe oder Stimmfamilie oder entferne diese Zielgruppe.",
-      "audienceRequired": "Wähle, wer diesen Beitrag lesen darf: Alle CSK oder mindestens eine Gruppe oder Stimmfamilie."
+      "audienceTargetIncomplete": "Wähle eine Gruppe oder ein Stimmkriterium oder entferne diese Zielgruppe.",
+      "audienceRequired": "Wähle, wer diesen Beitrag lesen darf: Alle CSK oder mindestens eine Zielgruppe."
     }
   },
   "Ui": {
@@ -493,16 +495,19 @@
     "voiceInCsk": "{voice} in CSK"
   },
   "Audience": {
+    "aimAtActive": "An aktive Mitglieder richten",
+    "aimHelp": "Passive und ehemalige Mitglieder behalten ihren Zugriff, erhalten aber keine Benachrichtigung oder Aufforderung zur Antwort. Personen ohne Mitgliedsstatus zählen dazu.",
+    "forActive": "Für aktive Mitglieder",
     "label": "Zielgruppe",
     "allCsk": "Ganz CSK",
-    "selectedTargets": "Ausgewählte Gruppen / Stimmfamilien",
+    "selectedTargets": "Ausgewählte Zielgruppe",
     "visibility": "Wer es sehen kann",
     "visibleToTargets": "Nur die Ausgewählten",
     "visibleToAll": "Alle in CSK",
     "includeFormer": "Ehemalige Mitglieder einbeziehen",
     "targets": "Zielgruppen",
     "targetGroup": "Gruppe für Zielgruppe {number}",
-    "targetVoice": "Stimmfamilie",
+    "targetVoice": "Stimmkriterium",
     "anyGroup": "Jede Gruppe",
     "anyVoice": "Alle Stimmen",
     "removeTarget": "Zielgruppe {number} entfernen",
@@ -1212,8 +1217,9 @@
       "target-group-not-found": "Die Gruppe einer Zielgruppe gibt es nicht mehr.",
       "target-group-archived": "Eine Zielgruppe nennt eine archivierte Gruppe. Wähle eine aktive.",
       "target-group-other-year": "Eine Zielgruppe gehört zu einem anderen Vereinsjahr als die Veranstaltung. Wähle die Gruppe für das richtige Jahr.",
-      "audience-choice-required": "Wähle ganz CSK oder mindestens eine Gruppe oder Stimmlage.",
-      "target-empty": "Jede Zielgruppe braucht eine Gruppe, eine Stimmlage oder beides. Entferne die leere.",
+      "audience-choice-required": "Wähle ganz CSK oder mindestens eine Zielgruppe.",
+      "target-empty": "Wähle für jede Zielgruppe eine Gruppe oder ein Stimmkriterium oder entferne die leere Zielgruppe.",
+      "target-voice-conflict": "Wähle für jede Zielgruppe entweder eine zugewiesene Stimmfamilie oder eine Gesangsfähigkeit.",
       "target-duplicate": "Zwei Zielgruppen sind gleich. Entferne eine davon.",
       "detail-incomplete": "Jedes Detail braucht eine Bezeichnung und einen Wert.",
       "user-not-found": "Diesen Benutzer gibt es nicht mehr.",

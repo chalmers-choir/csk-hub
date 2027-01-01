@@ -148,5 +148,5 @@ function isChoirSeriesRehearsal(event: EventAttributes, targets: readonly Audien
   if (targets.length !== 1) return false
 
   const [target] = targets
-  return target?.groupType === GroupType.Choir && target.voiceFamily === null
+  return target?.groupType === GroupType.Choir && target.voiceFamily === null && !target.voiceCapability
 }

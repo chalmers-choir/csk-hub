@@ -15,6 +15,7 @@ export type AudienceValue = {
   visibleToAll: boolean
   /** Only counts when everyone may see it, which otherwise leaves out Former members. */
   includeFormer: boolean
+  aimAtActive: boolean
   /** Kept while everyone is chosen, so that changing back loses nothing. */
   targets: AudienceTarget[]
 }
@@ -34,6 +35,8 @@ export function AudienceEditor({
   /** What is wrong with the audience as a whole. */
   error?: string
 }) {
+  const t = useTranslations("Audience")
+  const activeId = useId()
   const { kind, visibleToAll, includeFormer, targets } = value
   const isOpenToAll = kind === "all" || (kind === "targets" && visibleToAll)
 
@@ -59,6 +62,24 @@ export function AudienceEditor({
       ) : null}
       {isOpenToAll ? (
         <IncludeFormer checked={includeFormer} onChange={(next) => onChange({ ...value, includeFormer: next })} />
+      ) : null}
+      {kind !== "" ? (
+        <div className="flex flex-col gap-1">
+          <Field orientation="horizontal">
+            <Checkbox
+              id={activeId}
+              checked={value.aimAtActive}
+              aria-describedby={`${activeId}-help`}
+              onCheckedChange={(aimAtActive) => onChange({ ...value, aimAtActive })}
+            />
+            <FieldLabel htmlFor={activeId} className="font-normal">
+              {t("aimAtActive")}
+            </FieldLabel>
+          </Field>
+          <p id={`${activeId}-help`} className="pl-6 text-xs text-muted-foreground">
+            {t("aimHelp")}
+          </p>
+        </div>
       ) : null}
       <FieldError>{error}</FieldError>
     </div>

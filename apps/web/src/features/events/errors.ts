@@ -43,6 +43,7 @@ export const ERROR_FIELD: Record<EventCommandError, EventFormField> = {
   "target-group-other-year": "targets",
   "audience-choice-required": "targets",
   "target-empty": "targets",
+  "target-voice-conflict": "targets",
   "target-duplicate": "targets",
   "detail-incomplete": "details",
   "user-not-found": "extension",

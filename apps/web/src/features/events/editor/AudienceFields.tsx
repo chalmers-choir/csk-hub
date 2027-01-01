@@ -21,6 +21,7 @@ export const AudienceFields = withForm({
     const startDay = useSelector(form.store, ({ values }) => (values.allDay ? values.firstDay : values.startsAt))
     const audienceAll = useSelector(form.store, ({ values }) => values.audienceAll)
     const visibleToAll = useSelector(form.store, ({ values }) => values.visibleToAll)
+    const aimAtActive = useSelector(form.store, ({ values }) => values.aimAtActive)
     const includeFormer = useSelector(form.store, ({ values }) => values.includeFormer)
     const targets = useSelector(form.store, ({ values }) => values.targets)
     const chosenIds = targets.map(({ groupId }) => groupId)
@@ -42,16 +43,26 @@ export const AudienceFields = withForm({
             value={{
               kind: audienceAll ? "all" : "targets",
               visibleToAll,
+              aimAtActive,
               includeFormer,
-              targets: targets.map((row) => ({ groupId: row.groupId || null, voiceFamily: row.voiceFamily || null }))
+              targets: targets.map((row) => ({
+                groupId: row.groupId || null,
+                voiceFamily: row.voiceFamily || null,
+                voiceCapability: row.voiceCapability || null
+              }))
             }}
             onChange={(next) => {
               form.setFieldValue("audienceAll", next.kind === "all")
               form.setFieldValue("visibleToAll", next.visibleToAll)
+              form.setFieldValue("aimAtActive", next.aimAtActive)
               form.setFieldValue("includeFormer", next.includeFormer)
               form.setFieldValue(
                 "targets",
-                next.targets.map((row) => ({ groupId: row.groupId ?? "", voiceFamily: row.voiceFamily ?? "" }))
+                next.targets.map((row) => ({
+                  groupId: row.groupId ?? "",
+                  voiceFamily: row.voiceFamily ?? "",
+                  voiceCapability: row.voiceCapability ?? ""
+                }))
               )
             }}
             groupOptions={() => groupOptions}

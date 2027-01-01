@@ -5,12 +5,13 @@ type Voice = (typeof voice.enumValues)[number]
 export type VoiceFamily = Extract<Voice, "S" | "A" | "T" | "B">
 export type VoiceDivision = Exclude<Voice, VoiceFamily>
 
-/** One rule for who a Post or an Event is for: a Group, a Voice family, or both together. */
+/** One rule for who a Post or an Event is for: an optional Group and an optional assigned Voice family or current capability. */
 export type AudienceTarget = {
   groupId: string | null
   /** The type of `groupId`'s group, which decides the Sections a Voice family is looked for in. */
   groupType: GroupType | null
   voiceFamily: VoiceFamily | null
+  voiceCapability?: VoiceDivision | null
 }
 
 type TargetedMembership = {
@@ -20,13 +21,17 @@ type TargetedMembership = {
   voice: Voice | null
 }
 
-/** The Group and the Voice family must both match when a Target names both. */
-export function matchesTarget(target: AudienceTarget, memberships: readonly TargetedMembership[]): boolean {
+/** The Group and the Voice criterion must both match when a Target names both. */
+export function matchesTarget(
+  target: AudienceTarget,
+  memberships: readonly TargetedMembership[],
+  capabilities: readonly VoiceDivision[] = []
+): boolean {
   const isInGroup = target.groupId === null || memberships.some(({ groupId }) => groupId === target.groupId)
   const singsVoice =
     target.voiceFamily === null || memberships.some((membership) => singsTargetVoice(membership, target))
 
-  return isInGroup && singsVoice
+  return isInGroup && singsVoice && (!target.voiceCapability || capabilities.includes(target.voiceCapability))
 }
 
 /** What someone sings comes from their Section, never from the voices they say they can sing. */

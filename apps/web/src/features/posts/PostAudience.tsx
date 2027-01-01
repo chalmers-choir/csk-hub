@@ -1,17 +1,26 @@
 import type { PostReaderTarget } from "@csk-hub/api-client"
+import { useVoiceCapabilityLabel } from "@/core/i18n/voice-capability"
 import { useTranslations } from "@/core/i18n/translations"
 import { useActingGroupLabel } from "@/features/org-structure/group-label"
 import { Badge } from "@/shared/ui/base/badge"
 import { cn } from "@/shared/utils"
 
 /** A target as a chip shows it: the Group already named in the reader's locale. */
-export type NamedTarget = { groupName: string | null; voiceFamily: PostReaderTarget["voiceFamily"] }
+export type NamedTarget = {
+  groupName: string | null
+  voiceFamily: PostReaderTarget["voiceFamily"]
+  voiceCapability?: PostReaderTarget["voiceCapability"]
+}
 
 /** Names the Groups of the targets the API sends. */
 export function useNamedTargets() {
   const groupLabel = useActingGroupLabel()
   return (targets: PostReaderTarget[]): NamedTarget[] =>
-    targets.map(({ group, voiceFamily }) => ({ groupName: group ? groupLabel(group) : null, voiceFamily }))
+    targets.map(({ group, voiceFamily, voiceCapability }) => ({
+      groupName: group ? groupLabel(group) : null,
+      voiceFamily,
+      voiceCapability
+    }))
 }
 
 /**
@@ -19,11 +28,13 @@ export function useNamedTargets() {
  * matching targets for other readers.
  */
 export function PostAudience({
+  aimAtActive,
   audienceAll,
   targets,
   showVisibility = false,
   className
 }: {
+  aimAtActive: boolean
   audienceAll: boolean
   targets: NamedTarget[]
   /** Also says when everyone may read a Post that is for these targets. */
@@ -31,10 +42,13 @@ export function PostAudience({
   className?: string
 }) {
   const t = useTranslations("Posts")
+  const audience = useTranslations("Audience")
+  const capabilityLabel = useVoiceCapabilityLabel()
   const isForAll = audienceAll && targets.length === 0
   const labels = isForAll
     ? [t("allCsk")]
-    : targets.map(({ groupName, voiceFamily }) => {
+    : targets.map(({ groupName, voiceFamily, voiceCapability }) => {
+        if (voiceCapability) return capabilityLabel(voiceCapability, groupName)
         if (voiceFamily)
           return groupName
             ? t("voiceInGroup", { voice: voiceFamily, group: groupName })
@@ -53,7 +67,10 @@ export function PostAudience({
           {label}
         </Badge>
       ))}
-      {showVisibility && audienceAll && !isForAll ? (
+      {showVisibility && aimAtActive ? (
+        <span className="text-xs text-muted-foreground">{audience("forActive")}</span>
+      ) : null}
+      {showVisibility && audienceAll && (!isForAll || aimAtActive) ? (
         <span className="text-xs text-muted-foreground">{t("visibleToAll")}</span>
       ) : null}
     </div>

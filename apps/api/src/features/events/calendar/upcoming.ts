@@ -167,6 +167,7 @@ async function readEvents(
       locationName: location.name,
       participationMode: event.participationMode,
       audienceAll: event.audienceAll,
+      aimAtActive: event.aimAtActive,
       includeFormer: event.includeFormer,
       respondBy: event.respondBy,
       answer: eventResponse.answer,

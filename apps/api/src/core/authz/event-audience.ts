@@ -1,6 +1,6 @@
 import { type IsoDate, periodIncludes, stockholmDate } from "@csk-hub/shared/core/dates"
 import { type GroupType } from "@csk-hub/shared/core/org-structure"
-import type { AssociationStatus } from "@csk-hub/shared/features/user-management/association"
+import { type AssociationStatus, expectedToRespond } from "@csk-hub/shared/features/user-management/association"
 import { type AudienceTarget, matchesTarget, type VoiceDivision } from "./audience-target"
 
 // Computed from Targets, dated Memberships and Association membership status as of the Event's start date, never stored. Pure so
@@ -20,6 +20,7 @@ export type AudienceMembership = {
 
 /** What decides whether someone is in an Audience. Without periods they have no Association membership. */
 export type AudienceMember = {
+  voiceCapabilities?: readonly VoiceDivision[]
   memberships: readonly AudienceMembership[]
   associationPeriods: readonly { status: AssociationStatus; startDate: IsoDate; endDate: IsoDate | null }[]
 }
@@ -30,6 +31,7 @@ export type AudienceEvent = {
   audienceAll: boolean
   /** Only matters when everyone may see it. */
   includeFormer: boolean
+  aimAtActive?: boolean
   targets: readonly AudienceTarget[]
 }
 
@@ -39,6 +41,11 @@ export type AudienceEvent = {
  * an Event or take part in it: `isOpenTo` does that, and takes the same `now`.
  */
 export function inAudience(member: AudienceMember, event: AudienceEvent, now?: Date): boolean {
+  if (event.aimAtActive) {
+    const day = stockholmDate(event.startsAt)
+    const status = member.associationPeriods.find((period) => periodIncludes(period, day))?.status
+    if (!expectedToRespond(status ?? null)) return false
+  }
   return event.targets.length > 0 ? matchesTargets(member, event, now) : isOpenToEveryone(member, event)
 }
 
@@ -68,7 +75,7 @@ function matchesTargets(member: AudienceMember, event: AudienceEvent, now: Date 
     counting = counting.filter(({ endDate }) => endDate === null || endDate > today)
   }
 
-  return event.targets.some((target) => matchesTarget(target, counting))
+  return event.targets.some((target) => matchesTarget(target, counting, member.voiceCapabilities))
 }
 
 /** The current period has no end, so a coming day has the status of today. */

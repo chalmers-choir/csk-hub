@@ -81,7 +81,10 @@ export const editProfileRouter = createRouter()
       },
       c.req.valid("json").voices
     )
-    if (result.status === "success") return c.json({ voices: result.voices, placed: result.placed }, 200)
+    if (result.status === "success") {
+      c.var.services.scheduleDelivery()
+      return c.json({ voices: result.voices, placed: result.placed }, 200)
+    }
     if (result.status === "error" && result.error === "deactivated-user") return unauthenticated(c)
     return validationFailure(c, [{ path: ["voices"], code: "invalid_value" }])
   })

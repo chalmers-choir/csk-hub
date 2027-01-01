@@ -119,6 +119,7 @@ Section ticks the Voice they sing there.
 
 - They cannot untick a Voice while they are placed to sing it, now or from a later date.
 - After they change Voice or leave the Choir it stays ticked, and they may untick it.
+- Voice capability Targets on Posts and Events use these ticks, including those added by placements.
 - A placement that is already over when it is recorded ticks nothing.
 
 ### Leaving CSK

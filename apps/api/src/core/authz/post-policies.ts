@@ -125,18 +125,19 @@ function keepsAddress({ post, targets = [], proposed }: PermissionContext["post.
     post.publisherGroupId === proposed.publisherGroupId &&
     post.audienceAll === proposed.audienceAll &&
     post.includeFormer === proposed.includeFormer &&
+    post.aimAtActive === proposed.aimAtActive &&
     samePostTargets(targets, proposed.targets)
   )
 }
 
-/** Anyone may address a Voice family across CSK. */
+/** Anyone may address a Voice family or capability across CSK. */
 function canAddressTarget(
   actor: AuthorizationActor,
   target: PostAudienceTarget,
   publisher: PostGroupAttributes | undefined,
   relationships: PostRelationships | undefined
 ): boolean {
-  if (target.groupId === null) return target.voiceFamily !== null
+  if (target.groupId === null) return target.voiceFamily !== null || Boolean(target.voiceCapability)
 
   const group = findGroup(relationships, target.groupId)
   if (!group || !relationships) return false

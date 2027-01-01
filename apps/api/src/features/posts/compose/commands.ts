@@ -69,8 +69,13 @@ async function writePost<Saved extends { id: string }>(
       if (existing && resource?.revision !== existing.revision) return { status: "conflict" as const }
 
       if (content) {
-        const { publisherGroupId, audienceAll, includeFormer, targets: proposedTargets } = content
-        const proposed = { publisherGroupId, audienceAll, includeFormer, targets: proposedTargets }
+        if (
+          content.voiceCapabilityTargetsSupported === false &&
+          (resource?.aimAtActive || targets.some(({ voiceCapability }) => voiceCapability))
+        )
+          return { status: "unauthorized" as const }
+        const { publisherGroupId, audienceAll, aimAtActive, includeFormer, targets: proposedTargets } = content
+        const proposed = { publisherGroupId, audienceAll, aimAtActive, includeFormer, targets: proposedTargets }
         access.requirePermission({ action: "post.address", context: { ...context, proposed, publishing } })
         if (action === "post.publish" && resource) {
           access.requirePermission({ action, context: { ...context, post: { ...resource, publisherGroupId } } })
@@ -105,7 +110,11 @@ async function writePost<Saved extends { id: string }>(
 async function lockPost(tx: Database, postId: string) {
   const [resource = null] = await tx.select().from(post).where(eq(post.id, postId)).for("update")
   const targets = await tx
-    .select({ groupId: postTarget.groupId, voiceFamily: postTarget.voiceFamily })
+    .select({
+      groupId: postTarget.groupId,
+      voiceFamily: postTarget.voiceFamily,
+      voiceCapability: postTarget.voiceCapability
+    })
     .from(postTarget)
     .where(eq(postTarget.postId, postId))
   return { resource, targets }

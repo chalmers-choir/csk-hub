@@ -84,7 +84,7 @@ function isMembersSectionParent(
   return member.memberships
     .filter((membership) => membership.groupType === GroupType.Section && periodIncludes(membership, eventDay))
     .filter((section) => isActiveSection(groups, section.groupId))
-    .filter((section) => isForEveryone || isSectionCalled(section, targets))
+    .filter((section) => isForEveryone || isSectionCalled(section, targets, member.voiceCapabilities))
     .some((section) => holdsCurrentPosition(actor, sectionParentAppointments, section.groupId, today))
 }
 
@@ -93,13 +93,17 @@ function isActiveSection(groups: readonly GroupAttributes[], groupId: string): b
 }
 
 /** Whether the Event calls this very Section, by itself, through its Choir or by Voice. Other Groups don't count. */
-function isSectionCalled(section: AudienceMembership, targets: readonly AudienceTarget[]): boolean {
-  return targets.some(({ groupId, groupType, voiceFamily }) => {
+function isSectionCalled(
+  section: AudienceMembership,
+  targets: readonly AudienceTarget[],
+  capabilities: PermissionContext["attendance.view"]["member"]["voiceCapabilities"]
+): boolean {
+  return targets.some(({ groupId, groupType, voiceFamily, voiceCapability }) => {
     const callsItsChoir = groupType === GroupType.Choir && groupId === section.choirId
     const callsTheSection = groupType === GroupType.Section && groupId === section.groupId
     const isInScope = groupId === null || callsItsChoir || callsTheSection
     const singsVoice = voiceFamily === null || section.voice?.slice(0, 1) === voiceFamily
 
-    return isInScope && singsVoice
+    return isInScope && singsVoice && (!voiceCapability || capabilities?.includes(voiceCapability) === true)
   })
 }

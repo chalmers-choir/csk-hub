@@ -32,6 +32,7 @@ export function NewPostScreen({ publisher }: { publisher?: string }) {
             body: undefined,
             publisherGroupId: chosen.id === "personal" ? null : chosen.id,
             audienceAll: false,
+            aimAtActive: false,
             includeFormer: false,
             targets: []
           }}

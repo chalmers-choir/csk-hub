@@ -17,7 +17,7 @@ import {
 } from "drizzle-orm/pg-core"
 import { user } from "./auth"
 import { group } from "./org-structure"
-import { voiceFamily } from "./voice"
+import { voiceDivision, voiceFamily } from "./voice"
 
 /** Drizzle has no built-in for Postgres's full-text type. Read only, never written by the app. */
 const tsvector = customType<{ data: string }>({
@@ -59,6 +59,7 @@ export const post = pgTable(
     // No database default: a forgotten audience would address all of CSK.
     audienceAll: boolean("audience_all").notNull(),
     // Everyone in CSK leaves out Former members unless the author includes them.
+    aimAtActive: boolean("aim_at_active").default(false).notNull(),
     includeFormer: boolean("include_former").default(false).notNull(),
     revision: integer("revision").default(0).notNull(),
     // The current publication, so recalling clears it. Stored with a zone so the instant does not depend
@@ -99,12 +100,19 @@ export const postTarget = pgTable(
       .notNull()
       .references(() => post.id, { onDelete: "cascade" }),
     groupId: uuid("group_id").references(() => group.id, { onDelete: "restrict" }),
-    voiceFamily: voiceFamily("voice_family")
+    voiceFamily: voiceFamily("voice_family"),
+    voiceCapability: voiceDivision("voice_capability")
   },
   (table) => [
-    unique("post_target_unique").on(table.postId, table.groupId, table.voiceFamily).nullsNotDistinct(),
+    unique("post_target_unique")
+      .on(table.postId, table.groupId, table.voiceFamily, table.voiceCapability)
+      .nullsNotDistinct(),
     index("post_target_group_idx").on(table.groupId),
-    check("post_target_not_empty_check", sql`${table.groupId} IS NOT NULL OR ${table.voiceFamily} IS NOT NULL`)
+    check(
+      "post_target_not_empty_check",
+      sql`${table.groupId} IS NOT NULL OR ${table.voiceFamily} IS NOT NULL OR ${table.voiceCapability} IS NOT NULL`
+    ),
+    check("post_target_voice_criterion_check", sql`${table.voiceFamily} IS NULL OR ${table.voiceCapability} IS NULL`)
   ]
 )
 

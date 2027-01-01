@@ -14,7 +14,13 @@ import { NullableGroupLabelSchema } from "@/features/org-structure"
 import { decodeNewsFeedCursor, listLatestPosts, listNewsFeed, NEWS_FEED_PAGE_SIZE } from "../news-feed"
 import { getPublishedPost, type NewsFeedEntry } from "../published"
 import { postAccess } from "./context"
-import { PostPermissionsSchema, postIdParams, RichTextDocumentSchema, VoiceFamilySchema } from "./schemas"
+import {
+  PostPermissionsSchema,
+  postIdParams,
+  RichTextDocumentSchema,
+  VoiceCapabilitySchema,
+  VoiceFamilySchema
+} from "./schemas"
 
 const PublishedPostFields = {
   id: z.string(),
@@ -30,6 +36,7 @@ const PublishedPostFields = {
   authorIsFormer: z.boolean().openapi({ description: "Whether the author, when shown, has since left CSK." }),
   showAuthor: z.boolean(),
   publisher: NullableGroupLabelSchema.openapi({ description: "The publishing Group; null for a personal Post." }),
+  aimAtActive: z.boolean(),
   audienceAll: z.boolean().openapi({ description: "Whether everyone in CSK may read it." }),
   lastEditorName: z.string().nullable(),
   lastEditorRecorded: z.boolean().openapi({ description: "Whether the byline names the last editor." }),
@@ -38,7 +45,11 @@ const PublishedPostFields = {
 }
 
 const ReaderTargetSchema = z
-  .object({ group: NullableGroupLabelSchema, voiceFamily: VoiceFamilySchema.nullable() })
+  .object({
+    group: NullableGroupLabelSchema,
+    voiceFamily: VoiceFamilySchema.nullable(),
+    voiceCapability: VoiceCapabilitySchema.nullable()
+  })
   .openapi("PostReaderTarget", { description: "An audience target visible to the reader; null group is all CSK." })
 
 const NewsFeedEntrySchema = z
@@ -82,6 +93,7 @@ function publishedFields(entry: Omit<NewsFeedEntry, "body" | "targets">) {
     authorIsFormer: entry.authorIsFormer,
     showAuthor: entry.showAuthor,
     publisher: entry.publisher,
+    aimAtActive: entry.aimAtActive,
     audienceAll: entry.audienceAll,
     lastEditorName: entry.lastEditorName,
     lastEditorRecorded: entry.lastEditorRecorded,

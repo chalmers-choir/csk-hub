@@ -56,8 +56,8 @@ describeWithDatabase("managing Events over HTTP", database, (t) => {
     expect(await json(editor)).toMatchObject({
       values: {
         targets: expect.arrayContaining([
-          { groupId: choir, voiceFamily: "" },
-          { groupId: "", voiceFamily: "B" }
+          { groupId: choir, voiceFamily: "", voiceCapability: "" },
+          { groupId: "", voiceFamily: "B", voiceCapability: "" }
         ])
       }
     })

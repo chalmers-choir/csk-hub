@@ -19,6 +19,7 @@ export type RegistrationEvent = {
   startsAt: Date
   respondBy: Date | null
   audienceAll: boolean
+  aimAtActive: boolean
   includeFormer: boolean
   registrationCapacity: number | null
 }
@@ -39,6 +40,7 @@ export async function lockRegistrationEvent(tx: Transaction, eventId: string): P
       startsAt: event.startsAt,
       respondBy: event.respondBy,
       audienceAll: event.audienceAll,
+      aimAtActive: event.aimAtActive,
       includeFormer: event.includeFormer,
       registrationCapacity: event.registrationCapacity
     })

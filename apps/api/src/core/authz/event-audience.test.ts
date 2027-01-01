@@ -87,6 +87,22 @@ describe("inAudience", () => {
     expect(audienceOf([choir("KK")], SINGERS)).toEqual(["kkBass", "kkSoprano"])
   })
 
+  test("current capabilities match a division independently of the placement, but a scoped Target also needs Membership", () => {
+    const target = { ...choir("KK"), voiceCapability: "B2" as const }
+    const event = { startsAt: OCTOBER_7, audienceAll: false, includeFormer: false, targets: [target] }
+    const soprano = { memberships: SINGERS.kkSoprano, associationPeriods: [], voiceCapabilities: ["B2"] as const }
+    const outsider = { ...soprano, memberships: SINGERS.mkBass2 }
+    expect(inAudience(soprano, event)).toBe(true)
+    expect(isOpenTo(outsider, event)).toBe(false)
+    const visible = { ...event, audienceAll: true }
+    expect(isOpenTo(outsider, visible)).toBe(true)
+    expect(inAudience(outsider, visible)).toBe(false)
+    expect(inAudience({ ...soprano, voiceCapabilities: ["B1"] }, visible)).toBe(false)
+    const unscoped = { ...event, targets: [{ ...target, groupId: null, groupType: null }] }
+    expect(inAudience({ ...soprano, memberships: [] }, unscoped)).toBe(true)
+    expect(inAudience({ ...outsider, voiceCapabilities: [] }, unscoped)).toBe(false)
+  })
+
   test("a Section: its members", () => {
     expect(audienceOf([section("KKB")], SINGERS)).toEqual(["kkBass"])
   })

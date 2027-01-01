@@ -68,6 +68,7 @@ describe("a Post written from the form", () => {
     body: paragraph,
     publisherGroupId: null,
     audienceAll: false,
+    aimAtActive: false,
     includeFormer: false,
     targets: [],
     publish: false
@@ -82,6 +83,7 @@ describe("a Post written from the form", () => {
         body: paragraph,
         publisherGroupId: null,
         audienceAll: false,
+        aimAtActive: false,
         includeFormer: false,
         targets: [],
         publish: false

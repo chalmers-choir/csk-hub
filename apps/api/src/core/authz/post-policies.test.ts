@@ -50,7 +50,10 @@ function person(
     startDate: "2026-01-01" as const,
     endDate: null
   }))
-  return { actor: { userId, isAdmin }, relationships: { today, isFormer, groups, memberships, positionAppointments } }
+  return {
+    actor: { userId, isAdmin },
+    relationships: { today, associationStatus: isFormer ? "former" : null, groups, memberships, positionAppointments }
+  }
 }
 
 function withGroupArchived({ actor, relationships }: Person, groupId: string): Person {
@@ -75,6 +78,7 @@ function draft(overrides: Partial<PostAttributes> = {}): PostAttributes {
     authorId: "author",
     publisherGroupId: null,
     audienceAll: false,
+    aimAtActive: false,
     includeFormer: false,
     status: "Draft",
     firstPublishedAt: null,
@@ -284,7 +288,14 @@ function mayAddress(
   proposed: Partial<PostAddress>,
   context: { post: PostAttributes | null; publishing: boolean; targets?: PostAudienceTarget[] }
 ) {
-  const address = { publisherGroupId: null, audienceAll: false, includeFormer: false, targets: [], ...proposed }
+  const address = {
+    publisherGroupId: null,
+    audienceAll: false,
+    aimAtActive: false,
+    includeFormer: false,
+    targets: [],
+    ...proposed
+  }
   return evaluatePermission(actor, {
     action: "post.address",
     context: { relationships, proposed: address, ...context }

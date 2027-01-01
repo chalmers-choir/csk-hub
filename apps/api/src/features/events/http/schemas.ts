@@ -8,7 +8,7 @@ import {
   type ParticipationMode,
   REHEARSAL_KINDS
 } from "@csk-hub/shared/features/events/model"
-import { VOICE_FAMILIES } from "@csk-hub/shared/features/voice/model"
+import { VOICE_DIVISIONS, VOICE_FAMILIES } from "@csk-hub/shared/features/voice/model"
 import {
   REGISTRATION_QUESTION_KIND_VALUES,
   REGISTRATION_QUESTION_TOPIC_VALUES,
@@ -64,7 +64,13 @@ export const ManagementCapabilitiesSchema = z
   })
   .openapi("EventManagementCapabilities", { description: "UI hints; every operation checks again." })
 
-export const TargetSchema = z.object({ group: NullableGroupLabelSchema, voiceFamily: VoiceFamilySchema.nullable() })
+export const VoiceCapabilitySchema = z.enum(VOICE_DIVISIONS)
+
+export const TargetSchema = z.object({
+  group: NullableGroupLabelSchema,
+  voiceFamily: VoiceFamilySchema.nullable(),
+  voiceCapability: VoiceCapabilitySchema.nullable()
+})
 
 export const RegistrationQuestionKindSchema = z.enum(REGISTRATION_QUESTION_KIND_VALUES)
 

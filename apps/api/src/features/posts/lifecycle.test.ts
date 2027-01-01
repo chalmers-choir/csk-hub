@@ -17,6 +17,7 @@ function content(title: string, text = "Vi sjunger i Vasakyrkan."): PostContent 
     body: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text }] }] },
     publisherGroupId: null,
     audienceAll: true,
+    aimAtActive: false,
     includeFormer: false,
     targets: []
   }

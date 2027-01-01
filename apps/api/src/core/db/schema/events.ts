@@ -27,7 +27,7 @@ import {
 } from "drizzle-orm/pg-core"
 import { user } from "./auth"
 import { group } from "./org-structure"
-import { voiceFamily } from "./voice"
+import { voiceDivision, voiceFamily } from "./voice"
 
 // Drizzle cannot express triggers, so `drizzle/20261008134757_events/migration.sql` carries these additions written
 // by hand, each marked "Hand-written in drizzle/20261008134757_events/migration.sql" here and "Added by hand" there:
@@ -119,6 +119,7 @@ export const event = pgTable(
     // Event is for nobody, so a Target that goes missing hides the Event instead of showing it to everyone.
     audienceAll: boolean("audience_all").notNull(),
     // Everyone in CSK leaves out Former members unless the organiser includes them.
+    aimAtActive: boolean("aim_at_active").default(false).notNull(),
     includeFormer: boolean("include_former").default(false).notNull(),
     // The most confirmed Registrations; null for no limit.
     registrationCapacity: integer("registration_capacity"),
@@ -214,7 +215,7 @@ export const socialEvent = pgTable(
 )
 
 /**
- * Several rows are OR'ed; inside a row, the group and the Voice family are AND'ed. Everyone in CSK
+ * Several rows are OR'ed; inside a row, the Group and the Voice criterion are AND'ed. Everyone in CSK
  * is said on the Event, never by having no rows. The audience is computed from these and dated
  * Memberships, never stored.
  */
@@ -227,12 +228,19 @@ export const eventTarget = pgTable(
       .references(() => event.id, { onDelete: "cascade" }),
     groupId: uuid("group_id").references(() => group.id, { onDelete: "restrict" }),
     // A `voice_family` domain column: filters cast it, `${eventTarget.voiceFamily}::voice = 'B'`.
-    voiceFamily: voiceFamily("voice_family")
+    voiceFamily: voiceFamily("voice_family"),
+    voiceCapability: voiceDivision("voice_capability")
   },
   (table) => [
-    unique("event_target_unique").on(table.eventId, table.groupId, table.voiceFamily).nullsNotDistinct(),
+    unique("event_target_unique")
+      .on(table.eventId, table.groupId, table.voiceFamily, table.voiceCapability)
+      .nullsNotDistinct(),
     index("event_target_group_id_idx").on(table.groupId),
-    check("event_target_not_empty_check", sql`${table.groupId} IS NOT NULL OR ${table.voiceFamily} IS NOT NULL`)
+    check(
+      "event_target_not_empty_check",
+      sql`${table.groupId} IS NOT NULL OR ${table.voiceFamily} IS NOT NULL OR ${table.voiceCapability} IS NOT NULL`
+    ),
+    check("event_target_voice_criterion_check", sql`${table.voiceFamily} IS NULL OR ${table.voiceCapability} IS NULL`)
   ]
 )
 

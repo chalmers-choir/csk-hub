@@ -44,6 +44,7 @@ const NOTHING_WRITTEN = {
   body: undefined,
   publisherGroupId: null,
   audienceAll: false,
+  aimAtActive: false,
   includeFormer: false,
   targets: []
 }
@@ -127,6 +128,7 @@ export function PostForm({
           body: startedFrom?.body,
           publisherGroupId: startedFrom?.publisherGroupId ?? null,
           audienceAll: startedFrom?.audienceAll ?? false,
+          aimAtActive: startedFrom?.aimAtActive ?? false,
           includeFormer: startedFrom?.includeFormer ?? false,
           targets: startedFrom?.targets ?? []
         }}

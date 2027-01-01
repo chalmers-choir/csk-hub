@@ -24,6 +24,7 @@ export const EMPTY_EVENT_FORM: Omit<EventFormValues, "type" | "participationMode
   targets: [],
   audienceAll: true,
   visibleToAll: false,
+  aimAtActive: false,
   includeFormer: false,
   details: [],
   registrationCapacity: "",
@@ -62,13 +63,16 @@ export function eventBody(values: EventFormValues): EventForm {
       contactDetails: shown(values.contactDetails, type === "Gig")
     },
     social: { costInfo: shown(values.costInfo, type === "Social") },
+    voiceCapabilityTargetsSupported: true as const,
     audienceAll: openToAll,
     targets: values.audienceAll
       ? []
       : values.targets.map((row) => ({
           groupId: row.groupId || undefined,
-          voiceFamily: row.voiceFamily || undefined
+          voiceFamily: row.voiceFamily || undefined,
+          voiceCapability: row.voiceCapability || undefined
         })),
+    aimAtActive: values.aimAtActive,
     includeFormer: openToAll && values.includeFormer,
     details: values.details.map(({ label, value }) => ({ label, value })),
     registration: collectsRegistrations(values.participationMode) ? registrationBody(values) : undefined

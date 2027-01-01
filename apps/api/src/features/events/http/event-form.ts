@@ -29,6 +29,7 @@ import {
   ParticipationModeSchema,
   RegistrationQuestionSchema,
   violations,
+  VoiceCapabilitySchema,
   VoiceFamilySchema
 } from "./schemas"
 
@@ -69,11 +70,18 @@ const FormValuesSchema = z
     contactName: z.string(),
     contactDetails: z.string(),
     costInfo: z.string(),
-    targets: z.array(z.object({ groupId: z.string(), voiceFamily: VoiceFamilySchema.or(z.literal("")) })),
+    targets: z.array(
+      z.object({
+        groupId: z.string(),
+        voiceFamily: VoiceFamilySchema.or(z.literal("")),
+        voiceCapability: VoiceCapabilitySchema.or(z.literal(""))
+      })
+    ),
     audienceAll: z.boolean().openapi({ description: "For everyone in CSK, and so without targets." }),
     visibleToAll: z.boolean().openapi({
       description: "For the targets, but everyone in CSK may see it. Saved as `audienceAll` together with targets."
     }),
+    aimAtActive: z.boolean(),
     includeFormer: z.boolean(),
     details: z.array(z.object({ label: z.string(), value: z.string() })),
     registrationCapacity: z.string().openapi({ description: "Blank for no limit." }),
@@ -195,6 +203,13 @@ export const eventFormRouter = createRouter()
       return c.json(
         {
           ...editor,
+          values: {
+            ...editor.values,
+            targets: editor.values.targets.map((target) => ({
+              ...target,
+              voiceCapability: target.voiceCapability ?? ""
+            }))
+          },
           options
         },
         200
@@ -211,7 +226,8 @@ export const eventFormRouter = createRouter()
       organiserGroupId: input.organiserGroupId ?? null,
       type: input.type,
       audienceAll: input.audienceAll,
-      targets: input.targets ?? []
+      targets: input.targets ?? [],
+      voiceCapabilityTargetsSupported: c.req.valid("json").voiceCapabilityTargetsSupported === true
     }
     const result = await withEventPermission(access, { action: "event.update", eventId, proposed }, (database) =>
       updateEvent(database, { ...input, eventId })

@@ -98,13 +98,14 @@ test("an organiser creates and publishes an Event, and only its audience sees it
   await pickNextMonth(organising, "Starts")
   await organising.getByRole("textbox", { name: "Starts Time" }).fill("18:00")
   await expect(organising.getByText(`Organising as: ${gigName}`, { exact: true })).toBeVisible()
-  await organising.getByRole("radio", { name: "Selected groups / voice families" }).click()
+  await organising.getByRole("radio", { name: "Selected audience" }).click()
   await organising.getByRole("button", { name: "Add target" }).click()
   await choose(organising, "Group for target 1", choirName)
-  await choose(organising, "Voice family", "B")
-  await expect(organising.getByRole("combobox", { name: "Voice family" })).toContainText("B")
-  await choose(organising, "Voice family", "Any voice")
-  await expect(organising.getByRole("combobox", { name: "Voice family" })).toContainText("Any voice")
+  await choose(organising, "Voice criterion", "B")
+  await expect(organising.getByRole("combobox", { name: "Voice criterion" })).toContainText("B")
+  await choose(organising, "Voice criterion", "Can sing B1")
+  await organising.getByRole("checkbox", { name: "Aim at active members" }).click()
+  await expect(organising.getByRole("combobox", { name: "Voice criterion" })).toContainText("Can sing B1")
   await expect(organising.getByRole("button", { name: "Add detail" })).toBeHidden()
   await organising.getByText("Advanced settings", { exact: true }).click()
   await organising.getByRole("button", { name: "Add detail" }).click()
@@ -114,6 +115,8 @@ test("an organiser creates and publishes an Event, and only its audience sees it
   await expect(organising).toHaveURL(/\/events\/manage\/[0-9a-f-]{36}$/)
   managementPath = new URL(organising.url()).pathname
   await expect(organising.getByRole("heading", { level: 1, name: new RegExp(title) })).toContainText("Draft")
+
+  await expect(organising.getByRole("combobox", { name: "Voice criterion" })).toContainText("Can sing B1")
 
   // A Draft is for its managers only.
   await singing.goto(managementPath.replace("/manage", ""))
@@ -148,7 +151,7 @@ test("an organiser creates and publishes an Event, and only its audience sees it
   if (realtime) await expect(singing.locator("html")).toHaveAttribute("data-home-journey", "same document")
   await nextEvent.click()
   await expect(singing.getByRole("heading", { level: 1, name: title })).toBeVisible()
-  await expect(singing.getByText(`${choirName}`).first()).toBeVisible()
+  await expect(singing.getByText(`Can sing B1 in ${choirName}`, { exact: true })).toBeVisible()
   await expect(singing.getByRole("heading", { name: "Good to know" })).toBeVisible()
   await expect(singing.getByText("Kavaj", { exact: true })).toBeVisible()
 
@@ -236,7 +239,8 @@ test("an organiser shows an Event to everyone, who see it is for others, and tak
   await expect(upcoming).toContainText("Other audience")
   await expect(upcoming.getByTitle(/^Not answered/)).toHaveCount(0)
   await upcoming.click()
-  await expect(administering.getByText(choirName, { exact: true })).toBeVisible()
+  await expect(administering.getByText(`Can sing B1 in ${choirName}`, { exact: true })).toBeVisible()
+  await expect(administering.getByText("For active members", { exact: true })).toBeVisible()
   await expect(administering.getByText("Everyone in CSK can see it", { exact: true })).toBeVisible()
   await expect(administering.getByText("Are you coming?")).toBeVisible()
 

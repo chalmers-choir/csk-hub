@@ -1,4 +1,5 @@
 import { afterAll, expect, test } from "bun:test"
+import { placeSinger } from "@/features/org-structure"
 import { insertMemberships } from "@test/memberships"
 import { eq } from "drizzle-orm"
 import { getEnv } from "@/core/config/env"
@@ -486,5 +487,153 @@ describeWithDatabase("the calendar, Responses and attendance over HTTP", databas
     expect(
       (await record(admin.cookie, { kind: "management", subjectId: singer.member.id, status: "Present" })).status
     ).toBe(409)
+  })
+
+  test("an open Event asks only active capability matches and accepts volunteers", async () => {
+    const admin = await h.signedIn({ role: "admin" })
+    const active = await h.signedIn()
+    const passive = await h.signedIn()
+    const unclassified = await h.signedIn()
+    const volunteer = await h.signedIn()
+    const choir = await t.choir()
+    await t.db.insert(associationMembership).values([
+      { userId: active.member.id, status: "active", startDate: "2020-01-01" },
+      { userId: passive.member.id, status: "passive", startDate: "2020-01-01" }
+    ])
+    for (const { member, cookie } of [active, passive, unclassified]) {
+      await joining(member.id, choir)
+      expect(
+        (await h.request(`/api/v1/members/${member.id}/profile`, { method: "PUT", cookie, body: { voices: ["B2"] } }))
+          .status
+      ).toBe(200)
+    }
+    const id = await stored({
+      audienceAll: true,
+      aimAtActive: true,
+      participationMode: "ResponseRequired",
+      targets: [{ groupId: choir, voiceFamily: null, voiceCapability: "B2" }]
+    })
+    const path = `/api/v1/events/${id}`
+    const roster = async () => json(await h.request(`${path}/responses`, { cookie: admin.cookie }))
+    const outstanding = (await roster()).notAnswered as { id: string }[]
+    expect(outstanding.map(({ id }) => id).sort()).toEqual([active.member.id, unclassified.member.id].sort())
+    expect(await json(await h.request(`${path}/editor`, { cookie: admin.cookie }))).toMatchObject({
+      values: { aimAtActive: true, visibleToAll: true, targets: [{ voiceCapability: "B2" }] }
+    })
+    for (const { cookie } of [passive, volunteer]) {
+      expect(await json(await h.request(path, { cookie }))).toMatchObject({
+        aimAtActive: true,
+        permissions: { respond: true }
+      })
+      const calendar = await json(await h.request("/api/v1/events?limit=100", { cookie }))
+      expect(calendar.items).toContainEqual(expect.objectContaining({ id, inAudience: false, response: null }))
+      expect((await h.request(`${path}/response`, { cookie, body: { answer: "Yes" } })).status).toBe(200)
+    }
+    expect(await roster()).toMatchObject({ counts: { Yes: 2 }, notAnswered: outstanding })
+  })
+
+  test("capability targeting follows current ticks in the calendar, responses and attendance", async () => {
+    const admin = await h.signedIn({ role: "admin" })
+    const singer = await h.signedIn()
+    const assigned = await h.signedIn()
+    const choir = await t.choir()
+    await t.group("section", choir)
+    expect(
+      (
+        await placeSinger(t.db, {
+          userId: assigned.member.id,
+          choirId: choir,
+          voice: "B2",
+          startDate: "2020-01-01"
+        })
+      ).success
+    ).toBe(true)
+    const capability = { groupId: choir, voiceCapability: "B2" } as const
+    const [upcoming, past] = await Promise.all([
+      stored({ targets: [{ ...capability, voiceFamily: null }], participationMode: "ResponseRequired" }),
+      stored({
+        targets: [{ ...capability, voiceFamily: null }],
+        participationMode: "ResponseRequiredStrict",
+        schedule: {
+          allDay: false,
+          startsAt: new Date(Date.now() - 3 * 3600_000),
+          endsAt: new Date(Date.now() - 3600_000)
+        }
+      })
+    ])
+    const path = `/api/v1/events/${upcoming}`
+    const pastPath = `/api/v1/events/${past}`
+    const page = (cookie = singer.cookie, url = path) => h.request(url, { cookie })
+    const respond = () => h.request(`${path}/response`, { cookie: singer.cookie, body: { answer: "Yes" } })
+    const declare = async (voices: string[]) => {
+      expect(
+        (
+          await h.request(`/api/v1/members/${singer.member.id}/profile`, {
+            method: "PUT",
+            cookie: singer.cookie,
+            body: { voices }
+          })
+        ).status
+      ).toBe(200)
+    }
+    const roster = async () => json(await h.request(`${path}/responses`, { cookie: admin.cookie }))
+    expect((await page()).status).toBe(404)
+    expect((await page(assigned.cookie)).status).toBe(200)
+    expect((await respond()).status).toBe(409)
+    await declare(["B2"])
+    expect((await page()).status).toBe(404) // A capability does not grant Group Membership.
+    await joining(singer.member.id, choir)
+    expect(await json(await page())).toMatchObject({
+      targets: [{ group: { type: "choir" }, voiceFamily: null, voiceCapability: "B2" }],
+      permissions: { respond: true }
+    })
+    expect((await json(await page(singer.cookie, "/api/v1/events"))).items).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: upcoming })])
+    )
+    expect(await roster()).toMatchObject({
+      notAnswered: expect.arrayContaining([
+        expect.objectContaining({ id: assigned.member.id }),
+        expect.objectContaining({ id: singer.member.id })
+      ])
+    })
+    expect((await respond()).status).toBe(200)
+    expect(await json(await page(singer.cookie, pastPath))).toMatchObject({ attendance: { canSelfReport: true } })
+    expect(
+      (
+        await h.request(`${pastPath}/attendance`, {
+          cookie: singer.cookie,
+          method: "POST",
+          body: { kind: "self", status: "Present" }
+        })
+      ).status
+    ).toBe(204)
+    await declare([])
+    expect((await page()).status).toBe(404)
+    expect((await page(singer.cookie, pastPath)).status).toBe(404)
+    expect(await roster()).toMatchObject({
+      responses: expect.arrayContaining([expect.objectContaining({ userId: singer.member.id, answer: "Yes" })])
+    })
+    expect((await page(assigned.cookie)).status).toBe(200)
+    const rejected = await h.request(path, {
+      method: "PUT",
+      cookie: admin.cookie,
+      body: form({ targets: [{ groupId: choir }] })
+    })
+    expect(rejected.status).toBe(403)
+    const accepted = await h.request(path, {
+      method: "PUT",
+      cookie: admin.cookie,
+      body: form({
+        targets: [capability],
+        participationMode: "ResponseRequired",
+        voiceCapabilityTargetsSupported: true
+      })
+    })
+    expect(accepted.status).toBe(204)
+    const invalid = await h.request("/api/v1/events", {
+      cookie: admin.cookie,
+      body: form({ targets: [{ ...capability, voiceFamily: "B" }] })
+    })
+    expect(invalid.status).toBe(400)
   })
 })

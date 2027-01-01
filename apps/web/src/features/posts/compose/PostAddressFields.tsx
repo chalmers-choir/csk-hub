@@ -95,9 +95,10 @@ function AddressSummary({ address, options }: { address: PostAddress; options: P
   const groupName = (id: string) => options.groups.find((group) => group.id === id)?.name
   const targets = address.targets
     .filter((target) => !isIncomplete(target))
-    .map(({ groupId, voiceFamily }) => ({
+    .map(({ groupId, voiceFamily, voiceCapability }) => ({
       groupName: groupId === null ? null : (groupName(groupId) ?? ""),
-      voiceFamily
+      voiceFamily,
+      voiceCapability
     }))
   const hiddenTargets = targets.length - SUMMARY_TARGETS
 

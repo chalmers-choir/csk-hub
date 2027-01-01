@@ -1,9 +1,16 @@
-import { isVoiceFamily, VOICE_FAMILIES, type VoiceFamily } from "@csk-hub/shared/features/voice/model"
+import {
+  isVoiceDivision,
+  VOICE_DIVISIONS,
+  VOICE_FAMILIES,
+  type VoiceFamily,
+  type VoiceDivision
+} from "@csk-hub/shared/features/voice/model"
 import { validationMessageIds } from "@csk-hub/shared/shared/schemas"
 import { Plus, X } from "lucide-react"
 import { AnimatePresence, motion } from "motion/react"
 import { type ComponentProps, useId } from "react"
 import { useTranslations } from "@/core/i18n/translations"
+import { useVoiceCapabilityLabel } from "@/core/i18n/voice-capability"
 import { useValidationMessage } from "@/core/i18n/ValidationErrors"
 import { SelectField } from "@/shared/forms/Fields"
 import { useRowKeys } from "@/shared/hooks/use-row-keys"
@@ -11,8 +18,12 @@ import { Button } from "@/shared/ui/base/button"
 import { FieldError } from "@/shared/ui/base/field"
 import { blurIn, springs } from "@/shared/ui/motion"
 
-/** A Group, a Voice family, or those of the Group who sing that Voice. Null stands for any. */
-export type AudienceTarget = { groupId: string | null; voiceFamily: VoiceFamily | null }
+/** A Group, a Voice criterion, or both. Null stands for any. */
+export type AudienceTarget = {
+  groupId: string | null
+  voiceFamily: VoiceFamily | null
+  voiceCapability: VoiceDivision | null
+}
 
 type GroupOption = { value: string; label: string; disabled?: boolean }
 
@@ -52,7 +63,12 @@ export function TargetList({
             number={index + 1}
             target={target}
             groupOptions={groupOptions(target)}
-            invalid={Boolean(incompleteTargets?.includes(index)) && !target.groupId && !target.voiceFamily}
+            invalid={
+              Boolean(incompleteTargets?.includes(index)) &&
+              !target.groupId &&
+              !target.voiceFamily &&
+              !target.voiceCapability
+            }
             onChange={(change) => onChange(targets.map((row, at) => (at === index ? { ...row, ...change } : row)))}
             onRemove={() => {
               rows.remove(index)
@@ -69,7 +85,7 @@ export function TargetList({
           disabled={targets.length >= maxTargets}
           onClick={() => {
             rows.add()
-            onChange([...targets, { groupId: null, voiceFamily: null }])
+            onChange([...targets, { groupId: null, voiceFamily: null, voiceCapability: null }])
           }}
         >
           <Plus aria-hidden="true" />
@@ -98,6 +114,7 @@ function TargetRow({
   ref?: ComponentProps<typeof motion.div>["ref"]
 }) {
   const t = useTranslations("Audience")
+  const capabilityLabel = useVoiceCapabilityLabel()
   const formatValidation = useValidationMessage()
   const errorId = useId()
   const isLocked = groupOptions.some(({ value, disabled }) => disabled && value === target.groupId)
@@ -122,13 +139,19 @@ function TargetRow({
         <SelectField
           label={t("targetVoice")}
           invalid={invalid}
-          value={target.voiceFamily ?? ""}
+          value={target.voiceCapability ?? target.voiceFamily ?? ""}
           disabled={isLocked}
           options={[
             { value: "", label: t("anyVoice") },
-            ...VOICE_FAMILIES.map((voice) => ({ value: voice, label: voice }))
+            ...VOICE_FAMILIES.map((voice) => ({ value: voice, label: voice })),
+            ...VOICE_DIVISIONS.map((voice) => ({ value: voice, label: capabilityLabel(voice) }))
           ]}
-          onValueChange={(voice) => onChange({ voiceFamily: isVoiceFamily(voice) ? voice : null })}
+          onValueChange={(voice) =>
+            onChange({
+              voiceFamily: VOICE_FAMILIES.find((family) => family === voice) ?? null,
+              voiceCapability: isVoiceDivision(voice) ? voice : null
+            })
+          }
         />
         <Button type="button" variant="ghost" size="icon" aria-label={t("removeTarget", { number })} onClick={onRemove}>
           <X aria-hidden="true" />

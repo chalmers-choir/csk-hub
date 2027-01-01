@@ -670,6 +670,7 @@ export type EditablePost = {
         savedAt: string;
         publisherGroupId: string | null;
         audienceAll: boolean;
+        aimAtActive: boolean;
         includeFormer: boolean;
         targets: Array<PostAudienceTarget>;
         revision: number;
@@ -691,11 +692,12 @@ export type RichTextDocument = {
 };
 
 /**
- * Group and Voice family must both match; null matches any. Targets combine with OR.
+ * A Group and a Voice criterion must both match. Any one target is enough.
  */
 export type PostAudienceTarget = {
     groupId: string | null;
     voiceFamily: 'S' | 'A' | 'T' | 'B' | null;
+    voiceCapability: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
 };
 
 /**
@@ -765,6 +767,7 @@ export type PostReaderTarget = {
         sectionVoice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
     } | null;
     voiceFamily: 'S' | 'A' | 'T' | 'B' | null;
+    voiceCapability: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
 };
 
 export type NewsFeedEntry = {
@@ -793,6 +796,7 @@ export type NewsFeedEntry = {
         choirName: string | null;
         sectionVoice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
     } | null;
+    aimAtActive: boolean;
     /**
      * Whether everyone in CSK may read it.
      */
@@ -854,6 +858,7 @@ export type LatestPosts = {
             choirName: string | null;
             sectionVoice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
         } | null;
+        aimAtActive: boolean;
         /**
          * Whether everyone in CSK may read it.
          */
@@ -912,6 +917,7 @@ export type ManagedEvent = {
             sectionVoice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
         } | null;
         voiceFamily: 'S' | 'A' | 'T' | 'B' | null;
+        voiceCapability: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
     }>;
 };
 
@@ -973,7 +979,7 @@ export type CreatedEvent = {
 };
 
 export type EventViolation = {
-    code: 'EVENT_NOT_FOUND' | 'TITLE_REQUIRED' | 'DESCRIPTION_INVALID' | 'INVALID_DATE' | 'ENDS_BEFORE_START' | 'CALL_TIME_AFTER_START' | 'RESPOND_BY_AFTER_START' | 'RESPOND_BY_WITHOUT_PARTICIPATION' | 'PARTICIPATION_MODE_LOCKED' | 'STATUS_CHANGE_NOT_ALLOWED' | 'LOCATION_NOT_FOUND' | 'LOCATION_ARCHIVED' | 'LOCATION_NAME_REQUIRED' | 'LOCATION_NAME_TAKEN' | 'INVALID_MAP_URL' | 'ORGANISER_GROUP_NOT_FOUND' | 'ORGANISER_GROUP_ARCHIVED' | 'ORGANISER_GROUP_OTHER_YEAR' | 'TARGET_GROUP_NOT_FOUND' | 'TARGET_GROUP_ARCHIVED' | 'TARGET_GROUP_OTHER_YEAR' | 'AUDIENCE_CHOICE_REQUIRED' | 'TARGET_EMPTY' | 'TARGET_DUPLICATE' | 'DETAIL_INCOMPLETE' | 'USER_NOT_FOUND' | 'NOT_IN_AUDIENCE' | 'RESPONSES_CLOSED' | 'EVENT_STARTED' | 'ATTENDANCE_NOT_ALLOWED' | 'MAYBE_NOT_ALLOWED' | 'ABSENCE_REASON_REQUIRED' | 'ABSENCE_REASON_CONFLICT' | 'REASON_ONLY_WITH_NO' | 'ABSENCE_REASON_NOT_FOUND' | 'ABSENCE_REASON_ARCHIVED' | 'ABSENCE_REASON_LABEL_REQUIRED' | 'ABSENCE_REASON_LABEL_TAKEN' | 'LAST_DAY_BEFORE_FIRST' | 'DATE_IN_PAST' | 'NO_DATES' | 'TOO_MANY_DATES' | 'SERIES_NAME_REQUIRED' | 'NOT_A_CHOIR' | 'REGISTRATIONS_CLOSED' | 'REGISTRATION_DEADLINE_PASSED' | 'NOT_REGISTERED' | 'ANSWER_REQUIRED' | 'ANSWER_INVALID' | 'CAPACITY_INVALID' | 'CAPACITY_BELOW_CONFIRMED' | 'QUESTION_INCOMPLETE' | 'QUESTION_ANSWERED' | 'OPTION_CHOSEN' | 'NO_PLACE_AVAILABLE' | 'NOT_NEXT_IN_QUEUE';
+    code: 'EVENT_NOT_FOUND' | 'TITLE_REQUIRED' | 'DESCRIPTION_INVALID' | 'INVALID_DATE' | 'ENDS_BEFORE_START' | 'CALL_TIME_AFTER_START' | 'RESPOND_BY_AFTER_START' | 'RESPOND_BY_WITHOUT_PARTICIPATION' | 'PARTICIPATION_MODE_LOCKED' | 'STATUS_CHANGE_NOT_ALLOWED' | 'LOCATION_NOT_FOUND' | 'LOCATION_ARCHIVED' | 'LOCATION_NAME_REQUIRED' | 'LOCATION_NAME_TAKEN' | 'INVALID_MAP_URL' | 'ORGANISER_GROUP_NOT_FOUND' | 'ORGANISER_GROUP_ARCHIVED' | 'ORGANISER_GROUP_OTHER_YEAR' | 'TARGET_GROUP_NOT_FOUND' | 'TARGET_GROUP_ARCHIVED' | 'TARGET_GROUP_OTHER_YEAR' | 'AUDIENCE_CHOICE_REQUIRED' | 'TARGET_EMPTY' | 'TARGET_VOICE_CONFLICT' | 'TARGET_DUPLICATE' | 'DETAIL_INCOMPLETE' | 'USER_NOT_FOUND' | 'NOT_IN_AUDIENCE' | 'RESPONSES_CLOSED' | 'EVENT_STARTED' | 'ATTENDANCE_NOT_ALLOWED' | 'MAYBE_NOT_ALLOWED' | 'ABSENCE_REASON_REQUIRED' | 'ABSENCE_REASON_CONFLICT' | 'REASON_ONLY_WITH_NO' | 'ABSENCE_REASON_NOT_FOUND' | 'ABSENCE_REASON_ARCHIVED' | 'ABSENCE_REASON_LABEL_REQUIRED' | 'ABSENCE_REASON_LABEL_TAKEN' | 'LAST_DAY_BEFORE_FIRST' | 'DATE_IN_PAST' | 'NO_DATES' | 'TOO_MANY_DATES' | 'SERIES_NAME_REQUIRED' | 'NOT_A_CHOIR' | 'REGISTRATIONS_CLOSED' | 'REGISTRATION_DEADLINE_PASSED' | 'NOT_REGISTERED' | 'ANSWER_REQUIRED' | 'ANSWER_INVALID' | 'CAPACITY_INVALID' | 'CAPACITY_BELOW_CONFIRMED' | 'QUESTION_INCOMPLETE' | 'QUESTION_ANSWERED' | 'OPTION_CHOSEN' | 'NO_PLACE_AVAILABLE' | 'NOT_NEXT_IN_QUEUE';
 };
 
 /**
@@ -1014,14 +1020,17 @@ export type EventForm = {
     social: {
         costInfo?: string;
     };
+    voiceCapabilityTargetsSupported?: true;
     targets: Array<{
         groupId?: string;
         voiceFamily?: 'S' | 'A' | 'T' | 'B';
+        voiceCapability?: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2';
     }>;
     /**
      * Whether everyone in CSK may see it. Without targets it is for everyone too; with targets, only for those. An Event needs this, targets or both.
      */
     audienceAll: boolean;
+    aimAtActive?: boolean;
     /**
      * Whether everyone in CSK includes Former members. Ignored without `audienceAll`.
      */
@@ -1111,6 +1120,7 @@ export type EventFormValues = {
     targets: Array<{
         groupId: string;
         voiceFamily: 'S' | 'A' | 'T' | 'B' | '';
+        voiceCapability: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | '';
     }>;
     /**
      * For everyone in CSK, and so without targets.
@@ -1120,6 +1130,7 @@ export type EventFormValues = {
      * For the targets, but everyone in CSK may see it. Saved as `audienceAll` together with targets.
      */
     visibleToAll: boolean;
+    aimAtActive: boolean;
     includeFormer: boolean;
     details: Array<{
         label: string;
@@ -1587,6 +1598,7 @@ export type EventPage = {
     leaderName: string | null;
     responsibleName: string | null;
     costInfo: string | null;
+    aimAtActive: boolean;
     /**
      * Whether everyone in CSK may see the Event. Without targets it is for them too.
      */
@@ -1603,6 +1615,7 @@ export type EventPage = {
             sectionVoice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
         } | null;
         voiceFamily: 'S' | 'A' | 'T' | 'B' | null;
+        voiceCapability: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
     }>;
     /**
      * UI hints; every operation checks again.
@@ -3923,21 +3936,24 @@ export type CreatePostData = {
     body: {
         title: string;
         body: RichTextDocument;
+        voiceCapabilityTargetsSupported?: true;
         publisherGroupId: string | null;
         /**
          * Whether everyone in CSK may read it. Without targets it is for everyone too; with targets, for those.
          */
         audienceAll: boolean;
+        aimAtActive?: boolean;
         /**
          * Whether `audienceAll` reaches Former members too. Refused without it.
          */
         includeFormer?: boolean;
         /**
-         * Each target names a Group, a Voice family or both.
+         * Each target names a Group, an assigned Voice family or a Voice capability. Either Voice criterion may be scoped to a Group.
          */
         targets: Array<{
             groupId: string | null;
             voiceFamily: 'S' | 'A' | 'T' | 'B' | null;
+            voiceCapability?: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
         }>;
         publish: boolean;
     };
@@ -3992,21 +4008,24 @@ export type SaveDraftData = {
     body: {
         title: string;
         body: RichTextDocument;
+        voiceCapabilityTargetsSupported?: true;
         publisherGroupId: string | null;
         /**
          * Whether everyone in CSK may read it. Without targets it is for everyone too; with targets, for those.
          */
         audienceAll: boolean;
+        aimAtActive?: boolean;
         /**
          * Whether `audienceAll` reaches Former members too. Refused without it.
          */
         includeFormer?: boolean;
         /**
-         * Each target names a Group, a Voice family or both.
+         * Each target names a Group, an assigned Voice family or a Voice capability. Either Voice criterion may be scoped to a Group.
          */
         targets: Array<{
             groupId: string | null;
             voiceFamily: 'S' | 'A' | 'T' | 'B' | null;
+            voiceCapability?: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
         }>;
         publish: boolean;
         /**
@@ -4067,21 +4086,24 @@ export type EditPublishedPostData = {
     body: {
         title: string;
         body: RichTextDocument;
+        voiceCapabilityTargetsSupported?: true;
         publisherGroupId: string | null;
         /**
          * Whether everyone in CSK may read it. Without targets it is for everyone too; with targets, for those.
          */
         audienceAll: boolean;
+        aimAtActive?: boolean;
         /**
          * Whether `audienceAll` reaches Former members too. Refused without it.
          */
         includeFormer?: boolean;
         /**
-         * Each target names a Group, a Voice family or both.
+         * Each target names a Group, an assigned Voice family or a Voice capability. Either Voice criterion may be scoped to a Group.
          */
         targets: Array<{
             groupId: string | null;
             voiceFamily: 'S' | 'A' | 'T' | 'B' | null;
+            voiceCapability?: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
         }>;
         /**
          * The revision the caller loaded.

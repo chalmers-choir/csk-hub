@@ -68,6 +68,7 @@ const label = (name: string) => {
 const UNADDRESSED: PostAddress = {
   publisherGroupId: choir.id,
   audienceAll: false,
+  aimAtActive: false,
   includeFormer: false,
   targets: []
 }
@@ -117,18 +118,36 @@ test("the address changes only once the dialog applies it", async () => {
   await click(button("Edit"))
   await click(label("All CSK"))
   await click(button("Done"))
-  expect(changes).toEqual([{ publisherGroupId: choir.id, audienceAll: true, includeFormer: false, targets: [] }])
+  expect(changes).toEqual([
+    { publisherGroupId: choir.id, audienceAll: true, aimAtActive: false, includeFormer: false, targets: [] }
+  ])
 
   await click(button("Edit"))
   await click(label("Include former members"))
   await click(button("Done"))
-  expect(changes.at(-1)).toEqual({ publisherGroupId: choir.id, audienceAll: true, includeFormer: true, targets: [] })
+  expect(changes.at(-1)).toEqual({
+    publisherGroupId: choir.id,
+    audienceAll: true,
+    aimAtActive: false,
+    includeFormer: true,
+    targets: []
+  })
   expect(button("Edit").textContent).toContain("CSKFormer")
   expect(button("Edit").textContent).not.toContain("All CSK")
 })
 
+test("aiming at active members preserves the capability and the visibility choice", async () => {
+  const targets = [{ groupId: choir.id, voiceFamily: null, voiceCapability: "B2" as const }]
+  const changes = await open({ ...UNADDRESSED, targets, audienceAll: true })
+  await click(button("Edit"))
+  await click(label("Aim at active members"))
+  await click(button("Done"))
+  expect(changes.at(-1)).toEqual({ ...UNADDRESSED, targets, audienceAll: true, aimAtActive: true })
+  expect(button("Edit").textContent).toContain("For active members")
+})
+
 test("a Post for a Choir can be shown to everyone, but losing its last target doesn't address everyone", async () => {
-  const targets = [{ groupId: choir.id, voiceFamily: null }]
+  const targets = [{ groupId: choir.id, voiceFamily: null, voiceCapability: null }]
   const changes = await open({ ...UNADDRESSED, targets })
 
   await click(button("Edit"))

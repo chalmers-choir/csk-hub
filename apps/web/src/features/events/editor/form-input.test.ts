@@ -24,8 +24,8 @@ const REHEARSAL: EventFormValues = {
   contactName: "Eva Berg",
   costInfo: "100 kr",
   targets: [
-    { groupId: "kk", voiceFamily: "" },
-    { groupId: "", voiceFamily: "B" }
+    { groupId: "kk", voiceFamily: "", voiceCapability: "B2" },
+    { groupId: "", voiceFamily: "B", voiceCapability: "" }
   ],
   audienceAll: false,
   includeFormer: true,
@@ -48,9 +48,11 @@ test("the Event body holds only what the form shows, and leaves blank fields out
     gig: { responsibleUserId: undefined, contactName: undefined, contactDetails: undefined },
     social: { costInfo: undefined },
     audienceAll: false,
+    aimAtActive: false,
+    voiceCapabilityTargetsSupported: true,
     targets: [
-      { groupId: "kk", voiceFamily: undefined },
-      { groupId: undefined, voiceFamily: "B" }
+      { groupId: "kk", voiceFamily: undefined, voiceCapability: "B2" },
+      { groupId: undefined, voiceFamily: "B", voiceCapability: undefined }
     ],
     // Only for everyone in CSK.
     includeFormer: false,

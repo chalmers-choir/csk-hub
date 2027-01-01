@@ -38,15 +38,20 @@ const PostAddressFields = {
   audienceAll: z.boolean().openapi({
     description: "Whether everyone in CSK may read it. Without targets it is for everyone too; with targets, for those."
   }),
+  aimAtActive: z.boolean().default(false),
   includeFormer: z.boolean().default(false).openapi({
     description: "Whether `audienceAll` reaches Former members too. Refused without it."
   }),
-  targets: postTargetValuesSchema.openapi({ description: "Each target names a Group, a Voice family or both." })
+  targets: postTargetValuesSchema.openapi({
+    description:
+      "Each target names a Group, an assigned Voice family or a Voice capability. Either Voice criterion may be scoped to a Group."
+  })
 }
 
 const PostContentSchema = z.object({
   title: z.string().trim().min(1).max(POST_TITLE_MAX_LENGTH),
   body: RichTextDocumentSchema,
+  voiceCapabilityTargetsSupported: z.literal(true).optional(),
   ...PostAddressFields
 })
 
@@ -87,8 +92,10 @@ function readContent(c: Context, input: z.infer<typeof PostContentSchema>, audie
     body,
     publisherGroupId: input.publisherGroupId,
     audienceAll: input.audienceAll,
+    aimAtActive: input.aimAtActive,
     includeFormer: input.includeFormer,
-    targets: targets.data
+    targets: targets.data,
+    voiceCapabilityTargetsSupported: input.voiceCapabilityTargetsSupported === true
   }
   return { content }
 }

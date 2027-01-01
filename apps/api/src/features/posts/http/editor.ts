@@ -3,12 +3,22 @@ import { createRouter, errorResponses, instant, jsonResponse, notFound, requireM
 import { GroupLabelSchema } from "@/features/org-structure"
 import { getEditablePost, getPostComposeOptions, listOwnDrafts } from "../compose/reads"
 import { postAccess } from "./context"
-import { postIdParams, PostPermissionsSchema, RichTextDocumentSchema, VoiceFamilySchema } from "./schemas"
+import {
+  postIdParams,
+  PostPermissionsSchema,
+  RichTextDocumentSchema,
+  VoiceCapabilitySchema,
+  VoiceFamilySchema
+} from "./schemas"
 
 const AudienceTargetSchema = z
-  .object({ groupId: z.string().nullable(), voiceFamily: VoiceFamilySchema.nullable() })
+  .object({
+    groupId: z.string().nullable(),
+    voiceFamily: VoiceFamilySchema.nullable(),
+    voiceCapability: VoiceCapabilitySchema.nullable()
+  })
   .openapi("PostAudienceTarget", {
-    description: "Group and Voice family must both match; null matches any. Targets combine with OR."
+    description: "A Group and a Voice criterion must both match. Any one target is enough."
   })
 
 const OwnDraftsSchema = z
@@ -46,6 +56,7 @@ const EditablePostSchema = z
       savedAt: instant(),
       publisherGroupId: z.string().nullable(),
       audienceAll: z.boolean(),
+      aimAtActive: z.boolean(),
       includeFormer: z.boolean(),
       targets: z.array(AudienceTargetSchema),
       revision: z.int(),
