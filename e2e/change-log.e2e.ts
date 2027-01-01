@@ -1,7 +1,15 @@
+import { randomUUID } from "node:crypto"
 import { expect, test } from "@playwright/test"
-import { fixtures, signIn } from "./support"
+import { fixtures, signIn, sql } from "./support"
 
 test("an Admin filters the change log with the shared select", async ({ page }) => {
+  const id = randomUUID()
+  const member = { id, name: `Log filter ${id}` }
+  await sql(`insert into "user" (id, name, email, email_verified) values ($1, $2, $3, true)`, [
+    id,
+    member.name,
+    `${id}@example.test`
+  ])
   await signIn(page, fixtures.admin)
   await page.goto("/admin/change-log")
   const filter = page.getByRole("combobox", { name: "Member", exact: true })
@@ -9,7 +17,6 @@ test("an Admin filters the change log with the shared select", async ({ page }) 
   await expect(filter.locator('[data-slot="select-value"]')).toHaveText("Everyone")
 
   await filter.click()
-  const member = fixtures.alto
   await page.getByRole("option", { name: member.name, exact: true }).click()
   await expect(page).toHaveURL(new RegExp(`/admin/change-log\\?member=${member.id}$`))
   await expect(filter.locator('[data-slot="select-value"]')).toHaveText(member.name)
