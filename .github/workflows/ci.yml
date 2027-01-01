@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   ci:
-    uses: chalmers-choir/.github/.github/workflows/app-ci.yml@a6e658a4e69617bbfd44244f5e57880fd55e90f0 # split-browser-tests
+    uses: chalmers-choir/.github/.github/workflows/app-ci.yml@709be2e17a62fe4d5a5eb34e02b925d20217c7ed # v2.6.0
     with:
       integration: true
       e2e: true
