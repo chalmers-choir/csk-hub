@@ -148,11 +148,17 @@ describeWithDatabase("Registrations over HTTP", database, (t) => {
     }
   }
 
-  test("a new sign-up starts from the User's last answers to the standard questions", async () => {
-    const form = [{ topic: "diet" }, { topic: "meal" }, { label: "Song", kind: "Text", required: false, options: [] }]
-    const answersTo = ([diet, meal, song]: Question[], { text, eats }: { text?: string; eats: string }) => [
+  test("a new sign-up starts from the User's last answers about meal and diet, not alcohol", async () => {
+    const form = [
+      { topic: "diet" },
+      { topic: "meal" },
+      { topic: "alcohol" },
+      { label: "Song", kind: "Text", required: false, options: [] }
+    ]
+    const answersTo = ([diet, meal, alcohol, song]: Question[], { text, eats }: { text?: string; eats: string }) => [
       { questionId: diet?.id, text },
       { questionId: meal?.id, optionIds: [optionId(meal, eats)] },
+      { questionId: alcohol?.id, optionIds: [optionId(alcohol, "free")] },
       { questionId: song?.id, text: "Helan" }
     ]
     const optionId = (question: Question | undefined, key: string) =>
@@ -173,7 +179,7 @@ describeWithDatabase("Registrations over HTTP", database, (t) => {
 
     const nuts = answersTo(first.questions, { text: "Nuts", eats: "vegan" })
     expect((await register(first.eventId, ada.cookie, nuts)).status).toBe(200)
-    const [, meal, diet] = second.questions
+    const [, , meal, diet] = second.questions
     const vegan = { questionId: meal?.id as string, text: null, checked: null, optionIds: [optionId(meal, "vegan")] }
     expect(await prefilled(ada.cookie)).toEqual([
       vegan,
