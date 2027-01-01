@@ -5,7 +5,7 @@ import { createRoot, type Root } from "react-dom/client"
 
 registerDom()
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
-const { useTheme, watchTheme } = await import("./theme")
+const { useTheme, useStyle, watchTheme } = await import("./theme")
 
 /** Stands in for the operating system's light or dark setting. */
 function systemPrefers(scheme: "light" | "dark") {
@@ -31,9 +31,11 @@ const html = () => document.documentElement
 let stopWatching = () => {}
 let root: Root | undefined
 let shown: ReturnType<typeof useTheme>
+let shownStyle: ReturnType<typeof useStyle>
 
 function ThemeReader() {
   shown = useTheme()
+  shownStyle = useStyle()
   return null
 }
 
@@ -49,6 +51,7 @@ afterEach(async () => {
   localStorage.clear()
   html().className = ""
   html().style.colorScheme = ""
+  delete html().dataset.style
 })
 
 describe("the theme", () => {
@@ -92,6 +95,46 @@ describe("the theme", () => {
     localStorage.setItem("theme", "dark")
     await act(async () => window.dispatchEvent(new StorageEvent("storage", { key: "theme", newValue: "dark" })))
     expect(shown.theme).toBe("dark")
+    expect(html().classList.contains("dark")).toBe(true)
+  })
+})
+
+describe("the visual style", () => {
+  test("defaults to Modern, including unknown saved styles", async () => {
+    systemPrefers("light")
+    localStorage.setItem("hub-style", "unknown-style")
+    stopWatching = watchTheme()
+    await showTheme()
+    expect(shownStyle.style).toBe("modern")
+    expect(html().dataset.style).toBe("modern")
+  })
+
+  test("changes immediately and independently of the colour mode", async () => {
+    const system = systemPrefers("light")
+    stopWatching = watchTheme()
+    await showTheme()
+    await act(async () => shownStyle.setStyle("retro"))
+    expect(shownStyle.style).toBe("retro")
+    expect(localStorage.getItem("hub-style")).toBe("retro")
+    expect(html().dataset.style).toBe("retro")
+    expect(shown.theme).toBe("system")
+
+    system.change("dark")
+    expect(html().dataset.style).toBe("retro")
+    expect(html().classList.contains("dark")).toBe(true)
+    await act(async () => shownStyle.setStyle("modern"))
+    expect(html().dataset.style).toBe("modern")
+    expect(html().classList.contains("dark")).toBe(true)
+  })
+
+  test("reflects a style choice from another tab", async () => {
+    systemPrefers("dark")
+    stopWatching = watchTheme()
+    await showTheme()
+    localStorage.setItem("hub-style", "retro")
+    await act(async () => window.dispatchEvent(new StorageEvent("storage", { key: "hub-style", newValue: "retro" })))
+    expect(shownStyle.style).toBe("retro")
+    expect(html().dataset.style).toBe("retro")
     expect(html().classList.contains("dark")).toBe(true)
   })
 })

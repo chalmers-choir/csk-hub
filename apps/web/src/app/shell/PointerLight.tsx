@@ -31,12 +31,18 @@ export function PointerLight({ x, y }: { x: MotionValue<number>; y: MotionValue<
   return (
     <>
       <motion.span
+        data-slot="navigation-pointer-light"
         aria-hidden="true"
         style={{ background: wash }}
         // Fades out above and below, as it does at the ends, instead of stopping at an edge.
         className={cn(layer, "inset-y-0 mask-y-from-55% [--light:var(--primary)] dark:[--light:var(--foreground)]")}
       />
-      <motion.span aria-hidden="true" style={{ background: line }} className={cn(layer, "bottom-1.5 h-0.5")} />
+      <motion.span
+        data-slot="navigation-pointer-light"
+        aria-hidden="true"
+        style={{ background: line }}
+        className={cn(layer, "bottom-1.5 h-0.5")}
+      />
     </>
   )
 }

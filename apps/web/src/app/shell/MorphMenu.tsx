@@ -75,6 +75,7 @@ export function MorphMenu({
           {open ? (
             <motion.div
               key="open"
+              data-slot="navigation-menu-panel"
               role="dialog"
               aria-label={panelLabel}
               layoutId={layoutId}
@@ -94,6 +95,7 @@ export function MorphMenu({
           ) : (
             <motion.button
               key="closed"
+              data-slot="navigation-menu-button"
               type="button"
               layoutId={layoutId}
               transition={springs.morph}

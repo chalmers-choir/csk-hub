@@ -66,14 +66,15 @@ The theme is this browser's choice of light, dark or system, kept in `localStora
 `<html>` before the first paint, so a dark choice never shows a light start-up screen.
 `core/theme/theme.ts` does the same once the app runs: `main.tsx` calls `watchTheme()`, which
 follows the system setting while the choice is system and applies a choice made in another tab.
-Components read and change the choice with `useTheme()`. When you change what the choice means,
-change the script in `index.html` too; `e2e/theme.e2e.ts` checks the first paint.
+Components read and change the choice with `useTheme()`.
+
+The visual style is independent of colour mode. Settings store it in `localStorage` under `hub-style`; the same controller exposes `useStyle()`. The startup script sets `data-style` before the render-blocking stylesheet loads. Unknown values have no matching style rules and the controller restores Modern. Each style supports both light and dark palettes. `e2e/theme.e2e.ts` checks startup.
 
 ## Design language
 
 How the app looks and moves is decided in `shared/ui`, so that it can change without touching a screen:
 
-- `theme.css` holds the colours, corners, fonts and materials. A screen names a role, such as `text-success` or
+- `theme.css` holds the default colours, corners, fonts and materials. Optional styles in `styles/` override the same tokens and shared visual hooks under their own root selector. A screen names a role, such as `text-success` or
   `bg-muted`, never a shade such as `text-green-700`; an architecture test checks it.
 - `motion.ts` holds the springs and shared movements. `main.tsx` applies the visitor's reduced-motion setting to
   everything built with Motion, so components don't.

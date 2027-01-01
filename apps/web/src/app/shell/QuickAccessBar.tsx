@@ -130,6 +130,7 @@ function Bar({ pathname, unreadSources }: { pathname: string | null; unreadSourc
         }}
       />
       <nav
+        data-slot="quick-access-bar"
         aria-label={t("quickAccess")}
         data-pressed={pressed && !collapsed ? "" : undefined}
         onClickCapture={onClickCapture}

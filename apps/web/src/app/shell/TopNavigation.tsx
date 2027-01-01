@@ -34,6 +34,7 @@ export function TopNavigation({ items }: { items: NavLinkItem[] }) {
 
   return (
     <nav
+      data-slot="top-navigation"
       aria-label={t("primary")}
       onPointerEnter={(event) => light.follow(event, { jump: true })}
       onPointerMove={(event) => light.follow(event)}

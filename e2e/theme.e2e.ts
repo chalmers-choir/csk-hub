@@ -7,6 +7,7 @@ async function recordStartupTheme(page: Page) {
     const observer = new MutationObserver(() => {
       const startup = document.querySelector(".startup")
       if (!startup) return
+      document.documentElement.dataset.startupStyle = document.documentElement.dataset.style
       document.documentElement.dataset.startupDark = String(document.documentElement.classList.contains("dark"))
       document.documentElement.dataset.startupBackground = getComputedStyle(startup).backgroundColor
       document.documentElement.dataset.startupRootBackground = getComputedStyle(
@@ -51,4 +52,20 @@ test("the system choice follows the system setting while the app is open", async
   await expect(page.locator("html")).toHaveClass(/\bdark\b/)
   await page.emulateMedia({ colorScheme: "light" })
   await expect(page.locator("html")).not.toHaveClass(/\bdark\b/)
+})
+
+test("a saved visual style is applied before startup and remains independent of dark mode", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" })
+  await chooseLocale(page, "en")
+  await page.addInitScript(() => localStorage.setItem("hub-style", "retro"))
+  await recordStartupTheme(page)
+  await page.goto("/login")
+  const html = page.locator("html")
+  await expect(html).toHaveAttribute("data-startup-style", "retro")
+  await expect(html).toHaveAttribute("data-style", "retro")
+  await expect(html).toHaveCSS("background-color", "rgb(216, 233, 255)")
+  await chooseTheme(page, "Dark")
+  await expect(html).toHaveClass(/\bdark\b/)
+  await expect(html).toHaveAttribute("data-style", "retro")
+  await expect(html).toHaveCSS("background-color", "rgb(18, 28, 51)")
 })
