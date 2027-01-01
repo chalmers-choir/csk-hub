@@ -1,0 +1,453 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "fc2d2efd-9012-4c7c-a5eb-932c3a38b97d",
+  "prevIds": [
+    "b44b351d-dc9a-4f53-9082-793931f78ddb"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "content_photo"
+      ],
+      "writes": [
+        "s|tbl|public.content_photo",
+        "n|tbl|public.content_photo",
+        "e|tbl|public.content_photo",
+        "n|rel|public.content_photo",
+        "n|type|public.content_photo",
+        "n|rel|public.content_photo_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "content_photo",
+        "content_photo_post_idx"
+      ],
+      "writes": [
+        "s|idx|public.content_photo_post_idx",
+        "n|idx|public.content_photo_post_idx",
+        "e|idx|public.content_photo_post_idx",
+        "n|rel|public.content_photo_post_idx"
+      ],
+      "reads": [
+        "n|tbl|public.content_photo",
+        "n|sch|public",
+        "n|col|public.content_photo.post_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "content_photo",
+        "content_photo_event_idx"
+      ],
+      "writes": [
+        "s|idx|public.content_photo_event_idx",
+        "n|idx|public.content_photo_event_idx",
+        "e|idx|public.content_photo_event_idx",
+        "n|rel|public.content_photo_event_idx"
+      ],
+      "reads": [
+        "n|tbl|public.content_photo",
+        "n|sch|public",
+        "n|col|public.content_photo.event_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "content_photo",
+        "content_photo_pending_idx"
+      ],
+      "writes": [
+        "s|idx|public.content_photo_pending_idx",
+        "n|idx|public.content_photo_pending_idx",
+        "e|idx|public.content_photo_pending_idx",
+        "n|rel|public.content_photo_pending_idx"
+      ],
+      "reads": [
+        "n|tbl|public.content_photo",
+        "n|sch|public",
+        "n|col|public.content_photo.uploader_id",
+        "n|col|public.content_photo.expires_at"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "content_photo"
+      ],
+      "writes": [
+        "s|fk|public.content_photo.content_photo_file_id_storage_file_live_id_fkey",
+        "n|fk|public.content_photo.content_photo_file_id_storage_file_live_id_fkey",
+        "e|fk|public.content_photo.content_photo_file_id_storage_file_live_id_fkey",
+        "n|con|public.content_photo.content_photo_file_id_storage_file_live_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.content_photo",
+        "n|sch|public",
+        "n|tbl|public.storage_file",
+        "n|sch|public",
+        "n|col|public.content_photo.file_id",
+        "n|col|public.storage_file.live_id",
+        "e|uniqueness|public.storage_file.live_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "content_photo"
+      ],
+      "writes": [
+        "s|fk|public.content_photo.content_photo_uploader_id_user_id_fkey",
+        "n|fk|public.content_photo.content_photo_uploader_id_user_id_fkey",
+        "e|fk|public.content_photo.content_photo_uploader_id_user_id_fkey",
+        "n|con|public.content_photo.content_photo_uploader_id_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.content_photo",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.content_photo.uploader_id",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "content_photo"
+      ],
+      "writes": [
+        "s|fk|public.content_photo.content_photo_post_id_post_id_fkey",
+        "n|fk|public.content_photo.content_photo_post_id_post_id_fkey",
+        "e|fk|public.content_photo.content_photo_post_id_post_id_fkey",
+        "n|con|public.content_photo.content_photo_post_id_post_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.content_photo",
+        "n|sch|public",
+        "n|tbl|public.post",
+        "n|sch|public",
+        "n|col|public.content_photo.post_id",
+        "n|col|public.post.id",
+        "e|uniqueness|public.post.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "content_photo"
+      ],
+      "writes": [
+        "s|fk|public.content_photo.content_photo_event_id_event_id_fkey",
+        "n|fk|public.content_photo.content_photo_event_id_event_id_fkey",
+        "e|fk|public.content_photo.content_photo_event_id_event_id_fkey",
+        "n|con|public.content_photo.content_photo_event_id_event_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.content_photo",
+        "n|sch|public",
+        "n|tbl|public.event",
+        "n|sch|public",
+        "n|col|public.content_photo.event_id",
+        "n|col|public.event.id",
+        "e|uniqueness|public.event.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "content_photo",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "content_photo",
+        "name": "file_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "content_photo",
+        "name": "uploader_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "content_photo",
+        "name": "expires_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "content_photo",
+        "name": "post_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "content_photo",
+        "name": "event_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "content_photo",
+        "name": "content_photo_post_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "post_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "content_photo",
+        "name": "content_photo_event_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "event_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "content_photo",
+        "name": "content_photo_pending_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "uploader_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "expires_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "\"expires_at\" IS NOT NULL",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "content_photo",
+        "name": "content_photo_file_id_storage_file_live_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "file_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "storage_file",
+        "columnsTo": [
+          "live_id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "content_photo",
+        "name": "content_photo_uploader_id_user_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "uploader_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "content_photo",
+        "name": "content_photo_post_id_post_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "post_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "post",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "content_photo",
+        "name": "content_photo_event_id_event_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "event_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "event",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "content_photo",
+        "name": "content_photo_pkey",
+        "columns": [
+          "file_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "content_photo",
+        "name": "content_photo_owner_check",
+        "value": "\n      (num_nonnulls(\"post_id\", \"event_id\") = 1 AND \"expires_at\" IS NULL AND \"uploader_id\" IS NULL)\n      OR (num_nonnulls(\"post_id\", \"event_id\") = 0 AND \"expires_at\" IS NOT NULL)",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

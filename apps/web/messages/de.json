@@ -191,7 +191,7 @@
       "content": {
         "title": "Beiträge und Unterhaltungen",
         "body": "Der Hub speichert Titel und Inhalte von Beiträgen, Entwürfe, Autorinnen und Autoren, Bearbeitende, veröffentlichende Gruppen und Zielgruppen, Zeitpunkte und den Lesestatus. In Einzel- und Gruppenunterhaltungen speichern wir Teilnehmende, Gruppennamen und Mitgliedschaftsverläufe, Nachrichtentexte, Sendezeit und Absender sowie den Lesefortschritt der Teilnehmenden. Nachrichtentexte sind in unserer Datenbank verschlüsselt. Sie sind nicht Ende-zu-Ende-verschlüsselt: Wer den Hub betreibt, hat den Schlüssel und könnte sie technisch lesen. Gruppennamen, Teilnehmende und Zeitpunkte sind nicht verschlüsselt.",
-        "details": "Diese Daten dienen dazu, Chornachrichten zu teilen, Unterhaltungen zu führen und ungelesene Inhalte anzuzeigen. Unser berechtigtes Interesse nach Art. 6 Abs. 1 Buchst. f besteht darin, die Choraktivitäten gemeinsam zu koordinieren. Beiträge sehen die vorgesehenen Zielgruppen und berechtigte Bearbeitende. Teilnehmende sehen Unterhaltungen nach den jeweiligen Zugriffsregeln. Angaben in geteilten Texten können dich auch nach der Kontolöschung noch identifizieren."
+        "details": "Diese Daten dienen dazu, Chornachrichten zu teilen, Unterhaltungen zu führen und ungelesene Inhalte anzuzeigen. Unser berechtigtes Interesse nach Art. 6 Abs. 1 Buchst. f besteht darin, die Choraktivitäten gemeinsam zu koordinieren. Beiträge sehen die vorgesehenen Zielgruppen und berechtigte Bearbeitende. Teilnehmende sehen Unterhaltungen nach den jeweiligen Zugriffsregeln. Angaben in geteilten Texten können dich auch nach der Kontolöschung noch identifizieren. In Beiträge und Veranstaltungen eingefügte Fotos werden ohne ursprüngliche Metadaten komprimiert und privat gespeichert. Nur Personen, die den Inhalt lesen oder bearbeiten dürfen, können die Fotos abrufen. Entfernte Fotos werden zur Löschung vorgemerkt; ungenutzte Uploads laufen nach einem Tag ab. Die Dateien werden nach der Aufbewahrungsfrist bei der Bereinigung gelöscht. Fotos in erhaltenen Inhalten können nach der Kontolöschung erhalten bleiben."
       },
       "events": {
         "title": "Veranstaltungen und Anwesenheit",
@@ -883,6 +883,9 @@
   },
   "RichText": {
     "editor": {
+      "photo": "Foto hinzufügen",
+      "uploadingPhoto": "Foto wird hochgeladen",
+      "photoError": "Das Foto konnte nicht hochgeladen werden. Wähle JPEG, PNG oder WebP unter 8 MiB.",
       "formatting": "Formatierung",
       "heading": "Überschrift {level}",
       "bold": "Fett",

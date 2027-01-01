@@ -193,7 +193,7 @@ export const eventFormRouter = createRouter()
           targets: input.targets ?? []
         }
       },
-      (database, actorId) => createEvent(database, { ...input, createdBy: actorId })
+      (database, actorId) => createEvent(database, { ...input, createdBy: actorId, storage: c.var.services.storage })
     )
     if (!result.success) return domainError(c, result.error)
     return c.json({ id: result.data.id }, 201)
@@ -236,8 +236,10 @@ export const eventFormRouter = createRouter()
       visibility: input.visibility,
       targets: input.targets ?? []
     }
-    const result = await withEventPermission(access, { action: "event.update", eventId, proposed }, (database) =>
-      updateEvent(database, { ...input, eventId })
+    const result = await withEventPermission(
+      access,
+      { action: "event.update", eventId, proposed },
+      (database, actorId) => updateEvent(database, { ...input, eventId, actorId, storage: c.var.services.storage })
     )
     return eventChanged(c, result)
   })

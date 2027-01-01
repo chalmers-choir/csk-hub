@@ -35,7 +35,8 @@ const everything = createDocumentSchema([
   richText.lists,
   richText.blockquotes,
   richText.dividers,
-  richText.tables
+  richText.tables,
+  richText.photos
 ])
 const schema = getSchema(everything.extensions)
 
@@ -106,7 +107,8 @@ describe("the editor and the stored document are made of the same elements", () 
     ["link", doc(paragraph(text("The rota is "), text("on the noticeboard", link("https://example.org/rota"))))],
     ["blockquote", doc(blockquote(paragraph(text("Sing it like you mean it."))))],
     ["horizontal rule", doc(paragraph(text("Before.")), horizontalRule(), paragraph(text("After.")))],
-    ["table", doc(table(["Week", "Choir"], ["36", "MK"]))]
+    ["table", doc(table(["Week", "Choir"], ["36", "MK"]))],
+    ["photo", doc({ type: "photo", attrs: { fileId: "aabbccdd-0000-4000-8000-000000000000", alt: "Choir" } })]
   ])("%s", (_feature, document) => {
     expect(serverTags(document)).toEqual(editorTags(document))
   })

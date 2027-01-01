@@ -1,3 +1,4 @@
+import { photoIds, photoUrl } from "@csk-hub/shared/features/rich-text/document"
 import { Link } from "@tanstack/react-router"
 import { useTranslations } from "@/core/i18n/translations"
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/base/card"
@@ -10,6 +11,8 @@ import type { NewsFeedItem } from "./queries"
 export function NewsCard({ entry }: { entry: NewsFeedItem }) {
   const t = useTranslations("Posts")
   const namedTargets = useNamedTargets()
+  const photo = photoUrl(photoIds(entry.body)[0])
+  const preview = postPreview(entry.body)
 
   return (
     <Link to="/news/$postId" params={{ postId: entry.id }} className="group block focus-visible:outline-none">
@@ -40,7 +43,10 @@ export function NewsCard({ entry }: { entry: NewsFeedItem }) {
           </CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-2">
-          <p className="line-clamp-4 text-sm leading-relaxed break-words">{postPreview(entry.body)}</p>
+          {preview ? <p className="line-clamp-4 text-sm leading-relaxed break-words">{preview}</p> : null}
+          {photo ? (
+            <img src={photo} alt="" loading="lazy" className="max-h-48 w-full rounded-md object-contain object-left" />
+          ) : null}
         </CardContent>
       </Card>
     </Link>

@@ -18,7 +18,7 @@ export {
   zodIssues
 } from "./errors"
 export { bindRequest } from "./middleware/bind-request"
-export { limitBody, MAX_REQUEST_BODY_BYTES } from "./middleware/body-limit"
+export { limitBody, MAX_REQUEST_BODY_BYTES, MAX_PHOTO_REQUEST_BYTES } from "./middleware/body-limit"
 export { noStore } from "./middleware/no-store"
 export { requireMember } from "./middleware/require-member"
 export { isHubOrigin, requireHubOriginForStream, requireHubOriginForWrites } from "./middleware/same-origin"

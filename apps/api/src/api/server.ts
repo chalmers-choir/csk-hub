@@ -1,6 +1,6 @@
 import { logCrashes } from "@chalmers-choir/logging"
 import { featureReport, getEnv } from "@/core/config/env"
-import { MAX_REQUEST_BODY_BYTES } from "@/core/http"
+import { MAX_PHOTO_REQUEST_BYTES } from "@/core/http"
 import { logger } from "@/core/logging"
 import { startActivityWorker } from "@/core/realtime/worker"
 import { createApi } from "./app"
@@ -32,7 +32,7 @@ const server = Bun.serve({
   // heartbeat, so idle streams stay open.
   idleTimeout: 60,
   // A backstop for every path, Better Auth's included; the API answers its own limit below this.
-  maxRequestBodySize: 2 * MAX_REQUEST_BODY_BYTES,
+  maxRequestBodySize: MAX_PHOTO_REQUEST_BYTES + 1024,
   fetch: createApi(host).fetch
 })
 logger.info("app.started", { port: server.port, features })

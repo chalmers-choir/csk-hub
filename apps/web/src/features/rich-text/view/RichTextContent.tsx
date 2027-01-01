@@ -1,4 +1,5 @@
 import { type RichTextDocument, safeLinkHref } from "@csk-hub/shared/features/rich-text/document"
+import { photoUrl } from "@csk-hub/shared/features/rich-text/document"
 import {
   type JSONMarkType,
   type JSONNodeType,
@@ -80,6 +81,10 @@ const nodeMapping = {
   listItem: ({ children }) => <li>{children}</li>,
   blockquote: ({ children }) => <blockquote>{children}</blockquote>,
   horizontalRule: () => <hr />,
+  photo: ({ node }) => {
+    const src = photoUrl(node.attrs?.fileId)
+    return src ? <img src={src} alt={typeof node.attrs?.alt === "string" ? node.attrs.alt : ""} loading="lazy" /> : null
+  },
   // The colgroup matches the editor's, which lays the columns out differently without it.
   table: ({ node, children }) => (
     <div className="rich-text-table-scroll">

@@ -152,3 +152,18 @@ Hub locks the User, changes the URL and retires the previous file in one databas
 Unlike a typed foreign key, the URL reference is enforced by Hub's write and read checks. Erasure
 clears it and schedules the managed file's removal. The editor sends a lossless 512-pixel PNG crop and Hub normalizes
 images to a 512-pixel square WebP without source metadata.
+
+### Inline photos
+
+Posts and Events share a photo node whose only storage reference is a managed file UUID. A
+`content_photo` row owns the foreign key to that live file and identifies either a pending
+uploader or exactly one Post or Event. Photos are not shared across unrelated content.
+Uploads accept bounded JPEG, PNG and WebP files, normalize orientation and resize to fit within
+2048 × 2048 pixels as WebP without original metadata.
+
+The uploader alone can view an unattached photo for 24 hours. Saving a document claims the
+uploader's photos and retires removed photos in the same transaction as the content change.
+Reading an attached photo requires current permission to read or edit its parent, and the
+document still has to reference it. Discarding a draft or deleting an Event retires its photos.
+The existing startup and maintenance cleanup retire expired pending uploads before deleting
+files whose retention period has elapsed. No separate worker is needed.

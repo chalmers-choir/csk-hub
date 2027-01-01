@@ -191,7 +191,7 @@
       "content": {
         "title": "Inlägg och konversationer",
         "body": "Hub sparar rubriker och innehåll, utkast, författare och redaktörer, publicerande grupper och målgrupper, tidpunkter och vilka inlägg du har läst. I direkt- och gruppkonversationer sparar vi deltagare, gruppnamn och medlemshistorik, meddelandetext, vem som skickade varje meddelande och när, samt hur långt varje deltagare har läst. Meddelandetexten är krypterad i vår databas. Den är inte totalsträckskrypterad, så de som driver Hub har nyckeln och kan rent tekniskt läsa den. Gruppnamn, deltagare och tidpunkter är inte krypterade.",
-        "details": "Vi använder uppgifterna för att dela környheter, möjliggöra konversationer och visa olästa meddelanden och inlägg. Vårt berättigade intresse enligt artikel 6.1 f är att medlemmarna ska kunna samordna körens verksamhet. Inlägg visas för avsedda målgrupper och behöriga redaktörer. Konversationer är tillgängliga för deltagarna enligt respektive konversations åtkomstregler. Uppgifter du skriver i delad text kan fortfarande identifiera dig efter att kontot har raderats."
+        "details": "Vi använder uppgifterna för att dela környheter, möjliggöra konversationer och visa olästa meddelanden och inlägg. Vårt berättigade intresse enligt artikel 6.1 f är att medlemmarna ska kunna samordna körens verksamhet. Inlägg visas för avsedda målgrupper och behöriga redaktörer. Konversationer är tillgängliga för deltagarna enligt respektive konversations åtkomstregler. Uppgifter du skriver i delad text kan fortfarande identifiera dig efter att kontot har raderats. Bilder som läggs in i inlägg och evenemang komprimeras utan ursprungliga metadata och lagras privat. Bara den som får läsa eller redigera innehållet kan hämta bilderna. När en bild tas bort markeras filen för radering; oanvända uppladdningar löper ut efter ett dygn. Filerna tas bort efter lagringstiden vid rensning. Bilder i sparat innehåll kan finnas kvar efter att kontot raderats."
       },
       "events": {
         "title": "Evenemang och närvaro",
@@ -883,6 +883,9 @@
   },
   "RichText": {
     "editor": {
+      "photo": "Lägg till foto",
+      "uploadingPhoto": "Laddar upp foto",
+      "photoError": "Fotot kunde inte laddas upp. Välj en JPEG-, PNG- eller WebP-bild under 8 MiB.",
       "formatting": "Formatering",
       "heading": "Rubrik {level}",
       "bold": "Fetstil",

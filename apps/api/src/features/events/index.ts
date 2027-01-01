@@ -25,3 +25,4 @@ export {
   renameAbsenceReason,
   respondToEvent
 } from "./responses"
+export { mayReadEventPhoto } from "./photo-access"
