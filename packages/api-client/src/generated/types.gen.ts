@@ -669,15 +669,19 @@ export type EditablePost = {
         state: 'draft' | 'published';
         savedAt: string;
         publisherGroupId: string | null;
-        visibility?: {
-            csk: boolean;
-            choirs: Array<'MK' | 'DK' | 'KK'>;
+        audienceMembership?: {
             active: boolean;
             passive: boolean;
             former: boolean;
         };
+        visibility?: {
+            active: boolean;
+            passive: boolean;
+            former: boolean;
+            csk: boolean;
+            choirs: Array<'MK' | 'DK' | 'KK'>;
+        };
         audienceAll: boolean;
-        aimAtActive: boolean;
         includeFormer: boolean;
         targets: Array<PostAudienceTarget>;
         revision: number;
@@ -803,7 +807,11 @@ export type NewsFeedEntry = {
         choirName: string | null;
         sectionVoice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
     } | null;
-    aimAtActive: boolean;
+    audienceMembership?: {
+        active: boolean;
+        passive: boolean;
+        former: boolean;
+    } | null;
     /**
      * Whether everyone in CSK may read it.
      */
@@ -865,7 +873,11 @@ export type LatestPosts = {
             choirName: string | null;
             sectionVoice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
         } | null;
-        aimAtActive: boolean;
+        audienceMembership?: {
+            active: boolean;
+            passive: boolean;
+            former: boolean;
+        } | null;
         /**
          * Whether everyone in CSK may read it.
          */
@@ -1037,14 +1049,18 @@ export type EventForm = {
      * Whether everyone in CSK may see it. Without targets it is for everyone too; with targets, only for those. An Event needs this, targets or both.
      */
     audienceAll: boolean;
-    visibility?: {
-        csk: boolean;
-        choirs: Array<'MK' | 'DK' | 'KK'>;
+    audienceMembership?: {
         active: boolean;
         passive: boolean;
         former: boolean;
     };
-    aimAtActive?: boolean;
+    visibility?: {
+        active: boolean;
+        passive: boolean;
+        former: boolean;
+        csk: boolean;
+        choirs: Array<'MK' | 'DK' | 'KK'>;
+    };
     /**
      * Whether everyone in CSK includes Former members. Ignored without `audienceAll`.
      */
@@ -1144,14 +1160,18 @@ export type EventFormValues = {
      * For the targets, but everyone in CSK may see it. Saved as `audienceAll` together with targets.
      */
     visibleToAll: boolean;
-    visibility?: {
-        csk: boolean;
-        choirs: Array<'MK' | 'DK' | 'KK'>;
+    audienceMembership?: {
         active: boolean;
         passive: boolean;
         former: boolean;
     };
-    aimAtActive: boolean;
+    visibility?: {
+        active: boolean;
+        passive: boolean;
+        former: boolean;
+        csk: boolean;
+        choirs: Array<'MK' | 'DK' | 'KK'>;
+    };
     includeFormer: boolean;
     details: Array<{
         label: string;
@@ -1351,6 +1371,10 @@ export type EventResponses = {
          */
         associationStatus: 'active' | 'passive' | 'former' | null;
     }>;
+    /**
+     * Whether the organiser chose the membership statuses, so that everyone in the Audience is expected to answer. Otherwise nobody waits for Passive and Former members.
+     */
+    allExpected: boolean;
     /**
      * Everyone in the Audience who has not answered, Passive and Former members included.
      */
@@ -1619,7 +1643,11 @@ export type EventPage = {
     leaderName: string | null;
     responsibleName: string | null;
     costInfo: string | null;
-    aimAtActive: boolean;
+    audienceMembership?: {
+        active: boolean;
+        passive: boolean;
+        former: boolean;
+    } | null;
     /**
      * Whether everyone in CSK may see the Event. Without targets it is for them too.
      */
@@ -3959,21 +3987,25 @@ export type CreatePostData = {
         body: RichTextDocument;
         voiceCapabilityTargetsSupported?: true;
         publisherGroupId: string | null;
-        /**
-         * Additional readers outside the audience. Active and Former together require Passive.
-         */
-        visibility?: {
-            csk: boolean;
-            choirs: Array<'MK' | 'DK' | 'KK'>;
+        audienceMembership?: {
             active: boolean;
             passive: boolean;
             former: boolean;
         };
         /**
+         * Additional readers outside the audience. Active and Former together require Passive.
+         */
+        visibility?: {
+            active: boolean;
+            passive: boolean;
+            former: boolean;
+            csk: boolean;
+            choirs: Array<'MK' | 'DK' | 'KK'>;
+        };
+        /**
          * Whether everyone in CSK may read it. Without targets it is for everyone too; with targets, for those.
          */
         audienceAll: boolean;
-        aimAtActive?: boolean;
         /**
          * Whether `audienceAll` reaches Former members too. Refused without it.
          */
@@ -4041,21 +4073,25 @@ export type SaveDraftData = {
         body: RichTextDocument;
         voiceCapabilityTargetsSupported?: true;
         publisherGroupId: string | null;
-        /**
-         * Additional readers outside the audience. Active and Former together require Passive.
-         */
-        visibility?: {
-            csk: boolean;
-            choirs: Array<'MK' | 'DK' | 'KK'>;
+        audienceMembership?: {
             active: boolean;
             passive: boolean;
             former: boolean;
         };
         /**
+         * Additional readers outside the audience. Active and Former together require Passive.
+         */
+        visibility?: {
+            active: boolean;
+            passive: boolean;
+            former: boolean;
+            csk: boolean;
+            choirs: Array<'MK' | 'DK' | 'KK'>;
+        };
+        /**
          * Whether everyone in CSK may read it. Without targets it is for everyone too; with targets, for those.
          */
         audienceAll: boolean;
-        aimAtActive?: boolean;
         /**
          * Whether `audienceAll` reaches Former members too. Refused without it.
          */
@@ -4129,21 +4165,25 @@ export type EditPublishedPostData = {
         body: RichTextDocument;
         voiceCapabilityTargetsSupported?: true;
         publisherGroupId: string | null;
-        /**
-         * Additional readers outside the audience. Active and Former together require Passive.
-         */
-        visibility?: {
-            csk: boolean;
-            choirs: Array<'MK' | 'DK' | 'KK'>;
+        audienceMembership?: {
             active: boolean;
             passive: boolean;
             former: boolean;
         };
         /**
+         * Additional readers outside the audience. Active and Former together require Passive.
+         */
+        visibility?: {
+            active: boolean;
+            passive: boolean;
+            former: boolean;
+            csk: boolean;
+            choirs: Array<'MK' | 'DK' | 'KK'>;
+        };
+        /**
          * Whether everyone in CSK may read it. Without targets it is for everyone too; with targets, for those.
          */
         audienceAll: boolean;
-        aimAtActive?: boolean;
         /**
          * Whether `audienceAll` reaches Former members too. Refused without it.
          */

@@ -640,7 +640,6 @@ if (!database || !redis) {
         body: { type: "doc" as const, content: [] },
         publisherGroupId: null,
         audienceAll: true,
-        aimAtActive: false,
         includeFormer: false,
         targets: []
       }

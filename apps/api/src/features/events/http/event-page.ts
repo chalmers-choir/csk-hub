@@ -1,3 +1,4 @@
+import { audienceMembershipSchema } from "@csk-hub/shared/shared/visibility"
 import { VOICES } from "@csk-hub/shared/shared/enum-values"
 import { createRoute, z } from "@hono/zod-openapi"
 import { createRouter, errorResponses, instant, jsonResponse, notFound, requireMember } from "@/core/http"
@@ -37,7 +38,7 @@ const EventPageSchema = z
     leaderName: z.string().nullable(),
     responsibleName: z.string().nullable(),
     costInfo: z.string().nullable(),
-    aimAtActive: z.boolean(),
+    audienceMembership: audienceMembershipSchema.nullish(),
     audienceAll: z
       .boolean()
       .openapi({ description: "Whether everyone in CSK may see the Event. Without targets it is for them too." }),

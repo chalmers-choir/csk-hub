@@ -1,0 +1,57 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "d56989e1-1c14-47cd-adef-c759dddc11c6",
+  "prevIds": [
+    "b4d2d797-9bcb-476c-82f5-7a9d9cd21c6c"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "event",
+        "aim_at_active"
+      ],
+      "writes": [
+        "s|col|public.event.aim_at_active",
+        "n|col|public.event.aim_at_active",
+        "e|col|public.event.aim_at_active"
+      ],
+      "reads": [
+        "n|tbl|public.event",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "post",
+        "aim_at_active"
+      ],
+      "writes": [
+        "s|col|public.post.aim_at_active",
+        "n|col|public.post.aim_at_active",
+        "e|col|public.post.aim_at_active"
+      ],
+      "reads": [
+        "n|tbl|public.post",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"event\",\"aim_at_active\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"post\",\"aim_at_active\"]"
+    }
+  ]
+}

@@ -75,11 +75,6 @@ async function address(page: Page, { audience, voice }: { audience: string; voic
   }
   await dialog.getByRole("button", { name: "Done" }).click()
   await expect(dialog).toBeHidden()
-  if (voice) {
-    await page.getByRole("button", { name: "Preferences" }).click()
-    await page.getByRole("checkbox", { name: "Aim at active members" }).click()
-    await page.getByRole("button", { name: "Done", exact: true }).click()
-  }
 }
 
 async function write(page: Page, title: string, text: string) {
@@ -212,7 +207,7 @@ test("a member shows a Choir's Post to everyone, for whom it is never unread, an
   await outside.goto("/news")
   const card = outside.getByRole("listitem").filter({ hasText: "Rehearsal moves to the crypt" })
   await expect(card).toBeVisible()
-  await expect(card).not.toContainText("For active members")
+  await expect(card).not.toContainText("Membership · Active")
   await expect(card.getByRole("img", { name: "Unread" })).toHaveCount(0)
   await card.getByRole("link").click()
   await expect(outside.getByRole("heading", { level: 1 })).toContainText("Rehearsal moves")

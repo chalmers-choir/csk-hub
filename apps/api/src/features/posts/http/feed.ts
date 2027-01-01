@@ -1,3 +1,4 @@
+import { audienceMembershipSchema } from "@csk-hub/shared/shared/visibility"
 import { createRoute, z } from "@hono/zod-openapi"
 import {
   CursorQuerySchema,
@@ -36,7 +37,7 @@ const PublishedPostFields = {
   authorIsFormer: z.boolean().openapi({ description: "Whether the author, when shown, has since left CSK." }),
   showAuthor: z.boolean(),
   publisher: NullableGroupLabelSchema.openapi({ description: "The publishing Group; null for a personal Post." }),
-  aimAtActive: z.boolean(),
+  audienceMembership: audienceMembershipSchema.nullish(),
   audienceAll: z.boolean().openapi({ description: "Whether everyone in CSK may read it." }),
   lastEditorName: z.string().nullable(),
   lastEditorRecorded: z.boolean().openapi({ description: "Whether the byline names the last editor." }),
@@ -93,7 +94,7 @@ function publishedFields(entry: Omit<NewsFeedEntry, "body" | "targets">) {
     authorIsFormer: entry.authorIsFormer,
     showAuthor: entry.showAuthor,
     publisher: entry.publisher,
-    aimAtActive: entry.aimAtActive,
+    ...(entry.audienceMembership ? { audienceMembership: entry.audienceMembership } : {}),
     audienceAll: entry.audienceAll,
     lastEditorName: entry.lastEditorName,
     lastEditorRecorded: entry.lastEditorRecorded,

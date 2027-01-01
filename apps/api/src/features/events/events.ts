@@ -1,4 +1,4 @@
-import type { Visibility } from "@csk-hub/shared/shared/visibility"
+import type { MembershipSelection, Visibility } from "@csk-hub/shared/shared/visibility"
 import { addDays, type IsoDate, stockholmDate, stockholmInstant, stockholmToday } from "@csk-hub/shared/core/dates"
 import { isInOrganisationYear } from "@csk-hub/shared/core/org-structure"
 import { eventDocument } from "@csk-hub/shared/features/events/event-document"
@@ -71,12 +71,12 @@ export type EventInput = {
    * Everyone in CSK may see it. Without Targets it is for everyone too, and with Targets for those only. An Event
    * with neither is refused.
    */
+  audienceMembership?: MembershipSelection
   visibility?: Visibility
   audienceAll?: boolean
   targets?: EventTargetInput[]
   /** Kept only with everyone in CSK. */
   includeFormer?: boolean
-  aimAtActive?: boolean
   details?: EventDetailInput[]
   /** Only in Registration mode; otherwise the Event has neither. */
   registration?: { capacity?: number | null; questions?: RegistrationQuestionInput[] }
@@ -232,9 +232,9 @@ async function eventValues(tx: Transaction, input: EventInput, current: CurrentR
     locationId,
     locationText: text(input.locationText),
     organiserGroupId,
+    audienceMembership: input.audienceMembership,
     visibility: input.visibility,
     audienceAll: Boolean(input.audienceAll),
-    aimAtActive: Boolean(input.aimAtActive),
     includeFormer: Boolean(input.audienceAll && input.includeFormer)
   }
 }

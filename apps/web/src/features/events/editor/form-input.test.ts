@@ -48,7 +48,7 @@ test("the Event body holds only what the form shows, and leaves blank fields out
     gig: { responsibleUserId: undefined, contactName: undefined, contactDetails: undefined },
     social: { costInfo: undefined },
     audienceAll: false,
-    aimAtActive: false,
+    audienceMembership: { active: true, passive: false, former: false },
     voiceCapabilityTargetsSupported: true,
     targets: [
       { groupId: "kk", voiceFamily: undefined, voiceCapability: "B2" },

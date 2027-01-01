@@ -23,7 +23,7 @@ export type NewsFeedEntry = {
   /** The author has since left CSK. */
   authorIsFormer: boolean
   showAuthor: boolean
-  aimAtActive: boolean
+  audienceMembership?: typeof post.$inferSelect.audienceMembership
   audienceAll: boolean
   /** The complete audience for Post managers, and for all when everyone may read it; else the matching targets. */
   targets: {
@@ -93,9 +93,9 @@ export const publishedPostColumns = {
   publisherGroupId: post.publisherGroupId,
   firstPublishedAt: post.firstPublishedAt,
   status: post.status,
+  audienceMembership: post.audienceMembership,
   visibility: post.visibility,
   audienceAll: post.audienceAll,
-  aimAtActive: post.aimAtActive,
   includeFormer: post.includeFormer
 }
 

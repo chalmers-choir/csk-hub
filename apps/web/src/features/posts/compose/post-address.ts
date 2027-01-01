@@ -1,5 +1,5 @@
 import { useGroupedChoices } from "@/features/org-structure/audience-editor"
-import type { Visibility } from "@csk-hub/shared/shared/visibility"
+import type { MembershipSelection, Visibility } from "@csk-hub/shared/shared/visibility"
 import type { PostComposeOptions as ApiComposeOptions, PostAudienceTarget } from "@csk-hub/api-client"
 import { GroupType } from "@csk-hub/shared/core/org-structure"
 import { useTranslations } from "@/core/i18n/translations"
@@ -8,12 +8,13 @@ import { useActingGroupLabel } from "@/features/org-structure/group-label"
 /** Who a Post is from and to, as the form edits it. */
 export type PostAddress = {
   publisherGroupId: string | null
+  /** Missing on Posts from before the choice. */
+  audienceMembership?: MembershipSelection
   visibility?: Visibility
   /** All CSK is the audience when there are no targets. Older posts also use this for extra readers. */
   audienceAll: boolean
-  /** Only with `audienceAll`, which otherwise leaves out Former members. */
+  /** Only on Posts from before `audienceMembership`, with `audienceAll`. */
   includeFormer: boolean
-  aimAtActive: boolean
   targets: PostAudienceTarget[]
 }
 

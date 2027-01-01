@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test"
-import { visibilitySchema } from "./visibility"
+import { audienceMembershipSchema, visibilitySchema } from "./visibility"
 
 test("only Active and Former without Passive is invalid", () => {
   for (const active of [true, false]) {
@@ -10,4 +10,13 @@ test("only Active and Former without Passive is invalid", () => {
       }
     }
   }
+})
+
+test("an audience takes the same combinations, and needs at least one status", () => {
+  const accepts = (active: boolean, passive: boolean, former: boolean) =>
+    audienceMembershipSchema.safeParse({ active, passive, former }).success
+  expect(accepts(true, false, false)).toBe(true)
+  expect(accepts(true, true, true)).toBe(true)
+  expect(accepts(true, false, true)).toBe(false)
+  expect(accepts(false, false, false)).toBe(false)
 })

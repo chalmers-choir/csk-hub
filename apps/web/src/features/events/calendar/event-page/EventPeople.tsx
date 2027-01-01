@@ -2,13 +2,13 @@ import { useVoiceCapabilityLabel } from "@/core/i18n/voice-capability"
 import { byPresentValue } from "@csk-hub/shared/features/events/model"
 import { UserRound, Users } from "lucide-react"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
+import { AudienceMembership } from "@/features/org-structure/audience-editor"
 import { useActingGroupLabel } from "@/features/org-structure/group-label"
 import type { EventPage } from "../../queries"
 import { Information } from "./Information"
 
 export function EventPeople({ page }: { page: EventPage }) {
   const t = useTranslations("Events.calendar.page")
-  const audienceText = useTranslations("Audience")
   const audience = useAudienceDescription(page)
   const groupLabel = useActingGroupLabel()
   return (
@@ -19,13 +19,9 @@ export function EventPeople({ page }: { page: EventPage }) {
       <div className="grid gap-3 text-sm sm:grid-cols-2">
         <Information icon={Users}>
           <p className="text-xs font-medium text-muted-foreground">{t("audience")}</p>
-          <p className="font-medium">
-            {page.aimAtActive && !page.targets.length ? audienceText("forActive") : audience}
-          </p>
-          {page.aimAtActive && page.targets.length > 0 ? (
-            <p className="text-muted-foreground">{audienceText("forActive")}</p>
-          ) : null}
-          {page.audienceAll && (page.targets.length > 0 || page.aimAtActive) ? (
+          <p className="font-medium">{audience}</p>
+          <AudienceMembership value={page.audienceMembership} />
+          {page.audienceAll && page.targets.length > 0 ? (
             <p className="text-muted-foreground">{t("visibleToAll")}</p>
           ) : null}
         </Information>

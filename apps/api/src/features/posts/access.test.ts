@@ -94,6 +94,34 @@ describeWithDatabase("finding a published Post", database, (t) => {
     expect(await placesShowing(id, mkBass)).toEqual(everywhere)
   })
 
+  test("an audience of chosen statuses reaches only those, in every place and by the policy", async () => {
+    const statuses = ["active", "passive", "former"] as const
+    const singers = await Promise.all(
+      statuses.map(async (status) => {
+        const userId = await t.user()
+        await t.db.insert(associationMembership).values({ userId, status, startDate: "2020-01-01" })
+        await t.join(userId, kk)
+        return { status, userId }
+      })
+    )
+    const choices = [
+      { active: true, passive: false, former: false },
+      { active: false, passive: true, former: true },
+      { active: false, passive: false, former: true }
+    ]
+    for (const audienceMembership of choices) {
+      for (const address of [{ targets: [to(kk)] }, { audienceAll: true }]) {
+        const id = await t.publish(admin, { ...address, audienceMembership })
+        for (const { status, userId } of singers) {
+          expect(await placesShowing(id, userId)).toEqual(audienceMembership[status] ? everywhere : nowhere)
+          expect(await policyAllows(id, userId)).toBe(audienceMembership[status])
+        }
+        expect(await policyAllows(id, kkBass)).toBe(audienceMembership.active)
+        expect(await placesShowing(id, kkBass)).toEqual(audienceMembership.active ? everywhere : nowhere)
+      }
+    }
+  })
+
   test("the feed, the latest Posts, the page and the unread count agree with the policy", async () => {
     const mk = (await getPostAuthorizationFacts(t.db, mkBass)).memberships[0]?.groupId as string
     const audiences: [string, Parameters<typeof t.publish>[1], string[]][] = [

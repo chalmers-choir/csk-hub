@@ -20,9 +20,9 @@ const publicationColumns = {
   firstPublishedAt: post.firstPublishedAt,
   publishedAt: post.publishedAt,
   status: post.status,
+  audienceMembership: post.audienceMembership,
   visibility: post.visibility,
   audienceAll: post.audienceAll,
-  aimAtActive: post.aimAtActive,
   includeFormer: post.includeFormer
 }
 
@@ -56,14 +56,14 @@ export async function createPost(
   input: { authorId: string; content: PostContent; publish: boolean }
 ): Promise<SavedPost> {
   return database.transaction(async (tx) => {
-    const { targets, title, body, publisherGroupId, audienceAll, aimAtActive, includeFormer } = input.content
+    const { targets, title, body, publisherGroupId, audienceAll, includeFormer } = input.content
     const content = {
       title,
       body,
       publisherGroupId,
       audienceAll,
-      aimAtActive,
       includeFormer,
+      audienceMembership: input.content.audienceMembership ?? null,
       visibility: input.content.visibility ?? null
     }
     // Unread Posts compare publication times with the database clock, so it stamps them too.
@@ -92,14 +92,14 @@ async function saveContent(
 ): Promise<SavedPost | null> {
   if (!isPostId(input.postId)) return null
   return database.transaction(async (tx) => {
-    const { targets, title, body, publisherGroupId, audienceAll, aimAtActive, includeFormer } = input.content
+    const { targets, title, body, publisherGroupId, audienceAll, includeFormer } = input.content
     const content = {
       title,
       body,
       publisherGroupId,
       audienceAll,
-      aimAtActive,
       includeFormer,
+      audienceMembership: input.content.audienceMembership ?? null,
       visibility: input.content.visibility ?? null
     }
     const [previous] = input.draft ? [] : await findPublicationForUpdate(tx, input.postId)
@@ -107,9 +107,10 @@ async function saveContent(
     const oldTargets = await readTargets(tx, input.postId)
     const audienceChanged = !samePostTargets(oldTargets, targets)
     const changed = sql`(${post.title} is distinct from ${content.title} or ${post.body} is distinct from ${JSON.stringify(content.body)}::jsonb
+      or ${post.audienceMembership} is distinct from ${content.audienceMembership ? JSON.stringify(content.audienceMembership) : null}::jsonb
       or ${post.visibility} is distinct from ${content.visibility ? JSON.stringify(content.visibility) : null}::jsonb
       or ${audienceChanged} or ${post.audienceAll} is distinct from ${content.audienceAll}
-      or ${post.aimAtActive} is distinct from ${content.aimAtActive} or ${post.includeFormer} is distinct from ${content.includeFormer})`
+      or ${post.includeFormer} is distinct from ${content.includeFormer})`
     const edited = sql`${changed} and ${post.status} <> 'Draft'`
     const groupEdit = sql`${post.publisherGroupId} is not null and ${edited}`
     const state = input.draft

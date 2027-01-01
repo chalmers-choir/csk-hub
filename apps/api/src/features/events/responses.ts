@@ -40,9 +40,9 @@ export function respondToEvent(
         status: event.status,
         participationMode: event.participationMode,
         startsAt: event.startsAt,
+        audienceMembership: event.audienceMembership,
         visibility: event.visibility,
         audienceAll: event.audienceAll,
-        aimAtActive: event.aimAtActive,
         includeFormer: event.includeFormer,
         respondBy: event.respondBy
       })
@@ -198,12 +198,12 @@ export function listActiveEligible(database: Database, eventRow: AudienceRow, no
 }
 
 type AudienceRow = {
+  audienceMembership?: typeof event.$inferSelect.audienceMembership
   visibility?: typeof event.$inferSelect.visibility
   id: string
   startsAt: Date
   audienceAll: boolean
   includeFormer: boolean
-  aimAtActive?: boolean
 }
 
 async function listActiveUsers(

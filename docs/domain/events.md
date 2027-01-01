@@ -52,9 +52,13 @@ in: a party in September is for next year's Sexmästeri, even when this year's p
 
 ## The Audience
 
-**Audience** sets who the Event is for. Choose all CSK or at least one Target. All CSK includes
-people without a Choir or a membership status and normally excludes Former members. A Target
-always grants access to matching members, including Former members.
+**Audience** sets who the Event is for. Choose all CSK or at least one Target, and the membership statuses
+it is for: Active, Passive and Former. A new Event starts with Active only. Only members who match both are
+in the Audience. They can see the Event, and are the ones asked to answer. The statuses follow the
+[same rules as for Posts](posts.md#membership-statuses), but the status on the Event date decides.
+
+Events from before this choice, and the rehearsals generated in a Series, have no chosen statuses until
+someone edits their audience. A Target then reaches every status, and all CSK normally excludes Former members.
 
 **Preferences** can add viewers under the [same rules as Posts](posts.md#visibility-preferences).
 Use the Choir placements and membership status on the Event date. Additional viewers can answer
@@ -66,10 +70,6 @@ With Targets, matching **any** one is enough. A Target with a Group and a Voice 
 An assigned Voice family follows the singer's Section on the Event date. **Can sing B2** uses the singer's
 current capabilities, even for a past Event. Changing a tick can change access. Existing Responses and
 Attendance records stay.
-
-**Aim at active members** narrows who is asked to answer, including for Events with Targets. Passive and
-Former members keep their access and can volunteer. They receive no reminders and do not count as missing
-a Response. Someone without a status still counts. The status on the Event date decides.
 
 Membership counts on the Stockholm date the Event starts, including Membership that comes with a
 Position:
@@ -92,8 +92,9 @@ or withdraw.
 - Anyone who can see a Published Event as a member answers, and only until it starts. After that, what happened is
   Attendance. Managing an Event isn't enough to answer it.
 - The managers' list of who hasn't answered holds only the Audience. Anyone else shows once they answer.
-- Passive and Former members in the Audience may answer, but nobody waits for them: the managers' list of
-  Responses leaves them out of who hasn't answered until asked. An answer they give always shows.
+- Everyone in an Audience with chosen membership statuses is expected to answer. Without that choice, nobody
+  waits for Passive and Former members: the managers' list of Responses leaves them out of who hasn't
+  answered until asked. An answer they give always shows.
 - An answer after the respond-by deadline counts and is marked late. Changing an answer replaces it.
 - In the strict mode the answer is Yes or No, and a No needs a reason. Otherwise Maybe is allowed and a
   reason is optional.

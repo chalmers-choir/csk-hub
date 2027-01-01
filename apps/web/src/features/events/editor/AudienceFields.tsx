@@ -1,4 +1,5 @@
 import type { EventFormValues } from "@csk-hub/shared/features/events/form-values"
+import { audienceMembershipSchema } from "@csk-hub/shared/shared/visibility"
 import { PARTICIPATION_MODES } from "@csk-hub/shared/features/events/model"
 import { useSelector } from "@tanstack/react-form"
 import { useState } from "react"
@@ -18,6 +19,8 @@ import { Users, PencilIcon } from "lucide-react"
 import { useTranslations } from "@/core/i18n/translations"
 import {
   AudienceEditor,
+  AudienceMembership,
+  audienceMembershipOf,
   type AudienceValue,
   visibilityOf,
   VisibilityPreferences
@@ -39,7 +42,7 @@ export const AudienceFields = withForm({
     const startDay = useSelector(form.store, ({ values }) => (values.allDay ? values.firstDay : values.startsAt))
     const audienceAll = useSelector(form.store, ({ values }) => values.audienceAll)
     const visibleToAll = useSelector(form.store, ({ values }) => values.visibleToAll)
-    const aimAtActive = useSelector(form.store, ({ values }) => values.aimAtActive)
+    const audienceMembership = useSelector(form.store, ({ values }) => values.audienceMembership)
     const includeFormer = useSelector(form.store, ({ values }) => values.includeFormer)
     const targets = useSelector(form.store, ({ values }) => values.targets)
     const visibility = useSelector(form.store, ({ values }) => values.visibility)
@@ -73,12 +76,12 @@ export const AudienceFields = withForm({
           <VisibilityPreferences
             kind="event"
             value={visibility ?? visibilityOf(visibleToAll, includeFormer)}
-            aimAtActive={aimAtActive}
-            onChange={(next, aim) => {
+            onChange={(next) => {
               form.setFieldValue("visibility", next)
+              // The choice replaces "everyone may see it". For all of CSK, Former members belong to the audience.
+              if (audienceAll) return
               form.setFieldValue("visibleToAll", false)
               form.setFieldValue("includeFormer", false)
-              form.setFieldValue("aimAtActive", aim)
             }}
           />
         </CardHeader>
@@ -94,7 +97,13 @@ export const AudienceFields = withForm({
                         groupId: row.groupId || null,
                         voiceFamily: row.voiceFamily || null,
                         voiceCapability: row.voiceCapability || null
-                      }))
+                      })),
+                      membership: audienceMembershipOf({
+                        audienceMembership,
+                        audienceAll,
+                        includeFormer,
+                        hasTargets: targets.length > 0
+                      })
                     }
                   : null
               )
@@ -110,7 +119,10 @@ export const AudienceFields = withForm({
                   className: "h-auto w-full justify-between rounded-xl p-3 text-left font-normal whitespace-normal"
                 })}
               >
-                <span>{summary || audience("selectedTargets")}</span>
+                <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  {summary || audience("selectedTargets")}
+                  <AudienceMembership value={audienceMembership} />
+                </span>
                 <span className="flex items-center gap-1.5 font-medium">
                   <PencilIcon aria-hidden="true" />
                   {common("edit")}
@@ -135,14 +147,14 @@ export const AudienceFields = withForm({
                 <DialogClose render={<Button type="button" variant="outline" />}>{common("cancel")}</DialogClose>
                 <Button
                   type="button"
+                  disabled={!audienceMembershipSchema.safeParse(draft?.membership).success}
                   onClick={() => {
                     if (!draft) return
                     form.setFieldValue("audienceAll", draft.kind === "all")
-                    if (visibleToAll || includeFormer) {
-                      form.setFieldValue("visibility", visibility ?? visibilityOf(visibleToAll, includeFormer))
-                      form.setFieldValue("visibleToAll", false)
-                      form.setFieldValue("includeFormer", false)
-                    }
+                    form.setFieldValue("audienceMembership", draft.membership)
+                    if (visibleToAll) form.setFieldValue("visibility", visibility ?? visibilityOf(true, includeFormer))
+                    form.setFieldValue("visibleToAll", false)
+                    form.setFieldValue("includeFormer", false)
                     form.setFieldValue(
                       "targets",
                       draft.targets.map((row) => ({

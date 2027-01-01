@@ -1,3 +1,4 @@
+import { ACTIVE_ONLY } from "@csk-hub/shared/shared/visibility"
 import { afterEach, expect, mock, test } from "bun:test"
 import { registerDom } from "@test/dom"
 import { MotionGlobalConfig } from "motion/react"
@@ -68,8 +69,8 @@ const label = (name: string) => {
 
 const UNADDRESSED: PostAddress = {
   publisherGroupId: choir.id,
+  audienceMembership: ACTIVE_ONLY,
   audienceAll: false,
-  aimAtActive: false,
   includeFormer: false,
   targets: []
 }
@@ -121,9 +122,7 @@ test("the address changes only once the dialog applies it", async () => {
   await click(button("Edit"))
   await click(label("All CSK"))
   await click(button("Done"))
-  expect(changes).toEqual([
-    { publisherGroupId: choir.id, audienceAll: true, aimAtActive: false, includeFormer: false, targets: [] }
-  ])
+  expect(changes).toEqual([{ ...UNADDRESSED, audienceAll: true }])
 
   expect(button("Edit").textContent).not.toContain("Former")
 })
@@ -137,16 +136,45 @@ test("preferences apply separately from the chosen targets and require passive b
   expect(button("Done").disabled).toBe(true)
   await click(label("Passive"))
   expect(button("Done").disabled).toBe(false)
-  await click(label("Aim at active members"))
   await click(button("Done"))
   expect(changes.at(-1)).toMatchObject({
     targets,
-    aimAtActive: true,
+    audienceMembership: ACTIVE_ONLY,
     visibility: { active: true, passive: true, former: true }
   })
   await click(button("Edit"))
   expect(document.querySelector('[role="dialog"]')?.textContent).not.toContain("Visibility")
   await click(button("Cancel"))
+})
+
+test("the audience has the same membership choice, and needs at least one status", async () => {
+  const changes = await open({ ...UNADDRESSED, audienceAll: true })
+  await click(button("Edit"))
+  await click(label("Former"))
+  expect(button("Done").disabled).toBe(true)
+  await click(label("Active"))
+  expect(button("Done").disabled).toBe(false)
+  await click(label("Former"))
+  expect(button("Done").disabled).toBe(true)
+  await click(label("Passive"))
+  await click(button("Done"))
+  expect(changes.at(-1)?.audienceMembership).toEqual({ active: false, passive: true, former: false })
+  expect(button("Edit").textContent).toContain("Passive")
+})
+
+test("an earlier Post keeps its readers until its audience is edited, which starts from who it reached", async () => {
+  const targets = [{ groupId: choir.id, voiceFamily: null, voiceCapability: null }]
+  const earlier = { ...UNADDRESSED, audienceMembership: undefined, audienceAll: true, includeFormer: true, targets }
+  const changes = await open(earlier)
+  await click(button("Edit"))
+  await click(button("Done"))
+  expect(changes.at(-1)).toEqual({
+    ...earlier,
+    audienceMembership: { active: true, passive: true, former: true },
+    visibility: { csk: true, choirs: [], active: true, passive: true, former: true },
+    audienceAll: false,
+    includeFormer: false
+  })
 })
 
 test("removing the last target never addresses everyone", async () => {

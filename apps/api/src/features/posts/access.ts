@@ -1,6 +1,6 @@
-import { expectedToRespond } from "@csk-hub/shared/features/user-management/association"
+import { audienceStatus } from "@csk-hub/shared/shared/visibility"
 import { VOICE_FAMILIES } from "@csk-hub/shared/features/voice/model"
-import { and, eq, exists, inArray, isNull, not, notExists, or, sql } from "drizzle-orm"
+import { and, eq, exists, inArray, isNotNull, isNull, not, or, sql } from "drizzle-orm"
 import { AuthorizationDeniedError, type RequestAuthorization } from "@/core/authz"
 import type { AuthorizationActor, PostAddress, PostRelationships } from "@/core/authz/model"
 import { currentPostMemberships, matchesPostTarget, postReaderChoirs } from "@/core/authz/post-audience"
@@ -65,15 +65,25 @@ export function managedPostGroupIds(actor: AuthorizationActor, relationships: Po
 
 /** The published Posts that are for the actor, as `inPostAudience` decides, whoever wrote or manages them. */
 export function publishedPostAudience(database: Database, actor: AuthorizationActor, relationships: PostRelationships) {
-  const targetsOfPost = database
-    .select({ id: postTarget.postId })
-    .from(postTarget)
-    .where(eq(postTarget.postId, post.id))
+  return and(eq(post.status, "Published"), inAudience(database, actor, relationships))
+}
+
+function inAudience(database: Database, actor: AuthorizationActor, relationships: PostRelationships) {
+  const status = { [audienceStatus(relationships.associationStatus)]: true }
   return and(
-    eq(post.status, "Published"),
-    expectedToRespond(relationships.associationStatus) ? undefined : not(post.aimAtActive),
-    or(and(openToEveryone(relationships), notExists(targetsOfPost)), matchesSomeTarget(database, actor, relationships))
+    or(isNull(post.audienceMembership), sql`${post.audienceMembership} @> ${JSON.stringify(status)}::jsonb`),
+    or(
+      and(
+        not(hasTargets(database)),
+        or(openToEveryone(relationships), and(isNotNull(post.audienceMembership), post.audienceAll))
+      ),
+      matchesSomeTarget(database, actor, relationships)
+    )
   )
+}
+
+function hasTargets(database: Database) {
+  return exists(database.select({ id: postTarget.postId }).from(postTarget).where(eq(postTarget.postId, post.id)))
 }
 
 function openToEveryone({ associationStatus }: PostRelationships) {
@@ -134,9 +144,9 @@ export function publishedPostVisibility(
       : or(
           and(isNull(post.publisherGroupId), eq(post.authorId, actor.userId)),
           inArray(post.publisherGroupId, managedPostGroupIds(actor, relationships)),
-          openToEveryone(relationships),
-          extraReader(actor, relationships),
-          matchesSomeTarget(database, actor, relationships)
+          inAudience(database, actor, relationships),
+          and(hasTargets(database), openToEveryone(relationships)),
+          extraReader(actor, relationships)
         )
   )
 }

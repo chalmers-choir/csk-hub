@@ -1,4 +1,4 @@
-import { visibilitySchema } from "@csk-hub/shared/shared/visibility"
+import { audienceMembershipSchema, visibilitySchema } from "@csk-hub/shared/shared/visibility"
 import { createRoute, z } from "@hono/zod-openapi"
 import type { Context } from "hono"
 import {
@@ -82,8 +82,8 @@ const FormValuesSchema = z
     visibleToAll: z.boolean().openapi({
       description: "For the targets, but everyone in CSK may see it. Saved as `audienceAll` together with targets."
     }),
+    audienceMembership: audienceMembershipSchema.optional(),
     visibility: visibilitySchema.optional(),
-    aimAtActive: z.boolean(),
     includeFormer: z.boolean(),
     details: z.array(z.object({ label: z.string(), value: z.string() })),
     registrationCapacity: z.string().openapi({ description: "Blank for no limit." }),

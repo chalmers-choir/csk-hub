@@ -168,7 +168,7 @@ export async function withEventPermission<T>(
         access.requirePermission(request)
         if (
           proposed?.voiceCapabilityTargetsSupported === false &&
-          (resource?.aimAtActive || targets.some(({ voiceCapability }) => voiceCapability))
+          targets.some(({ voiceCapability }) => voiceCapability)
         )
           throw new AuthorizationDeniedError(request, actor)
       } else {

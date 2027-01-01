@@ -114,7 +114,16 @@ export function postCommandFailure(result: ApiResult<unknown>, command: PostComm
  * audience; drafts may not. The API checks all of this again.
  */
 function validated(
-  { title, body, publisherGroupId, visibility, audienceAll, aimAtActive, includeFormer, targets }: PostFormValues,
+  {
+    title,
+    body,
+    publisherGroupId,
+    visibility,
+    audienceAll,
+    audienceMembership,
+    includeFormer,
+    targets
+  }: PostFormValues,
   audienceRequired: boolean
 ) {
   const input = postFormSchema.safeParse({
@@ -123,7 +132,7 @@ function validated(
     publisherGroupId: publisherGroupId ?? "",
     visibility,
     audienceAll,
-    aimAtActive,
+    audienceMembership,
     includeFormer,
     targets
   })
@@ -146,7 +155,7 @@ function requestBody({
   publisherGroupId,
   visibility,
   audienceAll,
-  aimAtActive,
+  audienceMembership,
   includeFormer,
   targets
 }: PostFormInput) {
@@ -156,7 +165,7 @@ function requestBody({
     publisherGroupId,
     visibility,
     audienceAll,
-    aimAtActive,
+    audienceMembership,
     includeFormer,
     targets
   }

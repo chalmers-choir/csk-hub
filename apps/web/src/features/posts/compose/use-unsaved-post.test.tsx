@@ -76,7 +76,6 @@ describe("keeping unsaved changes to a Post", () => {
     unsaved.changeAddress({
       publisherGroupId: "board",
       audienceAll: false,
-      aimAtActive: false,
       includeFormer: false,
       targets: [
         { groupId: "11111111-1111-4111-8111-111111111111", voiceFamily: null, voiceCapability: null },
@@ -93,7 +92,6 @@ describe("keeping unsaved changes to a Post", () => {
       title: "Group notice",
       publisherGroupId: "board",
       audienceAll: false,
-      aimAtActive: false,
       includeFormer: false,
       targets: [
         { groupId: "11111111-1111-4111-8111-111111111111", voiceFamily: null, voiceCapability: null },
@@ -109,12 +107,11 @@ describe("keeping unsaved changes to a Post", () => {
     unsaved.changeAddress({
       publisherGroupId: null,
       audienceAll: true,
-      aimAtActive: false,
       includeFormer: true,
       targets: unreadable
     })
     await open()
-    expect(unsaved.restored).toMatchObject({ audienceAll: false, aimAtActive: false, includeFormer: false })
+    expect(unsaved.restored).toMatchObject({ audienceAll: false, includeFormer: false })
     expect(unsaved.restored?.targets).toBeUndefined()
   })
 

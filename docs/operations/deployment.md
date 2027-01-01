@@ -22,11 +22,12 @@ covers versions and recovery, and csk-infra's
 [deployment policy](https://github.com/chalmers-choir/csk-infra/blob/main/docs/deployment-policy.md)
 what happens next. Technical history belongs in PRs and GitHub Releases, not in the announcement.
 
-### Voice capability Targets
+### Voice capability Targets and membership statuses
 
 Apply their migration, then replace the API and web app in the same release. Take the previous API
-offline before the new one accepts writes against the same database. **Once such Targets exist, roll back
-only to a version that understands them**: an older one can read them as meant for a wider audience.
+offline before the new one accepts writes against the same database. **Once such Targets or chosen
+membership statuses exist, roll back only to a version that understands them**: an older one can read
+them as meant for a wider audience.
 
 ## Preview a PR on shared dev
 

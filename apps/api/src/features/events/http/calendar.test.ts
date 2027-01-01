@@ -509,20 +509,25 @@ describeWithDatabase("the calendar, Responses and attendance over HTTP", databas
     }
     const id = await stored({
       audienceAll: true,
-      aimAtActive: true,
+      audienceMembership: { active: true, passive: false, former: false },
       participationMode: "ResponseRequired",
       targets: [{ groupId: choir, voiceFamily: null, voiceCapability: "B2" }]
     })
     const path = `/api/v1/events/${id}`
     const roster = async () => json(await h.request(`${path}/responses`, { cookie: admin.cookie }))
+    expect(await roster()).toMatchObject({ allExpected: true })
     const outstanding = (await roster()).notAnswered as { id: string }[]
     expect(outstanding.map(({ id }) => id).sort()).toEqual([active.member.id, unclassified.member.id].sort())
     expect(await json(await h.request(`${path}/editor`, { cookie: admin.cookie }))).toMatchObject({
-      values: { aimAtActive: true, visibleToAll: true, targets: [{ voiceCapability: "B2" }] }
+      values: {
+        audienceMembership: { active: true, passive: false, former: false },
+        visibleToAll: true,
+        targets: [{ voiceCapability: "B2" }]
+      }
     })
     for (const { cookie } of [passive, volunteer]) {
       expect(await json(await h.request(path, { cookie }))).toMatchObject({
-        aimAtActive: true,
+        audienceMembership: { active: true, passive: false, former: false },
         permissions: { respond: true }
       })
       const calendar = await json(await h.request("/api/v1/events?limit=100", { cookie }))

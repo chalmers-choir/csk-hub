@@ -78,7 +78,6 @@ function draft(overrides: Partial<PostAttributes> = {}): PostAttributes {
     authorId: "author",
     publisherGroupId: null,
     audienceAll: false,
-    aimAtActive: false,
     includeFormer: false,
     status: "Draft",
     firstPublishedAt: null,
@@ -291,7 +290,6 @@ function mayAddress(
   const address = {
     publisherGroupId: null,
     audienceAll: false,
-    aimAtActive: false,
     includeFormer: false,
     targets: [],
     ...proposed

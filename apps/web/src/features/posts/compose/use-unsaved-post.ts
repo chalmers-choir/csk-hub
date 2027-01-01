@@ -1,4 +1,4 @@
-import { visibilitySchema } from "@csk-hub/shared/shared/visibility"
+import { audienceMembershipSchema, visibilitySchema } from "@csk-hub/shared/shared/visibility"
 import { postTargetValuesSchema } from "@csk-hub/shared/features/posts/compose/schemas"
 import { postDocument } from "@csk-hub/shared/features/posts/post-document"
 import { useRef } from "react"
@@ -13,10 +13,11 @@ export type UnsavedPost = { title: string; body: RichTextDocument | undefined } 
 
 function parseStoredPost(value: unknown): StoredPost | null {
   if (typeof value !== "object" || value === null) return null
-  const { title, body, publisherGroupId, visibility, audienceAll, aimAtActive, includeFormer, targets } =
+  const { title, body, publisherGroupId, visibility, audienceAll, audienceMembership, includeFormer, targets } =
     value as Partial<StoredPost>
   if (typeof title !== "string") return null
   const parsedVisibility = visibilitySchema.safeParse(visibility)
+  const parsedMembership = audienceMembershipSchema.safeParse(audienceMembership)
   const parsedTargets = postTargetValuesSchema.safeParse(targets)
   return {
     title,
@@ -24,7 +25,7 @@ function parseStoredPost(value: unknown): StoredPost | null {
     ...(publisherGroupId === null || typeof publisherGroupId === "string" ? { publisherGroupId } : {}),
     ...(parsedVisibility.success ? { visibility: parsedVisibility.data } : {}),
     ...(typeof audienceAll === "boolean" ? { audienceAll } : {}),
-    ...(typeof aimAtActive === "boolean" ? { aimAtActive } : {}),
+    ...(parsedMembership.success ? { audienceMembership: parsedMembership.data } : {}),
     ...(typeof includeFormer === "boolean" ? { includeFormer } : {}),
     ...(parsedTargets.success
       ? {
@@ -32,9 +33,7 @@ function parseStoredPost(value: unknown): StoredPost | null {
         }
       : {}),
     // Losing targets that can't be read must not leave a Post for everyone behind.
-    ...(targets !== undefined && !parsedTargets.success
-      ? { audienceAll: false, includeFormer: false, aimAtActive: false }
-      : {})
+    ...(targets !== undefined && !parsedTargets.success ? { audienceAll: false, includeFormer: false } : {})
   }
 }
 
@@ -60,15 +59,7 @@ export function useUnsavedPost({ slot, version, initial }: { slot: string; versi
   }
 
   // The first edit copies the untouched field from the restored copy or `initial`, so the copy is always whole.
-  const {
-    title: initialTitle,
-    body: initialBody,
-    publisherGroupId,
-    audienceAll,
-    aimAtActive,
-    includeFormer,
-    targets
-  } = initial
+  const { title: initialTitle, body: initialBody, publisherGroupId, audienceAll, includeFormer, targets } = initial
   function change(values: Partial<StoredPost>) {
     const base = latest.current ??
       unsaved.restored ?? {
@@ -77,7 +68,7 @@ export function useUnsavedPost({ slot, version, initial }: { slot: string; versi
         ...(publisherGroupId !== undefined ? { publisherGroupId } : {}),
         ...(initial.visibility ? { visibility: initial.visibility } : {}),
         ...(audienceAll !== undefined ? { audienceAll } : {}),
-        ...(aimAtActive !== undefined ? { aimAtActive } : {}),
+        ...(initial.audienceMembership ? { audienceMembership: initial.audienceMembership } : {}),
         ...(includeFormer !== undefined ? { includeFormer } : {}),
         ...(targets ? { targets } : {})
       }

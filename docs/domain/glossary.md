@@ -81,7 +81,7 @@ _Avoid_: Audit log, which is the application's own log; history, which is what w
 
 **Post**:
 A written announcement a User publishes as themselves or on behalf of a Group. A Post
-may target an audience, which restricts who may read it unless the Post is also visible to everyone in CSK.
+may target an audience, which restricts who may read it unless its visibility adds others.
 _Avoid_: Article, news item, blog post, announcement email
 
 **Draft**:
@@ -321,9 +321,9 @@ one Target is enough. A Post or Event with Targets can still be visible to every
 _Avoid_: Invitee, recipient, filter
 
 **Audience**:
-The Users an Event is for, worked out from its Targets and the Memberships and status on
-the Event's date, and current Voice capabilities. The Audience is never stored. Without Targets it can be everyone in CSK, whatever their Memberships, with Former
-members only when it includes them. Others may be able to see an Event without being in its Audience.
+The Users an Event is for, worked out from its Targets and chosen membership statuses, the Memberships and
+status on the Event's date, and current Voice capabilities. The Audience is never stored. Without Targets it
+can be everyone in CSK with one of the chosen statuses, whatever their Memberships. Others may be able to see an Event without being in its Audience.
 _Avoid_: Invitees, guest list, attendees
 
 **Participation mode**:

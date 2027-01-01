@@ -228,4 +228,39 @@ describe("inAudience", () => {
       expect(isOpenTo(ended, open, beforeStart)).toBe(true)
     })
   })
+
+  describe("an Event for chosen membership statuses", () => {
+    const singer = (status: "active" | "passive" | "former" | null) => ({
+      memberships: SINGERS.kkBass,
+      associationPeriods: status ? [{ status, startDate: "2020-01-01", endDate: null } as const] : []
+    })
+    const active = { active: true, passive: false, former: false }
+    const event = { startsAt: OCTOBER_7, audienceAll: false, includeFormer: false, targets: [choir("KK")] }
+
+    test.each([{ targets: [choir("KK")] }, { targets: [], audienceAll: true }])(
+      "is for and open to those statuses alone, a missing one counting as active: %j",
+      (address) => {
+        const forActive = { ...event, ...address, audienceMembership: active }
+        for (const rule of [inAudience, isOpenTo]) {
+          expect([null, "active", "passive", "former"].map((s) => rule(singer(s as null), forActive))).toEqual([
+            true,
+            true,
+            false,
+            false
+          ])
+        }
+        const forFormer = { ...forActive, audienceMembership: { active: false, passive: false, former: true } }
+        expect(inAudience(singer("former"), forFormer)).toBe(true)
+        expect(inAudience(singer(null), forFormer)).toBe(false)
+      }
+    )
+
+    test("is open to the statuses its visibility adds, without being for them", () => {
+      const visibility = { csk: true, choirs: [], active: false, passive: true, former: false }
+      const visible = { ...event, audienceMembership: active, visibility }
+      expect(isOpenTo(singer("passive"), visible)).toBe(true)
+      expect(inAudience(singer("passive"), visible)).toBe(false)
+      expect(isOpenTo(singer("former"), visible)).toBe(false)
+    })
+  })
 })

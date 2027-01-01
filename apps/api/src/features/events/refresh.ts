@@ -22,9 +22,9 @@ export async function eventRefreshRecipients(tx: Transaction, selection: SQL) {
       organiserGroupId: event.organiserGroupId,
       type: event.type,
       seriesId: event.seriesId,
+      audienceMembership: event.audienceMembership,
       visibility: event.visibility,
       audienceAll: event.audienceAll,
-      aimAtActive: event.aimAtActive,
       includeFormer: event.includeFormer
     })
     .from(event)

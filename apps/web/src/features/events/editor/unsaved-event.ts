@@ -1,4 +1,4 @@
-import { visibilitySchema } from "@csk-hub/shared/shared/visibility"
+import { audienceMembershipSchema, visibilitySchema } from "@csk-hub/shared/shared/visibility"
 import { eventDocument } from "@csk-hub/shared/features/events/event-document"
 import type { EventFormValues } from "@csk-hub/shared/features/events/form-values"
 import {
@@ -67,7 +67,8 @@ export function parseStoredEvent(value: unknown): EventFormValues | null {
   const list = (field: string) => rows(stored[field])
 
   const visibility = visibilitySchema.optional().safeParse(stored.visibility)
-  if (!visibility.success) return null
+  const membership = audienceMembershipSchema.optional().safeParse(stored.audienceMembership)
+  if (!visibility.success || !membership.success) return null
   const targets: EventFormValues["targets"] = []
   for (const row of list("targets")) {
     const voice = row.voiceFamily
@@ -97,7 +98,7 @@ export function parseStoredEvent(value: unknown): EventFormValues | null {
     audienceAll: stored.audienceAll === true,
     visibleToAll: stored.visibleToAll === true,
     ...(visibility.data ? { visibility: visibility.data } : {}),
-    aimAtActive: stored.aimAtActive === true,
+    ...(membership.data ? { audienceMembership: membership.data } : {}),
     includeFormer: stored.includeFormer === true,
     details: list("details").map((row) => ({
       label: typeof row.label === "string" ? row.label : "",

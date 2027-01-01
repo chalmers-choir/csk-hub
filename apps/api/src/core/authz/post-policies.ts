@@ -125,7 +125,9 @@ function keepsAddress({ post, targets = [], proposed }: PermissionContext["post.
     post.publisherGroupId === proposed.publisherGroupId &&
     post.audienceAll === proposed.audienceAll &&
     post.includeFormer === proposed.includeFormer &&
-    post.aimAtActive === proposed.aimAtActive &&
+    post.audienceMembership?.active === proposed.audienceMembership?.active &&
+    post.audienceMembership?.passive === proposed.audienceMembership?.passive &&
+    post.audienceMembership?.former === proposed.audienceMembership?.former &&
     samePostTargets(targets, proposed.targets)
   )
 }

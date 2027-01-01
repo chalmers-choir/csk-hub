@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from "motion/react"
 import { useId, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { useValidationMessage } from "@/core/i18n/ValidationErrors"
-import { VisibilityPreferences, visibilityOf } from "@/features/org-structure/audience-editor"
+import { AudienceMembership, VisibilityPreferences, visibilityOf } from "@/features/org-structure/audience-editor"
 import { buttonVariants } from "@/shared/ui/base/button"
 import { Dialog, DialogContent, DialogTrigger } from "@/shared/ui/base/dialog"
 import { Field, FieldError, FieldLabel } from "@/shared/ui/base/field"
@@ -52,14 +52,12 @@ export function PostAddressFields({
           value={
             address.visibility ?? visibilityOf(address.audienceAll && address.targets.length > 0, address.includeFormer)
           }
-          aimAtActive={address.aimAtActive}
-          onChange={(visibility, aimAtActive) =>
+          onChange={(visibility) =>
             onChange({
               ...address,
               visibility,
-              aimAtActive,
-              audienceAll: address.audienceAll && !address.targets.length,
-              includeFormer: false
+              // The choice replaces "everyone may read it". Without targets, both settings describe the audience itself.
+              ...(address.targets.length > 0 ? { audienceAll: false, includeFormer: false } : {})
             })
           }
         />
@@ -132,10 +130,11 @@ function AddressSummary({ address, options }: { address: PostAddress; options: P
       <motion.span key={JSON.stringify(address)} {...blurIn} transition={springs.morph} className="min-w-0">
         {address.audienceAll || targets.length ? (
           <span className="flex flex-wrap items-center gap-1.5">
-            <PostAudience {...address} targets={targets.slice(0, SUMMARY_TARGETS)} />
+            <PostAudience audienceAll={address.audienceAll} targets={targets.slice(0, SUMMARY_TARGETS)} />
             {hiddenTargets > 0 ? (
               <span className="text-muted-foreground">{t("moreTargets", { count: hiddenTargets })}</span>
             ) : null}
+            <AudienceMembership value={address.audienceMembership} />
           </span>
         ) : (
           <span className="font-medium">{t("chooseAudience")}</span>

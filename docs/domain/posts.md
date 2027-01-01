@@ -64,22 +64,35 @@ Audience permission is checked at publication, republication and whenever the se
 publisher or audience changes. An ordinary text edit may retain an existing audience even if the
 editor no longer belongs to it. Republication requires replacing/removing archived targets.
 
+### Membership statuses
+
+The audience editor also chooses which membership statuses the Post is for: Active, Passive and Former.
+A new Post starts with Active only. Only members who match both the targets, or All CSK, and a chosen
+status can read the Post, are notified and see it as unread. Today's status decides. An account without a
+status counts as Active.
+
+Active and Former together require Passive, and at least one status must be chosen. Posts from before this
+choice keep their original rules until someone edits their audience: a target reaches every status, and
+All CSK reaches Former members only if the Post includes them.
+
 ### Visibility preferences
 
 The audience always has access. In **Preferences**, the author can give additional members access
-without notifying them or marking the Post unread. The initial settings add nobody. A reader needs
+without notifying them or marking the Post unread. Active and Passive are selected from the start but no
+Choir is, so the initial settings add nobody. A reader needs
 both a selected membership status and a placement in at least one selected Choir today. Selecting
 CSK covers members with or without a Choir. Clearing CSK clears all three Choirs.
 
 Active and Former together require Passive. Selecting all three is allowed. With no membership
 statuses or no Choirs selected, visibility adds nobody. An account without a status receives no
-extra access through these settings. The ordinary All CSK audience still includes those accounts.
+extra access through these settings.
 Removing the last Target leaves the audience empty. Visibility alone cannot publish a Post.
 
 ## Reading
 
-A published Post addressed to all CSK is readable by every active User except Former members, who read it
-only if it includes them. The status today decides, so someone who leaves loses earlier Posts too. The same
+A published Post is readable by its audience, in the chosen membership statuses, and by those its
+visibility adds. One from before that choice and addressed to all CSK is readable by every active User except
+Former members, who read it only if it includes them. The status today decides, so someone who leaves loses earlier Posts too. The same
 goes for a Post with targets that is visible to everyone, which whoever a target matches can also read. For selected
 targets, matching **any one** target is enough. A Group criterion requires current Membership
 in that exact Group. A Voice-family criterion matches the Voice division in a current Section

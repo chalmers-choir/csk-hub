@@ -1,6 +1,8 @@
+import type { MembershipSelection } from "@csk-hub/shared/shared/visibility"
 import type { PostReaderTarget } from "@csk-hub/api-client"
 import { useVoiceCapabilityLabel } from "@/core/i18n/voice-capability"
 import { useTranslations } from "@/core/i18n/translations"
+import { AudienceMembership } from "@/features/org-structure/audience-editor"
 import { useActingGroupLabel } from "@/features/org-structure/group-label"
 import { Badge } from "@/shared/ui/base/badge"
 import { cn } from "@/shared/utils"
@@ -28,21 +30,20 @@ export function useNamedTargets() {
  * matching targets for other readers.
  */
 export function PostAudience({
-  aimAtActive,
+  audienceMembership,
   audienceAll,
   targets,
   showVisibility = false,
   className
 }: {
-  aimAtActive: boolean
+  audienceMembership?: MembershipSelection | null
   audienceAll: boolean
   targets: NamedTarget[]
-  /** Also says when everyone may read a Post that is for these targets. */
+  /** Also says which statuses it is for, and when everyone may read a Post that is for these targets. */
   showVisibility?: boolean
   className?: string
 }) {
   const t = useTranslations("Posts")
-  const audience = useTranslations("Audience")
   const capabilityLabel = useVoiceCapabilityLabel()
   const isForAll = audienceAll && targets.length === 0
   const labels = isForAll
@@ -67,10 +68,8 @@ export function PostAudience({
           {label}
         </Badge>
       ))}
-      {showVisibility && aimAtActive ? (
-        <span className="text-xs text-muted-foreground">{audience("forActive")}</span>
-      ) : null}
-      {showVisibility && audienceAll && (!isForAll || aimAtActive) ? (
+      {showVisibility ? <AudienceMembership value={audienceMembership} /> : null}
+      {showVisibility && audienceAll && !isForAll ? (
         <span className="text-xs text-muted-foreground">{t("visibleToAll")}</span>
       ) : null}
     </div>

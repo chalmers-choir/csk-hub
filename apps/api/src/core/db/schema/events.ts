@@ -1,4 +1,4 @@
-import type { Visibility } from "@csk-hub/shared/shared/visibility"
+import type { MembershipSelection, Visibility } from "@csk-hub/shared/shared/visibility"
 import {
   EVENT_STATUS_VALUES,
   EVENT_TYPE_VALUES,
@@ -116,12 +116,13 @@ export const event = pgTable(
     participationMode: participationMode("participation_mode").notNull(),
     // Decides who may edit; not the audience.
     organiserGroupId: uuid("organiser_group_id").references(() => group.id, { onDelete: "restrict" }),
+    // Null on Events from before the choice, which keep their original rules for access and answers.
+    audienceMembership: jsonb("audience_membership").$type<MembershipSelection>(),
     // No database default: a forgotten audience would address all of CSK. Without this and without Targets the
     // Event is for nobody, so a Target that goes missing hides the Event instead of showing it to everyone.
     visibility: jsonb("visibility").$type<Visibility>(),
     audienceAll: boolean("audience_all").notNull(),
     // Everyone in CSK leaves out Former members unless the organiser includes them.
-    aimAtActive: boolean("aim_at_active").default(false).notNull(),
     includeFormer: boolean("include_former").default(false).notNull(),
     // The most confirmed Registrations; null for no limit.
     registrationCapacity: integer("registration_capacity"),

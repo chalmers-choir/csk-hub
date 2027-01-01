@@ -2626,9 +2626,37 @@
                 "type": "string",
                 "nullable": true
               },
+              "audienceMembership": {
+                "type": "object",
+                "properties": {
+                  "active": {
+                    "type": "boolean"
+                  },
+                  "passive": {
+                    "type": "boolean"
+                  },
+                  "former": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "active",
+                  "passive",
+                  "former"
+                ]
+              },
               "visibility": {
                 "type": "object",
                 "properties": {
+                  "active": {
+                    "type": "boolean"
+                  },
+                  "passive": {
+                    "type": "boolean"
+                  },
+                  "former": {
+                    "type": "boolean"
+                  },
                   "csk": {
                     "type": "boolean"
                   },
@@ -2643,29 +2671,17 @@
                       ]
                     },
                     "maxItems": 3
-                  },
-                  "active": {
-                    "type": "boolean"
-                  },
-                  "passive": {
-                    "type": "boolean"
-                  },
-                  "former": {
-                    "type": "boolean"
                   }
                 },
                 "required": [
-                  "csk",
-                  "choirs",
                   "active",
                   "passive",
-                  "former"
+                  "former",
+                  "csk",
+                  "choirs"
                 ]
               },
               "audienceAll": {
-                "type": "boolean"
-              },
-              "aimAtActive": {
                 "type": "boolean"
               },
               "includeFormer": {
@@ -2699,7 +2715,6 @@
               "savedAt",
               "publisherGroupId",
               "audienceAll",
-              "aimAtActive",
               "includeFormer",
               "targets",
               "revision",
@@ -3093,8 +3108,25 @@
             ],
             "description": "The publishing Group; null for a personal Post."
           },
-          "aimAtActive": {
-            "type": "boolean"
+          "audienceMembership": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "active": {
+                "type": "boolean"
+              },
+              "passive": {
+                "type": "boolean"
+              },
+              "former": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "active",
+              "passive",
+              "former"
+            ]
           },
           "audienceAll": {
             "type": "boolean",
@@ -3137,7 +3169,6 @@
           "authorIsFormer",
           "showAuthor",
           "publisher",
-          "aimAtActive",
           "audienceAll",
           "lastEditorName",
           "lastEditorRecorded",
@@ -3278,8 +3309,25 @@
                   ],
                   "description": "The publishing Group; null for a personal Post."
                 },
-                "aimAtActive": {
-                  "type": "boolean"
+                "audienceMembership": {
+                  "type": "object",
+                  "nullable": true,
+                  "properties": {
+                    "active": {
+                      "type": "boolean"
+                    },
+                    "passive": {
+                      "type": "boolean"
+                    },
+                    "former": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "active",
+                    "passive",
+                    "former"
+                  ]
                 },
                 "audienceAll": {
                   "type": "boolean",
@@ -3312,7 +3360,6 @@
                 "authorIsFormer",
                 "showAuthor",
                 "publisher",
-                "aimAtActive",
                 "audienceAll",
                 "lastEditorName",
                 "lastEditorRecorded",
@@ -3971,9 +4018,37 @@
             "type": "boolean",
             "description": "Whether everyone in CSK may see it. Without targets it is for everyone too; with targets, only for those. An Event needs this, targets or both."
           },
+          "audienceMembership": {
+            "type": "object",
+            "properties": {
+              "active": {
+                "type": "boolean"
+              },
+              "passive": {
+                "type": "boolean"
+              },
+              "former": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "active",
+              "passive",
+              "former"
+            ]
+          },
           "visibility": {
             "type": "object",
             "properties": {
+              "active": {
+                "type": "boolean"
+              },
+              "passive": {
+                "type": "boolean"
+              },
+              "former": {
+                "type": "boolean"
+              },
               "csk": {
                 "type": "boolean"
               },
@@ -3988,27 +4063,15 @@
                   ]
                 },
                 "maxItems": 3
-              },
-              "active": {
-                "type": "boolean"
-              },
-              "passive": {
-                "type": "boolean"
-              },
-              "former": {
-                "type": "boolean"
               }
             },
             "required": [
-              "csk",
-              "choirs",
               "active",
               "passive",
-              "former"
+              "former",
+              "csk",
+              "choirs"
             ]
-          },
-          "aimAtActive": {
-            "type": "boolean"
           },
           "includeFormer": {
             "type": "boolean",
@@ -4349,9 +4412,37 @@
             "type": "boolean",
             "description": "For the targets, but everyone in CSK may see it. Saved as `audienceAll` together with targets."
           },
+          "audienceMembership": {
+            "type": "object",
+            "properties": {
+              "active": {
+                "type": "boolean"
+              },
+              "passive": {
+                "type": "boolean"
+              },
+              "former": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "active",
+              "passive",
+              "former"
+            ]
+          },
           "visibility": {
             "type": "object",
             "properties": {
+              "active": {
+                "type": "boolean"
+              },
+              "passive": {
+                "type": "boolean"
+              },
+              "former": {
+                "type": "boolean"
+              },
               "csk": {
                 "type": "boolean"
               },
@@ -4366,27 +4457,15 @@
                   ]
                 },
                 "maxItems": 3
-              },
-              "active": {
-                "type": "boolean"
-              },
-              "passive": {
-                "type": "boolean"
-              },
-              "former": {
-                "type": "boolean"
               }
             },
             "required": [
-              "csk",
-              "choirs",
               "active",
               "passive",
-              "former"
+              "former",
+              "csk",
+              "choirs"
             ]
-          },
-          "aimAtActive": {
-            "type": "boolean"
           },
           "includeFormer": {
             "type": "boolean"
@@ -4501,7 +4580,6 @@
           "targets",
           "audienceAll",
           "visibleToAll",
-          "aimAtActive",
           "includeFormer",
           "details",
           "registrationCapacity",
@@ -5067,6 +5145,10 @@
               ]
             }
           },
+          "allExpected": {
+            "type": "boolean",
+            "description": "Whether the organiser chose the membership statuses, so that everyone in the Audience is expected to answer. Otherwise nobody waits for Passive and Former members."
+          },
           "notAnswered": {
             "type": "array",
             "items": {
@@ -5102,6 +5184,7 @@
         "required": [
           "counts",
           "responses",
+          "allExpected",
           "notAnswered"
         ]
       },
@@ -5985,8 +6068,25 @@
             "type": "string",
             "nullable": true
           },
-          "aimAtActive": {
-            "type": "boolean"
+          "audienceMembership": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "active": {
+                "type": "boolean"
+              },
+              "passive": {
+                "type": "boolean"
+              },
+              "former": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "active",
+              "passive",
+              "former"
+            ]
           },
           "audienceAll": {
             "type": "boolean",
@@ -6519,7 +6619,6 @@
           "leaderName",
           "responsibleName",
           "costInfo",
-          "aimAtActive",
           "audienceAll",
           "targets",
           "permissions",
@@ -12258,9 +12357,37 @@
                     "nullable": true,
                     "format": "uuid"
                   },
+                  "audienceMembership": {
+                    "type": "object",
+                    "properties": {
+                      "active": {
+                        "type": "boolean"
+                      },
+                      "passive": {
+                        "type": "boolean"
+                      },
+                      "former": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "active",
+                      "passive",
+                      "former"
+                    ]
+                  },
                   "visibility": {
                     "type": "object",
                     "properties": {
+                      "active": {
+                        "type": "boolean"
+                      },
+                      "passive": {
+                        "type": "boolean"
+                      },
+                      "former": {
+                        "type": "boolean"
+                      },
                       "csk": {
                         "type": "boolean"
                       },
@@ -12275,33 +12402,20 @@
                           ]
                         },
                         "maxItems": 3
-                      },
-                      "active": {
-                        "type": "boolean"
-                      },
-                      "passive": {
-                        "type": "boolean"
-                      },
-                      "former": {
-                        "type": "boolean"
                       }
                     },
                     "required": [
-                      "csk",
-                      "choirs",
                       "active",
                       "passive",
-                      "former"
+                      "former",
+                      "csk",
+                      "choirs"
                     ],
                     "description": "Additional readers outside the audience. Active and Former together require Passive."
                   },
                   "audienceAll": {
                     "type": "boolean",
                     "description": "Whether everyone in CSK may read it. Without targets it is for everyone too; with targets, for those."
-                  },
-                  "aimAtActive": {
-                    "type": "boolean",
-                    "default": false
                   },
                   "includeFormer": {
                     "type": "boolean",
@@ -12592,9 +12706,37 @@
                     "nullable": true,
                     "format": "uuid"
                   },
+                  "audienceMembership": {
+                    "type": "object",
+                    "properties": {
+                      "active": {
+                        "type": "boolean"
+                      },
+                      "passive": {
+                        "type": "boolean"
+                      },
+                      "former": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "active",
+                      "passive",
+                      "former"
+                    ]
+                  },
                   "visibility": {
                     "type": "object",
                     "properties": {
+                      "active": {
+                        "type": "boolean"
+                      },
+                      "passive": {
+                        "type": "boolean"
+                      },
+                      "former": {
+                        "type": "boolean"
+                      },
                       "csk": {
                         "type": "boolean"
                       },
@@ -12609,33 +12751,20 @@
                           ]
                         },
                         "maxItems": 3
-                      },
-                      "active": {
-                        "type": "boolean"
-                      },
-                      "passive": {
-                        "type": "boolean"
-                      },
-                      "former": {
-                        "type": "boolean"
                       }
                     },
                     "required": [
-                      "csk",
-                      "choirs",
                       "active",
                       "passive",
-                      "former"
+                      "former",
+                      "csk",
+                      "choirs"
                     ],
                     "description": "Additional readers outside the audience. Active and Former together require Passive."
                   },
                   "audienceAll": {
                     "type": "boolean",
                     "description": "Whether everyone in CSK may read it. Without targets it is for everyone too; with targets, for those."
-                  },
-                  "aimAtActive": {
-                    "type": "boolean",
-                    "default": false
                   },
                   "includeFormer": {
                     "type": "boolean",
@@ -12836,9 +12965,37 @@
                     "nullable": true,
                     "format": "uuid"
                   },
+                  "audienceMembership": {
+                    "type": "object",
+                    "properties": {
+                      "active": {
+                        "type": "boolean"
+                      },
+                      "passive": {
+                        "type": "boolean"
+                      },
+                      "former": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "active",
+                      "passive",
+                      "former"
+                    ]
+                  },
                   "visibility": {
                     "type": "object",
                     "properties": {
+                      "active": {
+                        "type": "boolean"
+                      },
+                      "passive": {
+                        "type": "boolean"
+                      },
+                      "former": {
+                        "type": "boolean"
+                      },
                       "csk": {
                         "type": "boolean"
                       },
@@ -12853,33 +13010,20 @@
                           ]
                         },
                         "maxItems": 3
-                      },
-                      "active": {
-                        "type": "boolean"
-                      },
-                      "passive": {
-                        "type": "boolean"
-                      },
-                      "former": {
-                        "type": "boolean"
                       }
                     },
                     "required": [
-                      "csk",
-                      "choirs",
                       "active",
                       "passive",
-                      "former"
+                      "former",
+                      "csk",
+                      "choirs"
                     ],
                     "description": "Additional readers outside the audience. Active and Former together require Passive."
                   },
                   "audienceAll": {
                     "type": "boolean",
                     "description": "Whether everyone in CSK may read it. Without targets it is for everyone too; with targets, for those."
-                  },
-                  "aimAtActive": {
-                    "type": "boolean",
-                    "default": false
                   },
                   "includeFormer": {
                     "type": "boolean",

@@ -153,10 +153,10 @@ export async function getEventEditor(access: EventsAccess, eventId: string) {
         voiceFamily: voiceFamily ?? "",
         voiceCapability: voiceCapability ?? ""
       })),
+      ...(stored.audienceMembership ? { audienceMembership: stored.audienceMembership } : {}),
       ...(stored.visibility ? { visibility: stored.visibility } : {}),
       audienceAll: stored.audienceAll && targets.length === 0,
       visibleToAll: stored.audienceAll && targets.length > 0,
-      aimAtActive: stored.aimAtActive,
       includeFormer: stored.includeFormer,
       details,
       registrationCapacity: stored.registrationCapacity === null ? "" : String(stored.registrationCapacity),

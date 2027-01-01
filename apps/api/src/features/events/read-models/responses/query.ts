@@ -25,9 +25,9 @@ export async function getEventResponses(
         seriesId: event.seriesId,
         participationMode: event.participationMode,
         startsAt: event.startsAt,
+        audienceMembership: event.audienceMembership,
         visibility: event.visibility,
         audienceAll: event.audienceAll,
-        aimAtActive: event.aimAtActive,
         includeFormer: event.includeFormer,
         respondBy: event.respondBy
       })
@@ -71,6 +71,7 @@ export async function getEventResponses(
         reasonText: response.reasonText,
         late: row.respondBy !== null && response.respondedAt > row.respondBy
       })),
+      allExpected: row.audienceMembership !== null,
       notAnswered: audience.filter(({ id }) => !answered.has(id)).sort((a, b) => a.name.localeCompare(b.name, "sv"))
     }
   })

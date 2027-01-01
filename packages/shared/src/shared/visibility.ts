@@ -1,13 +1,31 @@
 import { z } from "zod"
+
 export const VISIBILITY_CHOIRS = ["MK", "DK", "KK"] as const
-export const visibilitySchema = z
-  .object({
-    csk: z.boolean(),
-    choirs: z.array(z.enum(VISIBILITY_CHOIRS)).max(3),
-    active: z.boolean(),
-    passive: z.boolean(),
-    former: z.boolean()
-  })
-  .refine((v) => !(v.active && v.former && !v.passive))
+export const MEMBERSHIP_STATUSES = ["active", "passive", "former"] as const
+
+const membershipFields = z.object({ active: z.boolean(), passive: z.boolean(), former: z.boolean() })
+
+export type MembershipSelection = z.infer<typeof membershipFields>
+
+export const ACTIVE_ONLY: MembershipSelection = { active: true, passive: false, former: false }
+
+/** Active and Former without the Passive between them is never meant. */
+export function isValidMembership({ active, passive, former }: MembershipSelection) {
+  return !(active && former && !passive)
+}
+
+/** An audience also needs someone in it, while visibility may add nobody. */
+export const audienceMembershipSchema = membershipFields
+  .refine(isValidMembership)
+  .refine(({ active, passive, former }) => active || passive || former)
+
+export const visibilitySchema = membershipFields
+  .extend({ csk: z.boolean(), choirs: z.array(z.enum(VISIBILITY_CHOIRS)).max(3) })
+  .refine(isValidMembership)
 
 export type Visibility = z.infer<typeof visibilitySchema>
+
+/** Someone without a status, such as an account awaiting classification, counts as active in an audience. */
+export function audienceStatus(status: keyof MembershipSelection | null | undefined) {
+  return status ?? "active"
+}

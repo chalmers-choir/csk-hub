@@ -1,3 +1,4 @@
+import { ACTIVE_ONLY } from "@csk-hub/shared/shared/visibility"
 import type { EventForm } from "@csk-hub/api-client"
 import type { EventFormValues } from "@csk-hub/shared/features/events/form-values"
 import { collectsParticipation, collectsRegistrations, hasOptions } from "@csk-hub/shared/features/events/model"
@@ -24,7 +25,7 @@ export const EMPTY_EVENT_FORM: Omit<EventFormValues, "type" | "participationMode
   targets: [],
   audienceAll: true,
   visibleToAll: false,
-  aimAtActive: false,
+  audienceMembership: ACTIVE_ONLY,
   includeFormer: false,
   details: [],
   registrationCapacity: "",
@@ -73,7 +74,7 @@ export function eventBody(values: EventFormValues): EventForm {
           voiceCapability: row.voiceCapability || undefined
         })),
     visibility: values.visibility,
-    aimAtActive: values.aimAtActive,
+    audienceMembership: values.audienceMembership,
     includeFormer: openToAll && values.includeFormer,
     details: values.details.map(({ label, value }) => ({ label, value })),
     registration: collectsRegistrations(values.participationMode) ? registrationBody(values) : undefined

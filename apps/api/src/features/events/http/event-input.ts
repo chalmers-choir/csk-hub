@@ -1,4 +1,4 @@
-import { visibilitySchema } from "@csk-hub/shared/shared/visibility"
+import { audienceMembershipSchema, visibilitySchema } from "@csk-hub/shared/shared/visibility"
 import { isIsoDate, isLocalDateTime, stockholmInstant } from "@csk-hub/shared/core/dates"
 import {
   DETAIL_LABEL_MAX_LENGTH,
@@ -98,8 +98,8 @@ export const EventFormBodySchema = z
       description:
         "Whether everyone in CSK may see it. Without targets it is for everyone too; with targets, only for those. An Event needs this, targets or both."
     }),
+    audienceMembership: audienceMembershipSchema.optional(),
     visibility: visibilitySchema.optional(),
-    aimAtActive: z.boolean().optional(),
     includeFormer: z.boolean().optional().openapi({
       description: "Whether everyone in CSK includes Former members. Ignored without `audienceAll`."
     }),
@@ -163,8 +163,8 @@ export const eventFormSchema = z
       )
       .max(50),
     audienceAll: z.boolean(),
+    audienceMembership: audienceMembershipSchema.optional(),
     visibility: visibilitySchema.optional(),
-    aimAtActive: z.boolean().optional(),
     includeFormer: z.boolean().optional(),
     details: z
       .array(z.object({ label: z.string().max(DETAIL_LABEL_MAX_LENGTH), value: z.string().max(LONG_TEXT_MAX_LENGTH) }))

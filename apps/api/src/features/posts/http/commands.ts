@@ -1,4 +1,4 @@
-import { visibilitySchema } from "@csk-hub/shared/shared/visibility"
+import { audienceMembershipSchema, visibilitySchema } from "@csk-hub/shared/shared/visibility"
 import {
   POST_TITLE_MAX_LENGTH,
   postTargetsSchema,
@@ -36,13 +36,13 @@ import { postIdParams, RichTextDocumentSchema } from "./schemas"
 
 const PostAddressFields = {
   publisherGroupId: z.uuid().nullable(),
+  audienceMembership: audienceMembershipSchema.optional(),
   visibility: visibilitySchema
     .optional()
     .openapi({ description: "Additional readers outside the audience. Active and Former together require Passive." }),
   audienceAll: z.boolean().openapi({
     description: "Whether everyone in CSK may read it. Without targets it is for everyone too; with targets, for those."
   }),
-  aimAtActive: z.boolean().default(false),
   includeFormer: z.boolean().default(false).openapi({
     description: "Whether `audienceAll` reaches Former members too. Refused without it."
   }),
@@ -95,9 +95,9 @@ function readContent(c: Context, input: z.infer<typeof PostContentSchema>, audie
     title: input.title,
     body,
     publisherGroupId: input.publisherGroupId,
+    audienceMembership: input.audienceMembership,
     visibility: input.visibility,
     audienceAll: input.audienceAll,
-    aimAtActive: input.aimAtActive,
     includeFormer: input.includeFormer,
     targets: targets.data,
     voiceCapabilityTargetsSupported: input.voiceCapabilityTargetsSupported === true

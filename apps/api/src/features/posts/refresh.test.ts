@@ -91,11 +91,15 @@ describeWithDatabase("telling readers about a Post", database, (t) => {
     expect(refreshed).toEqual([admin, author, mkSinger].sort())
   })
 
-  test("aiming at active members refreshes passive and included former readers without notifying them", async () => {
+  test("a Post for active members only refreshes the passive and former readers its visibility adds", async () => {
     const former = await t.formerMember()
     await t.db.insert(associationMembership).values({ userId: kkSinger, status: "passive", startDate: "2020-01-01" })
     try {
-      await t.publish(author, { audienceAll: true, includeFormer: true, aimAtActive: true })
+      await t.publish(author, {
+        audienceAll: true,
+        audienceMembership: { active: true, passive: false, former: false },
+        visibility: { csk: true, choirs: [], active: false, passive: true, former: true }
+      })
       const { notified, refreshed } = await takeDeliveries()
       expect(notified).toEqual([admin, mkSinger].sort())
       expect(refreshed).toEqual([author, kkSinger, former].sort())

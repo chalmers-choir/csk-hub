@@ -136,7 +136,6 @@ describeWithDatabase("Posts and the News feed over HTTP", database, (t) => {
           authorIsFormer: false,
           showAuthor: true,
           publisher: null,
-          aimAtActive: false,
           audienceAll: false,
           targets: [
             {
@@ -293,7 +292,7 @@ describeWithDatabase("Posts and the News feed over HTTP", database, (t) => {
     ).not.toContainEqual(expect.objectContaining({ id: older.id }))
   })
 
-  test("aiming at active singers keeps a passive singer's access without marking the Post unread", async () => {
+  test("a Post for active singers reaches a passive one only through its visibility, and never as unread", async () => {
     const author = await kkSinger()
     const singer = await kkSinger()
     const outsider = await signedIn()
@@ -302,22 +301,25 @@ describeWithDatabase("Posts and the News feed over HTTP", database, (t) => {
       .values({ userId: singer.member.id, status: "passive", startDate: "2020-01-01" })
     await updateProfile({ client: singer.client, path: { memberId: singer.member.id }, body: { voices: ["B2"] } })
     const title = uniqueWord()
-    const created = await createPost({
-      client: author.client,
-      body: {
-        title,
-        body,
-        publisherGroupId: null,
-        audienceAll: false,
-        aimAtActive: true,
-        targets: [{ groupId: kk, voiceFamily: null, voiceCapability: "B2" }],
-        publish: true
-      }
-    })
+    const content = {
+      title,
+      body,
+      publisherGroupId: null,
+      audienceAll: false,
+      audienceMembership: { active: true, passive: false, former: false },
+      targets: [{ groupId: kk, voiceFamily: null, voiceCapability: "B2" as const }],
+      publish: true
+    }
+    const hidden = await createPost({ client: author.client, body: content })
+    expect((await getPost({ client: singer.client, path: { postId: hidden.data?.id ?? "" } })).response?.status).toBe(
+      404
+    )
+    const visibility = { csk: true, choirs: [], active: false, passive: true, former: false }
+    const created = await createPost({ client: author.client, body: { ...content, visibility } })
     expect(created.response?.status).toBe(201)
     const path = { postId: created.data?.id ?? "" }
     expect((await getPost({ client: singer.client, path })).data).toMatchObject({
-      aimAtActive: true,
+      audienceMembership: { active: true, passive: false, former: false },
       targets: [{ voiceCapability: "B2" }]
     })
     expect((await listNewsFeed({ client: singer.client, query: { query: title } })).data?.items).toMatchObject([

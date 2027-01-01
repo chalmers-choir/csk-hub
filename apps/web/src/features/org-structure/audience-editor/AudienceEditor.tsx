@@ -1,8 +1,10 @@
+import type { MembershipSelection } from "@csk-hub/shared/shared/visibility"
 import { useId } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/shared/ui/base/field"
 import { RadioGroup, RadioGroupItem } from "@/shared/ui/base/radio-group"
 import { AnimatePresence } from "motion/react"
+import { MembershipFields } from "./Membership"
 import { type AudienceTarget, type TargetFieldsProps, TargetList } from "./TargetList"
 
 export type { AudienceTarget }
@@ -12,10 +14,11 @@ export type AudienceValue = {
   kind: "all" | "targets" | ""
   /** Kept while everyone is chosen, so that changing back loses nothing. */
   targets: AudienceTarget[]
+  membership: MembershipSelection
 }
 
 /**
- * Who a Post or an Event is for: everyone in CSK, or chosen Groups and Voices.
+ * Who a Post or an Event is for: everyone in CSK, or chosen Groups and Voices, and the membership statuses among them.
  * The rows keep their own keys, so remount it with a new `key` when the Targets change from outside.
  */
 export function AudienceEditor({
@@ -29,7 +32,7 @@ export function AudienceEditor({
   /** What is wrong with the audience as a whole. */
   error?: string
 }) {
-  const { kind, targets } = value
+  const { kind, targets, membership } = value
   return (
     <div className="flex flex-col gap-4">
       <AudienceChoice
@@ -48,6 +51,11 @@ export function AudienceEditor({
         ) : null}
       </AnimatePresence>
       <FieldError>{error}</FieldError>
+      <MembershipFields
+        required
+        value={membership}
+        onChange={(change) => onChange({ ...value, membership: { ...membership, ...change } })}
+      />
     </div>
   )
 }

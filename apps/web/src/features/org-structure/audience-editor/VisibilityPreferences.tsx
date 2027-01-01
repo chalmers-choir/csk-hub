@@ -3,7 +3,6 @@ import { Settings2Icon } from "lucide-react"
 import { useId, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { Button, buttonVariants } from "@/shared/ui/base/button"
-import { Checkbox } from "@/shared/ui/base/checkbox"
 import {
   Dialog,
   DialogClose,
@@ -14,33 +13,27 @@ import {
   DialogTitle,
   DialogTrigger
 } from "@/shared/ui/base/dialog"
-import { FieldError } from "@/shared/ui/base/field"
 import { Switch } from "@/shared/ui/base/switch"
+import { MembershipFields, useMembershipNames } from "./Membership"
 
-const statuses = ["active", "passive", "former"] as const
-
+/** What an address from before the choice shows to others: nobody, or everyone in CSK. */
 export function visibilityOf(visibleToAll: boolean, former: boolean): Visibility {
-  return { csk: visibleToAll || former, choirs: [], active: true, passive: true, former }
+  return { csk: visibleToAll, choirs: [], active: true, passive: true, former: visibleToAll && former }
 }
 
 export function VisibilityPreferences({
   value,
-  aimAtActive,
   onChange,
   kind
 }: {
   value: Visibility
-  aimAtActive: boolean
-  onChange: (value: Visibility, aim: boolean) => void
+  onChange: (value: Visibility) => void
   kind: "post" | "event"
 }) {
   const [open, setOpen] = useState(false)
   const t = useTranslations("Audience")
   const scope = value.csk ? "CSK" : value.choirs.join(", ")
-  const members = statuses
-    .filter((s) => value[s])
-    .map((s) => t(s))
-    .join(", ")
+  const members = useMembershipNames()(value)
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger type="button" className={buttonVariants({ variant: "outline", size: "sm" })}>
@@ -51,9 +44,8 @@ export function VisibilityPreferences({
         <PreferencesFields
           kind={kind}
           initial={value}
-          initialAim={aimAtActive}
-          onDone={(visibility, aim) => {
-            onChange(visibility, aim)
+          onDone={(visibility) => {
+            onChange(visibility)
             setOpen(false)
           }}
         />
@@ -69,17 +61,14 @@ export function VisibilityPreferences({
 
 function PreferencesFields({
   initial,
-  initialAim,
   kind,
   onDone
 }: {
   initial: Visibility
-  initialAim: boolean
   kind: "post" | "event"
-  onDone: (value: Visibility, aim: boolean) => void
+  onDone: (value: Visibility) => void
 }) {
   const [value, set] = useState(initial)
-  const [aim, setAim] = useState(initialAim)
   const t = useTranslations("Audience")
   const common = useTranslations("Common")
   const id = useId()
@@ -117,32 +106,10 @@ function PreferencesFields({
           </div>
         ))}
       </fieldset>
-      <fieldset>
-        <legend className="mb-3 text-sm font-semibold">{t("membership")}</legend>
-        <div className="flex flex-wrap gap-x-5 gap-y-3">
-          {statuses.map((status) => (
-            <label key={status} className="flex items-center gap-2 text-sm" htmlFor={id + status}>
-              <Checkbox
-                id={id + status}
-                checked={value[status]}
-                onCheckedChange={(checked) => set({ ...value, [status]: checked })}
-              />
-              {t(status)}
-            </label>
-          ))}
-        </div>
-        <FieldError className="mt-2">{invalid ? t("invalidMembership") : undefined}</FieldError>
-      </fieldset>
-      <div className="border-t pt-4">
-        <label className="flex items-center gap-2 text-sm font-medium" htmlFor={`${id}aim`}>
-          <Checkbox id={`${id}aim`} checked={aim} onCheckedChange={setAim} />
-          {t("aimAtActive")}
-        </label>
-        <p className="mt-1 pl-6 text-xs text-muted-foreground">{t(kind === "post" ? "postAimHelp" : "eventAimHelp")}</p>
-      </div>
+      <MembershipFields value={value} onChange={(change) => set({ ...value, ...change })} />
       <DialogFooter>
         <DialogClose render={<Button type="button" variant="outline" />}>{common("cancel")}</DialogClose>
-        <Button type="button" disabled={invalid} onClick={() => onDone(value, aim)}>
+        <Button type="button" disabled={invalid} onClick={() => onDone(value)}>
           {t("done")}
         </Button>
       </DialogFooter>

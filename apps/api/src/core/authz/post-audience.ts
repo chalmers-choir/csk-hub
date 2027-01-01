@@ -1,7 +1,6 @@
 import { GroupType } from "@csk-hub/shared/core/org-structure"
-import { VISIBILITY_CHOIRS } from "@csk-hub/shared/shared/visibility"
+import { audienceStatus, VISIBILITY_CHOIRS } from "@csk-hub/shared/shared/visibility"
 import { postTargetKey } from "@csk-hub/shared/features/posts/compose"
-import { expectedToRespond } from "@csk-hub/shared/features/user-management/association"
 import { periodIncludes } from "@csk-hub/shared/core/dates"
 import { matchesTarget } from "./audience-target"
 import type { AuthorizationActor, PostAttributes, PostAudienceTarget, PostRelationships } from "./model"
@@ -12,21 +11,23 @@ export function currentPostMemberships(actor: AuthorizationActor, { memberships,
 }
 
 type AddressedPost = {
-  post: Pick<PostAttributes, "visibility" | "audienceAll" | "includeFormer" | "aimAtActive">
+  post: Pick<PostAttributes, "visibility" | "audienceAll" | "includeFormer" | "audienceMembership">
   targets: readonly PostAudienceTarget[]
 }
 
 /**
  * Whether a Post with this address is for the actor, so that they are notified and it counts as unread. With Targets
- * it is for whoever matches one, and without for everyone who may read it.
+ * it is for whoever matches one, and without for all of CSK, in the chosen membership statuses. Posts from before that
+ * choice have none and keep their original rules.
  */
 export function inPostAudience(
   actor: AuthorizationActor,
   { post, targets }: AddressedPost,
   relationships: PostRelationships
 ): boolean {
-  if (post.aimAtActive && !expectedToRespond(relationships.associationStatus)) return false
-  if (targets.length === 0) return isOpenToEveryone(post, relationships)
+  const { audienceMembership } = post
+  if (audienceMembership && !audienceMembership[audienceStatus(relationships.associationStatus)]) return false
+  if (targets.length === 0) return audienceMembership ? post.audienceAll : isOpenToEveryone(post, relationships)
   return targets.some((target) => matchesPostTarget(actor, target, relationships))
 }
 
@@ -37,9 +38,9 @@ export function isPostOpenTo(
   relationships: PostRelationships
 ): boolean {
   return (
-    isOpenToEveryone(address.post, relationships) ||
-    extraReader(actor, address.post.visibility, relationships) ||
-    address.targets.some((target) => matchesPostTarget(actor, target, relationships))
+    inPostAudience(actor, address, relationships) ||
+    (address.targets.length > 0 && isOpenToEveryone(address.post, relationships)) ||
+    extraReader(actor, address.post.visibility, relationships)
   )
 }
 

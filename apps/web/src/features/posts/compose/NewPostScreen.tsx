@@ -1,3 +1,4 @@
+import { ACTIVE_ONLY } from "@csk-hub/shared/shared/visibility"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { linkOptions, useNavigate } from "@tanstack/react-router"
 import { useTranslations } from "@/core/i18n/translations"
@@ -33,7 +34,7 @@ export function NewPostScreen({ publisher }: { publisher?: string }) {
             body: undefined,
             publisherGroupId: chosen.id === "personal" ? null : chosen.id,
             audienceAll: false,
-            aimAtActive: false,
+            audienceMembership: ACTIVE_ONLY,
             includeFormer: false,
             targets: []
           }}

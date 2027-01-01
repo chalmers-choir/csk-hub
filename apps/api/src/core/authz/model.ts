@@ -9,17 +9,10 @@ import type { AudienceMember, AudienceMembership } from "./event-audience"
 
 /** Loaded on the server by the feature performing the operation. */
 export type PostAttributes = Readonly<
-  Partial<Pick<typeof post.$inferSelect, "visibility">> &
+  Partial<Pick<typeof post.$inferSelect, "visibility" | "audienceMembership">> &
     Pick<
       typeof post.$inferSelect,
-      | "id"
-      | "authorId"
-      | "status"
-      | "publisherGroupId"
-      | "firstPublishedAt"
-      | "aimAtActive"
-      | "audienceAll"
-      | "includeFormer"
+      "id" | "authorId" | "status" | "publisherGroupId" | "firstPublishedAt" | "audienceAll" | "includeFormer"
     >
 >
 export type GroupAttributes = Readonly<Pick<typeof group.$inferSelect, "id" | "type" | "active" | "organisationYear">>
@@ -43,10 +36,10 @@ export type PostAudienceTarget = Pick<typeof postTarget.$inferSelect, "groupId" 
   voiceCapability?: VoiceDivision | null
 }
 export type PostAddress = {
+  audienceMembership?: NonNullable<PostAttributes["audienceMembership"]>
   visibility?: NonNullable<PostAttributes["visibility"]>
   publisherGroupId: string | null
   audienceAll: boolean
-  aimAtActive: boolean
   includeFormer: boolean
   targets: PostAudienceTarget[]
 }
@@ -68,7 +61,7 @@ export type GroupMembershipAttributes = Readonly<
 export type RepresentationFacts = OrganisationFacts &
   Readonly<{ memberships: readonly GroupMembershipAttributes[]; today?: string }>
 type GroupWorkContext = RepresentationFacts & Readonly<{ group: GroupAttributes | null }>
-export type EventAttributes = Partial<Pick<typeof event.$inferSelect, "visibility">> &
+export type EventAttributes = Partial<Pick<typeof event.$inferSelect, "visibility" | "audienceMembership">> &
   Readonly<Pick<typeof event.$inferSelect, "id" | "organiserGroupId" | "type" | "seriesId">>
 type EventContext = GroupWorkContext & Readonly<{ event: EventAttributes | null; targets: readonly AudienceTarget[] }>
 /** What an update would make the Event, for checking that a scheduling grant still applies. */

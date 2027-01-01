@@ -1,3 +1,4 @@
+import { ACTIVE_ONLY } from "@csk-hub/shared/shared/visibility"
 import { type UseMutationOptions, useMutation } from "@tanstack/react-query"
 import { Link, type LinkOptions, useNavigate } from "@tanstack/react-router"
 import { type ReactNode, useState } from "react"
@@ -44,7 +45,7 @@ const NOTHING_WRITTEN = {
   body: undefined,
   publisherGroupId: null,
   audienceAll: false,
-  aimAtActive: false,
+  audienceMembership: ACTIVE_ONLY,
   includeFormer: false,
   targets: []
 }
@@ -129,7 +130,7 @@ export function PostForm({
           publisherGroupId: initial?.publisherGroupId ?? null,
           visibility: startedFrom?.visibility ?? initial?.visibility,
           audienceAll: startedFrom?.audienceAll ?? false,
-          aimAtActive: startedFrom?.aimAtActive ?? false,
+          audienceMembership: startedFrom?.audienceMembership ?? initial?.audienceMembership,
           includeFormer: startedFrom?.includeFormer ?? false,
           targets: startedFrom?.targets ?? []
         }}

@@ -1,13 +1,18 @@
+import { audienceMembershipSchema } from "@csk-hub/shared/shared/visibility"
 import { validationMessageIds } from "@csk-hub/shared/shared/schemas"
 import { useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { useValidationMessage } from "@/core/i18n/ValidationErrors"
-import { AudienceEditor, type AudienceTarget, type AudienceValue } from "@/features/org-structure/audience-editor"
+import {
+  AudienceEditor,
+  audienceMembershipOf,
+  type AudienceTarget,
+  type AudienceValue,
+  visibilityOf
+} from "@/features/org-structure/audience-editor"
 import { Button } from "@/shared/ui/base/button"
 import { DialogClose, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/base/dialog"
 import { type AddressOptions, type PostAddress } from "./post-address"
-
-import { visibilityOf } from "@/features/org-structure/audience-editor"
 
 const MAX_TARGETS = 100
 
@@ -37,15 +42,13 @@ export function AddressEditor({
 
   function done() {
     const targets = audience.kind === "targets" ? audience.targets : []
-    const audienceAll = audience.kind === "all"
-    const legacyVisibility = initial.audienceAll && (initial.targets.length > 0 || initial.includeFormer)
+    const wasVisibleToAll = initial.audienceAll && initial.targets.length > 0
     onDone({
       ...initial,
-      ...(legacyVisibility
-        ? { visibility: visibilityOf(initial.audienceAll && initial.targets.length > 0, initial.includeFormer) }
-        : {}),
-      audienceAll,
-      includeFormer: audienceAll && initial.includeFormer && initial.targets.length === 0,
+      ...(wasVisibleToAll ? { visibility: initial.visibility ?? visibilityOf(true, initial.includeFormer) } : {}),
+      audienceMembership: audience.membership,
+      audienceAll: audience.kind === "all",
+      includeFormer: false,
       targets
     })
   }
@@ -65,7 +68,11 @@ export function AddressEditor({
       />
       <DialogFooter>
         <DialogClose render={<Button type="button" variant="outline" />}>{common("cancel")}</DialogClose>
-        <Button type="button" onClick={done}>
+        <Button
+          type="button"
+          disabled={!audienceMembershipSchema.safeParse(audience.membership).success}
+          onClick={done}
+        >
           {t("addressDone")}
         </Button>
       </DialogFooter>
@@ -74,6 +81,8 @@ export function AddressEditor({
 }
 
 /** Nothing is chosen until the Member picks one, so nobody publishes to everyone by accident. */
-function initialAudience({ audienceAll, targets }: PostAddress): AudienceValue {
-  return { kind: targets.length ? "targets" : audienceAll ? "all" : "", targets }
+function initialAudience(address: PostAddress): AudienceValue {
+  const { audienceAll, targets } = address
+  const membership = audienceMembershipOf({ ...address, hasTargets: targets.length > 0 })
+  return { kind: targets.length ? "targets" : audienceAll ? "all" : "", targets, membership }
 }
