@@ -115,5 +115,6 @@ test("the address changes only once the dialog applies it", async () => {
   await click(label("Include former members"))
   await click(button("Done"))
   expect(changes.at(-1)).toEqual({ publisherGroupId: choir.id, audienceAll: true, includeFormer: true, targets: [] })
-  expect(button("Edit").textContent).toContain("All CSKFormer")
+  expect(button("Edit").textContent).toContain("CSKFormer")
+  expect(button("Edit").textContent).not.toContain("All CSK")
 })

@@ -474,7 +474,7 @@
     "addressDone": "Klar",
     "moreTargets": "+{count} till",
     "chooseAudience": "Välj en målgrupp",
-    "allCsk": "Hela CSK",
+    "allCsk": "CSK",
     "archivedGroup": "{name} (arkiverad)",
     "targetNoLongerAvailable": "{name} (inte längre tillgänglig)",
     "commandConflict": "Inlägget har ändrats sedan du öppnade det. Ladda om sidan och granska den senaste versionen innan du försöker igen.",
@@ -489,7 +489,7 @@
     "saveRecalled": "Spara återkallat inlägg",
     "cannotRepublish": "Inlägget kan sparas. Gruppen som publicerade det är inte längre aktiv, så inlägget kan inte publiceras på nytt.",
     "voiceInGroup": "{voice} i {group}",
-    "voiceInCsk": "{voice} i hela CSK"
+    "voiceInCsk": "{voice} i CSK"
   },
   "Audience": {
     "label": "Målgrupp",
