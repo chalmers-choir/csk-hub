@@ -18,7 +18,8 @@ import {
   socialEvent
 } from "@/core/db/schema/events"
 import { group, section } from "@/core/db/schema/org-structure"
-import { addRegistrationQuestions, seedParticipation } from "./event-participation"
+import { seedParticipation } from "./event-participation"
+import { addRegistrationQuestions, LIMITED_EVENTS, PARTY_QUESTIONS } from "./event-registrations"
 import { runSeed } from "./run"
 
 /**
@@ -341,7 +342,7 @@ async function seed(database: Database, monday: string, now: Date) {
         {
           extension: async (eventId) => {
             await database.insert(socialEvent).values({ eventId, costInfo: "200 kr inklusive mat" })
-            await addRegistrationQuestions(database, eventId)
+            await addRegistrationQuestions(database, eventId, PARTY_QUESTIONS)
           }
         }
       )
@@ -387,7 +388,7 @@ async function seed(database: Database, monday: string, now: Date) {
         },
         {
           targets: [{ groupId: choirId }],
-          extension: (eventId) => addRegistrationQuestions(database, eventId)
+          extension: (eventId) => addRegistrationQuestions(database, eventId, PARTY_QUESTIONS)
         }
       )
     }
@@ -443,10 +444,35 @@ async function seed(database: Database, monday: string, now: Date) {
         details: [["Klädkod", "Mörk kostym"]],
         extension: async (eventId) => {
           await database.insert(socialEvent).values({ eventId, costInfo: "200 kr med mat, 150 kr för nya medlemmar" })
-          await addRegistrationQuestions(database, eventId)
+          await addRegistrationQuestions(database, eventId, PARTY_QUESTIONS)
         }
       }
     )
+  }
+
+  for (const { title, day, respondByDay, capacity, costInfo, questions } of LIMITED_EVENTS) {
+    if (await missing(title)) {
+      await add(
+        {
+          type: "Social",
+          status: "Published",
+          title,
+          startsAt: at(monday, day, "18:00"),
+          endsAt: at(monday, day, "23:00"),
+          respondBy: respondByDay === null ? null : at(monday, respondByDay, "23:59"),
+          participationMode: "Registration",
+          registrationCapacity: capacity,
+          locationId: karhuset,
+          organiserGroupId: sexmasteri
+        },
+        {
+          extension: async (eventId) => {
+            await database.insert(socialEvent).values({ eventId, costInfo })
+            await addRegistrationQuestions(database, eventId, questions)
+          }
+        }
+      )
+    }
   }
 
   if (await missing("Scania bokat för Styret")) {

@@ -215,7 +215,51 @@ describe.skipIf(!database)("complete local demo seed", () => {
     const questions = await db.select().from(eventRegistrationQuestion)
     const registrations = await db.select().from(eventRegistration)
     expect(new Set(questions.map(({ kind }) => kind)).size).toBe(4)
-    expect(new Set(registrations.map(({ status }) => status))).toEqual(new Set(["Registered", "Withdrawn"]))
+    expect(new Set(registrations.map(({ status }) => status))).toEqual(
+      new Set(["Registered", "Waitlisted", "Withdrawn"])
+    )
+  })
+
+  test("shows every state of an Event with limited places", async () => {
+    const roster = async (title: string) => {
+      const [row] = await db.select().from(event).where(eq(event.title, title))
+      if (!row) throw new Error(`${title} is missing.`)
+      const registrations = await db
+        .select()
+        .from(eventRegistration)
+        .where(eq(eventRegistration.eventId, row.id))
+        .orderBy(eventRegistration.registeredAt)
+      const withStatus = (status: string) => registrations.filter((registration) => registration.status === status)
+      return {
+        row,
+        placesLeft: (row.registrationCapacity as number) - withStatus("Registered").length,
+        registered: withStatus("Registered").map(({ userId }) => userId),
+        waitlisted: withStatus("Waitlisted").map(({ userId }) => userId),
+        withdrawnAt: withStatus("Withdrawn").map(({ withdrawnAt }) => withdrawnAt as Date)
+      }
+    }
+
+    const full = await roster("Åttiotalssittning")
+    expect(full.placesLeft).toBe(0)
+    expect(full.registered).toContain(accountId("webmasteriet"))
+    expect(full.waitlisted[2]).toBe(accountId("medlem"))
+
+    const closed = await roster("Ost- och vinprovning")
+    const deadline = closed.row.respondBy as Date
+    expect(deadline < new Date()).toBe(true)
+    expect(closed.row.startsAt > new Date()).toBe(true)
+    expect(closed.placesLeft).toBe(1)
+    expect(closed.waitlisted).toHaveLength(3)
+    expect(closed.withdrawnAt.map((withdrawnAt) => withdrawnAt > deadline)).toEqual([true])
+
+    const open = await roster("Spelkväll")
+    expect(open.row.respondBy).toBeNull()
+    expect(open.placesLeft).toBe(3)
+    expect(open.waitlisted).toEqual([])
+
+    const cancelled = await roster("Kubbturnering")
+    expect(cancelled.row.status).toBe("Cancelled")
+    expect(cancelled.registered).toHaveLength(9)
   })
 
   test("publishes varied valid documents, then reruns without duplicates or overwriting edited fixtures", async () => {

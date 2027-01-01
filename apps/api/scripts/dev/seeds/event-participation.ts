@@ -1,43 +1,25 @@
 import { stockholmDate } from "@csk-hub/shared/core/dates"
 import { PositionCode } from "@csk-hub/shared/core/org-structure"
 import { collectsResponses, type ParticipationMode, type RsvpAnswer } from "@csk-hub/shared/features/events/model"
-import { and, asc, eq, inArray } from "drizzle-orm"
+import { and, eq, inArray } from "drizzle-orm"
 import type { Database } from "@/core/db"
 import { activeOn } from "@/core/db/periods"
-import {
-  absenceReason,
-  event,
-  eventAttendance,
-  eventRegistration,
-  eventRegistrationAnswer,
-  eventRegistrationAnswerChoice,
-  eventRegistrationQuestion,
-  eventRegistrationQuestionOption,
-  eventResponse
-} from "@/core/db/schema/events"
+import { absenceReason, event, eventAttendance, eventResponse } from "@/core/db/schema/events"
 import { positionAppointment } from "@/core/db/schema/org-structure"
 import { listMembershipsOnDate } from "@/features/org-structure"
 import { listActiveAudience } from "@/features/events/responses"
 import { DEMO_ACCOUNTS } from "./accounts"
-import { share } from "./data"
+import { pick, share } from "./data"
+import { seedRegistrations } from "./event-registrations"
 
-/** Answers, Registrations and Attendance. Everything comes from people in the Event's Audience. */
+/** Answers and Attendance, with the Registrations. Everything comes from people in the Event's Audience. */
 
 const DAY = 24 * 60 * 60 * 1000
 const ABSENCE_REASONS = ["Sjuk", "Tenta", "Jobb", "Bortrest"]
 const OWN_REASONS = ["Flyttar den dagen", "Min syster gifter sig", "Hinner inte tillbaka från praktiken"]
 const COMMENTS = ["Kommer en kvart sent", "Måste gå lite tidigare", "Kan hjälpa till att ställa i ordning"]
 
-const DIETS = ["Allätare", "Vegetariskt", "Veganskt"]
-const TASKS = ["Duka", "Servera", "Städa"]
-const QUESTIONS = [
-  { label: "Vad äter du?", kind: "SingleChoice", required: true, options: DIETS },
-  { label: "Har du några allergier?", kind: "Text", required: false, options: [] },
-  { label: "Jag vill ha alkoholfri dryck", kind: "Checkbox", required: false, options: [] },
-  { label: "Vad kan du hjälpa till med?", kind: "MultipleChoice", required: false, options: TASKS }
-] as const
-
-/** Upcoming Events are left for the demo accounts to answer themselves. */
+/** Upcoming Events are left for the demo accounts to answer themselves, except some with limited places. */
 export async function seedParticipation(database: Database, eventIds: string[], now: Date) {
   const reasons: string[] = []
   for (const label of ABSENCE_REASONS) reasons.push(await findOrCreateAbsenceReason(database, label))
@@ -52,7 +34,7 @@ export async function seedParticipation(database: Database, eventIds: string[], 
     const audience = await listActiveAudience(database, row, now)
     const people = audience.filter(({ id }) => past || !accounts.has(id)).map(({ id }) => id)
     const answeredBefore = past ? row.startsAt : now
-    if (row.participationMode === "Registration") await register(database, row.id, people, answeredBefore)
+    if (row.participationMode === "Registration") await seedRegistrations(database, row, { people, audience, now })
     if (!collectsResponses(row.participationMode)) continue
 
     const responses = people.flatMap((userId) => {
@@ -107,77 +89,6 @@ async function recordAttendance(
     return [{ eventId, userId, status, recordedBy: recorderOf.get(userId) ?? null, recordedAt: endsAt }]
   })
   if (attendance.length > 0) await database.insert(eventAttendance).values(attendance)
-}
-
-export async function addRegistrationQuestions(database: Database, eventId: string) {
-  for (const [sortOrder, { options, ...question }] of QUESTIONS.entries()) {
-    const [row] = await database
-      .insert(eventRegistrationQuestion)
-      .values({ eventId, sortOrder, ...question })
-      .returning({ id: eventRegistrationQuestion.id })
-    if (!row) throw new Error(`No question created for ${question.label}.`)
-    if (options.length > 0) {
-      await database
-        .insert(eventRegistrationQuestionOption)
-        .values(options.map((label, sortOrder) => ({ questionId: row.id, label, sortOrder })))
-    }
-  }
-}
-
-async function register(database: Database, eventId: string, people: string[], before: Date) {
-  const questions = await database
-    .select()
-    .from(eventRegistrationQuestion)
-    .where(eq(eventRegistrationQuestion.eventId, eventId))
-    .orderBy(asc(eventRegistrationQuestion.sortOrder))
-  const options = await database
-    .select()
-    .from(eventRegistrationQuestionOption)
-    .where(
-      inArray(
-        eventRegistrationQuestionOption.questionId,
-        questions.map(({ id }) => id)
-      )
-    )
-    .orderBy(asc(eventRegistrationQuestionOption.sortOrder))
-  for (const userId of people) {
-    const chance = share(`registration:${userId}`)
-    if (chance > 0.35) continue
-    const withdrawn = chance < 0.03
-    const [registration] = await database
-      .insert(eventRegistration)
-      .values({
-        eventId,
-        userId,
-        status: withdrawn ? "Withdrawn" : "Registered",
-        registeredAt: new Date(before.getTime() - 3 * DAY),
-        withdrawnAt: withdrawn ? new Date(before.getTime() - DAY) : null
-      })
-      .returning({ id: eventRegistration.id })
-    if (!registration) throw new Error("No Registration created.")
-    for (const { id: questionId, kind, required } of questions) {
-      const key = `${kind}:${userId}`
-      if (!required && share(key) < 0.5) continue
-      await database.insert(eventRegistrationAnswer).values({
-        registrationId: registration.id,
-        questionId,
-        text: kind === "Text" ? pick(["Nötter", "Gluten", "Laktos"], key) : null,
-        checked: kind === "Checkbox" ? true : null
-      })
-      const own = options.filter((option) => option.questionId === questionId)
-      const chosen = kind === "MultipleChoice" ? own.filter(({ label }) => share(`${key}:${label}`) < 0.5) : []
-      if (kind === "SingleChoice") chosen.push(pick(own, key))
-      if (chosen.length > 0) {
-        await database
-          .insert(eventRegistrationAnswerChoice)
-          .values(chosen.map(({ id: optionId }) => ({ registrationId: registration.id, questionId, optionId })))
-      }
-    }
-  }
-}
-
-function pick<T>(values: readonly T[], key: string) {
-  return values[Math.floor(share(`${key}:pick`) * values.length)] as T
 }
 
 async function findOrCreateAbsenceReason(database: Database, label: string) {

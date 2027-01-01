@@ -64,9 +64,15 @@ The API logs which optional features are on when it starts.
   Post and a Recalled Group Post.
 - **Events:** four weeks back, with answers and Attendance, and about nine weeks ahead. The demo accounts
   haven't answered the coming ones.
+- **Registrations:** parties and weekends with questions and answers. Sign in as `sexmasteriet@example.com`
+  to manage those with limited places:
+  - _Åttiotalssittning_ is full. `webmasteriet` has a place and `medlem` waits third in line.
+  - _Ost- och vinprovning_ has closed, and a late withdrawal left a place to promote someone to.
+  - _Spelkväll_ has places left and no deadline.
+  - _Kubbturnering_ is Cancelled and keeps its roster.
 - **Messages:** Direct and Group Conversations between the demo accounts, some unread.
 
-Registration is only in the database for now. Recent events expose the attendance workflow; historical
+Recent events expose the attendance workflow; historical
 attendance remains accessible from their event pages.
 
 All accounts have the password `password`:
