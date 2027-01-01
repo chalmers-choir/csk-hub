@@ -167,6 +167,23 @@ Outbox `title`/`body` and push scheduling retain their existing contract; toast 
 replace push content. SSE forwards the toast supplied by the producer. Events without a toast
 can still refresh the view.
 
+## Online presence
+
+A visible tab reports recent input to `POST /api/realtime/presence` every 45 seconds until
+five minutes of inactivity. Redis holds a 90-second flag per session. Tabs share it and
+each device renews its own. Sign-out or revocation removes the session from lookups immediately.
+An open stream alone never makes someone online.
+
+Profiles and Conversations poll `POST /api/realtime/presence/lookup` once a minute in batches
+of up to 100 IDs. Only enabled accounts with a valid, non-impersonated session can report or
+read presence. As in the directory, Former members with access qualify and deactivated accounts
+stay hidden. Redis needs SET and MGET. When it is unavailable the app shows no indicators.
+
+Only Admins can read the last successful sign-in. Hub records it separately because signing out
+removes a session and renewing one says nothing about a new sign-in. A missing timestamp means
+there is no recorded sign-in, including accounts used before recording began. A failed write
+logs a warning and leaves sign-in available.
+
 ## The web app's connection
 
 `apps/web/src/core/realtime`: `ActivitySubscription` opens one EventSource per own,

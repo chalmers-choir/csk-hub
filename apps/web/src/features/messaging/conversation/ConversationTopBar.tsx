@@ -1,3 +1,4 @@
+import { OnlineIndicator, useOnlineMembers } from "@/core/realtime/OnlineIndicator"
 import { Link } from "@tanstack/react-router"
 import { ChevronLeftIcon } from "lucide-react"
 import { useTranslations } from "@/core/i18n/translations"
@@ -16,11 +17,17 @@ export function ConversationTopBar({
   conversation: Conversation
 }) {
   const t = useTranslations("Messages")
+  const isOnline = useOnlineMembers([conversation.otherMemberProfileId])
   const title = conversation.otherMemberName ?? t("erasedMember")
   const titleContent = (
     <>
       {conversation.kind === "direct" ? (
-        <MemberAvatar small name={title} image={conversation.otherMemberImage} />
+        <span className="relative shrink-0">
+          <MemberAvatar small name={title} image={conversation.otherMemberImage} />
+          <span className="absolute right-0 bottom-0 flex">
+            <OnlineIndicator online={isOnline(conversation.otherMemberProfileId)} />
+          </span>
+        </span>
       ) : null}
       <span className="truncate">{title}</span>
       {conversation.otherMemberIsFormer ? <AssociationStatusBadge status="former" /> : null}

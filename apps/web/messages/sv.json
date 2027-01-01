@@ -200,7 +200,7 @@
       },
       "security": {
         "title": "Inloggning, säkerhet och notiser",
-        "body": "Hub sparar en hash av ditt lösenord, sessionstoken och deras giltighetstid, IP-adress och webbläsaruppgifter för sessioner samt tillfälliga verifieringsuppgifter för inbjudningar och kontoåterställning. Om du använder tvåfaktorsautentisering eller nycklar för lösenordsfri inloggning sparar Hub också nödvändiga tvåfaktorsuppgifter och återställningskoder eller publika nycklar, nyckelidentifierare och enhetsuppgifter.",
+        "body": "Hub sparar en hash av ditt lösenord, sessionstoken och deras giltighetstid, IP-adress och webbläsaruppgifter för sessioner samt tillfälliga verifieringsuppgifter för inbjudningar och kontoåterställning. Om du använder tvåfaktorsautentisering eller nycklar för lösenordsfri inloggning sparar Hub också nödvändiga tvåfaktorsuppgifter och återställningskoder eller publika nycklar, nyckelidentifierare och enhetsuppgifter. Bara kontoadministratörer kan se när du senast loggade in. Inloggade medlemmar kan se när du är online. Du kan inte dölja att du är online.",
         "details": "Vårt berättigade intresse enligt artikel 6.1 f är att säkra konton och hålla tjänsten tillgänglig. För att leverera notiser som du begärt i webbläsaren sparar vi enhetens namn, prenumerationsadress och krypteringsnycklar, webbläsaruppgifter och leveransstatus. Hub sparar även aktivitets- och leveransuppgifter som kan innehålla rubriker, förhandsvisningar och länkar. Du kan stänga av pushnotiser i Hub eller återkalla behörigheten i webbläsaren."
       },
       "sharing": {
@@ -576,6 +576,9 @@
     "detailsSaved": "Medlemsuppgifterna sparades",
     "detailsFailed": "Kunde inte spara medlemsuppgifterna. Kontrollera fälten och försök igen.",
     "emailChangeWarning": "En ändrad e-postadress måste verifieras på nytt.",
+    "sortBy": "Sortera efter",
+    "lastSignIn": "Senaste inloggning",
+    "noSignIn": "Ingen registrerad inloggning",
     "userId": "Användar-ID",
     "title": "Medlemmar",
     "loading": "Laddar medlemmar",
@@ -1688,6 +1691,7 @@
     }
   },
   "Realtime": {
+    "online": "Online",
     "groupMessage": "{sender} · {conversation}",
     "newMessage": "Nytt meddelande",
     "newPost": "Nytt inlägg",

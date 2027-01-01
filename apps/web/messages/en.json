@@ -200,7 +200,7 @@
       },
       "security": {
         "title": "Sign-in, security and notifications",
-        "body": "Hub stores a hash of your password, session tokens and expiry times, IP addresses and browser information associated with sessions, and temporary verification records for invitations and account recovery. If you enable two-factor authentication or passkeys, it also stores the necessary two-factor credentials and recovery codes or passkey public keys, credential identifiers and device details.",
+        "body": "Hub stores a hash of your password, session tokens and expiry times, IP addresses and browser information associated with sessions, and temporary verification records for invitations and account recovery. If you enable two-factor authentication or passkeys, it also stores the necessary two-factor credentials and recovery codes or passkey public keys, credential identifiers and device details. Only account administrators can see the time of your last successful sign-in. Signed-in members can see when you are online. You cannot hide this indicator.",
         "details": "Our legitimate interest under Article 6(1)(f) is to secure accounts and keep the service available. To deliver notifications requested through your browser, we store the device label, subscription endpoint and encryption keys, browser details and delivery status. The Hub also stores activity and delivery records, which can include titles, previews and links. You can switch off push in Hub settings or revoke browser permission."
       },
       "sharing": {
@@ -576,6 +576,9 @@
     "detailsSaved": "Member details saved",
     "detailsFailed": "Unable to save member details. Check the fields and try again.",
     "emailChangeWarning": "A changed email address must be verified again.",
+    "sortBy": "Sort by",
+    "lastSignIn": "Last sign-in",
+    "noSignIn": "No recorded sign-in",
     "userId": "User ID",
     "title": "Members",
     "loading": "Loading members",
@@ -1688,6 +1691,7 @@
     }
   },
   "Realtime": {
+    "online": "Online",
     "groupMessage": "{sender} · {conversation}",
     "newMessage": "New Message",
     "newPost": "New Post",

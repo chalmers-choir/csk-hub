@@ -2,7 +2,7 @@ import { createRouter } from "@/core/http"
 import { browserErrorsRoute } from "./browser-errors"
 import { healthRoute } from "./health"
 import { opsRouter } from "./ops"
-import { APPLICATION_API_PREFIX, mountRoutes, REALTIME_ACK_PATH } from "./routes"
+import { APPLICATION_API_PREFIX, mountRoutes, REALTIME_PREFIX } from "./routes"
 
 const openApiInfo = {
   title: "CSK Hub API",
@@ -26,7 +26,7 @@ export function getApiContract() {
 
   for (const [path, operations] of Object.entries(document.paths)) {
     const isApplicationPath = path.startsWith(`${APPLICATION_API_PREFIX}/`)
-    if (!isApplicationPath && path !== REALTIME_ACK_PATH) continue
+    if (!isApplicationPath && !path.startsWith(`${REALTIME_PREFIX}/`)) continue
     for (const operation of [operations.post, operations.put, operations.patch, operations.delete]) {
       if (!operation) continue
       // `requireHubOriginForWrites`

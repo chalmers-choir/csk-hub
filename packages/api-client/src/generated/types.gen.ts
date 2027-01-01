@@ -538,6 +538,7 @@ export type Inbox = {
     items: Array<{
         kind: 'direct' | 'group';
         id: string;
+        otherMemberProfileId: string | null;
         /**
          * The other member, or the Group Conversation's name; null after Erasure.
          */
@@ -2463,6 +2464,7 @@ export type AdministeredUser = {
     role: string | null;
     deactivated: boolean | null;
     associationStatus: 'active' | 'passive' | 'former' | null;
+    lastSignedInAt: string | null;
     joinedAt: string;
 };
 
@@ -2820,6 +2822,80 @@ export type StreamActivityResponses = {
 };
 
 export type StreamActivityResponse = StreamActivityResponses[keyof StreamActivityResponses];
+
+export type RenewPresenceData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/realtime/presence';
+};
+
+export type RenewPresenceErrors = {
+    /**
+     * No own, valid session.
+     */
+    401: unknown;
+    /**
+     * The request did not come from Hub's origin.
+     */
+    403: unknown;
+    /**
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
+     */
+    413: ApiError;
+};
+
+export type RenewPresenceError = RenewPresenceErrors[keyof RenewPresenceErrors];
+
+export type RenewPresenceResponses = {
+    /**
+     * Heartbeat received.
+     */
+    204: void;
+};
+
+export type RenewPresenceResponse = RenewPresenceResponses[keyof RenewPresenceResponses];
+
+export type OnlineMembersData = {
+    body: {
+        userIds: Array<string>;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/realtime/presence/lookup';
+};
+
+export type OnlineMembersErrors = {
+    /**
+     * Invalid input.
+     */
+    400: ValidationError;
+    /**
+     * No own, valid session.
+     */
+    401: unknown;
+    /**
+     * The request did not come from Hub's origin.
+     */
+    403: unknown;
+    /**
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
+     */
+    413: ApiError;
+};
+
+export type OnlineMembersError = OnlineMembersErrors[keyof OnlineMembersErrors];
+
+export type OnlineMembersResponses = {
+    /**
+     * Online members.
+     */
+    200: {
+        userIds: Array<string>;
+    };
+};
+
+export type OnlineMembersResponse = OnlineMembersResponses[keyof OnlineMembersResponses];
 
 export type AcknowledgeActivityData = {
     body: ActivityAcknowledgement;

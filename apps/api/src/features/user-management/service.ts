@@ -4,6 +4,8 @@ import { associationMembership, currentAssociationOf } from "@/core/db/schema/as
 import { account, user } from "@/core/db/schema/auth"
 import { memberDetails, memberJoinedAt } from "@/core/db/schema/member-details"
 
+import { userSignIn } from "@/core/db/schema/user-sign-in"
+
 /** Every User, by name, with their status. The caller authorizes `user.administer`. */
 export async function listUsers(database: Database) {
   return database
@@ -23,10 +25,12 @@ export async function listUsers(database: Database) {
       role: user.role,
       deactivated: user.banned,
       associationStatus: associationMembership.status,
+      lastSignedInAt: userSignIn.lastSignedInAt,
       joinedAt: memberJoinedAt
     })
     .from(user)
     .leftJoin(associationMembership, currentAssociationOf(user.id))
     .leftJoin(memberDetails, eq(memberDetails.userId, user.id))
+    .leftJoin(userSignIn, eq(userSignIn.userId, user.id))
     .orderBy(asc(user.name), asc(user.email))
 }

@@ -124,10 +124,10 @@ describe("API assembly", () => {
     })
   })
 
-  test("documents the shared body limit on application writes and realtime acknowledgements", () => {
+  test("documents the shared body limit on application writes and realtime writes", () => {
     const { paths } = getApiContract()
     const operations = Object.entries(paths)
-      .filter(([path]) => path.startsWith("/api/v1/") || path === "/api/realtime/ack")
+      .filter(([path]) => path.startsWith("/api/v1/") || path.startsWith("/api/realtime/"))
       .flatMap(([, path]) => [path.post, path.put, path.patch, path.delete])
       .filter((operation) => operation !== undefined)
     expect(operations.length).toBeGreaterThan(0)

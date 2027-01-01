@@ -64,6 +64,23 @@ describeWithDatabase("User administration over HTTP", database, (t) => {
     })
   })
 
+  test("only successful sign-ins advance the Admin timestamp, which survives sign-out", async () => {
+    const admin = await signedInClient({ role: "admin" })
+    const member = await h.createMember()
+    const lastSignIn = async () => (await listed(admin.client, member.id))?.lastSignedInAt
+    expect(await lastSignIn()).toBeNull()
+    const { cookie } = await h.signIn(member)
+    const first = await lastSignIn()
+    expect(first).toMatch(/Z$/)
+    expect((await listUsers({ client: h.client(cookie) })).response?.status).toBe(403)
+    await h.request("/api/auth/get-session", { cookie })
+    await h.request("/api/auth/sign-out", { body: {}, cookie })
+    await h.request("/api/auth/sign-in/email", { body: { email: member.email, password: "wrong-password" } })
+    expect(await lastSignIn()).toBe(first)
+    await h.signIn(member)
+    expect(Date.parse((await lastSignIn()) ?? "")).toBeGreaterThan(Date.parse(first ?? ""))
+  })
+
   test("edits the organisation join date independently of account creation and choir history", async () => {
     const admin = await signedInClient({ role: "admin" })
     const target = await h.createMember()

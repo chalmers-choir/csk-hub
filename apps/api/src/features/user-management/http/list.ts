@@ -1,6 +1,6 @@
 import { ASSOCIATION_STATUS_VALUES } from "@csk-hub/shared/shared/enum-values"
 import { createRoute, z } from "@hono/zod-openapi"
-import { createRouter, jsonResponse } from "@/core/http"
+import { createRouter, instant, jsonResponse } from "@/core/http"
 import { listUsers } from "../service"
 import { readFailures, type UsersEnv } from "./context"
 
@@ -16,6 +16,7 @@ const AdministeredUserSchema = z
     role: z.string().nullable(),
     deactivated: z.boolean().nullable(),
     associationStatus: z.enum(ASSOCIATION_STATUS_VALUES).nullable(),
+    lastSignedInAt: instant().nullable(),
     joinedAt: z.iso.date()
   })
   .openapi("AdministeredUser")
@@ -39,6 +40,7 @@ export const userListRouter = createRouter<UsersEnv>().openapi(listUsersRoute, a
     {
       items: users.map((item) => ({
         ...item,
+        lastSignedInAt: item.lastSignedInAt?.toISOString() ?? null,
         hasPassword: Boolean(item.hasPassword),
         twoFactorEnabled: Boolean(item.twoFactorEnabled)
       }))

@@ -200,7 +200,7 @@
       },
       "security": {
         "title": "Anmeldung, Sicherheit und Mitteilungen",
-        "body": "Der Hub speichert einen Hash deines Passworts, Sitzungstoken und deren Ablaufzeit, IP-Adressen und Browserdaten zur Sitzung sowie vorübergehende Prüfdaten für Einladungen und Kontowiederherstellung. Wenn du Zwei-Faktor-Authentifizierung oder Passkeys einrichtest, speichert er die notwendigen Zwei-Faktor-Daten und Wiederherstellungscodes oder öffentliche Passkey-Schlüssel, Zugangsdatenkennungen und Geräteinformationen.",
+        "body": "Der Hub speichert einen Hash deines Passworts, Sitzungstoken und deren Ablaufzeit, IP-Adressen und Browserdaten zur Sitzung sowie vorübergehende Prüfdaten für Einladungen und Kontowiederherstellung. Wenn du Zwei-Faktor-Authentifizierung oder Passkeys einrichtest, speichert er die notwendigen Zwei-Faktor-Daten und Wiederherstellungscodes oder öffentliche Passkey-Schlüssel, Zugangsdatenkennungen und Geräteinformationen. Nur Kontoadministratoren sehen den Zeitpunkt deiner letzten erfolgreichen Anmeldung. Angemeldete Mitglieder können sehen, wann du online bist. Diese Anzeige lässt sich nicht ausblenden.",
         "details": "Unser berechtigtes Interesse nach Art. 6 Abs. 1 Buchst. f besteht darin, Konten zu schützen und den Dienst verfügbar zu halten. Für im Browser angeforderte Push-Mitteilungen speichern wir Gerätebezeichnung, Abonnementadresse und Verschlüsselungsschlüssel, Browserdaten und Zustellstatus. Der Hub speichert auch Aktivitäts- und Zustelldaten, die Titel, Vorschauen und Links enthalten können. Du kannst Push-Mitteilungen in den Hub-Einstellungen ausschalten oder die Berechtigung im Browser entziehen."
       },
       "sharing": {
@@ -576,6 +576,9 @@
     "detailsSaved": "Mitgliedsdaten gespeichert",
     "detailsFailed": "Mitgliedsdaten konnten nicht gespeichert werden. Überprüfe die Felder und versuche es erneut.",
     "emailChangeWarning": "Eine geänderte E-Mail-Adresse muss erneut bestätigt werden.",
+    "sortBy": "Sortieren nach",
+    "lastSignIn": "Letzte Anmeldung",
+    "noSignIn": "Keine Anmeldung erfasst",
     "userId": "Benutzer-ID",
     "title": "Mitglieder",
     "loading": "Mitglieder werden geladen",
@@ -1688,6 +1691,7 @@
     }
   },
   "Realtime": {
+    "online": "Online",
     "groupMessage": "{sender} · {conversation}",
     "newMessage": "Neue Nachricht",
     "newPost": "Neuer Beitrag",

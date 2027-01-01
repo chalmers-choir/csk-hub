@@ -21,6 +21,10 @@ _Avoid_: Tenant, configurable organization
 One of CSK's three permanent ensembles: Manskören (MK), Kammarkören (KK), or Damkören (DK). New singers are placed in one of these Choirs; the Choirs usually rehearse separately but may take part in joint activities. A Choir is a Group of its own, always CSK-wide, and its Sections belong to it.
 _Avoid_: CSK, temporary project ensemble
 
+**Online**:
+A signed-in User who has recently used Hub in a visible tab. This says nothing about their
+Association membership or when they signed in.
+
 **Admin**:
 A User with additional authority to invite people, change roles, remove Users, and act as
 another User.

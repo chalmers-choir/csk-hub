@@ -16,7 +16,7 @@ import { browserErrorsRoute } from "./browser-errors"
 import { domainErrors } from "./domain-errors"
 import { healthRouter } from "./health"
 import { opsRouter } from "./ops"
-import { APPLICATION_API_PREFIX, mountRoutes, REALTIME_ACK_PATH, REALTIME_PREFIX } from "./routes"
+import { APPLICATION_API_PREFIX, mountRoutes, REALTIME_PREFIX } from "./routes"
 
 /** The API, served for `host`. `getApiContract` (`contract.ts`) documents the same routes. */
 export function createApi(host: ApiHost) {
@@ -33,8 +33,8 @@ export function createApi(host: ApiHost) {
     .get("/.well-known/oauth-authorization-server/api/auth", (c) => authorizationServerMetadata(c.req.raw))
     .on(["GET", "POST"], "/api/auth/*", (c) => auth.handler(c.req.raw))
     .use(`${APPLICATION_API_PREFIX}/*`, bind, noStore, limitBody, requireHubOriginForWrites(publicOrigin))
-    .use(`${REALTIME_PREFIX}/*`, bind, requireHubOriginForStream(publicOrigin))
-    .use(REALTIME_ACK_PATH, limitBody)
+    .use(`${REALTIME_PREFIX}/*`, bind, requireHubOriginForStream(publicOrigin), limitBody)
+    .use(`${REALTIME_PREFIX}/presence/*`, noStore)
   return mountRoutes(api, { connectBroker, shutdown })
     .notFound((c) => apiError(c, 404, "NOT_FOUND"))
     .onError(apiErrorHandler(domainErrors))

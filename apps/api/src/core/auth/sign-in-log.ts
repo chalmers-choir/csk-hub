@@ -1,11 +1,14 @@
 import type { BetterAuthPlugin } from "better-auth"
 import { createAuthMiddleware, isAPIError } from "better-auth/api"
+import { sql } from "drizzle-orm"
+import type { Database } from "@/core/db"
+import { userSignIn } from "@/core/db/schema/user-sign-in"
 import { logger } from "@/core/logging"
 
 const signInPath = /^\/(sign-in\/|two-factor\/verify|passkey\/verify-authentication)/
 
 /** Logs who signed in and which sign-ins were refused, by Better Auth's path and the User's ID. */
-export function logSignIns() {
+export function logSignIns(database: Database) {
   return {
     id: "log-sign-ins",
     hooks: {
@@ -18,6 +21,17 @@ export function logSignIns() {
             if (session) return
             if (newSession) {
               logger.audit("auth.signed_in", { method: ctx.path, actorId: newSession.user.id })
+              try {
+                await database
+                  .insert(userSignIn)
+                  .values({ userId: newSession.user.id, lastSignedInAt: sql`now()` })
+                  .onConflictDoUpdate({
+                    target: userSignIn.userId,
+                    set: { lastSignedInAt: sql`greatest(${userSignIn.lastSignedInAt}, now())` }
+                  })
+              } catch (err) {
+                logger.warn("auth.sign_in_record_failed", { err })
+              }
               return
             }
             if (!isAPIError(returned)) return

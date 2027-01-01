@@ -7,7 +7,7 @@ import { createDb } from "@/core/db"
 import { type AuthMailer, authMailer } from "@/core/email"
 import { runtimeFeatureChecks } from "@/core/feature-checks"
 import { type ApiHost, createRequestResolver, createServiceVerification } from "@/core/http"
-import { type ConnectActivityBroker, connectActivityBroker } from "@/core/realtime/broker"
+import { type ConnectActivityBroker, connectActivityBroker, createCommandBroker } from "@/core/realtime/broker"
 import type { ActivityDeliveryDeps } from "@/core/realtime/delivery-access"
 import { createOpsReceiver } from "@/core/ops/receiver"
 import { createFileStorage } from "@/core/storage"
@@ -70,6 +70,7 @@ export function createHost<D extends Delivery>(
     // Writes must come from the public origin browsers use; Hub's own servers send it too.
     publicOrigin: new URL(env.APP_ORIGIN).origin,
     connectBroker,
+    commandBroker: connectBroker ? createCommandBroker(connectBroker, shutdown) : undefined,
     scheduleDelivery: delivery?.wake ?? (() => {}),
     shutdown,
     resolveRequest: createRequestResolver(auth, database)

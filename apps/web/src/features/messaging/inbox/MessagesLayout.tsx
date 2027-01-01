@@ -1,3 +1,4 @@
+import { OnlineIndicator, useOnlineMembers } from "@/core/realtime/OnlineIndicator"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { Link, Outlet, useLocation, useParams } from "@tanstack/react-router"
 import { UserRoundIcon, UsersRoundIcon } from "lucide-react"
@@ -27,6 +28,7 @@ const iconClass = "flex size-10 shrink-0 items-center justify-center rounded-ful
 export function MessagesLayout() {
   const { data: conversations } = useSuspenseQuery(inboxQuery)
   const t = useTranslations("Messages")
+  const isOnline = useOnlineMembers(conversations.map((item) => item.otherMemberProfileId))
   const format = useFormatter()
   const { conversationId: openConversationId } = useParams({ strict: false })
   const conversationOpen = openConversationId !== undefined
@@ -76,7 +78,8 @@ export function MessagesLayout() {
                         <div className="min-w-0 flex-1">
                           <div className="flex items-baseline justify-between gap-2">
                             <p className={cn("truncate text-base leading-5 font-medium", unread && "font-semibold")}>
-                              {conversation.otherMemberName ?? t("erasedMember")}
+                              {conversation.otherMemberName ?? t("erasedMember")}{" "}
+                              <OnlineIndicator online={isOnline(conversation.otherMemberProfileId)} />
                             </p>
                             <time
                               className={cn(

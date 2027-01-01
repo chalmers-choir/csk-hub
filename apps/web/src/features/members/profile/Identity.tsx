@@ -1,3 +1,4 @@
+import { OnlineIndicator, useOnlineMembers } from "@/core/realtime/OnlineIndicator"
 import type { MemberProfile, MemberProfileView } from "@csk-hub/api-client"
 import { Link } from "@tanstack/react-router"
 import { MessageCircle, Settings, Sparkles } from "lucide-react"
@@ -16,6 +17,7 @@ const iconButton = buttonVariants({ variant: "outline", size: "icon" })
 export function Identity({ data }: { data: MemberProfileView }) {
   const { profile, permissions, messageConversationId } = data
   const t = useTranslations("MemberProfiles")
+  const isOnline = useOnlineMembers([profile.id])
   const messageIcon = (
     <>
       <MessageCircle aria-hidden="true" />
@@ -24,7 +26,12 @@ export function Identity({ data }: { data: MemberProfileView }) {
   )
   return (
     <header className="flex items-center gap-4">
-      <ProfilePicture key={profile.image} profile={profile} />
+      <span className="relative shrink-0">
+        <ProfilePicture key={profile.image} profile={profile} />
+        <span className="absolute right-0 bottom-0 flex">
+          <OnlineIndicator online={isOnline(profile.id)} />
+        </span>
+      </span>
       <div className="min-w-0 flex-1">
         <h1 className="font-heading text-2xl font-semibold wrap-break-word sm:text-3xl">{profile.name}</h1>
         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">

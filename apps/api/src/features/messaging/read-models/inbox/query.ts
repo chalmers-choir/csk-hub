@@ -125,6 +125,7 @@ async function listGroupConversations(context: MessagingContext) {
     kind: "group" as const,
     sentAt: new Date(row.sentAt),
     unreadCount: Number(row.unreadCount),
+    otherMemberProfileId: null,
     canSend: row.leftAt === null
   }))
 }

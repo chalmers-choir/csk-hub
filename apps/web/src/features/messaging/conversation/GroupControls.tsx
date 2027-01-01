@@ -1,3 +1,4 @@
+import { OnlineIndicator, useOnlineMembers } from "@/core/realtime/OnlineIndicator"
 import { SettingsIcon, XIcon } from "lucide-react"
 import { useTranslations } from "@/core/i18n/translations"
 import { Button } from "@/shared/ui/base/button"
@@ -23,6 +24,7 @@ export function GroupControls({
   members: { id: string; name: string }[]
 }) {
   const t = useTranslations("Messages")
+  const isOnline = useOnlineMembers(members.map((member) => member.id))
   const ui = useTranslations("Ui")
   return (
     <Dialog>
@@ -64,7 +66,7 @@ export function GroupControls({
             <ul className="mb-3 space-y-1 text-sm">
               {members.map((member) => (
                 <li key={member.id} className="wrap-break-word">
-                  {member.name}
+                  {member.name} <OnlineIndicator online={isOnline(member.id)} />
                 </li>
               ))}
             </ul>
