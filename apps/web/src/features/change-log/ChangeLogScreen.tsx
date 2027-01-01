@@ -5,7 +5,7 @@ import { usersQuery } from "@/features/user-management/queries"
 import { ContentPage } from "@/shared/layouts/ContentPage"
 import { Card, CardContent } from "@/shared/ui/base/card"
 import { Field, FieldLabel } from "@/shared/ui/base/field"
-import { NativeSelect, NativeSelectOption } from "@/shared/ui/base/native-select"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/ui/base/select"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { InfiniteListEnd } from "@/shared/ui/InfiniteListEnd"
 import { ChangeEntry } from "./ChangeEntry"
@@ -44,10 +44,14 @@ export function ChangeLogScreen({ member }: { member: string | undefined }) {
 }
 
 export function ChangeLogScreenSkeleton() {
+  const t = useTranslations("ChangeLog")
   return (
     <ContentPage busy>
       <ChangeLogHeader />
-      <Skeleton className="h-9 w-full max-w-sm" />
+      <Field className="max-w-sm">
+        <FieldLabel>{t("member")}</FieldLabel>
+        <Skeleton className="h-9 w-full rounded-3xl" />
+      </Field>
       <Skeleton className="h-96 w-full" />
     </ContentPage>
   )
@@ -67,24 +71,28 @@ function MemberFilter({ member }: { member: string | undefined }) {
   const t = useTranslations("ChangeLog")
   const navigate = useNavigate()
   const { data: users } = useSuspenseQuery(usersQuery)
+  const options = [{ value: "", label: t("everyone") }, ...users.map(({ id, name }) => ({ value: id, label: name }))]
   return (
     <Field className="max-w-sm">
       <FieldLabel htmlFor="change-log-member">{t("member")}</FieldLabel>
-      <NativeSelect
-        id="change-log-member"
-        className="w-full"
+      <Select
+        items={options}
         value={member ?? ""}
-        onChange={({ target }) =>
-          void navigate({ to: "/admin/change-log", search: { member: target.value || undefined }, replace: true })
+        onValueChange={(value) =>
+          void navigate({ to: "/admin/change-log", search: { member: value || undefined }, replace: true })
         }
       >
-        <NativeSelectOption value="">{t("everyone")}</NativeSelectOption>
-        {users.map(({ id, name }) => (
-          <NativeSelectOption key={id} value={id}>
-            {name}
-          </NativeSelectOption>
-        ))}
-      </NativeSelect>
+        <SelectTrigger id="change-log-member" className="w-full">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {options.map(({ value, label }) => (
+            <SelectItem key={value} value={value}>
+              {label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
     </Field>
   )
 }
