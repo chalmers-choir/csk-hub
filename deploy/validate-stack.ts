@@ -220,7 +220,8 @@ const checks: Array<[string, () => Promise<void>]> = [
     async () => {
       const encoding = async (path: string) =>
         (await request(path, { headers: { "accept-encoding": "br, gzip" } })).headers.get("content-encoding")
-      const script = (await (await request("/")).text()).match(/src="(\/assets\/[^"]+\.js)"/)?.[1]
+      const page = await request("/")
+      const script = (await page.text()).match(/src="(\/assets\/[^"]+\.js)"/)?.[1]
       check(script, "index.html names no script")
       for (const path of ["/", script]) {
         const actual = await encoding(path)

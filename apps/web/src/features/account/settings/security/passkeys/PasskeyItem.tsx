@@ -1,9 +1,9 @@
+import { getAuthenticatorName } from "@better-auth/passkey"
 import type { SubmitEvent } from "react"
 import type { authClient } from "@/core/auth/auth-client"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
 import { Button } from "@/shared/ui/base/button"
 import { Input } from "@/shared/ui/base/input"
-import { authenticatorName } from "./authenticator-name"
 import type { PasskeyChange } from "./change-passkey"
 
 type Passkey = NonNullable<ReturnType<typeof authClient.useListPasskeys>["data"]>[number]
@@ -56,7 +56,7 @@ export function PasskeyItem({
       ) : (
         <>
           <div>
-            <p className="font-medium">{passkey.name || authenticatorName(passkey.aaguid) || t("passkey")}</p>
+            <p className="font-medium">{passkey.name || getAuthenticatorName(passkey.aaguid) || t("passkey")}</p>
             <p className="text-sm text-muted-foreground">
               {t("added", {
                 date: passkey.createdAt ? format.dateTime(passkey.createdAt, { dateStyle: "medium" }) : t("recently")

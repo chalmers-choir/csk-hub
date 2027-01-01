@@ -7,7 +7,10 @@ import { CommandError } from "@/shared/forms/command-state"
 import { refreshPosts, type Saved } from "../mutations"
 import type { PostAddress } from "./post-address"
 
-/* Saves from the Post form. They check the body against the editor's schema, which pages that only show Posts must not load. */
+/*
+ * Saves from the Post form. They check the body against the editor's large schema, so they are kept apart from
+ * the mutations that pages showing Posts use.
+ */
 
 /** What the Post form holds. `body` is the editor's document, or nothing before a word is written. */
 export type PostFormValues = { title: string; body: RichTextDocument | undefined } & PostAddress
