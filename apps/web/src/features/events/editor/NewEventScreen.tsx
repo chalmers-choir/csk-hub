@@ -9,6 +9,7 @@ import { Skeleton } from "@/shared/ui/base/skeleton"
 import { createEventMutation } from "../mutations"
 import { eventFormOptionsQuery } from "../queries"
 import { EventForm } from "./EventForm"
+import { defaultVisibility } from "./default-visibility"
 import { EMPTY_EVENT_FORM } from "./form-input"
 import { useOrganiserChoices } from "./organiser-choices"
 
@@ -38,6 +39,7 @@ export function NewEventScreen({ organiser }: { organiser?: string }) {
           initial={{
             ...EMPTY_EVENT_FORM,
             type: firstType,
+            visibility: defaultVisibility({ ...EMPTY_EVENT_FORM, type: firstType }, options.groups),
             participationMode: DEFAULT_PARTICIPATION_MODE[firstType],
             organiserGroupId: chosen.id === "unassigned" ? "" : chosen.id
           }}

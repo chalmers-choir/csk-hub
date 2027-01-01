@@ -1,4 +1,5 @@
 import { GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
+import { MEMBERSHIP_STATUSES } from "@csk-hub/shared/shared/visibility"
 import { isAdmin } from "./actors"
 import { currentPositions } from "./current-positions"
 import type { AudienceTarget } from "./audience-target"
@@ -54,6 +55,18 @@ function canManageEvent(actor: AuthorizationActor, context: PermissionContext["e
   )
 }
 
+/** Whether the proposed visibility reaches a Choir or a membership status that the current one doesn't. */
+function addsReaders(proposed: EventAttributes["visibility"], current: EventAttributes["visibility"]): boolean {
+  if (!proposed) return false
+  const reachesSomeone = (proposed.csk || proposed.choirs.length > 0) && MEMBERSHIP_STATUSES.some((s) => proposed[s])
+  if (!reachesSomeone) return false
+  if (!current) return true
+
+  const addsChoir = !current.csk && (proposed.csk || proposed.choirs.some((choir) => !current.choirs.includes(choir)))
+  const addsStatus = MEMBERSHIP_STATUSES.some((status) => proposed[status] && !current[status])
+  return addsChoir || addsStatus
+}
+
 /** The change must leave an Event that the actor may still manage. */
 function canUpdateEvent(actor: AuthorizationActor, context: PermissionContext["event.update"]): boolean {
   const { event, proposedOrganiser, proposedEvent } = context
@@ -65,18 +78,7 @@ function canUpdateEvent(actor: AuthorizationActor, context: PermissionContext["e
     const changed = { ...event, type: proposedEvent.type }
     const opensToEveryone = proposedEvent.audienceAll && !event.audienceAll
     // Scheduling a Choir's rehearsals doesn't include showing them to the rest of CSK.
-    const extra = proposedEvent.visibility
-    const changesReaders =
-      extra &&
-      (extra.csk || extra.choirs.length) &&
-      (extra.active || extra.passive || extra.former) &&
-      (!event.visibility ||
-        extra.csk !== event.visibility.csk ||
-        extra.active !== event.visibility.active ||
-        extra.passive !== event.visibility.passive ||
-        extra.former !== event.visibility.former ||
-        extra.choirs.join() !== event.visibility.choirs.join())
-    if (opensToEveryone || changesReaders) {
+    if (opensToEveryone || addsReaders(proposedEvent.visibility, event.visibility)) {
       return managesOrganisersWork(actor, context, changed) || canManageConcert(actor, context, changed)
     }
     return canManageEvent(actor, {

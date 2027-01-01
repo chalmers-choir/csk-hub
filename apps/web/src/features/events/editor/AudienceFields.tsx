@@ -27,6 +27,7 @@ import {
 } from "@/features/org-structure/audience-editor"
 import { withForm } from "@/shared/forms/Form"
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/base/card"
+import { visibilityAfter } from "./default-visibility"
 import { type EventFieldsProps, invalid, targetableGroups, useNamedGroups, useOptionName } from "./form-fields"
 
 const MAX_TARGETS = 50
@@ -150,19 +151,22 @@ export const AudienceFields = withForm({
                   disabled={!audienceMembershipSchema.safeParse(draft?.membership).success}
                   onClick={() => {
                     if (!draft) return
-                    form.setFieldValue("audienceAll", draft.kind === "all")
+                    const nextTargets: EventFormValues["targets"] = draft.targets.map((row) => ({
+                      groupId: row.groupId ?? "",
+                      voiceFamily: row.voiceFamily ?? "",
+                      voiceCapability: row.voiceCapability ?? ""
+                    }))
+                    const nextAudience = { audienceAll: draft.kind === "all", targets: nextTargets }
+                    const nextVisibility = visibilityAfter(form.state.values, nextAudience, options.groups)
                     form.setFieldValue("audienceMembership", draft.membership)
-                    if (visibleToAll) form.setFieldValue("visibility", visibility ?? visibilityOf(true, includeFormer))
+                    form.setFieldValue(
+                      "visibility",
+                      visibleToAll ? (visibility ?? visibilityOf(true, includeFormer)) : nextVisibility
+                    )
                     form.setFieldValue("visibleToAll", false)
                     form.setFieldValue("includeFormer", false)
-                    form.setFieldValue(
-                      "targets",
-                      draft.targets.map((row) => ({
-                        groupId: row.groupId ?? "",
-                        voiceFamily: row.voiceFamily ?? "",
-                        voiceCapability: row.voiceCapability ?? ""
-                      }))
-                    )
+                    form.setFieldValue("audienceAll", nextAudience.audienceAll)
+                    form.setFieldValue("targets", nextTargets)
                     setDraft(null)
                   }}
                 >

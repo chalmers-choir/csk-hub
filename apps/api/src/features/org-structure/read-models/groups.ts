@@ -54,7 +54,7 @@ export async function listGroupNames(database: Database, groupIds: string[]) {
  */
 export async function lockGroupForReference(tx: Transaction, groupId: string) {
   const [row] = await tx
-    .select({ active: group.active, type: group.type, organisationYear: group.organisationYear })
+    .select({ name: group.name, active: group.active, type: group.type, organisationYear: group.organisationYear })
     .from(group)
     .where(eq(group.id, groupId))
     .for("share")

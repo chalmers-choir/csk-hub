@@ -1,4 +1,9 @@
-import { VISIBILITY_CHOIRS, visibilitySchema, type Visibility } from "@csk-hub/shared/shared/visibility"
+import {
+  VISIBILITY_CHOIRS,
+  visibilitySchema,
+  type Visibility,
+  visibleToChoirs
+} from "@csk-hub/shared/shared/visibility"
 import { Settings2Icon } from "lucide-react"
 import { useId, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
@@ -18,7 +23,7 @@ import { MembershipFields, useMembershipNames } from "./Membership"
 
 /** What an address from before the choice shows to others: nobody, or everyone in CSK. */
 export function visibilityOf(visibleToAll: boolean, former: boolean): Visibility {
-  return { csk: visibleToAll, choirs: [], active: true, passive: true, former: visibleToAll && former }
+  return { ...visibleToChoirs([]), csk: visibleToAll, former: visibleToAll && former }
 }
 
 export function VisibilityPreferences({

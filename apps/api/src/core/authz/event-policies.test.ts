@@ -168,6 +168,23 @@ describe("Board scheduling of Choirs' Series Rehearsals", () => {
     }
   })
 
+  test("may narrow who else sees a rehearsal, but not add anyone", () => {
+    const shown = { csk: false, choirs: ["MK" as const], active: true, passive: true, former: false }
+    const update = (visibility: typeof shown | { csk: boolean; choirs: ("MK" | "DK")[] }) => ({
+      ...context,
+      event: { ...context.event, visibility: shown },
+      proposedEvent: { ...context.proposedEvent, visibility: { ...shown, ...visibility } }
+    })
+    for (const visibility of [shown, { ...shown, passive: false }, { csk: false, choirs: [] }])
+      expect(evaluatePermission(owner, { action: "event.update", context: update(visibility) })).toBe(true)
+    for (const visibility of [
+      { ...shown, former: true },
+      { csk: true, choirs: [] },
+      { csk: false, choirs: ["MK" as const, "DK" as const] }
+    ])
+      expect(evaluatePermission(owner, { action: "event.update", context: update(visibility) })).toBe(false)
+  })
+
   test("scheduling doesn't include showing a rehearsal to the rest of CSK, but one shown to them stays manageable", () => {
     const opened = { type: "Rehearsal" as const, audienceAll: true, targets: [choirTarget] }
     const opening = { ...context, proposedEvent: opened }

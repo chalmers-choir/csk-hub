@@ -57,14 +57,18 @@ it is for: Active, Passive and Former. A new Event starts with Active only. Only
 in the Audience. They can see the Event, and are the ones asked to answer. The statuses follow the
 [same rules as for Posts](posts.md#membership-statuses), but the status on the Event date decides.
 
-Events from before this choice, and the rehearsals generated in a Series, have no chosen statuses until
-someone edits their audience. A Target then reaches every status, and all CSK normally excludes Former members.
+Events from before this choice have no chosen statuses until someone edits their audience. A Target then
+reaches every status, and all CSK normally excludes Former members.
 
 **Preferences** can add viewers under the [same rules as Posts](posts.md#visibility-preferences).
 Use the Choir placements and membership status on the Event date. Additional viewers can answer
 or register voluntarily. They receive no attendance reminder and do not count as missing a reply.
 Managers can see the Event without being expected to answer it. Earlier Events shared with everyone
 keep their existing access until the organiser changes it.
+
+A rehearsal starts out visible to the Active and Passive members of the whole Choirs it is for, or of all
+CSK when it is for all CSK. Rehearsals generated in a Series start the same way, for Active members only.
+In the form, the visibility follows the type and audience until someone changes it.
 
 With Targets, matching **any** one is enough. A Target with a Group and a Voice criterion requires both.
 An assigned Voice family follows the singer's Section on the Event date. **Can sing B2** uses the singer's
@@ -158,8 +162,8 @@ Nobody represents a Choir, so its rehearsals have a grant of their own, at
   is both the organiser and the only Target. They don't create Series or publish in bulk, and an update
   must keep that scope.
 
-Neither grant covers extending rehearsal visibility to additional readers, which takes an Admin or a representative of the
-organiser. A rehearsal that already is visible to everyone can still be edited through the grant.
+Either grant may narrow who else sees a rehearsal. Neither covers extending its visibility to additional
+readers, which takes an Admin or a representative of the organiser. A rehearsal that already is visible to everyone can still be edited through the grant.
 
 ### Concerts
 

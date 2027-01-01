@@ -53,6 +53,16 @@ describe.skipIf(!database)("Rehearsal series", () => {
     }
   })
 
+  test("is for the Choir's active members, and visible to its passive ones too", async () => {
+    const choirGroupId = await t.choir("MK")
+    const { seriesId } = expectSuccess(await createRehearsalSeries(t.db, await input({ choirGroupId }), today))
+    const [row] = await t.db.select().from(event).where(eq(event.seriesId, seriesId)).limit(1)
+    expect(row).toMatchObject({
+      audienceMembership: { active: true, passive: false, former: false },
+      visibility: { csk: false, choirs: ["MK"], active: true, passive: true, former: false }
+    })
+  })
+
   test("refuses the whole run, leaving no Series behind", async () => {
     const choirGroupId = await t.choir()
     const refusals: [Partial<RehearsalSeriesInput>, string][] = [

@@ -25,6 +25,12 @@ export const visibilitySchema = membershipFields
 
 export type Visibility = z.infer<typeof visibilitySchema>
 
+/** Active and Passive members of these Choirs, or nobody without one. A Group by any other name adds nobody. */
+export function visibleToChoirs(names: readonly string[]): Visibility {
+  const choirs = VISIBILITY_CHOIRS.filter((choir) => names.includes(choir))
+  return { csk: false, choirs, active: true, passive: true, former: false }
+}
+
 /** Someone without a status, such as an account awaiting classification, counts as active in an audience. */
 export function audienceStatus(status: keyof MembershipSelection | null | undefined) {
   return status ?? "active"
