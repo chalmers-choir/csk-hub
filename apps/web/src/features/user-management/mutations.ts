@@ -14,7 +14,7 @@ import {
   type UserImportResult
 } from "@csk-hub/api-client"
 import type { AssociationStatus, InvitationStatus } from "@csk-hub/shared/features/user-management/association"
-import type { ImportUserRow } from "@csk-hub/shared/features/user-management/import/schemas"
+import type { ImportInvitation } from "@csk-hub/shared/features/user-management/import/invitation"
 import { USER_COMMAND_VIOLATIONS, type UserCommandViolation } from "@csk-hub/shared/features/user-management/violations"
 import { type AccessRole, accessRoleNames } from "@csk-hub/shared/shared/roles"
 import { type MutationFunctionContext, mutationOptions } from "@tanstack/react-query"
@@ -165,7 +165,7 @@ export type ImportReport = Omit<UserImportResult, "failed"> & {
 export const importUsersMutation = mutationOptions<
   ImportReport,
   Error,
-  { users: ImportUserRow[]; associationStatus: InvitationStatus | null }
+  { users: ImportInvitation[]; associationStatus: InvitationStatus | null }
 >({
   mutationFn: async ({ users, associationStatus }) => {
     const data = await read(inviteRows({ body: { users, associationStatus } }))
@@ -177,7 +177,10 @@ export const importUsersMutation = mutationOptions<
       }))
     }
   },
-  onSuccess: refreshUsers
+  onSuccess: (data, input, result, context) => {
+    void context.client.invalidateQueries({ queryKey: organisationQueryKey })
+    refreshUsers(data, input, result, context)
+  }
 })
 
 export const updateUserDetailsMutation = mutationOptions<

@@ -1,14 +1,16 @@
-import { stockholmToday } from "@csk-hub/shared/core/dates"
+import { type IsoDate, stockholmToday } from "@csk-hub/shared/core/dates"
 import { ROUTES } from "@csk-hub/shared/core/navigation/site"
 import type { InvitationStatus } from "@csk-hub/shared/features/user-management/association"
+import type { VoiceDivision } from "@csk-hub/shared/features/voice/model"
 import { getErrorCode, getErrorStatus } from "@csk-hub/shared/shared/errors"
 import { USER_ROLE } from "@csk-hub/shared/shared/roles"
 import { eq, inArray } from "drizzle-orm"
 import type { Database } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
+import { memberDetails } from "@/core/db/schema/member-details"
 import type { AuthApi } from "@/core/http"
 import { logger } from "@/core/logging"
-import { setAssociationStatus } from "@/features/org-structure"
+import { placeSinger, setAssociationStatus } from "@/features/org-structure"
 
 /** How an invitation runs: Better Auth's admin operations, as the calling Admin. */
 export type Inviter = { authApi: AuthApi; headers: Headers; actorId: string }
@@ -16,6 +18,14 @@ export type Inviter = { authApi: AuthApi; headers: Headers; actorId: string }
 export type InvitingAdmin = Inviter & { database: Database }
 
 export type InviteUserInput = { name: string; email: string }
+
+/** What may be known already about someone invited. A singer's place begins when they joined CSK. */
+type KnownMember = {
+  associationStatus: InvitationStatus | null
+  joinedAt?: IsoDate
+  singer?: { choirId: string; voice: VoiceDivision }
+}
+
 export type InviteUserResult =
   | { kind: "sent"; id: string }
   | { kind: "email-failed"; id: string }
@@ -27,12 +37,24 @@ const INVITE_CONCURRENCY = 5
 /** Invites Users a few at a time, answering each in input order. The caller authorizes. */
 export async function inviteUsers(
   inviter: InvitingAdmin,
-  { users: inputs, associationStatus }: { users: InviteUserInput[]; associationStatus: InvitationStatus | null }
+  {
+    users: inputs,
+    associationStatus
+  }: { users: (InviteUserInput & Partial<KnownMember>)[]; associationStatus: InvitationStatus | null }
 ): Promise<InviteUserResult[]> {
   const results: InviteUserResult[] = []
   for (let index = 0; index < inputs.length; index += INVITE_CONCURRENCY) {
     const batch = inputs.slice(index, index + INVITE_CONCURRENCY)
-    results.push(...(await Promise.all(batch.map((input) => inviteUser(inviter, { ...input, associationStatus })))))
+    results.push(
+      ...(await Promise.all(
+        batch.map((input) =>
+          inviteUser(inviter, {
+            ...input,
+            associationStatus: input.associationStatus === undefined ? associationStatus : input.associationStatus
+          })
+        )
+      ))
+    )
   }
   return results
 }
@@ -40,7 +62,7 @@ export async function inviteUsers(
 /** Creates a User without a password and sends the link to set their first password. The caller authorizes. */
 export async function inviteUser(
   inviter: InvitingAdmin,
-  input: InviteUserInput & { associationStatus: InvitationStatus | null }
+  input: InviteUserInput & KnownMember
 ): Promise<InviteUserResult> {
   let id: string | undefined
   try {
@@ -49,11 +71,7 @@ export async function inviteUser(
       body: { name: input.name, email: input.email, role: USER_ROLE }
     })
     id = created.user.id
-    await setAssociationStatus(inviter.database, {
-      userId: id,
-      status: input.associationStatus,
-      today: stockholmToday()
-    })
+    await recordMember(inviter.database, id, input)
     logger.audit("user.created", { userId: id, actorId: inviter.actorId })
   } catch (error) {
     if (getErrorCode(error) === "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL") return { kind: "already-exists" }
@@ -69,6 +87,18 @@ export async function inviteUser(
 
   const sent = await sendActivationInvitation(inviter, { ...input, id })
   return { kind: sent ? "sent" : "email-failed", id }
+}
+
+async function recordMember(database: Database, userId: string, { associationStatus, joinedAt, singer }: KnownMember) {
+  const today = stockholmToday()
+  await database.transaction(async (tx) => {
+    // First, because an Active member's status begins the day they joined.
+    if (joinedAt) await tx.insert(memberDetails).values({ userId, joinedAt })
+    await setAssociationStatus(tx, { userId, status: associationStatus, today })
+    if (!singer) return
+    const placed = await placeSinger(tx, { userId, ...singer, startDate: joinedAt ?? today })
+    if (!placed.success) throw new Error(`The singer could not be placed: ${placed.error}`)
+  })
 }
 
 /** Better Auth creates the User outside our transaction; one left behind would refuse the next attempt's email. */

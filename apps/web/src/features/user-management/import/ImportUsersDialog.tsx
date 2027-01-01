@@ -13,7 +13,7 @@ import {
 import { FieldError, FieldGroup } from "@/shared/ui/base/field"
 import { Spinner } from "@/shared/ui/base/spinner"
 import { InvitationStatusField } from "../association/InvitationStatusField"
-import { ImportPreviewTable } from "./ImportPreviewTable"
+import { ImportPreview } from "./ImportPreview"
 import { ImportSummary } from "./ImportSummary"
 import { useUserImport } from "./use-user-import"
 
@@ -27,6 +27,7 @@ export function ImportUsersDialog() {
     setAssociationStatus,
     fileName,
     rows,
+    optionalColumns,
     readyCount,
     error,
     pending,
@@ -55,12 +56,12 @@ export function ImportUsersDialog() {
           </Button>
         }
       />
-      <DialogContent className="max-h-[min(90vh,48rem)] overflow-y-auto sm:max-w-4xl">
+      <DialogContent className="max-h-[min(90vh,48rem)] overflow-y-auto sm:max-w-5xl">
         <DialogHeader>
           <DialogTitle>{t("importUsers")}</DialogTitle>
           <DialogDescription>{t("importDescription")}</DialogDescription>
         </DialogHeader>
-        <form ref={formRef} action={send} className="space-y-6">
+        <form ref={formRef} action={send} className="min-w-0 space-y-6">
           <FieldGroup>
             <InputField
               label={t("csvFile")}
@@ -78,7 +79,13 @@ export function ImportUsersDialog() {
           {rows ? (
             <div className="space-y-3 text-sm">
               <ImportSummary readyCount={readyCount} report={report} />
-              <ImportPreviewTable rows={rows} report={report} pending={pending} onChange={updateRow} />
+              <ImportPreview
+                rows={rows}
+                optionalColumns={optionalColumns}
+                report={report}
+                pending={pending}
+                onChange={updateRow}
+              />
             </div>
           ) : null}
           {report ? (

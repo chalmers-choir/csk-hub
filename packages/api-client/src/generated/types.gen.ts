@@ -2372,6 +2372,21 @@ export type UserImport = {
         name: string;
         email: string;
         row: number;
+        /**
+         * Left out for the import's own.
+         */
+        associationStatus?: 'active' | 'passive' | null;
+        /**
+         * Left out for today.
+         */
+        joinedAt?: string;
+        /**
+         * The Choir they sing in, and their Voice there, since they joined CSK.
+         */
+        singer?: {
+            choirId: string;
+            voice: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2';
+        };
     }>;
     associationStatus?: 'active' | 'passive' | null;
 };

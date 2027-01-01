@@ -1,3 +1,4 @@
+import { VOICE_DIVISIONS } from "@csk-hub/shared/features/voice/model"
 import { addUserSchema } from "@csk-hub/shared/features/user-management/add/schemas"
 import { invitationStatusSchema } from "@csk-hub/shared/features/user-management/association"
 import { MAX_IMPORT_USERS } from "@csk-hub/shared/features/user-management/import/schemas"
@@ -70,7 +71,21 @@ const importUsersRoute = createRoute({
     z
       .object({
         users: z
-          .array(withoutImage(addUserSchema.extend({ row: z.int().positive() })))
+          .array(
+            withoutImage(
+              addUserSchema.extend({
+                row: z.int().positive(),
+                associationStatus: invitationStatusSchema
+                  .optional()
+                  .openapi({ description: "Left out for the import's own." }),
+                joinedAt: z.iso.date().optional().openapi({ description: "Left out for today." }),
+                singer: z
+                  .object({ choirId: z.uuid(), voice: z.enum(VOICE_DIVISIONS) })
+                  .optional()
+                  .openapi({ description: "The Choir they sing in, and their Voice there, since they joined CSK." })
+              })
+            )
+          )
           .min(1)
           .max(MAX_IMPORT_USERS),
         associationStatus: invitationStatusSchema.default("active")

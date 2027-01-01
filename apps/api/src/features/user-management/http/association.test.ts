@@ -102,6 +102,48 @@ describeWithDatabase("Association membership over HTTP", database, (t) => {
     expect(refused.response?.status).toBe(400)
   })
 
+  test("an import records when each person joined, their own status and where they sing", async () => {
+    const client = await admin()
+    const { choirId, sectionId } = await placedSinger()
+    const active = {
+      row: 2,
+      ...invitee("Active Agda"),
+      joinedAt: "2020-01-15",
+      singer: { choirId, voice: "B2" as const }
+    }
+    const passive = { row: 3, ...invitee("Passive Pia"), associationStatus: "passive" as const }
+
+    const imported = await importUsers({ client, body: { users: [active, passive] } })
+
+    expect(imported.data?.created.map(({ row }) => row)).toEqual([2, 3])
+    const users = (await listUsers({ client })).data?.items ?? []
+    const agda = users.find(({ email }) => email === active.email)
+    expect(agda).toMatchObject({ associationStatus: "active", joinedAt: "2020-01-15" })
+    expect(users.find(({ email }) => email === passive.email)?.associationStatus).toBe("passive")
+
+    const userId = agda?.id ?? ""
+    const periods = await t.db.select().from(associationMembership).where(eq(associationMembership.userId, userId))
+    expect(periods).toMatchObject([{ status: "active", startDate: "2020-01-15", endDate: null }])
+    const memberships = await t.db.select().from(directMembership).where(eq(directMembership.userId, userId))
+    expect(memberships).toHaveLength(2)
+    expect(memberships).toContainEqual(
+      expect.objectContaining({ groupId: sectionId, voice: "B2", startDate: "2020-01-15", endDate: null })
+    )
+  })
+
+  test("a row whose singer can't be placed fails alone and leaves no User behind", async () => {
+    using logs = captureLogs()
+    const client = await admin()
+    const lost = { row: 2, ...invitee("Lost Lo"), singer: { choirId: crypto.randomUUID(), voice: "B1" as const } }
+    const other = { row: 3, ...invitee("Other Olle") }
+
+    const imported = await importUsers({ client, body: { users: [lost, other] } })
+
+    expect(imported.data).toMatchObject({ created: [{ row: 3 }], failed: [{ row: 2, error: "UNAVAILABLE" }] })
+    expect(await t.db.select().from(user).where(eq(user.email, lost.email))).toEqual([])
+    expect(logs.error).toHaveBeenCalledWith("admin.users.create-failed", expect.anything())
+  })
+
   test("Active and Passive members keep their access; Former members and Users without a status can lose it", async () => {
     const client = await admin()
     const member = await h.createMember()

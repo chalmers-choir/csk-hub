@@ -141,10 +141,12 @@ test("an Admin reviews a CSV with an existing email and invites the remaining Us
     name: "members.csv",
     mimeType: "text/csv",
     buffer: Buffer.from(
-      `name,email\nDuplicate,${fixtures.tenor.email.toUpperCase()}\n${name},imported_${unique}@example.test\n`
+      `name,email,membership,joinedAt\nDuplicate,${fixtures.tenor.email.toUpperCase()},,\n${name},imported_${unique}@example.test,passive,2020\n`
     )
   })
   await expect(dialog.getByText("A member with that email already exists.")).toBeVisible()
+  await expect(dialog.getByText("Write the term like VT20 or HT20.")).toBeVisible()
+  await dialog.getByRole("textbox", { name: "Joined" }).last().fill("VT20")
   await expect(dialog.getByText("1 invite(s) ready to send")).toBeVisible()
   const refresh = Promise.withResolvers<void>()
   await page.route(
@@ -167,6 +169,30 @@ test("an Admin reviews a CSV with an existing email and invites the remaining Us
     refresh.resolve()
   }
   await expect(page.getByRole("button", { name: `Actions for ${name}` }).filter({ visible: true })).toBeVisible()
+})
+
+test("on a phone, an Admin opens a person in the import to correct them", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const name = `Pocket Member ${crypto.randomUUID().slice(0, 8)}`
+  await signIn(page, fixtures.admin)
+  await page.goto("/admin/users")
+  await page.getByRole("button", { name: "Import users" }).click()
+  const dialog = page.getByRole("dialog")
+  await dialog.getByLabel("CSV file").setInputFiles({
+    name: "members.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(`name,email,joinedAt,section\n${name},pocket@example.test,2020,XXB1\n`)
+  })
+  const person = dialog.getByRole("button", { name })
+  await expect(person).toContainText("XXB1")
+  await expect(dialog.getByRole("textbox", { name: "Joined" })).toHaveCount(0)
+
+  await person.click()
+  await expect(dialog.getByText("Write the term like VT20 or HT20.")).toBeVisible()
+  await dialog.getByRole("textbox", { name: "Joined" }).fill("VT20")
+  await expect(dialog.getByText("Write an active choir and the voice sung there, like KKB1.")).toBeVisible()
+  await dialog.getByRole("textbox", { name: "Section" }).fill("")
+  await expect(dialog.getByText("1 invite(s) ready to send")).toBeVisible()
 })
 
 test("an Admin resets a member's two-factor sign-in, who then signs in with their password", async ({
