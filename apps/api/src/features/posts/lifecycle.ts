@@ -109,12 +109,13 @@ async function saveContent(
     const [previous] = input.draft ? [] : await findPublicationForUpdate(tx, input.postId)
     if (!input.draft && !previous) return null
     const oldTargets = await readTargets(tx, input.postId)
-    const audienceChanged = !samePostTargets(oldTargets, targets)
-    const changed = sql`(${post.title} is distinct from ${content.title} or ${post.body} is distinct from ${JSON.stringify(content.body)}::jsonb
+    const audienceChanged = sql`(${!samePostTargets(oldTargets, targets)}
       or ${post.audienceMembership} is distinct from ${content.audienceMembership ? JSON.stringify(content.audienceMembership) : null}::jsonb
-      or ${post.visibility} is distinct from ${content.visibility ? JSON.stringify(content.visibility) : null}::jsonb
-      or ${audienceChanged} or ${post.audienceAll} is distinct from ${content.audienceAll}
+      or ${post.audienceAll} is distinct from ${content.audienceAll}
       or ${post.includeFormer} is distinct from ${content.includeFormer})`
+    const changed = sql`(${post.title} is distinct from ${content.title} or ${post.body} is distinct from ${JSON.stringify(content.body)}::jsonb
+      or ${post.visibility} is distinct from ${content.visibility ? JSON.stringify(content.visibility) : null}::jsonb
+      or ${audienceChanged})`
     const edited = sql`${changed} and ${post.status} <> 'Draft'`
     const groupEdit = sql`${post.publisherGroupId} is not null and ${edited}`
     const state = input.draft
@@ -125,7 +126,7 @@ async function saveContent(
       .set({
         ...content,
         // An audience change must not move an occupied pin slot to a different audience.
-        pinnedAt: sql`case when ${audienceChanged} or ${post.audienceAll} is distinct from ${content.audienceAll} or ${post.includeFormer} is distinct from ${content.includeFormer} then null else ${post.pinnedAt} end`,
+        pinnedAt: sql`case when ${audienceChanged} then null else ${post.pinnedAt} end`,
         editedAt: sql`case when ${edited} then now() else ${post.editedAt} end`,
         lastEditorId: sql`case when ${groupEdit} then ${input.actorId} else ${post.lastEditorId} end`,
         revision: sql`${post.revision} + 1`,

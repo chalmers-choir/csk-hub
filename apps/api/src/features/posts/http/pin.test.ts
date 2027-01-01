@@ -16,11 +16,18 @@ import {
   unpublishPost
 } from "@csk-hub/api-client"
 import { eq } from "drizzle-orm"
+import { associationMembership } from "@/core/db/schema/association-membership"
 import { group, positionAppointment } from "@/core/db/schema/org-structure"
 import { post } from "@/core/db/schema/posts"
 import { createApiHarness } from "@test/api"
 import { describeWithDatabase } from "@test/database"
-import { content, createPostsTestDatabase, to } from "../test-support"
+import { content as postContent, createPostsTestDatabase, to } from "../test-support"
+
+/** The content as a current editor sends it. */
+const content = (...args: Parameters<typeof postContent>) => ({
+  ...postContent(...args),
+  voiceCapabilityTargetsSupported: true as const
+})
 
 const database = await createPostsTestDatabase()
 afterAll(() => database?.drop())
@@ -172,4 +179,50 @@ describeWithDatabase("Pinned Posts over HTTP", database, (t) => {
     const raced = await Promise.all([pin(admin, b.id), pin(board, c.id)])
     expect(raced.map((r) => r.response?.status).sort()).toEqual([204, 409])
   }, 30_000)
+
+  test("only the audience sees the pin, which survives a visibility change but not new membership statuses", async () => {
+    const author = await h.signedIn({ role: "admin" })
+    const admin = h.client(author.cookie)
+    const singer = await h.signedIn()
+    const extraReader = await h.signedIn()
+    const choirId = await t.choir("Pin visibility")
+    await t.join(singer.member.id, choirId)
+    await t.db
+      .insert(associationMembership)
+      .values({ userId: extraReader.member.id, status: "active", startDate: "2020-01-01" })
+
+    const active = { active: true, passive: false, former: false }
+    const address = { targets: [to(choirId)], audienceMembership: active }
+    const hidden = { ...active, csk: false, choirs: [] }
+    const { data: saved } = await createPost({
+      client: admin,
+      body: { ...content({ ...address, visibility: hidden }, "Pin visibility"), publish: true }
+    })
+    if (!saved) throw new Error("Expected published post")
+    const postId = saved.id
+    expect((await pin(admin, postId)).response?.status).toBe(204)
+
+    async function edit(changes: Parameters<typeof content>[0], revision: number) {
+      const { response } = await editPublishedPost({
+        client: admin,
+        path: { postId },
+        body: { ...content({ ...address, visibility: hidden, ...changes }, "Pin visibility"), revision }
+      })
+      expect(response?.status).toBe(200)
+      return (await t.stored(postId)).pinnedAt
+    }
+    async function feed(cookie: string) {
+      const { data } = await listNewsFeed({ client: h.client(cookie), query: { query: "visibility" } })
+      return { pinned: data?.pinnedItems.map(({ id }) => id), ordinary: data?.items.map(({ id }) => id) }
+    }
+
+    const visible = { visibility: { ...hidden, csk: true } }
+    expect(await edit(visible, saved.revision)).not.toBeNull()
+    expect(await feed(singer.cookie)).toEqual({ pinned: [postId], ordinary: [postId] })
+    expect(await feed(extraReader.cookie)).toEqual({ pinned: [], ordinary: [postId] })
+
+    const passiveOnly = { ...visible, audienceMembership: { active: false, passive: true, former: false } }
+    expect(await edit(passiveOnly, saved.revision + 1)).toBeNull()
+    expect((await pin(admin, postId)).response?.status).toBe(403)
+  })
 })

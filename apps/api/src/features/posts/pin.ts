@@ -2,7 +2,7 @@ import { getErrorCode } from "@csk-hub/shared/shared/errors"
 import { and, asc, eq, exists, isNotNull, notExists, sql } from "drizzle-orm"
 import { AUTHORIZATION_DENIED } from "@/core/authz"
 import { postPinScope } from "@/core/authz/post-policies"
-import { post, postTarget } from "@/core/db/schema/posts"
+import { post, postTarget, postTargetColumns } from "@/core/db/schema/posts"
 import { logger } from "@/core/logging"
 import { getPostScope, type PostAccess } from "./access"
 import { isPostId } from "./post-id"
@@ -22,11 +22,7 @@ export async function setPostPin(
   try {
     const result = await withAccess(async (access, tx): Promise<PinResult> => {
       // Lock the relevant relationship facts before the Post, as in ordinary writes.
-      const readTargets = (id: string) =>
-        tx
-          .select({ groupId: postTarget.groupId, voiceFamily: postTarget.voiceFamily })
-          .from(postTarget)
-          .where(eq(postTarget.postId, id))
+      const readTargets = (id: string) => tx.select(postTargetColumns).from(postTarget).where(eq(postTarget.postId, id))
       const observed = await readTargets(postId)
       const { relationships } = await getPostScope(tx, access, {
         publisherGroupId: null,
@@ -52,9 +48,7 @@ export async function setPostPin(
         const choirTargets = tx
           .select({ id: postTarget.id })
           .from(postTarget)
-          .where(
-            and(eq(postTarget.postId, post.id), eq(postTarget.groupId, scope), sql`${postTarget.voiceFamily} is null`)
-          )
+          .where(and(eq(postTarget.postId, post.id), eq(postTarget.groupId, scope)))
         const occupied = await tx
           .select()
           .from(post)

@@ -778,7 +778,7 @@ export type PostReadResult = {
 
 export type NewsFeed = NewsFeedPage & {
     /**
-     * The normally visible matching pinned Posts on the first personal page only; also retained in ordinary pages for cursor stability.
+     * The matching pinned Posts that are for the reader, on the first personal page only; also retained in ordinary pages for cursor stability.
      */
     pinnedItems: Array<NewsFeedEntry & {
         unread: boolean;

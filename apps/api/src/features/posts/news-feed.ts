@@ -73,13 +73,13 @@ export async function listNewsFeed(
       const asOf = sql<string>`to_char(${instant} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`
       const unread = sql<boolean>`coalesce(${and(publishedPostAudience(tx, actor, relationships), unreadBy(tx, actor.userId, instant))}, false)`
       // Pinned Posts do not change ordinary paging: changing a pin cannot move the pagination cursor.
-      // They are a separate first-page section, using the same visibility and search as ordinary Posts.
+      // They are a separate first-page section, only for the audience: extra readers find the Post in the ordinary feed.
       const pinned =
         scope === "personal" && !after
           ? await selectPublishedCandidates(
               tx,
               { ...publishedPostColumns, unread },
-              and(publishedPostVisibility(tx, reader, relationships), isNotNull(post.pinnedAt), ...filters)
+              and(publishedPostAudience(tx, actor, relationships), isNotNull(post.pinnedAt), ...filters)
             ).orderBy(desc(post.publishedAt), desc(post.id))
           : []
       if (after) {

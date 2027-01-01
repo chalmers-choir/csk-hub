@@ -14,6 +14,7 @@ import type {
   AuthorizationActor,
   AuthorizationPolicies,
   PermissionContext,
+  PostAttributes,
   PostAudienceTarget,
   PostGroupAttributes,
   PostRelationships
@@ -80,19 +81,24 @@ function canUnpublishPost(actor: AuthorizationActor, context: PermissionContext[
   return context.post?.status === "Published" && canUpdatePost(actor, context)
 }
 
-/** A pin occupies the CSK slot or one whole Choir's slot, never a voice or mixed audience. */
+/** A pin occupies the CSK slot or one whole Choir's slot, never that of a part of a Choir or a mixed audience. */
 export function postPinScope({
   post,
   relationships,
   targets = []
 }: PermissionContext["post.pin"]): "csk" | string | null {
-  if (post?.status !== "Published") return null
+  if (post?.status !== "Published" || !reachesActiveMembers(post)) return null
   if (post.audienceAll && targets.length === 0) return "csk"
   if (targets.length !== 1) return null
   const target = targets[0]
-  if (!target || target.voiceFamily !== null || target.groupId === null) return null
+  if (!target || target.voiceFamily || target.voiceCapability) return null
   const choir = findGroup(relationships, target.groupId)
   return choir?.type === GroupType.Choir ? choir.id : null
+}
+
+/** A Post from before the choice of membership statuses has none, and reaches every active member. */
+function reachesActiveMembers({ audienceMembership }: PostAttributes): boolean {
+  return !audienceMembership || audienceMembership.active
 }
 
 function canPinPost(actor: AuthorizationActor, context: PermissionContext["post.pin"]): boolean {

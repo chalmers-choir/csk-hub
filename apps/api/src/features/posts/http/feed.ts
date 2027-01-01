@@ -75,7 +75,7 @@ const NewsFeedSchema = cursorPage("NewsFeedPage", NewsFeedEntrySchema.extend({ u
   .extend({
     pinnedItems: z.array(NewsFeedEntrySchema.extend({ unread: z.boolean() })).openapi({
       description:
-        "The normally visible matching pinned Posts on the first personal page only; also retained in ordinary pages for cursor stability."
+        "The matching pinned Posts that are for the reader, on the first personal page only; also retained in ordinary pages for cursor stability."
     }),
     permissions: z.object({ create: z.boolean() })
   })
