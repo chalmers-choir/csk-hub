@@ -38,9 +38,9 @@ Event rule, check whether SQL repeats it:
 - Organisation: Group shapes, appointment contexts and Voice fields
   ([migration](../../apps/api/drizzle/20261116194645_redesign-organisation-appointments/migration.sql)).
   They don't run when Erasure clears the person
-  ([migration](../../apps/api/drizzle/20270101005902_keep-participation-after-erasure/migration.sql)).
+  ([migration](../../apps/api/drizzle/20270101020358_keep-participation-after-erasure/migration.sql)).
 - Association membership: a User has one status at a time
-  ([migration](../../apps/api/drizzle/20270101005900_add-association-membership/migration.sql)).
+  ([migration](../../apps/api/drizzle/20270101020357_add-association-membership/migration.sql)).
 - Events: participation changes, Responses and Erasure
   ([migration](../../apps/api/drizzle/20261008134757_events/migration.sql)).
 

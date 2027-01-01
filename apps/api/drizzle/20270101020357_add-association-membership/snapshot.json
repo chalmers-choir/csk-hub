@@ -2,7 +2,7 @@
   "type": "diff",
   "version": "10",
   "dialect": "postgres",
-  "id": "4b68a8a9-91c4-4862-a4a3-747d7cd7fb5d",
+  "id": "3c6fcfd2-975c-4702-9d88-9cf0db8cc495",
   "prevIds": [
     "42171c4a-2a2a-4caa-845a-96bfa9e16946"
   ],
@@ -42,6 +42,42 @@
       "reads": [
         "n|sch|public",
         "n|enum|public.association_status"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "event",
+        "include_former"
+      ],
+      "writes": [
+        "s|col|public.event.include_former",
+        "n|col|public.event.include_former",
+        "e|col|public.event.include_former"
+      ],
+      "reads": [
+        "n|tbl|public.event",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "post",
+        "include_former"
+      ],
+      "writes": [
+        "s|col|public.post.include_former",
+        "n|col|public.post.include_former",
+        "e|col|public.post.include_former"
+      ],
+      "reads": [
+        "n|tbl|public.post",
+        "n|sch|public"
       ]
     },
     {
@@ -85,6 +121,26 @@
         "n|col|public.association_membership.user_id",
         "n|col|public.user.id",
         "e|uniqueness|public.user.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "post"
+      ],
+      "writes": [
+        "s|ck|public.post.post_include_former_check",
+        "n|ck|public.post.post_include_former_check",
+        "e|ck|public.post.post_include_former_check",
+        "n|con|public.post.post_include_former_check"
+      ],
+      "reads": [
+        "n|tbl|public.post",
+        "n|sch|public",
+        "n|col|public.post.audience_all",
+        "n|col|public.post.include_former"
       ]
     }
   ],
@@ -195,6 +251,38 @@
       "op": "create",
       "row": {
         "schema": "public",
+        "table": "event",
+        "name": "include_former",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "post",
+        "name": "include_former",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
         "table": "association_membership",
         "name": "association_membership_current_unique",
         "nameExplicit": true,
@@ -254,6 +342,16 @@
         "table": "association_membership",
         "name": "association_membership_period_check",
         "value": "\"end_date\" IS NULL OR \"start_date\" < \"end_date\"",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "post",
+        "name": "post_include_former_check",
+        "value": "\"audience_all\" or not \"include_former\"",
         "entityType": "checks"
       }
     }
