@@ -92,7 +92,7 @@ const EventPageSchema = z
             status: RegistrationStatusSchema,
             registeredAt: instant(),
             withdrawnAt: instant().nullable(),
-            queuePosition: z.int().nullable().openapi({ description: "From 1, while Waitlisted." }),
+            queuePosition: z.int().nullable().openapi({ description: "From 1, while eligible and Waitlisted." }),
             answers: z.array(RegistrationAnswerSchema)
           })
           .nullable()

@@ -4981,6 +4981,11 @@
                   ],
                   "description": "Registered holds a confirmed place; Waitlisted waits for one in sign-up order."
                 },
+                "queuePosition": {
+                  "type": "integer",
+                  "nullable": true,
+                  "description": "Current eligible place in the queue; null otherwise."
+                },
                 "registeredAt": {
                   "type": "string",
                   "format": "date-time",
@@ -5031,6 +5036,7 @@
                 "userId",
                 "name",
                 "status",
+                "queuePosition",
                 "registeredAt",
                 "withdrawnAt",
                 "withdrawnAfterDeadline",
@@ -5064,6 +5070,11 @@
                   ],
                   "description": "Registered holds a confirmed place; Waitlisted waits for one in sign-up order."
                 },
+                "queuePosition": {
+                  "type": "integer",
+                  "nullable": true,
+                  "description": "Current eligible place in the queue; null otherwise."
+                },
                 "registeredAt": {
                   "type": "string",
                   "format": "date-time",
@@ -5114,13 +5125,14 @@
                 "userId",
                 "name",
                 "status",
+                "queuePosition",
                 "registeredAt",
                 "withdrawnAt",
                 "withdrawnAfterDeadline",
                 "answers"
               ]
             },
-            "description": "First in line first."
+            "description": "Sign-up order; entries no longer eligible keep their answers but have no queue position."
           },
           "withdrawn": {
             "type": "array",
@@ -5148,6 +5160,11 @@
                   ],
                   "description": "Registered holds a confirmed place; Waitlisted waits for one in sign-up order."
                 },
+                "queuePosition": {
+                  "type": "integer",
+                  "nullable": true,
+                  "description": "Current eligible place in the queue; null otherwise."
+                },
                 "registeredAt": {
                   "type": "string",
                   "format": "date-time",
@@ -5198,6 +5215,7 @@
                 "userId",
                 "name",
                 "status",
+                "queuePosition",
                 "registeredAt",
                 "withdrawnAt",
                 "withdrawnAfterDeadline",
@@ -5935,7 +5953,7 @@
                   "queuePosition": {
                     "type": "integer",
                     "nullable": true,
-                    "description": "From 1, while Waitlisted."
+                    "description": "From 1, while eligible and Waitlisted."
                   },
                   "answers": {
                     "type": "array",

@@ -1598,7 +1598,8 @@
       "registeredAt": "Signed up",
       "withdrawnAt": "Withdrew",
       "afterDeadline": "After the deadline",
-      "loadFailed": "Could not load registrations."
+      "loadFailed": "Could not load registrations.",
+      "notEligible": "Not eligible"
     }
   },
   "Realtime": {

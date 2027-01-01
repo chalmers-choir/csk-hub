@@ -29,7 +29,7 @@ import type { EventsAccess } from "./access"
 import { eventRefreshRecipients, queueEventRefresh } from "./refresh"
 import { RuleViolation, runEventCommand } from "./operation"
 import { listRegistrationQuestions, type RegistrationQuestion } from "./registration-form"
-import { audienceTargets } from "./responses"
+import { audienceTargets, listActiveAudience } from "./responses"
 
 /** One question's answer: text for Text, `checked` for Checkbox, the chosen options for the choice kinds. */
 export type RegistrationAnswerInput = {
@@ -130,12 +130,13 @@ export function saveRegistration(
     }
     await writeAnswers(tx, registrationId, values)
 
-    const promoted = await fillPlaces(tx, row)
+    const promoted = await fillPlaces(tx, row, now)
     if (promoted.some(({ id }) => id === registrationId)) status = "Registered"
     await notifyPromoted(
       tx,
       row,
-      promoted.filter(({ id }) => id !== registrationId)
+      promoted.filter(({ id }) => id !== registrationId),
+      now
     )
     await queueEventRefresh(tx, await eventRefreshRecipients(tx, eq(event.id, eventId)))
     return { status }
@@ -201,11 +202,11 @@ export function promoteRegistration(
       .where(and(eq(eventRegistration.id, registrationId), eq(eventRegistration.eventId, eventId)))
     if (!registration || registration.status === "Withdrawn") throw new RuleViolation("not-registered")
     if (registration.status === "Registered") return
-    const [next] = await queue(tx, eventId, 1)
+    const [next] = await eligibleRegistrationQueue(tx, row, now)
     if (next?.id !== registration.id) throw new RuleViolation("not-next-in-queue")
     if ((await roomFor(tx, row)) <= 0) throw new RuleViolation("no-place-available")
     await confirm(tx, [registration])
-    await notifyPromoted(tx, row, [registration])
+    await notifyPromoted(tx, row, [registration], now)
     await queueEventRefresh(tx, await eventRefreshRecipients(tx, eq(event.id, eventId)))
   })
 }
@@ -213,7 +214,7 @@ export function promoteRegistration(
 /** After a change that may free places: confirms the queue while Registration is open. */
 export async function fillOpenPlaces(tx: Transaction, row: RegistrationEvent, now: Date) {
   if (!collectsRegistrations(row.participationMode) || !registrationOpen(row, now)) return
-  await notifyPromoted(tx, row, await fillPlaces(tx, row))
+  await notifyPromoted(tx, row, await fillPlaces(tx, row, now), now)
 }
 
 /** An erased User's Registration keeps its row but no longer holds a place or waits for one. */
@@ -233,26 +234,32 @@ async function roomFor(tx: Transaction, row: RegistrationEvent) {
   return row.registrationCapacity - (await countConfirmed(tx, row.id))
 }
 
-/** Waitlisted Registrations, first in line first. */
-function queue(database: Database, eventId: string, limit?: number) {
-  const query = database
+/** Only still eligible, active Audience members compete for places; older records stay intact. */
+export async function eligibleRegistrationQueue(
+  database: Database,
+  row: Pick<RegistrationEvent, "id" | "startsAt">,
+  now: Date
+) {
+  const waiting = await database
     .select({ id: eventRegistration.id, userId: eventRegistration.userId })
     .from(eventRegistration)
     .where(
       and(
-        eq(eventRegistration.eventId, eventId),
+        eq(eventRegistration.eventId, row.id),
         eq(eventRegistration.status, "Waitlisted"),
         isNotNull(eventRegistration.userId)
       )
     )
     .orderBy(asc(eventRegistration.registeredAt), asc(eventRegistration.id))
-  return limit === undefined ? query : query.limit(limit)
+  if (waiting.length === 0) return []
+  const audience = new Set((await listActiveAudience(database, row, now)).map(({ id }) => id))
+  return waiting.filter(({ userId }) => userId !== null && audience.has(userId))
 }
 
-async function fillPlaces(tx: Transaction, row: RegistrationEvent) {
+async function fillPlaces(tx: Transaction, row: RegistrationEvent, now: Date) {
   const room = await roomFor(tx, row)
   if (room <= 0) return []
-  const promoted = await queue(tx, row.id, Number.isFinite(room) ? room : undefined)
+  const promoted = (await eligibleRegistrationQueue(tx, row, now)).slice(0, room)
   await confirm(tx, promoted)
   return promoted
 }
@@ -280,9 +287,17 @@ const PROMOTION_TEXT: Record<Locale, string> = {
  * Queued in the promotion's transaction, so it is sent once the promotion commits and never for one
  * that rolled back. It names the Event and links to it, never the answers.
  */
-async function notifyPromoted(tx: Transaction, row: RegistrationEvent, promoted: { userId: string | null }[]) {
+async function notifyPromoted(
+  tx: Transaction,
+  row: RegistrationEvent,
+  promoted: { userId: string | null }[],
+  now: Date
+) {
+  if (promoted.length === 0) return
+  // Recheck before queueing a notice containing the Event title.
+  const audience = new Set((await listActiveAudience(tx, row, now)).map(({ id }) => id))
   for (const { userId } of promoted) {
-    if (!userId) continue
+    if (!userId || !audience.has(userId)) continue
     const { locale } = await getUserPreferences(tx, userId)
     const body = PROMOTION_TEXT[locale ?? defaultLocale]
     await queueActivity(
@@ -387,7 +402,10 @@ export async function listRegistrations(database: Database, eventId: string) {
 }
 
 /** One User's Registration, with their answers. */
-export async function getOwnRegistration(database: Database, { eventId, userId }: { eventId: string; userId: string }) {
+export async function getOwnRegistration(
+  database: Database,
+  { eventId, userId, waiting }: { eventId: string; userId: string; waiting: readonly { id: string }[] }
+) {
   const [row] = await database
     .select({
       id: eventRegistration.id,
@@ -399,23 +417,12 @@ export async function getOwnRegistration(database: Database, { eventId, userId }
     .where(and(eq(eventRegistration.eventId, eventId), eq(eventRegistration.userId, userId)))
   if (!row) return null
   const answers = await answersOf(database, [row.id])
-  const waiting = row.status === "Waitlisted" ? await queue(database, eventId) : []
+  const position = row.status === "Waitlisted" ? waiting.findIndex(({ id }) => id === row.id) : -1
   return {
     ...row,
-    queuePosition: row.status === "Waitlisted" ? waiting.findIndex(({ id }) => id === row.id) + 1 : null,
+    queuePosition: position < 0 ? null : position + 1,
     answers: answers.get(row.id) ?? []
   }
-}
-
-export async function registrationCounts(database: Database, eventId: string) {
-  const [counts] = await database
-    .select({
-      confirmed: sql<number>`count(*) filter (where ${eventRegistration.status} = 'Registered')::int`,
-      waitlisted: sql<number>`count(*) filter (where ${eventRegistration.status} = 'Waitlisted')::int`
-    })
-    .from(eventRegistration)
-    .where(and(eq(eventRegistration.eventId, eventId), isNotNull(eventRegistration.userId)))
-  return counts ?? { confirmed: 0, waitlisted: 0 }
 }
 
 async function answersOf(database: Database, registrationIds: string[]) {

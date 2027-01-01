@@ -3,7 +3,7 @@ import { AuthorizationDeniedError } from "@/core/authz"
 import { event } from "@/core/db/schema/events"
 import { type EventsAccess, withEventPermission } from "../../access"
 import { listRegistrationQuestions } from "../../registration-form"
-import { listRegistrations, registrationOpen } from "../../registrations"
+import { eligibleRegistrationQueue, listRegistrations, registrationOpen } from "../../registrations"
 
 export type EventRegistrationsView = NonNullable<Awaited<ReturnType<typeof getEventRegistrations>>>
 
@@ -30,7 +30,12 @@ export async function getEventRegistrations(
       .where(eq(event.id, eventId))
     if (!row) return null
     const questions = await listRegistrationQuestions(db, eventId)
-    const registrations = await listRegistrations(db, eventId)
+    const waiting = await eligibleRegistrationQueue(db, row, now)
+    const positions = new Map(waiting.map(({ id }, index) => [id, index + 1]))
+    const registrations = (await listRegistrations(db, eventId)).map((registration) => ({
+      ...registration,
+      queuePosition: positions.get(registration.id) ?? null
+    }))
     const confirmed = registrations.filter(({ status }) => status === "Registered")
     // An erased User's Registration waits for nothing; it stays only in the confirmed or withdrawn record.
     const waitlisted = registrations.filter(({ status, userId }) => status === "Waitlisted" && userId !== null)
@@ -44,7 +49,7 @@ export async function getEventRegistrations(
       respondBy: row.respondBy,
       signUpsOpen: registrationOpen(row, now),
       // After the deadline the next in line waits for a manager; before it, places fill by themselves.
-      canPromote: row.status === "Published" && now < row.startsAt && room && waitlisted.length > 0,
+      canPromote: row.status === "Published" && now < row.startsAt && room && waiting.length > 0,
       questions,
       confirmed,
       waitlisted,

@@ -21,7 +21,7 @@ import {
 import { type EventsAccess, eventGroupContext } from "../access"
 import { attendanceRoster, ownAttendance } from "../attendance"
 import { listRegistrationQuestions } from "../registration-form"
-import { getOwnRegistration, registrationCounts, registrationOpen } from "../registrations"
+import { countConfirmed, eligibleRegistrationQueue, getOwnRegistration, registrationOpen } from "../registrations"
 import { listPickableAbsenceReasons, listResponses } from "../responses"
 import { rehearsalKindOf, rehearsedChoir, targetsOf } from "./targets"
 
@@ -152,14 +152,15 @@ async function registrationForAudience(
 ) {
   // One at a time: a transaction runs its queries in turn.
   const questions = await listRegistrationQuestions(database, row.id)
-  const counts = await registrationCounts(database, row.id)
-  const own = await getOwnRegistration(database, { eventId: row.id, userId: viewerId })
+  const confirmed = await countConfirmed(database, row.id)
+  const waiting = await eligibleRegistrationQueue(database, row, now)
+  const own = await getOwnRegistration(database, { eventId: row.id, userId: viewerId, waiting })
   const active = own !== null && own.status !== "Withdrawn"
   return {
     respondBy: row.respondBy,
     capacity: row.registrationCapacity,
-    placesLeft: row.registrationCapacity === null ? null : Math.max(0, row.registrationCapacity - counts.confirmed),
-    waitlisted: counts.waitlisted,
+    placesLeft: row.registrationCapacity === null ? null : Math.max(0, row.registrationCapacity - confirmed),
+    waitlisted: waiting.length,
     canRegister: inAudience && registrationOpen(row, now),
     canWithdraw: active && row.status === "Published" && now < row.startsAt,
     questions,

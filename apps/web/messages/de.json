@@ -1598,7 +1598,8 @@
       "registeredAt": "Angemeldet",
       "withdrawnAt": "Abgemeldet",
       "afterDeadline": "Nach der Frist",
-      "loadFailed": "Anmeldungen konnten nicht geladen werden."
+      "loadFailed": "Anmeldungen konnten nicht geladen werden.",
+      "notEligible": "Nicht berechtigt"
     }
   },
   "Realtime": {

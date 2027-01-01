@@ -58,7 +58,7 @@ type Entry = Roster["confirmed"][number]
 function EventRegistrations({ eventId, roster }: { eventId: string; roster: Roster }) {
   const t = useTranslations("Events.registrations")
   const locale = useLocale()
-  const next = roster.waitlisted[0]
+  const next = roster.waitlisted.find(({ queuePosition }) => queuePosition === 1)
 
   return (
     <div className="flex flex-col gap-3">
@@ -157,9 +157,9 @@ function RosterSection({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {rows.map((row, index) => (
+            {rows.map((row) => (
               <TableRow key={row.id}>
-                {numbered ? <TableCell>{index + 1}</TableCell> : null}
+                {numbered ? <TableCell>{row.queuePosition ?? t("notEligible")}</TableCell> : null}
                 <TableCell className="font-medium">{row.name ?? t("erased")}</TableCell>
                 {roster.questions.map((question) => (
                   <TableCell key={question.id} className="whitespace-normal">

@@ -82,7 +82,8 @@ An Event in Registration mode collects a sign-up form, and can limit its places.
   Withdrawing stays possible until the start, and is flagged after the deadline.
 - Every required question needs a valid answer, even to join the Waitlist.
 - **Places go in sign-up order.** A new or returning person joins the back of the queue, and gets a place only when
-  nobody waits ahead and there is room.
+  nobody eligible waits ahead and there is room. If someone leaves the Audience or loses access while waiting,
+  they no longer compete for a place; their answers stay in the roster. Confirmed places are not revoked automatically.
 - **Until the deadline, freed places fill by themselves**, whether from a withdrawal, a raised capacity, a
   later deadline or a reinstated Event. After it, a manager promotes the first in line. Anyone promoted is
   notified; the notification names the Event, never the answers.

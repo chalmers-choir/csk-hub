@@ -1330,6 +1330,10 @@ export type EventRegistrations = {
          */
         status: 'Registered' | 'Waitlisted' | 'Withdrawn';
         /**
+         * Current eligible place in the queue; null otherwise.
+         */
+        queuePosition: number | null;
+        /**
          * The place in the queue: when they signed up or rejoined.
          */
         registeredAt: string;
@@ -1343,7 +1347,7 @@ export type EventRegistrations = {
         }>;
     }>;
     /**
-     * First in line first.
+     * Sign-up order; entries no longer eligible keep their answers but have no queue position.
      */
     waitlisted: Array<{
         id: string;
@@ -1356,6 +1360,10 @@ export type EventRegistrations = {
          * Registered holds a confirmed place; Waitlisted waits for one in sign-up order.
          */
         status: 'Registered' | 'Waitlisted' | 'Withdrawn';
+        /**
+         * Current eligible place in the queue; null otherwise.
+         */
+        queuePosition: number | null;
         /**
          * The place in the queue: when they signed up or rejoined.
          */
@@ -1380,6 +1388,10 @@ export type EventRegistrations = {
          * Registered holds a confirmed place; Waitlisted waits for one in sign-up order.
          */
         status: 'Registered' | 'Waitlisted' | 'Withdrawn';
+        /**
+         * Current eligible place in the queue; null otherwise.
+         */
+        queuePosition: number | null;
         /**
          * The place in the queue: when they signed up or rejoined.
          */
@@ -1593,7 +1605,7 @@ export type EventPage = {
             registeredAt: string;
             withdrawnAt: string | null;
             /**
-             * From 1, while Waitlisted.
+             * From 1, while eligible and Waitlisted.
              */
             queuePosition: number | null;
             answers: Array<{

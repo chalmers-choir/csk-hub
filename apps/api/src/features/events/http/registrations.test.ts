@@ -29,10 +29,12 @@ type Registration = {
   name: string | null
   status: string
   withdrawnAfterDeadline: boolean
+  queuePosition: number | null
   answers: { questionId: string; text: string | null; checked: boolean | null; optionIds: string[] }[]
 }
 type Roster = {
   capacity: number | null
+  canPromote: boolean
   confirmed: Registration[]
   waitlisted: Registration[]
   withdrawn: Registration[]
@@ -280,6 +282,86 @@ describeWithDatabase("Registrations over HTTP", database, (t) => {
     expect(confirmed.map(({ name }) => name)).toEqual(["Bo"])
     expect(waitlisted.map(({ name }) => name)).toEqual(["Cy", "Ada"])
     expect(withdrawn).toEqual([])
+  })
+
+  test("an automatic promotion skips a departed and a deactivated member without notifying them", async () => {
+    const { eventId, choir, organiser, questions } = await sittning({ capacity: 1 })
+    const holder = await member(choir, "Holder")
+    const departed = await member(choir, "Departed")
+    const deactivated = await member(choir, "Deactivated")
+    const eligible = await member(choir, "Eligible")
+    for (const signed of [holder, departed, deactivated, eligible]) {
+      expect((await register(eventId, signed.cookie, allergies(questions))).status).toBe(200)
+    }
+    await t.db
+      .update(directMembership)
+      .set({ endDate: stockholmDate(new Date()) })
+      .where(and(eq(directMembership.userId, departed.member.id), eq(directMembership.groupId, choir)))
+    await t.db.update(user).set({ banned: true }).where(eq(user.id, deactivated.member.id))
+    expect(await ownRegistration(eventId, eligible.cookie)).toMatchObject({ status: "Waitlisted", queuePosition: 1 })
+
+    const deliveries = await withOutbox(async () => {
+      expect(
+        (
+          await h.request(`/api/v1/events/${eventId}/registration`, {
+            method: "DELETE",
+            cookie: holder.cookie
+          })
+        ).status
+      ).toBe(204)
+    })
+    expect(deliveries.filter(({ body }) => body !== null).map(({ userId }) => userId)).toEqual([eligible.member.id])
+    expect(await ownRegistration(eventId, eligible.cookie)).toMatchObject({ status: "Registered" })
+    const view = await roster(eventId, organiser.cookie)
+    expect(view.confirmed.map(({ name }) => name)).toEqual(["Eligible"])
+    expect(view.waitlisted.map(({ name, queuePosition }) => ({ name, queuePosition }))).toEqual([
+      { name: "Departed", queuePosition: null },
+      { name: "Deactivated", queuePosition: null }
+    ])
+  })
+
+  test("a manager cannot promote an ineligible queue head after the deadline", async () => {
+    const { eventId, choir, organiser, questions } = await sittning({ capacity: 1 })
+    const holder = await member(choir, "Holder")
+    const departed = await member(choir, "Departed")
+    const eligible = await member(choir, "Eligible")
+    for (const signed of [holder, departed, eligible]) {
+      expect((await register(eventId, signed.cookie, allergies(questions))).status).toBe(200)
+    }
+    await closeSignUps(eventId)
+    await t.db
+      .update(directMembership)
+      .set({ endDate: stockholmDate(new Date()) })
+      .where(and(eq(directMembership.userId, departed.member.id), eq(directMembership.groupId, choir)))
+    expect(
+      (
+        await h.request(`/api/v1/events/${eventId}/registration`, {
+          method: "DELETE",
+          cookie: holder.cookie
+        })
+      ).status
+    ).toBe(204)
+    const view = await roster(eventId, organiser.cookie)
+    expect(view.canPromote).toBe(true)
+    expect(view.waitlisted.map(({ name, queuePosition }) => ({ name, queuePosition }))).toEqual([
+      { name: "Departed", queuePosition: null },
+      { name: "Eligible", queuePosition: 1 }
+    ])
+    const promote = (registrationId: string) =>
+      h.request(`/api/v1/events/${eventId}/registrations/${registrationId}/promote`, {
+        method: "POST",
+        cookie: organiser.cookie
+      })
+    const [head, next] = view.waitlisted
+    if (!head || !next) throw new Error("Expected both waitlisted records")
+    const deliveries = await withOutbox(async () => {
+      expect(await json(await promote(head.id))).toEqual({ code: "NOT_NEXT_IN_QUEUE" })
+      expect((await promote(next.id)).status).toBe(204)
+    })
+    expect(deliveries.filter(({ body }) => body !== null).map(({ userId }) => userId)).toEqual([eligible.member.id])
+    expect((await roster(eventId, organiser.cookie)).waitlisted).toMatchObject([
+      { name: "Departed", queuePosition: null }
+    ])
   })
 
   test("after the deadline only withdrawals stay open, and a manager promotes the next in line", async () => {

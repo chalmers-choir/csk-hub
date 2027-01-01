@@ -1598,7 +1598,8 @@
       "registeredAt": "Anmäld",
       "withdrawnAt": "Avanmäld",
       "afterDeadline": "Efter sista dag",
-      "loadFailed": "Kunde inte läsa in anmälningarna."
+      "loadFailed": "Kunde inte läsa in anmälningarna.",
+      "notEligible": "Inte behörig"
     }
   },
   "Realtime": {

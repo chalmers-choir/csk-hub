@@ -120,7 +120,9 @@ function OwnStatus({ own }: { own: NonNullable<PageRegistration["own"]> }) {
       <p className="flex flex-wrap items-center gap-2 font-medium">
         <Hourglass className="size-4" aria-hidden="true" />
         {t("waitlisted")}
-        <Badge variant="outline">{t("queuePosition", { position: own.queuePosition ?? 0 })}</Badge>
+        {own.queuePosition === null ? null : (
+          <Badge variant="outline">{t("queuePosition", { position: own.queuePosition })}</Badge>
+        )}
       </p>
     )
   }

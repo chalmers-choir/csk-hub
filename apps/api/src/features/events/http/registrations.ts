@@ -55,6 +55,7 @@ const RosterEntrySchema = z.object({
   userId: z.string().nullable().openapi({ description: "Null after Erasure." }),
   name: z.string().nullable(),
   status: RegistrationStatusSchema,
+  queuePosition: z.int().nullable().openapi({ description: "Current eligible place in the queue; null otherwise." }),
   registeredAt: instant().openapi({ description: "The place in the queue: when they signed up or rejoined." }),
   withdrawnAt: instant().nullable(),
   withdrawnAfterDeadline: z.boolean(),
@@ -70,7 +71,9 @@ const EventRegistrationsSchema = z
     canPromote: z.boolean().openapi({ description: "There is room and someone waits; UI hint only." }),
     questions: z.array(RegistrationQuestionSchema),
     confirmed: z.array(RosterEntrySchema),
-    waitlisted: z.array(RosterEntrySchema).openapi({ description: "First in line first." }),
+    waitlisted: z.array(RosterEntrySchema).openapi({
+      description: "Sign-up order; entries no longer eligible keep their answers but have no queue position."
+    }),
     withdrawn: z.array(RosterEntrySchema)
   })
   .openapi("EventRegistrations")
