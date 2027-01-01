@@ -106,10 +106,14 @@ which React always renders at once, and `<ViewTransition>` only animates updates
 
 Queries default to `staleTime: 0`, a 30-minute `gcTime` and no refetch on focus. A revisited page
 renders its cached data at once and refreshes it in the background; the loading state shows only
-when nothing is cached. Links (TanStack Router's `Link`) load the destination's code and data on
-hover, focus or touch. After the first signed-in page renders, the shell also warms the main
-entry pages a few at a time during idle time, and the code of the pages for a single Post, Event, member
-and Conversation, without reading individual records or Admin pages.
+when nothing is cached. The main lists, the counts and the caller's capabilities set `staleTime: BRIEFLY_FRESH`,
+so a page that was just preloaded or left opens without repeating its requests. Live updates and the
+app's own writes still refresh them at once. A refresh keeps the parts of the cached data that didn't
+change, dates included, so unchanged rows don't render again. Links (TanStack Router's `Link`) load the
+destination's code and data on touch, or when the pointer or focus rests on them for a moment. After the
+first signed-in page renders, the shell also warms the main entry pages a few at a time during idle time,
+and the code of the pages for a single Post, Event, member and Conversation, without reading individual
+records or Admin pages.
 It skips hidden, offline and data-saving browsers. Real-time events invalidate the queries they affect: add a
 feature's query keys to `affectedReads` in `realtime-reads.ts` for the event kinds that change them
 (see [real-time delivery](realtime.md)).

@@ -1,5 +1,6 @@
 import { type CurrentCapabilities, getCurrentCapabilities } from "@csk-hub/api-client"
 import { queryOptions, useQuery } from "@tanstack/react-query"
+import { BRIEFLY_FRESH } from "./freshness"
 import { read } from "./result"
 
 /**
@@ -8,6 +9,7 @@ import { read } from "./result"
  */
 export const capabilitiesQuery = queryOptions({
   queryKey: ["capabilities"],
+  staleTime: BRIEFLY_FRESH,
   queryFn: () => read(getCurrentCapabilities({ signal: AbortSignal.timeout(5_000) }))
 })
 
