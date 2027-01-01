@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
-import { COMMITTEE_TYPES, cskToday, GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
+import { stockholmToday } from "@csk-hub/shared/core/dates"
+import { COMMITTEE_TYPES, GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
 import { postDocument } from "@csk-hub/shared/features/posts/post-document"
 import { verifyPassword } from "better-auth/crypto"
 import { eq } from "drizzle-orm"
@@ -23,7 +24,7 @@ import { publishedPostVisibility } from "@/features/posts/access"
 import { countUnreadPosts } from "@/features/posts/unread/service"
 import { createTestDatabase } from "../../../test/database"
 import { accountId, DEMO_ACCOUNTS } from "./accounts"
-import { FORMER_MEMBERS, POSITION_HOLDERS, SEED_PASSWORD, SEED_USERS } from "./data"
+import { FORMER_MEMBERS, placementFor, POSITION_HOLDERS, SEED_PASSWORD, SEED_USERS } from "./data"
 import { seedDemo } from "./demo"
 
 const database = await createTestDatabase()
@@ -38,7 +39,7 @@ describe.skipIf(!database)("complete local demo seed", () => {
     expect(result.users.created).toBe(100)
     expect(result.accounts.created).toBe(5)
     expect(result.groups.placed).toBe(105)
-    expect(result.posts.created).toBe(37)
+    expect(result.posts.created).toBe(42)
     expect(result.events.created.length).toBeGreaterThan(0)
   }, 30_000)
 
@@ -69,23 +70,27 @@ describe.skipIf(!database)("complete local demo seed", () => {
     }
     for (const singer of SEED_USERS) {
       const placements = current.filter(({ userId }) => userId === singer.id)
-      expect(
-        placements.filter(({ groupId }) => groups.find(({ id }) => id === groupId)?.type === GroupType.Choir)
-      ).toHaveLength(1)
+      const planned = placementFor(singer.id)
+      if (!planned) throw new Error("Missing demo roster slot")
+      const singerChoirs = placements.flatMap(({ groupId }) => choirs.filter(({ id }) => id === groupId))
+      expect(singerChoirs.map(({ name }) => name)).toEqual([planned.choir])
       const sections = placements.filter(
         ({ groupId }) => groups.find(({ id }) => id === groupId)?.type === GroupType.Section
       )
       expect(sections).toHaveLength(1)
-      expect(sections[0]?.voice).toMatch(/^[SATB][12]$/)
+      expect(sections[0]?.voice).toBe(planned.voice)
     }
     expect(memberships.filter(({ endDate, voice }) => endDate && voice).length).toBeGreaterThanOrEqual(15)
     const capabilities = await db.select().from(voiceCapability)
     expect(capabilities.length).toBeGreaterThan(100)
-    expect(new Set(capabilities.map(({ userId }) => userId)).size).toBeLessThan(100)
+    const today = stockholmToday()
+    for (const { userId, voice, endDate } of memberships) {
+      if (voice && (!endDate || endDate > today)) expect(capabilities).toContainEqual({ userId, voice })
+    }
   })
 
   test("fills every Position for this year, with the same people every time, and shows who had them before", async () => {
-    const today = cskToday()
+    const today = stockholmToday()
     const appointments = await db.select().from(positionAppointment)
     const current = appointments.filter(({ startDate, endDate }) => startDate <= today && (!endDate || endDate > today))
     const held = Map.groupBy(current, ({ positionCode }) => positionCode)
@@ -108,13 +113,33 @@ describe.skipIf(!database)("complete local demo seed", () => {
     }
   })
 
+  test("demo gig groups have a representative lineup", async () => {
+    const groups = await db.select().from(group)
+    const memberships = (await db.select().from(directMembership)).filter(({ endDate }) => !endDate)
+    for (const gig of groups.filter(({ type }) => type === GroupType.GigGroup)) {
+      const lineup = memberships.filter(({ groupId }) => groupId === gig.id)
+      expect(lineup.length).toBeGreaterThanOrEqual(12)
+      expect(new Set(lineup.map(({ voice }) => voice)).size).toBe(8)
+      const choirIds = new Set(
+        memberships
+          .filter(
+            ({ userId, groupId }) =>
+              lineup.some((member) => member.userId === userId) &&
+              groups.some(({ id, type }) => id === groupId && type === GroupType.Choir)
+          )
+          .map(({ groupId }) => groupId)
+      )
+      expect(choirIds.size).toBe(3)
+    }
+  })
+
   test("has a Deactivated User and someone who left their Choir", async () => {
     const [deactivated, left] = FORMER_MEMBERS
     const banned = await db.select({ id: user.id }).from(user).where(eq(user.banned, true))
     expect(banned).toEqual([{ id: deactivated.id }])
     const memberships = await db.select().from(directMembership).where(eq(directMembership.userId, left.id))
     expect(memberships).toHaveLength(2)
-    expect(memberships.every(({ endDate }) => endDate && endDate <= cskToday())).toBe(true)
+    expect(memberships.every(({ endDate }) => endDate && endDate <= stockholmToday())).toBe(true)
   })
 
   test("shows each account Posts, Messages and Events that others don't have", async () => {
@@ -196,7 +221,7 @@ describe.skipIf(!database)("complete local demo seed", () => {
   test("publishes varied valid documents, then reruns without duplicates or overwriting edited fixtures", async () => {
     const posts = await db.select().from(post)
     const users = await db.select().from(user)
-    expect(posts).toHaveLength(37)
+    expect(posts).toHaveLength(42)
     for (const row of posts) {
       expect(postDocument.parse(JSON.stringify(row.body))).toEqual(row.body)
       expect(users.some(({ id }) => id === row.authorId)).toBe(true)
@@ -227,7 +252,7 @@ describe.skipIf(!database)("complete local demo seed", () => {
     expect(await db.select().from(post).where(eq(post.id, first.id))).toMatchObject([
       { title: "Locally edited announcement" }
     ])
-    expect(await db.select().from(post)).toHaveLength(37)
+    expect(await db.select().from(post)).toHaveLength(42)
   })
 
   test("ops runs the complete demo, with annual groups from two years back to the next year", async () => {

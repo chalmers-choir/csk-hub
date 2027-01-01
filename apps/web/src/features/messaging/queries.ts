@@ -30,6 +30,8 @@ async function conversationPage(conversationId: string, before: number | undefin
 
 type ConversationPage = Awaited<ReturnType<typeof conversationPage>>
 
+export type Conversation = ReturnType<typeof wholeConversation>
+
 /** The loaded pages as one Conversation: its Messages oldest first, and the newest page's read marker. */
 function wholeConversation({ pages: [newest, ...older] }: InfiniteData<ConversationPage>) {
   return { ...newest, messages: [...older.toReversed(), newest].flatMap((page) => page.messages) }
@@ -132,6 +134,9 @@ export function useConversationUnreadCount() {
 }
 
 /** Members to message, by name or username. */
-export async function searchRecipients(query: string) {
-  return (await read(searchMessageRecipients({ query: { query } }))).items
+export function recipientSearchQuery(query: string) {
+  return queryOptions({
+    queryKey: ["message-recipients", query],
+    queryFn: async () => (await read(searchMessageRecipients({ query: { query } }))).items
+  })
 }

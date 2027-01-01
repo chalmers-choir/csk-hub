@@ -5,7 +5,7 @@ import { LocationsScreen, LocationsScreenSkeleton } from "@/features/events"
 import { locationsQuery } from "@/features/events/queries"
 
 export const Route = createFileRoute("/_app/admin/events/locations")({
-  staticData: { crumb: "adminEventLocations" },
+  staticData: { crumbLayout: "editor", crumb: "adminEventLocations" },
   loader: ({ context, location }) => load(context, location, locationsQuery),
   head: ({ match }) => pageTitle(match, match.context.t("Events.locations.title")),
   pendingComponent: LocationsScreenSkeleton,

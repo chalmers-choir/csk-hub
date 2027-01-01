@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react"
 import type { SessionSync } from "@/core/auth/session-sync"
 import { useLocale } from "@/core/i18n/I18nProvider"
 import { type Translator, useTranslations } from "@/core/i18n/translations"
-import { PAGE_SCROLLER } from "@/core/navigation/PageScroller"
+import { PAGE_SCROLLER } from "@/app/shell/PageScroller"
 import { NotFoundScreen, PendingScreen, RouteError } from "./ErrorScreens"
 import { routeTree } from "./routeTree.gen"
 
@@ -45,6 +45,8 @@ export function createAppRouter(queryClient: QueryClient, { history, t }: { hist
     defaultPreload: "intent",
     defaultPreloadStaleTime: 0,
     defaultPendingMs: 150,
+    // Long enough not to flicker; the default holds back a page that is ready for half a second.
+    defaultPendingMinMs: 200,
     defaultPendingComponent: PendingScreen,
     defaultErrorComponent: RouteError,
     defaultNotFoundComponent: NotFoundScreen,

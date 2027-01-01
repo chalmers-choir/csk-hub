@@ -1,5 +1,7 @@
+import type { IsoDate, LocalDateTime } from "../../core/dates"
 import type { RichTextDocument } from "../rich-text/document"
-import type { EventType, IsoDate, LocalDateTime, ParticipationMode, RegistrationQuestionKind } from "./model"
+import type { VoiceFamily } from "../voice/model"
+import type { EventType, ParticipationMode, RegistrationQuestionKind } from "./model"
 
 /** A question of the Registration form. `id` is empty until it is saved; a saved one keeps its answers. */
 export type RegistrationQuestionValues = {
@@ -31,7 +33,7 @@ export type EventFormValues = {
   contactName: string
   contactDetails: string
   costInfo: string
-  targets: { groupId: string; voiceFamily: string }[]
+  targets: { groupId: string; voiceFamily: VoiceFamily | "" }[]
   details: { label: string; value: string }[]
   /** Blank for no limit. */
   registrationCapacity: string

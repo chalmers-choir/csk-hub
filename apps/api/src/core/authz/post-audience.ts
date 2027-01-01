@@ -1,47 +1,38 @@
-import { GroupType } from "@csk-hub/shared/core/org-structure"
+import { periodIncludes } from "@csk-hub/shared/core/dates"
+import { matchesTarget } from "./audience-target"
 import type { AuthorizationActor, PostAudienceTarget, PostRelationships } from "./model"
 
 /** Memberships effective on this operation's Stockholm calendar date. */
-export function currentPostMemberships(actor: AuthorizationActor, relationships: PostRelationships) {
-  const { today } = relationships
-  return relationships.memberships.filter(
-    (m) => m.userId === actor.userId && m.startDate <= today && (m.endDate === null || m.endDate > today)
-  )
+export function currentPostMemberships(actor: AuthorizationActor, { memberships, today }: PostRelationships) {
+  return memberships.filter((membership) => membership.userId === actor.userId && periodIncludes(membership, today))
 }
 
-/** Current Section assignments, scoped like Event targets; self-reported capabilities play no part. */
+/** Whether the actor's Memberships today put them in this Target. */
 export function matchesPostTarget(
   actor: AuthorizationActor,
   target: PostAudienceTarget,
   relationships: PostRelationships
 ): boolean {
-  const current = currentPostMemberships(actor, relationships)
   if (target.groupId === null && target.voiceFamily === null) return false
-  if (target.groupId !== null && !current.some((m) => m.groupId === target.groupId)) return false
-  if (target.voiceFamily === null) return true
-  const scope = relationships.groups.find((g) => g.id === target.groupId)
-  return current.some((membership) => {
-    const group = relationships.groups.find((g) => g.id === membership.groupId)
-    return (
-      group?.type === GroupType.Section &&
-      membership.voice?.slice(0, 1) === target.voiceFamily &&
-      (scope?.type === GroupType.Choir
-        ? group.choirId === scope.id
-        : scope?.type === GroupType.Section
-          ? group.id === scope.id
-          : true)
-    )
+
+  const findGroup = (id: string | null) => relationships.groups.find((group) => group.id === id)
+  const memberships = currentPostMemberships(actor, relationships).map(({ groupId, voice }) => {
+    const group = findGroup(groupId)
+    return { groupId, voice, groupType: group?.type ?? null, choirId: group?.choirId ?? null }
   })
+
+  return matchesTarget({ ...target, groupType: findGroup(target.groupId)?.type ?? null }, memberships)
 }
 
-/** Order-independent. */
+/** Whether both name the same Targets, in any order. A list with duplicates never matches. */
 export function samePostTargets(left: readonly PostAudienceTarget[], right: readonly PostAudienceTarget[]): boolean {
-  const key = (target: PostAudienceTarget) => JSON.stringify([target.groupId, target.voiceFamily])
-  const keys = new Set(left.map(key))
-  return (
-    left.length === right.length &&
-    keys.size === left.length &&
-    new Set(right.map(key)).size === right.length &&
-    right.every((target) => keys.has(key(target)))
-  )
+  const leftKeys = new Set(left.map(targetKey))
+  const rightKeys = new Set(right.map(targetKey))
+  const hasDuplicates = leftKeys.size !== left.length || rightKeys.size !== right.length
+
+  return !hasDuplicates && leftKeys.size === rightKeys.size && leftKeys.isSubsetOf(rightKeys)
+}
+
+function targetKey({ groupId, voiceFamily }: PostAudienceTarget): string {
+  return JSON.stringify([groupId, voiceFamily])
 }

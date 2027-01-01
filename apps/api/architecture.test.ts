@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, test } from "bun:test"
-import { existsSync, readdirSync, readFileSync } from "node:fs"
-import { join } from "node:path"
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs"
+import { dirname, join, relative } from "node:path"
 import { projectFiles } from "archunit"
 
 // Paths are relative to this package, wherever the test runner started.
@@ -20,6 +20,35 @@ function specifiers(file: string): string[] {
   return [
     ...source.matchAll(/(?:\bfrom|\bimport|\bimport\(|\brequire\(|mock\.module\()\s*\(?\s*["']([^"'\n]+)["']/g)
   ].map(([, specifier]) => specifier as string)
+}
+
+/** The part of the app a source file belongs to, such as `features/events`, `core/auth` or `app`. */
+function areaOf(path: string) {
+  return path.split("/").slice(0, -1).slice(0, 2).join("/")
+}
+
+function isSourceFile(path: string) {
+  return statSync(join(root, "src", path), { throwIfNoEntry: false })?.isFile() ?? false
+}
+
+/** Imports that name a neighbour by alias, or climb out of their area with `../`. */
+function misplacedImports(file: string): string[] {
+  const from = relative("src", file)
+
+  return specifiers(file).filter((specifier) => {
+    const aliased = specifier.startsWith("@/")
+    if (!aliased && !specifier.startsWith(".")) return false
+
+    const target = aliased ? specifier.slice(2) : join(dirname(from), specifier)
+    // JSON such as the release notes lives outside the package, where no alias reaches.
+    if (target.startsWith("..")) return target.startsWith("../test/")
+
+    const module = ["", ".ts", ".tsx", "/index.ts"].map((ending) => target + ending).find(isSourceFile)
+    // A script that a test runs in another process names its modules from there.
+    if (!module) return false
+
+    return aliased === (areaOf(from) === areaOf(module))
+  })
 }
 
 /** The feature a file belongs to, or null when it sits outside `src/features`. */
@@ -44,6 +73,15 @@ describe("API architecture rules", () => {
 
   test("should not have circular dependencies", async () => {
     expect(await projectFiles().inFolder("src/**").should().haveNoCycles().check()).toEqual([])
+  })
+
+  // A relative import says "this is mine", an alias says "this comes from elsewhere", so a feature moves as a whole.
+  test("imports are relative inside a feature and aliased outside it", () => {
+    const violations = sourceFiles("src").flatMap((file) =>
+      misplacedImports(file).map((specifier) => `${file} -> ${specifier}`)
+    )
+
+    expect(violations).toEqual([])
   })
 
   test("core does not depend on features", async () => {

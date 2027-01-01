@@ -1,10 +1,5 @@
-import {
-  type EventResult,
-  type IsoDate,
-  stockholmDate,
-  type Weekday,
-  weeklyDates
-} from "@csk-hub/shared/features/events/model"
+import { type IsoDate, stockholmDate } from "@csk-hub/shared/core/dates"
+import { type EventResult, type Weekday, weeklyDates } from "@csk-hub/shared/features/events/model"
 import { and, eq, inArray } from "drizzle-orm"
 import { event, eventTarget } from "@/core/db/schema/events"
 import type { EventsAccess } from "./access"

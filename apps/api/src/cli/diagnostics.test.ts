@@ -5,9 +5,9 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { createSecureContext, TLSSocket } from "node:tls"
 import * as webpush from "web-push"
-import { createTestDatabase, describeWithDatabase } from "../../test/database"
-import { conversation, message } from "../core/db/schema/messaging"
-import { encrypt, parseKeys } from "../core/encryption"
+import { createTestDatabase, describeWithDatabase } from "@test/database"
+import { conversation, message } from "@/core/db/schema/messaging"
+import { encrypt, parseKeys } from "@/core/encryption"
 import { cliEnvironment, runCli } from "./test-support"
 
 setDefaultTimeout(30_000)
@@ -23,7 +23,13 @@ afterAll(() => {
 async function diagnose(environment: Record<string, string>) {
   const { code, output } = await runCli(
     ["diagnostics"],
-    { ...cliEnvironment.auth, DATABASE_URL: "postgresql://hub:hunter2@127.0.0.1:1/hub", REDIS_URL: "", ...environment },
+    {
+      ...cliEnvironment.auth,
+      APP_ORIGIN: "http://localhost:3000",
+      DATABASE_URL: "postgresql://hub:hunter2@127.0.0.1:1/hub",
+      REDIS_URL: "",
+      ...environment
+    },
     { entry: ["src/cli/index.ts"] }
   )
   for (const secret of secrets) expect(output).not.toContain(secret)
@@ -115,8 +121,15 @@ test("missing and invalid settings fail by name", async () => {
   })
   expect(output).toContain("✗ Settings: missing or invalid REDIS_URL, MESSAGE_ENCRYPTION_KEYS")
   expect(output).toContain("✗ Live updates: missing or invalid settings. Check REDIS_URL.")
-  expect(output).toContain("✗ Email: missing settings. Check SMTP_PASSWORD, SMTP_FROM.")
+  expect(output).toContain("✗ Email: SMTP_HOST must be a hostname or IP address")
   expect(output).toContain("✗ Push notifications: missing settings. Check VAPID_PRIVATE_KEY.")
+  expect(code).toBe(1)
+})
+
+test("diagnostics reports an unknown deployment environment rather than a default in a production image", async () => {
+  const { code, output } = await diagnose({ NODE_ENV: "production", ENVIRONMENT: "" })
+  expect(output).toContain("Environment unknown")
+  expect(output).toContain("✗ Settings: missing or invalid ENVIRONMENT")
   expect(code).toBe(1)
 })
 
@@ -171,13 +184,13 @@ test("email is checked by signing in, and nothing is sent", async () => {
   expect(commands).not.toContain("MAIL")
 })
 
-test("email without a password needs neither sign-in nor encryption", async () => {
+test("an unauthenticated relay must negotiate TLS", async () => {
   const commands: string[] = []
   const { port } = await listen((socket) => {
     socket.write("220 localhost\r\n")
     socket.on("data", (data) => {
       commands.push(data.toString().trim().split(" ")[0]?.toUpperCase() ?? "")
-      socket.write(commands.at(-1) === "QUIT" ? "221 bye\r\n" : "250 localhost\r\n")
+      socket.write(commands.at(-1) === "STARTTLS" ? "500 unsupported\r\n" : "250 localhost\r\n")
     })
   })
   const settings = {
@@ -186,7 +199,8 @@ test("email without a password needs neither sign-in nor encryption", async () =
     SMTP_PORT: String(port),
     SMTP_FROM: "hub@example.test"
   }
-  expect((await diagnose(settings)).output).toContain("✓ Email")
+  expect((await diagnose(settings)).output).toContain("✗ Email: connection failed")
+  expect(commands).toContain("STARTTLS")
   expect(commands).not.toContain("AUTH")
 })
 

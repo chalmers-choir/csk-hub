@@ -1,0 +1,81 @@
+{
+  "version": "0.15.0",
+  "date": "2026-12-31",
+  "locales": {
+    "en": {
+      "summary": "A more personal, compact and easier-to-navigate Hub.",
+      "changes": [
+        {
+          "title": "Profile pictures and account settings",
+          "description": "Add or change your profile picture, manage your account in one place and find members more easily."
+        },
+        {
+          "title": "Events and rehearsals",
+          "description": "A clearer calendar, RSVP status, choir colours and separate organizer response lists make planning easier."
+        },
+        {
+          "title": "News and messages",
+          "description": "More compact posts, clearer audiences, improved loading and smoother navigation."
+        },
+        {
+          "title": "Home screen",
+          "description": "See your next relevant event, unread news and shortcuts to members and other choir apps."
+        },
+        {
+          "title": "Administration and sign-in",
+          "description": "Simpler member invitations and password recovery, correction of member details, and clearer management of application clients."
+        }
+      ]
+    },
+    "sv": {
+      "summary": "Ett mer personligt, kompakt och lättnavigerat Hub.",
+      "changes": [
+        {
+          "title": "Profilbilder och kontoinställningar",
+          "description": "Lägg till eller byt profilbild, hantera ditt konto på ett ställe och hitta medlemmar enklare."
+        },
+        {
+          "title": "Evenemang och repetitioner",
+          "description": "En tydligare kalender, svarsstatus, körfärger och separata svarslistor för arrangörer gör planeringen enklare."
+        },
+        {
+          "title": "Nyheter och meddelanden",
+          "description": "Kompaktare inlägg, tydligare målgrupper, bättre laddningsvyer och smidigare navigering."
+        },
+        {
+          "title": "Startsidan",
+          "description": "Se ditt nästa relevanta evenemang, olästa nyheter och genvägar till medlemmar och andra körappar."
+        },
+        {
+          "title": "Administration och inloggning",
+          "description": "Enklare medlemsinbjudningar och lösenordsåterställning, korrigering av medlemsuppgifter och tydligare hantering av applikationsklienter."
+        }
+      ]
+    },
+    "de": {
+      "summary": "Ein persönlicheres, kompakteres und übersichtlicheres Hub.",
+      "changes": [
+        {
+          "title": "Profilbilder und Kontoeinstellungen",
+          "description": "Profilbild hinzufügen oder ändern, das Konto an einem Ort verwalten und Mitglieder leichter finden."
+        },
+        {
+          "title": "Veranstaltungen und Proben",
+          "description": "Ein übersichtlicher Kalender, Rückmeldestatus, Chorfarben und separate Antwortlisten für Organisatoren erleichtern die Planung."
+        },
+        {
+          "title": "Neuigkeiten und Nachrichten",
+          "description": "Kompaktere Beiträge, klarere Zielgruppen, verbesserte Ladeansichten und flüssigere Navigation."
+        },
+        {
+          "title": "Startseite",
+          "description": "Die nächste relevante Veranstaltung, ungelesene Neuigkeiten und Verknüpfungen zu Mitgliedern und anderen Chor-Apps anzeigen."
+        },
+        {
+          "title": "Administration und Anmeldung",
+          "description": "Einfachere Einladungen und Passwortwiederherstellung, Korrektur von Mitgliedsdaten und übersichtlichere Verwaltung von Anwendungsclients."
+        }
+      ]
+    }
+  }
+}

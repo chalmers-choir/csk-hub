@@ -15,7 +15,7 @@ free.
    bun install
    ```
 
-2. Create your environment file. Its values work as they are, and emails are written to the API's log:
+2. Create your environment file. Local email goes to [Mailpit](http://127.0.0.1:8025). Set the two S3 credentials for a local Garage bucket named `csk-hub-local` before starting the API. For a disposable instance, run `bun tools/test-storage.ts bun run dev` in step 3. Its files disappear when you stop the command.
 
    ```bash
    cp .env.example .env
@@ -66,7 +66,8 @@ The API logs which optional features are on when it starts.
   haven't answered the coming ones.
 - **Messages:** Direct and Group Conversations between the demo accounts, some unread.
 
-The app has no pages yet for Registrations and Attendance, so those are only in the database.
+Registration is only in the database for now. Recent events expose the attendance workflow; historical
+attendance remains accessible from their event pages.
 
 All accounts have the password `password`:
 
@@ -103,7 +104,7 @@ confirmation in the menu.
 | The API exits with "Invalid environment variables" or "Missing BETTER_AUTH_SECRET" | Compare `.env` with `.env.example`; the message names the variable. |
 | Commands can't connect to the database | Check that `docker compose -f deploy/compose.dev.yml ps` shows `postgres` running, and that `DATABASE_URL` uses port 5433. |
 | Pages fail after you pull new changes | Run `bun install` and restart `bun run dev`, which applies migrations. |
-| You need the link in an activation or reset email | With `EMAIL_MODE=log`, it is in the API's output. |
+| You need the link in an activation or reset email | Open [Mailpit](http://127.0.0.1:8025). For an older .env, copy the mail settings from .env.example. |
 | You work in several worktrees | They share the containers. Give each its own database name in `DATABASE_URL` and its own `REDIS_KEY_PREFIX`. |
 
 ## Next

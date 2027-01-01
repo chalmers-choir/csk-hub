@@ -1,4 +1,4 @@
-import { createContext, useContext } from "react"
+import { createContext, use } from "react"
 
 export type ValidationIssue = {
   message?: string
@@ -17,5 +17,5 @@ export const ValidationMessagesContext = createContext<ValidationFormatter>(miss
 
 /** Returns the field formatter, which throws if called without a provided value. Fields without validator errors need none. */
 export function useValidationFormatter() {
-  return useContext(ValidationMessagesContext)
+  return use(ValidationMessagesContext)
 }

@@ -9,7 +9,7 @@ import {
   sendMessageMutation,
   startConversationMutation
 } from "./mutations"
-import { conversationsQueryKey, searchRecipients } from "./queries"
+import { conversationsQueryKey, recipientSearchQuery } from "./queries"
 
 type Request = { method: string; path: string; body: unknown }
 
@@ -147,7 +147,7 @@ test("adding members forwards every selection", async () => {
 
 test("a failed member search is an error, so the picker offers a retry instead of showing no members", async () => {
   answer = refusal(500, "INTERNAL")
-  await expect(searchRecipients("ada")).rejects.toThrow()
+  await expect(new QueryClient().query(recipientSearchQuery("ada"))).rejects.toThrow()
 })
 
 test("all Group Conversation commands report missing authentication", async () => {

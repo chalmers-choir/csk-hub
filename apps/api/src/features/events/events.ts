@@ -1,13 +1,11 @@
+import { addDays, type IsoDate, stockholmDate, stockholmInstant, stockholmToday } from "@csk-hub/shared/core/dates"
+import { isInOrganisationYear } from "@csk-hub/shared/core/org-structure"
 import { eventDocument } from "@csk-hub/shared/features/events/event-document"
 import {
-  addDays,
   collectsRegistrations,
   DEFAULT_PARTICIPATION_MODE,
   type EventType,
-  type EventViolation,
-  type IsoDate,
-  type ParticipationMode,
-  stockholmInstant
+  type ParticipationMode
 } from "@csk-hub/shared/features/events/model"
 import type { VoiceFamily } from "@csk-hub/shared/features/voice/model"
 import { eq } from "drizzle-orm"
@@ -74,7 +72,8 @@ export type EventInput = {
 /**
  * Creates a Draft with its extension row, Targets and Event details, in one transaction. Without
  * a Participation mode it takes the type's default. A Location and an Organiser group must be
- * active, as must every Target group. A Series, if given, is the one this Event is an occurrence of.
+ * active, as must every Target group. Of the annual Groups, this year's may organise, and those of
+ * the Event's own year may be Targets. A Series, if given, is the one this Event is an occurrence of.
  */
 export function createEvent(
   database: Database,
@@ -87,7 +86,7 @@ export function createEvent(
       .values({ ...values, status: "Draft", createdBy: input.createdBy, seriesId: input.seriesId ?? null })
       .returning({ id: event.id })
     if (!created) throw new Error("Event creation did not return a record.")
-    await writeParts(tx, created.id, input, new Set())
+    await writeParts(tx, created.id, input, { startsAt: values.startsAt, keptGroups: new Set() })
     if (collectsRegistrations(values.participationMode)) {
       await saveRegistrationQuestions(tx, created.id, input.registration?.questions ?? [])
     }
@@ -130,7 +129,7 @@ export function updateEvent(database: Database, { eventId, ...input }: EventInpu
     await tx.delete(eventTarget).where(eq(eventTarget.eventId, eventId))
     await tx.delete(eventDetail).where(eq(eventDetail.eventId, eventId))
     const kept = new Set(currentTargets.flatMap(({ groupId }) => (groupId ? [groupId] : [])))
-    await writeParts(tx, eventId, input, kept)
+    await writeParts(tx, eventId, input, { startsAt: values.startsAt, keptGroups: kept })
     if (collectsRegistrations(values.participationMode)) {
       await saveRegistrationQuestions(tx, eventId, input.registration?.questions ?? [])
       await fillOpenPlaces(tx, await lockRegistrationEvent(tx, eventId), new Date())
@@ -196,10 +195,7 @@ async function eventValues(tx: Transaction, input: EventInput, current: CurrentR
 
   if (locationId) await requireLocation(tx, locationId, locationId === current?.locationId)
   if (organiserGroupId) {
-    await requireGroup(tx, organiserGroupId, organiserGroupId === current?.organiserGroupId, {
-      missing: "organiser-group-not-found",
-      archived: "organiser-group-archived"
-    })
+    await requireOrganiser(tx, organiserGroupId, organiserGroupId === current?.organiserGroupId)
   }
 
   const participationMode = input.participationMode ?? DEFAULT_PARTICIPATION_MODE[input.type]
@@ -256,7 +252,12 @@ function scheduleInstants(schedule: EventSchedule) {
   return { startsAt, endsAt: stockholmInstant(addDays(schedule.lastDay, 1)) as Date }
 }
 
-async function writeParts(tx: Transaction, eventId: string, input: EventInput, keptGroups: Set<string>) {
+async function writeParts(
+  tx: Transaction,
+  eventId: string,
+  input: EventInput,
+  { startsAt, keptGroups }: { startsAt: Date; keptGroups: Set<string> }
+) {
   await writeExtension(tx, eventId, input)
 
   const targets = input.targets ?? []
@@ -265,10 +266,7 @@ async function writeParts(tx: Transaction, eventId: string, input: EventInput, k
   }
   const groupIds = [...new Set(targets.flatMap(({ groupId }) => (groupId ? [groupId] : [])))]
   for (const groupId of groupIds) {
-    await requireGroup(tx, groupId, keptGroups.has(groupId), {
-      missing: "target-group-not-found",
-      archived: "target-group-archived"
-    })
+    await requireTargetGroup(tx, groupId, { startsAt, alreadyUsed: keptGroups.has(groupId) })
   }
   if (targets.length > 0) {
     await tx.insert(eventTarget).values(targets.map(({ groupId, voiceFamily }) => ({ eventId, groupId, voiceFamily })))
@@ -322,14 +320,25 @@ async function requireLocation(tx: Transaction, locationId: string, alreadyUsed:
   if (!row.active && !alreadyUsed) throw new RuleViolation("location-archived")
 }
 
-/** A group the Event may name, locked against concurrent archiving. An archived one only if the Event already had it. */
-async function requireGroup(
+/** Locked against concurrent archiving. An archived Group, or last year's committee, stays only if the Event has it. */
+async function requireOrganiser(tx: Transaction, groupId: string, alreadyUsed: boolean) {
+  const group = await lockGroupForReference(tx, groupId)
+  if (!group) throw new RuleViolation("organiser-group-not-found")
+  if (alreadyUsed) return
+  if (!group.active) throw new RuleViolation("organiser-group-archived")
+  if (!isInOrganisationYear(group.organisationYear, stockholmToday()))
+    throw new RuleViolation("organiser-group-other-year")
+}
+
+/** Locked against concurrent archiving. A committee has members only in its own year, so the Event must be in it. */
+async function requireTargetGroup(
   tx: Transaction,
   groupId: string,
-  alreadyUsed: boolean,
-  violations: { missing: EventViolation; archived: EventViolation }
+  { startsAt, alreadyUsed }: { startsAt: Date; alreadyUsed: boolean }
 ) {
-  const row = await lockGroupForReference(tx, groupId)
-  if (!row) throw new RuleViolation(violations.missing)
-  if (!row.active && !alreadyUsed) throw new RuleViolation(violations.archived)
+  const group = await lockGroupForReference(tx, groupId)
+  if (!group) throw new RuleViolation("target-group-not-found")
+  if (!group.active && !alreadyUsed) throw new RuleViolation("target-group-archived")
+  if (!isInOrganisationYear(group.organisationYear, stockholmDate(startsAt)))
+    throw new RuleViolation("target-group-other-year")
 }

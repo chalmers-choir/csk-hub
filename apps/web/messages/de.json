@@ -2,6 +2,12 @@
   "HomePage": {
     "greeting": "Hallo {name}",
     "greetingAnonymous": "Willkommen",
+    "shortcuts": {
+      "ops": "CSK Ops",
+      "label": "Schnellzugriff",
+      "klokkylen": "Klokkylen",
+      "utantill": "Utantill"
+    },
     "events": {
       "title": "Als Nächstes",
       "seeAll": "Alle Termine",
@@ -17,7 +23,7 @@
     "news": {
       "title": "Neuigkeiten",
       "seeAll": "Alle Neuigkeiten",
-      "empty": "Noch wurde nichts veröffentlicht."
+      "empty": "Keine ungelesenen Beiträge."
     }
   },
   "WhatsNew": {
@@ -38,12 +44,30 @@
       "privacyTitle": "Datenschutzerklärung",
       "supportTitle": "Support",
       "contactTitle": "Kontakt",
-      "supportIntro": "Brauchst du Hilfe mit CSK Hub? Kontaktiere uns per E-Mail.",
+      "supportIntro": "Brauchst du Hilfe mit CSK Hub? Hier findest du Anleitungen für den Einstieg. Du kannst uns auch per E-Mail kontaktieren.",
       "supportDetails": "Beschreibe, was du tun wolltest, was schiefgelaufen ist und welches Gerät und welchen Browser du nutzt. Sende niemals dein Passwort oder deine Zwei-Faktor-Codes.",
       "loginHelpTitle": "Probleme bei der Anmeldung?",
       "loginHelpBody": "Verwende dein bestehendes Hub-Konto. Wenn du dein Passwort vergessen hast, kannst du es unten zurücksetzen lassen. Bei Problemen mit dem Kontozugang oder der Zwei-Faktor-Anmeldung schreibe uns eine E-Mail.",
       "resetPassword": "Passwort zurücksetzen",
-      "signIn": "Bei Hub anmelden"
+      "signIn": "Bei Hub anmelden",
+      "installationTitle": "CSK Hub installieren",
+      "installationIntro": "Du kannst Hub ohne App-Store zum Home-Bildschirm oder Computer hinzufügen. Öffne Hub im Browser und folge der Anleitung für dein Gerät.",
+      "iosTitle": "iPhone und iPad (Safari)",
+      "iosStep1": "Öffne das Teilen-Menü (bei Bedarf über das Seitenmenü).",
+      "iosStep2": "Wähle Zum Home-Bildschirm. Falls die Option Als Web-App öffnen angezeigt wird, lass sie aktiviert und tippe auf Hinzufügen.",
+      "iosStep3": "Öffne CSK Hub über das neue Symbol auf dem Home-Bildschirm und melde dich an.",
+      "androidTitle": "Android (Chrome)",
+      "androidStep1": "Öffne das Menü mit den drei Punkten neben der Adressleiste.",
+      "androidStep2": "Wähle App installieren oder Installieren und Verknüpfung erstellen und anschließend Installieren. In älteren Versionen kann die Option Zum Startbildschirm hinzufügen heißen.",
+      "androidStep3": "Öffne das neue CSK-Hub-Symbol und melde dich an.",
+      "desktopTitle": "Computer (optional)",
+      "desktopBody": "Öffne Hub auf dem Mac in Safari und wähle Ablage → Zum Dock hinzufügen. In Chrome auf dem Computer nutze das Installationssymbol in der Adressleiste oder die Option Seite als App installieren im Browsermenü. Du kannst Hub auch weiterhin im normalen Browser verwenden.",
+      "notificationsTitle": "Benachrichtigungen aktivieren",
+      "notificationsIntro": "Benachrichtigungen werden für jedes Gerät einzeln eingerichtet. Auf dem iPhone und iPad brauchst du iOS oder iPadOS 16.4 oder neuer und musst Hub über sein Symbol auf dem Home-Bildschirm öffnen.",
+      "notificationStep1": "Melde dich an, öffne das Menü über dein Profilbild und gehe zu <settings>Einstellungen</settings>. Wähle den Tab Benachrichtigungen.",
+      "notificationStep2": "Wähle Benachrichtigungen aktivieren und erlaube sie, wenn dein Gerät danach fragt.",
+      "notificationStep3": "Wähle Test senden, um zu prüfen, ob die Benachrichtigungen funktionieren.",
+      "notificationHelp": "Wenn du die Berechtigung verweigert hast, erlaube Benachrichtigungen für CSK Hub in den Geräte- oder Browsereinstellungen und versuche es erneut. Überprüfe Fokus oder Nicht stören, falls du die Testbenachrichtigung nicht siehst. In denselben Hub-Einstellungen kannst du Benachrichtigungen deaktivieren."
     },
     "privacy": {
       "viewLabel": "Ansicht der Datenschutzerklärung",
@@ -125,6 +149,10 @@
             "label": "Echtzeit-Zustellung",
             "body": "Wenn Redis aktiv ist, kann der Stream des Kontos weiterhin Zustell-IDs unter einem Schlüssel enthalten, der von der Konto-ID abgeleitet ist. Der Stream läuft 24 Stunden nach dem letzten Schreibvorgang ab."
           },
+          "profilePictures": {
+            "label": "Profilbilddateien",
+            "body": "Die Bildadresse des Kontos wird in derselben Datenbanktransaktion wie die Kontolöschung entfernt und die verwaltete WebP-Datei zur Löschung vorgemerkt. Über die alte Adresse ist das Bild nicht mehr abrufbar. Die Datei und ihr Speicherdatensatz können bis zum Ablauf der Speicherfrist und zur erfolgreichen Bereinigung erhalten bleiben."
+          },
           "copies": {
             "label": "Inhalte, Protokolle, Sicherungen und externe Kopien",
             "body": "Text und Kontext können eine Person in gespeicherten Beiträgen, Nachrichten, Veranstaltungsbeschreibungen und Gruppennamen weiterhin identifizierbar machen. Betriebsprotokolle, Sicherungskopien, E-Mails, zugestellte Push-Nachrichten sowie Daten bei verbundenen Diensten, im Browser und auf Geräten werden separat behandelt. Das gilt auch für Token und Daten, die bereits an einen anderen Dienst übermittelt wurden. Melde dich bei uns, wenn du bestimmte Angaben entfernen lassen möchtest."
@@ -147,6 +175,11 @@
         "body": "Wir erfassen aktuelle und frühere Mitgliedschaften in Chören, Stimmgruppen und anderen Gruppen mit Beginn, Ende und gegebenenfalls Stimmlage. Wir speichern auch Ämter mit ihren Zeiträumen und Vereinsjahren, die Stimmlagen, die du singen kannst, und deine gespeicherte Spracheinstellung. Manche Angaben kannst du selbst ändern. Andere tragen die Chorverwaltung und Personen mit der entsprechenden Gruppenberechtigung ein.",
         "details": "Unser berechtigtes Interesse nach Art. 6 Abs. 1 Buchst. f besteht darin, Mitgliedschaften und Ämter zu dokumentieren, Zugänge zu vergeben und Choraktivitäten zu planen. Angemeldete Mitglieder können die im Verzeichnis angezeigten Profil- und Chorinformationen sehen. Andere Mitglieder sehen deine E-Mail-Adresse in der Profilansicht nicht. Die berechtigte Kontoverwaltung kann sie einsehen."
       },
+      "profilePictures": {
+        "title": "Profilbilder",
+        "body": "Ein Profilbild ist freiwillig. Du wählst das Bild selbst aus und schneidest es zu. Der Hub speichert das zugeschnittene Bild als WebP-Datei ohne die ursprünglichen Bildmetadaten in einem privaten Dateispeicher, verknüpft mit deinem Konto. Das Bild hilft Mitgliedern, einander zu erkennen. Aktive, angemeldete Hub-Mitglieder können dein Bild sehen; es ist nicht öffentlich.",
+        "details": "Ein verbundener Dienst kann bei der Anmeldung die Adresse deines Profilbilds erhalten. Die Adresse allein gewährt aber keinen Zugriff auf die Bilddatei. Dienste mit ausdrücklicher Berechtigung zum Lesen von Mitgliederbildern können das aktuelle Bild jedes aktiven Mitglieds abrufen. Du kannst dein Bild jederzeit in deinem Profil ändern oder entfernen. Nach der Deaktivierung deines Kontos bleibt das Bild gespeichert, ist im Hub aber nicht mehr abrufbar. Beim Ersetzen oder Entfernen des Bilds oder bei der Kontolöschung wird der Zugriff auf die alte Datei gesperrt und die Datei nach Ablauf der Speicherfrist im Rahmen der Speicherbereinigung gelöscht. Kopien, die andere Dienste bereits erhalten haben oder die in Sicherungen enthalten sind, werden separat behandelt."
+      },
       "content": {
         "title": "Beiträge und Unterhaltungen",
         "body": "Der Hub speichert Titel und Inhalte von Beiträgen, Entwürfe, Autorinnen und Autoren, Bearbeitende, veröffentlichende Gruppen und Zielgruppen, Zeitpunkte und den Lesestatus. In Einzel- und Gruppenunterhaltungen speichern wir Teilnehmende, Gruppennamen und Mitgliedschaftsverläufe, Nachrichtentexte, Sendezeit und Absender sowie den Lesefortschritt der Teilnehmenden. Nachrichtentexte sind in unserer Datenbank verschlüsselt. Sie sind nicht Ende-zu-Ende-verschlüsselt: Wer den Hub betreibt, hat den Schlüssel und könnte sie technisch lesen. Gruppennamen, Teilnehmende und Zeitpunkte sind nicht verschlüsselt.",
@@ -155,11 +188,11 @@
       "events": {
         "title": "Veranstaltungen und Anwesenheit",
         "body": "Bei Proben und anderen Veranstaltungen speichern wir Zu- und Absagen und deren Zeitpunkt, Kommentare, vorgegebene oder frei formulierte Abwesenheitsgründe, Anmeldungen und den Zeitpunkt ihres Widerrufs sowie Antworten auf Anmeldefragen. Wir speichern auch die erfasste Anwesenheit, wer sie wann erfasst hat und wer die Veranstaltung erstellt hat, leitet oder dafür verantwortlich ist.",
-        "details": "Unser berechtigtes Interesse nach Art. 6 Abs. 1 Buchst. f besteht darin, Veranstaltungen zu planen und durchzuführen und die Teilnahme zu dokumentieren. Du gibst deine Antworten und Anmeldedaten ein. Berechtigte Organisierende erfassen Anwesenheit und Zuständigkeiten. Kommentare zu Zu- oder Absagen und Abwesenheitsgründe sehen du und berechtigte Organisierende. Bei manchen Veranstaltungen ist eine Antwort für die Anmeldung oder ein Grund für die Absage erforderlich. Verwende möglichst einen allgemeinen Grund und vermeide sensible Angaben wie eine Diagnose im Freitext."
+        "details": "Unser berechtigtes Interesse nach Art. 6 Abs. 1 Buchst. f besteht darin, Veranstaltungen zu planen und durchzuführen und die Teilnahme zu dokumentieren. Du gibst deine Antworten und Anmeldedaten ein. Du kannst deine eigene Anwesenheit melden. Berechtigte Organisierende und Administrierende können die Anwesenheit erfassen und korrigieren, ebenso die Stimmverantwortlichen für Mitglieder ihrer Stimmgruppe bei Proben und Konzerten. Die Anwesenheit ist nur für dich und die zuständigen Personen sichtbar. Mitglieder, die eine Veranstaltung sehen können, sehen die Zusagen, bei Chorproben nach Stimmlage gruppiert. Organisierende sehen alle Antworten und deren Zeitpunkt. Kommentare zu Zu- oder Absagen und Abwesenheitsgründe sehen nur du, die Organisierenden der Veranstaltung und die Administrierenden. Bei manchen Veranstaltungen ist eine Antwort für die Anmeldung oder ein Grund für die Absage erforderlich. Verwende möglichst einen allgemeinen Grund und vermeide sensible Angaben wie eine Diagnose im Freitext."
       },
       "security": {
         "title": "Anmeldung, Sicherheit und Mitteilungen",
-        "body": "Der Hub speichert einen Hash deines Passworts, Sitzungstoken und deren Ablaufzeit, IP-Adressen und Browserdaten zur Sitzung sowie vorübergehende Prüfdaten für Einladungen, Kontowiederherstellung und Anmeldecodes. Wenn du Zwei-Faktor-Authentifizierung oder Passkeys einrichtest, speichert er die notwendigen Zwei-Faktor-Daten und Wiederherstellungscodes oder öffentliche Passkey-Schlüssel, Zugangsdatenkennungen und Geräteinformationen.",
+        "body": "Der Hub speichert einen Hash deines Passworts, Sitzungstoken und deren Ablaufzeit, IP-Adressen und Browserdaten zur Sitzung sowie vorübergehende Prüfdaten für Einladungen und Kontowiederherstellung. Wenn du Zwei-Faktor-Authentifizierung oder Passkeys einrichtest, speichert er die notwendigen Zwei-Faktor-Daten und Wiederherstellungscodes oder öffentliche Passkey-Schlüssel, Zugangsdatenkennungen und Geräteinformationen.",
         "details": "Unser berechtigtes Interesse nach Art. 6 Abs. 1 Buchst. f besteht darin, Konten zu schützen und den Dienst verfügbar zu halten. Für im Browser angeforderte Push-Mitteilungen speichern wir Gerätebezeichnung, Abonnementadresse und Verschlüsselungsschlüssel, Browserdaten und Zustellstatus. Der Hub speichert auch Aktivitäts- und Zustelldaten, die Titel, Vorschauen und Links enthalten können. Du kannst Push-Mitteilungen in den Hub-Einstellungen ausschalten oder die Berechtigung im Browser entziehen."
       },
       "sharing": {
@@ -175,7 +208,7 @@
       "retention": {
         "title": "Speicherdauer",
         "body": "Wir speichern Kontodaten so lange, wie sie für den Zugang und die Mitgliederverwaltung gebraucht werden. Eine Deaktivierung beendet die Sitzungen und sperrt die Anmeldung. Das Konto, der Mitgliedschaftsverlauf und Inhalte bleiben im Hub und das Konto kann wieder aktiviert werden. Der Hub löscht deaktivierte Konten nicht nach einer festgelegten Frist automatisch. Wir speichern gemeinsame Chordaten so lange, wie sie für die Organisation der Aktivitäten und die Dokumentation ihrer Geschichte erforderlich sind.",
-        "details": "Einladungslinks laufen nach sieben Tagen ab, Codes zur E-Mail-Bestätigung nach fünf Minuten. Abgelaufene Links und Codes sind ungültig. Zustelldaten, die älter als sieben Tage sind, können automatisch bereinigt werden, wenn der Zustelldienst läuft. Betriebsprotokolle können Anfragepfade, Statuscodes und E-Mail-Adressen enthalten, die mit bestimmten Kontonachrichten zusammenhängen. Die Aufbewahrung von Protokollen, betrieblichen Sicherungskopien und bereits weitergegebenen Daten richtet sich nach den beteiligten Systemen. Kontaktiere uns, wenn du wissen möchtest, welche Fristen für deine Daten gelten."
+        "details": "Einladungs- und Passwort-Links laufen nach einer Stunde ab, E-Mail-Bestätigungslinks nach fünf Minuten. Abgelaufene Links sind ungültig. Zustelldaten, die älter als sieben Tage sind, können automatisch bereinigt werden, wenn der Zustelldienst läuft. Betriebsprotokolle können Anfragepfade, Statuscodes und E-Mail-Adressen enthalten, die mit bestimmten Kontonachrichten zusammenhängen. Die Aufbewahrung von Protokollen, betrieblichen Sicherungskopien und bereits weitergegebenen Daten richtet sich nach den beteiligten Systemen. Kontaktiere uns, wenn du wissen möchtest, welche Fristen für deine Daten gelten."
       },
       "erasure": {
         "title": "Was bei der Kontolöschung entfernt wird",
@@ -188,36 +221,6 @@
         "body": "Du kannst Auskunft und eine Kopie deiner Daten verlangen. Du kannst auch Berichtigung, Löschung oder Einschränkung der Verarbeitung verlangen oder Widerspruch einlegen. Du kannst Datenübertragbarkeit verlangen, wenn Daten automatisiert auf Grundlage einer Einwilligung oder eines Vertrags verarbeitet werden. Beruht die Verarbeitung auf deiner Einwilligung, kannst du sie jederzeit mit Wirkung für die Zukunft widerrufen. Der Hub steuert Berechtigungen anhand von Kontostatus und Rollen. Er trifft keine ausschließlich automatisierten Entscheidungen mit rechtlichen oder ähnlich erheblichen Auswirkungen für dich.",
         "details": "Sende deine Anfrage an <email></email>. Wir können Angaben zur Bestätigung deiner Identität anfordern. Wir antworten in der Regel innerhalb eines Monats. Du kannst dich auch bei der <imy>schwedischen Datenschutzaufsicht IMY</imy> oder einer anderen zuständigen Aufsichtsbehörde beschweren."
       }
-    },
-    "activation": {
-      "pageTitle": "Konto aktivieren",
-      "title": "Aktiviere dein CSK-Konto",
-      "description": "Lege ein Passwort fest, um die Erstellung deines Kontos abzuschließen.",
-      "privacyNotice": "Lies die <policy>Datenschutzerklärung</policy>, bevor du dein Konto aktivierst. Sie öffnet sich in einem neuen Tab.",
-      "privacyRead": "Ich habe die Datenschutzerklärung gelesen.",
-      "password": "Passwort",
-      "confirmPassword": "Passwort bestätigen",
-      "submitting": "Wird aktiviert…",
-      "submit": "Konto aktivieren",
-      "completeTitle": "Konto aktiviert",
-      "completeDescription": "Du wirst zu CSK Hub weitergeleitet…",
-      "continue": "Weiter zu CSK Hub",
-      "invalidLink": "Dieser Aktivierungslink ist ungültig oder abgelaufen.",
-      "requestFreshLink": "Neuen Passwort-Link anfordern",
-      "errors": {
-        "password-required": "Ein Passwort ist erforderlich.",
-        "password-too-short": "Das Passwort muss mindestens {count} Zeichen enthalten.",
-        "confirm-password-required": "Bestätige dein Passwort.",
-        "passwords-mismatch": "Die Passwörter stimmen nicht überein.",
-        "invalid-link": "Dieser Aktivierungslink ist ungültig oder abgelaufen.",
-        "unavailable": "Dein Konto kann derzeit nicht aktiviert werden. Bitte versuche es erneut."
-      }
-    },
-    "activationFailed": {
-      "pageTitle": "Aktivierungslink abgelaufen",
-      "title": "Aktivierungslink abgelaufen",
-      "description": "Dieser Aktivierungslink ist ungültig, abgelaufen oder wurde bereits verwendet.",
-      "requestFreshLink": "Neuen Passwort-Link anfordern"
     },
     "signInError": {
       "title": "Anmeldung fehlgeschlagen",
@@ -234,7 +237,6 @@
     "login": {
       "pageTitle": "Anmelden",
       "title": "Anmelden",
-      "description": "Melde dich mit der E-Mail-Adresse und dem Passwort deines Chorkontos an",
       "identifier": "E-Mail oder Benutzername",
       "password": "Passwort",
       "rememberMe": "Angemeldet bleiben",
@@ -253,6 +255,7 @@
       },
       "errors": {
         "invalidCredentials": "Anmeldung nicht möglich. Prüfe deine E-Mail-Adresse oder deinen Benutzernamen und dein Passwort und versuche es erneut.",
+        "emailNotVerified": "Bestätige deine E-Mail-Adresse über den gerade gesendeten Link und melde dich erneut an.",
         "oauthRequestExpired": "Diese Anmeldeanfrage ist abgelaufen. Kehre zur Anwendung zurück und versuche es erneut.",
         "unavailable": "Anmeldung derzeit nicht möglich. Prüfe deine Verbindung und versuche es erneut.",
         "passkeyFailed": "Anmeldung mit deinem Passkey nicht möglich. Versuche es erneut oder nutze E-Mail und Passwort.",
@@ -272,6 +275,7 @@
       "resetDescription": "Gib deine E-Mail-Adresse ein und bestätige dein neues Passwort.",
       "resetCompleteTitle": "Passwort aktualisiert",
       "resetCompleteDescription": "Dein Passwort wurde geändert. Melde dich mit deinem neuen Passwort an, um fortzufahren.",
+      "verificationRequired": "Dein Passwort wurde gesetzt. Öffne den Link zur E-Mail-Bestätigung und melde dich dann an.",
       "invalidLink": "Dieser Link zum Zurücksetzen ist ungültig oder abgelaufen. Fordere unten einen neuen an.",
       "email": "E-Mail",
       "newPassword": "Neues Passwort",
@@ -331,6 +335,10 @@
     }
   },
   "Ui": {
+    "loadMore": "Mehr laden",
+    "loadingMore": "Weitere Einträge werden geladen…",
+    "retryLoadMore": "Erneut versuchen",
+    "cancel": "Abbrechen",
     "close": "Schließen",
     "closeToast": "Benachrichtigung schließen",
     "more": "Mehr",
@@ -349,6 +357,7 @@
     "leave": "Verlassen"
   },
   "Navigation": {
+    "backToHome": "Zur Startseite",
     "admin": "Verwaltung",
     "myAccount": "Mein Konto",
     "news": "Neuigkeiten",
@@ -376,12 +385,13 @@
       "adminUsers": "Mitglieder",
       "adminNotifications": "Benachrichtigungen",
       "adminGigGroups": "Gig-Ensembles",
-      "adminEvents": "Veranstaltungen",
-      "adminEventsNew": "Neue Veranstaltung",
+      "adminAllEvents": "Alle Veranstaltungen",
+      "adminAllPosts": "Alle Beiträge",
+      "adminEvents": "Veranstaltungseinstellungen",
       "adminEventLocations": "Orte",
       "adminAbsenceReasons": "Abwesenheitsgründe",
       "eventsNew": "Neue Veranstaltung",
-      "eventsManage": "Veranstaltungen verwalten",
+      "eventsManage": "Meine Veranstaltungen",
       "adminOidcClients": "OIDC-Clients",
       "eventsRehearsals": "Probenplan",
       "adminChoirs": "Chöre und Stimmen",
@@ -397,14 +407,14 @@
   },
   "Posts": {
     "title": "Neuigkeiten",
-    "description": "Was im Chor passiert.",
     "writePost": "Beitrag schreiben",
     "emptyTitle": "Noch keine Beiträge",
     "emptyDescription": "Beiträge des Vorstands werden hier angezeigt.",
     "formerMember": "Ehemaliges Mitglied",
     "bylineSeparator": "·",
     "unread": "Ungelesen",
-    "loadMore": "Mehr laden",
+    "unreadPosts": "Ungelesen",
+    "readPosts": "Gelesen",
     "searchLabel": "Beiträge durchsuchen",
     "searchPlaceholder": "Titel und Text durchsuchen",
     "search": "Suchen",
@@ -418,7 +428,6 @@
     "publishing": "Wird veröffentlicht…",
     "publish": "Veröffentlichen",
     "formInvalid": "Bitte überprüfe das Formular und versuche es erneut.",
-    "composeDescription": "Speichere einen privaten Entwurf, um ihn später fertigzustellen. Nach der Veröffentlichung ist der Beitrag für die gewählte Zielgruppe sichtbar.",
     "saveDraft": "Entwurf speichern",
     "savingDraft": "Wird gespeichert…",
     "saveChanges": "Änderungen speichern",
@@ -427,10 +436,8 @@
     "editDraft": "Entwurf bearbeiten",
     "editPublished": "Beitrag bearbeiten",
     "draftSaved": "Gespeichert",
-    "draftDescription": "Nur du siehst diesen Entwurf, bis du ihn veröffentlichst.",
-    "editPublishedDescription": "Änderungen sind sofort für die Leser sichtbar. Bei Änderungen am Inhalt oder an der Zielgruppe wird der letzte Bearbeiter angezeigt.",
     "edited": "bearbeitet",
-    "yourDrafts": "Deine Entwürfe",
+    "yourDrafts": "Entwürfe",
     "unpublish": "Zurückziehen",
     "unpublishing": "Wird zurückgezogen…",
     "unpublishTitle": "Diesen Beitrag zurückziehen?",
@@ -450,6 +457,7 @@
     "unsavedRestored": "Deine nicht gespeicherten Änderungen von vorhin wurden wiederhergestellt.",
     "discardUnsaved": "Änderungen verwerfen",
     "publisherLabel": "Veröffentlichen als",
+    "choosePublisher": "Wähle, von wem der Beitrag veröffentlicht wird.",
     "publisherNoLongerAvailable": "Du kannst nicht mehr als {name} veröffentlichen. Wähle vor dem Speichern unter „Veröffentlichen als“ eine andere Option.",
     "personalPublisher": "Ich selbst",
     "audienceLabel": "Zielgruppe",
@@ -463,7 +471,6 @@
     "commandConflict": "Dieser Beitrag wurde geändert, seit du ihn geöffnet hast. Lade die Seite neu und prüfe die aktuelle Version, bevor du es erneut versuchst.",
     "editConflict": "Jemand hat diesen Beitrag geändert. Deine ungespeicherten Änderungen bleiben hier erhalten. Öffne die aktuelle Version in einem neuen Tab und gleiche deine Änderungen vor dem Speichern ab.",
     "openLatest": "Aktuelle Version öffnen",
-    "postedBy": "Veröffentlicht von {name}",
     "lastEditedBy": "Zuletzt bearbeitet von {name}",
     "unpublishedPosts": "Entwürfe und zurückgezogene Gruppenbeiträge",
     "recalled": "Zurückgezogen",
@@ -474,13 +481,11 @@
     "cannotRepublish": "Der Beitrag kann gespeichert werden. Die veröffentlichende Gruppe ist nicht mehr aktiv, daher kann der Beitrag nicht erneut veröffentlicht werden.",
     "selectedTargets": "Ausgewählte Gruppen / Stimmfamilien",
     "audienceTargets": "Zielgruppen",
-    "targetsDescription": "Es genügt, eine Zielgruppe zu erfüllen. Innerhalb jeder Zielgruppe müssen Gruppe und Stimmfamilie übereinstimmen. Stimmen richten sich nach der aktuellen Stimmgruppenzuordnung, nicht nach selbst angegebenen Fähigkeiten.",
     "targetGroup": "Gruppe für Zielgruppe {number}",
     "targetVoice": "Stimmfamilie",
     "anyVoice": "Alle Stimmen",
     "removeTarget": "Zielgruppe {number} entfernen",
     "addTarget": "Zielgruppe hinzufügen",
-    "audienceSummary": "Zielgruppe: {audience}",
     "voiceInGroup": "{voice} in {group}",
     "voiceInCsk": "{voice} in ganz CSK"
   },
@@ -491,26 +496,18 @@
     "system": "System"
   },
   "Admin": {
+    "allEvents": "Alle Veranstaltungen",
+    "allPosts": "Alle Beiträge",
     "title": "Verwaltung",
-    "description": "Verwalte CSK-Hub-Ressourcen.",
     "members": "Mitglieder",
-    "membersDescription": "Hub-Mitglieder ansehen und verwalten.",
     "notifications": "Benachrichtigungen",
-    "notificationsDescription": "Push-Benachrichtigungen an Mitglieder senden.",
     "choirs": "Chöre und Stimmen",
-    "choirsDescription": "Sänger in Chöre und Stimmgruppen einteilen und die Besetzung in ganz CSK sehen.",
     "gigGroups": "Gig-Ensembles",
-    "gigGroupsDescription": "Besetzungen für bezahlte Auftritte.",
     "events": "Veranstaltungen",
-    "eventsDescription": "Veranstaltungen im CSK-Kalender anlegen, veröffentlichen, absagen und löschen, und die Orte pflegen.",
     "oidcClients": "OIDC-Clients",
-    "oidcClientsDescription": "Vertrauenswürdige Anwendungen mit CSK-Hub-Anmeldung verwalten.",
     "board": "Vorstand",
-    "boardDescription": "Die Ämter des Vorstands, jetzt und im nächsten Jahr.",
     "choirPositions": "Chorämter",
-    "choirPositionsDescription": "Die eigenen Ämter der Chöre und die Stimmeltern.",
     "committees": "Ausschüsse",
-    "committeesDescription": "Ausschüsse und andere Gruppen mit ihren Helfern und Mitgliedern.",
     "attention": {
       "vacant": "{count} unbesetzt",
       "missing": "{count} fehlen",
@@ -519,20 +516,25 @@
     "sections": {
       "organisation": "Organisation",
       "advanced": "Erweitert"
-    }
+    },
+    "rehearsalSchedule": "Probenplan",
+    "eventSettings": "Veranstaltungseinstellungen"
   },
   "Members": {
+    "details": "Mitgliedsdaten bearbeiten",
+    "detailsSaved": "Mitgliedsdaten gespeichert",
+    "detailsFailed": "Mitgliedsdaten konnten nicht gespeichert werden. Überprüfe die Felder und versuche es erneut.",
+    "emailChangeWarning": "Eine geänderte E-Mail-Adresse muss erneut bestätigt werden.",
+    "userId": "Benutzer-ID",
     "title": "Mitglieder",
-    "description": "Verwalte alle Personen mit Zugriff auf {appName}.",
     "loading": "Mitglieder werden geladen",
     "search": "Name oder E-Mail suchen",
     "active": "Aktive Mitglieder",
     "inactive": "Deaktivierte Mitglieder",
     "all": "Alle Mitglieder",
-    "roles": "Rollen",
-    "role": "Rolle",
     "status": "Status",
-    "joined": "Beigetreten",
+    "joined": "CSK beigetreten",
+    "adminBadge": "Admin",
     "actions": "Aktionen",
     "emailVerified": "E-Mail bestätigt",
     "emailNotVerified": "E-Mail nicht bestätigt",
@@ -559,11 +561,7 @@
     "importUsers": "Benutzer importieren",
     "importDescription": "Lade eine CSV mit Namens- und E-Mail-Spalten hoch und prüfe jede Zeile vor dem Einladen.",
     "importActionErrors": {
-      "invalid-preview": "Die Importvorschau ist ungültig. Bitte lade die CSV-Datei erneut hoch.",
-      "file-required": "Bitte wähle eine CSV-Datei aus.",
-      "file-extension": "Bitte wähle eine Datei mit der Erweiterung .csv aus.",
-      "file-too-large": "Die CSV-Datei darf höchstens 1 MB groß sein.",
-      "no-valid-rows": "Lass mindestens eine gültige Zeile für den Import übrig."
+      "invalid-preview": "Die Importvorschau ist ungültig. Bitte lade die CSV-Datei erneut hoch."
     },
     "importRowErrors": {
       "email-exists": "Ein Benutzer mit dieser E-Mail-Adresse existiert bereits.",
@@ -649,7 +647,6 @@
   },
   "AccountSettings": {
     "pageTitle": "Kontoeinstellungen",
-    "pageDescription": "Verwalte dein Konto und deine Anmeldemethoden.",
     "name": "Name",
     "username": "Benutzername",
     "usernameHandle": "@{username}",
@@ -666,15 +663,10 @@
     "emailNotVerified": "E-Mail nicht bestätigt",
     "verify": "Bestätigen",
     "sending": "Wird gesendet…",
-    "verifyEmail": "E-Mail bestätigen",
-    "verifyEmailTitle": "Bestätige deine E-Mail",
-    "verifyEmailDescription": "Gib den sechsstelligen Code ein, der an {email} gesendet wurde.",
     "verificationCode": "Bestätigungscode",
-    "resendCode": "Code erneut senden",
     "verifying": "Wird bestätigt…",
-    "verificationSent": "Ein Bestätigungscode wurde an {email} gesendet. Er läuft in 5 Minuten ab.",
-    "sendVerificationFailed": "Ein Bestätigungscode kann gerade nicht gesendet werden. Bitte versuche es erneut.",
-    "verifyCodeFailed": "Dieser Code kann gerade nicht bestätigt werden. Bitte versuche es erneut.",
+    "verificationSent": "Ein Bestätigungslink wurde an {email} gesendet. Er läuft in 5 Minuten ab.",
+    "sendVerificationFailed": "Ein Bestätigungslink kann gerade nicht gesendet werden. Bitte versuche es erneut.",
     "passwordTitle": "Passwort",
     "passwordDescription": "Ändere dein Passwort und melde andere Sitzungen ab.",
     "currentPassword": "Aktuelles Passwort",
@@ -687,7 +679,6 @@
     "passwordChangeUnconfirmed": "Wir konnten nicht bestätigen, ob dein Passwort geändert wurde. Prüfe dein Konto, bevor du es erneut versuchst.",
     "twoFactorRequestFailed": "Wir konnten nicht bestätigen, ob die Zwei-Faktor-Authentifizierung geändert wurde. Prüfe den Status, bevor du es erneut versuchst.",
     "passkeysTitle": "Passkeys",
-    "passkeysDescription": "Verwende einen Passkey auf einem Gerät, um dich ohne Passwort anzumelden.",
     "loadingPasskeys": "Passkeys werden geladen…",
     "passkeysLoadFailed": "Passkeys können gerade nicht geladen werden.",
     "retryPasskeys": "Passkeys erneut laden",
@@ -695,9 +686,6 @@
     "passkey": "Passkey",
     "passkeyName": "Passkey-Name",
     "passkeyAdded": "Passkey hinzugefügt.",
-    "passkeyAddFailed": "Der Passkey kann gerade nicht hinzugefügt werden. Bitte versuche es erneut.",
-    "passkeyRenameFailed": "Der Passkey kann gerade nicht umbenannt werden. Bitte versuche es erneut.",
-    "passkeyDeleteFailed": "Der Passkey kann gerade nicht gelöscht werden. Bitte versuche es erneut.",
     "added": "Hinzugefügt: {date}",
     "recently": "kürzlich",
     "rename": "Umbenennen",
@@ -710,12 +698,8 @@
     "deletePasskey": "Passkey löschen",
     "deletingPasskey": "Passkey wird gelöscht…",
     "languageTitle": "Sprache",
-    "languageDescription": "Verwende diese Sprache bei jeder Anmeldung.",
     "languageUpdateFailed": "Deine Sprache kann gerade nicht aktualisiert werden.",
-    "themeTitle": "Design",
-    "themeDescription": "Wähle, wie die App auf diesem Gerät aussieht.",
     "sessionsTitle": "Aktive Sitzungen",
-    "sessionsDescription": "Geräte, die derzeit bei deinem Konto angemeldet sind.",
     "unknownDevice": "Unbekanntes Gerät",
     "thisDevice": "Dieses Gerät",
     "signOut": "Abmelden",
@@ -727,7 +711,6 @@
     "sessionsLoadFailed": "Aktive Sitzungen können nicht geladen werden.",
     "sessionRevokeFailed": "Die Sitzung kann nicht widerrufen werden.",
     "authenticatorTitle": "Authenticator-App",
-    "authenticatorDescription": "Schütze dein Konto mit einem zeitbasierten Einmalpasswort.",
     "twoFactorEnabled": "Zwei-Faktor-Authentifizierung ist aktiviert.",
     "twoFactorPrompt": "Bei der Anmeldung Bestätigung verlangen.",
     "enableTwoFactor": "Zwei-Faktor-Authentifizierung aktivieren",
@@ -840,8 +823,6 @@
     "title": "Nachrichten",
     "backToInbox": "Zurück zu den Nachrichten",
     "chooseConversation": "Wähle eine Unterhaltung",
-    "description": "Deine privaten Unterhaltungen.",
-    "directConversations": "Direkte Unterhaltungen",
     "formerMember": "Ehemaliges Mitglied",
     "readOnly": "Diese Unterhaltung ist schreibgeschützt.",
     "ageNow": "jetzt",
@@ -853,7 +834,6 @@
     "unread": "{count} ungelesen",
     "empty": "Noch keine Unterhaltungen.",
     "startTitle": "Unterhaltung beginnen",
-    "startDescription": "Finde ein aktives Mitglied, dem du eine private Nachricht senden kannst.",
     "searchPlaceholder": "Name oder Benutzername suchen",
     "searchLabel": "Mitglieder suchen",
     "search": "Suchen",
@@ -878,7 +858,6 @@
       "blank-message": "Gib eine Nachricht ein.",
       "message-too-long": "Nachrichten dürfen höchstens 4.000 Zeichen lang sein.",
       "sign-in-required": "Melde dich an, um Nachrichten zu verwenden.",
-      "inactive-member": "Nur aktive Mitglieder können Nachrichten verwenden.",
       "recipient-required": "Wähle einen Empfänger.",
       "idempotency-key-required": "Diese Anfrage konnte nicht abgeschlossen werden. Bitte versuche es erneut.",
       "idempotency-key-reused": "Diese Anfrage wurde bereits mit anderen Angaben verwendet. Bitte versuche es erneut.",
@@ -887,7 +866,6 @@
       "conversation-send-forbidden": "Du kannst in dieser Unterhaltung keine Nachrichten senden.",
       "group-management-forbidden": "Du kannst diese Gruppenunterhaltung nicht verwalten.",
       "conversation-unavailable": "Diese Unterhaltung kann keine Nachrichten empfangen.",
-      "conversation-read-only": "Diese Unterhaltung ist schreibgeschützt.",
       "conversation-recipient-inactive": "Diese Unterhaltung ist schreibgeschützt, weil das Konto des anderen Mitglieds deaktiviert ist.",
       "conversation-view-forbidden": "Du kannst diese Unterhaltung nicht ansehen.",
       "conversation-not-found": "Diese Unterhaltung wurde nicht gefunden.",
@@ -927,31 +905,36 @@
     "loadingMoreMembers": "Weitere Mitglieder werden geladen…",
     "retryLoadingMembers": "Mitglieder erneut laden",
     "directoryTitle": "Mitglieder",
-    "directoryDescription": "Lerne die Menschen kennen, die CSK ausmachen.",
+    "directoryTitleWithCount": "Mitglieder ({count, number})",
     "searchLabel": "Mitglied finden",
     "searchPlaceholder": "Nach Name oder Benutzername suchen",
     "search": "Suchen",
     "clearSearch": "Suche löschen",
-    "memberCount": "{count, plural, one {# Mitglied} other {# Mitglieder}}",
     "noResults": "Keine Mitglieder entsprechen deiner Suche.",
     "emptyDirectory": "Es gibt keine weiteren aktiven Mitglieder.",
     "pagination": "Seiten des Mitgliederverzeichnisses",
     "previous": "Zurück",
     "next": "Weiter",
-    "pageOf": "Seite {page} von {total}",
-    "choirSection": "{choir} · {section}",
     "email": "E-Mail",
     "settings": "Kontoeinstellungen",
     "message": "Nachricht senden",
     "positions": "Ämter",
     "groups": "Gruppen",
-    "notRecorded": "Noch nicht erfasst",
     "username": "@{username}",
     "searching": "Suche läuft…",
     "editProfile": "Profil bearbeiten",
-    "editProfileDescription": "Teile mit, welche Stimmen du singen kannst.",
-    "capabilitiesDescription": "Wähle alle geteilten Stimmen, die du singen kannst. Diese Angaben machst du selbst; sie ändern deine Stimmzuordnung in keinem Chor. Entferne alle Häkchen, wenn du keine Fähigkeiten angeben möchtest.",
-    "selfReported": "Selbst angegeben",
+    "picture": "Profilbild",
+    "viewPicture": "Profilbild anzeigen",
+    "cropHint": "Zum Verschieben ziehen, zum Zoomen zwei Finger verwenden.",
+    "adjustCrop": "Mit Reglern anpassen",
+    "choosePicture": "Bild auswählen",
+    "savePicture": "Bild speichern",
+    "removePicture": "Bild entfernen",
+    "cancelPicture": "Abbrechen",
+    "zoom": "Zoom",
+    "horizontal": "Horizontale Position",
+    "vertical": "Vertikale Position",
+    "pictureFailed": "Bild konnte nicht geändert werden. Versuche eine JPEG-, PNG- oder WebP-Datei unter 20 MB.",
     "saveProfile": "Profil speichern",
     "savingProfile": "Wird gespeichert…",
     "profileSaved": "Dein Profil wurde gespeichert.",
@@ -982,16 +965,16 @@
       "section": "Stimme",
       "gig": "Giggruppe"
     },
-    "association": "CSK",
     "canSing": "Kann singen",
+    "placedVoices": "Du bist als {names} eingeteilt, deshalb bleibt das immer angekreuzt.",
     "committee": "Ausschuss",
     "committees": "Ausschüsse"
   },
   "MemberCv": {
-    "nothingRecorded": "Noch nichts erfasst.",
+    "joinedCsk": "CSK beigetreten",
     "current": "Aktuell",
-    "joined": "{section} beigetreten",
-    "transferred": "Gewechselt zu {section}",
+    "joined": "{singsAs} beigetreten",
+    "transferred": "Gewechselt zu {singsAs}",
     "left": "{choir} verlassen",
     "positionIn": "{position} {group}",
     "lasted": "für {duration}",
@@ -1092,6 +1075,30 @@
     }
   },
   "Events": {
+    "attendance": {
+      "responseMismatch": "Antwort: {answer}",
+      "manageAttendance": "Anwesenheit verwalten",
+      "viewAttendance": "Anwesenheit anzeigen",
+      "reportPending": "Anwesenheit melden",
+      "pending": "Anwesenheit nicht gemeldet",
+      "title": "Anwesenheit",
+      "question": "Warst du da?",
+      "yes": "Ja",
+      "no": "Nein",
+      "Present": "Anwesend",
+      "Absent": "Abwesend",
+      "Excused": "Entschuldigt",
+      "unknown": "Nicht erfasst",
+      "selfReported": "Selbst gemeldet",
+      "staffRecorded": "Von Verantwortlichen erfasst",
+      "recordedCount": "{recorded} von {total} erfasst",
+      "ungrouped": "Weitere",
+      "empty": "Keine Mitglieder",
+      "loadFailed": "Anwesenheit konnte nicht geladen werden.",
+      "recent": "Vergangene",
+      "upcoming": "Bevorstehende",
+      "noRecent": "Keine vergangenen Veranstaltungen"
+    },
     "working": "Wird ausgeführt…",
     "types": {
       "Rehearsal": "Probe",
@@ -1113,11 +1120,7 @@
       "None": "Nichts wird erfasst",
       "ResponseRequired": "Antwort erforderlich",
       "ResponseRequiredStrict": "Antwort erforderlich, Teilnahme erwartet",
-      "Registration": "Anmeldung",
-      "NoneDescription": "Die Veranstaltung erfasst vorab nichts, wie bei einer Raumbuchung.",
-      "ResponseRequiredDescription": "Das Publikum antwortet mit Ja, Nein oder Vielleicht.",
-      "ResponseRequiredStrictDescription": "Das Publikum antwortet mit Ja oder Nein und wird erwartet; ein Nein braucht einen Grund.",
-      "RegistrationDescription": "Wer kommen möchte, meldet sich an. Vom Publikum wird keine Teilnahme erwartet."
+      "Registration": "Anmeldung"
     },
     "answers": {
       "Yes": "Ja",
@@ -1142,8 +1145,10 @@
       "invalid-map-url": "Der Kartenlink muss eine Webadresse sein, die mit https:// oder http:// beginnt.",
       "organiser-group-not-found": "Diese verantwortliche Gruppe gibt es nicht mehr.",
       "organiser-group-archived": "Diese Gruppe ist archiviert und kann keine Veranstaltungen ausrichten.",
+      "organiser-group-other-year": "Diese Gruppe gehört zu einem anderen Vereinsjahr und kann keine neuen Veranstaltungen ausrichten.",
       "target-group-not-found": "Die Gruppe einer Zielgruppe gibt es nicht mehr.",
       "target-group-archived": "Eine Zielgruppe nennt eine archivierte Gruppe. Wähle eine aktive.",
+      "target-group-other-year": "Eine Zielgruppe gehört zu einem anderen Vereinsjahr als die Veranstaltung. Wähle die Gruppe für das richtige Jahr.",
       "target-empty": "Jede Zielgruppe braucht eine Gruppe, eine Stimmlage oder beides. Entferne die leere.",
       "target-duplicate": "Zwei Zielgruppen sind gleich. Entferne eine davon.",
       "detail-incomplete": "Jedes Detail braucht eine Bezeichnung und einen Wert.",
@@ -1151,6 +1156,7 @@
       "not-in-audience": "Nur die Personen, für die diese Veranstaltung ist, können antworten.",
       "responses-closed": "Diese Veranstaltung nimmt keine Antworten an.",
       "event-started": "Die Veranstaltung hat begonnen, die Antwort kann nicht mehr geändert werden.",
+      "attendance-not-allowed": "Die Anwesenheit kann für diese Veranstaltung oder dieses Mitglied nicht geändert werden.",
       "maybe-not-allowed": "Diese Veranstaltung braucht ein Ja oder ein Nein.",
       "absence-reason-required": "Wähle einen Grund oder beschreibe ihn unter Anderes.",
       "absence-reason-conflict": "Gib einen Grund an: einen aus der Liste oder einen eigenen, nicht beides.",
@@ -1199,7 +1205,6 @@
       "endsAt": "Ende",
       "callTime": "Treffpunkt",
       "callTimeDescription": "Wann man da sein soll, spätestens zum Beginn.",
-      "participationTitle": "Teilnahme",
       "participationMode": "Teilnahmemodus",
       "respondBy": "Antwort bis",
       "whereTitle": "Wo",
@@ -1208,11 +1213,9 @@
       "locationText": "Ort oder Detail",
       "locationTextDescription": "Ein Detail wie \"Raum 3\" oder ein einmaliger Ort. Wird statt des Ortsnamens angezeigt, wenn ausgefüllt.",
       "organiserTitle": "Verantwortung",
-      "organiserDescription": "Wer für die Veranstaltung verantwortlich ist. Das ist nicht ihr Publikum.",
-      "organiserGroup": "Verantwortliche Gruppe",
+      "organiserGroup": "Veranstalter",
       "noOrganiserGroup": "Keine verantwortliche Gruppe",
       "leader": "Leitung",
-      "leaderDescription": "Wer die Probe leitet, wenn nicht die übliche Dirigentin oder der übliche Dirigent.",
       "noLeader": "Die übliche Leitung",
       "responsible": "Verantwortlich",
       "responsibleDescription": "Die Person, die CSK für diesen Auftritt bestimmt hat.",
@@ -1223,7 +1226,7 @@
       "costInfo": "Kosten",
       "costInfoDescription": "Zum Beispiel \"200 kr inkl. Essen, 150 kr für neue Mitglieder\".",
       "targetsTitle": "Publikum",
-      "targetsDescription": "Jede Zielgruppe nennt eine Gruppe, eine Stimmlage oder beides. Die Veranstaltung ist für alle, auf die eine Zielgruppe zutrifft.",
+      "targetsDescription": "Für wen ist die Veranstaltung?",
       "everyoneInCsk": "Diese Veranstaltung ist für alle in CSK: jeden Benutzer, unabhängig von seinen Mitgliedschaften.",
       "anyGroup": "Jede Gruppe",
       "anyVoice": "Jede Stimmlage",
@@ -1232,7 +1235,6 @@
       "removeTarget": "Zielgruppe {number} entfernen",
       "addTarget": "Zielgruppe hinzufügen",
       "detailsTitle": "Details",
-      "detailsDescription": "Praktische Informationen, die in dieser Reihenfolge bei der Veranstaltung angezeigt werden.",
       "detailLabel": "Detail {number}: Bezeichnung",
       "detailLabelPlaceholder": "Kleiderordnung",
       "detailValue": "Wert",
@@ -1242,7 +1244,11 @@
       "removeDetail": "Detail {number} entfernen",
       "addDetail": "Detail hinzufügen",
       "unsavedRestored": "Deine nicht gespeicherten Änderungen von vorhin wurden wiederhergestellt.",
-      "discardUnsaved": "Änderungen verwerfen"
+      "discardUnsaved": "Änderungen verwerfen",
+      "audienceAndParticipation": "Zielgruppe und Teilnahme",
+      "advancedTitle": "Erweiterte Einstellungen",
+      "advancedDescription": "Treffzeit, Rückmeldefrist, Kontakte und praktische Hinweise",
+      "organisingAs": "Organisieren als: {name}"
     },
     "lifecycle": {
       "title": "Status",
@@ -1271,10 +1277,17 @@
     "newPage": {
       "title": "Neue Veranstaltung",
       "description": "Die Veranstaltung wird als Entwurf gespeichert. Veröffentliche sie auf ihrer Seite, wenn sie fertig ist.",
-      "submit": "Entwurf speichern"
+      "submit": "Entwurf speichern",
+      "organiseAs": "Organisieren als:",
+      "organiseAsDescription": "Wähle die für die Veranstaltung verantwortliche Gruppe. Die Zielgruppe wird separat ausgewählt.",
+      "concertsOnly": "{name} (nur Konzerte)",
+      "noOrganisers": "Keine Veranstaltergruppe verfügbar."
     },
     "editPage": {
-      "submit": "Änderungen speichern"
+      "submit": "Änderungen speichern",
+      "view": "Veranstaltung ansehen",
+      "sections": "Veranstaltungsverwaltung",
+      "details": "Veranstaltung bearbeiten"
     },
     "list": {
       "title": "Veranstaltungen",
@@ -1297,7 +1310,10 @@
       "voiceInCsk": "{voice} in CSK",
       "audience": "Für {audience}",
       "organisedBy": "Ausgerichtet von {group}",
-      "rehearsalSchedule": "Probenplan"
+      "rehearsalSchedule": "Probenplan",
+      "allEvents": "Alle Veranstaltungen",
+      "filters": "Filter",
+      "mine": "Meine Veranstaltungen"
     },
     "locations": {
       "title": "Orte",
@@ -1344,6 +1360,7 @@
       "responseCount": "{count, plural, =0 {In keiner Antwort angegeben} one {In # Antwort angegeben} other {In # Antworten angegeben}}"
     },
     "calendar": {
+      "otherAudience": "Andere Zielgruppe",
       "title": "Kommende Veranstaltungen",
       "description": "Was im CSK-Kalender für dich ansteht.",
       "allDay": "Ganztägig",
@@ -1353,7 +1370,6 @@
       "filterLabel": "Art",
       "anyType": "Alle Arten",
       "noMatchTitle": "Nichts von dieser Art",
-      "noMatchDescription": "Für dich stehen keine Veranstaltungen dieser Art an. Wähle Alle Arten, um alles zu sehen.",
       "rehearsalKinds": {
         "ChoirRehearsal": "Chorprobe",
         "ExtraRehearsal": "Zusatzprobe",
@@ -1370,6 +1386,7 @@
       "voiceInGroup": "{voices} in {group}",
       "voiceInCsk": "{voices} in CSK",
       "page": {
+        "manageParticipation": "Teilnahme verwalten",
         "when": "Wann",
         "callTime": "Treffpunkt",
         "where": "Wo",
@@ -1379,7 +1396,12 @@
         "leader": "Geleitet von",
         "responsible": "Verantwortlich",
         "cost": "Kosten",
-        "edit": "Veranstaltung bearbeiten"
+        "edit": "Veranstaltung bearbeiten",
+        "about": "Über die Veranstaltung",
+        "people": "Verantwortliche und Teilnehmende",
+        "practical": "Gut zu wissen",
+        "noPlace": "Ort noch nicht angegeben",
+        "arriveAt": "Treffpunkt um {time}"
       }
     },
     "respond": {
@@ -1387,7 +1409,6 @@
       "respondBy": "Antworte bis {deadline}",
       "yourAnswer": "Deine Antwort: {answer}",
       "late": "Verspätet",
-      "answerCount": "{answer} ({count})",
       "nobody": "Noch niemand",
       "notAnswered": "{count, plural, =0 {Alle haben geantwortet.} one {# Person hat noch nicht geantwortet.} other {# Personen haben noch nicht geantwortet.}}",
       "notAnsweredBy": "Nicht geantwortet · antworte bis {deadline}",
@@ -1414,7 +1435,11 @@
       "changeAnswer": "Antwort ändern"
     },
     "responses": {
+      "viewResponses": "Antworten anzeigen",
+      "voiceNotRecorded": "Stimmlage nicht erfasst",
       "title": "Antworten",
+      "loading": "Antworten werden geladen…",
+      "loadFailed": "Antworten konnten nicht geladen werden.",
       "counts": "Ja {Yes} · Nein {No} · Vielleicht {Maybe} · Nicht geantwortet {notAnswered}",
       "none": "Noch niemand hat geantwortet.",
       "member": "Mitglied",
@@ -1423,9 +1448,7 @@
       "comment": "Kommentar",
       "answeredAt": "Geantwortet",
       "erased": "Gelöschtes Mitglied",
-      "late": "Verspätet",
-      "notAnsweredTitle": "Nicht geantwortet ({count})",
-      "everyoneAnswered": "Alle haben geantwortet."
+      "late": "Verspätet"
     },
     "schedule": {
       "title": "Probenplan",
@@ -1477,6 +1500,14 @@
         "explanation": "{count, plural, one {# Probe in dieser Liste, die ein Entwurf ist, wird} other {# Proben in dieser Liste, die Entwürfe sind, werden}} für ihren Chor sichtbar, der dann antworten kann. Veröffentlichte Proben können später abgesagt werden, werden aber nie wieder Entwürfe.",
         "done": "Die Entwürfe wurden veröffentlicht."
       }
+    },
+    "settings": {
+      "title": "Veranstaltungseinstellungen",
+      "description": "Gemeinsame Orte und Abwesenheitsgründe für Veranstaltungen verwalten.",
+      "locations": "Orte",
+      "locationsDescription": "Gespeicherte Proberäume, Konzertorte und andere Orte.",
+      "absenceReasons": "Abwesenheitsgründe",
+      "absenceReasonsDescription": "Gründe, die Mitglieder bei einer Absage auswählen können."
     },
     "questionKinds": {
       "Text": "Text",
@@ -1566,7 +1597,8 @@
       "member": "Mitglied",
       "registeredAt": "Angemeldet",
       "withdrawnAt": "Abgemeldet",
-      "afterDeadline": "Nach der Frist"
+      "afterDeadline": "Nach der Frist",
+      "loadFailed": "Anmeldungen konnten nicht geladen werden."
     }
   },
   "Realtime": {
@@ -1574,12 +1606,12 @@
     "newMessage": "Neue Nachricht",
     "newPost": "Neuer Beitrag",
     "notification": "Benachrichtigung",
-    "registrationConfirmed": "Du hast einen Platz",
-    "open": "Öffnen"
+    "open": "Öffnen",
+    "registrationConfirmed": "Du hast einen Platz"
   },
   "OidcClients": {
-    "title": "OIDC-Clients",
-    "description": "Vertrauenswürdige Anwendungen mit CSK-Hub-Anmeldung verwalten.",
+    "title": "Clients",
+    "description": "Anmeldung und Dienstzugriff für jede Anwendung getrennt verwalten.",
     "discoveryUrl": "Discovery-URL",
     "create": "Client erstellen",
     "edit": "Client bearbeiten",
@@ -1588,6 +1620,9 @@
     "disable": "Deaktivieren",
     "enabled": "Aktiviert",
     "disabled": "Deaktiviert",
+    "delete": "Client löschen",
+    "deleteWarning": "{name} dauerhaft löschen? Die Registrierung und ihre Berechtigungen werden entfernt. Dies kann nicht rückgängig gemacht werden. Bereits ausgestellte signierte Tokens oder App-Sitzungen können bis zu ihrem Ablauf gültig bleiben.",
+    "clientMustBeDisabled": "Deaktiviere den Client, bevor du ihn löschst.",
     "empty": "Keine Clients registriert.",
     "name": "Name",
     "redirectUrls": "Weiterleitungsadressen",
@@ -1598,16 +1633,9 @@
     "apiResources": "Darf auf diese API-Ressourcen zugreifen",
     "apiWarning": "Diese Scopes geben dem Client Zugriff ohne die Einschränkungen irgendeines Nutzers.",
     "noResources": "Noch keine Ressourcen verfügbar.",
-    "accessRequired": "Erlaube die Anmeldung oder wähle mindestens eine API-Ressource aus.",
     "scopes": {
       "profile": "Grundlegende Profilinformationen",
       "email": "E-Mail-Adresse"
-    },
-    "apiScopes": {
-      "website-revalidate": {
-        "title": "Chor-Website aktualisieren",
-        "description": "Fordert die Website auf, die Konzerte neu abzurufen. Wird von Bookie verwendet."
-      }
     },
     "claimGroups": {
       "website-access": {
@@ -1629,6 +1657,26 @@
     },
     "save": "Speichern",
     "error": "Die Aktion konnte nicht abgeschlossen werden. Werte prüfen und erneut versuchen.",
+    "signInRequired": "Melde dich erneut an, bevor du Änderungen vornimmst.",
+    "accessDenied": "Du darfst keine Clients oder APIs verwalten.",
+    "notFound": "Der Client oder die API existiert nicht mehr. Aktualisiere die Liste und versuche es erneut.",
+    "invalidName": "Gib einen Namen innerhalb der erlaubten Länge ein.",
+    "invalidOrigin": "Gib einen HTTPS-Origin wie https://api.example.org ohne Pfad, Abfrage oder Fragment ein.",
+    "invalidScopeFormat": "Gib mindestens einen Scope im Format api:service.read, user:member.service oder user:admin.service ein. Verwende nur Buchstaben, Zahlen, Doppelpunkte, Punkte, Unterstriche oder Bindestriche.",
+    "invalidGrant": "Wähle nur Scopes aus, die registriert, aktiviert und für diesen Clienttyp erlaubt sind.",
+    "invalidRedirectUrls": "Gib mindestens eine gültige Weiterleitungs-URL für die Anmeldung ein, eine pro Zeile. In Produktion ist HTTPS erforderlich.",
+    "invalidClaimGroups": "Wähle gültige Gruppen von Benutzerinformationen für einen Anmeldeclient.",
+    "resourceAlreadyRegistered": "Eine API mit diesem HTTPS-Origin ist bereits registriert. Bearbeite diese API, um neue Scopes hinzuzufügen.",
+    "editExistingApi": "Bestehende API bearbeiten",
+    "changeAudience": "Zielgruppe ändern",
+    "newAudience": "Neue Zielgruppe (HTTPS-Origin)",
+    "changeAudienceWarning": "Bestehende Client-Berechtigungen gelten künftig für den neuen HTTPS-Origin. Hub stellt keine Tokens mehr für die alte Zielgruppe aus, aber bereits ausgestellte Tokens können bis zu ihrem Ablauf gültig bleiben. Ungespeicherte Änderungen an Name oder Scopes werden hierbei nicht gespeichert.",
+    "confirmAudienceChange": "Änderung der Zielgruppe bestätigen",
+    "resourceOriginInUse": "Eine andere API verwendet diesen HTTPS-Origin bereits. Wähle einen anderen Origin.",
+    "resourceMissing": "Diese API ist nicht mehr registriert. Aktualisiere die Liste, bevor du es erneut versuchst.",
+    "existingScopeRequired": "Behalte vorhandene Scopes bei und füge neue hinzu. Um Zugriff zu widerrufen, bearbeite den Client oder deaktiviere die API.",
+    "duplicateScope": "Ein Scope kommt mehrfach vor. Gib jeden Scope nur einmal ein.",
+    "scopeAlreadyRegistered": "Ein Scope gehört bereits zu einer anderen API oder ist durch einen bestehenden Client reserviert. Jeder Scope muss genau einer API gehören.",
     "rotateWarning": "Das bisherige Geheimnis wird sofort ungültig. Die Anwendung muss mit dem neuen Geheimnis aktualisiert werden.",
     "credentials": "Client-Zugangsdaten",
     "secretWarning": "Das Geheimnis jetzt kopieren. Es wird nicht erneut angezeigt.",
@@ -1640,7 +1688,19 @@
     "consentTitle": "Bei {name} anmelden",
     "consentDescription": "Dieser Anwendung die angeforderten Identitätsinformationen übermitteln?",
     "allow": "Erlauben",
-    "deny": "Ablehnen"
+    "deny": "Ablehnen",
+    "applications": "Anwendungen",
+    "registry": "API-Ressourcen",
+    "register": "API registrieren",
+    "audience": "Zielgruppe (HTTPS-Ursprung)",
+    "permissions": "Berechtigungen, eine pro Zeile",
+    "editApi": "API bearbeiten",
+    "cancelApi": "Abbrechen",
+    "unique": "Du kannst Berechtigungen hinzufügen. Entziehe den Zugriff beim Client. Jede Berechtigung gehört zu einer API. Verwende api: für Dienste, user:member. für angemeldete Benutzer oder user:admin. für Administratoren. Die Deaktivierung stoppt neue Tokens für alle Clients.",
+    "search": "Name, ID, Weiterleitung oder Berechtigung suchen",
+    "login": "Anmeldeclient",
+    "service": "Dienstclient",
+    "clientTypeImmutable": "Der Clienttyp kann nicht geändert werden. Registriere stattdessen einen separaten Client."
   },
   "OrgAdmin": {
     "picker": {
@@ -1758,9 +1818,8 @@
       "singsNothing": "Keine Stimmen angegeben",
       "choir": "Chor",
       "voice": "Stimme",
-      "voiceInSection": "{voice} ({section})",
-      "placedIn": "{voice} in {section}. Im Chor seit {date}.",
-      "plannedChange": "{voice} in {section} ab {date}",
+      "inChoirSince": "Im Chor seit {date}.",
+      "plannedChange": "{singsAs} ab {date}",
       "firstDay": "Erster Tag",
       "lastDay": "Letzter Tag",
       "from": "Ab",
@@ -1895,7 +1954,6 @@
     "forbiddenDescription": "Du hast keinen Zugriff auf diese Seite.",
     "failedTitle": "Etwas ist schiefgelaufen",
     "failedDescription": "Die Seite konnte nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.",
-    "retry": "Erneut versuchen",
-    "home": "Zur Startseite"
+    "retry": "Erneut versuchen"
   }
 }

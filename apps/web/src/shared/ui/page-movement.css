@@ -1,0 +1,86 @@
+/*
+ * How pages move when one opens below another, as from News to a Post, and when returning: the old page leaves one
+ * way and the new one follows it in. `app/page-movement.ts` decides the direction. A browser without view transitions
+ * changes page at once.
+ */
+
+:root {
+  /* As long as `springs.morph` in `motion.ts`. */
+  --page-duration: 250ms;
+  --page-easing: cubic-bezier(0.22, 1, 0.36, 1);
+  --page-shift: 3rem;
+}
+
+/* As with Motion's `reducedMotion`, the fade stays and the movement goes. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --page-shift: 0rem;
+  }
+}
+
+:root:active-view-transition-type(forward) {
+  --page-from: var(--page-shift);
+  --page-to: calc(var(--page-shift) * -1);
+}
+:root:active-view-transition-type(back) {
+  --page-from: calc(var(--page-shift) * -1);
+  --page-to: var(--page-shift);
+}
+
+@keyframes page-leave {
+  to {
+    translate: var(--page-to) 0;
+  }
+}
+@keyframes page-arrive {
+  from {
+    translate: var(--page-from) 0;
+  }
+}
+@keyframes page-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* A page that is there before and after, as the inbox beside a conversation, stays. */
+::view-transition-new(.moving-page) {
+  animation: none;
+}
+::view-transition-old(.moving-page) {
+  display: none;
+}
+
+/* The old page has faded before the new one shows, so their text never overlaps. */
+::view-transition-old(.moving-page):only-child {
+  display: block;
+  animation:
+    page-leave var(--page-duration) var(--page-easing) both,
+    page-fade calc(var(--page-duration) / 3) ease-in both reverse;
+}
+::view-transition-new(.moving-page):only-child {
+  animation:
+    page-arrive var(--page-duration) var(--page-easing) both,
+    page-fade calc(var(--page-duration) * 2 / 3) ease-out calc(var(--page-duration) / 3) both;
+}
+
+/* Bars around the page, painted over it. */
+::view-transition-group(.still-bar) {
+  z-index: 1;
+}
+
+/* What isn't moving stays as it is, live, instead of cross-fading with a picture of itself. */
+::view-transition-group(.still-bar),
+::view-transition-new(.still-bar),
+::view-transition-new(root) {
+  animation: none;
+}
+::view-transition-old(.still-bar),
+::view-transition-old(root) {
+  display: none;
+}
+
+/* The rest of the app answers taps while a page is still arriving. */
+::view-transition {
+  pointer-events: none;
+}

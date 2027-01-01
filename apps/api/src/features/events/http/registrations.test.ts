@@ -1,5 +1,5 @@
 import { afterAll, expect, test } from "bun:test"
-import { addDays, stockholmDate } from "@csk-hub/shared/features/events/model"
+import { addDays, stockholmDate } from "@csk-hub/shared/core/dates"
 import { createApiHarness } from "@test/api"
 import { describeWithDatabase } from "@test/database"
 import { and, eq } from "drizzle-orm"

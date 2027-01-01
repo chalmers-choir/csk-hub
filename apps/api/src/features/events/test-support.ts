@@ -1,5 +1,5 @@
+import { stockholmToday } from "@csk-hub/shared/core/dates"
 import {
-  cskToday,
   currentOrganisationYear,
   GROUP_POLICIES,
   GroupType,
@@ -11,7 +11,7 @@ import type { EventResult } from "@csk-hub/shared/features/events/model"
 import { eq } from "drizzle-orm"
 import { user } from "@/core/db/schema/auth"
 import { choir, directMembership, group, positionAppointment, section } from "@/core/db/schema/org-structure"
-import { createTestDatabase, type TestDatabase } from "../../../test/database"
+import { createTestDatabase, type TestDatabase } from "@test/database"
 import type { EventInput } from "./events"
 
 /**
@@ -44,16 +44,19 @@ function fixture(database: TestDatabase) {
       return row.id
     },
 
-    /** A Section needs its Choir. */
-    async group(type: Exclude<GroupType, typeof GroupType.Choir>, choirId: string | null = null) {
+    /** A Section needs its Choir. An annual Group is this year's, unless `year` says otherwise. */
+    async group(
+      type: Exclude<GroupType, typeof GroupType.Choir>,
+      choirId: string | null = null,
+      year = currentOrganisationYear(stockholmToday())
+    ) {
       const [row] = await db
         .insert(group)
         .values({
           name: hasExplicitGroupName(type as GroupType) ? uniqueName(type) : null,
           type: type as GroupType,
           choirId,
-          organisationYear:
-            GROUP_POLICIES[type as GroupType].lifetime === "annual" ? currentOrganisationYear(cskToday()) : null
+          organisationYear: GROUP_POLICIES[type as GroupType].lifetime === "annual" ? year : null
         })
         .returning({ id: group.id })
       if (!row) throw new Error("No group created.")
@@ -91,6 +94,32 @@ function fixture(database: TestDatabase) {
         .returning()
       if (!appointment) throw new Error("No appointment created")
       return appointment.id
+    },
+
+    /** This year's Board. There is only one, so the tests of a file share it. */
+    async board() {
+      const [board] = await db.select({ id: group.id }).from(group).where(eq(group.type, GroupType.Board))
+      return board?.id ?? this.group(GroupType.Board)
+    },
+
+    async appointForYear(userId: string, groupId: string, positionCode: PositionCode) {
+      const organisationYear = currentOrganisationYear(stockholmToday())
+      await db.insert(positionAppointment).values({
+        userId,
+        contextGroupId: groupId,
+        positionCode,
+        organisationYear,
+        ...organisationYearPeriod(organisationYear)
+      })
+    },
+
+    /** An ordinary Member of the Group, a Helper in a committee. */
+    async member(
+      userId: string,
+      groupId: string,
+      period = { startDate: "2020-01-01", endDate: null as string | null }
+    ) {
+      await db.insert(directMembership).values({ userId, groupId, ...period })
     },
 
     async archiveGroup(groupId: string) {

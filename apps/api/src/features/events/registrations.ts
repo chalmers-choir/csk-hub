@@ -7,8 +7,7 @@ import {
   type EventStatus,
   type ParticipationMode,
   type RegistrationStatus,
-  registrationClosesAt,
-  stockholmDate
+  registrationClosesAt
 } from "@csk-hub/shared/features/events/model"
 import { and, asc, eq, inArray, isNotNull, sql } from "drizzle-orm"
 import type { Database, Transaction } from "@/core/db"
@@ -23,8 +22,11 @@ import {
 } from "@/core/db/schema/events"
 import { getUserPreferences } from "@/core/preferences"
 import { queueActivity } from "@/core/realtime/outbox"
-import { listMembershipsOfUser } from "@/features/org-structure"
-import { inAudience } from "./audience"
+import { listMembershipsOfUser, lockGroupAuthorizationFacts } from "@/features/org-structure"
+import { inAudience } from "@/core/authz/event-audience"
+import { stockholmDate } from "@csk-hub/shared/core/dates"
+import type { EventsAccess } from "./access"
+import { eventRefreshRecipients, queueEventRefresh } from "./refresh"
 import { RuleViolation, runEventCommand } from "./operation"
 import { listRegistrationQuestions, type RegistrationQuestion } from "./registration-form"
 import { audienceTargets } from "./responses"
@@ -81,15 +83,14 @@ export function registrationOpen(row: Pick<RegistrationEvent, "status" | "starts
  * wait.
  */
 export function saveRegistration(
-  database: Database,
-  {
-    userId,
-    eventId,
-    answers,
-    now = new Date()
-  }: { userId: string; eventId: string; answers: RegistrationAnswerInput[]; now?: Date }
+  { database, authorize }: EventsAccess,
+  { eventId, answers, now = new Date() }: { eventId: string; answers: RegistrationAnswerInput[]; now?: Date }
 ) {
   return runEventCommand(database, async (tx) => {
+    const { userId } = (await authorize(tx)).requirePermission({ action: "app.access" })
+    await lockGroupAuthorizationFacts(tx, { userId, groupIds: [] })
+    const access = await authorize(tx)
+    access.requirePermission({ action: "app.access" })
     const row = await lockRegistrationEvent(tx, eventId)
     const targets = await audienceTargets(tx, eventId)
     const memberships = await listMembershipsOfUser(tx, { userId, from: stockholmDate(row.startsAt) })
@@ -136,6 +137,7 @@ export function saveRegistration(
       row,
       promoted.filter(({ id }) => id !== registrationId)
     )
+    await queueEventRefresh(tx, await eventRefreshRecipients(tx, eq(event.id, eventId)))
     return { status }
   })
 }
@@ -145,10 +147,14 @@ export function saveRegistration(
  * stay. Before the deadline the freed place goes to the first in the queue.
  */
 export function withdrawRegistration(
-  database: Database,
-  { userId, eventId, now = new Date() }: { userId: string; eventId: string; now?: Date }
+  { database, authorize }: EventsAccess,
+  { eventId, now = new Date() }: { eventId: string; now?: Date }
 ) {
   return runEventCommand(database, async (tx) => {
+    const { userId } = (await authorize(tx)).requirePermission({ action: "app.access" })
+    await lockGroupAuthorizationFacts(tx, { userId, groupIds: [] })
+    const access = await authorize(tx)
+    access.requirePermission({ action: "app.access" })
     const row = await lockRegistrationEvent(tx, eventId)
     if (row.status !== "Published" || !collectsRegistrations(row.participationMode)) {
       throw new RuleViolation("registrations-closed")
@@ -171,6 +177,7 @@ export function withdrawRegistration(
       .returning({ id: eventRegistration.id })
     if (!withdrawn) throw new RuleViolation("not-registered")
     await fillOpenPlaces(tx, row, now)
+    await queueEventRefresh(tx, await eventRefreshRecipients(tx, eq(event.id, eventId)))
   })
 }
 
@@ -199,6 +206,7 @@ export function promoteRegistration(
     if ((await roomFor(tx, row)) <= 0) throw new RuleViolation("no-place-available")
     await confirm(tx, [registration])
     await notifyPromoted(tx, row, [registration])
+    await queueEventRefresh(tx, await eventRefreshRecipients(tx, eq(event.id, eventId)))
   })
 }
 

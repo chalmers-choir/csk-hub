@@ -10,16 +10,6 @@ import type {
 export { MAX_SERIES_DATES, WEEKDAYS, type Weekday, weekdayOf, weeklyDates } from "./rehearsal-dates"
 export { REHEARSAL_KINDS, type RehearsalKind, rehearsalKind } from "./rehearsal-kind"
 export { EVENT_VIOLATIONS, type EventResult, type EventViolation } from "./result"
-export {
-  addDays,
-  type IsoDate,
-  isIsoDate,
-  isLocalDateTime,
-  type LocalDateTime,
-  stockholmDate,
-  stockholmInstant,
-  stockholmLocalDateTime
-} from "./stockholm-time"
 
 export type EventType = (typeof EVENT_TYPE_VALUES)[number]
 export type EventStatus = (typeof EVENT_STATUS_VALUES)[number]

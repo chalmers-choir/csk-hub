@@ -2,8 +2,8 @@ import { afterAll, beforeEach, expect, test } from "bun:test"
 import { eq } from "drizzle-orm"
 import { createAuth } from "@/core/auth/create-auth"
 import { account, user } from "@/core/db/schema/auth"
-import { createTestDatabase, describeWithDatabase } from "../../test/database"
-import { createTestMailer } from "../../test/mailer"
+import { createTestDatabase, describeWithDatabase } from "@test/database"
+import { createTestMailer } from "@test/mailer"
 import { bootstrapAdmin, recoverAdmin } from "./admin"
 
 const database = await createTestDatabase()
@@ -16,7 +16,6 @@ describeWithDatabase("admin bootstrap and recovery", database, (t) => {
   const auth = createAuth({
     database: t.db,
     baseURL: origin,
-    production: true,
     secret: "admin-cli-disposable-test-secret",
     mailer
   })
@@ -46,8 +45,8 @@ describeWithDatabase("admin bootstrap and recovery", database, (t) => {
 
     const [invitation] = sent
     expect(invitation?.to).toBe(email)
-    expect(invitation?.url).toContain(`${origin}/api/auth/magic-link/verify?token=`)
-    expect(invitation?.url).toContain("callbackURL=%2Factivate")
+    expect(invitation?.url).toContain(`${origin}/api/auth/reset-password/`)
+    expect(invitation?.url).toContain("callbackURL=%2Freset-password")
   })
 
   test("does not refuse just because another Admin exists", async () => {
@@ -74,8 +73,7 @@ describeWithDatabase("admin bootstrap and recovery", database, (t) => {
   test("sends a recovery email to an activated Admin", async () => {
     const email = uniqueEmail()
     await auth.api.createUser({ body: { email, name: "Active", password: "an-admin-password", role: "admin" } })
-    await t.db.update(user).set({ emailVerified: true }).where(eq(user.email, email))
-
+    // Email verification can be reset independently of activation.
     expect(await bootstrapAdmin({ auth, database: t.db, email, name: "Active" })).toEqual({
       kind: "recovery-sent"
     })

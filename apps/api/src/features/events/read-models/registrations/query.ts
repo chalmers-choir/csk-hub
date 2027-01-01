@@ -16,7 +16,7 @@ export async function getEventRegistrations(
   access: EventsAccess,
   { eventId, now = new Date() }: { eventId: string; now?: Date }
 ) {
-  return withEventPermission(access, { action: "event.read", eventId }, async (db) => {
+  return withEventPermission(access, { action: "event.manage", eventId }, async (db) => {
     const [row] = await db
       .select({
         id: event.id,

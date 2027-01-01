@@ -1,23 +1,37 @@
 import { createFileRoute } from "@tanstack/react-router"
-import { load, parseUuid } from "@/app/pages"
+import { Suspense } from "react"
+import { load, parseUuid, startLoading } from "@/app/pages"
+import { namedPage } from "@/core/navigation/breadcrumbs"
 import { pageTitle } from "@/core/navigation/page-title"
 import { PostScreen, PostScreenSkeleton } from "@/features/posts"
-import { postQuery } from "@/features/posts/queries"
+import { postFromFeed, postQuery } from "@/features/posts/queries"
 
 export const Route = createFileRoute("/_app/news/$postId/")({
+  staticData: { crumbLayout: "reading", namedCrumb: true },
   params: { parse: ({ postId }) => ({ postId: parseUuid(postId) }) },
   loader: async ({ context, location, params }) => {
     const query = postQuery(params.postId)
-    await load(context, location, query)
-    const post = context.queryClient.getQueryData(query.queryKey)
-    return { title: post?.title }
+    const known = postFromFeed(context.queryClient, params.postId)
+    if (known) startLoading(context, query)
+    else await load(context, location, query)
+    return namedPage(context.queryClient, query.queryKey, (post) => post.title, known?.title)
   },
   head: ({ match, loaderData }) => pageTitle(match, loaderData?.title),
-  pendingComponent: PostScreenSkeleton,
+  pendingComponent: PostPending,
   component: PostRoute
 })
 
+function PostPending() {
+  const { postId } = Route.useParams()
+  return <PostScreenSkeleton postId={postId} />
+}
+
 function PostRoute() {
   const { postId } = Route.useParams()
-  return <PostScreen postId={postId} />
+  return (
+    // A boundary of its own: the router's still holds the page being left, and would keep it in the document, hidden.
+    <Suspense fallback={<PostPending />}>
+      <PostScreen postId={postId} />
+    </Suspense>
+  )
 }

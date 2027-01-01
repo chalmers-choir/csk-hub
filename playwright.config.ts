@@ -51,6 +51,7 @@ export default defineConfig({
           env: {
             PORT: String(E2E_API_PORT),
             APP_ORIGIN: E2E_ORIGIN,
+            NODE_ENV: "development",
             ENVIRONMENT: "test",
             EMAIL_MODE: "log",
             // The push journey stubs the browser's push service, but the API offers push only with a key pair.

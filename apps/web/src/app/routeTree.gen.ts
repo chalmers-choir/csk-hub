@@ -22,10 +22,11 @@ import { Route as AppMeRouteRouteImport } from './routes/_app/me/route'
 import { Route as AppMessagesRouteRouteImport } from './routes/_app/messages/route'
 import { Route as AppNewsRouteRouteImport } from './routes/_app/news/route'
 import { Route as PublicSignInRouteImport } from './routes/_public/_sign-in'
-import { Route as PublicActivateRouteImport } from './routes/_public/activate'
 import { Route as PublicSignInErrorRouteImport } from './routes/_public/sign-in-error'
 import { Route as AppAdminIndexRouteImport } from './routes/_app/admin/index'
 import { Route as AppAdminSplatRouteImport } from './routes/_app/admin/$'
+import { Route as AppAdminAllEventsRouteImport } from './routes/_app/admin/all-events'
+import { Route as AppAdminAllPostsRouteImport } from './routes/_app/admin/all-posts'
 import { Route as AppAdminBoardRouteImport } from './routes/_app/admin/board'
 import { Route as AppAdminChoirPositionsRouteImport } from './routes/_app/admin/choir-positions'
 import { Route as AppAdminChoirsRouteImport } from './routes/_app/admin/choirs'
@@ -34,6 +35,7 @@ import { Route as AppAdminEventsRouteRouteImport } from './routes/_app/admin/eve
 import { Route as AppAdminGigGroupsRouteRouteImport } from './routes/_app/admin/gig-groups/route'
 import { Route as AppAdminNotificationsRouteImport } from './routes/_app/admin/notifications'
 import { Route as AppAdminOidcClientsRouteImport } from './routes/_app/admin/oidc-clients'
+import { Route as AppAdminRehearsalsRouteImport } from './routes/_app/admin/rehearsals'
 import { Route as AppAdminUsersRouteImport } from './routes/_app/admin/users'
 import { Route as AppEventsIndexRouteImport } from './routes/_app/events/index'
 import { Route as AppEventsEventIdRouteImport } from './routes/_app/events/$eventId'
@@ -47,7 +49,6 @@ import { Route as AppMessagesConversationIdRouteImport } from './routes/_app/mes
 import { Route as AppNewsIndexRouteImport } from './routes/_app/news/index'
 import { Route as AppNewsNewRouteImport } from './routes/_app/news/new'
 import { Route as AppOauthConsentRouteImport } from './routes/_app/oauth/consent'
-import { Route as PublicSignInActivationFailedRouteImport } from './routes/_public/_sign-in/activation-failed'
 import { Route as PublicSignInForgotPasswordRouteImport } from './routes/_public/_sign-in/forgot-password'
 import { Route as PublicSignInLoginRouteImport } from './routes/_public/_sign-in/login'
 import { Route as PublicSignInResetPasswordRouteImport } from './routes/_public/_sign-in/reset-password'
@@ -130,11 +131,6 @@ const PublicSignInRoute = PublicSignInRouteImport.update({
   id: '/_sign-in',
   getParentRoute: () => PublicRoute,
 } as any)
-const PublicActivateRoute = PublicActivateRouteImport.update({
-  id: '/activate',
-  path: '/activate',
-  getParentRoute: () => PublicRoute,
-} as any)
 const PublicSignInErrorRoute = PublicSignInErrorRouteImport.update({
   id: '/sign-in-error',
   path: '/sign-in-error',
@@ -148,6 +144,16 @@ const AppAdminIndexRoute = AppAdminIndexRouteImport.update({
 const AppAdminSplatRoute = AppAdminSplatRouteImport.update({
   id: '/$',
   path: '/$',
+  getParentRoute: () => AppAdminRouteRoute,
+} as any)
+const AppAdminAllEventsRoute = AppAdminAllEventsRouteImport.update({
+  id: '/all-events',
+  path: '/all-events',
+  getParentRoute: () => AppAdminRouteRoute,
+} as any)
+const AppAdminAllPostsRoute = AppAdminAllPostsRouteImport.update({
+  id: '/all-posts',
+  path: '/all-posts',
   getParentRoute: () => AppAdminRouteRoute,
 } as any)
 const AppAdminBoardRoute = AppAdminBoardRouteImport.update({
@@ -188,6 +194,11 @@ const AppAdminNotificationsRoute = AppAdminNotificationsRouteImport.update({
 const AppAdminOidcClientsRoute = AppAdminOidcClientsRouteImport.update({
   id: '/oidc-clients',
   path: '/oidc-clients',
+  getParentRoute: () => AppAdminRouteRoute,
+} as any)
+const AppAdminRehearsalsRoute = AppAdminRehearsalsRouteImport.update({
+  id: '/rehearsals',
+  path: '/rehearsals',
   getParentRoute: () => AppAdminRouteRoute,
 } as any)
 const AppAdminUsersRoute = AppAdminUsersRouteImport.update({
@@ -256,12 +267,6 @@ const AppOauthConsentRoute = AppOauthConsentRouteImport.update({
   path: '/oauth/consent',
   getParentRoute: () => AppRoute,
 } as any)
-const PublicSignInActivationFailedRoute =
-  PublicSignInActivationFailedRouteImport.update({
-    id: '/activation-failed',
-    path: '/activation-failed',
-    getParentRoute: () => PublicSignInRoute,
-  } as any)
 const PublicSignInForgotPasswordRoute =
   PublicSignInForgotPasswordRouteImport.update({
     id: '/forgot-password',
@@ -375,18 +380,20 @@ export interface FileRoutesByFullPath {
   '/news': typeof AppNewsRouteRouteWithChildren
   '/$': typeof AppSplatRoute
   '/changelog': typeof AppChangelogRoute
-  '/activate': typeof PublicActivateRoute
   '/sign-in-error': typeof PublicSignInErrorRoute
   '/admin/events': typeof AppAdminEventsRouteRouteWithChildren
   '/admin/gig-groups': typeof AppAdminGigGroupsRouteRouteWithChildren
   '/events/manage': typeof AppEventsManageRouteRouteWithChildren
   '/admin/$': typeof AppAdminSplatRoute
+  '/admin/all-events': typeof AppAdminAllEventsRoute
+  '/admin/all-posts': typeof AppAdminAllPostsRoute
   '/admin/board': typeof AppAdminBoardRoute
   '/admin/choir-positions': typeof AppAdminChoirPositionsRoute
   '/admin/choirs': typeof AppAdminChoirsRoute
   '/admin/committees': typeof AppAdminCommitteesRoute
   '/admin/notifications': typeof AppAdminNotificationsRoute
   '/admin/oidc-clients': typeof AppAdminOidcClientsRoute
+  '/admin/rehearsals': typeof AppAdminRehearsalsRoute
   '/admin/users': typeof AppAdminUsersRoute
   '/events/$eventId': typeof AppEventsEventIdRoute
   '/me/edit': typeof AppMeEditRoute
@@ -394,7 +401,6 @@ export interface FileRoutesByFullPath {
   '/messages/$conversationId': typeof AppMessagesConversationIdRoute
   '/news/new': typeof AppNewsNewRoute
   '/oauth/consent': typeof AppOauthConsentRoute
-  '/activation-failed': typeof PublicSignInActivationFailedRoute
   '/forgot-password': typeof PublicSignInForgotPasswordRoute
   '/login': typeof PublicSignInLoginRoute
   '/reset-password': typeof PublicSignInResetPasswordRoute
@@ -427,15 +433,17 @@ export interface FileRoutesByTo {
   '/support': typeof SupportRoute
   '/$': typeof AppSplatRoute
   '/changelog': typeof AppChangelogRoute
-  '/activate': typeof PublicActivateRoute
   '/sign-in-error': typeof PublicSignInErrorRoute
   '/admin/$': typeof AppAdminSplatRoute
+  '/admin/all-events': typeof AppAdminAllEventsRoute
+  '/admin/all-posts': typeof AppAdminAllPostsRoute
   '/admin/board': typeof AppAdminBoardRoute
   '/admin/choir-positions': typeof AppAdminChoirPositionsRoute
   '/admin/choirs': typeof AppAdminChoirsRoute
   '/admin/committees': typeof AppAdminCommitteesRoute
   '/admin/notifications': typeof AppAdminNotificationsRoute
   '/admin/oidc-clients': typeof AppAdminOidcClientsRoute
+  '/admin/rehearsals': typeof AppAdminRehearsalsRoute
   '/admin/users': typeof AppAdminUsersRoute
   '/events/$eventId': typeof AppEventsEventIdRoute
   '/me/edit': typeof AppMeEditRoute
@@ -443,7 +451,6 @@ export interface FileRoutesByTo {
   '/messages/$conversationId': typeof AppMessagesConversationIdRoute
   '/news/new': typeof AppNewsNewRoute
   '/oauth/consent': typeof AppOauthConsentRoute
-  '/activation-failed': typeof PublicSignInActivationFailedRoute
   '/forgot-password': typeof PublicSignInForgotPasswordRoute
   '/login': typeof PublicSignInLoginRoute
   '/reset-password': typeof PublicSignInResetPasswordRoute
@@ -484,19 +491,21 @@ export interface FileRoutesById {
   '/_app/$': typeof AppSplatRoute
   '/_app/changelog': typeof AppChangelogRoute
   '/_public/_sign-in': typeof PublicSignInRouteWithChildren
-  '/_public/activate': typeof PublicActivateRoute
   '/_public/sign-in-error': typeof PublicSignInErrorRoute
   '/_app/': typeof AppIndexRoute
   '/_app/admin/events': typeof AppAdminEventsRouteRouteWithChildren
   '/_app/admin/gig-groups': typeof AppAdminGigGroupsRouteRouteWithChildren
   '/_app/events/manage': typeof AppEventsManageRouteRouteWithChildren
   '/_app/admin/$': typeof AppAdminSplatRoute
+  '/_app/admin/all-events': typeof AppAdminAllEventsRoute
+  '/_app/admin/all-posts': typeof AppAdminAllPostsRoute
   '/_app/admin/board': typeof AppAdminBoardRoute
   '/_app/admin/choir-positions': typeof AppAdminChoirPositionsRoute
   '/_app/admin/choirs': typeof AppAdminChoirsRoute
   '/_app/admin/committees': typeof AppAdminCommitteesRoute
   '/_app/admin/notifications': typeof AppAdminNotificationsRoute
   '/_app/admin/oidc-clients': typeof AppAdminOidcClientsRoute
+  '/_app/admin/rehearsals': typeof AppAdminRehearsalsRoute
   '/_app/admin/users': typeof AppAdminUsersRoute
   '/_app/events/$eventId': typeof AppEventsEventIdRoute
   '/_app/me/edit': typeof AppMeEditRoute
@@ -504,7 +513,6 @@ export interface FileRoutesById {
   '/_app/messages/$conversationId': typeof AppMessagesConversationIdRoute
   '/_app/news/new': typeof AppNewsNewRoute
   '/_app/oauth/consent': typeof AppOauthConsentRoute
-  '/_public/_sign-in/activation-failed': typeof PublicSignInActivationFailedRoute
   '/_public/_sign-in/forgot-password': typeof PublicSignInForgotPasswordRoute
   '/_public/_sign-in/login': typeof PublicSignInLoginRoute
   '/_public/_sign-in/reset-password': typeof PublicSignInResetPasswordRoute
@@ -544,18 +552,20 @@ export interface FileRouteTypes {
     | '/news'
     | '/$'
     | '/changelog'
-    | '/activate'
     | '/sign-in-error'
     | '/admin/events'
     | '/admin/gig-groups'
     | '/events/manage'
     | '/admin/$'
+    | '/admin/all-events'
+    | '/admin/all-posts'
     | '/admin/board'
     | '/admin/choir-positions'
     | '/admin/choirs'
     | '/admin/committees'
     | '/admin/notifications'
     | '/admin/oidc-clients'
+    | '/admin/rehearsals'
     | '/admin/users'
     | '/events/$eventId'
     | '/me/edit'
@@ -563,7 +573,6 @@ export interface FileRouteTypes {
     | '/messages/$conversationId'
     | '/news/new'
     | '/oauth/consent'
-    | '/activation-failed'
     | '/forgot-password'
     | '/login'
     | '/reset-password'
@@ -596,15 +605,17 @@ export interface FileRouteTypes {
     | '/support'
     | '/$'
     | '/changelog'
-    | '/activate'
     | '/sign-in-error'
     | '/admin/$'
+    | '/admin/all-events'
+    | '/admin/all-posts'
     | '/admin/board'
     | '/admin/choir-positions'
     | '/admin/choirs'
     | '/admin/committees'
     | '/admin/notifications'
     | '/admin/oidc-clients'
+    | '/admin/rehearsals'
     | '/admin/users'
     | '/events/$eventId'
     | '/me/edit'
@@ -612,7 +623,6 @@ export interface FileRouteTypes {
     | '/messages/$conversationId'
     | '/news/new'
     | '/oauth/consent'
-    | '/activation-failed'
     | '/forgot-password'
     | '/login'
     | '/reset-password'
@@ -652,19 +662,21 @@ export interface FileRouteTypes {
     | '/_app/$'
     | '/_app/changelog'
     | '/_public/_sign-in'
-    | '/_public/activate'
     | '/_public/sign-in-error'
     | '/_app/'
     | '/_app/admin/events'
     | '/_app/admin/gig-groups'
     | '/_app/events/manage'
     | '/_app/admin/$'
+    | '/_app/admin/all-events'
+    | '/_app/admin/all-posts'
     | '/_app/admin/board'
     | '/_app/admin/choir-positions'
     | '/_app/admin/choirs'
     | '/_app/admin/committees'
     | '/_app/admin/notifications'
     | '/_app/admin/oidc-clients'
+    | '/_app/admin/rehearsals'
     | '/_app/admin/users'
     | '/_app/events/$eventId'
     | '/_app/me/edit'
@@ -672,7 +684,6 @@ export interface FileRouteTypes {
     | '/_app/messages/$conversationId'
     | '/_app/news/new'
     | '/_app/oauth/consent'
-    | '/_public/_sign-in/activation-failed'
     | '/_public/_sign-in/forgot-password'
     | '/_public/_sign-in/login'
     | '/_public/_sign-in/reset-password'
@@ -800,13 +811,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PublicSignInRouteImport
       parentRoute: typeof PublicRoute
     }
-    '/_public/activate': {
-      id: '/_public/activate'
-      path: '/activate'
-      fullPath: '/activate'
-      preLoaderRoute: typeof PublicActivateRouteImport
-      parentRoute: typeof PublicRoute
-    }
     '/_public/sign-in-error': {
       id: '/_public/sign-in-error'
       path: '/sign-in-error'
@@ -826,6 +830,20 @@ declare module '@tanstack/react-router' {
       path: '/$'
       fullPath: '/admin/$'
       preLoaderRoute: typeof AppAdminSplatRouteImport
+      parentRoute: typeof AppAdminRouteRoute
+    }
+    '/_app/admin/all-events': {
+      id: '/_app/admin/all-events'
+      path: '/all-events'
+      fullPath: '/admin/all-events'
+      preLoaderRoute: typeof AppAdminAllEventsRouteImport
+      parentRoute: typeof AppAdminRouteRoute
+    }
+    '/_app/admin/all-posts': {
+      id: '/_app/admin/all-posts'
+      path: '/all-posts'
+      fullPath: '/admin/all-posts'
+      preLoaderRoute: typeof AppAdminAllPostsRouteImport
       parentRoute: typeof AppAdminRouteRoute
     }
     '/_app/admin/board': {
@@ -882,6 +900,13 @@ declare module '@tanstack/react-router' {
       path: '/oidc-clients'
       fullPath: '/admin/oidc-clients'
       preLoaderRoute: typeof AppAdminOidcClientsRouteImport
+      parentRoute: typeof AppAdminRouteRoute
+    }
+    '/_app/admin/rehearsals': {
+      id: '/_app/admin/rehearsals'
+      path: '/rehearsals'
+      fullPath: '/admin/rehearsals'
+      preLoaderRoute: typeof AppAdminRehearsalsRouteImport
       parentRoute: typeof AppAdminRouteRoute
     }
     '/_app/admin/users': {
@@ -974,13 +999,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/oauth/consent'
       preLoaderRoute: typeof AppOauthConsentRouteImport
       parentRoute: typeof AppRoute
-    }
-    '/_public/_sign-in/activation-failed': {
-      id: '/_public/_sign-in/activation-failed'
-      path: '/activation-failed'
-      fullPath: '/activation-failed'
-      preLoaderRoute: typeof PublicSignInActivationFailedRouteImport
-      parentRoute: typeof PublicSignInRoute
     }
     '/_public/_sign-in/forgot-password': {
       id: '/_public/_sign-in/forgot-password'
@@ -1157,12 +1175,15 @@ interface AppAdminRouteRouteChildren {
   AppAdminEventsRouteRoute: typeof AppAdminEventsRouteRouteWithChildren
   AppAdminGigGroupsRouteRoute: typeof AppAdminGigGroupsRouteRouteWithChildren
   AppAdminSplatRoute: typeof AppAdminSplatRoute
+  AppAdminAllEventsRoute: typeof AppAdminAllEventsRoute
+  AppAdminAllPostsRoute: typeof AppAdminAllPostsRoute
   AppAdminBoardRoute: typeof AppAdminBoardRoute
   AppAdminChoirPositionsRoute: typeof AppAdminChoirPositionsRoute
   AppAdminChoirsRoute: typeof AppAdminChoirsRoute
   AppAdminCommitteesRoute: typeof AppAdminCommitteesRoute
   AppAdminNotificationsRoute: typeof AppAdminNotificationsRoute
   AppAdminOidcClientsRoute: typeof AppAdminOidcClientsRoute
+  AppAdminRehearsalsRoute: typeof AppAdminRehearsalsRoute
   AppAdminUsersRoute: typeof AppAdminUsersRoute
   AppAdminIndexRoute: typeof AppAdminIndexRoute
 }
@@ -1171,12 +1192,15 @@ const AppAdminRouteRouteChildren: AppAdminRouteRouteChildren = {
   AppAdminEventsRouteRoute: AppAdminEventsRouteRouteWithChildren,
   AppAdminGigGroupsRouteRoute: AppAdminGigGroupsRouteRouteWithChildren,
   AppAdminSplatRoute: AppAdminSplatRoute,
+  AppAdminAllEventsRoute: AppAdminAllEventsRoute,
+  AppAdminAllPostsRoute: AppAdminAllPostsRoute,
   AppAdminBoardRoute: AppAdminBoardRoute,
   AppAdminChoirPositionsRoute: AppAdminChoirPositionsRoute,
   AppAdminChoirsRoute: AppAdminChoirsRoute,
   AppAdminCommitteesRoute: AppAdminCommitteesRoute,
   AppAdminNotificationsRoute: AppAdminNotificationsRoute,
   AppAdminOidcClientsRoute: AppAdminOidcClientsRoute,
+  AppAdminRehearsalsRoute: AppAdminRehearsalsRoute,
   AppAdminUsersRoute: AppAdminUsersRoute,
   AppAdminIndexRoute: AppAdminIndexRoute,
 }
@@ -1298,7 +1322,6 @@ const AppRouteChildren: AppRouteChildren = {
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
 interface PublicSignInRouteChildren {
-  PublicSignInActivationFailedRoute: typeof PublicSignInActivationFailedRoute
   PublicSignInForgotPasswordRoute: typeof PublicSignInForgotPasswordRoute
   PublicSignInLoginRoute: typeof PublicSignInLoginRoute
   PublicSignInResetPasswordRoute: typeof PublicSignInResetPasswordRoute
@@ -1306,7 +1329,6 @@ interface PublicSignInRouteChildren {
 }
 
 const PublicSignInRouteChildren: PublicSignInRouteChildren = {
-  PublicSignInActivationFailedRoute: PublicSignInActivationFailedRoute,
   PublicSignInForgotPasswordRoute: PublicSignInForgotPasswordRoute,
   PublicSignInLoginRoute: PublicSignInLoginRoute,
   PublicSignInResetPasswordRoute: PublicSignInResetPasswordRoute,
@@ -1319,13 +1341,11 @@ const PublicSignInRouteWithChildren = PublicSignInRoute._addFileChildren(
 
 interface PublicRouteChildren {
   PublicSignInRoute: typeof PublicSignInRouteWithChildren
-  PublicActivateRoute: typeof PublicActivateRoute
   PublicSignInErrorRoute: typeof PublicSignInErrorRoute
 }
 
 const PublicRouteChildren: PublicRouteChildren = {
   PublicSignInRoute: PublicSignInRouteWithChildren,
-  PublicActivateRoute: PublicActivateRoute,
   PublicSignInErrorRoute: PublicSignInErrorRoute,
 }
 

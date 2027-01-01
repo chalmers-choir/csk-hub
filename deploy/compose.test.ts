@@ -17,7 +17,7 @@ function read(name: string) {
 }
 
 const stack = Bun.YAML.parse(read("compose.yml")) as { services: Record<string, Service> }
-const { api, web, migrate, postgres, redis } = stack.services as Record<string, Service>
+const { api, web, migrate, postgres, redis, garage } = stack.services as Record<string, Service>
 const caddyfile = read("Caddyfile")
 
 describe("Compose stack", () => {
@@ -33,6 +33,15 @@ describe("Compose stack", () => {
     expect(migrate?.depends_on?.postgres).toEqual({ condition: "service_healthy" })
   })
 
+  test("the local stack selects its environment without baking it into the runtime image", () => {
+    expect(read("Dockerfile")).toContain("ENV NODE_ENV=production")
+    expect(read("Dockerfile")).not.toMatch(/\bENVIRONMENT=/)
+    expect(api?.environment?.ENVIRONMENT).toBe("test")
+    expect(api?.environment?.CSK_RUNTIME_DISPOSABLE).toBe("true")
+    expect(migrate?.environment?.CSK_RUNTIME_DISPOSABLE).toBeUndefined()
+    expect(migrate?.environment?.ENVIRONMENT).toBe("test")
+  })
+
   test("migrate has no health check: it is a job, not the API server its image also runs", () => {
     expect(migrate?.healthcheck).toEqual({ disable: true })
   })
@@ -46,9 +55,16 @@ describe("Compose stack", () => {
   })
 
   test("only the web server publishes a port; everything else stays on the private network", () => {
-    for (const service of [postgres, redis, migrate, api]) expect(service?.ports).toBeUndefined()
+    for (const service of [postgres, redis, garage, migrate, api]) expect(service?.ports).toBeUndefined()
     expect(web?.ports).toHaveLength(1)
-    expect(Object.keys(stack.services).sort()).toEqual(["api", "migrate", "postgres", "redis", "web"])
+    expect(Object.keys(stack.services).sort()).toEqual(["api", "garage", "migrate", "postgres", "redis", "web"])
+  })
+
+  test("only the API needs the private Garage bucket", () => {
+    expect(api?.depends_on?.garage).toEqual({ condition: "service_healthy" })
+    expect(api?.environment?.S3_ENDPOINT).toBe("http://garage:3900")
+    expect(api?.environment?.S3_BUCKET).toBe("csk-hub-local")
+    expect(migrate?.environment?.S3_ENDPOINT).toBeUndefined()
   })
 
   test("migrate owns the schema while the API connects as the data-only runtime role", () => {
@@ -76,9 +92,10 @@ describe("Compose stack", () => {
     expect(Number.parseInt(String(api?.stop_grace_period), 10)).toBeGreaterThanOrEqual(30)
   })
 
-  test("local development gets only PostgreSQL and Redis", () => {
+  test("local development keeps the Mailpit inbox and SMTP listener on loopback", () => {
     const dev = Bun.YAML.parse(read("compose.dev.yml")) as { services: Record<string, Service> }
-    expect(Object.keys(dev.services).sort()).toEqual(["postgres", "redis"])
+    expect(Object.keys(dev.services).sort()).toEqual(["mailpit", "postgres", "redis"])
+    expect(dev.services.mailpit?.ports).toEqual(["127.0.0.1:1025:1025", "127.0.0.1:8025:8025"])
   })
 })
 

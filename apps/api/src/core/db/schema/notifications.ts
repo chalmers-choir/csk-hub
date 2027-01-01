@@ -1,4 +1,3 @@
-import { defineRelations } from "drizzle-orm"
 import { index, integer, pgEnum, pgTable, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core"
 import { user } from "./auth"
 
@@ -36,9 +35,3 @@ export const pushSubscription = pgTable(
     index("push_subscription_status_seen_idx").on(table.status, table.lastSeenAt)
   ]
 )
-
-export const notificationRelations = defineRelations({ pushSubscription, user }, (r) => ({
-  pushSubscription: {
-    user: r.one.user({ from: [r.pushSubscription.userId], to: [r.user.id] })
-  }
-}))

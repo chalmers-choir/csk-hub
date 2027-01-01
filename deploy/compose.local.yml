@@ -1,7 +1,26 @@
-# Added by deploy/local-stack.sh for a local stack only: both published ports stay on loopback,
+# Added by deploy/local-stack.sh for a local stack only: published ports stay on loopback,
 # and the database is published so browser journeys can seed their Users. Never use it for a
 # deployed stack.
 services:
+  mailpit:
+    image: axllent/mailpit:v1.33.0
+    ports:
+      - "127.0.0.1::8025"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+  api:
+    depends_on:
+      mailpit:
+        condition: service_healthy
+    environment:
+      EMAIL_MODE: smtp
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      SMTP_TLS: plaintext
+      SMTP_FROM: hub@example.test
   postgres:
     ports:
       - "127.0.0.1:${DB_PORT:-5434}:5432"

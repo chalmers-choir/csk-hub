@@ -1,4 +1,4 @@
-import { createMiddleware } from "hono/factory"
+import { defineMiddleware } from "hono/handler"
 import { apiError } from "../errors"
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"])
@@ -18,7 +18,7 @@ export function isHubOrigin(origin: string | undefined, publicOrigin: string) {
  * Origin on unsafe requests, and Hub's own servers set it. Answers `FORBIDDEN` otherwise.
  */
 export function requireHubOriginForWrites(publicOrigin: string) {
-  return createMiddleware(async (c, next) => {
+  return defineMiddleware(async (c, next) => {
     if (!SAFE_METHODS.has(c.req.method) && !isHubOrigin(c.req.header("origin"), publicOrigin)) {
       return apiError(c, 403, "FORBIDDEN")
     }
@@ -31,7 +31,7 @@ export function requireHubOriginForWrites(publicOrigin: string) {
  * either: any request that sends an Origin must send Hub's. Answers an empty 403.
  */
 export function requireHubOriginForStream(publicOrigin: string) {
-  return createMiddleware(async (c, next) => {
+  return defineMiddleware(async (c, next) => {
     const origin = c.req.header("origin")
     const required = !SAFE_METHODS.has(c.req.method) || origin !== undefined
     if (required && !isHubOrigin(origin, publicOrigin)) return c.body(null, 403)

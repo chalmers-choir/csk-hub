@@ -2,7 +2,7 @@ import { parseArgs } from "node:util"
 import { type Command, maintenance, targetLabel } from "@chalmers-choir/maintenance"
 import { DatabaseError } from "pg"
 import { createDb, type Db } from "@/core/db/client"
-import { adminBootstrap, adminRecover, loadAdminAuth, migrate, orgBootstrap } from "./commands"
+import { adminBootstrap, adminRecover, loadAdminAuth, migrate, orgBootstrap, storageCleanup } from "./commands"
 import { configuredDatabase, type DatabaseTarget, isConnectionString, localOnlyRefusal } from "./database"
 import { diagnostics } from "./diagnostics"
 import { grantAdmin } from "./grant-admin"
@@ -137,6 +137,14 @@ function apiCommands(): Command[] {
       change: "Grant full administration",
       argument: email,
       run: (value) => withDatabase((database, { host }) => grantAdmin(database, value as string, host))
+    },
+    {
+      group: "Storage",
+      id: "storage cleanup",
+      label: "Clean up due files",
+      effect: "write",
+      change: "Permanently delete files due for cleanup",
+      run: () => withDatabase(storageCleanup)
     }
   ]
 }

@@ -1,27 +1,35 @@
-import { addDays, stockholmDate } from "@csk-hub/shared/features/events/model"
+import { addDays, stockholmToday } from "@csk-hub/shared/core/dates"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
-import { OverviewCard, OverviewList, overviewLinkClassName, overviewRowClassName } from "@/shared/layouts/overview-card"
+import { OverviewCard, overviewLinkClassName, overviewRowClassName } from "@/shared/layouts/OverviewCard"
 import { Card, CardContent } from "@/shared/ui/base/card"
+import { Skeleton } from "@/shared/ui/base/skeleton"
 import { cn } from "@/shared/utils"
 import { type UpcomingEvent, upcomingEventsQuery } from "../queries"
-import { StatusBadge } from "../ui/StatusBadge"
+import { StatusBadge } from "../StatusBadge"
 import { happensOn } from "./days"
 import { EventKind } from "./EventKind"
+import { EventCalendarList, EventCalendarListSkeleton } from "./EventCalendarList"
+import { UpcomingEventEntry } from "./UpcomingEventEntry"
 
 const COMING_UP = 4
+const PENDING_ATTENDANCE = 3
 
 function useUpcomingForHome() {
   const { events } = useSuspenseQuery(upcomingEventsQuery).data
-  return { events, today: stockholmDate(new Date()) }
+  const next = events.find((event) => event.inAudience)
+  return {
+    next,
+    later: events.filter(({ id }) => id !== next?.id).slice(0, COMING_UP),
+    today: stockholmToday()
+  }
 }
 
 export function NextEventCard({ className }: { className?: string }) {
-  const { events, today } = useUpcomingForHome()
+  const { next, today } = useUpcomingForHome()
   const t = useTranslations("HomePage.events")
   const format = useFormatter()
-  const next = events[0]
   if (!next) {
     return (
       <OverviewCard
@@ -82,10 +90,38 @@ export function NextEventCard({ className }: { className?: string }) {
   )
 }
 
-export function ComingUpCard() {
-  const { events, today } = useUpcomingForHome()
+export function PendingAttendanceCard({ className }: { className?: string }) {
+  const { pendingAttendance } = useSuspenseQuery(upcomingEventsQuery).data
+  const attendance = useTranslations("Events.attendance")
   const t = useTranslations("HomePage.events")
-  const later = events.slice(1, 1 + COMING_UP)
+  const events = pendingAttendance.slice(-PENDING_ATTENDANCE).reverse()
+  const now = new Date()
+
+  if (events.length === 0) return null
+
+  return (
+    <section className={className} aria-label={attendance("reportPending")}>
+      <OverviewCard
+        title={attendance("reportPending")}
+        action={
+          <Link to="/events" className={overviewLinkClassName}>
+            {t("seeAll")}
+          </Link>
+        }
+      >
+        <EventCalendarList
+          events={events}
+          renderEvent={(event) => <UpcomingEventEntry event={event} now={now} pendingAttendance />}
+        />
+      </OverviewCard>
+    </section>
+  )
+}
+
+export function ComingUpCard() {
+  const { later } = useUpcomingForHome()
+  const now = new Date()
+  const t = useTranslations("HomePage.events")
 
   return (
     <OverviewCard
@@ -99,48 +135,33 @@ export function ComingUpCard() {
       {later.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t("comingUpEmpty")}</p>
       ) : (
-        <OverviewList>
-          {later.map((event) => (
-            <li key={event.id}>
-              <ComingUpRow event={event} today={happensOn(event, today)} />
-            </li>
-          ))}
-        </OverviewList>
+        <EventCalendarList events={later} renderEvent={(event) => <UpcomingEventEntry event={event} now={now} />} />
       )}
     </OverviewCard>
   )
 }
 
-function ComingUpRow({ event, today }: { event: UpcomingEvent; today: boolean }) {
-  const t = useTranslations("HomePage.events")
-  const format = useFormatter()
-  const cancelled = event.status === "Cancelled"
-  const time = event.allDay ? t("allDay") : format.dateTime(event.startsAt, { timeStyle: "short" })
-  const day = today ? t("today") : format.dateTime(event.startsAt, { weekday: "short", day: "numeric", month: "short" })
-
+export function NextEventCardSkeleton({ className }: { className?: string }) {
   return (
-    <Link to="/events/$eventId" params={{ eventId: event.id }} className={overviewRowClassName}>
-      <time
-        dateTime={event.startsAt.toISOString()}
-        className="flex w-20 shrink-0 flex-col text-sm tabular-nums text-muted-foreground"
-      >
-        <span className="font-medium text-foreground">{day}</span>
-        <span>{time}</span>
-      </time>
-      <div className="flex min-w-0 flex-col gap-0.5">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className={cn("font-medium break-words", cancelled && "text-muted-foreground line-through")}>
-            {event.title}
-          </span>
-          {cancelled ? <StatusBadge status={event.status} /> : null}
+    <Card size="sm" className={cn("bg-primary/5", className)} aria-hidden="true">
+      <CardContent className="flex flex-col gap-1">
+        <Skeleton className="h-4 w-36" />
+        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+          <Skeleton className="h-8 w-16" />
+          <Skeleton className="h-7 w-40" />
         </div>
-        {cancelled && today ? (
-          <span className="text-sm font-medium text-destructive">{t("cancelledToday")}</span>
-        ) : (
-          <EventDetails event={event} />
-        )}
-      </div>
-    </Link>
+        <Skeleton className="h-5 w-40" />
+      </CardContent>
+    </Card>
+  )
+}
+
+export function ComingUpCardSkeleton() {
+  const t = useTranslations("HomePage.events")
+  return (
+    <OverviewCard title={t("comingUp")} action={<Skeleton className="h-5 w-16" />}>
+      <EventCalendarListSkeleton />
+    </OverviewCard>
   )
 }
 

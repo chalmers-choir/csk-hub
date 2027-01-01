@@ -1,3 +1,4 @@
+import { getErrorCode } from "@csk-hub/shared/shared/errors"
 import { authClient } from "@/core/auth/auth-client"
 import { isInvalidOAuthSignature, isOAuthRedirect } from "@/core/auth/oauth/continuation"
 
@@ -14,7 +15,13 @@ export type LoginResult =
   | { success: true; redirecting?: boolean; role?: string | null }
   | {
       success: false
-      error: "invalidCredentials" | "unavailable" | "passkeyFailed" | "passkeyUnavailable" | "oauthRequestExpired"
+      error:
+        | "invalidCredentials"
+        | "emailNotVerified"
+        | "unavailable"
+        | "passkeyFailed"
+        | "passkeyUnavailable"
+        | "oauthRequestExpired"
     }
   | { success: false; requiresTwoFactor: true; methods: string[] }
 
@@ -45,7 +52,11 @@ export async function signInWithEmailPassword(input: EmailPasswordSignInInput): 
     if (result.error) {
       return {
         success: false,
-        error: isInvalidOAuthSignature(result.error) ? "oauthRequestExpired" : "invalidCredentials"
+        error: isInvalidOAuthSignature(result.error)
+          ? "oauthRequestExpired"
+          : getErrorCode(result.error) === "EMAIL_NOT_VERIFIED"
+            ? "emailNotVerified"
+            : "invalidCredentials"
       }
     }
 
@@ -79,7 +90,11 @@ export async function signInWithUsernamePassword(input: UsernamePasswordSignInIn
     if (result.error) {
       return {
         success: false,
-        error: isInvalidOAuthSignature(result.error) ? "oauthRequestExpired" : "invalidCredentials"
+        error: isInvalidOAuthSignature(result.error)
+          ? "oauthRequestExpired"
+          : getErrorCode(result.error) === "EMAIL_NOT_VERIFIED"
+            ? "emailNotVerified"
+            : "invalidCredentials"
       }
     }
 

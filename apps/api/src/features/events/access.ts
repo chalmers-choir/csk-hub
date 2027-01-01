@@ -1,11 +1,17 @@
 import { GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
 import type { EventType } from "@csk-hub/shared/features/events/model"
 import type { VoiceFamily } from "@csk-hub/shared/features/voice/model"
-import { eq } from "drizzle-orm"
-import type { RequestAuthorization } from "@/core/authz"
+import { and, eq, inArray, or } from "drizzle-orm"
+import type { AuthorizationActor, RequestAuthorization } from "@/core/authz"
+import { canManageConcertsOf } from "@/core/authz/event-policies"
+import { canManageWorkOf, isCurrentGroup } from "@/core/authz/group-policies"
 import type { Database, Transaction } from "@/core/db"
 import { event, eventTarget } from "@/core/db/schema/events"
-import { getGroupAuthorizationFacts, lockGroupAuthorizationFacts } from "@/features/org-structure"
+import {
+  getGroupAuthorizationFacts,
+  lockGroupAuthorizationFacts,
+  lockRepresentationFacts
+} from "@/features/org-structure"
 
 /**
  * Resolves the request's actor afresh on a connection, as `forCurrentRequest` of
@@ -17,37 +23,22 @@ export type EventAuthorizer = (connection: Database) => Promise<RequestAuthoriza
 export type EventsAccess = { database: Database; authorize: EventAuthorizer }
 
 type EventAccess = RequestAuthorization
-type GroupFacts = Awaited<ReturnType<typeof getGroupAuthorizationFacts>>
-type EventAction = "event.read" | "event.update" | "event.changeStatus" | "event.delete"
+export type GroupFacts = Awaited<ReturnType<typeof getGroupAuthorizationFacts>>
+type EventAction = "event.manage" | "event.update" | "event.changeStatus" | "event.delete"
 
-export async function getEventManagementScope(
-  database: Parameters<typeof lockGroupAuthorizationFacts>[0],
-  authorize: EventAuthorizer,
-  { includeRehearsalSchedule = false } = {}
-) {
-  const access = await authorize(database)
+/** The actor with the facts of today, locked until the transaction ends. */
+export async function getEventManagementScope(tx: Transaction, authorize: EventAuthorizer) {
+  const access = await authorize(tx)
   const actor = access.requirePermission({ action: "app.access" })
-  const initial = await getGroupAuthorizationFacts(database, actor.userId)
-  const ids = [
-    ...managedEventGroupIds(access, initial),
-    ...(includeRehearsalSchedule ? rehearsalGroupIds(initial) : [])
-  ]
-  const facts = await lockGroupAuthorizationFacts(database, {
-    userId: actor.userId,
-    groupIds: actor.isAdmin ? [] : ids
-  })
-  // A relationship gained while waiting for the User lock is picked up next time; never
-  // grant a collection read for a Group whose archive lock this operation did not acquire.
-  if (!actor.isAdmin) facts.groups = facts.groups.filter(({ id }) => ids.includes(id))
-  return { access, facts }
+  return { access, actor, facts: await lockRepresentationFacts(tx, { userId: actor.userId }) }
 }
 
 export function eventGroupContext(facts: GroupFacts, groupId: string | null | undefined) {
-  return {
-    group: facts.groups.find(({ id }) => id === groupId) ?? null,
-    groups: facts.groups,
-    positionAppointments: facts.positionAppointments
-  }
+  return { ...facts, group: findGroup(facts, groupId) }
+}
+
+function findGroup(facts: GroupFacts, groupId: string | null | undefined) {
+  return facts.groups.find(({ id }) => id === groupId) ?? null
 }
 
 /** The Board groups the actor holds a Position in, whose archival would end the Board's authority. */
@@ -120,20 +111,17 @@ export async function withEventPermission<T>(
     const organisers = [observed?.organiserGroupId, proposed?.organiserGroupId].filter((id): id is string =>
       Boolean(id)
     )
-    // Board groups can grant access to an existing Event, so lock them with the organisers in one sorted batch.
-    const initial = eventId ? await getGroupAuthorizationFacts(tx, actor.userId) : null
-    const ids = [...organisers, ...(initial ? boardGroupIds(initial) : [])]
-    const facts = await lockGroupAuthorizationFacts(tx, { userId: actor.userId, groupIds: ids })
-    facts.positionAppointments = facts.positionAppointments.filter(({ contextGroupId }) => ids.includes(contextGroupId))
+    const facts = await lockRepresentationFacts(tx, { userId: actor.userId, groupIds: organisers })
     const [resource] = eventId
       ? await tx
           .select()
           .from(event)
           .where(eq(event.id, eventId))
-          .for(action === "event.read" ? "share" : "update")
+          .for(action === "event.manage" ? "share" : "update")
       : []
     if (action === "event.create") {
-      access.requirePermission({ action, context: eventGroupContext(facts, proposed?.organiserGroupId) })
+      const context = { ...eventGroupContext(facts, proposed?.organiserGroupId), type: proposed?.type ?? "Other" }
+      access.requirePermission({ action, context })
     } else {
       // If reassigned during lock acquisition, force fresh facts rather than using an unlocked Group.
       const stable = resource && resource.organiserGroupId === observed?.organiserGroupId
@@ -154,10 +142,7 @@ export async function withEventPermission<T>(
           action,
           context: {
             ...context,
-            proposedOrganiser: eventGroupContext(
-              facts,
-              proposed ? proposed.organiserGroupId : resource?.organiserGroupId
-            ),
+            proposedOrganiser: findGroup(facts, proposed ? proposed.organiserGroupId : resource?.organiserGroupId),
             // Without a stored Event the policy denies before reading this; "Other" only fills the shape.
             proposedEvent: {
               type: proposed?.type ?? resource?.type ?? "Other",
@@ -173,28 +158,56 @@ export async function withEventPermission<T>(
   })
 }
 
-/** IDs usable as an SQL collection predicate; no forbidden Event is loaded before filtering. */
-export function managedEventGroupIds(access: EventAccess, facts: GroupFacts) {
-  return facts.groups
-    .filter((group) =>
-      access.can({
-        action: "event.create",
-        context: { ...eventGroupContext(facts, group.id), group }
-      })
+/**
+ * The Events the actor manages through a Group or as Konsertmästare, as an SQL condition, so that no forbidden Event is
+ * loaded. An Admin gets only what they would manage without the role.
+ */
+export function managedThroughGroups({ userId }: AuthorizationActor, facts: GroupFacts) {
+  const actor = { userId, isAdmin: false }
+  const groupIds = facts.groups.filter((group) => canManageWorkOf(actor, group, facts)).map(({ id }) => id)
+  const concertOrganiserIds = facts.groups.filter(({ id }) => canManageConcertsOf(actor, id, facts)).map(({ id }) => id)
+  const managesEveryConcert = canManageConcertsOf(actor, null, facts)
+
+  return or(
+    inArray(event.organiserGroupId, groupIds),
+    and(
+      eq(event.type, "Concert"),
+      managesEveryConcert ? undefined : inArray(event.organiserGroupId, concertOrganiserIds)
     )
-    .map(({ id }) => id)
+  )
+}
+
+/** The Groups the actor may choose as the organiser of a new Event: for any Event, or only for a Concert. */
+export function organiserChoices(access: EventAccess, facts: GroupFacts) {
+  const mayOrganise = (type: EventType) =>
+    facts.groups
+      .filter((group) => isCurrentGroup(group))
+      .filter(({ id }) => access.can({ action: "event.create", context: { ...eventGroupContext(facts, id), type } }))
+      .map(({ id }) => id)
+
+  const anyEvent = mayOrganise("Other")
+  return { anyEvent, onlyConcerts: mayOrganise("Concert").filter((id) => !anyEvent.includes(id)) }
+}
+
+export function mayCreateEvents(access: EventAccess, facts: GroupFacts) {
+  const { anyEvent, onlyConcerts } = organiserChoices(access, facts)
+  return access.actor?.isAdmin === true || anyEvent.length > 0 || onlyConcerts.length > 0
+}
+
+export function mayUseRehearsalSchedule(access: EventAccess, facts: GroupFacts) {
+  return (
+    access.can({ action: "event.scheduleRehearsals", context: facts }) || scheduledChoirIds(access, facts).length > 0
+  )
 }
 
 /** Presentation hints only; command and read entrypoints establish authority independently. */
 export async function getEventManagementCapabilities({ database, authorize }: EventsAccess) {
   return database.transaction(async (tx) => {
-    const { access, facts } = await getEventManagementScope(tx, authorize, { includeRehearsalSchedule: true })
+    const { access, facts } = await getEventManagementScope(tx, authorize)
     return {
-      canCreate: access.actor?.isAdmin === true || managedEventGroupIds(access, facts).length > 0,
+      canCreate: mayCreateEvents(access, facts),
       canAdminister: access.can({ action: "event.administer" }),
-      canScheduleRehearsals:
-        access.can({ action: "event.scheduleRehearsals", context: facts }) ||
-        scheduledChoirIds(access, facts).length > 0
+      canScheduleRehearsals: mayUseRehearsalSchedule(access, facts)
     }
   })
 }
@@ -211,8 +224,10 @@ export async function withRehearsalSchedulePermission<T>(
     const initial = await getGroupAuthorizationFacts(tx, actor.userId)
     const groupIds = selection === "all" ? boardGroupIds(initial) : rehearsalGroupIds(initial)
     const facts = await lockGroupAuthorizationFacts(tx, { userId: actor.userId, groupIds })
+    // A conductor's schedule uses the rehearsal grant even if they represent another Group elsewhere.
     const scheduleFacts = {
       ...facts,
+      memberships: [],
       positionAppointments: facts.positionAppointments.filter(({ contextGroupId }) => groupIds.includes(contextGroupId))
     }
     const unrestricted = access.can({ action: "event.scheduleRehearsals", context: scheduleFacts })
@@ -221,7 +236,6 @@ export async function withRehearsalSchedulePermission<T>(
     if (selection === "all" || choirGroupId !== undefined || choirGroupIds?.length === 0) {
       access.requirePermission({ action: "event.scheduleRehearsals", context: { ...scheduleFacts, choirGroupId } })
     }
-    // A conductor's schedule uses the rehearsal grant even if they represent another Group elsewhere.
     const eventFacts = unrestricted ? facts : scheduleFacts
     const eventContext = (stored: StoredEventFacts) => ({
       ...eventGroupContext(eventFacts, stored.organiserGroupId),

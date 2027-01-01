@@ -4,6 +4,7 @@ import { ConversationPage, ConversationScreenSkeleton } from "@/features/messagi
 import { conversationQuery } from "@/features/messaging/queries"
 
 export const Route = createFileRoute("/_app/messages/$conversationId")({
+  staticData: { pane: true },
   params: { parse: ({ conversationId }) => ({ conversationId: parseUuid(conversationId) }) },
   beforeLoad: ({ location, params }) => {
     // Older Messages load in place now; an address that paged back with `?before=` opens the newest.

@@ -7,9 +7,12 @@ const { alto, tenor, admin } = fixtures
 test("a member searches the directory and opens another member's profile", async ({ page }) => {
   await signIn(page, alto)
   await primaryNavigation(page).getByRole("link", { name: "Members", exact: true }).click()
+  const heading = page.getByRole("heading", { level: 1 })
+  await expect(heading).toHaveText(/^Members \([\d,]+\)$/)
 
   await page.getByLabel("Find a member").fill("nobody-by-this-name")
   await expect(page.getByText("No members match your search.")).toBeVisible()
+  await expect(heading).toHaveText("Members (0)")
   await page.getByLabel("Find a member").clear()
   await expect(page).toHaveURL(/\/members$/)
 
@@ -41,10 +44,11 @@ test("a member edits their own voices and sees them on their profile", async ({ 
   await signIn(page, alto)
   await page.goto("/me")
   await expect(page.getByRole("heading", { level: 1, name: alto.name })).toBeVisible()
-  await expect(page.getByText(alto.email)).toBeVisible()
+  await expect(page.getByText(alto.email)).toHaveCount(0)
 
-  await page.getByRole("link", { name: "Edit profile" }).click()
-  await expect(page).toHaveURL(/\/me\/edit$/)
+  await page.getByRole("main").getByRole("link", { name: "Account settings" }).click()
+  await expect(page).toHaveURL(/\/me\/settings$/)
+  await expect(page.getByText(alto.email)).toBeVisible()
   const voice = page.getByRole("checkbox", { name: "A2" })
   const wanted = !(await voice.isChecked())
   await voice.click()
@@ -56,7 +60,7 @@ test("a member edits their own voices and sees them on their profile", async ({ 
   expect((await saved).status()).toBe(200)
   await expect(page.getByRole("status").filter({ hasText: "Your profile has been saved." })).toBeVisible()
 
-  await page.getByRole("link", { name: "Back to profile" }).first().click()
+  await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "My account" }).click()
   await expect(page).toHaveURL(/\/me$/)
   const range = page.getByRole("region", { name: "Range" })
   await expect(range.getByText(wanted ? "A2: can sing" : "A2: not reported", { exact: true })).toBeVisible()
@@ -69,7 +73,7 @@ test("another member's profile has no edit control, the API refuses the edit, an
   await page.goto(`/members/${alto.id}`)
 
   await expect(page.getByRole("heading", { level: 1, name: alto.name })).toBeVisible()
-  await expect(page.getByRole("link", { name: "Edit profile" })).toHaveCount(0)
+  await expect(page.getByRole("main").getByRole("link", { name: "Account settings" })).toHaveCount(0)
   await expect(page.getByText(alto.email)).toHaveCount(0)
 
   await page.goto(`/members/${alto.id}/history`)
@@ -99,6 +103,7 @@ test("another member's profile has no edit control, the API refuses the edit, an
 })
 
 test("the directory loads another batch when scrolling", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
   await signIn(page, alto)
   await page.route("**/api/v1/members?*", async (route) => {
     const url = new URL(route.request().url())
@@ -113,7 +118,92 @@ test("the directory loads another batch when scrolling", async ({ page }) => {
     await route.fulfill({ json: { query: "", page: batch, totalPages: 2, total: 25, items } })
   })
   await page.goto("/members")
+  const heading = page.getByRole("heading", { level: 1, name: "Members (25)" })
+  await expect(heading).toBeVisible()
+  await expect(page.getByText("25 members", { exact: true })).toHaveCount(0)
   await expect(page.getByText("Directory singer 01")).toBeVisible()
+  const toggle = page.getByRole("button", { name: "Tiles" })
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 844 })
+    const titleBounds = await heading.boundingBox()
+    const toggleBounds = await toggle.boundingBox()
+    const searchBounds = await page.getByLabel("Find a member").boundingBox()
+    if (!titleBounds || !toggleBounds || !searchBounds) throw new Error("Missing directory header")
+    expect(toggleBounds.x).toBeGreaterThan(titleBounds.x + titleBounds.width)
+    expect(toggleBounds.y).toBeLessThan(searchBounds.y)
+    if (width > 1000) expect(searchBounds.width).toBeLessThanOrEqual(768)
+  }
+  await page.setViewportSize({ width: 390, height: 844 })
   await page.getByText("Directory singer 24").scrollIntoViewIfNeeded()
   await expect(page.getByText("Directory singer 25")).toBeVisible()
+  await expect(heading).toBeVisible()
+})
+
+test("a member crops and removes their profile picture on a phone-sized screen", async ({ page, browser }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await signIn(page, alto)
+  await page.goto("/me/edit")
+  await expect(page).toHaveURL(/\/me\/settings$/)
+  const file = page.getByLabel("Choose picture")
+  await file.setInputFiles({ name: "broken.png", mimeType: "image/png", buffer: Buffer.from("invalid") })
+  await expect(page.getByText(/Could not change your picture/)).toBeVisible()
+  const data = await page.evaluate(() => {
+    const canvas = document.createElement("canvas")
+    canvas.width = 600
+    canvas.height = 400
+    const ctx = canvas.getContext("2d")
+    if (ctx) ctx.fillRect(0, 0, 300, 400)
+    return canvas.toDataURL().split(",")[1]
+  })
+  await file.setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: Buffer.from(data, "base64") })
+  const preview = page.getByRole("dialog", { name: "Profile picture" }).locator("canvas")
+  await expect(preview).toBeVisible()
+  const grid = preview.locator("+ svg")
+  const bounds = await preview.boundingBox()
+  if (!bounds) throw new Error("Missing preview")
+  const before = await preview.evaluate((el: HTMLCanvasElement) => el.toDataURL())
+  await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(bounds.x + bounds.width * 0.7, bounds.y + bounds.height / 2, { steps: 5 })
+  await expect(grid).toHaveCSS("opacity", "1")
+  await page.mouse.up()
+  await expect(grid).toHaveCSS("opacity", "0")
+  expect(await preview.evaluate((el: HTMLCanvasElement) => el.toDataURL())).not.toBe(before)
+  // Playwright's touchscreen exposes only tap. Chromium can send both contacts together.
+  const touch = await page.context().newCDPSession(page)
+  const fingers = (distance: number) =>
+    [-1, 1].map((direction, id) => ({
+      id,
+      x: bounds.x + bounds.width / 2 + direction * distance,
+      y: bounds.y + bounds.height / 2
+    }))
+  await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: fingers(24) })
+  await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: fingers(72) })
+  await expect(grid).toHaveCSS("opacity", "1")
+  await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] })
+  await touch.detach()
+  await expect(grid).toHaveCSS("opacity", "0")
+  await expect(page.getByRole("slider", { name: "Zoom" })).toHaveValue("3")
+  await page.getByText("Adjust with sliders").click()
+  await expect(page.getByRole("slider", { name: "Horizontal position" })).toBeVisible()
+  await page.getByRole("slider", { name: "Zoom" }).fill("2")
+  await page.getByRole("button", { name: "Save picture" }).click()
+  await expect(page.locator('main img[src*="/avatar/"]')).toBeVisible()
+  await page.goto("/me")
+  const other = await browser.newPage({ viewport: { width: 390, height: 844 } })
+  await signIn(other, tenor)
+  await other.goto(`/members/${alto.id}`)
+  for (const viewer of [page, other]) {
+    await viewer.getByRole("button", { name: "View profile picture" }).click()
+    const dialog = viewer.getByRole("dialog", { name: alto.name })
+    await expect(dialog.locator("img")).toBeVisible()
+    expect((await dialog.locator("img").boundingBox())?.width).toBeGreaterThan(300)
+    if (viewer === page) await viewer.keyboard.press("Escape")
+    else await viewer.mouse.click(10, 10)
+    await expect(dialog).toBeHidden()
+  }
+  await other.close()
+  await page.goto("/me/settings")
+  await page.getByRole("button", { name: "Remove picture" }).click()
+  await expect(page.locator('main img[src*="/avatar/"]')).toHaveCount(0)
 })

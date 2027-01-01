@@ -1,6 +1,7 @@
 import { and, asc, eq, exists, isNotNull } from "drizzle-orm"
 import type { Database } from "@/core/db"
 import { account, user } from "@/core/db/schema/auth"
+import { memberDetails, memberJoinedAt } from "@/core/db/schema/member-details"
 
 /** Every User, by name, with their status. The caller authorizes `user.administer`. */
 export async function listUsers(database: Database) {
@@ -20,8 +21,9 @@ export async function listUsers(database: Database) {
       twoFactorEnabled: user.twoFactorEnabled,
       role: user.role,
       inactive: user.banned,
-      createdAt: user.createdAt
+      joinedAt: memberJoinedAt
     })
     .from(user)
+    .leftJoin(memberDetails, eq(memberDetails.userId, user.id))
     .orderBy(asc(user.name), asc(user.email))
 }

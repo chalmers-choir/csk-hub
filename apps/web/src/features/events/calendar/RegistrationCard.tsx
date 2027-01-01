@@ -5,7 +5,7 @@ import { CircleCheck, Hourglass } from "lucide-react"
 import { useId, useState } from "react"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
 import { commandState } from "@/shared/forms/command-state"
-import { type AppForm, useTypedForm } from "@/shared/forms/form"
+import { type AppForm, useTypedForm } from "@/shared/forms/Form"
 import { Badge } from "@/shared/ui/base/badge"
 import { Button } from "@/shared/ui/base/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/base/card"
@@ -15,9 +15,9 @@ import { RadioGroup, RadioGroupItem } from "@/shared/ui/base/radio-group"
 import { toast } from "@/shared/ui/base/toast"
 import { type RegistrationFormInput, saveRegistrationMutation, withdrawRegistrationMutation } from "../mutations"
 import type { EventPage } from "../queries"
-import { EventCommandDialog } from "../ui/EventCommandDialog"
-import { useEventErrorMessage } from "../ui/errors"
-import { useAnswerText } from "../ui/registrations/answers"
+import { EventCommandDialog } from "../EventCommandDialog"
+import { useEventErrorMessage } from "../errors"
+import { useAnswerText } from "../registrations/answers"
 
 type PageRegistration = NonNullable<EventPage["registration"]>
 type Question = PageRegistration["questions"][number]
@@ -46,7 +46,7 @@ export function RegistrationCard({
   const full = registration.placesLeft === 0 || (registration.waitlisted > 0 && !active)
 
   return (
-    <Card>
+    <Card size="sm">
       <CardHeader>
         <CardTitle>{t("title")}</CardTitle>
         <CardDescription className="flex flex-col gap-1">
@@ -109,7 +109,7 @@ function OwnStatus({ own }: { own: NonNullable<PageRegistration["own"]> }) {
   const t = useTranslations("Events.registration")
   if (own.status === "Registered") {
     return (
-      <p className="flex items-center gap-2 font-medium text-green-700 dark:text-green-400">
+      <p className="flex items-center gap-2 font-medium text-success">
         <CircleCheck className="size-4" aria-hidden="true" />
         {t("registered")}
       </p>

@@ -15,11 +15,11 @@ export function memberProfileQuery(memberId: string) {
   })
 }
 
-/** The voices the profile editor starts from. Only the member themself may open it. */
+/** What the profile editor starts from. Only the member themself may open it. */
 export function profileEditorQuery(memberId: string) {
   return queryOptions({
     queryKey: [...membersQueryKey, "profile-editor", memberId],
-    queryFn: async () => (await read(getProfileEditor({ path: { memberId } }))).voices
+    queryFn: () => read(getProfileEditor({ path: { memberId } }))
   })
 }
 

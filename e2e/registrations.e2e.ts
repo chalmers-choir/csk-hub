@@ -67,7 +67,8 @@ test("an organiser prepares a sittning's form and capacity, and publishes it", a
   await organising.getByRole("textbox", { name: "Title", exact: true }).fill(title)
   await pickNextMonth(organising, "Starts")
   await organising.getByRole("textbox", { name: "Starts Time" }).fill("18:00")
-  await choose(organising, "Organiser group", committeeName)
+  await expect(organising.getByText(`Organising as: ${committeeName}`, { exact: true })).toBeVisible()
+  await organising.getByText("Advanced settings", { exact: true }).click()
   await organising.getByRole("textbox", { name: "Cost" }).fill("Members 250 kr, guests 300 kr")
   await organising.getByRole("button", { name: "Add Target" }).click()
   await choose(organising, "Target 1 group", choirName)
@@ -85,7 +86,9 @@ test("an organiser prepares a sittning's form and capacity, and publishes it", a
   await organising.getByRole("button", { name: "Publish", exact: true }).click()
   await organising.getByRole("dialog").getByRole("button", { name: "Publish", exact: true }).click()
   await expect(organising.getByText("Event published.").first()).toBeVisible()
-  await expect(organising.getByText("0 of 40 places taken")).toBeVisible()
+  await organising.goto(managementPath.replace("/manage", ""))
+  await organising.getByRole("button", { name: "Registrations", exact: true }).click()
+  await expect(organising.getByText(/0 of 40 places taken/)).toBeVisible()
 })
 
 test("a member registers with their answers, and the organiser sees them on the roster", async () => {
@@ -104,7 +107,8 @@ test("a member registers with their answers, and the organiser sees them on the 
   await expect(singing.getByText("39 of 40 places left")).toBeVisible()
   await expect(singing.getByRole("button", { name: "Withdraw" })).toBeVisible()
 
-  await organising.goto(managementPath)
+  await organising.goto(managementPath.replace("/manage", ""))
+  await organising.getByRole("button", { name: "Registrations", exact: true }).click()
   const confirmed = organising.getByRole("table").first()
   await expect(confirmed.getByRole("row", { name: /Singer Sixten/ })).toContainText("Vegetarian")
   await expect(confirmed.getByRole("row", { name: /Singer Sixten/ })).toContainText("Lactose")

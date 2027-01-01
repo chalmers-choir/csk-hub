@@ -6,6 +6,18 @@
     "description": "Authentication endpoints under /api/auth belong to Better Auth and are used through its client."
   },
   "components": {
+    "securitySchemes": {
+      "ServiceBearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      },
+      "OpsBearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
     "schemas": {
       "ActivityStreamFrame": {
         "oneOf": [
@@ -338,7 +350,15 @@
             "properties": {
               "admin": {
                 "type": "boolean",
-                "description": "May open the administration area."
+                "description": "May access full administration."
+              },
+              "manageGigGroups": {
+                "type": "boolean",
+                "description": "May manage all Gig groups."
+              },
+              "scheduleRehearsals": {
+                "type": "boolean",
+                "description": "May use the Rehearsal schedule."
               },
               "administerUsers": {
                 "type": "boolean"
@@ -357,6 +377,8 @@
             },
             "required": [
               "admin",
+              "manageGigGroups",
+              "scheduleRehearsals",
               "administerUsers",
               "manageOrganisation",
               "administerEvents",
@@ -572,40 +594,6 @@
           "removed"
         ]
       },
-      "ActivationError": {
-        "type": "object",
-        "properties": {
-          "code": {
-            "type": "string",
-            "enum": [
-              "PASSWORD_REQUIRED",
-              "PASSWORD_TOO_SHORT",
-              "CONFIRM_PASSWORD_REQUIRED",
-              "PASSWORDS_MISMATCH",
-              "INVALID_LINK"
-            ],
-            "description": "Why activation failed. Tolerate unknown codes."
-          }
-        },
-        "required": [
-          "code"
-        ]
-      },
-      "Activation": {
-        "type": "object",
-        "properties": {
-          "password": {
-            "type": "string"
-          },
-          "confirmPassword": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "password",
-          "confirmPassword"
-        ]
-      },
       "ConsentRequest": {
         "type": "object",
         "properties": {
@@ -664,12 +652,53 @@
               "$ref": "#/components/schemas/OidcClient"
             }
           },
+          "resources": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "identifier": {
+                  "type": "string",
+                  "maxLength": 512
+                },
+                "scopes": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "maxLength": 128,
+                    "pattern": "^(api:|user:(member|admin)\\.)[a-zA-Z0-9:._-]+$"
+                  },
+                  "minItems": 1,
+                  "maxItems": 100
+                },
+                "id": {
+                  "type": "string"
+                },
+                "disabled": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "name",
+                "identifier",
+                "scopes",
+                "id",
+                "disabled"
+              ]
+            }
+          },
           "discoveryUrl": {
             "type": "string"
           }
         },
         "required": [
           "items",
+          "resources",
           "discoveryUrl"
         ]
       },
@@ -758,170 +787,324 @@
       "OidcClientCommand": {
         "oneOf": [
           {
-            "type": "object",
-            "properties": {
-              "name": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 200
-              },
-              "signIn": {
-                "type": "boolean"
-              },
-              "redirectUrls": {
-                "type": "array",
-                "items": {
-                  "type": "string",
-                  "format": "uri"
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "signIn": {
+                    "type": "boolean"
+                  },
+                  "redirectUrls": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uri"
+                    },
+                    "maxItems": 20
+                  },
+                  "scopes": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "claimGroups": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "website-access",
+                        "bookie-access",
+                        "klokkylen-access",
+                        "utantill-access"
+                      ]
+                    }
+                  },
+                  "clientCredentialsScopes": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^api:[a-zA-Z0-9:._-]+$"
+                    },
+                    "maxItems": 100
+                  },
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "create"
+                    ]
+                  }
                 },
-                "maxItems": 20
-              },
-              "scopes": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              },
-              "claimGroups": {
-                "type": "array",
-                "items": {
-                  "type": "string",
-                  "enum": [
-                    "website-access",
-                    "bookie-access",
-                    "klokkylen-access",
-                    "utantill-access"
-                  ]
-                }
-              },
-              "clientCredentialsScopes": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              },
-              "action": {
-                "type": "string",
-                "enum": [
-                  "create"
+                "required": [
+                  "name",
+                  "signIn",
+                  "redirectUrls",
+                  "scopes",
+                  "claimGroups",
+                  "clientCredentialsScopes",
+                  "action"
                 ]
-              }
-            },
-            "required": [
-              "name",
-              "signIn",
-              "redirectUrls",
-              "scopes",
-              "claimGroups",
-              "clientCredentialsScopes",
-              "action"
-            ]
-          },
-          {
-            "type": "object",
-            "properties": {
-              "name": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 200
               },
-              "signIn": {
-                "type": "boolean"
-              },
-              "redirectUrls": {
-                "type": "array",
-                "items": {
-                  "type": "string",
-                  "format": "uri"
+              {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "signIn": {
+                    "type": "boolean"
+                  },
+                  "redirectUrls": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uri"
+                    },
+                    "maxItems": 20
+                  },
+                  "scopes": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "claimGroups": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "website-access",
+                        "bookie-access",
+                        "klokkylen-access",
+                        "utantill-access"
+                      ]
+                    }
+                  },
+                  "clientCredentialsScopes": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^api:[a-zA-Z0-9:._-]+$"
+                    },
+                    "maxItems": 100
+                  },
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "edit"
+                    ]
+                  },
+                  "clientId": {
+                    "type": "string",
+                    "minLength": 1
+                  }
                 },
-                "maxItems": 20
-              },
-              "scopes": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              },
-              "claimGroups": {
-                "type": "array",
-                "items": {
-                  "type": "string",
-                  "enum": [
-                    "website-access",
-                    "bookie-access",
-                    "klokkylen-access",
-                    "utantill-access"
-                  ]
-                }
-              },
-              "clientCredentialsScopes": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              },
-              "action": {
-                "type": "string",
-                "enum": [
-                  "edit"
+                "required": [
+                  "name",
+                  "signIn",
+                  "redirectUrls",
+                  "scopes",
+                  "claimGroups",
+                  "clientCredentialsScopes",
+                  "action",
+                  "clientId"
                 ]
               },
-              "clientId": {
-                "type": "string",
-                "minLength": 1
+              {
+                "type": "object",
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "rotate"
+                    ]
+                  },
+                  "clientId": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "action",
+                  "clientId"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "disable"
+                    ]
+                  },
+                  "clientId": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "disabled": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "action",
+                  "clientId",
+                  "disabled"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "delete"
+                    ]
+                  },
+                  "clientId": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "action",
+                  "clientId"
+                ]
               }
-            },
-            "required": [
-              "name",
-              "signIn",
-              "redirectUrls",
-              "scopes",
-              "claimGroups",
-              "clientCredentialsScopes",
-              "action",
-              "clientId"
             ]
           },
           {
-            "type": "object",
-            "properties": {
-              "action": {
-                "type": "string",
-                "enum": [
-                  "rotate"
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "identifier": {
+                    "type": "string",
+                    "maxLength": 512
+                  },
+                  "scopes": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 128,
+                      "pattern": "^(api:|user:(member|admin)\\.)[a-zA-Z0-9:._-]+$"
+                    },
+                    "minItems": 1,
+                    "maxItems": 100
+                  },
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "registerResource"
+                    ]
+                  }
+                },
+                "required": [
+                  "name",
+                  "identifier",
+                  "scopes",
+                  "action"
                 ]
               },
-              "clientId": {
-                "type": "string",
-                "minLength": 1
-              }
-            },
-            "required": [
-              "action",
-              "clientId"
-            ]
-          },
-          {
-            "type": "object",
-            "properties": {
-              "action": {
-                "type": "string",
-                "enum": [
-                  "disable"
+              {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "identifier": {
+                    "type": "string",
+                    "maxLength": 512
+                  },
+                  "scopes": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 128,
+                      "pattern": "^(api:|user:(member|admin)\\.)[a-zA-Z0-9:._-]+$"
+                    },
+                    "minItems": 1,
+                    "maxItems": 100
+                  },
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "editResource"
+                    ]
+                  }
+                },
+                "required": [
+                  "name",
+                  "identifier",
+                  "scopes",
+                  "action"
                 ]
               },
-              "clientId": {
-                "type": "string",
-                "minLength": 1
+              {
+                "type": "object",
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "changeResourceOrigin"
+                    ]
+                  },
+                  "resourceId": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "identifier": {
+                    "type": "string",
+                    "maxLength": 512
+                  },
+                  "newIdentifier": {
+                    "type": "string",
+                    "maxLength": 512
+                  }
+                },
+                "required": [
+                  "action",
+                  "resourceId",
+                  "identifier",
+                  "newIdentifier"
+                ]
               },
-              "disabled": {
-                "type": "boolean"
+              {
+                "type": "object",
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "toggleResource"
+                    ]
+                  },
+                  "identifier": {
+                    "type": "string"
+                  },
+                  "disabled": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "action",
+                  "identifier",
+                  "disabled"
+                ]
               }
-            },
-            "required": [
-              "action",
-              "clientId",
-              "disabled"
             ]
           }
         ]
@@ -986,16 +1169,16 @@
                 "name": {
                   "type": "string"
                 },
-                "section": {
+                "singsAs": {
                   "type": "string",
                   "nullable": true,
-                  "description": "The member's current Section in this Choir."
+                  "description": "The Choir and the member's own Voice, such as KKB2."
                 }
               },
               "required": [
                 "id",
                 "name",
-                "section"
+                "singsAs"
               ]
             }
           }
@@ -1087,7 +1270,7 @@
                 "B2"
               ]
             },
-            "description": "Self-reported voices the member can sing."
+            "description": "The voices the member can sing: those they report, and those they are placed to sing."
           },
           "choirs": {
             "type": "array",
@@ -1528,6 +1711,10 @@
               "name"
             ]
           },
+          "joinedAt": {
+            "type": "string",
+            "format": "date"
+          },
           "placements": {
             "type": "array",
             "items": {
@@ -1653,6 +1840,7 @@
         },
         "required": [
           "person",
+          "joinedAt",
           "placements",
           "appointments",
           "memberships",
@@ -1889,10 +2077,40 @@
                 "B2"
               ]
             }
+          },
+          "placed": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "voice": {
+                  "type": "string",
+                  "enum": [
+                    "S1",
+                    "S2",
+                    "A1",
+                    "A2",
+                    "T1",
+                    "T2",
+                    "B1",
+                    "B2"
+                  ]
+                },
+                "singsAs": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "voice",
+                "singsAs"
+              ]
+            },
+            "description": "The voices the member is placed to sing, now or later, which always stay among their voices."
           }
         },
         "required": [
-          "voices"
+          "voices",
+          "placed"
         ]
       },
       "ProfileUpdate": {
@@ -2628,7 +2846,7 @@
           "group",
           "voiceFamily"
         ],
-        "description": "An audience target that matches the reader; null group is all CSK."
+        "description": "An audience target visible to the reader; null group is all CSK."
       },
       "NewsFeedEntry": {
         "type": "object",
@@ -2643,6 +2861,11 @@
             "type": "string",
             "nullable": true,
             "description": "Null when the reader may not see who wrote a Group Post, or after Erasure."
+          },
+          "authorImage": {
+            "type": "string",
+            "nullable": true,
+            "description": "A managed avatar URL for a personal Post by an active member; null for Group Posts."
           },
           "showAuthor": {
             "type": "boolean"
@@ -2738,7 +2961,7 @@
             "items": {
               "$ref": "#/components/schemas/PostReaderTarget"
             },
-            "description": "Only the targets the reader matches."
+            "description": "All targets for Post managers; matching targets for other readers."
           },
           "body": {
             "$ref": "#/components/schemas/RichTextDocument"
@@ -2748,6 +2971,7 @@
           "id",
           "title",
           "authorName",
+          "authorImage",
           "showAuthor",
           "publisher",
           "audienceAll",
@@ -2812,6 +3036,11 @@
                   "type": "string",
                   "nullable": true,
                   "description": "Null when the reader may not see who wrote a Group Post, or after Erasure."
+                },
+                "authorImage": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "A managed avatar URL for a personal Post by an active member; null for Group Posts."
                 },
                 "showAuthor": {
                   "type": "boolean"
@@ -2907,6 +3136,7 @@
                 "id",
                 "title",
                 "authorName",
+                "authorImage",
                 "showAuthor",
                 "publisher",
                 "audienceAll",
@@ -3249,6 +3479,13 @@
             },
             "description": "The Groups offered as the Organiser group."
           },
+          "concertOrganiserGroupIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Further Groups that the caller may organise only a Concert for."
+          },
           "users": {
             "type": "array",
             "items": {
@@ -3278,6 +3515,7 @@
           "locations",
           "groups",
           "organiserGroupIds",
+          "concertOrganiserGroupIds",
           "users"
         ],
         "description": "Presentation only; every write validates its choices again."
@@ -3316,8 +3554,10 @@
               "INVALID_MAP_URL",
               "ORGANISER_GROUP_NOT_FOUND",
               "ORGANISER_GROUP_ARCHIVED",
+              "ORGANISER_GROUP_OTHER_YEAR",
               "TARGET_GROUP_NOT_FOUND",
               "TARGET_GROUP_ARCHIVED",
+              "TARGET_GROUP_OTHER_YEAR",
               "TARGET_EMPTY",
               "TARGET_DUPLICATE",
               "DETAIL_INCOMPLETE",
@@ -3325,6 +3565,7 @@
               "NOT_IN_AUDIENCE",
               "RESPONSES_CLOSED",
               "EVENT_STARTED",
+              "ATTENDANCE_NOT_ALLOWED",
               "MAYBE_NOT_ALLOWED",
               "ABSENCE_REASON_REQUIRED",
               "ABSENCE_REASON_CONFLICT",
@@ -3656,114 +3897,6 @@
               "attendance"
             ],
             "description": "What deleting the Event removes with it."
-          },
-          "responses": {
-            "type": "object",
-            "nullable": true,
-            "properties": {
-              "counts": {
-                "type": "object",
-                "properties": {
-                  "Yes": {
-                    "type": "integer"
-                  },
-                  "No": {
-                    "type": "integer"
-                  },
-                  "Maybe": {
-                    "type": "integer"
-                  }
-                },
-                "required": [
-                  "Yes",
-                  "No",
-                  "Maybe"
-                ]
-              },
-              "responses": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "userId": {
-                      "type": "string",
-                      "nullable": true,
-                      "description": "Null after Erasure."
-                    },
-                    "name": {
-                      "type": "string",
-                      "nullable": true
-                    },
-                    "answer": {
-                      "type": "string",
-                      "enum": [
-                        "Yes",
-                        "No",
-                        "Maybe"
-                      ]
-                    },
-                    "comment": {
-                      "type": "string",
-                      "nullable": true
-                    },
-                    "absenceReasonId": {
-                      "type": "string",
-                      "nullable": true
-                    },
-                    "reasonLabel": {
-                      "type": "string",
-                      "nullable": true
-                    },
-                    "reasonText": {
-                      "type": "string",
-                      "nullable": true
-                    },
-                    "respondedAt": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "late": {
-                      "type": "boolean"
-                    }
-                  },
-                  "required": [
-                    "userId",
-                    "name",
-                    "answer",
-                    "comment",
-                    "absenceReasonId",
-                    "reasonLabel",
-                    "reasonText",
-                    "respondedAt",
-                    "late"
-                  ]
-                }
-              },
-              "notAnswered": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string"
-                    },
-                    "name": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "name"
-                  ]
-                }
-              }
-            },
-            "required": [
-              "counts",
-              "responses",
-              "notAnswered"
-            ],
-            "description": "Every Response with its reason and comment, for Admins only; null for anyone else."
           }
         },
         "required": [
@@ -3772,8 +3905,7 @@
           "status",
           "values",
           "options",
-          "impact",
-          "responses"
+          "impact"
         ]
       },
       "EventFormValues": {
@@ -3867,7 +3999,23 @@
                   "type": "string"
                 },
                 "voiceFamily": {
-                  "type": "string"
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "S",
+                        "A",
+                        "T",
+                        "B"
+                      ]
+                    },
+                    {
+                      "type": "string",
+                      "enum": [
+                        ""
+                      ]
+                    }
+                  ]
                 }
               },
               "required": [
@@ -4443,6 +4591,237 @@
           "answer"
         ]
       },
+      "EventResponses": {
+        "type": "object",
+        "properties": {
+          "counts": {
+            "type": "object",
+            "properties": {
+              "Yes": {
+                "type": "integer"
+              },
+              "No": {
+                "type": "integer"
+              },
+              "Maybe": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "Yes",
+              "No",
+              "Maybe"
+            ]
+          },
+          "responses": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "userId": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "Null after Erasure."
+                },
+                "name": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "answer": {
+                  "type": "string",
+                  "enum": [
+                    "Yes",
+                    "No",
+                    "Maybe"
+                  ]
+                },
+                "comment": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "absenceReasonId": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "reasonLabel": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "reasonText": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "respondedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "late": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "userId",
+                "name",
+                "answer",
+                "comment",
+                "absenceReasonId",
+                "reasonLabel",
+                "reasonText",
+                "respondedAt",
+                "late"
+              ]
+            }
+          },
+          "notAnswered": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ]
+            }
+          }
+        },
+        "required": [
+          "counts",
+          "responses",
+          "notAnswered"
+        ]
+      },
+      "EventAttendanceRoster": {
+        "type": "object",
+        "properties": {
+          "canEdit": {
+            "type": "boolean"
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "userId": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "voice": {
+                  "type": "string",
+                  "nullable": true,
+                  "enum": [
+                    "S",
+                    "A",
+                    "T",
+                    "B",
+                    "S1",
+                    "S2",
+                    "A1",
+                    "A2",
+                    "T1",
+                    "T2",
+                    "B1",
+                    "B2",
+                    null
+                  ]
+                },
+                "status": {
+                  "type": "string",
+                  "nullable": true,
+                  "enum": [
+                    "Present",
+                    "Absent",
+                    "Excused",
+                    null
+                  ]
+                },
+                "recordedAt": {
+                  "type": "string",
+                  "nullable": true,
+                  "format": "date-time"
+                },
+                "selfReported": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "userId",
+                "name",
+                "voice",
+                "status",
+                "recordedAt",
+                "selfReported"
+              ]
+            }
+          }
+        },
+        "required": [
+          "canEdit",
+          "members"
+        ]
+      },
+      "EventAttendanceInput": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "self"
+                ]
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "Present",
+                  "Absent"
+                ]
+              }
+            },
+            "required": [
+              "kind",
+              "status"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "management"
+                ]
+              },
+              "subjectId": {
+                "type": "string",
+                "minLength": 1
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "Present",
+                  "Absent",
+                  "Excused"
+                ]
+              }
+            },
+            "required": [
+              "kind",
+              "subjectId",
+              "status"
+            ]
+          }
+        ]
+      },
       "EventRegistrationSaved": {
         "type": "object",
         "properties": {
@@ -4848,12 +5227,25 @@
               "$ref": "#/components/schemas/UpcomingEvent"
             }
           },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          },
+          "pendingAttendance": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UpcomingEvent"
+            },
+            "description": "Recently ended Events with required attendance not yet recorded for the caller."
+          },
           "permissions": {
             "$ref": "#/components/schemas/EventManagementCapabilities"
           }
         },
         "required": [
           "items",
+          "nextCursor",
+          "pendingAttendance",
           "permissions"
         ],
         "description": "Soonest first; an Event stays upcoming until it has ended."
@@ -4892,6 +5284,15 @@
               null
             ],
             "description": "Set exactly on a Rehearsal."
+          },
+          "rehearsalChoir": {
+            "type": "string",
+            "nullable": true,
+            "description": "Name of the single whole choir targeted by a Rehearsal, otherwise null."
+          },
+          "inAudience": {
+            "type": "boolean",
+            "description": "Whether the Event actually targets the caller, independent of management visibility."
           },
           "status": {
             "type": "string",
@@ -4940,7 +5341,7 @@
               "answer",
               "respondBy"
             ],
-            "description": "Set exactly on a Published Event that collects Responses; `answer` is the caller's."
+            "description": "Set on a Published Event taking Responses when the caller is in its Audience; `answer` is the caller's."
           }
         },
         "required": [
@@ -4948,6 +5349,8 @@
           "title",
           "type",
           "rehearsalKind",
+          "rehearsalChoir",
+          "inAudience",
           "status",
           "startsAt",
           "endsAt",
@@ -5236,6 +5639,10 @@
                 "type": "boolean",
                 "description": "May open the Event's management page."
               },
+              "viewResponses": {
+                "type": "boolean",
+                "description": "May open the managing Event responses view."
+              },
               "respond": {
                 "type": "boolean",
                 "description": "In the Audience of a Published Event that has not started."
@@ -5243,9 +5650,49 @@
             },
             "required": [
               "manage",
+              "viewResponses",
               "respond"
             ],
             "description": "UI hints; every operation checks again."
+          },
+          "attendance": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "own": {
+                "type": "object",
+                "nullable": true,
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "Present",
+                      "Absent",
+                      "Excused"
+                    ]
+                  },
+                  "selfReported": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "status",
+                  "selfReported"
+                ]
+              },
+              "canSelfReport": {
+                "type": "boolean"
+              },
+              "canManage": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "own",
+              "canSelfReport",
+              "canManage"
+            ],
+            "description": "Only the caller’s own actual attendance and their independently enforced permissions."
           },
           "responses": {
             "type": "object",
@@ -5327,45 +5774,50 @@
               },
               "summary": {
                 "type": "object",
-                "nullable": true,
                 "properties": {
-                  "byAnswer": {
-                    "type": "object",
-                    "properties": {
-                      "Yes": {
-                        "type": "array",
-                        "items": {
-                          "type": "string"
-                        }
-                      },
-                      "No": {
-                        "type": "array",
-                        "items": {
-                          "type": "string"
-                        }
-                      },
-                      "Maybe": {
-                        "type": "array",
-                        "items": {
-                          "type": "string"
-                        }
-                      }
-                    },
-                    "required": [
-                      "Yes",
-                      "No",
-                      "Maybe"
-                    ]
+                  "groupByVoice": {
+                    "type": "boolean"
                   },
-                  "notAnswered": {
-                    "type": "integer"
+                  "attending": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "voice": {
+                          "type": "string",
+                          "nullable": true,
+                          "enum": [
+                            "S",
+                            "A",
+                            "T",
+                            "B",
+                            "S1",
+                            "S2",
+                            "A1",
+                            "A2",
+                            "T1",
+                            "T2",
+                            "B1",
+                            "B2",
+                            null
+                          ]
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "voice"
+                      ]
+                    }
                   }
                 },
                 "required": [
-                  "byAnswer",
-                  "notAnswered"
+                  "groupByVoice",
+                  "attending"
                 ],
-                "description": "Names per answer; null on a Rehearsal for those who do not manage it."
+                "description": "Attending names and, for a whole-choir rehearsal, their voice on the event date."
               }
             },
             "required": [
@@ -5559,71 +6011,81 @@
           "costInfo",
           "targets",
           "permissions",
+          "attendance",
           "responses",
           "registration"
         ],
         "description": "An Event as its Audience reads it. A Gig's external contact is never part of it."
       },
-      "AdminOverview": {
+      "OrgStructureViolation": {
         "type": "object",
         "properties": {
-          "attention": {
-            "type": "object",
-            "nullable": true,
-            "properties": {
-              "unplaced": {
-                "type": "integer",
-                "description": "Active Users in no Choir and not about to join one."
-              },
-              "board": {
-                "type": "integer",
-                "description": "Vacant Board Positions."
-              },
-              "choirPositions": {
-                "type": "integer",
-                "description": "Vacant Choir and Section Positions."
-              },
-              "committees": {
-                "type": "integer",
-                "description": "Vacant committee Positions and missing Voice families or Choirs."
-              }
-            },
-            "required": [
-              "unplaced",
-              "board",
-              "choirPositions",
-              "committees"
-            ],
-            "description": "Null for an Admin who may not manage the organisation."
+          "code": {
+            "type": "string",
+            "enum": [
+              "INVALID_DATE",
+              "ANNUAL_GROUP_NEEDS_YEAR",
+              "ANNUAL_GROUP_LIFECYCLE_DERIVED",
+              "ORGANISATION_YEAR_TOO_FAR_AHEAD",
+              "INVALID_GROUP_NAME",
+              "GROUP_NAME_DERIVED",
+              "GROUP_HAS_PARTICIPATION",
+              "DIRECT_MEMBERSHIP_FORBIDDEN",
+              "MEMBERSHIP_DEPENDENCY",
+              "GROUP_NOT_FOUND",
+              "GROUP_ARCHIVED",
+              "GROUP_NAME_TAKEN",
+              "GROUP_NAME_AMBIGUOUS",
+              "CHOIR_CREATED_WITH_SECTIONS",
+              "SECTION_COUNT",
+              "VOICE_IN_SEVERAL_SECTIONS",
+              "SECTION_ARCHIVED_WITH_CHOIR",
+              "ALREADY_MEMBER",
+              "NOT_A_MEMBER",
+              "NOT_A_CHOIR_MEMBER",
+              "SECTION_REQUIRES_PLACEMENT",
+              "INVALID_MEMBERSHIP_VOICE",
+              "VOICE_NOT_SUNG_IN_CHOIR",
+              "VOICE_NOT_SUNG_IN_SECTION",
+              "VOICE_NOT_SUNG_BY_MEMBER",
+              "ALREADY_IN_SECTION",
+              "NOT_A_SINGER",
+              "SAME_VOICE",
+              "POSITION_NOT_FOUND",
+              "POSITION_NOT_ALLOWED",
+              "POSITION_TAKEN",
+              "ALREADY_HOLDING_POSITION",
+              "ALREADY_HOLDING_ELECTED_POST",
+              "NOT_HOLDING_POSITION",
+              "PERIOD_CONFLICT",
+              "HISTORY_CHANGED"
+            ]
           }
         },
         "required": [
-          "attention"
+          "code"
         ]
       },
-      "ChoirsRoster": {
+      "GroupNameInput": {
         "type": "object",
         "properties": {
-          "today": {
+          "name": {
             "type": "string",
-            "format": "date"
-          },
-          "choirs": {
+            "minLength": 1,
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "GigGroupList": {
+        "type": "object",
+        "properties": {
+          "gigGroups": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/ChoirStructure"
-            }
-          },
-          "people": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/OrganisationPerson"
-            }
-          },
-          "dependents": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/DependentAppointment"
+              "$ref": "#/components/schemas/GigGroupSummary"
             }
           },
           "permissions": {
@@ -5631,14 +6093,11 @@
           }
         },
         "required": [
-          "today",
-          "choirs",
-          "people",
-          "dependents",
+          "gigGroups",
           "permissions"
         ]
       },
-      "ChoirStructure": {
+      "GigGroupSummary": {
         "type": "object",
         "properties": {
           "id": {
@@ -5647,93 +6106,8 @@
           "name": {
             "type": "string"
           },
-          "sections": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string"
-                },
-                "name": {
-                  "type": "string"
-                },
-                "voice": {
-                  "type": "string",
-                  "enum": [
-                    "S",
-                    "A",
-                    "T",
-                    "B",
-                    "S1",
-                    "S2",
-                    "A1",
-                    "A2",
-                    "T1",
-                    "T2",
-                    "B1",
-                    "B2"
-                  ]
-                }
-              },
-              "required": [
-                "id",
-                "name",
-                "voice"
-              ]
-            }
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "sections"
-        ],
-        "description": "An active Choir and its Sections, highest Voice first."
-      },
-      "OrganisationPerson": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "choirs": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string"
-                },
-                "name": {
-                  "type": "string"
-                },
-                "since": {
-                  "type": "string",
-                  "format": "date"
-                }
-              },
-              "required": [
-                "id",
-                "name",
-                "since"
-              ]
-            }
-          },
-          "placements": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SingerPlacement"
-            }
-          },
-          "planned": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SingerPlacement"
-            }
+          "active": {
+            "type": "boolean"
           },
           "voices": {
             "type": "array",
@@ -5750,146 +6124,15 @@
                 "B2"
               ]
             },
-            "description": "Declared or sung in a Section."
+            "description": "Of those singing in it today."
           }
         },
         "required": [
           "id",
           "name",
-          "choirs",
-          "placements",
-          "planned",
+          "active",
           "voices"
-        ],
-        "description": "An active User as the Admin pages' pickers and rosters show them. Sorted by name."
-      },
-      "SingerPlacement": {
-        "type": "object",
-        "properties": {
-          "membershipId": {
-            "type": "string"
-          },
-          "choirId": {
-            "type": "string"
-          },
-          "choirName": {
-            "type": "string"
-          },
-          "divided": {
-            "type": "boolean",
-            "description": "Whether the Section sings a division (MK, DK) or a family (KK)."
-          },
-          "sectionId": {
-            "type": "string"
-          },
-          "sectionName": {
-            "type": "string"
-          },
-          "voice": {
-            "type": "string",
-            "enum": [
-              "S1",
-              "S2",
-              "A1",
-              "A2",
-              "T1",
-              "T2",
-              "B1",
-              "B2"
-            ]
-          },
-          "choirSince": {
-            "type": "string",
-            "format": "date",
-            "description": "When they joined the Choir; a Voice change does not restart it."
-          },
-          "startDate": {
-            "type": "string",
-            "format": "date"
-          },
-          "endDate": {
-            "type": "string",
-            "nullable": true,
-            "format": "date",
-            "description": "The first day of a planned change away from it."
-          }
-        },
-        "required": [
-          "membershipId",
-          "choirId",
-          "choirName",
-          "divided",
-          "sectionId",
-          "sectionName",
-          "voice",
-          "choirSince",
-          "startDate",
-          "endDate"
         ]
-      },
-      "DependentAppointment": {
-        "type": "object",
-        "properties": {
-          "userId": {
-            "type": "string"
-          },
-          "positionCode": {
-            "type": "string",
-            "enum": [
-              "ordforande",
-              "vice-ordforande",
-              "kassor",
-              "sekreterare",
-              "pr-mastare",
-              "forsta-konsertmastare",
-              "csk-gigmastare",
-              "sexmastare",
-              "sexmastarinna",
-              "ekonomiskt-ansvarig",
-              "dirigent",
-              "notfiskal",
-              "choir-konsertmastare",
-              "choir-gigmastare",
-              "stamforalder",
-              "gigledare"
-            ]
-          },
-          "contextGroupId": {
-            "type": "string"
-          },
-          "contextType": {
-            "type": "string",
-            "enum": [
-              "choir",
-              "section",
-              "board",
-              "gig-group",
-              "gig-committee",
-              "social-committee",
-              "concert-committee",
-              "recruitment-committee",
-              "tour-committee",
-              "nomination-committee",
-              "web-team",
-              "parents-meeting",
-              "archives",
-              "memorisation-committee",
-              "other"
-            ]
-          },
-          "choirId": {
-            "type": "string",
-            "nullable": true
-          }
-        },
-        "required": [
-          "userId",
-          "positionCode",
-          "contextGroupId",
-          "contextType",
-          "choirId"
-        ],
-        "description": "A current or planned appointment that ends with a singer's place in their Choir or Section."
       },
       "OrganisationPermissions": {
         "type": "object",
@@ -5904,30 +6147,15 @@
         ],
         "description": "UI hints; every operation checks again."
       },
-      "BoardRoster": {
+      "GigGroupDetail": {
         "type": "object",
         "properties": {
           "today": {
             "type": "string",
             "format": "date"
           },
-          "years": {
-            "type": "array",
-            "items": {
-              "type": "integer"
-            },
-            "description": "The years to step through, oldest first."
-          },
-          "currentYear": {
-            "type": "integer"
-          },
-          "year": {
-            "type": "integer",
-            "description": "The year shown: the one asked for when it can be stepped to."
-          },
-          "setUp": {
-            "type": "boolean",
-            "description": "Whether the year's annual Groups exist yet."
+          "gigGroup": {
+            "$ref": "#/components/schemas/GigGroup"
           },
           "people": {
             "type": "array",
@@ -5935,29 +6163,124 @@
               "$ref": "#/components/schemas/OrganisationPerson"
             }
           },
-          "slots": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PositionSlot"
-            }
-          },
-          "helpers": {
-            "$ref": "#/components/schemas/HelperNotices"
-          },
           "permissions": {
             "$ref": "#/components/schemas/OrganisationPermissions"
           }
         },
         "required": [
           "today",
-          "years",
-          "currentYear",
-          "year",
-          "setUp",
+          "gigGroup",
           "people",
-          "slots",
-          "helpers",
           "permissions"
+        ]
+      },
+      "GigGroup": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RosterMember"
+            },
+            "description": "Current and planned."
+          },
+          "leader": {
+            "$ref": "#/components/schemas/PositionSlot"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "active",
+          "members",
+          "leader"
+        ]
+      },
+      "RosterMember": {
+        "type": "object",
+        "properties": {
+          "membershipId": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "voice": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "S1",
+              "S2",
+              "A1",
+              "A2",
+              "T1",
+              "T2",
+              "B1",
+              "B2",
+              null
+            ]
+          },
+          "voiceFamily": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "S",
+              "A",
+              "T",
+              "B",
+              null
+            ]
+          },
+          "choirs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ]
+            }
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "endDate": {
+            "type": "string",
+            "nullable": true,
+            "format": "date",
+            "description": "Exclusive."
+          }
+        },
+        "required": [
+          "membershipId",
+          "userId",
+          "name",
+          "voice",
+          "voiceFamily",
+          "choirs",
+          "startDate",
+          "endDate"
         ]
       },
       "PositionSlot": {
@@ -6103,6 +6426,539 @@
           "endDate"
         ]
       },
+      "OrganisationPerson": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "choirs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "since": {
+                  "type": "string",
+                  "format": "date"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "since"
+              ]
+            }
+          },
+          "placements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SingerPlacement"
+            }
+          },
+          "planned": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SingerPlacement"
+            }
+          },
+          "voices": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "S1",
+                "S2",
+                "A1",
+                "A2",
+                "T1",
+                "T2",
+                "B1",
+                "B2"
+              ]
+            },
+            "description": "Declared or sung in a Section."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "choirs",
+          "placements",
+          "planned",
+          "voices"
+        ],
+        "description": "An active User as the Admin pages' pickers and rosters show them. Sorted by name."
+      },
+      "SingerPlacement": {
+        "type": "object",
+        "properties": {
+          "membershipId": {
+            "type": "string"
+          },
+          "choirId": {
+            "type": "string"
+          },
+          "choirName": {
+            "type": "string"
+          },
+          "divided": {
+            "type": "boolean",
+            "description": "Whether the Section sings a division (MK, DK) or a family (KK)."
+          },
+          "sectionId": {
+            "type": "string"
+          },
+          "singsAs": {
+            "type": "string",
+            "description": "The Choir and their own Voice, such as KKB2."
+          },
+          "voice": {
+            "type": "string",
+            "enum": [
+              "S1",
+              "S2",
+              "A1",
+              "A2",
+              "T1",
+              "T2",
+              "B1",
+              "B2"
+            ]
+          },
+          "choirSince": {
+            "type": "string",
+            "format": "date",
+            "description": "When they joined the Choir; a Voice change does not restart it."
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "endDate": {
+            "type": "string",
+            "nullable": true,
+            "format": "date",
+            "description": "The first day of a planned change away from it."
+          }
+        },
+        "required": [
+          "membershipId",
+          "choirId",
+          "choirName",
+          "divided",
+          "sectionId",
+          "singsAs",
+          "voice",
+          "choirSince",
+          "startDate",
+          "endDate"
+        ]
+      },
+      "GigGroupRefill": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "leave": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Membership ids."
+          },
+          "voices": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "membershipId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "voice": {
+                  "type": "string",
+                  "enum": [
+                    "S1",
+                    "S2",
+                    "A1",
+                    "A2",
+                    "T1",
+                    "T2",
+                    "B1",
+                    "B2"
+                  ]
+                }
+              },
+              "required": [
+                "membershipId",
+                "voice"
+              ]
+            }
+          },
+          "join": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "userId": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "voice": {
+                  "type": "string",
+                  "enum": [
+                    "S1",
+                    "S2",
+                    "A1",
+                    "A2",
+                    "T1",
+                    "T2",
+                    "B1",
+                    "B2"
+                  ]
+                }
+              },
+              "required": [
+                "userId",
+                "voice"
+              ]
+            }
+          }
+        },
+        "required": [
+          "date",
+          "leave",
+          "voices",
+          "join"
+        ]
+      },
+      "PositionFill": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "positionCode": {
+            "type": "string",
+            "enum": [
+              "ordforande",
+              "vice-ordforande",
+              "kassor",
+              "sekreterare",
+              "pr-mastare",
+              "forsta-konsertmastare",
+              "csk-gigmastare",
+              "sexmastare",
+              "sexmastarinna",
+              "ekonomiskt-ansvarig",
+              "dirigent",
+              "notfiskal",
+              "choir-konsertmastare",
+              "choir-gigmastare",
+              "stamforalder",
+              "gigledare"
+            ]
+          },
+          "contextGroupId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organisationYear": {
+            "type": "integer",
+            "minimum": 1000,
+            "maximum": 9998
+          },
+          "replaces": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The appointment being swapped out; a swap without it is refused."
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "lastDay": {
+            "type": "string",
+            "format": "date",
+            "description": "Inclusive. Without it the tenure runs to the next holder or the year's end."
+          }
+        },
+        "required": [
+          "userId",
+          "positionCode",
+          "startDate"
+        ]
+      },
+      "AppointmentEnd": {
+        "type": "object",
+        "properties": {
+          "lastDay": {
+            "type": "string",
+            "format": "date",
+            "description": "Inclusive. Without it, removes a holder who has not begun before today."
+          }
+        }
+      },
+      "AdminOverview": {
+        "type": "object",
+        "properties": {
+          "attention": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "unplaced": {
+                "type": "integer",
+                "description": "Active Users in no Choir and not about to join one."
+              },
+              "board": {
+                "type": "integer",
+                "description": "Vacant Board Positions."
+              },
+              "choirPositions": {
+                "type": "integer",
+                "description": "Vacant Choir and Section Positions."
+              },
+              "committees": {
+                "type": "integer",
+                "description": "Vacant committee Positions and missing Voice families or Choirs."
+              }
+            },
+            "required": [
+              "unplaced",
+              "board",
+              "choirPositions",
+              "committees"
+            ],
+            "description": "Null for an Admin who may not manage the organisation."
+          }
+        },
+        "required": [
+          "attention"
+        ]
+      },
+      "ChoirsRoster": {
+        "type": "object",
+        "properties": {
+          "today": {
+            "type": "string",
+            "format": "date"
+          },
+          "choirs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChoirStructure"
+            }
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrganisationPerson"
+            }
+          },
+          "dependents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DependentAppointment"
+            }
+          },
+          "permissions": {
+            "$ref": "#/components/schemas/OrganisationPermissions"
+          }
+        },
+        "required": [
+          "today",
+          "choirs",
+          "people",
+          "dependents",
+          "permissions"
+        ]
+      },
+      "ChoirStructure": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sections": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "voice": {
+                  "type": "string",
+                  "enum": [
+                    "S",
+                    "A",
+                    "T",
+                    "B",
+                    "S1",
+                    "S2",
+                    "A1",
+                    "A2",
+                    "T1",
+                    "T2",
+                    "B1",
+                    "B2"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "voice"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "sections"
+        ],
+        "description": "An active Choir and its Sections, highest Voice first."
+      },
+      "DependentAppointment": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string"
+          },
+          "positionCode": {
+            "type": "string",
+            "enum": [
+              "ordforande",
+              "vice-ordforande",
+              "kassor",
+              "sekreterare",
+              "pr-mastare",
+              "forsta-konsertmastare",
+              "csk-gigmastare",
+              "sexmastare",
+              "sexmastarinna",
+              "ekonomiskt-ansvarig",
+              "dirigent",
+              "notfiskal",
+              "choir-konsertmastare",
+              "choir-gigmastare",
+              "stamforalder",
+              "gigledare"
+            ]
+          },
+          "contextGroupId": {
+            "type": "string"
+          },
+          "contextType": {
+            "type": "string",
+            "enum": [
+              "choir",
+              "section",
+              "board",
+              "gig-group",
+              "gig-committee",
+              "social-committee",
+              "concert-committee",
+              "recruitment-committee",
+              "tour-committee",
+              "nomination-committee",
+              "web-team",
+              "parents-meeting",
+              "archives",
+              "memorisation-committee",
+              "other"
+            ]
+          },
+          "choirId": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "userId",
+          "positionCode",
+          "contextGroupId",
+          "contextType",
+          "choirId"
+        ],
+        "description": "A current or planned appointment that ends with a singer's place in their Choir or Section."
+      },
+      "BoardRoster": {
+        "type": "object",
+        "properties": {
+          "today": {
+            "type": "string",
+            "format": "date"
+          },
+          "years": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "The years to step through, oldest first."
+          },
+          "currentYear": {
+            "type": "integer"
+          },
+          "year": {
+            "type": "integer",
+            "description": "The year shown: the one asked for when it can be stepped to."
+          },
+          "setUp": {
+            "type": "boolean",
+            "description": "Whether the year's annual Groups exist yet."
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrganisationPerson"
+            }
+          },
+          "slots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PositionSlot"
+            }
+          },
+          "helpers": {
+            "$ref": "#/components/schemas/HelperNotices"
+          },
+          "permissions": {
+            "$ref": "#/components/schemas/OrganisationPermissions"
+          }
+        },
+        "required": [
+          "today",
+          "years",
+          "currentYear",
+          "year",
+          "setUp",
+          "people",
+          "slots",
+          "helpers",
+          "permissions"
+        ]
+      },
       "HelperNotices": {
         "type": "object",
         "additionalProperties": {
@@ -6226,55 +7082,6 @@
           "permissions"
         ]
       },
-      "OrgStructureViolation": {
-        "type": "object",
-        "properties": {
-          "code": {
-            "type": "string",
-            "enum": [
-              "INVALID_DATE",
-              "ANNUAL_GROUP_NEEDS_YEAR",
-              "ANNUAL_GROUP_LIFECYCLE_DERIVED",
-              "ORGANISATION_YEAR_TOO_FAR_AHEAD",
-              "INVALID_GROUP_NAME",
-              "GROUP_NAME_DERIVED",
-              "GROUP_HAS_PARTICIPATION",
-              "DIRECT_MEMBERSHIP_FORBIDDEN",
-              "MEMBERSHIP_DEPENDENCY",
-              "GROUP_NOT_FOUND",
-              "GROUP_ARCHIVED",
-              "GROUP_NAME_TAKEN",
-              "GROUP_NAME_AMBIGUOUS",
-              "CHOIR_CREATED_WITH_SECTIONS",
-              "SECTION_COUNT",
-              "VOICE_IN_SEVERAL_SECTIONS",
-              "SECTION_ARCHIVED_WITH_CHOIR",
-              "ALREADY_MEMBER",
-              "NOT_A_MEMBER",
-              "NOT_A_CHOIR_MEMBER",
-              "SECTION_REQUIRES_PLACEMENT",
-              "INVALID_MEMBERSHIP_VOICE",
-              "VOICE_NOT_SUNG_IN_CHOIR",
-              "VOICE_NOT_SUNG_IN_SECTION",
-              "VOICE_NOT_SUNG_BY_MEMBER",
-              "ALREADY_IN_SECTION",
-              "NOT_A_SINGER",
-              "SAME_VOICE",
-              "POSITION_NOT_FOUND",
-              "POSITION_NOT_ALLOWED",
-              "POSITION_TAKEN",
-              "ALREADY_HOLDING_POSITION",
-              "ALREADY_HOLDING_ELECTED_POST",
-              "NOT_HOLDING_POSITION",
-              "PERIOD_CONFLICT",
-              "HISTORY_CHANGED"
-            ]
-          }
-        },
-        "required": [
-          "code"
-        ]
-      },
       "SingerPlacementInput": {
         "type": "object",
         "properties": {
@@ -6352,74 +7159,6 @@
         "required": [
           "lastDay"
         ]
-      },
-      "PositionFill": {
-        "type": "object",
-        "properties": {
-          "userId": {
-            "type": "string",
-            "minLength": 1
-          },
-          "positionCode": {
-            "type": "string",
-            "enum": [
-              "ordforande",
-              "vice-ordforande",
-              "kassor",
-              "sekreterare",
-              "pr-mastare",
-              "forsta-konsertmastare",
-              "csk-gigmastare",
-              "sexmastare",
-              "sexmastarinna",
-              "ekonomiskt-ansvarig",
-              "dirigent",
-              "notfiskal",
-              "choir-konsertmastare",
-              "choir-gigmastare",
-              "stamforalder",
-              "gigledare"
-            ]
-          },
-          "contextGroupId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "organisationYear": {
-            "type": "integer",
-            "minimum": 1000,
-            "maximum": 9998
-          },
-          "replaces": {
-            "type": "string",
-            "format": "uuid",
-            "description": "The appointment being swapped out; a swap without it is refused."
-          },
-          "startDate": {
-            "type": "string",
-            "format": "date"
-          },
-          "lastDay": {
-            "type": "string",
-            "format": "date",
-            "description": "Inclusive. Without it the tenure runs to the next holder or the year's end."
-          }
-        },
-        "required": [
-          "userId",
-          "positionCode",
-          "startDate"
-        ]
-      },
-      "AppointmentEnd": {
-        "type": "object",
-        "properties": {
-          "lastDay": {
-            "type": "string",
-            "format": "date",
-            "description": "Inclusive. Without it, removes a holder who has not begun before today."
-          }
-        }
       },
       "CommitteesRoster": {
         "type": "object",
@@ -6571,84 +7310,6 @@
           "gaps"
         ]
       },
-      "RosterMember": {
-        "type": "object",
-        "properties": {
-          "membershipId": {
-            "type": "string"
-          },
-          "userId": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "voice": {
-            "type": "string",
-            "nullable": true,
-            "enum": [
-              "S1",
-              "S2",
-              "A1",
-              "A2",
-              "T1",
-              "T2",
-              "B1",
-              "B2",
-              null
-            ]
-          },
-          "voiceFamily": {
-            "type": "string",
-            "nullable": true,
-            "enum": [
-              "S",
-              "A",
-              "T",
-              "B",
-              null
-            ]
-          },
-          "choirs": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string"
-                },
-                "name": {
-                  "type": "string"
-                }
-              },
-              "required": [
-                "id",
-                "name"
-              ]
-            }
-          },
-          "startDate": {
-            "type": "string",
-            "format": "date"
-          },
-          "endDate": {
-            "type": "string",
-            "nullable": true,
-            "format": "date",
-            "description": "Exclusive."
-          }
-        },
-        "required": [
-          "membershipId",
-          "userId",
-          "name",
-          "voice",
-          "voiceFamily",
-          "choirs",
-          "startDate",
-          "endDate"
-        ]
-      },
       "GroupMembersInput": {
         "type": "object",
         "properties": {
@@ -6722,213 +7383,6 @@
             "description": "Inclusive. Without it, removes someone who has not begun before today."
           }
         }
-      },
-      "GroupNameInput": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 120
-          }
-        },
-        "required": [
-          "name"
-        ]
-      },
-      "GigGroupList": {
-        "type": "object",
-        "properties": {
-          "gigGroups": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/GigGroupSummary"
-            }
-          },
-          "permissions": {
-            "$ref": "#/components/schemas/OrganisationPermissions"
-          }
-        },
-        "required": [
-          "gigGroups",
-          "permissions"
-        ]
-      },
-      "GigGroupSummary": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "active": {
-            "type": "boolean"
-          },
-          "voices": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "enum": [
-                "S1",
-                "S2",
-                "A1",
-                "A2",
-                "T1",
-                "T2",
-                "B1",
-                "B2"
-              ]
-            },
-            "description": "Of those singing in it today."
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "active",
-          "voices"
-        ]
-      },
-      "GigGroupDetail": {
-        "type": "object",
-        "properties": {
-          "today": {
-            "type": "string",
-            "format": "date"
-          },
-          "gigGroup": {
-            "$ref": "#/components/schemas/GigGroup"
-          },
-          "people": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/OrganisationPerson"
-            }
-          },
-          "permissions": {
-            "$ref": "#/components/schemas/OrganisationPermissions"
-          }
-        },
-        "required": [
-          "today",
-          "gigGroup",
-          "people",
-          "permissions"
-        ]
-      },
-      "GigGroup": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "active": {
-            "type": "boolean"
-          },
-          "members": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/RosterMember"
-            },
-            "description": "Current and planned."
-          },
-          "leader": {
-            "$ref": "#/components/schemas/PositionSlot"
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "active",
-          "members",
-          "leader"
-        ]
-      },
-      "GigGroupRefill": {
-        "type": "object",
-        "properties": {
-          "date": {
-            "type": "string",
-            "format": "date"
-          },
-          "leave": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "description": "Membership ids."
-          },
-          "voices": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "membershipId": {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                "voice": {
-                  "type": "string",
-                  "enum": [
-                    "S1",
-                    "S2",
-                    "A1",
-                    "A2",
-                    "T1",
-                    "T2",
-                    "B1",
-                    "B2"
-                  ]
-                }
-              },
-              "required": [
-                "membershipId",
-                "voice"
-              ]
-            }
-          },
-          "join": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "userId": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "voice": {
-                  "type": "string",
-                  "enum": [
-                    "S1",
-                    "S2",
-                    "A1",
-                    "A2",
-                    "T1",
-                    "T2",
-                    "B1",
-                    "B2"
-                  ]
-                }
-              },
-              "required": [
-                "userId",
-                "voice"
-              ]
-            }
-          }
-        },
-        "required": [
-          "date",
-          "leave",
-          "voices",
-          "join"
-        ]
       },
       "MembershipCorrection": {
         "type": "object",
@@ -7674,9 +8128,9 @@
             "type": "boolean",
             "nullable": true
           },
-          "createdAt": {
+          "joinedAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date"
           }
         },
         "required": [
@@ -7689,7 +8143,7 @@
           "twoFactorEnabled",
           "role",
           "inactive",
-          "createdAt"
+          "joinedAt"
         ]
       },
       "InvitedUser": {
@@ -7897,6 +8351,27 @@
         },
         "required": [
           "code"
+        ]
+      },
+      "UserDetailsUpdate": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "email": {
+            "type": "string",
+            "minLength": 1
+          },
+          "joinedAt": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": [
+          "name",
+          "email"
         ]
       },
       "UserCommandViolation": {
@@ -8633,77 +9108,6 @@
         }
       }
     },
-    "/api/v1/account/activation": {
-      "post": {
-        "operationId": "activateAccount",
-        "summary": "Sets an invited User's first password from the session their magic link opened.",
-        "tags": [
-          "account"
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Activation"
-              }
-            }
-          }
-        },
-        "responses": {
-          "204": {
-            "description": "Activated."
-          },
-          "400": {
-            "description": "The passwords break the password policy, or the request failed validation.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "anyOf": [
-                    {
-                      "$ref": "#/components/schemas/ValidationError"
-                    },
-                    {
-                      "$ref": "#/components/schemas/ActivationError"
-                    }
-                  ]
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "`INVALID_LINK`: no valid magic-link session.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ActivationError"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "The request's Origin is missing or does not match the Hub. Returns `FORBIDDEN`.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/v1/oauth/consent-request": {
       "post": {
         "operationId": "describeConsentRequest",
@@ -8786,13 +9190,13 @@
     "/api/v1/oidc-clients": {
       "get": {
         "operationId": "listOidcClients",
-        "summary": "Lists the Hub’s Login Clients and OpenID discovery URL.",
+        "summary": "Lists clients, API resources and the OpenID discovery URL.",
         "tags": [
           "oidc-clients"
         ],
         "responses": {
           "200": {
-            "description": "Login Clients without credentials.",
+            "description": "Login and Service Clients without credentials.",
             "content": {
               "application/json": {
                 "schema": {
@@ -8825,7 +9229,7 @@
       },
       "post": {
         "operationId": "updateOidcClient",
-        "summary": "Creates, edits, enables or disables a Login Client, or rotates its secret.",
+        "summary": "Manages clients, credentials and API resources.",
         "tags": [
           "oidc-clients"
         ],
@@ -8896,6 +9300,382 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/avatar": {
+      "post": {
+        "tags": [
+          "members"
+        ],
+        "operationId": "replaceAvatar",
+        "summary": "Replace your profile picture",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "image": {
+                    "type": "string",
+                    "minLength": 4,
+                    "maxLength": 1466668
+                  }
+                },
+                "required": [
+                  "image"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Profile picture changed"
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Profile picture upload exceeds its bounded limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "PAYLOAD_TOO_LARGE"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Avatar storage unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "AVATAR_UNAVAILABLE"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "members"
+        ],
+        "operationId": "removeAvatar",
+        "summary": "Remove your profile picture",
+        "responses": {
+          "204": {
+            "description": "Profile picture changed"
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Avatar storage unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "AVATAR_UNAVAILABLE"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/members/{memberId}/avatar/{version}": {
+      "get": {
+        "operationId": "getAvatar",
+        "summary": "Read a current profile picture",
+        "tags": [
+          "members"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]+$"
+            },
+            "required": true,
+            "name": "memberId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "version",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Private profile picture",
+            "content": {
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource does not exist or is not visible to the current User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Avatar storage unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "AVATAR_UNAVAILABLE"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/members/{memberId}/avatar": {
+      "get": {
+        "operationId": "getMemberAvatarForService",
+        "summary": "Read a member's current profile picture using a service token",
+        "description": "Requires the exact api:csk-hub.members.avatar.read scope on the Hub API resource.",
+        "tags": [
+          "members"
+        ],
+        "security": [
+          {
+            "ServiceBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]+$"
+            },
+            "required": true,
+            "name": "memberId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Private profile picture",
+            "content": {
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing service token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_token"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing avatar scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "insufficient_scope"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource does not exist or is not visible to the current User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Avatar storage or token verification unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "AVATAR_UNAVAILABLE",
+                        "hub_unavailable"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ]
                 }
               }
             }
@@ -9128,7 +9908,7 @@
       },
       "put": {
         "operationId": "updateProfile",
-        "summary": "Replaces the voices a member can sing. Only the member themself may.",
+        "summary": "Replaces the voices a member can sing, keeping those they are placed to sing. Only the member themself may.",
         "tags": [
           "members"
         ],
@@ -10332,7 +11112,7 @@
       },
       "get": {
         "operationId": "listNewsFeed",
-        "summary": "A page of the News feed, newest first, with the caller's unread marks.",
+        "summary": "A page of the News feed, unread first for personal scope and newest first within each group.",
         "description": "With `query`, only Posts whose title or body match it, in web-search syntax.",
         "tags": [
           "posts"
@@ -10368,6 +11148,19 @@
             "required": false,
             "name": "query",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "personal",
+                "all"
+              ],
+              "default": "personal"
+            },
+            "required": false,
+            "name": "scope",
+            "in": "query"
           }
         ],
         "responses": {
@@ -10393,6 +11186,16 @@
           },
           "401": {
             "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
             "content": {
               "application/json": {
                 "schema": {
@@ -11082,7 +11885,7 @@
     "/api/v1/posts/latest": {
       "get": {
         "operationId": "listLatestPosts",
-        "summary": "The newest published Posts without their bodies, for overviews.",
+        "summary": "The newest published Posts without their bodies, optionally unread only.",
         "tags": [
           "posts"
         ],
@@ -11096,6 +11899,18 @@
             },
             "required": false,
             "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            },
+            "required": false,
+            "name": "unread",
             "in": "query"
           }
         ],
@@ -11188,7 +12003,7 @@
     "/api/v1/events/managed": {
       "get": {
         "operationId": "listManagedEvents",
-        "summary": "The Events the caller may manage, upcoming soonest first or past most recent first.",
+        "summary": "The caller’s own managed Events, or every Event for an Admin requesting all.",
         "tags": [
           "events"
         ],
@@ -11237,6 +12052,20 @@
             "required": false,
             "name": "type",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "mine",
+                "all"
+              ],
+              "description": "Mine by default; all requires Admin."
+            },
+            "required": false,
+            "description": "Mine by default; all requires Admin.",
+            "name": "scope",
+            "in": "query"
           }
         ],
         "responses": {
@@ -11262,6 +12091,16 @@
           },
           "401": {
             "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
             "content": {
               "application/json": {
                 "schema": {
@@ -11396,9 +12235,77 @@
       },
       "get": {
         "operationId": "listUpcomingEvents",
-        "summary": "The caller's upcoming Events: Published and Cancelled ones in their Audience, never a Draft.",
+        "summary": "The caller's upcoming or ended Events, never a Draft.",
         "tags": [
           "events"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The `nextCursor` of the previous page."
+            },
+            "required": false,
+            "description": "The `nextCursor` of the previous page.",
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "upcoming",
+                "recent"
+              ],
+              "default": "upcoming"
+            },
+            "required": false,
+            "name": "when",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Rehearsal",
+                "Gig",
+                "Concert",
+                "Social",
+                "Rephelg",
+                "Körmöte",
+                "Booking",
+                "Meeting",
+                "Other"
+              ]
+            },
+            "required": false,
+            "name": "type",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "personal",
+                "all"
+              ],
+              "default": "personal"
+            },
+            "required": false,
+            "name": "scope",
+            "in": "query"
+          }
         ],
         "responses": {
           "200": {
@@ -11411,8 +12318,28 @@
               }
             }
           },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
           "401": {
             "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
             "content": {
               "application/json": {
                 "schema": {
@@ -12828,6 +13755,193 @@
         }
       }
     },
+    "/api/v1/events/{eventId}/responses": {
+      "get": {
+        "operationId": "getEventResponses",
+        "summary": "Every Response to an Event, with comments and reasons, for those who manage it.",
+        "tags": [
+          "events"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "eventId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The Event responses.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventResponses"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource does not exist or is not visible to the current User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/events/{eventId}/attendance": {
+      "get": {
+        "operationId": "getEventAttendance",
+        "tags": [
+          "events"
+        ],
+        "summary": "The attendance roster restricted to authorized managers or the caller's rehearsal section.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "eventId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Attendance records; null status means not recorded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventAttendanceRoster"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource does not exist or is not visible to the current User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "recordEventAttendance",
+        "tags": [
+          "events"
+        ],
+        "summary": "Record or correct the caller's own attendance, or a managed member's attendance.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "eventId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventAttendanceInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Attendance recorded."
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An Events rule refused the operation; nothing was saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventViolation"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/events/{eventId}/registration": {
       "put": {
         "operationId": "saveRegistration",
@@ -13193,6 +14307,597 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/EventViolation"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisation/groups/{groupId}/name": {
+      "put": {
+        "operationId": "renameGroup",
+        "summary": "Renames a Group that carries a name of its own.",
+        "tags": [
+          "org-structure"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "groupId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GroupNameInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Renamed."
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An organisation rule refused the change; nothing was saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrgStructureViolation"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisation/groups/{groupId}/archive": {
+      "post": {
+        "operationId": "archiveGroup",
+        "summary": "Archives a non-annual Group; a Choir takes its Sections with it. Its history stays.",
+        "tags": [
+          "org-structure"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "groupId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Archived."
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An organisation rule refused the change; nothing was saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrgStructureViolation"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisation/gig-groups": {
+      "get": {
+        "operationId": "getGigGroups",
+        "summary": "Every gig group, archived ones included, with the Voices singing in it today.",
+        "tags": [
+          "org-structure"
+        ],
+        "responses": {
+          "200": {
+            "description": "The gig groups.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GigGroupList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createGigGroup",
+        "summary": "Creates a gig group.",
+        "tags": [
+          "org-structure"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GroupNameInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Created."
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An organisation rule refused the change; nothing was saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrgStructureViolation"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisation/gig-groups/{groupId}": {
+      "get": {
+        "operationId": "getGigGroup",
+        "summary": "One gig group's line-up and Gigledare, with everyone who could join.",
+        "tags": [
+          "org-structure"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "groupId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The gig group.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GigGroupDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource does not exist or is not visible to the current User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisation/gig-groups/{groupId}/refill": {
+      "post": {
+        "operationId": "refillGigGroup",
+        "summary": "Changes a gig group's line-up in one go. All of it happens, or none.",
+        "description": "Leavers are gone and joiners are in from `date`. A leaving Gigledare stops leading.",
+        "tags": [
+          "org-structure"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "groupId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GigGroupRefill"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Changed."
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An organisation rule refused the change; nothing was saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrgStructureViolation"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisation/positions": {
+      "post": {
+        "operationId": "fillPosition",
+        "summary": "Gives a Position a holder from a day, replacing whoever holds it then.",
+        "description": "An annual Position is named by its year, the first one filled in the current or next year sets up that year. Others name their Choir, Section or gig group.",
+        "tags": [
+          "org-structure"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PositionFill"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Filled."
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An organisation rule refused the change; nothing was saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrgStructureViolation"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/organisation/appointments/{appointmentId}/end": {
+      "post": {
+        "operationId": "endAppointment",
+        "summary": "Leaves a Position vacant after a holder's last day, or removes a holder who has not begun.",
+        "tags": [
+          "org-structure"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "appointmentId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppointmentEnd"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Ended."
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An organisation rule refused the change; nothing was saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrgStructureViolation"
                 }
               }
             }
@@ -13669,166 +15374,6 @@
         }
       }
     },
-    "/api/v1/organisation/positions": {
-      "post": {
-        "operationId": "fillPosition",
-        "summary": "Gives a Position a holder from a day, replacing whoever holds it then.",
-        "description": "An annual Position is named by its year, the first one filled in the current or next year sets up that year. Others name their Choir, Section or gig group.",
-        "tags": [
-          "org-structure"
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PositionFill"
-              }
-            }
-          }
-        },
-        "responses": {
-          "204": {
-            "description": "Filled."
-          },
-          "400": {
-            "description": "The request failed validation.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ValidationError"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "No active signed-in User.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "The current User may not perform this operation.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "An organisation rule refused the change; nothing was saved.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OrgStructureViolation"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/organisation/appointments/{appointmentId}/end": {
-      "post": {
-        "operationId": "endAppointment",
-        "summary": "Leaves a Position vacant after a holder's last day, or removes a holder who has not begun.",
-        "tags": [
-          "org-structure"
-        ],
-        "parameters": [
-          {
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "required": true,
-            "name": "appointmentId",
-            "in": "path"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AppointmentEnd"
-              }
-            }
-          }
-        },
-        "responses": {
-          "204": {
-            "description": "Ended."
-          },
-          "400": {
-            "description": "The request failed validation.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ValidationError"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "No active signed-in User.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "The current User may not perform this operation.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "An organisation rule refused the change; nothing was saved.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OrgStructureViolation"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/v1/organisation/committees": {
       "get": {
         "operationId": "getCommitteesRoster",
@@ -14072,437 +15617,6 @@
         "responses": {
           "204": {
             "description": "Created."
-          },
-          "400": {
-            "description": "The request failed validation.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ValidationError"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "No active signed-in User.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "The current User may not perform this operation.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "An organisation rule refused the change; nothing was saved.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OrgStructureViolation"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/organisation/groups/{groupId}/name": {
-      "put": {
-        "operationId": "renameGroup",
-        "summary": "Renames a Group that carries a name of its own.",
-        "tags": [
-          "org-structure"
-        ],
-        "parameters": [
-          {
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "required": true,
-            "name": "groupId",
-            "in": "path"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/GroupNameInput"
-              }
-            }
-          }
-        },
-        "responses": {
-          "204": {
-            "description": "Renamed."
-          },
-          "400": {
-            "description": "The request failed validation.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ValidationError"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "No active signed-in User.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "The current User may not perform this operation.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "An organisation rule refused the change; nothing was saved.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OrgStructureViolation"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/organisation/groups/{groupId}/archive": {
-      "post": {
-        "operationId": "archiveGroup",
-        "summary": "Archives a non-annual Group; a Choir takes its Sections with it. Its history stays.",
-        "tags": [
-          "org-structure"
-        ],
-        "parameters": [
-          {
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "required": true,
-            "name": "groupId",
-            "in": "path"
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Archived."
-          },
-          "400": {
-            "description": "The request failed validation.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ValidationError"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "No active signed-in User.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "The current User may not perform this operation.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "An organisation rule refused the change; nothing was saved.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OrgStructureViolation"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/organisation/gig-groups": {
-      "get": {
-        "operationId": "getGigGroups",
-        "summary": "Every gig group, archived ones included, with the Voices singing in it today.",
-        "tags": [
-          "org-structure"
-        ],
-        "responses": {
-          "200": {
-            "description": "The gig groups.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GigGroupList"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "No active signed-in User.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "The current User may not perform this operation.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          }
-        }
-      },
-      "post": {
-        "operationId": "createGigGroup",
-        "summary": "Creates a gig group.",
-        "tags": [
-          "org-structure"
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/GroupNameInput"
-              }
-            }
-          }
-        },
-        "responses": {
-          "204": {
-            "description": "Created."
-          },
-          "400": {
-            "description": "The request failed validation.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ValidationError"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "No active signed-in User.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "The current User may not perform this operation.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "An organisation rule refused the change; nothing was saved.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OrgStructureViolation"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/organisation/gig-groups/{groupId}": {
-      "get": {
-        "operationId": "getGigGroup",
-        "summary": "One gig group's line-up and Gigledare, with everyone who could join.",
-        "tags": [
-          "org-structure"
-        ],
-        "parameters": [
-          {
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "required": true,
-            "name": "groupId",
-            "in": "path"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "The gig group.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GigGroupDetail"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "The request failed validation.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ValidationError"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "No active signed-in User.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "The current User may not perform this operation.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "The resource does not exist or is not visible to the current User.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/organisation/gig-groups/{groupId}/refill": {
-      "post": {
-        "operationId": "refillGigGroup",
-        "summary": "Changes a gig group's line-up in one go. All of it happens, or none.",
-        "description": "Leavers are gone and joiners are in from `date`. A leaving Gigledare stops leading.",
-        "tags": [
-          "org-structure"
-        ],
-        "parameters": [
-          {
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "required": true,
-            "name": "groupId",
-            "in": "path"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/GigGroupRefill"
-              }
-            }
-          }
-        },
-        "responses": {
-          "204": {
-            "description": "Changed."
           },
           "400": {
             "description": "The request failed validation.",
@@ -15739,6 +16853,111 @@
         }
       }
     },
+    "/api/v1/users/{userId}/details": {
+      "put": {
+        "operationId": "updateUserDetails",
+        "summary": "Corrects the registered name, email and organisation join date. Admins only.",
+        "tags": [
+          "users"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "userId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UserDetailsUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The current User may not perform this operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserNotFound"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A User already has this email.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailExists"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The change could not be made; nothing says whether trying again will help.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserAdministrationUnavailable"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/users/{userId}/activate": {
       "post": {
         "operationId": "activateUser",
@@ -16557,6 +17776,1260 @@
                     "status",
                     "version",
                     "environment"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ops/maintenance/storage-cleanup": {
+      "post": {
+        "operationId": "runOpsStorageCleanup",
+        "tags": [
+          "ops"
+        ],
+        "summary": "Machine bearer with api:csk-hub.maintenance.storage-cleanup.run: clean up eligible managed files",
+        "security": [
+          {
+            "OpsBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "requestId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "expectedVersion": {
+                    "type": "string",
+                    "pattern": "^[a-zA-Z0-9._+-]{1,128}$"
+                  },
+                  "actorId": {
+                    "type": "string",
+                    "pattern": "^github:[1-9][0-9]{0,19}$"
+                  }
+                },
+                "required": [
+                  "requestId",
+                  "expectedVersion",
+                  "actorId"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Maintenance execution outcome.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "runtime": {
+                          "type": "object",
+                          "properties": {
+                            "appId": {
+                              "type": "string",
+                              "enum": [
+                                "csk-hub"
+                              ]
+                            },
+                            "environment": {
+                              "type": "string",
+                              "enum": [
+                                "development",
+                                "staging",
+                                "production"
+                              ]
+                            },
+                            "version": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "appId",
+                            "environment",
+                            "version"
+                          ]
+                        },
+                        "commandId": {
+                          "type": "string",
+                          "enum": [
+                            "storage-cleanup"
+                          ]
+                        },
+                        "requestId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "startedAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "reportedAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "outcome": {
+                          "type": "string",
+                          "enum": [
+                            "unknown"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "runtime",
+                        "commandId",
+                        "requestId",
+                        "startedAt",
+                        "reportedAt",
+                        "outcome"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "runtime": {
+                          "type": "object",
+                          "properties": {
+                            "appId": {
+                              "type": "string",
+                              "enum": [
+                                "csk-hub"
+                              ]
+                            },
+                            "environment": {
+                              "type": "string",
+                              "enum": [
+                                "development",
+                                "staging",
+                                "production"
+                              ]
+                            },
+                            "version": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "appId",
+                            "environment",
+                            "version"
+                          ]
+                        },
+                        "commandId": {
+                          "type": "string",
+                          "enum": [
+                            "storage-cleanup"
+                          ]
+                        },
+                        "requestId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "startedAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "reportedAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "outcome": {
+                          "type": "string",
+                          "enum": [
+                            "succeeded",
+                            "partial",
+                            "failed"
+                          ]
+                        },
+                        "values": {
+                          "type": "object",
+                          "properties": {
+                            "deleted": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 1000
+                            },
+                            "failed": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 1000
+                            }
+                          },
+                          "required": [
+                            "deleted",
+                            "failed"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "runtime",
+                        "commandId",
+                        "requestId",
+                        "startedAt",
+                        "reportedAt",
+                        "outcome",
+                        "values"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid or unbounded request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid-request",
+                        "not-found",
+                        "version-mismatch",
+                        "request-conflict",
+                        "busy",
+                        "capacity",
+                        "audit-unavailable"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid service bearer token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_token",
+                        "insufficient_scope",
+                        "hub_unavailable",
+                        "diagnostics_disabled",
+                        "not_found",
+                        "method_not_allowed"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing required machine scope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_token",
+                        "insufficient_scope",
+                        "hub_unavailable",
+                        "diagnostics_disabled",
+                        "not_found",
+                        "method_not_allowed"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Command unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid-request",
+                        "not-found",
+                        "version-mismatch",
+                        "request-conflict",
+                        "busy",
+                        "capacity",
+                        "audit-unavailable"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicting request, command in progress, or version mismatch.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid-request",
+                        "not-found",
+                        "version-mismatch",
+                        "request-conflict",
+                        "busy",
+                        "capacity",
+                        "audit-unavailable"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Verification, command capacity or audit unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "invalid_token",
+                            "insufficient_scope",
+                            "hub_unavailable",
+                            "diagnostics_disabled",
+                            "not_found",
+                            "method_not_allowed"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "code"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "invalid-request",
+                            "not-found",
+                            "version-mismatch",
+                            "request-conflict",
+                            "busy",
+                            "capacity",
+                            "audit-unavailable"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "code"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ops/feature-health": {
+      "get": {
+        "operationId": "getOpsFeatureHealth",
+        "tags": [
+          "ops"
+        ],
+        "summary": "Machine bearer only: observe Hub feature health",
+        "security": [
+          {
+            "OpsBearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Read-only feature observations.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "runtime": {
+                      "type": "object",
+                      "properties": {
+                        "appId": {
+                          "type": "string",
+                          "enum": [
+                            "csk-hub"
+                          ]
+                        },
+                        "environment": {
+                          "type": "string",
+                          "enum": [
+                            "development",
+                            "staging",
+                            "production"
+                          ]
+                        },
+                        "version": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "appId",
+                        "environment",
+                        "version"
+                      ]
+                    },
+                    "checks": {
+                      "type": "array",
+                      "items": {
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "feature": {
+                                "type": "string"
+                              },
+                              "checkedAt": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "reuseMs": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 1800000
+                              },
+                              "state": {
+                                "type": "string",
+                                "enum": [
+                                  "off"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "feature",
+                              "checkedAt",
+                              "state"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "feature": {
+                                "type": "string"
+                              },
+                              "checkedAt": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "reuseMs": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 1800000
+                              },
+                              "state": {
+                                "type": "string",
+                                "enum": [
+                                  "ok"
+                                ]
+                              },
+                              "durationMs": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "feature",
+                              "checkedAt",
+                              "state",
+                              "durationMs"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "feature": {
+                                "type": "string"
+                              },
+                              "checkedAt": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "reuseMs": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 1800000
+                              },
+                              "state": {
+                                "type": "string",
+                                "enum": [
+                                  "failed"
+                                ]
+                              },
+                              "durationMs": {
+                                "type": "number"
+                              },
+                              "reason": {
+                                "type": "string",
+                                "enum": [
+                                  "timeout",
+                                  "error"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "feature",
+                              "checkedAt",
+                              "state",
+                              "durationMs",
+                              "reason"
+                            ]
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "runtime",
+                    "checks"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid service bearer token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_token",
+                        "insufficient_scope",
+                        "hub_unavailable",
+                        "diagnostics_disabled",
+                        "not_found",
+                        "method_not_allowed"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing required machine scope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_token",
+                        "insufficient_scope",
+                        "hub_unavailable",
+                        "diagnostics_disabled",
+                        "not_found",
+                        "method_not_allowed"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Hub verification or diagnostics unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_token",
+                        "insufficient_scope",
+                        "hub_unavailable",
+                        "diagnostics_disabled",
+                        "not_found",
+                        "method_not_allowed"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ops/diagnostics": {
+      "get": {
+        "operationId": "getOpsDiagnostics",
+        "tags": [
+          "ops"
+        ],
+        "summary": "Machine bearer only: list supported read-only diagnostics",
+        "security": [
+          {
+            "OpsBearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Read-only diagnostic descriptors.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "runtime": {
+                      "type": "object",
+                      "properties": {
+                        "appId": {
+                          "type": "string",
+                          "enum": [
+                            "csk-hub"
+                          ]
+                        },
+                        "environment": {
+                          "type": "string",
+                          "enum": [
+                            "development",
+                            "staging",
+                            "production"
+                          ]
+                        },
+                        "version": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "appId",
+                        "environment",
+                        "version"
+                      ]
+                    },
+                    "diagnostics": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "description": {
+                            "type": "string"
+                          },
+                          "effect": {
+                            "type": "string",
+                            "enum": [
+                              "read"
+                            ]
+                          },
+                          "environments": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "development",
+                                "staging",
+                                "production"
+                              ]
+                            }
+                          },
+                          "parameters": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "maxItems": 0
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "label",
+                          "description",
+                          "effect",
+                          "environments",
+                          "parameters"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "runtime",
+                    "diagnostics"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid service bearer token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_token",
+                        "insufficient_scope",
+                        "hub_unavailable",
+                        "diagnostics_disabled",
+                        "not_found",
+                        "method_not_allowed"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing required machine scope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_token",
+                        "insufficient_scope",
+                        "hub_unavailable",
+                        "diagnostics_disabled",
+                        "not_found",
+                        "method_not_allowed"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Hub verification or diagnostics unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_token",
+                        "insufficient_scope",
+                        "hub_unavailable",
+                        "diagnostics_disabled",
+                        "not_found",
+                        "method_not_allowed"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ops/diagnostics/{id}": {
+      "get": {
+        "operationId": "getOpsDiagnostic",
+        "tags": [
+          "ops"
+        ],
+        "summary": "Machine bearer only: run one read-only diagnostic",
+        "security": [
+          {
+            "OpsBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Read-only diagnostic result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "runtime": {
+                      "type": "object",
+                      "properties": {
+                        "appId": {
+                          "type": "string",
+                          "enum": [
+                            "csk-hub"
+                          ]
+                        },
+                        "environment": {
+                          "type": "string",
+                          "enum": [
+                            "development",
+                            "staging",
+                            "production"
+                          ]
+                        },
+                        "version": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "appId",
+                        "environment",
+                        "version"
+                      ]
+                    },
+                    "result": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "state": {
+                              "type": "string",
+                              "enum": [
+                                "ok",
+                                "partial"
+                              ]
+                            },
+                            "checkedAt": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "values": {
+                              "type": "object",
+                              "additionalProperties": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "boolean"
+                                  },
+                                  {
+                                    "nullable": true
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "state",
+                            "checkedAt",
+                            "values"
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "state": {
+                              "type": "string",
+                              "enum": [
+                                "unavailable"
+                              ]
+                            },
+                            "checkedAt": {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          },
+                          "required": [
+                            "state",
+                            "checkedAt"
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "runtime",
+                    "result"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid service bearer token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_token",
+                        "insufficient_scope",
+                        "hub_unavailable",
+                        "diagnostics_disabled",
+                        "not_found",
+                        "method_not_allowed"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing required machine scope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_token",
+                        "insufficient_scope",
+                        "hub_unavailable",
+                        "diagnostics_disabled",
+                        "not_found",
+                        "method_not_allowed"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown diagnostic.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_token",
+                        "insufficient_scope",
+                        "hub_unavailable",
+                        "diagnostics_disabled",
+                        "not_found",
+                        "method_not_allowed"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Hub verification or diagnostics unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_token",
+                        "insufficient_scope",
+                        "hub_unavailable",
+                        "diagnostics_disabled",
+                        "not_found",
+                        "method_not_allowed"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ops/maintenance": {
+      "get": {
+        "operationId": "getOpsMaintenance",
+        "tags": [
+          "ops"
+        ],
+        "summary": "Machine bearer only: list registered maintenance commands",
+        "security": [
+          {
+            "OpsBearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Maintenance catalog.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "runtime": {
+                      "type": "object",
+                      "properties": {
+                        "appId": {
+                          "type": "string",
+                          "enum": [
+                            "csk-hub"
+                          ]
+                        },
+                        "environment": {
+                          "type": "string",
+                          "enum": [
+                            "development",
+                            "staging",
+                            "production"
+                          ]
+                        },
+                        "version": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "appId",
+                        "environment",
+                        "version"
+                      ]
+                    },
+                    "commands": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "group": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "effect": {
+                            "type": "string",
+                            "enum": [
+                              "read",
+                              "write"
+                            ]
+                          },
+                          "change": {
+                            "type": "string"
+                          },
+                          "destructive": {
+                            "type": "boolean"
+                          },
+                          "environments": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "development",
+                                "staging",
+                                "production"
+                              ]
+                            }
+                          },
+                          "parameters": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "maxItems": 0
+                          },
+                          "metricKeys": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "group",
+                          "label",
+                          "effect",
+                          "destructive",
+                          "environments",
+                          "parameters",
+                          "metricKeys"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "runtime",
+                    "commands"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid service bearer token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_token",
+                        "insufficient_scope",
+                        "hub_unavailable",
+                        "diagnostics_disabled",
+                        "not_found",
+                        "method_not_allowed"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing required machine scope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_token",
+                        "insufficient_scope",
+                        "hub_unavailable",
+                        "diagnostics_disabled",
+                        "not_found",
+                        "method_not_allowed"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Hub verification or diagnostics unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_token",
+                        "insufficient_scope",
+                        "hub_unavailable",
+                        "diagnostics_disabled",
+                        "not_found",
+                        "method_not_allowed"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
                   ]
                 }
               }

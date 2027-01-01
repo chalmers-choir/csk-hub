@@ -1,11 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { z } from "zod"
-import { PublicPage } from "@/app/PublicPage"
+import { InformationLayout } from "@/app/InformationLayout"
 import { PrivacyPage } from "@/app/screens/PrivacyPage"
 import { pageTitle } from "@/core/navigation/page-title"
 import { searchParam } from "@/core/navigation/search"
 
 export const Route = createFileRoute("/privacy")({
+  staticData: { shell: "optional" },
   validateSearch: z.object({ view: searchParam(z.literal("technical")) }),
   head: ({ match }) =>
     pageTitle(
@@ -17,8 +18,8 @@ export const Route = createFileRoute("/privacy")({
 
 function PrivacyRoute() {
   return (
-    <PublicPage wide>
+    <InformationLayout>
       <PrivacyPage technical={Route.useSearch().view === "technical"} />
-    </PublicPage>
+    </InformationLayout>
   )
 }

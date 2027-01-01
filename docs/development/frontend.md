@@ -6,6 +6,30 @@ work underneath, see the [frontend architecture](../architecture/frontend.md).
 `bun run dev` serves the app on port 3000 and the API on 3101. Everything the shell composes is in
 `apps/web/src/app`; `routes/` has one file per page.
 
+## Where things live
+
+| Folder in `apps/web/src` | Holds | May import |
+| --- | --- | --- |
+| `shared/ui` | The design language: theme, motion and `base/`, the shadcn components as they ship. | Nothing of Hub's |
+| `shared/forms`, `shared/layouts`, `shared/hooks` | Forms, page layouts and hooks that know no feature. | `shared` |
+| `core` | The API client, session, translations, theme choice and typed navigation. | `shared` |
+| `features/<name>` | One capability: its queries and mutations, and a folder per screen or subject. | `core`, `shared`, other features' `index.ts` or `queries.ts` |
+| `app` | What puts it together: the router, `routes/`, and `shell/` with the bars and menus around every page. | Everything |
+
+To change how Hub looks, start in `shared/ui`. To change how it moves between pages, start in `app/shell`.
+
+### When to share a component
+
+Share behaviour that has to be the same everywhere, not markup that happens to look alike.
+
+- **Share** when a mistake in one copy would be a bug. `ConfirmDialog` stays open while its action runs and shows
+  what went wrong; `CommandDialog` does the same for one form and one command.
+- **Use the base component directly** when only the frame is the same. Two dialogs with a title and two buttons
+  already share `Dialog`.
+- **Keep it in the feature** when one feature uses it, or when it knows a domain word such as Event or Choir.
+- **Split it again** when callers need flags to switch parts off, or a change for one caller has to be checked in
+  the others.
+
 ## Adding a page
 
 1. **Queries.** Put the page's query options in the feature's `queries.ts`, for example
@@ -15,7 +39,7 @@ work underneath, see the [frontend architecture](../architecture/frontend.md).
    importing a feature's `queries` module from outside it.
 2. **Screen.** Export the screen (and optionally a skeleton for its first load) from the feature's
    `index.ts`. Read the data with `useSuspenseQuery(sameQuery)`. Take required path parameters as
-   props. Start the main column with `PageBreadcrumb` for pages below a section; see
+   props. The signed-in shell renders the breadcrumb; see
    [Titles and breadcrumbs](#titles-and-breadcrumbs).
 3. **Route.** Add a file under `routes/` whose path is the page's URL, such as
    `routes/_app/news/$postId/index.tsx`, and run `bun run --cwd apps/web routes` (or `bun typecheck`) to add it to `routeTree.gen.ts`.
@@ -32,7 +56,7 @@ work underneath, see the [frontend architecture](../architecture/frontend.md).
    parameters are checked, so outsiders get the same answer for any ID. User IDs are Better
    Auth's own, not UUIDs.
 4. **Unread badge**, if the page has one: return the count from `useUnreadSources` in
-   `routes/_app.tsx` under the destination's ID.
+   `shell/SignedInShell.tsx` under the destination's ID.
 5. **Journey.** Add a happy path and an invalid, expired or denied path to `e2e/` (see
    [adding a journey](testing.md#adding-a-journey)), and extend the instant-navigation journeys when
    the page is a navigation destination.
@@ -47,8 +71,8 @@ starting with `_` adds a layout without a URL segment:
 
 | Route | Holds |
 | --- | --- |
-| `__root.tsx` | The locale-prefix redirect, the session and the tab title, for every route. |
-| `_app.tsx` | The signed-in shell, with its unread badges. Signed-out callers go to sign-in. |
+| `__root.tsx` | The locale-prefix redirect, session, tab title and shared signed-in shell, for routes with shell metadata. |
+| `_app.tsx` | The protected route guard. Signed-out callers go to sign-in. |
 | `_app/<area>/…` | Signed-in pages, such as `_app/news/$postId/index.tsx` for `/news/<id>`. |
 | `_app/<area>/route.tsx` | A section's breadcrumb, such as News above each Post. |
 | `_app/$.tsx` | "Page not found" for a path no page claims, inside the shell. |
@@ -56,7 +80,7 @@ starting with `_` adds a layout without a URL segment:
 | `_app/admin/events/route.tsx` | Events administration, for Admins who may administer Events. |
 | `_public.tsx` | The public layout, for sign-in and recovery pages. |
 | `_public/_sign-in.tsx` | Sign-in pages. Signed-in callers go to their landing page. |
-| `privacy.tsx`, `support.tsx` | The information pages, open to everyone. Outside `_public.tsx`, so they load with the full-page spinner. |
+| `privacy.tsx`, `support.tsx` | The information pages, open to everyone. Signed-in members see the shared app shell; signed-out callers see the public layout. |
 
 A folder's `index.tsx` is the page at the folder's path. Use a folder with `index.tsx` instead of
 a file when a page has pages below it (`news/$postId/index.tsx` beside `news/$postId/edit.tsx`):
@@ -90,17 +114,20 @@ loader: async ({ context, location, params }) => {
 head: ({ match, loaderData }) => pageTitle(match, loaderData?.title),
 ```
 
-The breadcrumb follows the route tree. A route names its place with `staticData: { crumb }`, a key
-of `Navigation.routes`; `PageBreadcrumb` links every matched route with a crumb, from the top
-section down (`breadcrumbTrail` in `core/navigation/breadcrumbs.ts`). Put a section's crumb in its
-folder's `route.tsx`, so every page below it shows it. A page named by its data passes its label to
-`PageBreadcrumb` as `current`; without it, the last crumb is the current page. When a page's
-breadcrumb should not follow its address, give the route `crumbParents`, the crumbs above it: the
-Event pages under `/admin/events` sit under Manage Events, and a Group's history returns them from
-its loader, as the Group's type decides which page manages it. `route-meta.test.ts` checks the
-trails and titles, and fails when a page below a section has no crumb of its own and isn't named by
-its data, since its breadcrumb would show the section as the current page. A page that shows no
-breadcrumb goes in that test's `withoutBreadcrumb` list instead.
+The breadcrumb follows the route tree and is rendered once by the signed-in shell, including while
+pages are loading. A route names its place with `staticData: { crumb }`, a key of
+`Navigation.routes`; put a section's crumb in its layout `route.tsx`. Pages below the section show
+the trail automatically. Pages without their own crumb, such as a conversation with back navigation,
+keep their existing navigation. For pages named by their data, set `namedCrumb: true` and return
+`namedPage(context.queryClient, query.queryKey, data => data.title)` from the authorized loader.
+This uses the same cached query as the screen, so the breadcrumb follows a refreshed title without
+fetching again. The pending breadcrumb shows a placeholder. The tab title still uses the loader snapshot.
+
+Set `crumbLayout` on a page when its column differs from the wide Admin layout; the shell uses that
+width and spacing, while the screen and its skeleton keep their normal content column. Keep controls
+in the page header, not in the breadcrumb. Use `crumbParents` when the trail differs from the address
+(for example shared event editors under Admin). `route-meta.test.ts` checks trails, titles and
+which pages show breadcrumbs.
 
 ## Links, navigation and search
 
@@ -210,10 +237,11 @@ and the other command forms show.
 
 ### Forms
 
-Forms use TanStack Form, through `useAppForm` from `shared/forms/form.tsx`. Its `defaultValues`
+Forms use TanStack Form, through `useAppForm` from `shared/forms/Form.tsx`. Its `defaultValues`
 type the form, and `onSubmit` hands the typed `value` to the mutation, so the SDK's body types
 reach every field. A renamed field fails to compile instead of failing with `VALIDATION_FAILED`.
-Don't read a submitted `FormData`.
+Don't read a submitted `FormData`, except in a form with a single text field, such as a passkey's name
+or the news search.
 
 ```tsx
 <CommandDialog

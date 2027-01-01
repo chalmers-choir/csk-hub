@@ -5,7 +5,12 @@ import {
   refreshConversationMessages,
   refreshConversationSummaries
 } from "@/features/messaging/queries"
-import { newsFeedQueryKey, postsQueryKey, postUnreadQueryKey } from "@/features/posts/queries"
+import {
+  latestUnreadPostsQueryKey,
+  newsFeedQueryKey,
+  postsQueryKey,
+  postUnreadQueryKey
+} from "@/features/posts/queries"
 
 /**
  * The cached reads each real-time change affects. `unread.changed` is either feature's unread
@@ -24,7 +29,8 @@ export const affectedReads: AffectedReads = ({ kind, conversationId, sequence },
     return []
   }
   if (kind === "message.created" || kind === "conversation.changed") return [conversationsQueryKey]
-  if (kind === "unread.changed") return [conversationsQueryKey, postUnreadQueryKey, newsFeedQueryKey]
+  if (kind === "unread.changed")
+    return [conversationsQueryKey, postUnreadQueryKey, newsFeedQueryKey, latestUnreadPostsQueryKey]
   if (kind === "posts.changed") return [postsQueryKey]
   if (kind === "events.changed") return [eventsQueryKey]
   return []

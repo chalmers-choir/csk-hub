@@ -5,10 +5,10 @@ import {
   type OAuthCatalogue,
   oauthCatalogue,
   signInScope,
-  standardLoginScopes,
-  websiteRevalidateScope
+  standardLoginScopes
 } from "@csk-hub/shared/core/auth/oauth/catalogue"
 import { ROUTES } from "@csk-hub/shared/core/navigation/site"
+import { avatarFileId } from "@csk-hub/shared/shared/avatar-url"
 import { hasAdminRole } from "@csk-hub/shared/shared/roles"
 import { eq } from "drizzle-orm"
 import { evaluatePermission } from "@/core/authz/policy-registry"
@@ -18,11 +18,14 @@ import { bookieAccessRoles } from "./bookie-access"
 import { readClaimSettings } from "./client-claims"
 import { klokkylenAccessRoles } from "./klokkylen-access"
 import { utantillAccessRoles } from "./utantill-access"
+import { tokenExchange } from "./token-exchange"
 import { websiteAccessRoles } from "./website-access"
 
 // Management is exposed only through validated, Admin-only API routes. Direct server API
 // calls still work; blocking these HTTP paths prevents arbitrary client metadata mutations.
 export const oauthDisabledPaths = [
+  "/admin/oauth2/create-client",
+  "/admin/oauth2/update-client",
   "/oauth2/create-client",
   "/oauth2/update-client",
   "/oauth2/delete-client",
@@ -45,27 +48,36 @@ const claimGroupRoles: Record<ClaimGroupId, (database: Database, userId: string)
 export function createOAuthProvider(
   database: Database,
   allowLocalCallbacks: boolean,
-  websiteOrigin?: string,
   catalogue: OAuthCatalogue = oauthCatalogue
 ) {
   return oauthProvider({
     loginPage: ROUTES.login,
     consentPage: ROUTES.oauthConsent,
+    // Resource scopes are distributed with client grants, never advertised as login defaults.
+    advertisedMetadata: { scopes_supported: [signInScope, ...standardLoginScopes] },
     scopes: [
       signInScope,
       ...standardLoginScopes,
       ...catalogue.userScopes.map((entry) => entry.scope),
       ...catalogue.apiScopes.map((entry) => entry.scope)
     ],
-    async customUserInfoClaims({ user, jwt }) {
+    async customUserInfoClaims({ user, jwt, scopes, requestedClaims }) {
+      // Use the provider's normal `picture` claim for the member's managed URL, not historical external images.
+      const claims: Record<string, string[] | null> = {}
+      const origin = typeof jwt.iss === "string" ? URL.parse(jwt.iss)?.origin : undefined
+      if (
+        (scopes.includes("profile") || requestedClaims.includes("picture")) &&
+        user?.image != null &&
+        (!origin || user.banned || !avatarFileId(user.image, user.id, origin))
+      )
+        claims.picture = null
       const clientId = jwt.client_id
-      if (!user || typeof clientId !== "string") return {}
+      if (!user || typeof clientId !== "string") return claims
 
       // Release rule: the client is enabled, has the group on, and the User qualifies for it.
       const client = await readClaimSettings(database, clientId)
-      if (!client || client.disabled) return {}
+      if (!client || client.disabled) return claims
 
-      const claims: Record<string, string[]> = {}
       for (const group of claimGroups) {
         if (!client.releasedClaims.includes(group.id)) continue
         const roles = await claimGroupRoles[group.id](database, user.id)
@@ -73,14 +85,10 @@ export function createOAuthProvider(
       }
       return claims
     },
+    extensions: [tokenExchange(database)],
     grantTypes: ["authorization_code", "client_credentials"],
-    resources: websiteOrigin
-      ? [{ identifier: websiteOrigin, name: "Choir website", allowedScopes: [websiteRevalidateScope] }]
-      : [],
-    // The configuration is the only source of resources, so a restart restores their allowed scopes.
-    resourceSeedMode: "overwrite",
-    // A resource's allowed scopes decide who gets its audience: a client without one of them is
-    // refused. Linking clients to resources as well would be a second grant for Admins to maintain.
+    // Only the Admin routes may change persisted audiences and grants.
+    resourcePrivileges: async () => false,
     enforcePerClientResources: false,
     clientReference: () => "csk-hub",
     async clientPrivileges({ action, session }) {

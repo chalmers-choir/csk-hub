@@ -1,2 +1,2 @@
-export { oidcClientAdministrationRouter } from "./admin-routes"
-export { oauthConsentRouter } from "./routes"
+export { oidcClientAdministrationRouter } from "./clients"
+export { oauthConsentRouter } from "./consent-request"

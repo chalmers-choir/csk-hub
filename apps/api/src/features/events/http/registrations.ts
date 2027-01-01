@@ -159,8 +159,7 @@ function rosterEntry(entry: EventRegistrationsView["confirmed"][number]) {
 export const eventRegistrationRouter = createRouter()
   .openapi(saveRegistrationRoute, async (c) => {
     // Only active identity: the module itself refuses anyone outside the Audience.
-    const result = await saveRegistration(c.var.services.database, {
-      userId: c.var.actor.userId,
+    const result = await saveRegistration(eventsAccess(c.var.services.database, c.var.actor), {
       eventId: c.req.valid("param").eventId,
       answers: c.req.valid("json").answers
     })
@@ -169,8 +168,7 @@ export const eventRegistrationRouter = createRouter()
     return c.json({ status: result.data.status }, 200)
   })
   .openapi(withdrawRegistrationRoute, async (c) => {
-    const result = await withdrawRegistration(c.var.services.database, {
-      userId: c.var.actor.userId,
+    const result = await withdrawRegistration(eventsAccess(c.var.services.database, c.var.actor), {
       eventId: c.req.valid("param").eventId
     })
     return eventChanged(c, result)

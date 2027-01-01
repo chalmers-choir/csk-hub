@@ -18,9 +18,11 @@ The names follow the
 
 `APP_ORIGIN` is the origin people open in their browser. Email links point there, and the API
 refuses writes from any other origin.
+The shared runtime requires an explicit deployment tier, its exact HTTPS portal origin and the image’s
+baked build version for deployed builds. Local development uses the loopback origin by default.
+Only the disposable local Compose fixture opts into testing a production image on loopback.
 
-`CHOIR_WEBSITE_URL` is the choir website's origin. Without it, clients can't get
-[tokens for the website](../../apps/api/src/core/auth/oauth/README.md#api-scopes).
+See [API registration](../../apps/api/src/core/auth/oauth/README.md#api-scopes) before upgrading a Hub that issues website tokens.
 
 ## Message encryption
 
@@ -50,8 +52,10 @@ key that Messages still need is missing. Put it back, and they can be read again
 
 | `EMAIL_MODE` | Effect |
 | --- | --- |
-| `log` (default) | The text of each email is written to the API's log. Use it for development and test deployments. |
-| `smtp` | Emails are sent. `SMTP_FROM` is then required, and in production also `SMTP_USERNAME` and `SMTP_PASSWORD`. Elsewhere, leave out both to send to an inbox without sign-in, such as [Mailpit](https://mailpit.axllent.org/). `SMTP_HOST` and `SMTP_PORT` default to Gmail. |
+| `log` (default) | Skip delivery without printing links, codes or message contents. |
+| `smtp` | Set `SMTP_HOST`, `SMTP_PORT` and `SMTP_FROM`. Supply both credentials or neither. |
+
+The [shared sender](https://github.com/chalmers-choir/csk-shared/tree/main/packages/mail) requires TLS by default. For `bun run dev`, copy the mail settings from `.env.example`, including `SMTP_TLS=plaintext` for local Mailpit on port 1025. Read messages at [Mailpit](http://127.0.0.1:8025).
 
 ## Live updates
 
@@ -84,3 +88,19 @@ CONTACT_EMAIL=webmaster@example.org
 - `CONTACT_EMAIL` is given to push providers, so use an address someone reads.
 
 Browsers allow push only over HTTPS or on `localhost`.
+
+## Object storage
+
+Use the five explicit S3 settings in the [storage contract](https://github.com/chalmers-choir/.github/blob/main/docs/storage.md).
+Use the environment's HTTPS endpoint and its private Hub bucket. The API refuses missing or mismatched
+settings at startup. Migrations need no storage. The local stack script starts a private Garage
+service, creates the `csk-hub-local` bucket and saves its generated credentials in `deploy/local.env`.
+Integration and browser tests start an isolated, digest-pinned Garage container with Docker
+and disposable credentials. They never use deployed storage.
+
+Watch the storage feature check for access failures or missing sampled files.
+Keep writes and cleanup stopped while taking or restoring a [paired backup](https://github.com/chalmers-choir/csk-infra/blob/main/docs/storage.md).
+Restore PostgreSQL and Garage metadata and data together on an isolated network. Check published
+objects against their owning features' references and SHA-256 digests before resuming. Resolve missing
+objects from the matching backup. Keep the recovery window within 30 days for retired objects.
+Unpublished uploads become eligible after one day. Never replay deletions from a different database snapshot.

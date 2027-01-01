@@ -5,7 +5,7 @@ import { Button } from "@/shared/ui/base/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/base/card"
 import { Textarea } from "@/shared/ui/base/textarea"
 import { broadcastMutation } from "./mutations"
-import { type NotificationFeedback, NotificationFeedbackMessage } from "./notification-feedback"
+import { type NotificationFeedback, NotificationFeedbackMessage } from "./NotificationFeedback"
 
 export function BroadcastToAllCard() {
   const t = useTranslations("PushNotifications")

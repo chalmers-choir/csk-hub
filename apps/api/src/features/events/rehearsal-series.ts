@@ -1,11 +1,6 @@
+import { isIsoDate, type IsoDate, stockholmInstant, stockholmToday } from "@csk-hub/shared/core/dates"
 import { GroupType } from "@csk-hub/shared/core/org-structure"
-import {
-  type IsoDate,
-  isIsoDate,
-  MAX_SERIES_DATES,
-  stockholmDate,
-  stockholmInstant
-} from "@csk-hub/shared/features/events/model"
+import { MAX_SERIES_DATES } from "@csk-hub/shared/features/events/model"
 import type { Database } from "@/core/db"
 import { eventSeries } from "@/core/db/schema/events"
 import { lockGroupForReference } from "@/features/org-structure"
@@ -35,7 +30,7 @@ const TIME = /^([01]\d|2[0-3]):[0-5]\d$/
 export function createRehearsalSeries(
   database: Database,
   input: RehearsalSeriesInput,
-  today: IsoDate = stockholmDate(new Date())
+  today: IsoDate = stockholmToday()
 ) {
   return runEventCommand(database, async (tx) => {
     const dates = [...new Set(input.dates)].sort()

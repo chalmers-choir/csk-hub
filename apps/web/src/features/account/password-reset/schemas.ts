@@ -12,6 +12,6 @@ export const passwordResetSchema = z
     confirmPassword: passwordSchema
   })
   .refine((data) => data.password === data.confirmPassword, {
-    message: validationMessageIds.passwordsMismatch,
+    error: validationMessageIds.passwordsMismatch,
     path: ["confirmPassword"]
   })

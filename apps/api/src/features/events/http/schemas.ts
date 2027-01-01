@@ -5,7 +5,8 @@ import {
   type EventStatus,
   type EventType,
   PARTICIPATION_MODES,
-  type ParticipationMode
+  type ParticipationMode,
+  REHEARSAL_KINDS
 } from "@csk-hub/shared/features/events/model"
 import { VOICE_FAMILIES } from "@csk-hub/shared/features/voice/model"
 import { REGISTRATION_QUESTION_KIND_VALUES, REGISTRATION_STATUS_VALUES } from "@csk-hub/shared/shared/enum-values"
@@ -14,6 +15,8 @@ import { domainErrorResponse, errorResponses } from "@/core/http"
 import { NullableGroupLabelSchema } from "@/features/org-structure"
 
 export const EventTypeSchema = z.enum(EVENT_TYPES as [EventType, ...EventType[]])
+
+export const RehearsalKindSchema = z.enum(REHEARSAL_KINDS)
 
 export const EventStatusSchema = z.enum(EVENT_STATUSES as [EventStatus, ...EventStatus[]])
 

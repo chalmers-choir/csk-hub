@@ -1,4 +1,4 @@
-import { defineRelations, sql } from "drizzle-orm"
+import { sql } from "drizzle-orm"
 import {
   check,
   index,
@@ -138,59 +138,4 @@ export const message = pgTable(
     check("message_sequence_check", sql`${table.sequence} > 0`),
     check("message_text_encrypted_check", sql`${table.text} LIKE 'v1.%'`)
   ]
-)
-
-export const messagingRelations = defineRelations(
-  { conversation, conversationReadState, directConversation, groupConversation, groupMembership, message, user },
-  (r) => ({
-    conversation: {
-      directConversation: r.one.directConversation({
-        from: [r.conversation.id],
-        to: [r.directConversation.conversationId]
-      }),
-      groupConversation: r.one.groupConversation({
-        from: [r.conversation.id],
-        to: [r.groupConversation.conversationId]
-      }),
-      groupMemberships: r.many.groupMembership({ from: [r.conversation.id], to: [r.groupMembership.conversationId] }),
-      readStates: r.many.conversationReadState({
-        from: [r.conversation.id],
-        to: [r.conversationReadState.conversationId]
-      }),
-      messages: r.many.message({ from: [r.conversation.id], to: [r.message.conversationId] })
-    },
-    directConversation: {
-      conversation: r.one.conversation({ from: [r.directConversation.conversationId], to: [r.conversation.id] }),
-      firstMember: r.one.user({
-        from: [r.directConversation.firstMemberId],
-        to: [r.user.id],
-        alias: "directConversationFirstMember"
-      }),
-      secondMember: r.one.user({
-        from: [r.directConversation.secondMemberId],
-        to: [r.user.id],
-        alias: "directConversationSecondMember"
-      })
-    },
-    groupConversation: {
-      conversation: r.one.conversation({ from: [r.groupConversation.conversationId], to: [r.conversation.id] }),
-      createdBy: r.one.user({
-        from: [r.groupConversation.createdByUserId],
-        to: [r.user.id],
-        alias: "groupConversationCreator"
-      })
-    },
-    groupMembership: {
-      conversation: r.one.conversation({ from: [r.groupMembership.conversationId], to: [r.conversation.id] }),
-      member: r.one.user({ from: [r.groupMembership.userId], to: [r.user.id], alias: "conversationMember" })
-    },
-    conversationReadState: {
-      conversation: r.one.conversation({ from: [r.conversationReadState.conversationId], to: [r.conversation.id] }),
-      user: r.one.user({ from: [r.conversationReadState.userId], to: [r.user.id], alias: "conversationReadStateUser" })
-    },
-    message: {
-      conversation: r.one.conversation({ from: [r.message.conversationId], to: [r.conversation.id] }),
-      author: r.one.user({ from: [r.message.authorUserId], to: [r.user.id], alias: "messageAuthor" })
-    }
-  })
 )

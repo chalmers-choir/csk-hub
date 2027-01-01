@@ -2,7 +2,7 @@ import { afterAll, describe, expect, test } from "bun:test"
 import { sql } from "drizzle-orm"
 import { user } from "@/core/db/schema/auth"
 import { voiceCapability } from "@/core/db/schema/voice"
-import { createTestDatabase } from "../../../test/database"
+import { createTestDatabase } from "@test/database"
 import { listVoiceCapabilities, setVoiceCapabilities } from "./capabilities"
 
 const database = await createTestDatabase()
