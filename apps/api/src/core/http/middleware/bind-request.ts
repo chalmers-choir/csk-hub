@@ -11,10 +11,10 @@ export function bindRequest({
   storage,
   scheduleDelivery,
   publicOrigin,
-  verifyAvatarRead,
+  verifyService,
   resolveRequest
 }: ApiHost) {
-  const services: ApiServices = { auth, database, storage, scheduleDelivery, publicOrigin, verifyAvatarRead }
+  const services: ApiServices = { auth, database, storage, scheduleDelivery, publicOrigin, verifyService }
   return defineMiddleware<ApiEnv>(async (c, next) => {
     const sessionCookies = new Headers()
     c.set("services", services)

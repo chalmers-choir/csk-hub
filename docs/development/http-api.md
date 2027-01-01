@@ -44,6 +44,10 @@ there is no active User. The handler then reads `c.var.actor`, `c.var.authorizat
 A router whose paths share a prefix, such as `/organisation/*`, may add it with
 `router.use("/prefix/*", requireMember, ...)`, followed by its own permission check.
 
+A route for another CSK application's server declares `requireService(scope)` instead. It verifies the service
+token, and no User is behind the call, so the scope is the whole permission. Document its failures with
+`serviceErrorResponses` and its token with `serviceSecurity`.
+
 Build a feature's access object in the handler from those variables, with the feature's pure
 adapter: `postAccess(database, actor)`, `eventsAccess(database, actor)` or
 `messagingContext(database, actor, authorization)`. Then call services as `(deps, input)`, as
@@ -192,6 +196,7 @@ See the [auth boundary decision](../adr/0009-better-auth-stays-outside-the-api-c
 - **Cross-site writes.** Session cookies authenticate `/api/v1`, so a request with an unsafe
   method must carry an `Origin` that matches the Hub's public origin. With no public origin
   configured, the origin's host must match the API's host. The API returns `403 FORBIDDEN` for
-  missing or mismatched origins. Browsers send the header, and Hub's own servers set it.
+  missing or mismatched origins. Browsers send the header, and Hub's own servers set it. A request
+  with a bearer token and no cookies is exempt: there is no session for another site to misuse.
 - **Permissions.** A response may include `permissions` for the current User as UI hints. They
   are computed per request, never cached, and every operation re-checks authority.

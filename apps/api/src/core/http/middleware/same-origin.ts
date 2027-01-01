@@ -13,15 +13,23 @@ export function isHubOrigin(origin: string | undefined, publicOrigin: string) {
   }
 }
 
+/** Another application's server. Without cookies there is no session for a hostile page to borrow. */
+function isServiceCall(header: (name: string) => string | undefined) {
+  return header("cookie") === undefined && /^Bearer /i.test(header("authorization") ?? "")
+}
+
 /**
  * Session cookies authenticate the API, so state changes must come from Hub itself: browsers send
- * Origin on unsafe requests, and Hub's own servers set it. Answers `FORBIDDEN` otherwise.
+ * Origin on unsafe requests, and Hub's own servers set it. Service calls carry a token instead.
+ * Answers `FORBIDDEN` otherwise.
  */
 export function requireHubOriginForWrites(publicOrigin: string) {
   return defineMiddleware(async (c, next) => {
-    if (!SAFE_METHODS.has(c.req.method) && !isHubOrigin(c.req.header("origin"), publicOrigin)) {
-      return apiError(c, 403, "FORBIDDEN")
-    }
+    const isAllowed =
+      SAFE_METHODS.has(c.req.method) ||
+      isHubOrigin(c.req.header("origin"), publicOrigin) ||
+      isServiceCall((name) => c.req.header(name))
+    if (!isAllowed) return apiError(c, 403, "FORBIDDEN")
     await next()
   })
 }

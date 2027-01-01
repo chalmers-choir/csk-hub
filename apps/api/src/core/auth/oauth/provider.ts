@@ -1,6 +1,5 @@
 import { oauthProvider } from "@better-auth/oauth-provider"
 import {
-  type ClaimGroupId,
   claimGroups,
   type OAuthCatalogue,
   oauthCatalogue,
@@ -14,12 +13,9 @@ import { eq } from "drizzle-orm"
 import { evaluatePermission } from "@/core/authz/policy-registry"
 import type { Database } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
-import { bookieAccessRoles } from "./bookie-access"
+import { accessRolesOf } from "./access-rules"
 import { readClaimSettings } from "./client-claims"
-import { klokkylenAccessRoles } from "./klokkylen-access"
-import { utantillAccessRoles } from "./utantill-access"
 import { tokenExchange } from "./token-exchange"
-import { websiteAccessRoles } from "./website-access"
 
 // Management is exposed only through validated, Admin-only API routes. Direct server API
 // calls still work; blocking these HTTP paths prevents arbitrary client metadata mutations.
@@ -33,13 +29,6 @@ export const oauthDisabledPaths = [
   "/oauth2/get-client",
   "/oauth2/get-clients"
 ]
-
-const claimGroupRoles: Record<ClaimGroupId, (database: Database, userId: string) => Promise<string[]>> = {
-  "website-access": websiteAccessRoles,
-  "bookie-access": bookieAccessRoles,
-  "klokkylen-access": klokkylenAccessRoles,
-  "utantill-access": utantillAccessRoles
-}
 
 /**
  * Configures Hub-owned clients, using fresh roles rather than cached session claims. The catalogue
@@ -80,7 +69,7 @@ export function createOAuthProvider(
 
       for (const group of claimGroups) {
         if (!client.releasedClaims.includes(group.id)) continue
-        const roles = await claimGroupRoles[group.id](database, user.id)
+        const roles = await accessRolesOf(database, group.id, user.id)
         if (roles.length > 0) claims[group.claim] = roles
       }
       return claims

@@ -3,6 +3,7 @@ import { eq, sql } from "drizzle-orm"
 import { readClaimSettings, withReleasedClaims } from "@/core/auth/oauth/client-claims"
 import type { Transaction } from "@/core/db"
 import { oauthClient, oauthResource } from "@/core/db/schema/auth"
+import { manageNotificationsScope, notifyingApplications } from "@/features/applications/notifying-applications"
 import { parseServiceClient, type SeedServiceClient } from "./service-client"
 
 const targets = [
@@ -16,6 +17,12 @@ const targets = [
   diagnosticScope: `api:${target.app}.diagnostics.read`,
   maintenanceScope: `api:${target.app}.maintenance.storage-cleanup.run`
 }))
+
+const hubScopes = [
+  "api:csk-hub.members.avatar.read",
+  "api:csk-hub.access.read",
+  ...notifyingApplications.map(manageNotificationsScope)
+]
 
 const seedClientId = "csk-seed-ops-service-client"
 
@@ -77,7 +84,7 @@ export async function seedApiResourcesAndOpsClient(
       ...(app === "chalmers-sangkor" ? ["api:website.revalidate"] : []),
       diagnosticScope,
       maintenanceScope,
-      ...(app === "csk-hub" ? ["api:csk-hub.members.avatar.read"] : [])
+      ...(app === "csk-hub" ? hubScopes : [])
     ]
     const current = resources.find((row) => row.identifier === origin)
     const resourceId = `seed-ops-resource-${app}`

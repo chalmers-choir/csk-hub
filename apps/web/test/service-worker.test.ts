@@ -27,6 +27,16 @@ async function click(windows: unknown[], url = "/messages/conversation") {
   return openWindow
 }
 
+test("a new worker takes over while Hub is open", () => {
+  const handlers = new Map<string, () => void>()
+  const skipWaiting = mock()
+  runInNewContext(script, {
+    self: { skipWaiting, addEventListener: (name: string, handler: () => void) => handlers.set(name, handler) }
+  })
+  handlers.get("install")?.()
+  expect(skipWaiting).toHaveBeenCalledTimes(1)
+})
+
 test("notification clicks focus before navigating an existing app window", async () => {
   const order: string[] = []
   const navigate = mock(async () => {
@@ -73,6 +83,15 @@ test("a failed window does not prevent using another controllable window", async
   expect(open).not.toHaveBeenCalled()
 })
 
+test("another CSK application opens beside Hub", async () => {
+  const focus = mock()
+  const url = "https://klokkylen.chalmerssangkor.se/admin?tab=reports"
+  expect(await click([{ url: "https://app.test/news", focus }], url)).toHaveBeenCalledWith(url)
+  expect(focus).not.toHaveBeenCalled()
+})
+
 test("external notification targets fall back to the application home", async () => {
-  expect(await click([], "https://other.test")).toHaveBeenCalledWith("https://app.test/")
+  for (const url of ["https://other.test", "https://chalmerssangkor.se.other.test", "http://chalmerssangkor.se"]) {
+    expect(await click([], url)).toHaveBeenCalledWith("https://app.test/")
+  }
 })

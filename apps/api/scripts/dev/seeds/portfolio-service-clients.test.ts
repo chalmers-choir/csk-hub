@@ -6,6 +6,7 @@ import { eq } from "drizzle-orm"
 import { runCli } from "@/cli/test-support"
 import { oauthClient, oauthResource } from "@/core/db/schema/auth"
 import { seedDemo } from "./demo"
+import { manageNotificationsScope, notifyingApplications } from "@/features/applications/notifying-applications"
 import { parsePortfolioServiceClients, type PortfolioServiceClients } from "./portfolio-service-clients"
 import { parseSignInClients } from "./sign-in-clients"
 
@@ -79,7 +80,9 @@ describeWithDatabase("portfolio service clients on shared DEV", database, (t) =>
     expect(resources.find((row) => row.identifier === origin)?.allowedScopes).toEqual([
       "api:csk-hub.diagnostics.read",
       "api:csk-hub.maintenance.storage-cleanup.run",
-      scope
+      scope,
+      "api:csk-hub.access.read",
+      ...notifyingApplications.map(manageNotificationsScope)
     ])
     expect(resources.find((row) => row.identifier === "https://dev.chalmerssangkor.se")?.allowedScopes).toContain(
       "api:website.revalidate"

@@ -81,6 +81,16 @@ describe("push delivery", () => {
     )
   })
 
+  test("delivery links into another CSK application, and nowhere else", async () => {
+    subscriptions = [activeSubscription]
+    const notification = { title: "Klokkylen", body: "Hello", url: "https://klokkylen.chalmerssangkor.se/admin" }
+    await delivery.sendToUser(database, "user-1", notification)
+    expect(sendNotification.mock.calls[0]?.[1]).toBe(JSON.stringify(notification))
+    await expect(
+      delivery.sendToUser(database, "user-1", { ...notification, url: "https://evil.example/" })
+    ).rejects.toThrow("CSK application")
+  })
+
   test("delivery uses the supplied notification title", async () => {
     subscriptions = [activeSubscription]
     const notification = { title: "Singer", body: "Hello" }
@@ -88,10 +98,10 @@ describe("push delivery", () => {
     expect(sendNotification.mock.calls[0]?.[1]).toBe(JSON.stringify(notification))
   })
 
-  test("delivery refuses a link that leaves the app", async () => {
+  test("delivery refuses a link that leaves CSK", async () => {
     subscriptions = [activeSubscription]
     for (const url of ["https://example.test", "//example.test/news", "/\\example.test/news", "news"]) {
-      await expect(delivery.sendToUser(database, "user-1", { body: "Hello", url })).rejects.toThrow("same-origin path")
+      await expect(delivery.sendToUser(database, "user-1", { body: "Hello", url })).rejects.toThrow("a path in Hub")
     }
     expect(sendNotification).not.toHaveBeenCalled()
   })

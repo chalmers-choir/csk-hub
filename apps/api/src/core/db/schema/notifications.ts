@@ -1,4 +1,4 @@
-import { index, integer, pgEnum, pgTable, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core"
+import { index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core"
 import { user } from "./auth"
 
 export const pushSubscriptionStatus = pgEnum("push_subscription_status", ["active", "disabled"])
@@ -34,4 +34,21 @@ export const pushSubscription = pgTable(
     index("push_subscription_user_status_idx").on(table.userId, table.status),
     index("push_subscription_status_seen_idx").on(table.status, table.lastSeenAt)
   ]
+)
+
+/**
+ * What a User chose in another CSK application about its notifications. That application owns the
+ * categories and the screen; Hub only applies the choices.
+ */
+export const applicationNotificationPreference = pgTable(
+  "application_notification_preference",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    application: text("application").notNull(),
+    categories: jsonb("categories").$type<Record<string, boolean>>().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull()
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.application] })]
 )

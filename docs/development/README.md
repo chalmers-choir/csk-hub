@@ -18,6 +18,7 @@ Find your change and read what it points to. For where code belongs in general, 
 | Something that updates live, or notifies people | [Real-time delivery](../architecture/realtime.md) and [push notifications](../architecture/notifications.md) |
 | The rich-text editor | [Rich text](../../apps/web/src/features/rich-text/README.md) |
 | A saved user preference | [User preferences](../../apps/api/src/core/preferences/README.md) |
+| Notifications from another CSK application | [Notifications from other applications](../architecture/notifications.md#notifications-from-other-applications) |
 | Sign-in for another CSK application | [OIDC integrations](../../apps/api/src/core/auth/oauth/README.md) |
 | Tests or browser journeys | [Testing](testing.md) |
 | The Docker images or Compose stack | [Deployment](../operations/deployment.md) |

@@ -1,4 +1,3 @@
-import { TokenVerificationError } from "@chalmers-choir/api"
 import { MAX_AVATAR_BASE64_LENGTH } from "@csk-hub/shared/shared/avatar-image"
 import { createRoute, z } from "@hono/zod-openapi"
 import {
@@ -11,6 +10,9 @@ import {
   jsonResponse,
   notFound,
   requireMember,
+  requireService,
+  serviceErrorResponses,
+  serviceSecurity,
   validationFailure
 } from "@/core/http"
 import { changeAvatar, memberAvatarReadScope, normalizeAvatar, readAvatar } from "../avatar"
@@ -67,17 +69,18 @@ const getAvatarRoute = createRoute({
 })
 const getServiceAvatarRoute = createRoute({
   method: "get",
+  middleware: requireService(memberAvatarReadScope),
   path: "/members/{memberId}/avatar",
   operationId: "getMemberAvatarForService",
   summary: "Read a member's current profile picture using a service token",
   description: `Requires the exact ${memberAvatarReadScope} scope on the Hub API resource.`,
   tags: ["members"],
-  security: [{ ServiceBearer: [] }],
+  security: serviceSecurity,
   request: { params: z.object({ memberId: z.string().regex(/^[a-zA-Z0-9_-]+$/) }) },
   responses: {
     200: getAvatarRoute.responses[200],
-    401: jsonResponse("Invalid or missing service token", z.object({ code: z.literal("invalid_token") })),
-    403: jsonResponse("Missing avatar scope", z.object({ code: z.literal("insufficient_scope") })),
+    401: serviceErrorResponses[401],
+    403: serviceErrorResponses[403],
     404: errorResponses[404],
     503: jsonResponse(
       "Avatar storage or token verification unavailable",
@@ -88,14 +91,7 @@ const getServiceAvatarRoute = createRoute({
   }
 })
 
-const router = createRouter({ invalidParams: notFound })
-router.openAPIRegistry.registerComponent("securitySchemes", "ServiceBearer", {
-  type: "http",
-  scheme: "bearer",
-  bearerFormat: "JWT"
-})
-
-export const avatarRouter = router
+export const avatarRouter = createRouter({ invalidParams: notFound })
   .openapi(replaceAvatarRoute, async (c) => {
     if (c.var.request.impersonatedBy) return forbidden(c)
     const bytes = await normalizeAvatar(Buffer.from(c.req.valid("json").image, "base64"))
@@ -133,20 +129,7 @@ export const avatarRouter = router
   })
   .openapi(getServiceAvatarRoute, async (c) => {
     const { memberId } = c.req.valid("param")
-    const { database, storage, publicOrigin, verifyAvatarRead } = c.var.services
-    if (!verifyAvatarRead) return apiError(c, 503, "hub_unavailable")
-    try {
-      await verifyAvatarRead(c.req.header("Authorization") ?? null)
-    } catch (error) {
-      if (error instanceof TokenVerificationError) {
-        if (error.code === "invalid_token") {
-          c.header("WWW-Authenticate", 'Bearer error="invalid_token"')
-          return apiError(c, 401, "invalid_token")
-        }
-        if (error.code === "insufficient_scope") return apiError(c, 403, "insufficient_scope")
-      }
-      return apiError(c, 503, "hub_unavailable")
-    }
+    const { database, storage, publicOrigin } = c.var.services
     try {
       const bytes = await readAvatar(database, storage, publicOrigin, memberId, {})
       if (!bytes) return notFound(c)

@@ -10386,6 +10386,119 @@
           "users",
           "requiresPush"
         ]
+      },
+      "ApplicationNotificationQueued": {
+        "type": "object",
+        "properties": {
+          "queued": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "queued"
+        ]
+      },
+      "ApplicationNotification": {
+        "type": "object",
+        "properties": {
+          "userIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "minItems": 1,
+            "maxItems": 500,
+            "description": "Hub User IDs: the `sub` from sign-in. Unknown and deactivated Users are skipped."
+          },
+          "category": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]{1,60}$",
+            "description": "The application's own name for what Users can turn on or off."
+          },
+          "enabledByDefault": {
+            "type": "boolean",
+            "default": true,
+            "description": "Whether Users who never chose get the category. False makes it opt-in."
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400,
+            "description": "Shown on lock screens, so leave out anything private."
+          },
+          "path": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "The page to open: an absolute path in the application, in this Hub's environment."
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Names the occurrence. Repeating it within seven days never notifies a User twice."
+          }
+        },
+        "required": [
+          "userIds",
+          "category",
+          "title",
+          "body",
+          "path",
+          "idempotencyKey"
+        ],
+        "additionalProperties": false
+      },
+      "ApplicationNotificationChoices": {
+        "type": "object",
+        "properties": {
+          "categories": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "description": "Whether the User wants each category. One they never chose is absent."
+          }
+        },
+        "required": [
+          "categories"
+        ],
+        "additionalProperties": false
+      },
+      "AccessHolders": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "userId": {
+                  "type": "string"
+                },
+                "roles": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "userId",
+                "roles"
+              ]
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
       }
     },
     "parameters": {}
@@ -11456,7 +11569,7 @@
             }
           },
           "403": {
-            "description": "Missing avatar scope",
+            "description": "The service token lacks the scope",
             "content": {
               "application/json": {
                 "schema": {
@@ -20483,6 +20596,651 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/applications/{application}/notifications": {
+      "post": {
+        "description": "Requires the exact `api:csk-hub.notifications.<application>.manage` scope on the Hub API resource, so an application reaches only its own notifications.",
+        "tags": [
+          "applications"
+        ],
+        "security": [
+          {
+            "ServiceBearer": []
+          }
+        ],
+        "operationId": "sendApplicationNotification",
+        "summary": "Notifies Users on behalf of another CSK application.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "csk-bookie",
+                "csk-ops",
+                "chalmers-sangkor",
+                "klokkylen",
+                "utantill"
+              ]
+            },
+            "required": true,
+            "name": "application",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplicationNotification"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Hub will deliver it. `queued` counts the Users this request added: not those who declined or already have it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationNotificationQueued"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing service token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_token"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The service token lacks the scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "insufficient_scope"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The resource does not exist or is not visible to the current User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Delivery or token verification unavailable. Nothing was queued.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "DELIVERY_UNAVAILABLE",
+                        "hub_unavailable"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/applications/{application}/notification-preferences/{userId}": {
+      "get": {
+        "description": "Requires the exact `api:csk-hub.notifications.<application>.manage` scope on the Hub API resource, so an application reaches only its own notifications.",
+        "tags": [
+          "applications"
+        ],
+        "security": [
+          {
+            "ServiceBearer": []
+          }
+        ],
+        "params": {
+          "def": {
+            "type": "object",
+            "shape": {
+              "application": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "csk-bookie": "csk-bookie",
+                    "csk-ops": "csk-ops",
+                    "chalmers-sangkor": "chalmers-sangkor",
+                    "klokkylen": "klokkylen",
+                    "utantill": "utantill"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "csk-bookie": "csk-bookie",
+                  "csk-ops": "csk-ops",
+                  "chalmers-sangkor": "chalmers-sangkor",
+                  "klokkylen": "klokkylen",
+                  "utantill": "utantill"
+                },
+                "options": [
+                  "csk-bookie",
+                  "csk-ops",
+                  "chalmers-sangkor",
+                  "klokkylen",
+                  "utantill"
+                ]
+              },
+              "userId": {
+                "def": {
+                  "type": "string",
+                  "checks": [
+                    {},
+                    {}
+                  ]
+                },
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100,
+                "format": null
+              }
+            }
+          },
+          "type": "object"
+        },
+        "operationId": "readApplicationNotificationChoices",
+        "summary": "Reads what a User chose about an application's notifications.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "csk-bookie",
+                "csk-ops",
+                "chalmers-sangkor",
+                "klokkylen",
+                "utantill"
+              ]
+            },
+            "required": true,
+            "name": "application",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "required": true,
+            "name": "userId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The User's choices.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationNotificationChoices"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing service token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_token"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The service token lacks the scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "insufficient_scope"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such application or active User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Token verification unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "hub_unavailable"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "description": "Requires the exact `api:csk-hub.notifications.<application>.manage` scope on the Hub API resource, so an application reaches only its own notifications.",
+        "tags": [
+          "applications"
+        ],
+        "security": [
+          {
+            "ServiceBearer": []
+          }
+        ],
+        "params": {
+          "def": {
+            "type": "object",
+            "shape": {
+              "application": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "csk-bookie": "csk-bookie",
+                    "csk-ops": "csk-ops",
+                    "chalmers-sangkor": "chalmers-sangkor",
+                    "klokkylen": "klokkylen",
+                    "utantill": "utantill"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "csk-bookie": "csk-bookie",
+                  "csk-ops": "csk-ops",
+                  "chalmers-sangkor": "chalmers-sangkor",
+                  "klokkylen": "klokkylen",
+                  "utantill": "utantill"
+                },
+                "options": [
+                  "csk-bookie",
+                  "csk-ops",
+                  "chalmers-sangkor",
+                  "klokkylen",
+                  "utantill"
+                ]
+              },
+              "userId": {
+                "def": {
+                  "type": "string",
+                  "checks": [
+                    {},
+                    {}
+                  ]
+                },
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100,
+                "format": null
+              }
+            }
+          },
+          "type": "object"
+        },
+        "operationId": "saveApplicationNotificationChoices",
+        "summary": "Replaces what a User chose about an application's notifications.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "csk-bookie",
+                "csk-ops",
+                "chalmers-sangkor",
+                "klokkylen",
+                "utantill"
+              ]
+            },
+            "required": true,
+            "name": "application",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "required": true,
+            "name": "userId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplicationNotificationChoices"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Saved. Applies to notifications sent from now on."
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing service token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_token"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The service token lacks the scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "insufficient_scope"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such application or active User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Token verification unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "hub_unavailable"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/access": {
+      "get": {
+        "operationId": "listAccessHolders",
+        "summary": "Lists the active Users who have a role in an application.",
+        "description": "Requires the exact api:csk-hub.access.read scope on the Hub API resource. The roles are those Hub releases when signing in to the application, and `userId` is the `sub` of that sign-in.",
+        "tags": [
+          "applications"
+        ],
+        "security": [
+          {
+            "ServiceBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "chalmers-sangkor",
+                "csk-bookie",
+                "klokkylen",
+                "utantill"
+              ]
+            },
+            "required": true,
+            "name": "app",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Everyone with a role now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessHolders"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or missing service token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "invalid_token"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The service token lacks the scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "insufficient_scope"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Token verification unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "hub_unavailable"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ]
                 }
               }
             }
