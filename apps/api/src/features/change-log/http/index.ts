@@ -1,3 +1,4 @@
+import { claimGroupIds } from "@csk-hub/shared/core/auth/oauth/catalogue"
 import { PositionCode } from "@csk-hub/shared/core/org-structure"
 import { ASSOCIATION_STATUS_VALUES } from "@csk-hub/shared/shared/enum-values"
 import { createRoute, z } from "@hono/zod-openapi"
@@ -26,7 +27,17 @@ const state = z
     voiceFamily: VoiceFamilySchema.nullable().optional(),
     startDate: day().optional(),
     endDate: day().nullable().optional().openapi({ description: "Exclusive." }),
-    active: z.boolean().optional().openapi({ description: "False for an archived Group." })
+    active: z.boolean().optional(),
+    roles: z.array(z.enum(["user", "admin"])).optional(),
+    twoFactorEnabled: z.boolean().optional(),
+    name: z.string().nullable().optional(),
+    clientType: z.enum(["login", "service"]).optional(),
+    disabled: z.boolean().optional(),
+    identifier: z.string().optional(),
+    redirectUrls: z.array(z.string()).optional(),
+    scopes: z.array(z.string()).optional(),
+    claimGroups: z.array(z.enum(claimGroupIds)).optional(),
+    clientCredentialsScopes: z.array(z.string()).optional()
   })
   .nullable()
 
@@ -35,6 +46,7 @@ const ChangeSchema = z
     id: z.int(),
     at: instant(),
     kind: z.enum(RECORD_KINDS),
+    command: z.string(),
     actor: person.openapi({ description: "Who made the change; null once they are erased." }),
     actingAs: person.openapi({ description: "The User an Admin was signed in as when they made it." }),
     member: person.openapi({ description: "Whom it is about; null for a Group, and for an erased account." }),

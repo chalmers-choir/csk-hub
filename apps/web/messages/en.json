@@ -2068,7 +2068,7 @@
   },
   "ChangeLog": {
     "title": "Change log",
-    "description": "Changes to Groups, Memberships, Positions and membership status. Changes made before the log was introduced are not here, and nothing in it can be edited.",
+    "description": "Changes to the organisation, membership and access. Changes made before logging was introduced are not here, and nothing in the log can be edited.",
     "member": "Member",
     "everyone": "Everyone",
     "empty": "No changes yet.",
@@ -2081,6 +2081,26 @@
     "after": "After",
     "by": "By {actor}",
     "byAs": "By {actor}, signed in as {user}",
-    "erasedActor": "an erased member"
+    "erasedActor": "an erased member",
+    "client": "Client: {name}",
+    "resource": "API resource: {name}",
+    "clientUpdated": "Client settings updated",
+    "secretRotated": "Client secret rotated",
+    "roles": "Roles: {roles}",
+    "roleAdmin": "Admin",
+    "roleMember": "Member",
+    "accountActive": "Active account",
+    "accountInactive": "Deactivated account",
+    "twoFactorEnabled": "Two-factor authentication enabled",
+    "twoFactorDisabled": "Two-factor authentication reset",
+    "loginClient": "Login client",
+    "serviceClient": "Service client",
+    "enabled": "Enabled",
+    "disabled": "Disabled",
+    "redirects": "Redirects: {values}",
+    "scopes": "Scopes: {values}",
+    "claims": "Claim groups: {values}",
+    "serviceScopes": "Service scopes: {values}",
+    "none": "None"
   }
 }

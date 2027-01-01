@@ -2068,7 +2068,7 @@
   },
   "ChangeLog": {
     "title": "Änderungen",
-    "description": "Änderungen an Gruppen, Mitgliedschaften, Ämtern und Mitgliedsstatus. Änderungen aus der Zeit vor dem Protokoll fehlen, und nichts darin lässt sich bearbeiten.",
+    "description": "Änderungen an Organisation, Mitgliedschaften und Zugriff. Änderungen vor Einführung des Protokolls werden nicht angezeigt; nichts im Protokoll kann bearbeitet werden.",
     "member": "Mitglied",
     "everyone": "Alle",
     "empty": "Noch keine Änderungen.",
@@ -2081,6 +2081,26 @@
     "after": "Nachher",
     "by": "Von {actor}",
     "byAs": "Von {actor}, angemeldet als {user}",
-    "erasedActor": "einem gelöschten Mitglied"
+    "erasedActor": "einem gelöschten Mitglied",
+    "client": "Client: {name}",
+    "resource": "API-Ressource: {name}",
+    "clientUpdated": "Client-Einstellungen aktualisiert",
+    "secretRotated": "Client-Geheimnis erneuert",
+    "roles": "Rollen: {roles}",
+    "roleAdmin": "Administrator",
+    "roleMember": "Mitglied",
+    "accountActive": "Aktives Konto",
+    "accountInactive": "Deaktiviertes Konto",
+    "twoFactorEnabled": "Zwei-Faktor-Authentifizierung aktiviert",
+    "twoFactorDisabled": "Zwei-Faktor-Authentifizierung zurückgesetzt",
+    "loginClient": "Anmelde-Client",
+    "serviceClient": "Dienst-Client",
+    "enabled": "Aktiviert",
+    "disabled": "Deaktiviert",
+    "redirects": "Weiterleitungen: {values}",
+    "scopes": "Berechtigungen: {values}",
+    "claims": "Claim-Gruppen: {values}",
+    "serviceScopes": "Dienstberechtigungen: {values}",
+    "none": "Keine"
   }
 }

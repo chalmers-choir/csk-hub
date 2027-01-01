@@ -1,10 +1,12 @@
 import { claimGroupIds } from "@csk-hub/shared/core/auth/oauth/catalogue"
 import { $, createRoute, z } from "@hono/zod-openapi"
 import { isAPIError } from "better-auth/api"
+import { sql } from "drizzle-orm"
 import type { Context } from "hono"
 import { defineMiddleware } from "hono/handler"
 import {
   type ApiServices,
+  changeAuthor,
   createRouter,
   errorResponses,
   forbidden,
@@ -93,7 +95,7 @@ function unofferedScopes(command: ClientDetails, offered: Set<string>) {
 }
 
 /** Better Auth validates managed client writes against its provider scope list. */
-function setProviderScopes(auth: ApiServices["auth"], offered: Set<string>) {
+function setProviderScopes(auth: ReturnType<ApiServices["auth"]["forTransaction"]>, offered: Set<string>) {
   const provider = auth.options.plugins?.find((plugin) => plugin.id === "oauth-provider")
   if (!provider?.options) return
   const scopes = [...offered]
@@ -109,25 +111,32 @@ function setProviderScopes(auth: ApiServices["auth"], offered: Set<string>) {
 async function answerResourceCommand(c: Context<MemberEnv>, command: ResourceCommand) {
   const { database } = c.var.services
   if (command.action === "toggleResource") {
-    const found = await toggleResource(database, command)
+    const found = await toggleResource(database, command, changeAuthor(c))
     return found ? c.json({ credentials: null }, 200) : notFound(c)
   }
   const issue =
     command.action === "changeResourceOrigin"
-      ? await changeResourceOrigin(database, command)
-      : await saveResource(database, command)
+      ? await changeResourceOrigin(database, command, changeAuthor(c))
+      : await saveResource(database, command, changeAuthor(c))
   return issue ? validationFailure(c, [issue]) : c.json({ credentials: null }, 200)
 }
 
 async function answerClientCommand(c: Context<MemberEnv>, command: ClientCommand) {
   const { auth, database } = c.var.services
-  if (command.action === "create" || command.action === "edit") {
-    const offered = await listOfferedScopes(database)
-    const issue = unofferedScopes(command, offered)
-    if (issue) return validationFailure(c, [issue])
-    setProviderScopes(auth, offered)
-  }
-  const credentials = await manageOidcClient({ authApi: auth.api, database, headers: c.req.raw.headers }, command)
+  const credentials = await database.transaction(async (tx) => {
+    // Use the same lock order as resource-origin changes; the offered scopes and client snapshot
+    // must remain stable through the native Better Auth write and the audit insertion.
+    await tx.execute(sql`lock table oauth_resource, oauth_client in share row exclusive mode`)
+    const scopedAuth = auth.forTransaction(tx)
+    if (command.action === "create" || command.action === "edit") {
+      const offered = await listOfferedScopes(tx)
+      const issue = unofferedScopes(command, offered)
+      if (issue) return { validation: issue }
+      setProviderScopes(scopedAuth, offered)
+    }
+    return manageOidcClient(tx, scopedAuth.api, c.req.raw.headers, changeAuthor(c), command)
+  })
+  if (credentials && "validation" in credentials) return validationFailure(c, [credentials.validation])
   if (credentials === null) return notFound(c)
   if (credentials && "issue" in credentials) return validationFailure(c, [{ path: [], code: credentials.issue }])
   return c.json({ credentials: credentials ? { ...credentials, secret: credentials.secret ?? null } : null }, 200)

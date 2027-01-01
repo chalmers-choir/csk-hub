@@ -1,5 +1,6 @@
 import { eq, sql } from "drizzle-orm"
-import type { Database } from "@/core/db"
+import { type ChangeAuthor, logAccessChange, type RecordState } from "@/core/change-log"
+import type { Database, Transaction } from "@/core/db"
 import { oauthClient, oauthClientResource, oauthResource } from "@/core/db/schema/auth"
 import type { ResourceCommand } from "./resource-command"
 
@@ -29,7 +30,11 @@ export async function listOfferedScopes(database: Database) {
   return new Set(resources.filter((resource) => !resource.disabled).flatMap((resource) => resource.scopes))
 }
 
-export function saveResource(database: Database, command: SaveCommand): Promise<Issue | undefined> {
+export function saveResource(
+  database: Database,
+  command: SaveCommand,
+  author: ChangeAuthor
+): Promise<Issue | undefined> {
   return database.transaction(async (tx) => {
     // Scope ownership is global, including disabled APIs and legacy grants.
     await tx.execute(sql`lock table oauth_resource in share row exclusive mode`)
@@ -46,16 +51,22 @@ export function saveResource(database: Database, command: SaveCommand): Promise<
         .update(oauthResource)
         .set({ name: command.name, allowedScopes: command.scopes, updatedAt: new Date() })
         .where(eq(oauthResource.identifier, command.identifier))
+      await logResource(tx, author, command.action, current, { ...current, name: command.name, scopes: command.scopes })
       return
     }
-    await tx.insert(oauthResource).values({
-      id: crypto.randomUUID(),
-      identifier: command.identifier,
-      name: command.name,
-      allowedScopes: command.scopes,
-      createdAt: new Date(),
-      updatedAt: new Date()
-    })
+    const [created] = await tx
+      .insert(oauthResource)
+      .values({
+        id: crypto.randomUUID(),
+        identifier: command.identifier,
+        name: command.name,
+        allowedScopes: command.scopes,
+        createdAt: new Date(),
+        updatedAt: new Date()
+      })
+      .returning(resourceFields)
+    if (!created) throw Error("The registered resource is missing")
+    await logResource(tx, author, command.action, null, created)
   })
 }
 
@@ -78,7 +89,8 @@ function refusedScopes(scopes: string[], existing: string[], used: Set<string>):
 
 export function changeResourceOrigin(
   database: Database,
-  { resourceId, identifier, newIdentifier }: Command<"changeResourceOrigin">
+  { resourceId, identifier, newIdentifier }: Command<"changeResourceOrigin">,
+  author: ChangeAuthor
 ): Promise<Issue | undefined> {
   return database.transaction(async (tx) => {
     // Keep the link set stable, including links removed by a concurrent client deletion.
@@ -102,15 +114,60 @@ export function changeResourceOrigin(
       .where(eq(oauthResource.id, current.id))
     if (links.length)
       await tx.insert(oauthClientResource).values(links.map((link) => ({ ...link, resourceId: newIdentifier })))
+    await logResource(tx, author, "changeResourceOrigin", current, { ...current, identifier: newIdentifier })
   })
 }
 
 /** Whether there was such a resource to turn on or off. */
-export async function toggleResource(database: Database, { identifier, disabled }: Command<"toggleResource">) {
-  const updated = await database
-    .update(oauthResource)
-    .set({ disabled, updatedAt: new Date() })
-    .where(eq(oauthResource.identifier, identifier))
-    .returning({ id: oauthResource.id })
-  return updated.length > 0
+export async function toggleResource(
+  database: Database,
+  { identifier, disabled }: Command<"toggleResource">,
+  author: ChangeAuthor
+) {
+  return database.transaction(async (tx) => {
+    const [current] = await tx
+      .select(resourceFields)
+      .from(oauthResource)
+      .where(eq(oauthResource.identifier, identifier))
+      .for("update")
+    if (!current) return false
+    if ((current.disabled ?? false) === disabled) return true
+    await tx.update(oauthResource).set({ disabled, updatedAt: new Date() }).where(eq(oauthResource.id, current.id))
+    await logResource(tx, author, disabled ? "disableResource" : "enableResource", current, { ...current, disabled })
+    return true
+  })
+}
+
+type ResourceSnapshot = {
+  id: string
+  identifier: string
+  name: string | null
+  scopes: string[] | null
+  disabled: boolean | null
+}
+
+async function logResource(
+  tx: Transaction,
+  author: ChangeAuthor,
+  command: string,
+  before: ResourceSnapshot | null,
+  after: ResourceSnapshot
+) {
+  const state = (row: ResourceSnapshot): RecordState => ({
+    name: row.name ?? row.identifier,
+    identifier: row.identifier,
+    disabled: row.disabled ?? false,
+    scopes: [...(row.scopes ?? [])].sort()
+  })
+  await logAccessChange(
+    tx,
+    { ...author, command },
+    {
+      kind: "api-resource",
+      recordId: after.id,
+      subjectUserId: null,
+      before: before && state(before),
+      after: state(after)
+    }
+  )
 }

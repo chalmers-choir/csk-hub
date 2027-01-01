@@ -22,3 +22,10 @@ they share a request, a time and record IDs, which would tie together the period
 account was erased, and by whom, but not whose.
 
 Entries have no expiry. Only Admins read them, and the database refuses any other change to them.
+
+Access-control commands append to the same log. The snapshot of a Client or API resource selects only its
+label, kind, enabled state, redirect destinations without query strings or fragments, scopes and claim
+groups. Secret rotation records the operation, never the secret or its hash. Account entries record
+roles, active state or administrator-initiated two-factor reset, not account credentials or details.
+Native Better Auth administration calls execute using the same configuration with the command's open
+database transaction as its adapter; both the native write and audit insertion must commit or roll back.
