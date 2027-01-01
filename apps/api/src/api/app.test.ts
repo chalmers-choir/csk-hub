@@ -103,9 +103,8 @@ describe("API assembly", () => {
     }
     const undocumented = Object.values(contract.paths)
       .flatMap((operations) => Object.values(operations))
-      // The Ops write is manually registered and reads a bounded stream after verifying its
-      // machine scope. Its shared remote-command rejection contract is not the Hono hook.
-      .filter((operation) => operation.operationId !== "runOpsStorageCleanup")
+      // The shared Ops and browser-report handlers validate their own bounded stream.
+      .filter((operation) => !["runOpsStorageCleanup", "reportBrowserError"].includes(operation.operationId))
       .filter((operation) => operation.requestBody || operation.parameters?.some((p) => p.in === "query"))
       .filter(
         (operation) =>
@@ -223,6 +222,48 @@ describe("API assembly", () => {
       ["health.failed", { err: expect.objectContaining({ message: "connection refused" }) }],
       ["health.failed", { err: expect.objectContaining({ message: "No answer within 3000 ms" }) }]
     ])
+  })
+
+  test("reports only bounded, same-origin browser errors without resolving a session", async () => {
+    using logs = captureLogs()
+    const api = apiWith(
+      {
+        resolveRequest: async () => {
+          throw new Error("A diagnostic report must not resolve a session")
+        }
+      },
+      "https://hub.example"
+    )
+    const report = { kind: "TypeError", asset: 123, line: 4, column: 5 }
+    function send(body: string, headers: Record<string, string> = {}) {
+      return api.request("http://api:3101/api/browser-errors", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...headers },
+        body
+      })
+    }
+    const origin = { Origin: "https://hub.example" }
+    expect((await send(JSON.stringify(report))).status).toBe(403)
+    expect((await send(JSON.stringify(report), { Origin: "https://other.example" })).status).toBe(403)
+    expect((await send(JSON.stringify(report), { ...origin, "Sec-Fetch-Site": "cross-site" })).status).toBe(403)
+    expect((await send(JSON.stringify(report), { ...origin, "Content-Type": "text/plain" })).status).toBe(415)
+    expect((await send("{", origin)).status).toBe(400)
+    expect((await send(JSON.stringify({ ...report, message: "sensitive-fixture@example.test" }), origin)).status).toBe(
+      400
+    )
+    expect(
+      (await send(JSON.stringify({ ...report, asset: "https://hub.example/private?token=fixture" }), origin)).status
+    ).toBe(400)
+    expect((await send(JSON.stringify({ kind: "Error", line: 1 }), origin)).status).toBe(400)
+    expect((await send("x".repeat(1025), origin)).status).toBe(413)
+    expect(logs.error.mock.calls).toEqual([])
+
+    const response = await send(JSON.stringify(report), origin)
+    expect(response.status).toBe(204)
+    expect(response.headers.get("Cache-Control")).toBe("no-store")
+    expect(await response.text()).toBe("")
+    expect(logs.error.mock.calls).toEqual([["browser.error", report]])
+    expect((await api.request("/api/browser-errors")).status).toBe(404)
   })
 
   test("answers unknown API paths with a stable error code", async () => {

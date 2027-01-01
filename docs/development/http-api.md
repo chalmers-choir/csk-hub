@@ -113,6 +113,13 @@ because URLs can carry tokens (password reset, OAuth). Successful health checks 
 Everything logged while handling a request carries its `requestId`, which every response returns in
 `X-Request-ID`. `apiErrorHandler` logs `request.failed`, so a 500 can be tied to its request.
 
+Browser errors use the shared [logging package](https://github.com/chalmers-choir/csk-shared/tree/main/packages/logging)
+protocol at `POST /api/browser-errors`. The endpoint accepts both signed-in and signed-out browsers:
+the guard requires Hub's configured same origin, validates and bounds the report, and limits attempts
+per process. It logs only an error category and optional numeric build-asset fingerprint with line and
+column as `browser.error`; raw error messages, URLs, stacks and account identifiers are never accepted.
+The shared handler reads its own bounded body rather than the API's normal JSON validator.
+
 ## Contract generation
 
 The Hono Zod OpenAPI route schemas generate the committed OpenAPI 3.0.3 contract at

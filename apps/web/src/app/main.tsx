@@ -20,6 +20,7 @@ import { createTranslator } from "@/core/i18n/translations"
 import { watchTheme } from "@/core/theme/theme"
 import { Toaster } from "@/shared/ui/base/toast"
 import { AppRouterProvider, createAppRouter } from "./AppRouter"
+import { reportBrowserError, startBrowserErrorReporting } from "./browser-errors"
 import { StartupFailure } from "./ErrorScreens"
 import { movePages } from "./page-movement"
 import { createQueryClient } from "./query-client"
@@ -30,6 +31,8 @@ import { trackPreloadErrors } from "./use-deployment-recovery"
 // blocks and reports.
 z.config({ jitless: true })
 trackPreloadErrors()
+const stopBrowserErrorReporting = startBrowserErrorReporting()
+import.meta.hot?.dispose(stopBrowserErrorReporting)
 
 configureBrowserApiClient(client)
 const queryClient = createQueryClient()
@@ -70,6 +73,7 @@ async function startApp() {
   try {
     messages = await loadMessages(locale)
   } catch (error) {
+    reportBrowserError(error)
     console.error("Loading the message catalogue failed.", error)
     document.documentElement.lang = locale
     root.render(<StartupFailure locale={locale} />)
