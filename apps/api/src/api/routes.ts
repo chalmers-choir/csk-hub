@@ -2,6 +2,7 @@ import type { Hono, Schema } from "hono"
 import { type ApiEnv, createRouter } from "@/core/http"
 import { createRealtimeRouter, type RealtimeRouterOptions } from "@/core/realtime/http"
 import { accountRouter } from "@/features/account/http"
+import { changeLogRouter } from "@/features/change-log/http"
 import { eventsRouter } from "@/features/events/http"
 import { memberHistoryRouter } from "@/features/member-history/http"
 import { avatarRouter, membersRouter } from "@/features/members/http"
@@ -42,6 +43,7 @@ export const applicationRoutes = createRouter()
   .route("/", orgStructureRouter)
   .route("/", memberHistoryRouter)
   .route("/", usersRouter)
+  .route("/", changeLogRouter)
   .route("/", broadcastsRouter)
 
 /**

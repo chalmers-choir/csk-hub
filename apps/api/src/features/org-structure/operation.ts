@@ -2,6 +2,7 @@ import { type IsoDate, isIsoDate } from "@csk-hub/shared/core/dates"
 import type { OrgStructureResult, OrgStructureViolation } from "@csk-hub/shared/core/org-structure"
 import { sql } from "drizzle-orm"
 import type { Database, Transaction } from "@/core/db"
+import { trackUser } from "./change-tracking"
 import { getAssociationStatus } from "./read-models/association-periods"
 
 /** Raised inside a command to roll it back; `runOrgStructureCommand` turns it into a result. */
@@ -76,10 +77,12 @@ export async function nested<T>(command: Promise<OrgStructureResult<T>>): Promis
 
 /**
  * Serializes commands that change one user's Memberships or Positions, so check-then-write rules
- * such as "one Section per Choir" hold under concurrent requests.
+ * such as "one Section per Choir" hold under concurrent requests. Take it before the first write, since
+ * the change log compares with what the User had here.
  */
 export async function lockUser(tx: Transaction, userId: string) {
   await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`org-structure:user:${userId}`}))`)
+  await trackUser(tx, userId)
 }
 
 /** Locks several Users in a fixed order, so that two commands cannot wait for each other. */

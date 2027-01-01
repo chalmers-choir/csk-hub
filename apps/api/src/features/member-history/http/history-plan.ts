@@ -78,5 +78,7 @@ export const historyPlanRouter = createRouter()
   })
   .openapi(applyHistoryPlanRoute, async (c) => {
     const { userId } = c.req.valid("param")
-    return runCommand(c, (database) => applyHistoryPlan(database, { ...c.req.valid("json"), userId }))
+    return runCommand(c, "applyHistoryPlan", (database) =>
+      applyHistoryPlan(database, { ...c.req.valid("json"), userId })
+    )
   })

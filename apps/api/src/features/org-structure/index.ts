@@ -5,6 +5,7 @@ export {
   recordAssociationPeriod,
   setAssociationStatus
 } from "./association-periods"
+export { recordChanges } from "./change-tracking"
 export { correctChoirPlacement, deleteChoirPlacement, recordChoirPlacement } from "./choir-placements"
 export { departFromGroups, endParticipation, planDeparture } from "./departure"
 export {

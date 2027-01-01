@@ -2471,6 +2471,97 @@ export type DepartureGroup = GroupLabel & {
     id: string;
 };
 
+export type ChangeLogPage = {
+    items: Array<Change>;
+    /**
+     * Pass as `cursor` for the next page; null at the end.
+     */
+    nextCursor: string | null;
+};
+
+export type Change = {
+    id: number;
+    at: string;
+    kind: 'membership' | 'appointment' | 'association' | 'group' | 'account';
+    /**
+     * Who made the change; null once they are erased.
+     */
+    actor: {
+        id: string;
+        name: string;
+    } | null;
+    /**
+     * The User an Admin was signed in as when they made it.
+     */
+    actingAs: {
+        id: string;
+        name: string;
+    } | null;
+    /**
+     * Whom it is about; null for a Group, and for an erased account.
+     */
+    member: {
+        id: string;
+        name: string;
+    } | null;
+    /**
+     * Null when the record was added. Has only what its kind has.
+     */
+    before: {
+        /**
+         * Under the name it had then.
+         */
+        group: {
+            type: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'other';
+            name: string | null;
+            organisationYear: number | null;
+            choirName: string | null;
+            sectionVoice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
+        } | null;
+        positionCode?: 'ordforande' | 'vice-ordforande' | 'kassor' | 'sekreterare' | 'pr-mastare' | 'forsta-konsertmastare' | 'csk-gigmastare' | 'sexmastare' | 'sexmastarinna' | 'ekonomiskt-ansvarig' | 'dirigent' | 'notfiskal' | 'choir-konsertmastare' | 'choir-gigmastare' | 'stamforalder' | 'gigledare';
+        status?: 'active' | 'passive' | 'former';
+        voice?: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
+        voiceFamily?: 'S' | 'A' | 'T' | 'B' | null;
+        startDate?: string;
+        /**
+         * Exclusive.
+         */
+        endDate?: string | null;
+        /**
+         * False for an archived Group.
+         */
+        active?: boolean;
+    } | null;
+    /**
+     * Null when the record was removed.
+     */
+    after: {
+        /**
+         * Under the name it had then.
+         */
+        group: {
+            type: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'other';
+            name: string | null;
+            organisationYear: number | null;
+            choirName: string | null;
+            sectionVoice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
+        } | null;
+        positionCode?: 'ordforande' | 'vice-ordforande' | 'kassor' | 'sekreterare' | 'pr-mastare' | 'forsta-konsertmastare' | 'csk-gigmastare' | 'sexmastare' | 'sexmastarinna' | 'ekonomiskt-ansvarig' | 'dirigent' | 'notfiskal' | 'choir-konsertmastare' | 'choir-gigmastare' | 'stamforalder' | 'gigledare';
+        status?: 'active' | 'passive' | 'former';
+        voice?: 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
+        voiceFamily?: 'S' | 'A' | 'T' | 'B' | null;
+        startDate?: string;
+        /**
+         * Exclusive.
+         */
+        endDate?: string | null;
+        /**
+         * False for an archived Group.
+         */
+        active?: boolean;
+    } | null;
+};
+
 export type BroadcastResult = {
     success: true;
     delivery: 'queued';
@@ -7394,6 +7485,49 @@ export type GetDeparturePreviewResponses = {
 };
 
 export type GetDeparturePreviewResponse = GetDeparturePreviewResponses[keyof GetDeparturePreviewResponses];
+
+export type ListChangesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * The `nextCursor` of the previous page.
+         */
+        cursor?: string;
+        limit?: number;
+        /**
+         * Only changes about this User.
+         */
+        userId?: string;
+    };
+    url: '/api/v1/change-log';
+};
+
+export type ListChangesErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+};
+
+export type ListChangesError = ListChangesErrors[keyof ListChangesErrors];
+
+export type ListChangesResponses = {
+    /**
+     * The page.
+     */
+    200: ChangeLogPage;
+};
+
+export type ListChangesResponse = ListChangesResponses[keyof ListChangesResponses];
 
 export type SendBroadcastData = {
     body: {

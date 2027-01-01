@@ -11,6 +11,7 @@ import { contains, type Voice } from "@csk-hub/shared/features/voice/model"
 import { and, eq, sql } from "drizzle-orm"
 import type { Database, Transaction } from "@/core/db"
 import { choir, group, section } from "@/core/db/schema/org-structure"
+import { trackCreatedGroup, trackGroup } from "./change-tracking"
 import { nested, RuleViolation, requireDate, runOrgStructureCommand } from "./operation"
 
 /*
@@ -34,6 +35,7 @@ export function createChoir(database: Database, input: { name: string; sections:
     const name = input.name.trim()
     const [created] = await tx.insert(group).values({ name, type: GroupType.Choir }).returning({ id: group.id })
     if (!created) throw new Error("Choir creation did not return a record.")
+    trackCreatedGroup(created.id)
     await tx.insert(choir).values({ groupId: created.id })
 
     const sections: { id: string; name: string; voice: Voice }[] = []
@@ -52,6 +54,7 @@ function haveOverlap(voices: Voice[]) {
 export async function insertSection(tx: Transaction, choirId: string, voice: Voice) {
   const [created] = await tx.insert(group).values({ type: GroupType.Section, choirId }).returning({ id: group.id })
   if (!created) throw new Error("Section creation did not return a record.")
+  trackCreatedGroup(created.id)
   await tx.insert(section).values({ groupId: created.id, voice })
   return created.id
 }
@@ -72,6 +75,7 @@ export function createOrganisationGroup(
 
     const [created] = await tx.insert(group).values({ name, type, organisationYear }).returning({ id: group.id })
     if (!created) throw new Error("Group creation returned no record.")
+    trackCreatedGroup(created.id)
     return created
   })
 }
@@ -133,6 +137,7 @@ export function archiveGroup(database: Database, groupId: string) {
 async function requireGroupForUpdate(tx: Transaction, groupId: string) {
   const [current] = await tx.select().from(group).where(eq(group.id, groupId)).for("update")
   if (!current) throw new RuleViolation("group-not-found")
+  await trackGroup(tx, groupId)
   return current
 }
 

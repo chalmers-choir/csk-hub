@@ -139,7 +139,12 @@ export const gigGroupsRouter = createOrganisationRouter()
   .openapi(createGigGroupRoute, async (c) => {
     const { name } = c.req.valid("json")
     return withGigManagement(c, (tx) =>
-      runCommand(c, (database) => createOrganisationGroup(database, { name, type: GroupType.GigGroup }), tx)
+      runCommand(
+        c,
+        "createGigGroup",
+        (database) => createOrganisationGroup(database, { name, type: GroupType.GigGroup }),
+        tx
+      )
     )
   })
   .openapi(refillGigGroupRoute, async (c) => {
@@ -147,6 +152,6 @@ export const gigGroupsRouter = createOrganisationRouter()
     const input = c.req.valid("json")
     return withGigManagement(c, (tx, scope) => {
       scope.requireGigGroup(groupId)
-      return runCommand(c, (database) => refillGigGroup(database, { ...input, groupId }), tx)
+      return runCommand(c, "refillGigGroup", (database) => refillGigGroup(database, { ...input, groupId }), tx)
     })
   })

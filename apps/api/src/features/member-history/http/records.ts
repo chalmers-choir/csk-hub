@@ -107,26 +107,26 @@ export const recordsRouter = createRouter()
   .openapi(correctMembershipRoute, async (c) => {
     const { membershipId } = c.req.valid("param")
     const { lastDay, ...input } = c.req.valid("json")
-    return runCommand(c, (database) =>
+    return runCommand(c, "correctMembership", (database) =>
       correctDirectMembership(database, { ...input, membershipId, endDate: lastDay ? dayAfter(lastDay) : null })
     )
   })
   .openapi(recordAppointmentRoute, async (c) => {
     const { lastDay, ...input } = c.req.valid("json")
-    return runCommand(c, (database) =>
+    return runCommand(c, "recordAppointment", (database) =>
       appointPosition(database, { ...input, endDate: lastDay ? dayAfter(lastDay) : undefined })
     )
   })
   .openapi(correctAppointmentRoute, async (c) => {
     const { appointmentId } = c.req.valid("param")
     const { lastDay, ...input } = c.req.valid("json")
-    return runCommand(c, (database) =>
+    return runCommand(c, "correctAppointment", (database) =>
       correctAppointment(database, { ...input, appointmentId, endDate: lastDay ? dayAfter(lastDay) : null })
     )
   })
   .openapi(deleteMembershipRoute, async (c) =>
-    runCommand(c, (database) => deleteDirectMembership(database, c.req.valid("param")))
+    runCommand(c, "deleteMembership", (database) => deleteDirectMembership(database, c.req.valid("param")))
   )
   .openapi(deleteAppointmentRoute, async (c) =>
-    runCommand(c, (database) => deleteAppointment(database, c.req.valid("param")))
+    runCommand(c, "deleteAppointment", (database) => deleteAppointment(database, c.req.valid("param")))
   )

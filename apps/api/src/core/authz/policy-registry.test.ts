@@ -53,6 +53,7 @@ test("administrative grants are explicit and unavailable to other actors", () =>
   for (const action of [
     "oidcClient.manage",
     "admin.access",
+    "changeLog.read",
     "event.administer",
     "org.manage",
     "user.administer",
@@ -78,11 +79,18 @@ test("every action denies without an active actor, and unknown runtime actions d
       action,
       context: { member: { id: owner.userId, banned: false } }
     })),
-    ...(["admin.access", "event.administer", "org.manage", "user.administer", "notification.broadcast"] as const).map(
-      (action) => ({
-        action
-      })
-    )
+    ...(
+      [
+        "admin.access",
+        "changeLog.read",
+        "event.administer",
+        "org.manage",
+        "user.administer",
+        "notification.broadcast"
+      ] as const
+    ).map((action) => ({
+      action
+    }))
   ] satisfies PermissionRequest[]
   for (const request of requests) expect(evaluatePermission(null, request)).toBe(false)
   for (const action of ["unsupported", "constructor", "toString", "__proto__"]) {

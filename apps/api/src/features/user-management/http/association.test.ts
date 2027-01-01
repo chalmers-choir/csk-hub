@@ -250,7 +250,7 @@ describeWithDatabase("Association membership over HTTP", database, (t) => {
     })
     await expect(
       changeAssociationStatusCommand(
-        { database: t.db, actorId: "admin" },
+        { database: t.db, actorId: "admin", author: { actorId: "admin", actingAsId: null, requestId: "request" } },
         { userId: singer.member.id, status: "former" }
       )
     ).rejects.toThrow()

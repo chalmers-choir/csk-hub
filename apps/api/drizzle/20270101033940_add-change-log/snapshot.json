@@ -1,0 +1,564 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "c3fef381-c244-406e-8b0a-bd1da8e22c0d",
+  "prevIds": [
+    "ffcd11a0-33b1-49dc-976d-095182a25a55"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "change_log"
+      ],
+      "writes": [
+        "s|tbl|public.change_log",
+        "n|tbl|public.change_log",
+        "e|tbl|public.change_log",
+        "n|rel|public.change_log",
+        "n|type|public.change_log",
+        "n|rel|public.change_log_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "change_log",
+        "change_log_subject_user_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.change_log_subject_user_id_idx",
+        "n|idx|public.change_log_subject_user_id_idx",
+        "e|idx|public.change_log_subject_user_id_idx",
+        "n|rel|public.change_log_subject_user_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.change_log",
+        "n|sch|public",
+        "n|col|public.change_log.subject_user_id",
+        "n|col|public.change_log.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "change_log",
+        "change_log_actor_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.change_log_actor_id_idx",
+        "n|idx|public.change_log_actor_id_idx",
+        "e|idx|public.change_log_actor_id_idx",
+        "n|rel|public.change_log_actor_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.change_log",
+        "n|sch|public",
+        "n|col|public.change_log.actor_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "change_log",
+        "change_log_acting_as_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.change_log_acting_as_id_idx",
+        "n|idx|public.change_log_acting_as_id_idx",
+        "e|idx|public.change_log_acting_as_id_idx",
+        "n|rel|public.change_log_acting_as_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.change_log",
+        "n|sch|public",
+        "n|col|public.change_log.acting_as_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "change_log"
+      ],
+      "writes": [
+        "s|fk|public.change_log.change_log_actor_id_user_id_fkey",
+        "n|fk|public.change_log.change_log_actor_id_user_id_fkey",
+        "e|fk|public.change_log.change_log_actor_id_user_id_fkey",
+        "n|con|public.change_log.change_log_actor_id_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.change_log",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.change_log.actor_id",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "change_log"
+      ],
+      "writes": [
+        "s|fk|public.change_log.change_log_acting_as_id_user_id_fkey",
+        "n|fk|public.change_log.change_log_acting_as_id_user_id_fkey",
+        "e|fk|public.change_log.change_log_acting_as_id_user_id_fkey",
+        "n|con|public.change_log.change_log_acting_as_id_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.change_log",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.change_log.acting_as_id",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "change_log"
+      ],
+      "writes": [
+        "s|fk|public.change_log.change_log_subject_user_id_user_id_fkey",
+        "n|fk|public.change_log.change_log_subject_user_id_user_id_fkey",
+        "e|fk|public.change_log.change_log_subject_user_id_user_id_fkey",
+        "n|con|public.change_log.change_log_subject_user_id_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.change_log",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.change_log.subject_user_id",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "change_log"
+      ],
+      "writes": [
+        "s|fk|public.change_log.change_log_group_id_group_id_fkey",
+        "n|fk|public.change_log.change_log_group_id_group_id_fkey",
+        "e|fk|public.change_log.change_log_group_id_group_id_fkey",
+        "n|con|public.change_log.change_log_group_id_group_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.change_log",
+        "n|sch|public",
+        "n|tbl|public.group",
+        "n|sch|public",
+        "n|col|public.change_log.group_id",
+        "n|col|public.group.id",
+        "e|uniqueness|public.group.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "change_log",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "change_log",
+        "name": "id",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": {
+          "type": "always",
+          "name": "change_log_id_seq",
+          "increment": "1",
+          "startWith": "1",
+          "minValue": "1",
+          "maxValue": "9223372036854775807",
+          "cache": 1,
+          "cycle": false
+        },
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "change_log",
+        "name": "at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "change_log",
+        "name": "actor_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "change_log",
+        "name": "acting_as_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "change_log",
+        "name": "request_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "change_log",
+        "name": "command",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "change_log",
+        "name": "record_kind",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "change_log",
+        "name": "record_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "change_log",
+        "name": "subject_user_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "change_log",
+        "name": "group_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "change_log",
+        "name": "before",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "change_log",
+        "name": "after",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "change_log",
+        "name": "change_log_subject_user_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "subject_user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "change_log",
+        "name": "change_log_actor_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "actor_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "change_log",
+        "name": "change_log_acting_as_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "acting_as_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "change_log",
+        "name": "change_log_actor_id_user_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "actor_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "change_log",
+        "name": "change_log_acting_as_id_user_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "acting_as_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "change_log",
+        "name": "change_log_subject_user_id_user_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "subject_user_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "change_log",
+        "name": "change_log_group_id_group_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "group_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "group",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "change_log",
+        "name": "change_log_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

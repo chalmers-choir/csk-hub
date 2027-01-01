@@ -5,17 +5,18 @@ import type { VoiceDivision } from "@csk-hub/shared/features/voice/model"
 import { getErrorCode, getErrorStatus } from "@csk-hub/shared/shared/errors"
 import { USER_ROLE } from "@csk-hub/shared/shared/roles"
 import { eq, inArray } from "drizzle-orm"
+import type { ChangeAuthor } from "@/core/change-log"
 import type { Database } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import { memberDetails } from "@/core/db/schema/member-details"
 import type { AuthApi } from "@/core/http"
 import { logger } from "@/core/logging"
-import { placeSinger, setAssociationStatus } from "@/features/org-structure"
+import { lockUserParticipation, placeSinger, recordChanges, setAssociationStatus } from "@/features/org-structure"
 
 /** How an invitation runs: Better Auth's admin operations, as the calling Admin. */
 export type Inviter = { authApi: AuthApi; headers: Headers; actorId: string }
 
-export type InvitingAdmin = Inviter & { database: Database }
+export type InvitingAdmin = Inviter & { database: Database; author: ChangeAuthor }
 
 export type InviteUserInput = { name: string; email: string }
 
@@ -71,7 +72,7 @@ export async function inviteUser(
       body: { name: input.name, email: input.email, role: USER_ROLE }
     })
     id = created.user.id
-    await recordMember(inviter.database, id, input)
+    await recordMember(inviter, id, input)
     logger.audit("user.created", { userId: id, actorId: inviter.actorId })
   } catch (error) {
     if (getErrorCode(error) === "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL") return { kind: "already-exists" }
@@ -89,9 +90,14 @@ export async function inviteUser(
   return { kind: sent ? "sent" : "email-failed", id }
 }
 
-async function recordMember(database: Database, userId: string, { associationStatus, joinedAt, singer }: KnownMember) {
+async function recordMember(
+  { database, author }: InvitingAdmin,
+  userId: string,
+  { associationStatus, joinedAt, singer }: KnownMember
+) {
   const today = stockholmToday()
-  await database.transaction(async (tx) => {
+  await recordChanges(database, { ...author, command: "inviteUser" }, async (tx) => {
+    await lockUserParticipation(tx, userId)
     // First, because an Active member's status begins the day they joined.
     if (joinedAt) await tx.insert(memberDetails).values({ userId, joinedAt })
     await setAssociationStatus(tx, { userId, status: associationStatus, today })
