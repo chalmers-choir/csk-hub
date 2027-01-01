@@ -14,6 +14,7 @@ import { groupHistoryVisibility } from "../../group-conversations/access"
 import type { MessagingContext } from "../../model/context"
 import { canReceiveDirectMessages, getDirectCounterpartId } from "../../model/direct-conversation"
 import { decryptMessageText } from "../../model/message-text"
+import { messageDetails, readReceipts } from "./details"
 import { createReadToken } from "./read-token"
 
 const MESSAGE_PAGE_SIZE = 50
@@ -53,6 +54,7 @@ async function getDirectConversationPage(
     .select({
       id: message.id,
       sequence: message.sequence,
+      replyToSequence: message.replyToSequence,
       text: message.text,
       sentAt: message.sentAt,
       authorUserId: message.authorUserId
@@ -92,7 +94,8 @@ async function getDirectConversationPage(
       exists: Boolean(otherMember),
       banned: otherMember?.banned ?? false
     }),
-    messages,
+    receipts: await readReceipts(database, conversationId, userId),
+    messages: await messageDetails(database, conversationId, userId, messages, null),
     hasOlder,
     nextBeforeSequence: hasOlder ? messages[0]?.sequence : undefined,
     newestSequence,
@@ -124,6 +127,7 @@ async function getGroupConversationPage(
       .select({
         id: message.id,
         sequence: message.sequence,
+        replyToSequence: message.replyToSequence,
         text: message.text,
         sentAt: message.sentAt,
         authorUserId: message.authorUserId,
@@ -166,7 +170,8 @@ async function getGroupConversationPage(
       otherMemberName: membership.name,
       canSend,
       members,
-      messages,
+      receipts: canSend ? await readReceipts(tx, conversationId, userId) : [],
+      messages: await messageDetails(tx, conversationId, userId, messages, membership.leftAt),
       hasOlder,
       nextBeforeSequence: hasOlder ? messages[0]?.sequence : undefined,
       newestSequence,

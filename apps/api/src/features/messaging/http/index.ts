@@ -1,5 +1,6 @@
 import { createRouter } from "@/core/http"
 import { conversationMembershipRouter } from "./membership"
+import { interactionsRouter } from "./interactions"
 import { messagesRouter } from "./messages"
 import { conversationReadingRouter } from "./reading"
 
@@ -9,4 +10,5 @@ export { messagingErrorAnswer } from "./errors"
 export const messagingRouter = createRouter()
   .route("/", conversationReadingRouter)
   .route("/", messagesRouter)
+  .route("/", interactionsRouter)
   .route("/", conversationMembershipRouter)

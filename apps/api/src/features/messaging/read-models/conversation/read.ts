@@ -6,6 +6,7 @@ import { acknowledgeConversationActivity } from "../../activity"
 import { canViewGroupSequence } from "../../group-conversations/access"
 import type { MessagingContext } from "../../model/context"
 import { getDirectCounterpartId } from "../../model/direct-conversation"
+import { queueReadReceipts } from "./details"
 import { verifiesReadToken } from "./read-token"
 
 export async function markConversationRead(
@@ -43,6 +44,11 @@ export async function markConversationRead(
       if (!pair || getDirectCounterpartId(pair, userId) === undefined)
         throw new MessagingAccessError("conversation-view-forbidden")
     }
+    const [previous] = await tx
+      .select({ sequence: conversationReadState.lastReadSequence })
+      .from(conversationReadState)
+      .where(and(eq(conversationReadState.conversationId, conversationId), eq(conversationReadState.userId, userId)))
+      .for("update")
     const moved = await tx
       .update(conversationReadState)
       .set({ lastReadSequence: sequence })
@@ -55,7 +61,10 @@ export async function markConversationRead(
       )
       .returning({ lastReadSequence: conversationReadState.lastReadSequence })
     await acknowledgeConversationActivity(tx, userId, conversationId, sequence)
-    if (moved.length) await queueActivity(tx, [userId], { kind: "unread.changed", sequence })
+    if (moved.length) {
+      await queueActivity(tx, [userId], { kind: "unread.changed", sequence })
+      await queueReadReceipts(tx, conversationId, userId, previous.sequence, sequence)
+    }
     return moved.length > 0
   })
 }

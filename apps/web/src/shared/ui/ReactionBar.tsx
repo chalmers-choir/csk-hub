@@ -1,0 +1,72 @@
+import { REACTIONS, type Reaction } from "@csk-hub/shared/shared/reactions"
+import { SmilePlusIcon } from "lucide-react"
+import { useState } from "react"
+import { useTranslations } from "@/core/i18n/translations"
+import { Button } from "./base/button"
+import { Popover, PopoverContent, PopoverTrigger } from "./base/popover"
+
+export function ReactionBar({
+  reactions,
+  disabled,
+  readOnly = false,
+  onChange
+}: {
+  reactions: { emoji: Reaction; count: number; mine: boolean }[]
+  disabled: boolean
+  readOnly?: boolean
+  onChange: (value: Reaction | null) => void
+}) {
+  const t = useTranslations("ReactionBar")
+  const [open, setOpen] = useState(false)
+  const current = reactions.find(({ mine }) => mine)?.emoji
+  const choose = (emoji: Reaction) => {
+    setOpen(false)
+    onChange(current === emoji ? null : emoji)
+  }
+
+  return (
+    <div className="flex flex-wrap items-center gap-1">
+      {reactions.map(({ emoji, count, mine }) => (
+        <Button
+          key={emoji}
+          type="button"
+          size="sm"
+          variant={mine ? "default" : "outline"}
+          className="px-2 text-xs tabular-nums"
+          aria-pressed={mine}
+          disabled={disabled || readOnly}
+          onClick={() => choose(emoji)}
+        >
+          {emoji} {count}
+        </Button>
+      ))}
+      {!readOnly && (
+        <Popover open={open} onOpenChange={setOpen}>
+          <PopoverTrigger
+            aria-label={t("react")}
+            disabled={disabled}
+            render={<Button type="button" variant="ghost" size="icon-sm" />}
+          >
+            <SmilePlusIcon aria-hidden="true" />
+          </PopoverTrigger>
+          <PopoverContent aria-label={t("react")} side="top" className="w-fit flex-row gap-0 p-1">
+            {REACTIONS.map((emoji) => (
+              <Button
+                key={emoji}
+                type="button"
+                size="icon-lg"
+                variant={current === emoji ? "secondary" : "ghost"}
+                className="text-xl"
+                aria-pressed={current === emoji}
+                disabled={disabled}
+                onClick={() => choose(emoji)}
+              >
+                {emoji}
+              </Button>
+            ))}
+          </PopoverContent>
+        </Popover>
+      )}
+    </div>
+  )
+}

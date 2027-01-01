@@ -64,6 +64,41 @@
               "event": {
                 "type": "string",
                 "enum": [
+                  "typing"
+                ]
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "conversationId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "userId": {
+                    "type": "string"
+                  },
+                  "expiresAt": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "conversationId",
+                  "userId",
+                  "expiresAt"
+                ]
+              }
+            },
+            "required": [
+              "event",
+              "data"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "event": {
+                "type": "string",
+                "enum": [
                   "activity"
                 ]
               },
@@ -180,7 +215,7 @@
             ]
           }
         ],
-        "description": "One server-sent event: `event`, `id` and `retry` are SSE fields and `data` is JSON. `ready` opens every stream; `reset: true` asks the client to refresh authoritative state. `activity` carries an `ActivityEvent`. `unauthorized` ends the stream when the session stops being valid; `unavailable` (with `retry: 5000`) when the broker is unreachable. Heartbeat comments (`: heartbeat`) carry the current `id` at most every 15 seconds; the server closes the stream after four minutes and EventSource reconnects with `Last-Event-ID`."
+        "description": "One server-sent event: `event`, `id` and `retry` are SSE fields and `data` is JSON. `ready` opens every stream; `reset: true` asks the client to refresh authoritative state. `activity` carries an `ActivityEvent`. Ephemeral `typing` frames have no id and are never replayed. `unauthorized` ends the stream when the session stops being valid; `unavailable` (with `retry: 5000`) when the broker is unreachable. Heartbeat comments (`: heartbeat`) carry the current `id` at most every 15 seconds; the server closes the stream after four minutes and EventSource reconnects with `Last-Event-ID`."
       },
       "ActivityToastText": {
         "anyOf": [
@@ -2375,6 +2410,30 @@
               ]
             }
           },
+          "receipts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "lastReadSequence": {
+                  "type": "integer"
+                },
+                "joinedAt": {
+                  "type": "string",
+                  "nullable": true,
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "name",
+                "lastReadSequence",
+                "joinedAt"
+              ]
+            }
+          },
           "messages": {
             "type": "array",
             "items": {
@@ -2403,6 +2462,57 @@
                 },
                 "isOwnMessage": {
                   "type": "boolean"
+                },
+                "reactions": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "emoji": {
+                        "type": "string",
+                        "enum": [
+                          "👍",
+                          "❤️",
+                          "😂",
+                          "🎉",
+                          "😮",
+                          "🙏"
+                        ]
+                      },
+                      "count": {
+                        "type": "integer"
+                      },
+                      "mine": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "emoji",
+                      "count",
+                      "mine"
+                    ]
+                  }
+                },
+                "replyToSequence": {
+                  "type": "integer",
+                  "nullable": true
+                },
+                "original": {
+                  "type": "object",
+                  "nullable": true,
+                  "properties": {
+                    "authorName": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "snippet": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "authorName",
+                    "snippet"
+                  ]
                 }
               },
               "required": [
@@ -2412,7 +2522,10 @@
                 "sentAt",
                 "authorUserId",
                 "authorName",
-                "isOwnMessage"
+                "isOwnMessage",
+                "reactions",
+                "replyToSequence",
+                "original"
               ]
             }
           },
@@ -2441,6 +2554,7 @@
           "otherMemberImage",
           "canSend",
           "members",
+          "receipts",
           "messages",
           "hasOlder",
           "nextBeforeSequence",
@@ -12258,7 +12372,7 @@
       "post": {
         "operationId": "sendMessage",
         "summary": "Appends a Message. Retrying with the same `idempotencyKey` returns the original Message.",
-        "description": "Reusing a key for different text is `IDEMPOTENCY_KEY_REUSED`.",
+        "description": "Reusing a key for different text or a different reply target is `IDEMPOTENCY_KEY_REUSED`.",
         "tags": [
           "messaging"
         ],
@@ -12285,6 +12399,11 @@
                   },
                   "idempotencyKey": {
                     "type": "string"
+                  },
+                  "replyToSequence": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "exclusiveMinimum": true
                   }
                 },
                 "required": [
@@ -12426,6 +12545,413 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`, or Messaging codes: `GROUP_NAME_INVALID`, `GROUP_MEMBERS_TOO_MANY`, `BLANK_MESSAGE`, `MESSAGE_TOO_LONG`, `RECIPIENT_REQUIRED`, `IDEMPOTENCY_KEY_REQUIRED`, `SELF_RECIPIENT`, `READ_POSITION_INVALID`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationError"
+                    },
+                    {
+                      "$ref": "#/components/schemas/MessagingError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Messaging codes: `CONVERSATION_SEND_FORBIDDEN`, `GROUP_MANAGEMENT_FORBIDDEN`, `CONVERSATION_VIEW_FORBIDDEN`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessagingError"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/conversations/{conversationId}/messages/{messageId}/reaction": {
+      "put": {
+        "tags": [
+          "messaging"
+        ],
+        "operationId": "setMessageReaction",
+        "summary": "Sets or replaces the caller’s reaction to a Message.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "conversationId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "messageId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "emoji": {
+                    "type": "string",
+                    "enum": [
+                      "👍",
+                      "❤️",
+                      "😂",
+                      "🎉",
+                      "😮",
+                      "🙏"
+                    ]
+                  }
+                },
+                "required": [
+                  "emoji"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Reaction saved."
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`, or Messaging codes: `GROUP_NAME_INVALID`, `GROUP_MEMBERS_TOO_MANY`, `BLANK_MESSAGE`, `MESSAGE_TOO_LONG`, `RECIPIENT_REQUIRED`, `IDEMPOTENCY_KEY_REQUIRED`, `SELF_RECIPIENT`, `READ_POSITION_INVALID`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationError"
+                    },
+                    {
+                      "$ref": "#/components/schemas/MessagingError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Messaging codes: `CONVERSATION_SEND_FORBIDDEN`, `GROUP_MANAGEMENT_FORBIDDEN`, `CONVERSATION_VIEW_FORBIDDEN`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessagingError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Messaging codes: `CONVERSATION_UNAVAILABLE`, `CONVERSATION_NOT_FOUND`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessagingError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Messaging codes: `RECIPIENT_DEACTIVATED`, `IDEMPOTENCY_KEY_REUSED`, `CONVERSATION_RECIPIENT_DEACTIVATED`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessagingError"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "messaging"
+        ],
+        "operationId": "removeMessageReaction",
+        "summary": "Removes the caller’s reaction to a Message.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "conversationId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "messageId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Reaction saved."
+          },
+          "400": {
+            "description": "`VALIDATION_FAILED`, or Messaging codes: `GROUP_NAME_INVALID`, `GROUP_MEMBERS_TOO_MANY`, `BLANK_MESSAGE`, `MESSAGE_TOO_LONG`, `RECIPIENT_REQUIRED`, `IDEMPOTENCY_KEY_REQUIRED`, `SELF_RECIPIENT`, `READ_POSITION_INVALID`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationError"
+                    },
+                    {
+                      "$ref": "#/components/schemas/MessagingError"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Messaging codes: `CONVERSATION_SEND_FORBIDDEN`, `GROUP_MANAGEMENT_FORBIDDEN`, `CONVERSATION_VIEW_FORBIDDEN`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessagingError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Messaging codes: `CONVERSATION_UNAVAILABLE`, `CONVERSATION_NOT_FOUND`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessagingError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Messaging codes: `RECIPIENT_DEACTIVATED`, `IDEMPOTENCY_KEY_REUSED`, `CONVERSATION_RECIPIENT_DEACTIVATED`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessagingError"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/conversations/{conversationId}/typing": {
+      "post": {
+        "operationId": "signalTyping",
+        "summary": "Briefly lets other participants know the caller is typing.",
+        "tags": [
+          "messaging"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "conversationId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Signal accepted."
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Messaging codes: `CONVERSATION_SEND_FORBIDDEN`, `GROUP_MANAGEMENT_FORBIDDEN`, `CONVERSATION_VIEW_FORBIDDEN`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessagingError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Messaging codes: `CONVERSATION_UNAVAILABLE`, `CONVERSATION_NOT_FOUND`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessagingError"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/messaging/read-receipts": {
+      "get": {
+        "operationId": "getReadReceipts",
+        "summary": "Whether the caller shares and sees read receipts.",
+        "tags": [
+          "messaging"
+        ],
+        "responses": {
+          "200": {
+            "description": "Sharing preference.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "readReceipts": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "readReceipts"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active signed-in User.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "setReadReceipts",
+        "summary": "Choose whether to share and see read receipts.",
+        "tags": [
+          "messaging"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "readReceipts": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "readReceipts"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Preference saved."
           },
           "400": {
             "description": "`VALIDATION_FAILED`, or Messaging codes: `GROUP_NAME_INVALID`, `GROUP_MEMBERS_TOO_MANY`, `BLANK_MESSAGE`, `MESSAGE_TOO_LONG`, `RECIPIENT_REQUIRED`, `IDEMPOTENCY_KEY_REQUIRED`, `SELF_RECIPIENT`, `READ_POSITION_INVALID`.",

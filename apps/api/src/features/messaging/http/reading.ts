@@ -1,4 +1,5 @@
 import { ASSOCIATION_STATUS_VALUES } from "@csk-hub/shared/shared/enum-values"
+import { REACTIONS } from "@csk-hub/shared/shared/reactions"
 import { createRoute, z } from "@hono/zod-openapi"
 import { createRouter, errorResponses, instant, jsonResponse, requireMember } from "@/core/http"
 import { getConversationPage } from "../read-models/conversation/query"
@@ -39,6 +40,7 @@ const ConversationPageSchema = z
     otherMemberImage: z.string().nullable().openapi({ description: "Direct only: the active member's avatar URL." }),
     canSend: z.boolean(),
     members: z.array(z.object({ id: z.string(), name: z.string() })),
+    receipts: z.array(z.object({ name: z.string(), lastReadSequence: z.int(), joinedAt: instant().nullable() })),
     messages: z.array(
       z.object({
         id: z.string(),
@@ -47,7 +49,10 @@ const ConversationPageSchema = z
         sentAt: instant(),
         authorUserId: z.string().nullable(),
         authorName: z.string().nullable(),
-        isOwnMessage: z.boolean()
+        isOwnMessage: z.boolean(),
+        reactions: z.array(z.object({ emoji: z.enum(REACTIONS), count: z.int(), mine: z.boolean() })),
+        replyToSequence: z.int().nullable(),
+        original: z.object({ authorName: z.string().nullable(), snippet: z.string() }).nullable()
       })
     ),
     hasOlder: z.boolean(),
@@ -158,6 +163,7 @@ export const conversationReadingRouter = createRouter({ invalidParams: conversat
         ...page,
         otherMemberProfileId: page.kind === "direct" ? page.otherMemberProfileId : null,
         otherMemberImage: page.kind === "direct" ? page.otherMemberImage : null,
+        receipts: page.receipts.map((receipt) => ({ ...receipt, joinedAt: receipt.joinedAt?.toISOString() ?? null })),
         messages: page.messages.map((item) => ({
           ...item,
           authorUserId: item.authorUserId ?? null,

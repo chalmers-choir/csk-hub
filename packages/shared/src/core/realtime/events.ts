@@ -24,6 +24,11 @@ export const activityEventSchema = activityChangeSchema.extend({
   href: z.string().optional()
 })
 
+export const TYPING_INTERVAL_MS = 3000
+export const TYPING_LIFETIME_MS = 6000
+export const typingSchema = z.object({ conversationId: z.uuid(), userId: z.string(), expiresAt: z.number().int() })
+export type Typing = z.infer<typeof typingSchema>
+
 export const activityReadySchema = z.object({ reset: z.boolean() })
 
 export type ActivityEvent = z.infer<typeof activityEventSchema>
@@ -34,6 +39,7 @@ export type ActivityEvent = z.infer<typeof activityEventSchema>
  */
 export const activityStreamFrameSchema = z.discriminatedUnion("event", [
   z.object({ event: z.literal("ready"), retry: z.literal(3_000), id: z.string(), data: activityReadySchema }),
+  z.object({ event: z.literal("typing"), data: typingSchema }),
   z.object({ event: z.literal("activity"), id: z.string(), data: activityEventSchema }),
   z.object({ event: z.literal("unauthorized"), data: z.object({}) }),
   z.object({ event: z.literal("unavailable"), retry: z.literal(5_000), data: z.object({}) })

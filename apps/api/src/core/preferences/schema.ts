@@ -2,13 +2,15 @@ import { locales } from "@csk-hub/shared/core/i18n/locales"
 import { z } from "zod"
 
 const preferenceValuesSchema = z.object({
-  locale: z.enum(locales).nullable()
+  locale: z.enum(locales).nullable(),
+  readReceipts: z.boolean()
 })
 
 export type UserPreferences = z.infer<typeof preferenceValuesSchema>
 
 export const userPreferencesDefaults = {
-  locale: null
+  locale: null,
+  readReceipts: true
 } satisfies UserPreferences
 
 /**

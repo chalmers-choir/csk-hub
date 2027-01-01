@@ -5,7 +5,7 @@ export type ClientOptions = {
 };
 
 /**
- * One server-sent event: `event`, `id` and `retry` are SSE fields and `data` is JSON. `ready` opens every stream; `reset: true` asks the client to refresh authoritative state. `activity` carries an `ActivityEvent`. `unauthorized` ends the stream when the session stops being valid; `unavailable` (with `retry: 5000`) when the broker is unreachable. Heartbeat comments (`: heartbeat`) carry the current `id` at most every 15 seconds; the server closes the stream after four minutes and EventSource reconnects with `Last-Event-ID`.
+ * One server-sent event: `event`, `id` and `retry` are SSE fields and `data` is JSON. `ready` opens every stream; `reset: true` asks the client to refresh authoritative state. `activity` carries an `ActivityEvent`. Ephemeral `typing` frames have no id and are never replayed. `unauthorized` ends the stream when the session stops being valid; `unavailable` (with `retry: 5000`) when the broker is unreachable. Heartbeat comments (`: heartbeat`) carry the current `id` at most every 15 seconds; the server closes the stream after four minutes and EventSource reconnects with `Last-Event-ID`.
  */
 export type ActivityStreamFrame = {
     event: 'ready';
@@ -13,6 +13,13 @@ export type ActivityStreamFrame = {
     id: string;
     data: {
         reset: boolean;
+    };
+} | {
+    event: 'typing';
+    data: {
+        conversationId: string;
+        userId: string;
+        expiresAt: number;
     };
 } | {
     event: 'activity';
@@ -586,6 +593,11 @@ export type ConversationPage = {
         id: string;
         name: string;
     }>;
+    receipts: Array<{
+        name: string;
+        lastReadSequence: number;
+        joinedAt: string | null;
+    }>;
     messages: Array<{
         id: string;
         sequence: number;
@@ -594,6 +606,16 @@ export type ConversationPage = {
         authorUserId: string | null;
         authorName: string | null;
         isOwnMessage: boolean;
+        reactions: Array<{
+            emoji: '👍' | '❤️' | '😂' | '🎉' | '😮' | '🙏';
+            count: number;
+            mine: boolean;
+        }>;
+        replyToSequence: number | null;
+        original: {
+            authorName: string | null;
+            snippet: string;
+        } | null;
     }>;
     hasOlder: boolean;
     nextBeforeSequence: number | null;
@@ -3756,6 +3778,7 @@ export type SendMessageData = {
     body: {
         text: string;
         idempotencyKey: string;
+        replyToSequence?: number;
     };
     path: {
         conversationId: string;
@@ -3843,6 +3866,209 @@ export type MarkConversationReadResponses = {
 };
 
 export type MarkConversationReadResponse = MarkConversationReadResponses[keyof MarkConversationReadResponses];
+
+export type RemoveMessageReactionData = {
+    body?: never;
+    path: {
+        conversationId: string;
+        messageId: string;
+    };
+    query?: never;
+    url: '/api/v1/conversations/{conversationId}/messages/{messageId}/reaction';
+};
+
+export type RemoveMessageReactionErrors = {
+    /**
+     * `VALIDATION_FAILED`, or Messaging codes: `GROUP_NAME_INVALID`, `GROUP_MEMBERS_TOO_MANY`, `BLANK_MESSAGE`, `MESSAGE_TOO_LONG`, `RECIPIENT_REQUIRED`, `IDEMPOTENCY_KEY_REQUIRED`, `SELF_RECIPIENT`, `READ_POSITION_INVALID`.
+     */
+    400: ValidationError | MessagingError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * Messaging codes: `CONVERSATION_SEND_FORBIDDEN`, `GROUP_MANAGEMENT_FORBIDDEN`, `CONVERSATION_VIEW_FORBIDDEN`.
+     */
+    403: MessagingError;
+    /**
+     * Messaging codes: `CONVERSATION_UNAVAILABLE`, `CONVERSATION_NOT_FOUND`.
+     */
+    404: MessagingError;
+    /**
+     * Messaging codes: `RECIPIENT_DEACTIVATED`, `IDEMPOTENCY_KEY_REUSED`, `CONVERSATION_RECIPIENT_DEACTIVATED`.
+     */
+    409: MessagingError;
+    /**
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
+     */
+    413: ApiError;
+};
+
+export type RemoveMessageReactionError = RemoveMessageReactionErrors[keyof RemoveMessageReactionErrors];
+
+export type RemoveMessageReactionResponses = {
+    /**
+     * Reaction saved.
+     */
+    204: void;
+};
+
+export type RemoveMessageReactionResponse = RemoveMessageReactionResponses[keyof RemoveMessageReactionResponses];
+
+export type SetMessageReactionData = {
+    body: {
+        emoji: '👍' | '❤️' | '😂' | '🎉' | '😮' | '🙏';
+    };
+    path: {
+        conversationId: string;
+        messageId: string;
+    };
+    query?: never;
+    url: '/api/v1/conversations/{conversationId}/messages/{messageId}/reaction';
+};
+
+export type SetMessageReactionErrors = {
+    /**
+     * `VALIDATION_FAILED`, or Messaging codes: `GROUP_NAME_INVALID`, `GROUP_MEMBERS_TOO_MANY`, `BLANK_MESSAGE`, `MESSAGE_TOO_LONG`, `RECIPIENT_REQUIRED`, `IDEMPOTENCY_KEY_REQUIRED`, `SELF_RECIPIENT`, `READ_POSITION_INVALID`.
+     */
+    400: ValidationError | MessagingError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * Messaging codes: `CONVERSATION_SEND_FORBIDDEN`, `GROUP_MANAGEMENT_FORBIDDEN`, `CONVERSATION_VIEW_FORBIDDEN`.
+     */
+    403: MessagingError;
+    /**
+     * Messaging codes: `CONVERSATION_UNAVAILABLE`, `CONVERSATION_NOT_FOUND`.
+     */
+    404: MessagingError;
+    /**
+     * Messaging codes: `RECIPIENT_DEACTIVATED`, `IDEMPOTENCY_KEY_REUSED`, `CONVERSATION_RECIPIENT_DEACTIVATED`.
+     */
+    409: MessagingError;
+    /**
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
+     */
+    413: ApiError;
+};
+
+export type SetMessageReactionError = SetMessageReactionErrors[keyof SetMessageReactionErrors];
+
+export type SetMessageReactionResponses = {
+    /**
+     * Reaction saved.
+     */
+    204: void;
+};
+
+export type SetMessageReactionResponse = SetMessageReactionResponses[keyof SetMessageReactionResponses];
+
+export type SignalTypingData = {
+    body?: never;
+    path: {
+        conversationId: string;
+    };
+    query?: never;
+    url: '/api/v1/conversations/{conversationId}/typing';
+};
+
+export type SignalTypingErrors = {
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * Messaging codes: `CONVERSATION_SEND_FORBIDDEN`, `GROUP_MANAGEMENT_FORBIDDEN`, `CONVERSATION_VIEW_FORBIDDEN`.
+     */
+    403: MessagingError;
+    /**
+     * Messaging codes: `CONVERSATION_UNAVAILABLE`, `CONVERSATION_NOT_FOUND`.
+     */
+    404: MessagingError;
+    /**
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
+     */
+    413: ApiError;
+};
+
+export type SignalTypingError = SignalTypingErrors[keyof SignalTypingErrors];
+
+export type SignalTypingResponses = {
+    /**
+     * Signal accepted.
+     */
+    204: void;
+};
+
+export type SignalTypingResponse = SignalTypingResponses[keyof SignalTypingResponses];
+
+export type GetReadReceiptsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/messaging/read-receipts';
+};
+
+export type GetReadReceiptsErrors = {
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+};
+
+export type GetReadReceiptsError = GetReadReceiptsErrors[keyof GetReadReceiptsErrors];
+
+export type GetReadReceiptsResponses = {
+    /**
+     * Sharing preference.
+     */
+    200: {
+        readReceipts: boolean;
+    };
+};
+
+export type GetReadReceiptsResponse = GetReadReceiptsResponses[keyof GetReadReceiptsResponses];
+
+export type SetReadReceiptsData = {
+    body: {
+        readReceipts: boolean;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/messaging/read-receipts';
+};
+
+export type SetReadReceiptsErrors = {
+    /**
+     * `VALIDATION_FAILED`, or Messaging codes: `GROUP_NAME_INVALID`, `GROUP_MEMBERS_TOO_MANY`, `BLANK_MESSAGE`, `MESSAGE_TOO_LONG`, `RECIPIENT_REQUIRED`, `IDEMPOTENCY_KEY_REQUIRED`, `SELF_RECIPIENT`, `READ_POSITION_INVALID`.
+     */
+    400: ValidationError | MessagingError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * Messaging codes: `CONVERSATION_SEND_FORBIDDEN`, `GROUP_MANAGEMENT_FORBIDDEN`, `CONVERSATION_VIEW_FORBIDDEN`.
+     */
+    403: MessagingError;
+    /**
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
+     */
+    413: ApiError;
+};
+
+export type SetReadReceiptsError = SetReadReceiptsErrors[keyof SetReadReceiptsErrors];
+
+export type SetReadReceiptsResponses = {
+    /**
+     * Preference saved.
+     */
+    204: void;
+};
+
+export type SetReadReceiptsResponse = SetReadReceiptsResponses[keyof SetReadReceiptsResponses];
 
 export type AddGroupConversationMembersData = {
     body: {

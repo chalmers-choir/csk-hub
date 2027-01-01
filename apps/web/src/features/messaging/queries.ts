@@ -1,4 +1,10 @@
-import { getConversation, getConversationUnread, listConversations, searchMessageRecipients } from "@csk-hub/api-client"
+import {
+  getReadReceipts,
+  getConversation,
+  getConversationUnread,
+  listConversations,
+  searchMessageRecipients
+} from "@csk-hub/api-client"
 import {
   type InfiniteData,
   infiniteQueryOptions,
@@ -10,6 +16,11 @@ import { read } from "@/core/api-client/result"
 
 /** Every Messaging read, so a Messaging change refreshes them together. */
 export const conversationsQueryKey = ["conversations"] as const
+
+export const receiptsQuery = queryOptions({
+  queryKey: [...conversationsQueryKey, "read-receipts"],
+  queryFn: () => read(getReadReceipts())
+})
 
 export const inboxQuery = queryOptions({
   queryKey: [...conversationsQueryKey, "inbox"],

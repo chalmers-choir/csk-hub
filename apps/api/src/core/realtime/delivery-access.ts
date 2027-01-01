@@ -13,6 +13,7 @@ export type Delivery = typeof activityDelivery.$inferSelect
  * access is checked. All are required so callers cannot silently bypass one.
  */
 export type ActivityDeliveryPolicy = {
+  canSeeTyping: (database: Database, conversationId: string, sender: string, recipient: string) => Promise<boolean>
   canDeliver: (database: Database, delivery: Delivery) => Promise<boolean>
   isAlreadyOpened: (database: Database, delivery: Delivery) => Promise<boolean>
   withContent: (database: Database, delivery: Delivery) => Promise<Delivery>

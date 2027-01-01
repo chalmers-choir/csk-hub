@@ -17,9 +17,14 @@ import { queueActivity } from "@/core/realtime/outbox"
 import { decryptMessageText } from "../model/message-text"
 import { messageSnippet } from "./message-snippet"
 
-async function activeConversationUsers(database: Database, conversationId: string) {
+export function activeConversationUsers(database: Database, conversationId: string) {
   return database
-    .select({ id: user.id })
+    .select({
+      id: user.id,
+      name: user.name,
+      joinedAt: groupMembership.joinedAt,
+      lastReadSequence: conversationReadState.lastReadSequence
+    })
     .from(conversationReadState)
     .innerJoin(user, eq(user.id, conversationReadState.userId))
     .leftJoin(directConversation, eq(directConversation.conversationId, conversationReadState.conversationId))
@@ -95,13 +100,18 @@ export async function withMessageText(database: Database, delivery: Delivery): P
 }
 
 /** Current members receive group changes; the departing User gets only a personal invalidation. */
-export async function queueConversationActivity(tx: Transaction, conversationId: string, departedUserId?: string) {
+export async function queueConversationActivity(
+  tx: Transaction,
+  conversationId: string,
+  departedUserId?: string,
+  sequence?: number
+) {
   if (!getEnv().REDIS_URL) return
   const members = await activeConversationUsers(tx, conversationId)
   await queueActivity(
     tx,
     members.map(({ id }) => id),
-    { kind: "conversation.changed", conversationId }
+    { kind: "conversation.changed", conversationId, sequence }
   )
   if (departedUserId) await queueActivity(tx, [departedUserId], { kind: "unread.changed" })
 }

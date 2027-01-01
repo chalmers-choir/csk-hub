@@ -1,8 +1,15 @@
-import { type ActivityEvent, activityEventSchema, activityReadySchema } from "@csk-hub/shared/core/realtime/events"
+import {
+  type Typing,
+  typingSchema,
+  type ActivityEvent,
+  activityEventSchema,
+  activityReadySchema
+} from "@csk-hub/shared/core/realtime/events"
 
 /** What the stream tells the app, each frame validated against the contract's schemas. */
 export type ActivityStreamHandlers = {
   /** A change, once per delivery even when a reconnect replays it. */
+  typing?: (event: Typing) => void
   activity: (event: ActivityEvent) => void
   /** The server could not replay what this client missed: every cached read may be stale. */
   reset: () => void
@@ -30,6 +37,10 @@ export function listenToActivity(source: Source, handlers: ActivityStreamHandler
       return undefined
     }
   }
+  source.addEventListener("typing", (message) => {
+    const parsed = typingSchema.safeParse(parse(message))
+    if (parsed.success && parsed.data.expiresAt > Date.now()) handlers.typing?.(parsed.data)
+  })
   source.addEventListener("activity", (message) => {
     const parsed = activityEventSchema.safeParse(parse(message))
     if (!parsed.success || seen.has(parsed.data.id)) return

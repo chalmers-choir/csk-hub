@@ -1,4 +1,7 @@
 import {
+  setReadReceipts,
+  setMessageReaction,
+  removeMessageReaction,
   type AddGroupConversationMembersData,
   addGroupConversationMembers,
   type LeaveGroupConversationData,
@@ -14,7 +17,8 @@ import { messagingErrorKinds } from "@csk-hub/shared/features/messaging/model/me
 import { type MutationFunctionContext, mutationOptions } from "@tanstack/react-query"
 import { type ApiResult, errorKind } from "@/core/api-client/result"
 import { CommandError } from "@/shared/forms/command-state"
-import { conversationsQueryKey } from "./queries"
+import type { Reaction } from "@csk-hub/shared/shared/reactions"
+import { conversationQuery, conversationsQueryKey } from "./queries"
 import type { MessageCommandError } from "./composer/message-command-error"
 
 type Sent = { conversationId: string }
@@ -47,8 +51,7 @@ export const sendMessageMutation = mutationOptions<
   CommandError<MessageCommandError>,
   SendMessageData["path"] & SendMessageData["body"]
 >({
-  mutationFn: ({ conversationId, text, idempotencyKey }) =>
-    messagingCommand(() => sendMessage({ path: { conversationId }, body: { text, idempotencyKey } })),
+  mutationFn: ({ conversationId, ...body }) => messagingCommand(() => sendMessage({ path: { conversationId }, body })),
   onSuccess: refreshConversations
 })
 
@@ -90,5 +93,32 @@ export const leaveGroupMutation = mutationOptions<
   LeaveGroupConversationData["path"]
 >({
   mutationFn: (path) => messagingCommand(() => leaveGroupConversation({ path })),
+  onSuccess: refreshConversations
+})
+
+export const reactMutation = mutationOptions({
+  mutationFn: async ({
+    conversationId,
+    messageId,
+    emoji
+  }: {
+    conversationId: string
+    messageId: string
+    emoji: Reaction | null
+  }) => {
+    const path = { conversationId, messageId }
+    const result =
+      emoji === null ? await removeMessageReaction({ path }) : await setMessageReaction({ path, body: { emoji } })
+    if (!result.response?.ok) throw new CommandError("unexpected")
+  },
+  onSuccess: (_, { conversationId }, __, { client }) =>
+    client.invalidateQueries({ queryKey: conversationQuery(conversationId).queryKey })
+})
+
+export const receiptsMutation = mutationOptions({
+  mutationFn: async (readReceipts: boolean) => {
+    const result = await setReadReceipts({ body: { readReceipts } })
+    if (!result.response?.ok) throw new CommandError("unexpected")
+  },
   onSuccess: refreshConversations
 })

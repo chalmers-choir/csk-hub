@@ -1,7 +1,7 @@
 import { timeZone } from "@csk-hub/shared/core/i18n/time-zone"
 import { useSuspenseInfiniteQuery } from "@tanstack/react-query"
 import { UserRoundXIcon, UsersRoundIcon } from "lucide-react"
-import { Fragment, useEffect, useRef } from "react"
+import { Fragment, useEffect, useRef, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { Button } from "@/shared/ui/base/button"
 import { FieldError } from "@/shared/ui/base/field"
@@ -19,6 +19,8 @@ import { ConversationTopBar } from "./ConversationTopBar"
 import { composerClass, paneClass, screenClass, timelineTopClass } from "./layout-classes"
 import { MessageBubble } from "./MessageBubble"
 import { MessageComposer } from "./MessageComposer"
+import { latestReceipt } from "./receipts"
+import { TypingIndicator } from "./TypingIndicator"
 import { ReadMarker } from "./ReadMarker"
 import { getMessageLayout } from "./timeline-layout"
 import { TimelineBreak } from "./TimelineBreak"
@@ -38,10 +40,26 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
   } = useSuspenseInfiniteQuery(conversationQuery(conversationId))
   const t = useTranslations("Messages")
   const layout = getMessageLayout(conversation.messages, createMessageCalendarDayKey(timeZone))
+  const [reply, setReply] = useState<number>()
+  const receipt = latestReceipt(conversation)
   const first = conversation.messages[0]
 
   const screen = useRef<HTMLElement>(null)
   useVisibleViewport(screen)
+
+  const jumpTo = async (sequence: number) => {
+    let window = conversation
+    while (window.messages.length && window.messages[0].sequence > sequence) {
+      const older = await loadOlder({ cancelRefetch: false })
+      if (!older.data || older.isError || older.data.messages[0]?.sequence >= window.messages[0].sequence) break
+      window = older.data
+    }
+    requestAnimationFrame(() => {
+      const item = screen.current?.querySelector<HTMLElement>(`#message-${sequence}`)
+      item?.focus({ preventScroll: true })
+      item?.scrollIntoView({ block: "center" })
+    })
+  }
 
   const timelineTop = useRef<HTMLDivElement>(null)
   useLoadOlderNearTop(timelineTop, { hasOlder, isFetching, failed: loadOlderFailed, loadOlder })
@@ -92,6 +110,18 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
                     <MessageScrollerItem messageId={item.id} className="pt-1">
                       <MessageBubble
                         message={item}
+                        conversationId={conversationId}
+                        group={conversation.kind === "group"}
+                        readers={receipt?.sequence === item.sequence ? receipt.names : undefined}
+                        onJump={(sequence) => void jumpTo(sequence)}
+                        onReply={
+                          conversation.canSend
+                            ? () => {
+                                setReply(item.sequence)
+                                screen.current?.querySelector("textarea")?.focus()
+                              }
+                            : undefined
+                        }
                         showsAuthor={conversation.kind === "group" && itemLayout.startsNewGroup && !item.isOwnMessage}
                       />
                     </MessageScrollerItem>
@@ -113,7 +143,13 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
         />
         <div className={composerClass}>
           {conversation.canSend ? null : <ClosedNotice kind={conversation.kind} />}
-          <MessageComposer conversationId={conversationId} readOnly={!conversation.canSend} />
+          {conversation.canSend && <TypingIndicator conversation={conversation} />}
+          <MessageComposer
+            conversationId={conversationId}
+            readOnly={!conversation.canSend}
+            reply={conversation.messages.find((item) => item.sequence === reply)}
+            clearReply={() => setReply(undefined)}
+          />
         </div>
       </MessageScrollerProvider>
     </section>

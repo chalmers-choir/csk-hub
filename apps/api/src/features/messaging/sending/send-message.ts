@@ -7,7 +7,7 @@ import type { MessagingContext } from "../model/context"
 import { appendMessage } from "./append-message"
 import { resolveActiveDirectCounterpart } from "./direct-recipient"
 
-type SendMessageInput = { conversationId: string; text: unknown; idempotencyKey: string }
+type SendMessageInput = { conversationId: string; text: unknown; replyToSequence?: number; idempotencyKey: string }
 
 export async function sendMessage(context: MessagingContext, input: SendMessageInput) {
   const { database, authorize } = context
@@ -31,6 +31,7 @@ export async function sendMessage(context: MessagingContext, input: SendMessageI
           conversationId: input.conversationId,
           authorUserId: userId,
           text: body.data,
+          replyToSequence: input.replyToSequence,
           idempotencyKey: input.idempotencyKey
         },
         () => requireActiveGroupMember(tx, input.conversationId, userId)
@@ -40,6 +41,7 @@ export async function sendMessage(context: MessagingContext, input: SendMessageI
       conversationId: input.conversationId,
       authorUserId: userId,
       text: body.data,
+      replyToSequence: input.replyToSequence,
       idempotencyKey: input.idempotencyKey
     })
   })

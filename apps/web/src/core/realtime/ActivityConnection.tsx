@@ -1,5 +1,5 @@
 import { parseApplicationUrl, parseSafeInternalPath } from "@csk-hub/shared/core/navigation/navigation-utils"
-import type { ActivityChange, ActivityEvent } from "@csk-hub/shared/core/realtime/events"
+import type { ActivityChange, ActivityEvent, Typing } from "@csk-hub/shared/core/realtime/events"
 import { resolveActivityToastText } from "@csk-hub/shared/core/realtime/toast-text"
 import { type QueryClient, type QueryKey, useQueryClient } from "@tanstack/react-query"
 import { useLocation, useNavigate } from "@tanstack/react-router"
@@ -14,6 +14,15 @@ import { forgetOldActivity, inOneTabAtATime, rememberShown, shownActivityKey, wa
 
 /** The cached reads an activity change affects, composed by the app from its features. */
 export type AffectedReads = (change: ActivityChange, client: QueryClient) => QueryKey[]
+
+const typingListeners = new Set<(event: Typing) => void>()
+
+export function onTyping(listener: (event: Typing) => void) {
+  typingListeners.add(listener)
+  return () => {
+    typingListeners.delete(listener)
+  }
+}
 
 const MAX_DEFERRED = 100
 
@@ -41,6 +50,9 @@ export function ActivityConnection({ userId, affectedReads }: { userId: string; 
     const deferred = new Map<string, ActivityEvent>()
 
     const close = listenToActivity(new EventSource("/api/realtime/events"), {
+      typing(event) {
+        for (const listener of typingListeners) listener(event)
+      },
       activity(event) {
         invalidate(event)
         if (isPageVisible()) show(event, signal)

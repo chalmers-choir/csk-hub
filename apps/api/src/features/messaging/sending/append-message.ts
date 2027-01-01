@@ -9,6 +9,7 @@ import { decryptMessageText, encryptMessageText } from "../model/message-text"
 type AppendMessageInput = {
   conversationId: string
   authorUserId: string
+  replyToSequence?: number
   text: string
   idempotencyKey: string
 }
@@ -31,6 +32,7 @@ async function findPreviousSend(tx: Transaction, input: AppendMessageInput) {
       id: message.id,
       conversationId: message.conversationId,
       sequence: message.sequence,
+      replyToSequence: message.replyToSequence,
       text: message.text
     })
     .from(message)
@@ -39,7 +41,9 @@ async function findPreviousSend(tx: Transaction, input: AppendMessageInput) {
 
   if (
     retry &&
-    (retry.conversationId !== input.conversationId || decryptMessageText(retry, retry.text) !== input.text)
+    (retry.conversationId !== input.conversationId ||
+      retry.replyToSequence !== (input.replyToSequence ?? null) ||
+      decryptMessageText(retry, retry.text) !== input.text)
   ) {
     throw new MessagingAccessError("idempotency-key-reused")
   }
@@ -65,6 +69,14 @@ export async function appendMessage(
 
   const retry = await findPreviousSend(tx, input)
   if (retry) return { ...retry, created: false }
+
+  if (input.replyToSequence !== undefined) {
+    const [original] = await tx
+      .select({ id: message.id })
+      .from(message)
+      .where(and(eq(message.conversationId, input.conversationId), eq(message.sequence, input.replyToSequence)))
+    if (!original) throw new MessagingAccessError("conversation-unavailable")
+  }
 
   const [allocated] = await tx
     .update(conversation)

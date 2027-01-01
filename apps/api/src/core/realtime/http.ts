@@ -13,7 +13,7 @@ const ActivityStreamFrameSchema = activityStreamFrameSchema.meta({
   description:
     "One server-sent event: `event`, `id` and `retry` are SSE fields and `data` is JSON. `ready` " +
     "opens every stream; `reset: true` asks the client to refresh authoritative state. `activity` " +
-    "carries an `ActivityEvent`. `unauthorized` ends the stream when the session stops being valid; " +
+    "carries an `ActivityEvent`. Ephemeral `typing` frames have no id and are never replayed. `unauthorized` ends the stream when the session stops being valid; " +
     "`unavailable` (with `retry: 5000`) when the broker is unreachable. Heartbeat comments " +
     "(`: heartbeat`) carry the current `id` at most every 15 seconds; the server closes the " +
     "stream after four minutes and EventSource reconnects with `Last-Event-ID`."
