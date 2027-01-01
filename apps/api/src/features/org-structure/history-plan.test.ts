@@ -7,7 +7,7 @@ import { appointPosition } from "./appointments"
 import { recordMembership } from "./direct-membership"
 import { archiveGroup, createOrganisationGroup } from "./group-management"
 import { applyHistoryPlan, checkHistoryPlan } from "./history-plan"
-import { listAppointmentsOfUser, listDirectMembershipsOfUser } from "./read-models/user-records"
+import { listAppointmentsOfUser, listRecordedMembershipsOfUser } from "./read-models/user-records"
 import { createOrgStructureTestDatabase, expectSuccess, uniqueName } from "@test/org-structure"
 
 const source = "Annual meeting, §9"
@@ -49,7 +49,7 @@ describe.skipIf(!database)("a history plan", () => {
     (await check(userId, entries)).results.map(({ status, reason }) => reason ?? status)
 
   const recordsOf = async (userId: string) => ({
-    memberships: await listDirectMembershipsOfUser(t.db, userId),
+    memberships: await listRecordedMembershipsOfUser(t.db, userId),
     appointments: await listAppointmentsOfUser(t.db, userId)
   })
 
@@ -78,10 +78,11 @@ describe.skipIf(!database)("a history plan", () => {
     const { revision } = await check(userId, entries)
     expectSuccess(await applyHistoryPlan(t.db, { userId, revision, entries }))
     const { memberships, appointments } = await recordsOf(userId)
-    expect(memberships.filter(({ groupType }) => groupType === GroupType.Choir)).toMatchObject([
+    const [choirId, altos] = [await t.groupId("KK"), await t.groupId("KKA")]
+    expect(memberships.filter(({ groupId }) => groupId === choirId)).toMatchObject([
       { startDate: "2009-09-01", endDate: "2014-07-01" }
     ])
-    expect(memberships.filter(({ groupType }) => groupType === GroupType.Section)).toMatchObject([
+    expect(memberships.filter(({ groupId }) => groupId === altos)).toMatchObject([
       { voice: "A1", startDate: "2012-01-10" },
       { voice: "A2", startDate: "2009-09-01" }
     ])

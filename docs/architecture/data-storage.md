@@ -74,12 +74,15 @@ snapshots don't include them, so a generated migration can silently drop or miss
 the schema names the migration that holds each rule. When you change the organisation catalogue or an
 Event rule, check whether SQL repeats it:
 
-- Organisation: Group shapes, appointment contexts, one Board office per person and Voice fields
+- Organisation: Group shapes, appointment contexts, one Board office per person
   ([migration](../../apps/api/drizzle/20270101024101_add-organisation-rule-tables/migration.sql)).
   They don't run when Erasure clears the person
   ([migration](../../apps/api/drizzle/20270101023033_keep-participation-after-erasure/migration.sql)).
   A tenure also lies within its Position's years, and a grant's years don't overlap
   ([migration](../../apps/api/drizzle/20270101033037_add-rule-years/migration.sql)).
+- Choirs and other Memberships: no overlapping placements in a Choir, Voices that fit their Section and lie
+  within their placement, and which Groups take direct Memberships, with which Voice
+  ([migration](../../apps/api/drizzle/20270101034957_split-choir-placements/migration.sql)).
 - Association membership: a User has one status at a time
   ([migration](../../apps/api/drizzle/20270101023031_add-association-membership/migration.sql)).
 - Change log: entries can't be changed or deleted, except through the foreign keys at Erasure

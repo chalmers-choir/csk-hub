@@ -1,10 +1,10 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
+import { insertMemberships } from "@test/memberships"
 import type { EventStatus, ParticipationMode } from "@csk-hub/shared/features/events/model"
 import { eq } from "drizzle-orm"
 import { associationMembership } from "@/core/db/schema/association-membership"
 import { user } from "@/core/db/schema/auth"
 import { absenceReason, event, eventResponse, eventTarget } from "@/core/db/schema/events"
-import { directMembership } from "@/core/db/schema/org-structure"
 import {
   archiveAbsenceReason,
   createAbsenceReason,
@@ -33,7 +33,7 @@ describe.skipIf(!database)("Responses", () => {
     choirId = await t.choir()
     singer = await t.user("Singer")
     outsider = await t.user("Outsider")
-    await t.db.insert(directMembership).values({ userId: singer, groupId: choirId, startDate: "2020-01-01" })
+    await insertMemberships(t.db, { userId: singer, groupId: choirId, startDate: "2020-01-01" })
     sick = expectSuccess(await createAbsenceReason(t.db, { label: uniqueName("Sick") })).id
   })
 
@@ -229,10 +229,10 @@ describe.skipIf(!database)("Responses", () => {
 
   test("lists the active Audience by the same rule, without Deactivated Users", async () => {
     const leaver = await t.user("Leaver")
-    await t.db.insert(directMembership).values({ userId: leaver, groupId: choirId, startDate: "2020-01-01" })
+    await insertMemberships(t.db, { userId: leaver, groupId: choirId, startDate: "2020-01-01" })
     await t.db.update(user).set({ banned: true }).where(eq(user.id, leaver))
     const later = await t.user("Joins after the Event")
-    await t.db.insert(directMembership).values({ userId: later, groupId: choirId, startDate: "2026-10-08" })
+    await insertMemberships(t.db, { userId: later, groupId: choirId, startDate: "2026-10-08" })
 
     const eventId = await choirEvent("ResponseRequired")
     async function audience(everyone: { audienceAll: boolean; includeFormer: boolean }) {

@@ -1,4 +1,5 @@
 import { stockholmToday } from "@csk-hub/shared/core/dates"
+import { insertMemberships } from "@test/memberships"
 import {
   currentOrganisationYear,
   GROUP_POLICIES,
@@ -10,7 +11,7 @@ import {
 import type { EventResult } from "@csk-hub/shared/features/events/model"
 import { eq } from "drizzle-orm"
 import { user } from "@/core/db/schema/auth"
-import { choir, directMembership, group, positionAppointment, section } from "@/core/db/schema/org-structure"
+import { choir, group, positionAppointment, section } from "@/core/db/schema/org-structure"
 import { createTestDatabase, type TestDatabase } from "@test/database"
 import type { EventInput } from "./events"
 
@@ -70,7 +71,7 @@ function fixture(database: TestDatabase) {
       if (!context) throw new Error("Missing Group")
       const annual = context.type === GroupType.Board
       if (!annual)
-        await db.insert(directMembership).values({
+        await insertMemberships(db, {
           userId,
           groupId,
           startDate: "2020-01-01",
@@ -119,7 +120,7 @@ function fixture(database: TestDatabase) {
       groupId: string,
       period = { startDate: "2020-01-01", endDate: null as string | null }
     ) {
-      await db.insert(directMembership).values({ userId, groupId, ...period })
+      await insertMemberships(db, { userId, groupId, ...period })
     },
 
     async archiveGroup(groupId: string) {

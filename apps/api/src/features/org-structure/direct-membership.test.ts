@@ -89,43 +89,12 @@ describe.skipIf(!database)("Memberships", () => {
     })
   })
 
-  describe("in a Section", () => {
-    test("a singer has one Section per Choir, which sings their Voice", async () => {
-      const userId = await t.user()
-      const [basses, tenors] = [await t.groupId("KKB"), await t.groupId("KKT")]
-      const startDate = "2025-09-01"
-      expect(await addDirectMembership(t.db, { userId, groupId: basses, voice: "T1", startDate })).toEqual(
-        refusal("voice-not-sung-in-section")
+  test("a Choir and its Sections take placements instead", async () => {
+    const userId = await t.user()
+    for (const groupId of [await t.groupId("KK"), await t.groupId("KKB")])
+      expect(await addDirectMembership(t.db, { userId, groupId, voice: "B1", startDate: "2025-09-01" })).toEqual(
+        refusal("section-requires-placement")
       )
-      expectSuccess(await addDirectMembership(t.db, { userId, groupId: basses, voice: "B1", startDate }))
-      expect(await addDirectMembership(t.db, { userId, groupId: tenors, voice: "T1", startDate })).toEqual(
-        refusal("already-in-section")
-      )
-    })
-
-    test("a Stämförälder's place cannot be corrected away", async () => {
-      const userId = await t.user()
-      const groupId = await t.groupId("KKB")
-      const placement = { groupId, startDate: "2033-01-01", voice: "B1" } as const
-      const { id: membershipId } = expectSuccess(await addDirectMembership(t.db, { userId, ...placement }))
-      expectSuccess(
-        await appointPosition(t.db, {
-          userId,
-          positionCode: PositionCode.SectionParent,
-          contextGroupId: groupId,
-          startDate: "2033-02-01"
-        })
-      )
-      const before = await t.membershipsOf(userId)
-      for (const correction of [
-        { ...placement, endDate: "2033-03-01" },
-        { ...placement, endDate: null, groupId: await t.groupId("KKT"), voice: "T1" as const }
-      ])
-        expect(await correctDirectMembership(t.db, { membershipId, ...correction })).toEqual(
-          refusal("membership-dependency")
-        )
-      expect(await t.membershipsOf(userId)).toEqual(before)
-    })
   })
 
   test("a correction must fit the Group's year, and a refused one changes nothing", async () => {

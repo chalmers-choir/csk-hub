@@ -1,8 +1,12 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import { GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
 import type { VoiceDivision } from "@csk-hub/shared/features/voice/model"
+import { eq } from "drizzle-orm"
 import { listVoiceCapabilities } from "@/features/voice"
-import { appointPosition } from "./appointments"
+import { positionAppointment } from "@/core/db/schema/org-structure"
+import { insertMemberships } from "@test/memberships"
+import { appointPosition, correctAppointment } from "./appointments"
+import { correctChoirPlacement, recordChoirPlacement } from "./choir-placements"
 import { listAppointmentsOfUser } from "./read-models/user-records"
 import { changeVoice, leaveChoir, placeSinger } from "./singers"
 import { createOrgStructureTestDatabase, expectSuccess, refusal } from "@test/org-structure"
@@ -47,6 +51,24 @@ describe.skipIf(!database)("a singer in a Choir", () => {
     expect(await placeSinger(t.db, { userId, choirId: await t.groupId("MK"), voice: "S1", startDate: TODAY })).toEqual(
       refusal("voice-not-sung-in-choir")
     )
+  })
+
+  test("nobody is placed twice, and a Choir already joined takes a Voice only while the singer has none", async () => {
+    const { userId, choirId } = await singerIn("KK", "B1", "2030-01-01")
+    const again = { userId, choirId, startDate: "2031-01-01" }
+    expect(await placeSinger(t.db, { ...again, voice: "B2" })).toEqual(refusal("already-member"))
+    expect(await placeSinger(t.db, { ...again, voice: "T1" })).toEqual(refusal("already-in-section"))
+
+    const unplaced = await t.user()
+    const placement = { userId: unplaced, choirId, startDate: "2030-01-01", endDate: null, voices: [] }
+    expectSuccess(await recordChoirPlacement(t.db, placement))
+    const placed = { userId: unplaced, choirId, voice: "T1" } as const
+    expect(await placeSinger(t.db, { ...placed, startDate: "2029-01-01" })).toEqual(refusal("not-a-choir-member"))
+    expectSuccess(await placeSinger(t.db, { ...placed, startDate: "2030-06-01" }))
+    expect(await t.membershipsOf(unplaced)).toMatchObject([
+      { groupId: choirId, startDate: "2030-01-01", endDate: null },
+      { groupId: await t.groupId("KKT"), voice: "T1", startDate: "2030-06-01", endDate: null }
+    ])
   })
 
   test("a new Voice counts from its date, and the earlier one is kept", async () => {
@@ -100,6 +122,85 @@ describe.skipIf(!database)("a singer in a Choir", () => {
     expectSuccess(await leaveChoir(t.db, { ...leaving, endAppointments: true }, TODAY))
     expect((await t.membershipsOf(userId)).map(({ endDate }) => endDate)).toEqual(["2060-12-01", "2060-12-01"])
     expect(await listAppointmentsOfUser(t.db, userId)).toMatchObject([{ endDate: "2060-12-01" }])
+  })
+
+  test("leaving is refused while another Voice is planned after it, unless that may go", async () => {
+    const { userId, choirId } = await singerIn("KK", "B1")
+    expectSuccess(await changeVoice(t.db, { userId, choirId, voice: "B2", date: "2061-01-10" }, TODAY))
+    const leaving = { userId, choirId, endDate: "2060-12-01" }
+    const before = await t.membershipsOf(userId)
+    expect(await leaveChoir(t.db, leaving, TODAY)).toEqual(refusal("not-a-choir-member"))
+    expect(await t.membershipsOf(userId)).toEqual(before)
+    expectSuccess(await leaveChoir(t.db, { ...leaving, endAppointments: true }, TODAY))
+    expect((await t.membershipsOf(userId)).map(({ endDate }) => endDate)).toEqual(["2060-12-01", "2060-12-01"])
+  })
+
+  test("a Dirigent leaves the Choir like anyone else, which ends the tenure once that is named", async () => {
+    const [userId, choirId] = [await t.user(), await t.groupId("DK")]
+    const position = { userId, positionCode: PositionCode.Conductor, contextGroupId: choirId }
+    expectSuccess(await appointPosition(t.db, { ...position, startDate: "2058-01-01" }))
+    const leaving = { userId, choirId, endDate: TODAY }
+    expect(await leaveChoir(t.db, leaving, TODAY)).toEqual(refusal("membership-dependency"))
+    expectSuccess(await leaveChoir(t.db, { ...leaving, endAppointments: true }, TODAY))
+    expect(await t.membershipsOf(userId)).toMatchObject([{ groupId: choirId, endDate: TODAY }])
+    expect(await listAppointmentsOfUser(t.db, userId)).toMatchObject([{ endDate: TODAY }])
+  })
+
+  describe("a Dirigent sings in no Choir", () => {
+    const refused = refusal("dirigent-without-voice")
+    const [before, start, end] = ["2062-01-01", "2063-01-01", "2064-01-01"]
+
+    async function dirigent(choir: string, elsewhere: string) {
+      const [userId, leads] = [await t.user(), await t.groupId(choir)]
+      const position = { userId, positionCode: PositionCode.Conductor, contextGroupId: leads }
+      const { id } = expectSuccess(await appointPosition(t.db, { ...position, startDate: start, endDate: end }))
+      return { userId, leads, other: await t.groupId(elsewhere), position, appointmentId: id }
+    }
+
+    test("so no Voice is given during the tenure, in any of them", async () => {
+      const { userId, leads, other } = await dirigent("KK", "MK")
+      for (const choirId of [leads, other])
+        expect(await placeSinger(t.db, { userId, choirId, voice: "B1", startDate: start })).toEqual(refused)
+      const placement = { userId, choirId: other, startDate: before, endDate: null }
+      const sung = { ...placement, voices: [{ startDate: before, voice: "B1" as const }] }
+      expect(await recordChoirPlacement(t.db, sung)).toEqual(refused)
+
+      const { id: membershipId } = expectSuccess(await recordChoirPlacement(t.db, { ...sung, endDate: start }))
+      expect(await correctChoirPlacement(t.db, { ...sung, membershipId })).toEqual(refused)
+      expectSuccess(await correctChoirPlacement(t.db, { ...placement, membershipId, voices: [] }))
+      expectSuccess(await placeSinger(t.db, { userId, choirId: leads, voice: "B1", startDate: end }))
+    })
+
+    test("so a tenure may only meet a Voice, which it never ends", async () => {
+      const { userId, choirId } = await singerIn("MK", "B1", before)
+      const leads = await t.groupId("DK")
+      const position = { userId, positionCode: PositionCode.Conductor, contextGroupId: leads }
+      const memberships = await t.membershipsOf(userId)
+      expect(await appointPosition(t.db, { ...position, startDate: start })).toEqual(refused)
+      expect(await t.membershipsOf(userId)).toEqual(memberships)
+
+      expectSuccess(await leaveChoir(t.db, { userId, choirId, endDate: start }))
+      const { id: appointmentId } = expectSuccess(await appointPosition(t.db, { ...position, startDate: start }))
+      const placement = (await t.membershipsOf(userId)).find(({ groupId }) => groupId === leads)
+      const longer = { choirId: leads, startDate: before, endDate: null, voices: [] }
+      expectSuccess(await correctChoirPlacement(t.db, { membershipId: placement?.id as string, ...longer }))
+      expect(await correctAppointment(t.db, { appointmentId, ...position, startDate: "2062-12-31" })).toEqual(refused)
+    })
+
+    test("though an overlap already stored blocks nothing outside it", async () => {
+      const { userId, other, position, appointmentId } = await dirigent("MK", "KK")
+      const groupId = await t.groupId("KKB")
+      await t.db.delete(positionAppointment).where(eq(positionAppointment.id, appointmentId))
+      await insertMemberships(t.db, { userId, groupId, voice: "B1", startDate: before })
+      await t.db.insert(positionAppointment).values({ id: appointmentId, ...position, startDate: start, endDate: end })
+
+      expect(await changeVoice(t.db, { userId, choirId: other, voice: "B2", date: "2063-06-01" })).toEqual(refused)
+      expectSuccess(await changeVoice(t.db, { userId, choirId: other, voice: "B2", date: end }))
+      const tenure = { appointmentId, ...position, startDate: start, endDate: end }
+      expect(await correctAppointment(t.db, tenure)).toEqual(refused)
+      expectSuccess(await leaveChoir(t.db, { userId, choirId: other, endDate: start, endAppointments: true }, before))
+      expectSuccess(await correctAppointment(t.db, tenure))
+    })
   })
 
   test("leaving keeps earlier periods in the Choir as they were", async () => {

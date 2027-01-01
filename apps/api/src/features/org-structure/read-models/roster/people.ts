@@ -5,11 +5,12 @@ import { compareVoices, isVoiceDivision } from "@csk-hub/shared/features/voice/m
 import { and, asc, desc, eq, inArray, isNull, or } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
 import type { Database } from "@/core/db"
-import { endsAfter } from "@/core/db/periods"
+import { activeOn, endsAfter } from "@/core/db/periods"
 import { associationMembership, currentAssociationOf } from "@/core/db/schema/association-membership"
 import { user } from "@/core/db/schema/auth"
-import { directMembership, group, positionAppointment, section } from "@/core/db/schema/org-structure"
+import { choirPlacement, group, positionAppointment, section } from "@/core/db/schema/org-structure"
 import { voiceCapability } from "@/core/db/schema/voice"
+import { voicePeriods } from "../../recorded-memberships"
 
 /**
  * Every active User with the Choirs they are in, where they sing now and next, and the Voices they can sing.
@@ -28,9 +29,7 @@ export async function listPeople(database: Database, date: IsoDate): Promise<Per
 
   return users
     .map(({ id, name, associationStatus }) => {
-      const choirs = choirMemberships
-        .filter(({ userId, since }) => userId === id && since <= date)
-        .map((choir) => ({ id: choir.id, name: choir.name, since: choir.since }))
+      const choirs = choirMemberships.filter(({ userId }) => userId === id).map(({ userId: _, ...choir }) => choir)
       const sung = placements
         .filter(({ userId }) => userId === id)
         .map(({ userId: _, ...placement }): SingerPlacement => ({
@@ -54,33 +53,34 @@ export async function listPeople(database: Database, date: IsoDate): Promise<Per
 
 async function listChoirMemberships(database: Database, date: IsoDate) {
   const rows = await database
-    .select({ userId: directMembership.userId, id: group.id, name: group.name, since: directMembership.startDate })
-    .from(directMembership)
-    .innerJoin(group, eq(group.id, directMembership.groupId))
-    .where(and(eq(group.type, GroupType.Choir), eq(group.active, true), endsAfter(directMembership, date)))
+    .select({ userId: choirPlacement.userId, id: group.id, name: group.name, since: choirPlacement.startDate })
+    .from(choirPlacement)
+    .innerJoin(group, eq(group.id, choirPlacement.choirId))
+    .where(and(eq(group.active, true), activeOn(choirPlacement, date)))
   return rows.map((row) => ({ ...row, name: row.name ?? "" }))
 }
 
 /** Where people sing on a date or will later. */
 async function listPlacements(database: Database, date: IsoDate) {
+  const voices = voicePeriods(database)
   const choir = alias(group, "placement_choir")
   const rows = await database
     .select({
-      userId: directMembership.userId,
-      membershipId: directMembership.id,
+      userId: voices.userId,
+      membershipId: voices.id,
       choirId: choir.id,
       choirName: choir.name,
       sectionId: group.id,
       sectionVoice: section.voice,
-      voice: directMembership.voice,
-      startDate: directMembership.startDate,
-      endDate: directMembership.endDate
+      voice: voices.voice,
+      startDate: voices.startDate,
+      endDate: voices.endDate
     })
-    .from(directMembership)
-    .innerJoin(group, eq(group.id, directMembership.groupId))
+    .from(voices)
+    .innerJoin(group, eq(group.id, voices.sectionId))
     .innerJoin(section, eq(section.groupId, group.id))
     .innerJoin(choir, eq(choir.id, group.choirId))
-    .where(and(eq(group.active, true), endsAfter(directMembership, date)))
+    .where(and(eq(group.active, true), endsAfter(voices, date)))
   return rows.flatMap(({ sectionVoice, voice, ...row }) =>
     voice === null
       ? []

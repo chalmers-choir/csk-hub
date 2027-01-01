@@ -8,7 +8,7 @@ export const associationStatus = pgEnum("association_status", ASSOCIATION_STATUS
 /**
  * A User's relationship with CSK over time, apart from Hub access and Group Memberships. The period
  * without an end is their status today; a User without one has no Association membership, such as an
- * external Dirigent or an account awaiting classification. No period begins or ends after today.
+ * account awaiting classification. No period begins or ends after today.
  * Every write goes through the org-structure feature.
  *
  * Hand-written in drizzle/20270101023031_add-association-membership/migration.sql: a range exclusion keeps a User's periods apart.

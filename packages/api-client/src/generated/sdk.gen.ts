@@ -874,7 +874,7 @@ export const deleteMembership = <ThrowOnError extends boolean = false>(options: 
 /**
  * Corrects a mistaken membership record, keeping its identity.
  *
- * Only a Section membership can move, to another Section of the same Choir.
+ * A membership stays in its Group. Choirs and their Sections are corrected as placements.
  */
 export const correctMembership = <ThrowOnError extends boolean = false>(options: Options<CorrectMembershipData, ThrowOnError>): RequestResult<CorrectMembershipResponses, CorrectMembershipErrors, ThrowOnError> => (options.client ?? client).put<CorrectMembershipResponses, CorrectMembershipErrors, ThrowOnError>({
     url: '/api/v1/organisation/memberships/{membershipId}',

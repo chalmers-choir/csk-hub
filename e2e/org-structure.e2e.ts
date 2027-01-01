@@ -14,6 +14,7 @@ const personId = randomUUID()
 const personName = `Placed Pia ${run}`
 const groupName = `Journey group ${run}`
 const gigGroupName = `Journey gig ${run}`
+const dirigentName = `Leading Lo ${run}`
 const gigSingerName = `Gigging Gun ${run}`
 
 /** Picks a day in the date picker of the named field. */
@@ -68,6 +69,11 @@ test.beforeAll(async ({ browser }) => {
     `gig-${run}@example.test`
   ])
   await sql(`insert into voice_capability (user_id, voice) values ($1, 'S1'), ($1, 'S2')`, [gigSinger])
+  await sql(`insert into "user" (id, name, email, email_verified) values ($1, $2, $3, true)`, [
+    randomUUID(),
+    dirigentName,
+    `dirigent-${run}@example.test`
+  ])
   administering = await signedInPage(browser, admin)
 })
 
@@ -178,6 +184,28 @@ test("an Admin sees each Choir's Positions, this year's and next, and the Sectio
   await expect(card.getByText(new RegExp(`Choir Concertmaster · ${nextYearLabel()}`))).toBeVisible()
   await expect(page.getByRole("heading", { level: 2, name: "Föräldramötet" })).toBeVisible()
   await expect(page.getByText(`${choirName}S2`, { exact: true })).toBeVisible()
+})
+
+test("an Admin appoints a Dirigent, who sings in no Choir and is missing no Section", async () => {
+  const page = administering
+  await page.getByRole("button", { name: `Fill: Conductor, ${choirName}` }).click()
+  const filling = page.getByRole("dialog", { name: `Conductor, ${choirName}` })
+  const pick = async (name: string) => {
+    await filling.getByRole("searchbox", { name: "Person" }).fill(name)
+    await filling.getByRole("radio", { name: new RegExp(name) }).check()
+    await filling.getByRole("button", { name: "Appoint" }).click()
+  }
+  await pick(personName)
+  await expect(filling.getByText("A Conductor sings in no Choir")).toBeVisible()
+  await pick(dirigentName)
+  await expect(filling).toBeHidden()
+
+  await page.goto("/admin/choirs")
+  const column = page.locator('[data-slot="card"]').filter({ has: page.getByText(choirName, { exact: true }) })
+  const leads = column.locator("section").filter({ has: page.getByRole("heading", { name: "Conductor" }) })
+  await expect(leads.getByRole("button", { name: dirigentName })).toBeVisible()
+  await expect(column.getByText("Without a Section")).toHaveCount(0)
+  await expect(column.getByText("1 singer", { exact: true })).toBeVisible()
 })
 
 test("an Admin creates a group, adds a committee member and takes them out again", async () => {

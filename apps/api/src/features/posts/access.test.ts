@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, expect, test } from "bun:test"
+import { choirPlacement } from "@/core/db/schema/org-structure"
 import { stockholmToday } from "@csk-hub/shared/core/dates"
 import { PositionCode } from "@csk-hub/shared/core/org-structure"
 import { and, eq, inArray, sql } from "drizzle-orm"
 import { evaluatePermission } from "@/core/authz/policy-registry"
-import { directMembership } from "@/core/db/schema/org-structure"
 import { post, postTarget } from "@/core/db/schema/posts"
 import { voiceCapability } from "@/core/db/schema/voice"
 import { getPostAuthorizationFacts } from "@/features/org-structure"
@@ -141,9 +141,9 @@ describeWithDatabase("finding a published Post", database, (t) => {
     expect(await placesShowing(postId, leaver)).toEqual(everywhere)
 
     await t.db
-      .update(directMembership)
+      .update(choirPlacement)
       .set({ endDate: stockholmToday() })
-      .where(and(eq(directMembership.userId, leaver), eq(directMembership.groupId, kk)))
+      .where(and(eq(choirPlacement.userId, leaver), eq(choirPlacement.choirId, kk)))
     expect(await placesShowing(postId, leaver)).toEqual(nowhere)
   })
 

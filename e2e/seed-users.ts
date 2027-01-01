@@ -36,6 +36,7 @@ export async function removeSeedUser(database: Db, userId: string) {
 /** Their places go first: deleting a User alone keeps those, and refuses while one is open-ended. */
 export async function removeSeedUsers(database: Db, userIds: string[]) {
   await database.$client.query("delete from position_appointment where user_id = any($1::text[])", [userIds])
+  await database.$client.query("delete from choir_placement where user_id = any($1::text[])", [userIds])
   await database.$client.query("delete from direct_membership where user_id = any($1::text[])", [userIds])
   await database.$client.query('delete from "user" where id = any($1::text[])', [userIds])
 }

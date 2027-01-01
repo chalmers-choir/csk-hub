@@ -38,13 +38,21 @@ test.beforeAll(async ({ browser }) => {
   const gigId = gig.rows[0].id
   await sql(
     `insert into direct_membership (user_id, group_id, start_date, voice)
-     values ($1, $4, '2020-01-01', null), ($2, $5, '2020-01-01', 'B2'), ($3, $4, '2020-01-01', null)`,
-    [singer.id, organiser.id, conductor.id, choirId, gigId]
+     values ($1, $2, '2020-01-01', 'B2')`,
+    [organiser.id, gigId]
   )
   await sql(
-    `insert into direct_membership (user_id, group_id, start_date, voice) values ($1, $2, '2020-01-01', 'B1')`,
-    [singer.id, sectionId]
+    `with placement as (
+       insert into choir_placement (user_id, choir_id, start_date) values ($1, $2, '2020-01-01') returning id
+     )
+     insert into voice_period (placement_id, start_date, section_id, voice)
+     select id, '2020-01-01', $3, 'B1' from placement`,
+    [singer.id, choirId, sectionId]
   )
+  await sql(`insert into choir_placement (user_id, choir_id, start_date) values ($1, $2, '2020-01-01')`, [
+    conductor.id,
+    choirId
+  ])
   await sql(`insert into voice_capability (user_id, voice) values ($1, 'B1')`, [singer.id])
   await sql(
     `insert into position_appointment (user_id, position_code, context_group_id, start_date)

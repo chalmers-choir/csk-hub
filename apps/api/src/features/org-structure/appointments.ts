@@ -1,13 +1,14 @@
-import { type IsoDate, periodsCoverPeriod, stockholmToday } from "@csk-hub/shared/core/dates"
+import { type IsoDate, stockholmToday } from "@csk-hub/shared/core/dates"
 import { duringYears, isOrganisationYear, POSITION_DEFINITIONS, PositionCode } from "@csk-hub/shared/core/org-structure"
 import { and, eq, gte } from "drizzle-orm"
 import type { Database, Transaction } from "@/core/db"
 import { activeOn, overlapping } from "@/core/db/periods"
-import { directMembership, positionAppointment } from "@/core/db/schema/org-structure"
+import { choirPlacement, positionAppointment } from "@/core/db/schema/org-structure"
 import { endHelperPeriods, requireGrantedGroups } from "./appointment-grants"
+import { insertPlacement } from "./choir-placements"
 import { annualGroupId } from "./group-management"
 import { type GroupRow, requireAppointment, requireGroup } from "./lookup"
-import { validateUserParticipation } from "./membership-rules"
+import { isMemberThroughout, requireDirigentWithoutVoice, validateUserParticipation } from "./membership-rules"
 import {
   lockPositions,
   lockUser,
@@ -18,7 +19,7 @@ import {
   requireEndedIfFormer,
   runOrgStructureCommand
 } from "./operation"
-import { type Period, periodToStore, requireOpenGroup, requireValidPeriod } from "./period-rules"
+import { isOver, type Period, periodToStore, requireOpenGroup, requireValidPeriod } from "./period-rules"
 
 /*
  * Appointments: who holds which Position, where, and from when to when. POSITION_DEFINITIONS says
@@ -41,10 +42,8 @@ type TenureInput = {
 }
 
 /**
- * Gives someone a Position that nobody else holds in the period.
- *
- * A Dirigent who is not in the Choir becomes a member of it for the tenure, without a Section. That
- * Membership goes away if the planned tenure is cancelled, and stays when the tenure ends.
+ * Gives someone a Position that nobody else holds in the period. A Dirigent who is not in the Choir joins it
+ * too, without a Voice, and from then on that placement is like any other.
  */
 export function appointPosition(database: Database, input: TenureInput, today: IsoDate = stockholmToday()) {
   return runOrgStructureCommand(database, async (tx) => {
@@ -57,16 +56,19 @@ export function appointPosition(database: Database, input: TenureInput, today: I
     const tenure = tenureToStore(input, context)
     await requireEndedIfFormer(tx, { userId, endDate: tenure.endDate, today })
     requireOpenGroup(context, tenure, today)
-    const createdMembershipId = await ensurePrerequisite(tx, { userId, positionCode, contextGroupId }, tenure)
+    if (positionCode === PositionCode.Conductor) await joinChoirUnlessIn(tx, userId, contextGroupId, tenure, today)
+    if (!(await meetsPrerequisite(tx, { userId, positionCode, contextGroupId }, tenure)))
+      throw new RuleViolation("not-a-member")
     const granted = await requireGrantedGroups(tx, positionCode, context, tenure, today)
     await endHelperPeriods(tx, userId, granted, today)
 
     const [created] = await tx
       .insert(positionAppointment)
-      .values({ userId, positionCode, contextGroupId, createdMembershipId, ...tenure })
+      .values({ userId, positionCode, contextGroupId, ...tenure })
       .returning({ id: positionAppointment.id })
     if (!created) throw new Error("Appointment creation returned no record.")
     await validateUserParticipation(tx, userId)
+    if (positionCode === PositionCode.Conductor) await requireDirigentWithoutVoice(tx, userId, tenure)
     return created
   })
 }
@@ -91,22 +93,16 @@ export function correctAppointment(
     const tenure = tenureToStore({ ...input, endDate: input.endDate ?? null }, context)
     await requireEndedIfFormer(tx, { userId, endDate: tenure.endDate, stored: existing, today })
     requireOpenGroup(context, tenure, today)
-    if (annual && !(await prerequisiteOf(tx, { userId, positionCode, contextGroupId }, tenure)).met)
+    if (annual && !(await meetsPrerequisite(tx, { userId, positionCode, contextGroupId }, tenure)))
       throw new RuleViolation("not-a-member")
     await requireGrantedGroups(tx, positionCode, context, tenure, today)
 
-    // The Membership made for a Dirigent belongs to that very tenure.
-    const sameTenure =
-      existing.userId === userId &&
-      existing.positionCode === positionCode &&
-      existing.contextGroupId === contextGroupId &&
-      existing.startDate === tenure.startDate
-    const createdMembershipId = sameTenure ? existing.createdMembershipId : null
     await tx
       .update(positionAppointment)
-      .set({ userId, positionCode, contextGroupId, createdMembershipId, ...tenure })
+      .set({ userId, positionCode, contextGroupId, ...tenure })
       .where(eq(positionAppointment.id, existing.id))
     await validateUserParticipation(tx, userId)
+    if (positionCode === PositionCode.Conductor) await requireDirigentWithoutVoice(tx, userId, tenure)
     return { id: existing.id }
   })
 }
@@ -138,15 +134,13 @@ export function cancelPreparedAppointment(database: Database, input: { appointme
   })
 }
 
-/** Deletes a mistaken tenure of any period, and the Choir Membership created for a Dirigent. */
+/** Deletes a mistaken tenure of any period. */
 export function deleteAppointment(database: Database, input: { appointmentId: string }) {
   return runOrgStructureCommand(database, async (tx) => {
     const appointment = await requireAppointment(tx, input.appointmentId)
     await lockUser(tx, appointment.userId)
     await lockPositions(tx, [appointment])
     await tx.delete(positionAppointment).where(eq(positionAppointment.id, appointment.id))
-    if (appointment.createdMembershipId)
-      await tx.delete(directMembership).where(eq(directMembership.id, appointment.createdMembershipId))
     await validateUserParticipation(tx, appointment.userId)
     return { id: appointment.id }
   })
@@ -216,19 +210,6 @@ async function deletePreparedAppointment(tx: Transaction, id: string, today: Iso
     .where(and(eq(positionAppointment.id, id), gte(positionAppointment.startDate, today)))
     .returning()
   if (!deleted) throw new RuleViolation("period-conflict")
-  if (!deleted.createdMembershipId || !deleted.userId) return
-
-  // A Membership corrected since then is no longer the one made for the tenure.
-  await tx
-    .delete(directMembership)
-    .where(
-      and(
-        eq(directMembership.id, deleted.createdMembershipId),
-        eq(directMembership.userId, deleted.userId),
-        eq(directMembership.groupId, deleted.contextGroupId),
-        eq(directMembership.startDate, deleted.startDate)
-      )
-    )
 }
 
 async function contextOf(tx: Transaction, input: TenureInput) {
@@ -262,37 +243,20 @@ function tenureToStore(input: TenureInput, context: GroupRow): Period & { organi
 type Holding = { userId: string; positionCode: PositionCode; contextGroupId: string }
 
 /** Some Positions are only for members of the Group they are held in, throughout the tenure. */
-async function prerequisiteOf(tx: Transaction, holding: Holding, tenure: Period) {
-  if (!POSITION_DEFINITIONS[holding.positionCode].prerequisite) return { met: true, memberships: [] }
-  const memberships = await tx
-    .select({ startDate: directMembership.startDate, endDate: directMembership.endDate })
-    .from(directMembership)
-    .where(
-      and(
-        eq(directMembership.userId, holding.userId),
-        eq(directMembership.groupId, holding.contextGroupId),
-        overlapping(directMembership, tenure)
-      )
-    )
-  return { met: periodsCoverPeriod(memberships, tenure), memberships }
+async function meetsPrerequisite(tx: Transaction, holding: Holding, tenure: Period) {
+  if (!POSITION_DEFINITIONS[holding.positionCode].prerequisite) return true
+  return isMemberThroughout(tx, holding.userId, holding.contextGroupId, tenure)
 }
 
-/** Returns the Membership made for a Dirigent from outside the Choir, or null when none was needed. */
-async function ensurePrerequisite(tx: Transaction, holding: Holding, tenure: Period) {
-  const { met, memberships } = await prerequisiteOf(tx, holding, tenure)
-  if (met) return null
-  const fromOutside = holding.positionCode === PositionCode.Conductor && memberships.length === 0
-  if (!fromOutside) throw new RuleViolation("not-a-member")
-
-  const [membership] = await tx
-    .insert(directMembership)
-    .values({
-      userId: holding.userId,
-      groupId: holding.contextGroupId,
-      startDate: tenure.startDate,
-      endDate: tenure.endDate
-    })
-    .returning({ id: directMembership.id })
-  if (!membership) throw new Error("Membership creation returned no record.")
-  return membership.id
+/** Places someone in a Choir they are not in, without an end unless the tenure is over already. */
+async function joinChoirUnlessIn(tx: Transaction, userId: string, choirId: string, tenure: Period, today: IsoDate) {
+  const period = { startDate: tenure.startDate, endDate: isOver(tenure, today) ? tenure.endDate : null }
+  const [own] = await tx
+    .select({ id: choirPlacement.id })
+    .from(choirPlacement)
+    .where(
+      and(eq(choirPlacement.userId, userId), eq(choirPlacement.choirId, choirId), overlapping(choirPlacement, period))
+    )
+    .limit(1)
+  if (!own) await insertPlacement(tx, { userId, choirId, ...period })
 }

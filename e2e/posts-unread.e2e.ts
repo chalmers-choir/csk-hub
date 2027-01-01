@@ -7,7 +7,7 @@ test.afterEach(async () => {
   // A fixture must not change another worker's badge or leave its own worker's later journeys unread.
   if (!targetGroupId) return
   await sql("delete from post where id in (select post_id from post_target where group_id = $1)", [targetGroupId])
-  await sql("delete from direct_membership where group_id = $1", [targetGroupId])
+  await sql("delete from choir_placement where choir_id = $1", [targetGroupId])
   await sql("delete from choir where group_id = $1", [targetGroupId])
   await sql('delete from "group" where id = $1', [targetGroupId])
   targetGroupId = undefined
@@ -21,7 +21,7 @@ test("the personal feed pages unread posts first and moves a read post into chro
   const group = await sql(`insert into "group" (name, type) values ($1, 'choir') returning id`, [keyword])
   targetGroupId = group.rows[0].id
   await sql("insert into choir (group_id) values ($1)", [targetGroupId])
-  await sql("insert into direct_membership (user_id, group_id, start_date) values ($1, $2, '2020-01-01')", [
+  await sql("insert into choir_placement (user_id, choir_id, start_date) values ($1, $2, '2020-01-01')", [
     listener.id,
     targetGroupId
   ])

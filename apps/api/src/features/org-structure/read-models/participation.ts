@@ -3,8 +3,10 @@ import { GroupType, singerLabel } from "@csk-hub/shared/core/org-structure"
 import { and, asc, eq, inArray } from "drizzle-orm"
 import type { Database } from "@/core/db"
 import { activeOn } from "@/core/db/periods"
-import { directMembership, group, positionAppointment } from "@/core/db/schema/org-structure"
+import { user } from "@/core/db/schema/auth"
+import { group, positionAppointment } from "@/core/db/schema/org-structure"
 import { appointmentMemberships } from "../appointment-grants"
+import { recordedMemberships } from "../recorded-memberships"
 
 /* What members see of each other: the active Groups someone is in, and the Positions they hold. */
 
@@ -15,16 +17,17 @@ export type Participation = Awaited<ReturnType<typeof getParticipation>>
  * one it is held in, as far as its holder is in them.
  */
 export async function getParticipation(database: Database, { userId, date }: { userId: string; date: IsoDate }) {
+  const recorded = recordedMemberships(database)
   const grants = appointmentMemberships(database)
-  const [direct, granted, tenures] = await Promise.all([
+  const [own, granted, tenures] = await Promise.all([
     database
       .select({
-        groupId: directMembership.groupId,
-        startDate: directMembership.startDate,
-        voice: directMembership.voice
+        groupId: recorded.groupId,
+        startDate: recorded.startDate,
+        voice: recorded.voice
       })
-      .from(directMembership)
-      .where(and(eq(directMembership.userId, userId), activeOn(directMembership, date))),
+      .from(recorded)
+      .where(and(eq(recorded.userId, userId), activeOn(recorded, date))),
     database
       .select({
         groupId: grants.groupId,
@@ -44,7 +47,7 @@ export async function getParticipation(database: Database, { userId, date }: { u
       .where(and(eq(positionAppointment.userId, userId), activeOn(positionAppointment, date)))
   ])
 
-  const memberships = [...direct, ...granted]
+  const memberships = [...own, ...granted]
   const groupIds = [...new Set(memberships.map(({ groupId }) => groupId))]
   const activeGroups = await database
     .select({ groupId: group.id, type: group.type, choirId: group.choirId, name: group.name })
@@ -60,7 +63,7 @@ export async function getParticipation(database: Database, { userId, date }: { u
         type,
         choirId,
         startDate: starts.sort()[0] as IsoDate,
-        voice: direct.find((row) => row.groupId === groupId)?.voice ?? null
+        voice: own.find((row) => row.groupId === groupId)?.voice ?? null
       }
     })
   const positions = tenures.map((tenure) => {
@@ -73,23 +76,25 @@ export async function getParticipation(database: Database, { userId, date }: { u
 
 /** The active Choirs that each of several people is in on a date, and what they sing as there: KKB2. */
 export async function listChoirsOfUsers(database: Database, { userIds, date }: { userIds: string[]; date: IsoDate }) {
+  const recorded = recordedMemberships(database)
   const memberships = await database
     .select({
-      userId: directMembership.userId,
+      userId: user.id,
       groupId: group.id,
       type: group.type,
       name: group.name,
       choirId: group.choirId,
-      voice: directMembership.voice
+      voice: recorded.voice
     })
-    .from(directMembership)
-    .innerJoin(group, eq(group.id, directMembership.groupId))
+    .from(recorded)
+    .innerJoin(user, eq(user.id, recorded.userId))
+    .innerJoin(group, eq(group.id, recorded.groupId))
     .where(
       and(
-        inArray(directMembership.userId, userIds),
+        inArray(recorded.userId, userIds),
         inArray(group.type, [GroupType.Choir, GroupType.Section]),
         eq(group.active, true),
-        activeOn(directMembership, date)
+        activeOn(recorded, date)
       )
     )
     .orderBy(asc(group.name))

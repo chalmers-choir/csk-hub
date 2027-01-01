@@ -1,21 +1,30 @@
 import type { IsoDate } from "@csk-hub/shared/core/dates"
-import { and, asc, eq, inArray } from "drizzle-orm"
+import { and, asc, eq, gte, inArray } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
 import type { Database, Transaction } from "@/core/db"
 import { endsAfter } from "@/core/db/periods"
-import { directMembership, group, positionAppointment, section } from "@/core/db/schema/org-structure"
+import {
+  choirPlacement,
+  directMembership,
+  group,
+  positionAppointment,
+  section,
+  voicePeriod
+} from "@/core/db/schema/org-structure"
 import { validateUserParticipation } from "./membership-rules"
 import { lockPositions, lockUser, requireDate, runOrgStructureCommand } from "./operation"
+import { recordedMemberships } from "./recorded-memberships"
 
 /** `end` closes a period on the day of departure; `cancel` removes one that would begin on or after it. */
 type DepartureOutcome = "end" | "cancel"
 
 /**
- * Every direct Membership and Position appointment that is not over by `today`, oldest first, and what
+ * Every recorded Membership and Position appointment that is not over by `today`, oldest first, and what
  * departure on that day would do to it. Granted Memberships follow their appointment.
  */
 export async function planDeparture(database: Database, { userId, today }: { userId: string; today: IsoDate }) {
   requireDate(today)
+  const recorded = recordedMemberships(database)
   const owningChoir = alias(group, "departure_owning_choir")
   const groupColumns = {
     id: group.id,
@@ -28,17 +37,17 @@ export async function planDeparture(database: Database, { userId, today }: { use
   const [memberships, appointments] = await Promise.all([
     database
       .select({
-        id: directMembership.id,
+        id: recorded.id,
         group: groupColumns,
-        startDate: directMembership.startDate,
-        endDate: directMembership.endDate
+        startDate: recorded.startDate,
+        endDate: recorded.endDate
       })
-      .from(directMembership)
-      .innerJoin(group, eq(group.id, directMembership.groupId))
+      .from(recorded)
+      .innerJoin(group, eq(group.id, recorded.groupId))
       .leftJoin(owningChoir, eq(owningChoir.id, group.choirId))
       .leftJoin(section, eq(section.groupId, group.id))
-      .where(and(eq(directMembership.userId, userId), endsAfter(directMembership, today)))
-      .orderBy(asc(directMembership.startDate)),
+      .where(and(eq(recorded.userId, userId), endsAfter(recorded, today)))
+      .orderBy(asc(recorded.startDate)),
     database
       .select({
         id: positionAppointment.id,
@@ -90,12 +99,18 @@ export async function endParticipation(tx: Transaction, { userId, today }: { use
   )
   await endOrCancel(tx, positionAppointment, plan.appointments, today)
   await endOrCancel(tx, directMembership, plan.memberships, today)
+  // A Voice ends with its placement, so those yet to begin go first.
+  const placements = tx.select({ id: choirPlacement.id }).from(choirPlacement).where(eq(choirPlacement.userId, userId))
+  await tx
+    .delete(voicePeriod)
+    .where(and(inArray(voicePeriod.placementId, placements), gte(voicePeriod.startDate, today)))
+  await endOrCancel(tx, choirPlacement, plan.memberships, today)
   return plan
 }
 
 async function endOrCancel(
   tx: Transaction,
-  table: typeof directMembership | typeof positionAppointment,
+  table: typeof choirPlacement | typeof directMembership | typeof positionAppointment,
   periods: { id: string; outcome: DepartureOutcome }[],
   today: IsoDate
 ) {
