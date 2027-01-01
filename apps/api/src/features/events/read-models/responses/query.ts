@@ -25,6 +25,7 @@ export async function getEventResponses(
         seriesId: event.seriesId,
         participationMode: event.participationMode,
         startsAt: event.startsAt,
+        visibility: event.visibility,
         audienceAll: event.audienceAll,
         aimAtActive: event.aimAtActive,
         includeFormer: event.includeFormer,

@@ -7,6 +7,8 @@ import { Button } from "@/shared/ui/base/button"
 import { DialogClose, DialogFooter, DialogHeader, DialogTitle } from "@/shared/ui/base/dialog"
 import { type AddressOptions, type PostAddress } from "./post-address"
 
+import { visibilityOf } from "@/features/org-structure/audience-editor"
+
 const MAX_TARGETS = 100
 
 /** Mounts each time the dialog opens, so Cancel leaves nothing behind. */
@@ -35,13 +37,15 @@ export function AddressEditor({
 
   function done() {
     const targets = audience.kind === "targets" ? audience.targets : []
-    // Without a Target left, "everyone may see it" would make the Post one for everyone.
-    const audienceAll = audience.kind === "all" || (audience.visibleToAll && targets.length > 0)
+    const audienceAll = audience.kind === "all"
+    const legacyVisibility = initial.audienceAll && (initial.targets.length > 0 || initial.includeFormer)
     onDone({
-      publisherGroupId,
+      ...initial,
+      ...(legacyVisibility
+        ? { visibility: visibilityOf(initial.audienceAll && initial.targets.length > 0, initial.includeFormer) }
+        : {}),
       audienceAll,
-      aimAtActive: audience.aimAtActive,
-      includeFormer: audienceAll && audience.includeFormer,
+      includeFormer: audienceAll && initial.includeFormer && initial.targets.length === 0,
       targets
     })
   }
@@ -70,7 +74,6 @@ export function AddressEditor({
 }
 
 /** Nothing is chosen until the Member picks one, so nobody publishes to everyone by accident. */
-function initialAudience({ audienceAll, aimAtActive, includeFormer, targets }: PostAddress): AudienceValue {
-  if (targets.length > 0) return { kind: "targets", visibleToAll: audienceAll, aimAtActive, includeFormer, targets }
-  return { kind: audienceAll ? "all" : "", visibleToAll: false, aimAtActive, includeFormer, targets }
+function initialAudience({ audienceAll, targets }: PostAddress): AudienceValue {
+  return { kind: targets.length ? "targets" : audienceAll ? "all" : "", targets }
 }

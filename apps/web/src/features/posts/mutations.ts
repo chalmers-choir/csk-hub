@@ -114,13 +114,14 @@ export function postCommandFailure(result: ApiResult<unknown>, command: PostComm
  * audience; drafts may not. The API checks all of this again.
  */
 function validated(
-  { title, body, publisherGroupId, audienceAll, aimAtActive, includeFormer, targets }: PostFormValues,
+  { title, body, publisherGroupId, visibility, audienceAll, aimAtActive, includeFormer, targets }: PostFormValues,
   audienceRequired: boolean
 ) {
   const input = postFormSchema.safeParse({
     title,
     body: body ? JSON.stringify(body) : "",
     publisherGroupId: publisherGroupId ?? "",
+    visibility,
     audienceAll,
     aimAtActive,
     includeFormer,
@@ -143,12 +144,22 @@ function requestBody({
   title,
   body,
   publisherGroupId,
+  visibility,
   audienceAll,
   aimAtActive,
   includeFormer,
   targets
 }: PostFormInput) {
-  return { title, body: body as RichTextDocument, publisherGroupId, audienceAll, aimAtActive, includeFormer, targets }
+  return {
+    title,
+    body: body as RichTextDocument,
+    publisherGroupId,
+    visibility,
+    audienceAll,
+    aimAtActive,
+    includeFormer,
+    targets
+  }
 }
 
 async function write<T>(call: () => Promise<ApiResult<T>>): Promise<T> {

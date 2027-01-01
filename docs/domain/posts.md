@@ -17,6 +17,7 @@ Only Admins and current representatives who may publish for that Group see “Po
 original creator and named editor attribution. Other readers receive neither name in the
 feed/detail data and see edit timestamps without editor names. Personal Post attribution
 remains visible to its readers. Personal edits show an edit timestamp without naming the editor.
+The editor shows the chosen publisher as read-only. Cancel and start a new Post to choose another.
 The publishing identity becomes fixed at first publication, including after recall.
 
 Every member of a committee or the Board represents it, but only the Stämförälder a Section and only
@@ -63,10 +64,17 @@ Audience permission is checked at publication, republication and whenever the se
 publisher or audience changes. An ordinary text edit may retain an existing audience even if the
 editor no longer belongs to it. Republication requires replacing/removing archived targets.
 
-A Post with targets can also be made visible to everyone in CSK. It is then still **for** its targets, and
-the rules above decide who may select them; being visible to everyone gives no right to address a Group. An
-author chooses this in the editor, where a Post that has lost its last target asks for an audience again and never
-becomes a Post for everyone.
+### Visibility preferences
+
+The audience always has access. In **Preferences**, the author can give additional members access
+without notifying them or marking the Post unread. The initial settings add nobody. A reader needs
+both a selected membership status and a placement in at least one selected Choir today. Selecting
+CSK covers members with or without a Choir. Clearing CSK clears all three Choirs.
+
+Active and Former together require Passive. Selecting all three is allowed. With no membership
+statuses or no Choirs selected, visibility adds nobody. An account without a status receives no
+extra access through these settings. The ordinary All CSK audience still includes those accounts.
+Removing the last Target leaves the audience empty. Visibility alone cannot publish a Post.
 
 ## Reading
 
@@ -83,10 +91,9 @@ allow Voice matching through any current Section Membership. Membership is check
 reading: newcomers see earlier Posts; former Members lose audience-based access.
 Previously reading a Post does not grant continued access after its audience changes.
 
-Feed cards and Post details show the complete audience to Post managers (including personal
-authors and Admins), and only matching targets to other readers. All-CSK Posts show an all-CSK chip. A Post with
-targets that is visible to everyone shows all its targets to every reader, and its own page says that everyone in
-CSK can read it.
+Feed cards and Post details show all targets to managers and matching targets to other readers.
+Extra readers can read the Post without seeing private target names. Earlier Posts explicitly shared
+with everyone in CSK keep their complete target list and all-CSK label until visibility changes.
 Only the editor tells whether Former members are included. A personal Post by someone who has since left marks
 them as Former. These labels do not grant any additional readership.
 

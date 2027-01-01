@@ -1,3 +1,4 @@
+import { associationMembership } from "@/core/db/schema/association-membership"
 import { afterAll, beforeAll, expect, test } from "bun:test"
 import { choirPlacement } from "@/core/db/schema/org-structure"
 import { stockholmToday } from "@csk-hub/shared/core/dates"
@@ -20,13 +21,13 @@ describeWithDatabase("finding a published Post", database, (t) => {
   afterAll(() => t.drop())
 
   let admin: string, chair: string, kkBass: string, mkBass: string, outsider: string, kk: string
-  let kkBasses: string
+  let kkBasses: string, mkBasses: string
 
   beforeAll(async () => {
     kk = await t.choir("KK")
     const mk = await t.choir("MK")
     kkBasses = await t.section(kk, "B")
-    const mkBasses = await t.section(mk, "B")
+    mkBasses = await t.section(mk, "B")
 
     admin = await t.user({ role: "admin" })
     chair = await t.user()
@@ -73,6 +74,25 @@ describeWithDatabase("finding a published Post", database, (t) => {
 
   const everywhere = { feed: true, latest: true, page: true, unread: true }
   const nowhere = { feed: false, latest: false, page: false, unread: false }
+
+  test("visibility adds only readers matching both choir and membership, without unread posts", async () => {
+    const passive = await t.user()
+    const active = await t.user()
+    await t.db.insert(associationMembership).values([
+      { userId: passive, status: "passive", startDate: "2020-01-01" },
+      { userId: active, status: "active", startDate: "2020-01-01" }
+    ])
+    await t.join(passive, kk)
+    await t.join(active, kk)
+    const id = await t.publish(admin, {
+      targets: [to(mkBasses)],
+      visibility: { csk: false, choirs: ["KK"], active: false, passive: true, former: false }
+    })
+    expect(await placesShowing(id, passive)).toEqual({ ...everywhere, unread: false })
+    expect(await placesShowing(id, active)).toEqual(nowhere)
+    expect(await placesShowing(id, kkBass)).toEqual(nowhere)
+    expect(await placesShowing(id, mkBass)).toEqual(everywhere)
+  })
 
   test("the feed, the latest Posts, the page and the unread count agree with the policy", async () => {
     const mk = (await getPostAuthorizationFacts(t.db, mkBass)).memberships[0]?.groupId as string

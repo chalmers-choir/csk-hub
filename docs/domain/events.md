@@ -52,23 +52,15 @@ in: a party in September is for next year's Sexmästeri, even when this year's p
 
 ## The Audience
 
-Who an Event is for, and who can see it, are two choices:
+**Audience** sets who the Event is for. Choose all CSK or at least one Target. All CSK includes
+people without a Choir or a membership status and normally excludes Former members. A Target
+always grants access to matching members, including Former members.
 
-| Everyone in CSK | Targets | Who it is for (the Audience) | Who can see and answer it |
-| --- | --- | --- | --- |
-| Yes | None | Everyone in CSK | Everyone in CSK |
-| No | Some | Whoever a Target matches | Whoever a Target matches |
-| Yes | Some | Whoever a Target matches | Everyone in CSK, and whoever a Target matches |
-| No | None | Nobody | Nobody; saving refuses it |
-
-Only the Audience is asked to answer, reminded of Attendance and counted as not answered. Others who can
-see the Event may answer if they like. Managers see an Event without being expected to answer it.
-
-Everyone in CSK means with or without a Choir. That leaves out Former members
-unless the organiser chooses to include them, as with [Posts](posts.md#choosing-an-audience). Users without a
-membership status are always included. Whether it includes them shows only in the editor. In an Event with Targets
-that everyone can see, the choice covers only the "everyone": a Former member whom a Target matches is in the
-Audience either way.
+**Preferences** can add viewers under the [same rules as Posts](posts.md#visibility-preferences).
+Use the Choir placements and membership status on the Event date. Additional viewers can answer
+or register voluntarily. They receive no attendance reminder and do not count as missing a reply.
+Managers can see the Event without being expected to answer it. Earlier Events shared with everyone
+keep their existing access until the organiser changes it.
 
 With Targets, matching **any** one is enough. A Target with a Group and a Voice criterion requires both.
 An assigned Voice family follows the singer's Section on the Event date. **Can sing B2** uses the singer's
@@ -144,7 +136,7 @@ Exact rules are in
 
 | Who | May |
 | --- | --- |
-| Audience, and everyone in CSK if the Event is visible to them | See the Event once published, and answer or register. |
+| Audience and additional viewers | See the Event once published, and answer or register. |
 | [Representatives](../architecture/authorization.md#acting-for-a-group) of the Organiser group | Create and manage its Events, Drafts included, and those of earlier years' Groups of the same type. |
 | Konsertmästare | [Create and manage Concerts](#concerts). |
 | Position holders on an active Board, and a Choir's current Dirigent | [Work with Choir rehearsals](#scheduling-choir-rehearsals). |
@@ -165,7 +157,7 @@ Nobody represents a Choir, so its rehearsals have a grant of their own, at
   is both the organiser and the only Target. They don't create Series or publish in bulk, and an update
   must keep that scope.
 
-Neither grant covers making a rehearsal visible to everyone in CSK, which takes an Admin or a representative of the
+Neither grant covers extending rehearsal visibility to additional readers, which takes an Admin or a representative of the
 organiser. A rehearsal that already is visible to everyone can still be edited through the grant.
 
 ### Concerts

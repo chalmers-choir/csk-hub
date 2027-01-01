@@ -1,3 +1,4 @@
+import type { Visibility } from "@csk-hub/shared/shared/visibility"
 import type { JSONContent } from "@tiptap/core"
 import { sql } from "drizzle-orm"
 import {
@@ -56,6 +57,8 @@ export const post = pgTable(
     lastEditorId: text("last_editor_id").references(() => user.id, { onDelete: "set null" }),
     // Preserved through recall: the publisher is fixed from the first publication on.
     firstPublishedAt: timestamp("first_published_at", { withTimezone: true }),
+    // Null preserves the original target-based visibility of existing posts.
+    visibility: jsonb("visibility").$type<Visibility>(),
     // No database default: a forgotten audience would address all of CSK.
     audienceAll: boolean("audience_all").notNull(),
     // Everyone in CSK leaves out Former members unless the author includes them.

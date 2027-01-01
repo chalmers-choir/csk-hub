@@ -1,3 +1,5 @@
+import { useGroupedChoices } from "@/features/org-structure/audience-editor"
+import type { Visibility } from "@csk-hub/shared/shared/visibility"
 import type { PostComposeOptions as ApiComposeOptions, PostAudienceTarget } from "@csk-hub/api-client"
 import { GroupType } from "@csk-hub/shared/core/org-structure"
 import { useTranslations } from "@/core/i18n/translations"
@@ -6,7 +8,8 @@ import { useActingGroupLabel } from "@/features/org-structure/group-label"
 /** Who a Post is from and to, as the form edits it. */
 export type PostAddress = {
   publisherGroupId: string | null
-  /** Everyone may read it. Without targets it is for everyone too. */
+  visibility?: Visibility
+  /** All CSK is the audience when there are no targets. Older posts also use this for extra readers. */
   audienceAll: boolean
   /** Only with `audienceAll`, which otherwise leaves out Former members. */
   includeFormer: boolean
@@ -40,44 +43,11 @@ export function useComposeOptions() {
 
 export function usePublisherChoices() {
   const t = useTranslations("Posts")
-  return ({ publishers }: PostComposeOptions) => {
-    const byCategory = Map.groupBy(publishers, ({ type }) => publisherCategory(type))
-    return [
-      { id: "personal", name: t("personalPublisher"), heading: undefined },
-      ...publisherOrder.flatMap((category) =>
-        (byCategory.get(category) ?? []).map(({ id, name }) => ({
-          id,
-          name,
-          heading: category === "board" ? undefined : t(`publisherGroups.${category}`)
-        }))
-      )
-    ]
-  }
-}
-
-const publisherOrder = ["board", "masteries", "committees", "sections", "gigGroups", "other"] as const
-
-function publisherCategory(type: GroupType): (typeof publisherOrder)[number] | undefined {
-  switch (type) {
-    case GroupType.Choir:
-    case GroupType.ParentsMeeting:
-      return undefined
-    case GroupType.Board:
-      return "board"
-    case GroupType.GigCommittee:
-    case GroupType.SocialCommittee:
-    case GroupType.ConcertCommittee:
-    case GroupType.WebTeam:
-      return "masteries"
-    case GroupType.Section:
-      return "sections"
-    case GroupType.GigGroup:
-      return "gigGroups"
-    case GroupType.Other:
-      return "other"
-    default:
-      return "committees"
-  }
+  const grouped = useGroupedChoices()
+  return ({ publishers }: PostComposeOptions) => [
+    { id: "personal", name: t("personalPublisher"), heading: undefined },
+    ...grouped(publishers.filter((g) => g.type !== GroupType.Choir))
+  ]
 }
 
 /** What the address fields can choose from, and what the server said was wrong with the last attempt. */

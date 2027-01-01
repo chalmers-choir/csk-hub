@@ -153,6 +153,7 @@ export async function getEventEditor(access: EventsAccess, eventId: string) {
         voiceFamily: voiceFamily ?? "",
         voiceCapability: voiceCapability ?? ""
       })),
+      ...(stored.visibility ? { visibility: stored.visibility } : {}),
       audienceAll: stored.audienceAll && targets.length === 0,
       visibleToAll: stored.audienceAll && targets.length > 0,
       aimAtActive: stored.aimAtActive,

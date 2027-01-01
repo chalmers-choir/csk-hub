@@ -1,3 +1,5 @@
+import { GroupType } from "@csk-hub/shared/core/org-structure"
+import { VISIBILITY_CHOIRS } from "@csk-hub/shared/shared/visibility"
 import { postTargetKey } from "@csk-hub/shared/features/posts/compose"
 import { expectedToRespond } from "@csk-hub/shared/features/user-management/association"
 import { periodIncludes } from "@csk-hub/shared/core/dates"
@@ -10,7 +12,7 @@ export function currentPostMemberships(actor: AuthorizationActor, { memberships,
 }
 
 type AddressedPost = {
-  post: Pick<PostAttributes, "audienceAll" | "includeFormer" | "aimAtActive">
+  post: Pick<PostAttributes, "visibility" | "audienceAll" | "includeFormer" | "aimAtActive">
   targets: readonly PostAudienceTarget[]
 }
 
@@ -36,8 +38,27 @@ export function isPostOpenTo(
 ): boolean {
   return (
     isOpenToEveryone(address.post, relationships) ||
+    extraReader(actor, address.post.visibility, relationships) ||
     address.targets.some((target) => matchesPostTarget(actor, target, relationships))
   )
+}
+
+/** Only current Choir placements count. A committee affiliation alone is not a placement. */
+export function postReaderChoirs(actor: AuthorizationActor, relationships: PostRelationships) {
+  const ids = new Set(currentPostMemberships(actor, relationships).map((m) => m.groupId))
+  return VISIBILITY_CHOIRS.filter((name) =>
+    relationships.groups.some((g) => g.type === GroupType.Choir && g.active && ids.has(g.id) && g.name === name)
+  )
+}
+
+function extraReader(
+  actor: AuthorizationActor,
+  visibility: PostAttributes["visibility"],
+  relationships: PostRelationships
+) {
+  const status = relationships.associationStatus
+  if (!visibility || !status || !visibility[status]) return false
+  return visibility.csk || postReaderChoirs(actor, relationships).some((name) => visibility.choirs.includes(name))
 }
 
 function isOpenToEveryone(

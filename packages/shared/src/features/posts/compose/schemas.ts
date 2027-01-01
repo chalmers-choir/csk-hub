@@ -1,3 +1,4 @@
+import { visibilitySchema } from "../../../shared/visibility"
 import { z } from "zod"
 import { validationMessageIds } from "../../../shared/schemas"
 import { VOICE_DIVISIONS, VOICE_FAMILIES } from "../../voice/model"
@@ -56,6 +57,7 @@ export const postFormSchema = z.object({
     .union([z.uuid(), z.literal("")])
     .default("")
     .transform((id) => id || null),
+  visibility: visibilitySchema.optional(),
   audienceAll: z.boolean().default(false),
   aimAtActive: z.boolean().default(false),
   includeFormer: z.boolean().default(false),

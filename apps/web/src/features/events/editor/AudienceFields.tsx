@@ -1,9 +1,27 @@
 import type { EventFormValues } from "@csk-hub/shared/features/events/form-values"
 import { PARTICIPATION_MODES } from "@csk-hub/shared/features/events/model"
 import { useSelector } from "@tanstack/react-form"
-import { Users } from "lucide-react"
+import { useState } from "react"
+import { Button, buttonVariants } from "@/shared/ui/base/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  DialogFooter,
+  DialogClose
+} from "@/shared/ui/base/dialog"
+import { FieldError } from "@/shared/ui/base/field"
+import { useVoiceCapabilityLabel } from "@/core/i18n/voice-capability"
+import { Users, PencilIcon } from "lucide-react"
 import { useTranslations } from "@/core/i18n/translations"
-import { AudienceEditor } from "@/features/org-structure/audience-editor"
+import {
+  AudienceEditor,
+  type AudienceValue,
+  visibilityOf,
+  VisibilityPreferences
+} from "@/features/org-structure/audience-editor"
 import { withForm } from "@/shared/forms/Form"
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/base/card"
 import { type EventFieldsProps, invalid, targetableGroups, useNamedGroups, useOptionName } from "./form-fields"
@@ -24,51 +42,123 @@ export const AudienceFields = withForm({
     const aimAtActive = useSelector(form.store, ({ values }) => values.aimAtActive)
     const includeFormer = useSelector(form.store, ({ values }) => values.includeFormer)
     const targets = useSelector(form.store, ({ values }) => values.targets)
+    const visibility = useSelector(form.store, ({ values }) => values.visibility)
+    const audience = useTranslations("Audience")
+    const common = useTranslations("Common")
+    const capabilityLabel = useVoiceCapabilityLabel()
+    const [draft, setDraft] = useState<AudienceValue | null>(null)
     const chosenIds = targets.map(({ groupId }) => groupId)
     const groupOptions = useNamedGroups(targetableGroups(options.groups, startDay, chosenIds)).map((group) => ({
       value: group.id,
       label: optionName(group)
     }))
 
+    const summary = audienceAll
+      ? audience("allCsk")
+      : targets
+          .map((row) => {
+            const name = groupOptions.find((group) => group.value === row.groupId)?.label ?? null
+            if (row.voiceCapability) return capabilityLabel(row.voiceCapability, name)
+            return [name, row.voiceFamily].filter(Boolean).join(" · ")
+          })
+          .filter(Boolean)
+          .join(", ")
     return (
       <Card size="sm">
-        <CardHeader>
+        <CardHeader className="flex flex-wrap items-center justify-between gap-2">
           <CardTitle className="flex items-center gap-2">
             <Users aria-hidden="true" className="size-4 text-muted-foreground" />
             {t("audienceAndParticipation")}
           </CardTitle>
+          <VisibilityPreferences
+            kind="event"
+            value={visibility ?? visibilityOf(visibleToAll, includeFormer)}
+            aimAtActive={aimAtActive}
+            onChange={(next, aim) => {
+              form.setFieldValue("visibility", next)
+              form.setFieldValue("visibleToAll", false)
+              form.setFieldValue("includeFormer", false)
+              form.setFieldValue("aimAtActive", aim)
+            }}
+          />
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          <AudienceEditor
-            value={{
-              kind: audienceAll ? "all" : "targets",
-              visibleToAll,
-              aimAtActive,
-              includeFormer,
-              targets: targets.map((row) => ({
-                groupId: row.groupId || null,
-                voiceFamily: row.voiceFamily || null,
-                voiceCapability: row.voiceCapability || null
-              }))
-            }}
-            onChange={(next) => {
-              form.setFieldValue("audienceAll", next.kind === "all")
-              form.setFieldValue("visibleToAll", next.visibleToAll)
-              form.setFieldValue("aimAtActive", next.aimAtActive)
-              form.setFieldValue("includeFormer", next.includeFormer)
-              form.setFieldValue(
-                "targets",
-                next.targets.map((row) => ({
-                  groupId: row.groupId ?? "",
-                  voiceFamily: row.voiceFamily ?? "",
-                  voiceCapability: row.voiceCapability ?? ""
-                }))
+          <Dialog
+            open={draft !== null}
+            onOpenChange={(open) =>
+              setDraft(
+                open
+                  ? {
+                      kind: audienceAll ? "all" : "targets",
+                      targets: targets.map((row) => ({
+                        groupId: row.groupId || null,
+                        voiceFamily: row.voiceFamily || null,
+                        voiceCapability: row.voiceCapability || null
+                      }))
+                    }
+                  : null
               )
-            }}
-            groupOptions={() => groupOptions}
-            maxTargets={MAX_TARGETS}
-            error={errorFor("targets")}
-          />
+            }
+          >
+            <div className="flex flex-col gap-2">
+              <span className="text-sm font-medium">{audience("label")}</span>
+              <DialogTrigger
+                type="button"
+                aria-label={audience("label")}
+                className={buttonVariants({
+                  variant: "outline",
+                  className: "h-auto w-full justify-between rounded-xl p-3 text-left font-normal whitespace-normal"
+                })}
+              >
+                <span>{summary || audience("selectedTargets")}</span>
+                <span className="flex items-center gap-1.5 font-medium">
+                  <PencilIcon aria-hidden="true" />
+                  {common("edit")}
+                </span>
+              </DialogTrigger>
+              <FieldError>{errorFor("targets")}</FieldError>
+            </div>
+            <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-2xl">
+              <DialogHeader>
+                <DialogTitle>{audience("editTitle")}</DialogTitle>
+              </DialogHeader>
+              {draft && (
+                <AudienceEditor
+                  value={draft}
+                  onChange={setDraft}
+                  groupOptions={() => groupOptions}
+                  maxTargets={MAX_TARGETS}
+                  error={errorFor("targets")}
+                />
+              )}
+              <DialogFooter>
+                <DialogClose render={<Button type="button" variant="outline" />}>{common("cancel")}</DialogClose>
+                <Button
+                  type="button"
+                  onClick={() => {
+                    if (!draft) return
+                    form.setFieldValue("audienceAll", draft.kind === "all")
+                    if (visibleToAll || includeFormer) {
+                      form.setFieldValue("visibility", visibility ?? visibilityOf(visibleToAll, includeFormer))
+                      form.setFieldValue("visibleToAll", false)
+                      form.setFieldValue("includeFormer", false)
+                    }
+                    form.setFieldValue(
+                      "targets",
+                      draft.targets.map((row) => ({
+                        groupId: row.groupId ?? "",
+                        voiceFamily: row.voiceFamily ?? "",
+                        voiceCapability: row.voiceCapability ?? ""
+                      }))
+                    )
+                    setDraft(null)
+                  }}
+                >
+                  {audience("done")}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
           <div className="border-t pt-4">
             <form.AppField name="participationMode">
               {(field) => (

@@ -127,6 +127,7 @@ export function PostForm({
           title: startedFrom?.title ?? "",
           body: startedFrom?.body,
           publisherGroupId: initial?.publisherGroupId ?? null,
+          visibility: startedFrom?.visibility ?? initial?.visibility,
           audienceAll: startedFrom?.audienceAll ?? false,
           aimAtActive: startedFrom?.aimAtActive ?? false,
           includeFormer: startedFrom?.includeFormer ?? false,

@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from "motion/react"
 import { useId, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { useValidationMessage } from "@/core/i18n/ValidationErrors"
-import { AssociationStatusBadge } from "@/features/members/association-status"
+import { VisibilityPreferences, visibilityOf } from "@/features/org-structure/audience-editor"
 import { buttonVariants } from "@/shared/ui/base/button"
 import { Dialog, DialogContent, DialogTrigger } from "@/shared/ui/base/dialog"
 import { Field, FieldError, FieldLabel } from "@/shared/ui/base/field"
@@ -22,7 +22,7 @@ import {
 
 const SUMMARY_TARGETS = 3
 
-/** The publisher was chosen before writing. Only the audience can change here. */
+/** The publisher was chosen before writing. Audience and extra readers are edited separately. */
 export function PostAddressFields({
   value: address,
   onChange,
@@ -42,11 +42,27 @@ export function PostAddressFields({
 
   return (
     <>
-      <div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <dl className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
           <dt className="text-muted-foreground">{t("publisherLabel")}</dt>
           <dd className="font-medium">{publisher?.name ?? t("personalPublisher")}</dd>
         </dl>
+        <VisibilityPreferences
+          kind="post"
+          value={
+            address.visibility ?? visibilityOf(address.audienceAll && address.targets.length > 0, address.includeFormer)
+          }
+          aimAtActive={address.aimAtActive}
+          onChange={(visibility, aimAtActive) =>
+            onChange({
+              ...address,
+              visibility,
+              aimAtActive,
+              audienceAll: address.audienceAll && !address.targets.length,
+              includeFormer: false
+            })
+          }
+        />
         <FieldError>{lost ? t("publisherNoLongerAvailable", { name: lost.name }) : undefined}</FieldError>
       </div>
       <Field data-invalid={Boolean(error)}>
@@ -116,8 +132,7 @@ function AddressSummary({ address, options }: { address: PostAddress; options: P
       <motion.span key={JSON.stringify(address)} {...blurIn} transition={springs.morph} className="min-w-0">
         {address.audienceAll || targets.length ? (
           <span className="flex flex-wrap items-center gap-1.5">
-            <PostAudience {...address} targets={targets.slice(0, SUMMARY_TARGETS)} showVisibility />
-            {address.includeFormer ? <AssociationStatusBadge status="former" /> : null}
+            <PostAudience {...address} targets={targets.slice(0, SUMMARY_TARGETS)} />
             {hiddenTargets > 0 ? (
               <span className="text-muted-foreground">{t("moreTargets", { count: hiddenTargets })}</span>
             ) : null}

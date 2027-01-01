@@ -93,6 +93,7 @@ export const publishedPostColumns = {
   publisherGroupId: post.publisherGroupId,
   firstPublishedAt: post.firstPublishedAt,
   status: post.status,
+  visibility: post.visibility,
   audienceAll: post.audienceAll,
   aimAtActive: post.aimAtActive,
   includeFormer: post.includeFormer
@@ -157,6 +158,7 @@ export async function publishedReadModels<Row extends PublishedRow>(
       publisherGroupId: _publisherGroupId,
       firstPublishedAt: _firstPublishedAt,
       status: _status,
+      visibility: _visibility,
       ...visible
     } = row
     return [

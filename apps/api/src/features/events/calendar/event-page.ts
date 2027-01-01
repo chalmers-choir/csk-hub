@@ -161,6 +161,7 @@ async function readEvent(database: Database, eventId: string) {
       callTime: event.callTime,
       respondBy: event.respondBy,
       participationMode: event.participationMode,
+      visibility: event.visibility,
       audienceAll: event.audienceAll,
       aimAtActive: event.aimAtActive,
       includeFormer: event.includeFormer,

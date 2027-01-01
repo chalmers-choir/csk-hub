@@ -1,3 +1,4 @@
+import { associationMembership } from "@/core/db/schema/association-membership"
 import { afterAll, expect, test } from "bun:test"
 import { eq } from "drizzle-orm"
 import { event } from "@/core/db/schema/events"
@@ -44,6 +45,26 @@ describeWithDatabase("an Event for some that everyone in CSK may see", database,
       notAnswered: (view.notAnswered as { name: string }[]).map(({ name }) => name)
     }
   }
+
+  test("extra choir members see the Event without becoming expected respondents", async () => {
+    const { organiserGroupId, organiser, singer, visitor, targets } = await people()
+    const dk = await t.choir("DK")
+    await joining(visitor.member.id, dk)
+    await t.db
+      .insert(associationMembership)
+      .values({ userId: visitor.member.id, status: "passive", startDate: "2020-01-01" })
+    const eventId = await stored({
+      type: "Gig",
+      participationMode: "ResponseRequired",
+      organiserGroupId,
+      targets,
+      visibility: { csk: false, choirs: ["DK"], active: false, passive: true, former: false }
+    })
+    expect((await calendar(eventId, visitor)).entry).toMatchObject({ inAudience: false, response: null })
+    expect((await calendar(eventId, singer)).entry).toMatchObject({ inAudience: true })
+    expect(await responses(eventId, organiser)).toMatchObject({ notAnswered: ["Singer"] })
+    expect((await respond(eventId, visitor)).status).toBe(200)
+  })
 
   test("is listed for everyone, but asks and waits only for those it is for", async () => {
     const { organiserGroupId, organiser, singer, visitor, targets } = await people()

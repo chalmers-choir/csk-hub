@@ -70,12 +70,16 @@ async function address(page: Page, { audience, voice }: { audience: string; voic
   await dialog.getByRole("combobox", { name: "Group for target 1" }).click()
   await page.getByRole("option", { name: audience }).click()
   if (voice) {
-    await dialog.getByRole("checkbox", { name: "Aim at active members" }).click()
     await dialog.getByRole("combobox", { name: "Voice criterion" }).click()
     await page.getByRole("option", { name: voice, exact: true }).click()
   }
   await dialog.getByRole("button", { name: "Done" }).click()
   await expect(dialog).toBeHidden()
+  if (voice) {
+    await page.getByRole("button", { name: "Preferences" }).click()
+    await page.getByRole("checkbox", { name: "Aim at active members" }).click()
+    await page.getByRole("button", { name: "Done", exact: true }).click()
+  }
 }
 
 async function write(page: Page, title: string, text: string) {
@@ -128,9 +132,7 @@ test("a member publishes to a Choir; its singers see the Post unread, live, and 
   await write(writing, title, "Bring warm clothes.")
   // A Post without an audience cannot be published, and the Member keeps what they wrote.
   await writing.getByRole("button", { name: "Publish", exact: true }).click()
-  await expect(
-    writing.getByText("Choose who can read this post: All CSK or at least one audience target.")
-  ).toBeVisible()
+  await expect(writing.getByText("Choose an audience for this post.")).toBeVisible()
   await expect(writing.getByLabel("Title")).toHaveValue(title)
 
   await address(writing, { audience: choirName, voice: "Can sing B2" })
@@ -183,28 +185,40 @@ test("a member publishes to a Choir; its singers see the Post unread, live, and 
 })
 
 test("a member shows a Choir's Post to everyone, for whom it is never unread, and takes that back", async () => {
-  async function showTo(choice: string) {
+  await sql(
+    `insert into association_membership (user_id,status,start_date) values ($1,'active','2020-01-01') on conflict do nothing`,
+    [tenor.id]
+  )
+  async function showTo(enabled: boolean) {
     await writing.goto(`${personalPost}/edit`)
-    await writing.getByRole("button", { name: "Audience", exact: true }).click()
-    const dialog = writing.getByRole("dialog", { name: "Edit audience" })
-    await dialog.getByRole("radio", { name: choice, exact: true }).click()
+    await writing.getByRole("button", { name: "Preferences" }).click()
+    const dialog = writing.getByRole("dialog", { name: "Visibility" })
+    const csk = dialog.getByRole("switch", { name: "CSK" })
+    await expect(csk).toBeChecked({ checked: !enabled })
+    await csk.click()
+    for (const name of ["MK", "DK", "KK"]) {
+      const choir = dialog.getByRole("switch", { name })
+      await expect(choir).toBeChecked({ checked: enabled })
+      if (enabled) await expect(choir).toBeDisabled()
+      else await expect(choir).toBeEnabled()
+    }
     await dialog.getByRole("button", { name: "Done" }).click()
     await expect(dialog).toBeHidden()
     await writing.getByRole("button", { name: "Save changes", exact: true }).click()
     await expect(writing).toHaveURL(personalPost)
   }
 
-  await showTo("Everyone in CSK")
+  await showTo(true)
   await outside.goto("/news")
   const card = outside.getByRole("listitem").filter({ hasText: "Rehearsal moves to the crypt" })
-  await expect(card).toContainText(choirName)
+  await expect(card).toBeVisible()
   await expect(card).not.toContainText("For active members")
   await expect(card.getByRole("img", { name: "Unread" })).toHaveCount(0)
   await card.getByRole("link").click()
-  await expect(outside.getByText("For active members", { exact: true })).toBeVisible()
-  await expect(outside.getByText("Everyone in CSK can read it", { exact: true })).toBeVisible()
+  await expect(outside.getByRole("heading", { level: 1 })).toContainText("Rehearsal moves")
+  await expect(outside.getByText("Everyone in CSK can read it", { exact: true })).toHaveCount(0)
 
-  await showTo("Only the selected")
+  await showTo(false)
   await outside.goto(personalPost)
   await expect(outside.getByRole("heading", { level: 1, name: "Page not found" })).toBeVisible()
 })

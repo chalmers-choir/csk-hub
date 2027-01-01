@@ -1,3 +1,4 @@
+import type { Visibility } from "@csk-hub/shared/shared/visibility"
 import { GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
 import type { EventType } from "@csk-hub/shared/features/events/model"
 import type { VoiceDivision, VoiceFamily } from "@csk-hub/shared/features/voice/model"
@@ -102,6 +103,7 @@ export async function withEventPermission<T>(
     proposed?: {
       organiserGroupId: string | null
       type?: EventType
+      visibility?: Visibility
       audienceAll?: boolean
       targets?: readonly TargetInput[]
       voiceCapabilityTargetsSupported?: boolean
@@ -157,6 +159,7 @@ export async function withEventPermission<T>(
             // Without a stored Event the policy denies before reading this; "Other" only fills the shape.
             proposedEvent: {
               type: proposed?.type ?? resource?.type ?? "Other",
+              visibility: proposed?.visibility ?? resource?.visibility,
               audienceAll: proposed?.audienceAll ?? resource?.audienceAll ?? false,
               targets: proposed?.targets ? targetFacts(facts, proposed.targets) : targets
             }

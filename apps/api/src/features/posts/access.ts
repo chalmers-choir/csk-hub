@@ -3,7 +3,7 @@ import { VOICE_FAMILIES } from "@csk-hub/shared/features/voice/model"
 import { and, eq, exists, inArray, isNull, not, notExists, or, sql } from "drizzle-orm"
 import { AuthorizationDeniedError, type RequestAuthorization } from "@/core/authz"
 import type { AuthorizationActor, PostAddress, PostRelationships } from "@/core/authz/model"
-import { currentPostMemberships, matchesPostTarget } from "@/core/authz/post-audience"
+import { currentPostMemberships, matchesPostTarget, postReaderChoirs } from "@/core/authz/post-audience"
 import { canManagePostsOf } from "@/core/authz/post-policies"
 import type { Database, Transaction } from "@/core/db"
 import { post, postTarget } from "@/core/db/schema/posts"
@@ -110,6 +110,17 @@ function matchesSomeTarget(database: Database, actor: AuthorizationActor, relati
   )
 }
 
+/** Additional readers never participate in the unread predicate. */
+function extraReader(actor: AuthorizationActor, relationships: PostRelationships) {
+  const status = relationships.associationStatus
+  if (!status) return sql`false`
+  const contains = (fields: object) => sql`${post.visibility} @> ${JSON.stringify(fields)}::jsonb`
+  return and(
+    contains({ [status]: true }),
+    or(contains({ csk: true }), ...postReaderChoirs(actor, relationships).map((name) => contains({ choirs: [name] })))
+  )
+}
+
 /** SQL equivalent of post.read for published content; authors and managers retain their access. */
 export function publishedPostVisibility(
   database: Database,
@@ -124,6 +135,7 @@ export function publishedPostVisibility(
           and(isNull(post.publisherGroupId), eq(post.authorId, actor.userId)),
           inArray(post.publisherGroupId, managedPostGroupIds(actor, relationships)),
           openToEveryone(relationships),
+          extraReader(actor, relationships),
           matchesSomeTarget(database, actor, relationships)
         )
   )

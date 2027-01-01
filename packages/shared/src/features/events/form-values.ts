@@ -1,3 +1,4 @@
+import type { Visibility } from "../../shared/visibility"
 import type { IsoDate, LocalDateTime } from "../../core/dates"
 import type { RichTextDocument } from "../rich-text/document"
 import type { VoiceDivision, VoiceFamily } from "../voice/model"
@@ -42,6 +43,7 @@ export type EventFormValues = {
   visibleToAll: boolean
   /** Only counts when everyone may see it. */
   includeFormer: boolean
+  visibility?: Visibility
   aimAtActive: boolean
   details: { label: string; value: string }[]
   /** Blank for no limit. */

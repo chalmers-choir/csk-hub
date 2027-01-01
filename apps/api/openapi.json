@@ -2626,6 +2626,42 @@
                 "type": "string",
                 "nullable": true
               },
+              "visibility": {
+                "type": "object",
+                "properties": {
+                  "csk": {
+                    "type": "boolean"
+                  },
+                  "choirs": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "MK",
+                        "DK",
+                        "KK"
+                      ]
+                    },
+                    "maxItems": 3
+                  },
+                  "active": {
+                    "type": "boolean"
+                  },
+                  "passive": {
+                    "type": "boolean"
+                  },
+                  "former": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "csk",
+                  "choirs",
+                  "active",
+                  "passive",
+                  "former"
+                ]
+              },
               "audienceAll": {
                 "type": "boolean"
               },
@@ -3935,6 +3971,42 @@
             "type": "boolean",
             "description": "Whether everyone in CSK may see it. Without targets it is for everyone too; with targets, only for those. An Event needs this, targets or both."
           },
+          "visibility": {
+            "type": "object",
+            "properties": {
+              "csk": {
+                "type": "boolean"
+              },
+              "choirs": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "MK",
+                    "DK",
+                    "KK"
+                  ]
+                },
+                "maxItems": 3
+              },
+              "active": {
+                "type": "boolean"
+              },
+              "passive": {
+                "type": "boolean"
+              },
+              "former": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "csk",
+              "choirs",
+              "active",
+              "passive",
+              "former"
+            ]
+          },
           "aimAtActive": {
             "type": "boolean"
           },
@@ -4276,6 +4348,42 @@
           "visibleToAll": {
             "type": "boolean",
             "description": "For the targets, but everyone in CSK may see it. Saved as `audienceAll` together with targets."
+          },
+          "visibility": {
+            "type": "object",
+            "properties": {
+              "csk": {
+                "type": "boolean"
+              },
+              "choirs": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "MK",
+                    "DK",
+                    "KK"
+                  ]
+                },
+                "maxItems": 3
+              },
+              "active": {
+                "type": "boolean"
+              },
+              "passive": {
+                "type": "boolean"
+              },
+              "former": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "csk",
+              "choirs",
+              "active",
+              "passive",
+              "former"
+            ]
           },
           "aimAtActive": {
             "type": "boolean"
@@ -12150,6 +12258,43 @@
                     "nullable": true,
                     "format": "uuid"
                   },
+                  "visibility": {
+                    "type": "object",
+                    "properties": {
+                      "csk": {
+                        "type": "boolean"
+                      },
+                      "choirs": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "MK",
+                            "DK",
+                            "KK"
+                          ]
+                        },
+                        "maxItems": 3
+                      },
+                      "active": {
+                        "type": "boolean"
+                      },
+                      "passive": {
+                        "type": "boolean"
+                      },
+                      "former": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "csk",
+                      "choirs",
+                      "active",
+                      "passive",
+                      "former"
+                    ],
+                    "description": "Additional readers outside the audience. Active and Former together require Passive."
+                  },
                   "audienceAll": {
                     "type": "boolean",
                     "description": "Whether everyone in CSK may read it. Without targets it is for everyone too; with targets, for those."
@@ -12447,6 +12592,43 @@
                     "nullable": true,
                     "format": "uuid"
                   },
+                  "visibility": {
+                    "type": "object",
+                    "properties": {
+                      "csk": {
+                        "type": "boolean"
+                      },
+                      "choirs": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "MK",
+                            "DK",
+                            "KK"
+                          ]
+                        },
+                        "maxItems": 3
+                      },
+                      "active": {
+                        "type": "boolean"
+                      },
+                      "passive": {
+                        "type": "boolean"
+                      },
+                      "former": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "csk",
+                      "choirs",
+                      "active",
+                      "passive",
+                      "former"
+                    ],
+                    "description": "Additional readers outside the audience. Active and Former together require Passive."
+                  },
                   "audienceAll": {
                     "type": "boolean",
                     "description": "Whether everyone in CSK may read it. Without targets it is for everyone too; with targets, for those."
@@ -12653,6 +12835,43 @@
                     "type": "string",
                     "nullable": true,
                     "format": "uuid"
+                  },
+                  "visibility": {
+                    "type": "object",
+                    "properties": {
+                      "csk": {
+                        "type": "boolean"
+                      },
+                      "choirs": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "MK",
+                            "DK",
+                            "KK"
+                          ]
+                        },
+                        "maxItems": 3
+                      },
+                      "active": {
+                        "type": "boolean"
+                      },
+                      "passive": {
+                        "type": "boolean"
+                      },
+                      "former": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "csk",
+                      "choirs",
+                      "active",
+                      "passive",
+                      "former"
+                    ],
+                    "description": "Additional readers outside the audience. Active and Former together require Passive."
                   },
                   "audienceAll": {
                     "type": "boolean",

@@ -32,6 +32,7 @@ export function NewEventScreen({ organiser }: { organiser?: string }) {
       </div>
       {chosen ? (
         <EventForm
+          key={chosen.id}
           mutation={createEventMutation}
           onSaved={(created) => void navigate({ to: "/events/manage/$eventId", params: { eventId: created.id } })}
           initial={{
@@ -41,7 +42,7 @@ export function NewEventScreen({ organiser }: { organiser?: string }) {
             organiserGroupId: chosen.id === "unassigned" ? "" : chosen.id
           }}
           options={options}
-          unsavedSlot="new"
+          unsavedSlot={`new.${chosen.id}`}
           submitLabel={t("newPage.submit")}
           cancel={linkOptions({ to: "/events/manage" })}
         />

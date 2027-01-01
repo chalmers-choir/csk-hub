@@ -98,14 +98,18 @@ test("an organiser creates and publishes an Event, and only its audience sees it
   await pickNextMonth(organising, "Starts")
   await organising.getByRole("textbox", { name: "Starts Time" }).fill("18:00")
   await expect(organising.getByText(`Organising as: ${gigName}`, { exact: true })).toBeVisible()
+  await organising.getByRole("button", { name: "Audience", exact: true }).click()
   await organising.getByRole("radio", { name: "Selected audience" }).click()
   await organising.getByRole("button", { name: "Add target" }).click()
   await choose(organising, "Group for target 1", choirName)
   await choose(organising, "Voice criterion", "B")
   await expect(organising.getByRole("combobox", { name: "Voice criterion" })).toContainText("B")
   await choose(organising, "Voice criterion", "Can sing B1")
+  await organising.getByRole("dialog").getByRole("button", { name: "Done" }).click()
+  await organising.getByRole("button", { name: "Preferences" }).click()
   await organising.getByRole("checkbox", { name: "Aim at active members" }).click()
-  await expect(organising.getByRole("combobox", { name: "Voice criterion" })).toContainText("Can sing B1")
+  await organising.getByRole("dialog").getByRole("button", { name: "Done" }).click()
+  await expect(organising.getByRole("button", { name: "Audience", exact: true })).toContainText("Can sing B1")
   await expect(organising.getByRole("button", { name: "Add detail" })).toBeHidden()
   await organising.getByText("Advanced settings", { exact: true }).click()
   await organising.getByRole("button", { name: "Add detail" }).click()
@@ -116,7 +120,7 @@ test("an organiser creates and publishes an Event, and only its audience sees it
   managementPath = new URL(organising.url()).pathname
   await expect(organising.getByRole("heading", { level: 1, name: new RegExp(title) })).toContainText("Draft")
 
-  await expect(organising.getByRole("combobox", { name: "Voice criterion" })).toContainText("Can sing B1")
+  await expect(organising.getByRole("button", { name: "Audience", exact: true })).toContainText("Can sing B1")
 
   // A Draft is for its managers only.
   await singing.goto(managementPath.replace("/manage", ""))
@@ -225,9 +229,25 @@ test("a member answers No with an Absence reason, which only they and the organi
 
 test("an organiser shows an Event to everyone, who see it is for others, and takes that back", async () => {
   const upcoming = administering.getByRole("main").getByRole("link", { name: new RegExp(title) })
-  async function showTo(choice: string) {
+  await sql(
+    `insert into association_membership (user_id,status,start_date) values ($1,'active','2020-01-01') on conflict do nothing`,
+    [admin.id]
+  )
+  async function showTo(enabled: boolean) {
     await organising.goto(managementPath)
-    await organising.getByRole("radio", { name: choice, exact: true }).click()
+    await organising.getByRole("button", { name: "Preferences" }).click()
+    const dialog = organising.getByRole("dialog", { name: "Visibility" })
+    const csk = dialog.getByRole("switch", { name: "CSK" })
+    await expect(csk).toBeChecked({ checked: !enabled })
+    await csk.click()
+    for (const name of ["MK", "DK", "KK"]) {
+      const choir = dialog.getByRole("switch", { name })
+      await expect(choir).toBeChecked({ checked: enabled })
+      if (enabled) await expect(choir).toBeDisabled()
+      else await expect(choir).toBeEnabled()
+    }
+    await dialog.getByRole("button", { name: "Done" }).click()
+    await expect(dialog).toBeHidden()
     await organising.getByRole("button", { name: "Save changes" }).click()
     await expect(organising).toHaveURL(managementPath.replace("/manage", ""))
     // The Admin's own calendar holds only what they would see without the role.
@@ -235,16 +255,16 @@ test("an organiser shows an Event to everyone, who see it is for others, and tak
     await expect(administering.getByRole("heading", { level: 1 })).toBeVisible()
   }
 
-  await showTo("Everyone in CSK")
+  await showTo(true)
   await expect(upcoming).toContainText("Other audience")
   await expect(upcoming.getByTitle(/^Not answered/)).toHaveCount(0)
   await upcoming.click()
   await expect(administering.getByText(`Can sing B1 in ${choirName}`, { exact: true })).toBeVisible()
   await expect(administering.getByText("For active members", { exact: true })).toBeVisible()
-  await expect(administering.getByText("Everyone in CSK can see it", { exact: true })).toBeVisible()
+  await expect(administering.getByText("Everyone in CSK can see it", { exact: true })).toHaveCount(0)
   await expect(administering.getByText("Are you coming?")).toBeVisible()
 
-  await showTo("Only the selected")
+  await showTo(false)
   await expect(upcoming).toHaveCount(0)
 })
 

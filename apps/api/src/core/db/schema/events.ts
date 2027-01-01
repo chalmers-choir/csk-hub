@@ -1,3 +1,4 @@
+import type { Visibility } from "@csk-hub/shared/shared/visibility"
 import {
   EVENT_STATUS_VALUES,
   EVENT_TYPE_VALUES,
@@ -117,6 +118,7 @@ export const event = pgTable(
     organiserGroupId: uuid("organiser_group_id").references(() => group.id, { onDelete: "restrict" }),
     // No database default: a forgotten audience would address all of CSK. Without this and without Targets the
     // Event is for nobody, so a Target that goes missing hides the Event instead of showing it to everyone.
+    visibility: jsonb("visibility").$type<Visibility>(),
     audienceAll: boolean("audience_all").notNull(),
     // Everyone in CSK leaves out Former members unless the organiser includes them.
     aimAtActive: boolean("aim_at_active").default(false).notNull(),

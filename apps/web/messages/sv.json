@@ -341,7 +341,7 @@
       "invalidEmail": "Ange en giltig e-postadress.",
       "passwordsMismatch": "Lösenorden matchar inte.",
       "audienceTargetIncomplete": "Välj en grupp eller ett stämval, eller ta bort målgruppen.",
-      "audienceRequired": "Välj vem som kan läsa inlägget: Alla i CSK eller minst en målgrupp."
+      "audienceRequired": "Välj en målgrupp för inlägget."
     }
   },
   "Ui": {
@@ -502,6 +502,20 @@
     "voiceInCsk": "{voice} i CSK"
   },
   "Audience": {
+    "preferences": "Inställningar",
+    "visibilityTitle": "Synlighet",
+    "visibilityHelp": "Målgruppen kan alltid läsa inlägget. Välj vilka fler som får läsa det utan att få en avisering.",
+    "choirs": "Körer",
+    "membership": "Medlemskap",
+    "invalidMembership": "Välj även passiva medlemmar för att inkludera både aktiva och tidigare medlemmar.",
+    "active": "Aktiva",
+    "passive": "Passiva",
+    "former": "Tidigare",
+    "eventVisibilityHelp": "Målgruppen kan alltid se evenemanget. Välj vilka fler som får se det utan att förväntas svara.",
+    "postAimHelp": "Passiva och tidigare medlemmar får ingen avisering och inlägget markeras inte som oläst för dem.",
+    "eventAimHelp": "Passiva och tidigare medlemmar kan svara men räknas inte som obesvarade.",
+    "done": "Klar",
+    "editTitle": "Redigera målgrupp",
     "aimAtActive": "Rikta till aktiva medlemmar",
     "aimHelp": "Passiva och tidigare medlemmar har samma åtkomst men får ingen avisering eller uppmaning att svara. Personer utan medlemsstatus räknas med.",
     "forActive": "För aktiva medlemmar",

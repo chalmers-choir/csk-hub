@@ -72,6 +72,7 @@ export function eventBody(values: EventFormValues): EventForm {
           voiceFamily: row.voiceFamily || undefined,
           voiceCapability: row.voiceCapability || undefined
         })),
+    visibility: values.visibility,
     aimAtActive: values.aimAtActive,
     includeFormer: openToAll && values.includeFormer,
     details: values.details.map(({ label, value }) => ({ label, value })),

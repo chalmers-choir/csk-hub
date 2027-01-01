@@ -1,5 +1,6 @@
+import type { Visibility } from "@csk-hub/shared/shared/visibility"
 import { type IsoDate, periodIncludes, stockholmDate } from "@csk-hub/shared/core/dates"
-import { type GroupType } from "@csk-hub/shared/core/org-structure"
+import { GroupType } from "@csk-hub/shared/core/org-structure"
 import { type AssociationStatus, expectedToRespond } from "@csk-hub/shared/features/user-management/association"
 import { type AudienceTarget, matchesTarget, type VoiceDivision } from "./audience-target"
 
@@ -8,6 +9,7 @@ import { type AudienceTarget, matchesTarget, type VoiceDivision } from "./audien
 
 export type AudienceMembership = {
   groupId: string
+  groupName?: string | null
   groupType: GroupType
   /** The Choir the group belongs to; null for a CSK-wide group, a Choir among them. */
   choirId: string | null
@@ -31,6 +33,7 @@ export type AudienceEvent = {
   audienceAll: boolean
   /** Only matters when everyone may see it. */
   includeFormer: boolean
+  visibility?: Visibility | null
   aimAtActive?: boolean
   targets: readonly AudienceTarget[]
 }
@@ -59,14 +62,25 @@ export function inAudience(member: AudienceMember, event: AudienceEvent, now?: D
  * someone who took part keeps their access after leaving.
  */
 export function isOpenTo(member: AudienceMember, event: AudienceEvent, now?: Date): boolean {
-  return isOpenToEveryone(member, event) || matchesTargets(member, event, now)
+  if (isOpenToEveryone(member, event) || matchesTargets(member, event, now)) return true
+  const visibility = event.visibility
+  if (!visibility) return false
+  const day = stockholmDate(event.startsAt)
+  const status = member.associationPeriods.find((period) => periodIncludes(period, day))?.status
+  if (!status || !visibility[status]) return false
+  return (
+    visibility.csk ||
+    countingMemberships(member, event, now).some(
+      (m) => m.groupType === GroupType.Choir && visibility.choirs.some((name) => name === m.groupName)
+    )
+  )
 }
 
 function isOpenToEveryone(member: AudienceMember, { startsAt, audienceAll, includeFormer }: AudienceEvent): boolean {
   return audienceAll && (includeFormer || !isFormerOn(member, stockholmDate(startsAt)))
 }
 
-function matchesTargets(member: AudienceMember, event: AudienceEvent, now: Date | undefined): boolean {
+function countingMemberships(member: AudienceMember, event: AudienceEvent, now?: Date) {
   const eventDay = stockholmDate(event.startsAt)
   let counting = member.memberships.filter((membership) => periodIncludes(membership, eventDay))
 
@@ -75,6 +89,11 @@ function matchesTargets(member: AudienceMember, event: AudienceEvent, now: Date 
     counting = counting.filter(({ endDate }) => endDate === null || endDate > today)
   }
 
+  return counting
+}
+
+function matchesTargets(member: AudienceMember, event: AudienceEvent, now?: Date): boolean {
+  const counting = countingMemberships(member, event, now)
   return event.targets.some((target) => matchesTarget(target, counting, member.voiceCapabilities))
 }
 

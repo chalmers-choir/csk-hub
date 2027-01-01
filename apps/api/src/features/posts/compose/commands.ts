@@ -69,6 +69,8 @@ async function writePost<Saved extends { id: string }>(
       if (existing && resource?.revision !== existing.revision) return { status: "conflict" as const }
 
       if (content) {
+        // An older editor cannot silently drop the extra readers on a text edit.
+        if (resource?.visibility && !content.visibility) return { status: "unauthorized" as const }
         if (
           content.voiceCapabilityTargetsSupported === false &&
           (resource?.aimAtActive || targets.some(({ voiceCapability }) => voiceCapability))

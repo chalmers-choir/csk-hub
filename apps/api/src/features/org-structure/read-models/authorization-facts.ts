@@ -114,10 +114,13 @@ export async function getPostRefreshFacts(database: Database) {
   const [snapshot] = await database
     .select({
       users: asJson<Awaited<typeof users>>(users, sql`"id", "role", "associationStatus"`),
-      groups: asJson<Awaited<typeof groups>>(groups, sql`"id", "type", "active", "choirId", "organisationYear"`),
+      groups: asJson<Awaited<typeof groups>>(
+        groups,
+        sql`"name", "id", "type", "active", "choirId", "organisationYear"`
+      ),
       memberships: asJson<Awaited<typeof memberships>>(
         memberships,
-        sql`"userId", "groupId", "groupType", "choirId", "voice", "startDate", "endDate"`
+        sql`"userId", "groupId", "groupType", "groupName", "choirId", "voice", "startDate", "endDate"`
       ),
       positionAppointments: asJson<Awaited<typeof appointments>>(
         appointments,
@@ -154,6 +157,7 @@ function listAppointments(database: Database, userId?: string) {
 }
 
 const postGroupColumns = {
+  name: group.name,
   id: group.id,
   type: group.type,
   active: group.active,

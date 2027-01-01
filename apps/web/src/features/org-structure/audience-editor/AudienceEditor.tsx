@@ -1,6 +1,5 @@
 import { useId } from "react"
 import { useTranslations } from "@/core/i18n/translations"
-import { Checkbox } from "@/shared/ui/base/checkbox"
 import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/shared/ui/base/field"
 import { RadioGroup, RadioGroupItem } from "@/shared/ui/base/radio-group"
 import { AnimatePresence } from "motion/react"
@@ -11,17 +10,12 @@ export type { AudienceTarget }
 export type AudienceValue = {
   /** Blank until someone chooses, for an editor that must not suggest everyone. */
   kind: "all" | "targets" | ""
-  /** With chosen Targets, whether everyone in CSK may see it all the same. */
-  visibleToAll: boolean
-  /** Only counts when everyone may see it, which otherwise leaves out Former members. */
-  includeFormer: boolean
-  aimAtActive: boolean
   /** Kept while everyone is chosen, so that changing back loses nothing. */
   targets: AudienceTarget[]
 }
 
 /**
- * Who a Post or an Event is for: everyone in CSK, or chosen Groups and Voices, and whether others may see it too.
+ * Who a Post or an Event is for: everyone in CSK, or chosen Groups and Voices.
  * The rows keep their own keys, so remount it with a new `key` when the Targets change from outside.
  */
 export function AudienceEditor({
@@ -35,11 +29,7 @@ export function AudienceEditor({
   /** What is wrong with the audience as a whole. */
   error?: string
 }) {
-  const t = useTranslations("Audience")
-  const activeId = useId()
-  const { kind, visibleToAll, includeFormer, targets } = value
-  const isOpenToAll = kind === "all" || (kind === "targets" && visibleToAll)
-
+  const { kind, targets } = value
   return (
     <div className="flex flex-col gap-4">
       <AudienceChoice
@@ -57,30 +47,6 @@ export function AudienceEditor({
           />
         ) : null}
       </AnimatePresence>
-      {kind === "targets" ? (
-        <VisibilityChoice visibleToAll={visibleToAll} onChange={(next) => onChange({ ...value, visibleToAll: next })} />
-      ) : null}
-      {isOpenToAll ? (
-        <IncludeFormer checked={includeFormer} onChange={(next) => onChange({ ...value, includeFormer: next })} />
-      ) : null}
-      {kind !== "" ? (
-        <div className="flex flex-col gap-1">
-          <Field orientation="horizontal">
-            <Checkbox
-              id={activeId}
-              checked={value.aimAtActive}
-              aria-describedby={`${activeId}-help`}
-              onCheckedChange={(aimAtActive) => onChange({ ...value, aimAtActive })}
-            />
-            <FieldLabel htmlFor={activeId} className="font-normal">
-              {t("aimAtActive")}
-            </FieldLabel>
-          </Field>
-          <p id={`${activeId}-help`} className="pl-6 text-xs text-muted-foreground">
-            {t("aimHelp")}
-          </p>
-        </div>
-      ) : null}
       <FieldError>{error}</FieldError>
     </div>
   )
@@ -106,28 +72,6 @@ function AudienceChoice({
       value={value}
       invalid={invalid}
       onChange={(next) => onChange(next as AudienceValue["kind"])}
-    />
-  )
-}
-
-/** Who may see what is meant for the chosen Targets. */
-function VisibilityChoice({
-  visibleToAll,
-  onChange
-}: {
-  visibleToAll: boolean
-  onChange: (visibleToAll: boolean) => void
-}) {
-  const t = useTranslations("Audience")
-  return (
-    <Choices
-      legend={t("visibility")}
-      choices={[
-        { value: "targets", label: t("visibleToTargets") },
-        { value: "all", label: t("visibleToAll") }
-      ]}
-      value={visibleToAll ? "all" : "targets"}
-      onChange={(next) => onChange(next === "all")}
     />
   )
 }
@@ -160,18 +104,5 @@ function Choices({
         ))}
       </RadioGroup>
     </FieldSet>
-  )
-}
-
-function IncludeFormer({ checked, onChange }: { checked: boolean; onChange: (checked: boolean) => void }) {
-  const t = useTranslations("Audience")
-  const id = useId()
-  return (
-    <Field orientation="horizontal">
-      <Checkbox id={id} checked={checked} onCheckedChange={onChange} />
-      <FieldLabel htmlFor={id} className="font-normal">
-        {t("includeFormer")}
-      </FieldLabel>
-    </Field>
   )
 }

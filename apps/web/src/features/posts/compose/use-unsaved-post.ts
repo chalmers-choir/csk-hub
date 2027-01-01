@@ -1,3 +1,4 @@
+import { visibilitySchema } from "@csk-hub/shared/shared/visibility"
 import { postTargetValuesSchema } from "@csk-hub/shared/features/posts/compose/schemas"
 import { postDocument } from "@csk-hub/shared/features/posts/post-document"
 import { useRef } from "react"
@@ -12,14 +13,16 @@ export type UnsavedPost = { title: string; body: RichTextDocument | undefined } 
 
 function parseStoredPost(value: unknown): StoredPost | null {
   if (typeof value !== "object" || value === null) return null
-  const { title, body, publisherGroupId, audienceAll, aimAtActive, includeFormer, targets } =
+  const { title, body, publisherGroupId, visibility, audienceAll, aimAtActive, includeFormer, targets } =
     value as Partial<StoredPost>
   if (typeof title !== "string") return null
+  const parsedVisibility = visibilitySchema.safeParse(visibility)
   const parsedTargets = postTargetValuesSchema.safeParse(targets)
   return {
     title,
     body: typeof body === "string" ? body : null,
     ...(publisherGroupId === null || typeof publisherGroupId === "string" ? { publisherGroupId } : {}),
+    ...(parsedVisibility.success ? { visibility: parsedVisibility.data } : {}),
     ...(typeof audienceAll === "boolean" ? { audienceAll } : {}),
     ...(typeof aimAtActive === "boolean" ? { aimAtActive } : {}),
     ...(typeof includeFormer === "boolean" ? { includeFormer } : {}),
@@ -72,6 +75,7 @@ export function useUnsavedPost({ slot, version, initial }: { slot: string; versi
         title: initialTitle,
         body: initialBody ? JSON.stringify(initialBody) : null,
         ...(publisherGroupId !== undefined ? { publisherGroupId } : {}),
+        ...(initial.visibility ? { visibility: initial.visibility } : {}),
         ...(audienceAll !== undefined ? { audienceAll } : {}),
         ...(aimAtActive !== undefined ? { aimAtActive } : {}),
         ...(includeFormer !== undefined ? { includeFormer } : {}),

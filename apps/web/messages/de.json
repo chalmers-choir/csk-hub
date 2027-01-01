@@ -341,7 +341,7 @@
       "invalidEmail": "Gib eine gültige E-Mail-Adresse ein.",
       "passwordsMismatch": "Die Passwörter stimmen nicht überein.",
       "audienceTargetIncomplete": "Wähle eine Gruppe oder ein Stimmkriterium oder entferne diese Zielgruppe.",
-      "audienceRequired": "Wähle, wer diesen Beitrag lesen darf: Alle CSK oder mindestens eine Zielgruppe."
+      "audienceRequired": "Wähle eine Zielgruppe für diesen Beitrag."
     }
   },
   "Ui": {
@@ -502,6 +502,20 @@
     "voiceInCsk": "{voice} in CSK"
   },
   "Audience": {
+    "preferences": "Einstellungen",
+    "visibilityTitle": "Sichtbarkeit",
+    "visibilityHelp": "Die Zielgruppe kann den Beitrag immer lesen. Wähle, wer ihn zusätzlich ohne Benachrichtigung lesen darf.",
+    "choirs": "Chöre",
+    "membership": "Mitgliedschaft",
+    "invalidMembership": "Wähle auch passive Mitglieder aus, um aktive und ehemalige Mitglieder einzuschließen.",
+    "active": "Aktive",
+    "passive": "Passive",
+    "former": "Ehemalige",
+    "eventVisibilityHelp": "Die Zielgruppe sieht den Termin immer. Wähle, wer ihn zusätzlich sehen darf, ohne antworten zu müssen.",
+    "postAimHelp": "Passive und ehemalige Mitglieder erhalten keine Benachrichtigung und keine Ungelesen-Markierung.",
+    "eventAimHelp": "Passive und ehemalige Mitglieder dürfen antworten, zählen aber nicht als ausstehend.",
+    "done": "Fertig",
+    "editTitle": "Zielgruppe bearbeiten",
     "aimAtActive": "An aktive Mitglieder richten",
     "aimHelp": "Passive und ehemalige Mitglieder behalten ihren Zugriff, erhalten aber keine Benachrichtigung oder Aufforderung zur Antwort. Personen ohne Mitgliedsstatus zählen dazu.",
     "forActive": "Für aktive Mitglieder",

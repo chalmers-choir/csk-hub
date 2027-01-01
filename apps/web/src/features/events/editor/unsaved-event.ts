@@ -1,3 +1,4 @@
+import { visibilitySchema } from "@csk-hub/shared/shared/visibility"
 import { eventDocument } from "@csk-hub/shared/features/events/event-document"
 import type { EventFormValues } from "@csk-hub/shared/features/events/form-values"
 import {
@@ -65,6 +66,8 @@ export function parseStoredEvent(value: unknown): EventFormValues | null {
   const text = (field: string) => (typeof stored[field] === "string" ? (stored[field] as string) : "")
   const list = (field: string) => rows(stored[field])
 
+  const visibility = visibilitySchema.optional().safeParse(stored.visibility)
+  if (!visibility.success) return null
   const targets: EventFormValues["targets"] = []
   for (const row of list("targets")) {
     const voice = row.voiceFamily
@@ -93,6 +96,7 @@ export function parseStoredEvent(value: unknown): EventFormValues | null {
     // A copy from before everyone was a choice of its own must be given an audience again, not shown to everyone.
     audienceAll: stored.audienceAll === true,
     visibleToAll: stored.visibleToAll === true,
+    ...(visibility.data ? { visibility: visibility.data } : {}),
     aimAtActive: stored.aimAtActive === true,
     includeFormer: stored.includeFormer === true,
     details: list("details").map((row) => ({

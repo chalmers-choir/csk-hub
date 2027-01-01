@@ -67,6 +67,7 @@ export function PostFields({
         selector={({ values }) =>
           [
             values.publisherGroupId,
+            values.visibility,
             values.audienceAll,
             values.aimAtActive,
             values.includeFormer,
@@ -74,12 +75,13 @@ export function PostFields({
           ] as const
         }
       >
-        {([publisherGroupId, audienceAll, aimAtActive, includeFormer, targets]) => (
+        {([publisherGroupId, visibility, audienceAll, aimAtActive, includeFormer, targets]) => (
           <PostAddressFields
-            value={{ publisherGroupId, audienceAll, aimAtActive, includeFormer, targets }}
+            value={{ publisherGroupId, visibility, audienceAll, aimAtActive, includeFormer, targets }}
             options={options}
             identityFixed={identityFixed}
             onChange={(address) => {
+              form.setFieldValue("visibility", address.visibility)
               form.setFieldValue("audienceAll", address.audienceAll)
               form.setFieldValue("aimAtActive", address.aimAtActive)
               form.setFieldValue("includeFormer", address.includeFormer)

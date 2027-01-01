@@ -25,6 +25,7 @@ mock.module("@/shared/ui/base/dialog", () => ({
   DialogContent: ({ children }: { children: ReactNode }) =>
     useContext(DialogContext).open ? createPortal(<div role="dialog">{children}</div>, document.body) : null,
   DialogHeader: ({ children }: { children: ReactNode }) => children,
+  DialogDescription: ({ children }: { children: ReactNode }) => children,
   DialogTitle: ({ children }: { children: ReactNode }) => children,
   DialogClose: ({ render, children }: { render: ReactElement<object>; children: ReactNode }) => {
     const { onOpenChange } = useContext(DialogContext)
@@ -124,40 +125,33 @@ test("the address changes only once the dialog applies it", async () => {
     { publisherGroupId: choir.id, audienceAll: true, aimAtActive: false, includeFormer: false, targets: [] }
   ])
 
-  await click(button("Edit"))
-  await click(label("Include former members"))
-  await click(button("Done"))
-  expect(changes.at(-1)).toEqual({
-    publisherGroupId: choir.id,
-    audienceAll: true,
-    aimAtActive: false,
-    includeFormer: true,
-    targets: []
-  })
-  expect(button("Edit").textContent).toContain("CSKFormer")
-  expect(button("Edit").textContent).not.toContain("All CSK")
+  expect(button("Edit").textContent).not.toContain("Former")
 })
 
-test("aiming at active members preserves the capability and the visibility choice", async () => {
+test("preferences apply separately from the chosen targets and require passive between active and former", async () => {
   const targets = [{ groupId: choir.id, voiceFamily: null, voiceCapability: "B2" as const }]
-  const changes = await open({ ...UNADDRESSED, targets, audienceAll: true })
-  await click(button("Edit"))
+  const changes = await open({ ...UNADDRESSED, targets })
+  await click(button("Preferences"))
+  await click(label("Former"))
+  await click(label("Passive"))
+  expect(button("Done").disabled).toBe(true)
+  await click(label("Passive"))
+  expect(button("Done").disabled).toBe(false)
   await click(label("Aim at active members"))
   await click(button("Done"))
-  expect(changes.at(-1)).toEqual({ ...UNADDRESSED, targets, audienceAll: true, aimAtActive: true })
-  expect(button("Edit").textContent).toContain("For active members")
+  expect(changes.at(-1)).toMatchObject({
+    targets,
+    aimAtActive: true,
+    visibility: { active: true, passive: true, former: true }
+  })
+  await click(button("Edit"))
+  expect(document.querySelector('[role="dialog"]')?.textContent).not.toContain("Visibility")
+  await click(button("Cancel"))
 })
 
-test("a Post for a Choir can be shown to everyone, but losing its last target doesn't address everyone", async () => {
+test("removing the last target never addresses everyone", async () => {
   const targets = [{ groupId: choir.id, voiceFamily: null, voiceCapability: null }]
   const changes = await open({ ...UNADDRESSED, targets })
-
-  await click(button("Edit"))
-  await click(label("Everyone in CSK"))
-  await click(button("Done"))
-  expect(changes.at(-1)).toEqual({ ...UNADDRESSED, audienceAll: true, targets })
-  expect(button("Edit").textContent).toContain("KammarkörenEveryone in CSK can read it")
-
   await click(button("Edit"))
   const remove = document.querySelector('[aria-label="Remove target 1"]')
   if (!remove) throw new Error("Missing the button that removes the target")

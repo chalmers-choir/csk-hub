@@ -1,3 +1,4 @@
+import { visibilitySchema } from "@csk-hub/shared/shared/visibility"
 import { createRoute, z } from "@hono/zod-openapi"
 import { createRouter, errorResponses, instant, jsonResponse, notFound, requireMember } from "@/core/http"
 import { GroupLabelSchema } from "@/features/org-structure"
@@ -55,6 +56,7 @@ const EditablePostSchema = z
       state: z.enum(["draft", "published"]),
       savedAt: instant(),
       publisherGroupId: z.string().nullable(),
+      visibility: visibilitySchema.optional(),
       audienceAll: z.boolean(),
       aimAtActive: z.boolean(),
       includeFormer: z.boolean(),

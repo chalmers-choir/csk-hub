@@ -23,6 +23,7 @@ export type EditablePost = {
   state: "draft" | "published"
   savedAt: Date
   publisherGroupId: string | null
+  visibility?: NonNullable<typeof post.$inferSelect.visibility>
   audienceAll: boolean
   aimAtActive: boolean
   includeFormer: boolean
@@ -92,6 +93,7 @@ export async function getEditablePost(
         savedAt: row.updatedAt,
         state: row.status === "Published" ? "published" : "draft",
         publisherGroupId: row.publisherGroupId,
+        ...(row.visibility ? { visibility: row.visibility } : {}),
         audienceAll: row.audienceAll,
         aimAtActive: row.aimAtActive,
         includeFormer: row.includeFormer,

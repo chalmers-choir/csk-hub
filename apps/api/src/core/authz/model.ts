@@ -9,17 +9,18 @@ import type { AudienceMember, AudienceMembership } from "./event-audience"
 
 /** Loaded on the server by the feature performing the operation. */
 export type PostAttributes = Readonly<
-  Pick<
-    typeof post.$inferSelect,
-    | "id"
-    | "authorId"
-    | "status"
-    | "publisherGroupId"
-    | "firstPublishedAt"
-    | "aimAtActive"
-    | "audienceAll"
-    | "includeFormer"
-  >
+  Partial<Pick<typeof post.$inferSelect, "visibility">> &
+    Pick<
+      typeof post.$inferSelect,
+      | "id"
+      | "authorId"
+      | "status"
+      | "publisherGroupId"
+      | "firstPublishedAt"
+      | "aimAtActive"
+      | "audienceAll"
+      | "includeFormer"
+    >
 >
 export type GroupAttributes = Readonly<Pick<typeof group.$inferSelect, "id" | "type" | "active" | "organisationYear">>
 export type MemberAttributes = Readonly<Pick<typeof user.$inferSelect, "id" | "banned">>
@@ -29,7 +30,7 @@ export type PositionAppointmentAttributes = Readonly<
   Pick<typeof positionAppointment.$inferSelect, "userId" | "contextGroupId" | "positionCode" | "startDate" | "endDate">
 >
 
-export type PostGroupAttributes = GroupAttributes & Readonly<{ choirId: string | null }>
+export type PostGroupAttributes = GroupAttributes & Readonly<{ choirId: string | null; name?: string | null }>
 export type PostRelationships = Readonly<{
   voiceCapabilities?: readonly VoiceDivision[]
   today: string
@@ -42,6 +43,7 @@ export type PostAudienceTarget = Pick<typeof postTarget.$inferSelect, "groupId" 
   voiceCapability?: VoiceDivision | null
 }
 export type PostAddress = {
+  visibility?: NonNullable<PostAttributes["visibility"]>
   publisherGroupId: string | null
   audienceAll: boolean
   aimAtActive: boolean
@@ -66,14 +68,16 @@ export type GroupMembershipAttributes = Readonly<
 export type RepresentationFacts = OrganisationFacts &
   Readonly<{ memberships: readonly GroupMembershipAttributes[]; today?: string }>
 type GroupWorkContext = RepresentationFacts & Readonly<{ group: GroupAttributes | null }>
-export type EventAttributes = Readonly<Pick<typeof event.$inferSelect, "id" | "organiserGroupId" | "type" | "seriesId">>
+export type EventAttributes = Partial<Pick<typeof event.$inferSelect, "visibility">> &
+  Readonly<Pick<typeof event.$inferSelect, "id" | "organiserGroupId" | "type" | "seriesId">>
 type EventContext = GroupWorkContext & Readonly<{ event: EventAttributes | null; targets: readonly AudienceTarget[] }>
 /** What an update would make the Event, for checking that a scheduling grant still applies. */
-export type ProposedEventAttributes = Readonly<{
-  type: (typeof event.$inferSelect)["type"]
-  audienceAll: boolean
-  targets: readonly AudienceTarget[]
-}>
+export type ProposedEventAttributes = Partial<Pick<typeof event.$inferSelect, "visibility">> &
+  Readonly<{
+    type: (typeof event.$inferSelect)["type"]
+    audienceAll: boolean
+    targets: readonly AudienceTarget[]
+  }>
 
 export type EventViewAttributes = EventAttributes &
   Readonly<Pick<typeof event.$inferSelect, "type" | "status" | "startsAt" | "audienceAll" | "includeFormer">>
