@@ -58,9 +58,6 @@ export function createClientCommandSchema(catalogue: OAuthCatalogue, dynamic = f
       if (!command.signIn && command.claimGroups.length > 0) {
         ctx.addIssue({ code: "custom", path: ["claimGroups"], message: "claim-groups-require-sign-in" })
       }
-      if (!command.signIn && command.clientCredentialsScopes.length === 0) {
-        ctx.addIssue({ code: "custom", path: ["clientCredentialsScopes"], message: "access-required" })
-      }
     })
 }
 

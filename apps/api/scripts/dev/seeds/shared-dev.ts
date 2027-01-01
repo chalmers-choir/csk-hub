@@ -3,6 +3,7 @@ import { createDb } from "@/core/db/client"
 import { parseBookieServiceClient } from "./bookie-service-client"
 import { seedDemo } from "./demo"
 import { parseOpsServiceClient } from "./ops-service-client"
+import { parsePortfolioServiceClients } from "./portfolio-service-clients"
 import { parseSignInClients } from "./sign-in-clients"
 
 /**
@@ -16,7 +17,8 @@ const {
   DEMO_PASSWORD,
   DEMO_SIGN_IN_CLIENTS,
   DEMO_OPS_SERVICE_CLIENT,
-  DEMO_BOOKIE_SERVICE_CLIENT
+  DEMO_BOOKIE_SERVICE_CLIENT,
+  DEMO_SERVICE_CLIENTS
 } = process.env
 if (ENVIRONMENT !== "development") throw new Error("Demo data is only for deployments with ENVIRONMENT=development.")
 if (!DATABASE_URL || !DEMO_PASSWORD || !DEMO_SIGN_IN_CLIENTS) {
@@ -26,6 +28,7 @@ if (!DATABASE_URL || !DEMO_PASSWORD || !DEMO_SIGN_IN_CLIENTS) {
 const signInClients = parseSignInClients(DEMO_SIGN_IN_CLIENTS)
 const opsServiceClient = parseOpsServiceClient(DEMO_OPS_SERVICE_CLIENT)
 const bookieServiceClient = parseBookieServiceClient(DEMO_BOOKIE_SERVICE_CLIENT)
+const portfolioServiceClients = parsePortfolioServiceClients(DEMO_SERVICE_CLIENTS)
 if (signInClients.some((client) => client.settings.claimGroup === "bookie-access") && !bookieServiceClient) {
   throw Error("Set DEMO_BOOKIE_SERVICE_CLIENT to provision Bookie separately from its Login Client.")
 }
@@ -35,7 +38,8 @@ try {
     password: DEMO_PASSWORD,
     signInClients,
     opsServiceClient,
-    bookieServiceClient
+    bookieServiceClient,
+    portfolioServiceClients
   })
   console.log(
     `Demo data is ready. Added ${accounts.created} accounts, ${users.created} singers and ${clients.created} clients.`

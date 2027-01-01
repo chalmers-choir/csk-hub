@@ -14,7 +14,8 @@ import { seedGroups } from "./groups"
 import { seedMessages } from "./messages"
 import { giveFormerMembersTheirHistory, seedOrganisation } from "./organisation"
 import { seedPosts } from "./posts"
-import { type OpsServiceClient, seedOpsServiceClient } from "./ops-service-client"
+import { type OpsServiceClient, seedApiResourcesAndOpsClient } from "./ops-service-client"
+import { type PortfolioServiceClients, seedPortfolioServiceClients } from "./portfolio-service-clients"
 import { runSeed } from "./run"
 import { type parseSignInClients, seedSignInClients } from "./sign-in-clients"
 import { seedUsers } from "./users"
@@ -24,6 +25,7 @@ type SharedDemo = {
   signInClients: ReturnType<typeof parseSignInClients>
   opsServiceClient?: OpsServiceClient
   bookieServiceClient?: SeedServiceClient
+  portfolioServiceClients?: PortfolioServiceClients
 }
 
 /**
@@ -36,7 +38,8 @@ export async function seedDemo(database: SeedDatabase, shared?: SharedDemo) {
       await refuseRealPeople(tx)
       const credentials = [
         ...shared.signInClients.map(({ clientId, secret }) => ({ clientId, clientSecret: secret })),
-        ...[shared.opsServiceClient, shared.bookieServiceClient].filter((client) => client !== undefined)
+        ...[shared.opsServiceClient, shared.bookieServiceClient].filter((client) => client !== undefined),
+        ...Object.values(shared.portfolioServiceClients ?? {}).filter((client) => client !== undefined)
       ]
       if (
         new Set(credentials.map(({ clientId }) => clientId)).size !== credentials.length ||
@@ -61,7 +64,10 @@ export async function seedDemo(database: SeedDatabase, shared?: SharedDemo) {
     const clients = await seedSignInClients(tx, shared?.signInClients ?? [])
     const website = shared?.signInClients.find((client) => client.settings.claimGroup === "website-access")
     const bookie = await seedBookieServiceClient(tx, shared?.bookieServiceClient, website?.origin)
-    const ops = await seedOpsServiceClient(tx, shared?.opsServiceClient)
+    const ops = shared
+      ? await seedApiResourcesAndOpsClient(tx, shared.opsServiceClient, website?.origin)
+      : { created: 0 }
+    const portfolio = await seedPortfolioServiceClients(tx, shared?.portfolioServiceClients)
     return {
       org,
       users,
@@ -73,7 +79,7 @@ export async function seedDemo(database: SeedDatabase, shared?: SharedDemo) {
       posts: { created: posts.created + groupPosts.created },
       events: await seedEvents(tx),
       conversations: await seedMessages(tx),
-      clients: { created: clients.created + ops.created + bookie.created }
+      clients: { created: clients.created + ops.created + bookie.created + portfolio.created }
     }
   })
 }
