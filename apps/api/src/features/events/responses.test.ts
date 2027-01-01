@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import type { EventStatus, ParticipationMode } from "@csk-hub/shared/features/events/model"
 import { eq } from "drizzle-orm"
+import { associationMembership } from "@/core/db/schema/association-membership"
 import { user } from "@/core/db/schema/auth"
 import { absenceReason, event, eventResponse, eventTarget } from "@/core/db/schema/events"
 import { directMembership } from "@/core/db/schema/org-structure"
@@ -233,7 +234,9 @@ describe.skipIf(!database)("Responses", () => {
     await t.db.insert(directMembership).values({ userId: later, groupId: choirId, startDate: "2026-10-08" })
 
     const eventId = await choirEvent("ResponseRequired")
-    const ids = (await listActiveAudience(t.db, { id: eventId, startsAt: STARTS_AT }, NOW)).map(({ id }) => id)
+    const ids = (await listActiveAudience(t.db, { id: eventId, startsAt: STARTS_AT, includeFormer: false }, NOW)).map(
+      ({ id }) => id
+    )
     expect(ids).toContain(singer)
     expect(ids).not.toContain(outsider)
     expect(ids).not.toContain(leaver)
@@ -241,8 +244,16 @@ describe.skipIf(!database)("Responses", () => {
 
     // An Event with no Targets is for every active User.
     await t.db.delete(eventTarget).where(eq(eventTarget.eventId, eventId))
-    const everyone = (await listActiveAudience(t.db, { id: eventId, startsAt: STARTS_AT }, NOW)).map(({ id }) => id)
+    const everyone = (
+      await listActiveAudience(t.db, { id: eventId, startsAt: STARTS_AT, includeFormer: false }, NOW)
+    ).map(({ id }) => id)
     expect(everyone).toEqual(expect.arrayContaining([singer, outsider, later]))
     expect(everyone).not.toContain(leaver)
+
+    await t.db.insert(associationMembership).values({ userId: outsider, status: "former", startDate: "2026-09-01" })
+    const audience = async (includeFormer: boolean) =>
+      (await listActiveAudience(t.db, { id: eventId, startsAt: STARTS_AT, includeFormer }, NOW)).map(({ id }) => id)
+    expect(await audience(false)).not.toContain(outsider)
+    expect(await audience(true)).toContain(outsider)
   })
 })

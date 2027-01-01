@@ -23,6 +23,7 @@ const SAVED: EventFormValues = {
   contactDetails: "",
   costInfo: "",
   targets: [],
+  includeFormer: false,
   details: []
 }
 
@@ -36,7 +37,8 @@ describe("the Event form's unsaved copy", () => {
     const values: EventFormValues = {
       ...SAVED,
       description: paragraph("Kavaj"),
-      targets: [{ groupId: "kk", voiceFamily: "" }]
+      targets: [{ groupId: "kk", voiceFamily: "" }],
+      includeFormer: true
     }
     expect(parseStoredEvent(JSON.parse(JSON.stringify(values)))).toEqual(values)
   })

@@ -12,11 +12,7 @@ import { inAudience } from "@/core/authz/event-audience"
 import { evaluatePermission } from "@/core/authz/policy-registry"
 import type { Database } from "@/core/db"
 import { event, eventAttendance, eventResponse, location } from "@/core/db/schema/events"
-import {
-  getGroupAuthorizationFacts,
-  listMembershipsOfUser,
-  lockGroupAuthorizationFacts
-} from "@/features/org-structure"
+import { getAudienceMember, getGroupAuthorizationFacts, lockGroupAuthorizationFacts } from "@/features/org-structure"
 import { type EventsAccess, eventGroupContext, type GroupFacts } from "../access"
 import {
   afterCalendarCursor,
@@ -76,7 +72,7 @@ export async function listCurrentUpcomingEvents({ database, authorize }: EventsA
   })
 }
 
-/** Published and cancelled Events the viewer may see, with their membership read at each Event's start. */
+/** Published and cancelled Events the viewer may see, with their Memberships and status read at each Event's start. */
 export async function listUpcomingEvents(
   database: Database,
   viewer: { userId: string; isAdmin: boolean },
@@ -167,6 +163,7 @@ async function readEvents(
       locationText: event.locationText,
       locationName: location.name,
       participationMode: event.participationMode,
+      includeFormer: event.includeFormer,
       respondBy: event.respondBy,
       answer: eventResponse.answer,
       attendanceId: eventAttendance.id
@@ -195,7 +192,7 @@ async function visibleTo(database: Database, { viewer, facts, now }: Calendar, r
   const eventIds = rows.map(({ id }) => id)
   const targetsByEvent = await targetsOf(database, eventIds)
   const earliest = rows.map(({ startsAt }) => stockholmDate(startsAt)).reduce(earlier, stockholmDate(now))
-  const memberships = await listMembershipsOfUser(database, { userId: viewer.userId, from: earliest })
+  const member = await getAudienceMember(database, { userId: viewer.userId, from: earliest })
 
   return rows.flatMap((row) => {
     const targets = targetsByEvent.get(row.id) ?? []
@@ -205,7 +202,7 @@ async function visibleTo(database: Database, { viewer, facts, now }: Calendar, r
         ...eventGroupContext(facts, row.organiserGroupId),
         event: row,
         targets,
-        audienceMemberships: memberships,
+        member,
         now
       }
     })
@@ -213,11 +210,11 @@ async function visibleTo(database: Database, { viewer, facts, now }: Calendar, r
 
     const mayReportOwn = evaluatePermission(viewer, {
       action: "attendance.reportOwn",
-      context: { event: row, targets, memberships, ownRecord: null, now }
+      context: { event: row, targets, member, ownRecord: null, now }
     })
     const pending = row.participationMode === "ResponseRequiredStrict" && row.attendanceId === null && mayReportOwn
 
-    const isInAudience = inAudience(memberships, { startsAt: row.startsAt, targets }, now)
+    const isInAudience = inAudience(member, { ...row, targets }, now)
     return [{ item: toUpcomingEvent(row, targets, isInAudience, now), pending, cursor: cursorOf(row) }]
   })
 }

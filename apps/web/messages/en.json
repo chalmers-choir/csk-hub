@@ -470,7 +470,6 @@
     "moreTargets": "+{count} more",
     "chooseAudience": "Choose an audience",
     "allCsk": "All CSK",
-    "allCskAndFormer": "All CSK and former members",
     "includeFormer": "Include former members",
     "archivedGroup": "{name} (archived)",
     "targetNoLongerAvailable": "{name} (no longer available)",
@@ -1251,7 +1250,8 @@
       "costInfoDescription": "For example \"200 kr incl. food, 150 kr for new members\".",
       "targetsTitle": "Audience",
       "targetsDescription": "Who is the event for?",
-      "everyoneInCsk": "This Event is for everyone in CSK: every User, whatever their Memberships.",
+      "everyoneInCsk": "This Event is for everyone in CSK.",
+      "includeFormer": "Include former members",
       "anyGroup": "Any group",
       "anyVoice": "Any voice",
       "targetGroup": "Target {number} group",
@@ -1902,6 +1902,11 @@
     "retry": "Try again"
   },
   "AssociationStatus": {
+    "badge": {
+      "active": "Active",
+      "passive": "Passive",
+      "former": "Former"
+    },
     "active": "Active member",
     "passive": "Passive member",
     "former": "Former member",

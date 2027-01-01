@@ -26,6 +26,7 @@ const REHEARSAL: EventFormValues = {
     { groupId: "kk", voiceFamily: "" },
     { groupId: "", voiceFamily: "B" }
   ],
+  includeFormer: true,
   details: [{ label: "Dress code", value: "Kavaj" }]
 }
 
@@ -48,6 +49,8 @@ test("the Event body holds only what the form shows, and leaves blank fields out
       { groupId: "kk", voiceFamily: undefined },
       { groupId: undefined, voiceFamily: "B" }
     ],
+    // Only without Targets.
+    includeFormer: false,
     details: [{ label: "Dress code", value: "Kavaj" }]
   })
 })

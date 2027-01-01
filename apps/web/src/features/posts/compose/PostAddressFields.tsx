@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "motion/react"
 import { useId, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { useValidationMessage } from "@/core/i18n/ValidationErrors"
+import { AssociationStatusBadge } from "@/features/members/association-status"
 import { buttonVariants } from "@/shared/ui/base/button"
 import { Dialog, DialogContent, DialogTrigger } from "@/shared/ui/base/dialog"
 import { Field, FieldError } from "@/shared/ui/base/field"
@@ -115,6 +116,7 @@ function AddressSummary({ address, options }: { address: PostAddress; options: P
         {address.audienceAll || targets.length ? (
           <span className="flex flex-wrap items-center gap-1.5">
             <PostAudience {...address} targets={targets.slice(0, SUMMARY_TARGETS)} />
+            {address.includeFormer ? <AssociationStatusBadge status="former" /> : null}
             {hiddenTargets > 0 ? (
               <span className="text-muted-foreground">{t("moreTargets", { count: hiddenTargets })}</span>
             ) : null}

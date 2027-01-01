@@ -50,14 +50,20 @@ in: a party in September is for next year's Sexmästeri, even when this year's p
 
 ## The Audience
 
-An Event without Targets is for every active User, with or without a Choir. Otherwise matching **any**
-Target is enough, and a Target with both a Group and a Voice family needs both.
+An Event without Targets is for everyone in CSK, with or without a Choir. That leaves out Former members
+unless the organiser chooses to include them, as with [Posts](posts.md#choosing-an-audience). Users without a
+membership status are always included. The choice shows only in the editor.
+
+With Targets, matching **any** one is enough, and a Target with both a Group and a Voice family needs both.
 
 Membership counts on the Stockholm date the Event starts, including Membership that comes with a
 Position:
 
 - Before the start, a Membership that has already ended no longer gives access.
 - From the start on, the Membership on that day keeps giving access, also after someone leaves.
+
+Whether someone is a Former member counts on that date too: whoever leaves CSK keeps the Events for everyone that
+started before they left, and loses the coming ones.
 
 The Audience is computed by `inAudience`, which the calendar, the Event page and Responses share. Use it
 rather than writing the rule again.
@@ -66,7 +72,6 @@ rather than writing the rule again.
 
 - Only the Audience of a Published Event answers, and only until it starts. After that, what happened is
   Attendance.
-- An Event for everyone in CSK includes Former members, unlike a Post.
 - Passive and Former members in the Audience may answer, but nobody waits for them: the managers' list of
   Responses leaves them out of who hasn't answered until asked. An answer they give always shows.
 - An answer after the respond-by deadline counts and is marked late. Changing an answer replaces it.

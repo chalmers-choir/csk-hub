@@ -25,6 +25,7 @@ export { applyHistoryPlan, checkHistoryPlan } from "./history-plan"
 export { GroupLabelSchema, NullableGroupLabelSchema } from "./http/group-label"
 export { lockUser as lockUserParticipation } from "./operation"
 export { getAssociationStatus, listAssociationPeriods } from "./read-models/association-periods"
+export { audienceMembersOn, getAudienceMember } from "./read-models/audience-members"
 export {
   getGroupAuthorizationFacts,
   getPostAuthorizationFacts,

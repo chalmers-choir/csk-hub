@@ -470,7 +470,6 @@
     "moreTargets": "+{count} till",
     "chooseAudience": "Välj en målgrupp",
     "allCsk": "Hela CSK",
-    "allCskAndFormer": "Hela CSK och före detta medlemmar",
     "includeFormer": "Ta med före detta medlemmar",
     "archivedGroup": "{name} (arkiverad)",
     "targetNoLongerAvailable": "{name} (inte längre tillgänglig)",
@@ -1251,7 +1250,8 @@
       "costInfoDescription": "Till exempel \"200 kr inkl. mat, 150 kr för nya medlemmar\".",
       "targetsTitle": "Målgrupp",
       "targetsDescription": "Vem är evenemanget för?",
-      "everyoneInCsk": "Evenemanget är för alla i CSK: varje användare, oavsett medlemskap.",
+      "everyoneInCsk": "Evenemanget är för alla i CSK.",
+      "includeFormer": "Ta med före detta medlemmar",
       "anyGroup": "Vilken grupp som helst",
       "anyVoice": "Vilken stämma som helst",
       "targetGroup": "Målgrupp {number}: grupp",
@@ -1902,6 +1902,11 @@
     "retry": "Försök igen"
   },
   "AssociationStatus": {
+    "badge": {
+      "active": "Aktiv",
+      "passive": "Passiv",
+      "former": "F.d."
+    },
     "active": "Aktiv medlem",
     "passive": "Passiv medlem",
     "former": "Före detta medlem",

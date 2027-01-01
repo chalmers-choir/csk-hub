@@ -4,7 +4,7 @@ import { Badge } from "@/shared/ui/base/badge"
 
 const variants = { active: "secondary", passive: "outline", former: "default" } as const
 
-/** A User's Association membership status; nothing for a User without one. Former stands out the most. */
+/** A User's Association membership status in one short word; nothing for a User without one. Former stands out the most. */
 export function AssociationStatusBadge({
   status,
   className
@@ -15,8 +15,8 @@ export function AssociationStatusBadge({
   const t = useTranslations("AssociationStatus")
   if (!status) return null
   return (
-    <Badge variant={variants[status]} className={className}>
-      {t(status)}
+    <Badge variant={variants[status]} className={className} title={t(status)}>
+      {t(`badge.${status}`)}
     </Badge>
   )
 }

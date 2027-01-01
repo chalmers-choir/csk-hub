@@ -85,6 +85,38 @@ describeWithDatabase("the calendar, Responses and attendance over HTTP", databas
     }
   })
 
+  test("an Event for everyone in CSK reaches Former members only when it includes them", async () => {
+    const admin = await h.signedIn({ role: "admin" })
+    const external = await h.signedIn()
+    const former = await h.signedIn()
+    await t.db
+      .insert(associationMembership)
+      .values({ userId: former.member.id, status: "former", startDate: "2020-01-01" })
+    const eventId = await stored({ participationMode: "ResponseRequired" })
+    const path = `/api/v1/events/${eventId}`
+
+    async function reaches({ cookie }: { cookie: string }) {
+      const calendar = await json(await h.request("/api/v1/events", { cookie }))
+      const isListed = (calendar.items as { id: string }[]).some(({ id }) => id === eventId)
+      const page = await h.request(path, { cookie })
+      const answer = await h.request(`${path}/response`, { cookie, body: { answer: "Yes" } })
+      expect([isListed, page.ok]).toEqual([answer.ok, answer.ok])
+      return answer.ok
+    }
+    async function save(changes: Record<string, unknown>) {
+      const body = form({ participationMode: "ResponseRequired", ...changes })
+      expect((await h.request(path, { method: "PUT", cookie: admin.cookie, body })).status).toBe(204)
+      const editor = await json(await h.request(`${path}/editor`, { cookie: admin.cookie }))
+      return (editor.values as { includeFormer: boolean }).includeFormer
+    }
+
+    expect(await reaches(external)).toBe(true)
+    expect(await reaches(former)).toBe(false)
+    expect(await save({ includeFormer: true })).toBe(true)
+    expect(await reaches(former)).toBe(true)
+    expect(await save({ includeFormer: true, targets: [{ groupId: await t.choir() }] })).toBe(false)
+  })
+
   test("an Event reaches its Audience's calendar and page, and stays hidden from everyone else", async () => {
     const choir = await t.choir()
     const singer = await h.signedIn()

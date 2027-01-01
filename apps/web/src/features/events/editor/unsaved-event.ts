@@ -65,6 +65,7 @@ export function parseStoredEvent(value: unknown): EventFormValues | null {
     allDay: stored.allDay === true,
     description: eventDocument.normalize(stored.description),
     targets,
+    includeFormer: stored.includeFormer === true,
     details: list("details").map((row) => ({
       label: typeof row.label === "string" ? row.label : "",
       value: typeof row.value === "string" ? row.value : ""

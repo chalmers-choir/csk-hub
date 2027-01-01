@@ -25,6 +25,7 @@ export async function getEventResponses(
         seriesId: event.seriesId,
         participationMode: event.participationMode,
         startsAt: event.startsAt,
+        includeFormer: event.includeFormer,
         respondBy: event.respondBy
       })
       .from(event)

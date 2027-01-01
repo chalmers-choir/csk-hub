@@ -22,6 +22,7 @@ export const EMPTY_EVENT_FORM: Omit<EventFormValues, "type" | "participationMode
   contactDetails: "",
   costInfo: "",
   targets: [],
+  includeFormer: false,
   details: []
 }
 
@@ -59,6 +60,7 @@ export function eventBody(values: EventFormValues): EventForm {
       groupId: row.groupId || undefined,
       voiceFamily: row.voiceFamily || undefined
     })),
+    includeFormer: values.includeFormer && values.targets.length === 0,
     details: values.details.map(({ label, value }) => ({ label, value }))
   }
 }

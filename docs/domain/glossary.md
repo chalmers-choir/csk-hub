@@ -55,7 +55,7 @@ appointments that day, cancels planned ones and keeps earlier periods. They keep
 and Admin role until an Admin changes them separately, and get no new place in a Group until they
 are Active or Passive again, though past ones can still be recorded. Returning leaves earlier places
 ended. They are marked as Former on their profile, in the directory, on their personal Posts and when
-someone writes to them. A Post to everyone in CSK reaches them only when its author includes them.
+someone writes to them. A Post or Event for everyone in CSK reaches them only when it includes them.
 _Avoid_: Deactivated, alumni, removed
 
 **Deactivated User**:
@@ -305,12 +305,12 @@ _Avoid_: Host, owner, Audience
 
 **Target**:
 One rule for who an Event is for: a Group, a Voice family, or both together, as in "B in KK".
-Several Targets add up; an Event with none is for everyone in CSK.
+Several Targets add up; an Event with none is for everyone in CSK, Former members only when it includes them.
 _Avoid_: Invitee, recipient, filter
 
 **Audience**:
-The Users an Event is for, worked out from its Targets and the Memberships on the Event's
-date, never stored. Without Targets it is every User, whatever their Memberships.
+The Users an Event is for, worked out from its Targets and the Memberships and status on
+the Event's date, never stored. Without Targets it is everyone in CSK, whatever their Memberships.
 _Avoid_: Invitees, guest list, attendees
 
 **Participation mode**:

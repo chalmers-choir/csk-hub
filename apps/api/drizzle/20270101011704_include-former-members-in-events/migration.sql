@@ -1,0 +1,1 @@
+ALTER TABLE "event" ADD COLUMN "include_former" boolean DEFAULT false NOT NULL;

@@ -30,7 +30,9 @@ export function Identity({ data }: { data: MemberProfileView }) {
         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
           {profile.username ? <span>{t("username", { username: profile.username })}</span> : null}
           <GigBadge groups={profile.groups} />
-          <AssociationStatusBadge status={profile.associationStatus} />
+          {profile.associationStatus === "active" ? null : (
+            <AssociationStatusBadge status={profile.associationStatus} />
+          )}
         </div>
       </div>
       <div className="flex shrink-0 gap-2">

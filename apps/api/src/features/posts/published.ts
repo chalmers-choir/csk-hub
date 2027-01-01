@@ -24,7 +24,6 @@ export type NewsFeedEntry = {
   authorIsFormer: boolean
   showAuthor: boolean
   audienceAll: boolean
-  includeFormer: boolean
   /** Complete audience for Post managers; matching targets for other readers. */
   targets: { group: GroupLabelParts | null; voiceFamily: PostAudienceTarget["voiceFamily"] }[]
   publisher: GroupLabelParts | null

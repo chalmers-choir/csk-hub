@@ -316,10 +316,19 @@ async function seed(database: Database, monday: string, now: Date) {
     { name: "Sångarfestivalen", day: inYear(2, 7), start: "18:00", end: "01:00", overnight: true, host: 2 },
     { name: "Vårbalen", day: inYear(5, 30), start: "18:00", end: "01:00", overnight: true, host: 3 },
     { name: "Julpubben", day: christmasConcert, start: "21:00", end: "01:00", overnight: true, host: null },
-    { name: "Sillfrukost", day: inYear(4, 30), start: "09:00", end: "11:00", overnight: false, host: null }
+    { name: "Sillfrukost", day: inYear(4, 30), start: "09:00", end: "11:00", overnight: false, host: null },
+    {
+      name: "Jubileumsfesten",
+      day: inYear(4, 18),
+      start: "17:00",
+      end: "01:00",
+      overnight: true,
+      host: null,
+      includeFormer: true
+    }
   ]
   const hostOrder = ["MK", "KK", "DK"]
-  for (const { name, day, start, end, overnight, host } of parties) {
+  for (const { name, day, start, end, overnight, host, includeFormer } of parties) {
     if (await missing(name)) {
       // An illustrative rotating host schedule for the four big parties, not a real programme.
       const organiserGroupId =
@@ -336,7 +345,8 @@ async function seed(database: Database, monday: string, now: Date) {
           respondBy: at(day, -10, "23:59"),
           participationMode: "Registration",
           locationId: karhuset,
-          organiserGroupId
+          organiserGroupId,
+          includeFormer
         },
         {
           extension: async (eventId) => {

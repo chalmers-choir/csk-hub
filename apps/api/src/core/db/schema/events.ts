@@ -114,6 +114,9 @@ export const event = pgTable(
     participationMode: participationMode("participation_mode").notNull(),
     // Decides who may edit; not the audience.
     organiserGroupId: uuid("organiser_group_id").references(() => group.id, { onDelete: "restrict" }),
+    // Everyone in CSK leaves out Former members unless the organiser includes them. That it is only set on an Event
+    // without Targets is the app's job.
+    includeFormer: boolean("include_former").default(false).notNull(),
     seriesId: uuid("series_id").references(() => eventSeries.id, { onDelete: "restrict" }),
     // Null after Erasure.
     createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),

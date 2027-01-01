@@ -17,18 +17,16 @@ export function useNamedTargets() {
 /** The API supplies the complete audience for Post managers and matching targets for other readers. */
 export function PostAudience({
   audienceAll,
-  includeFormer,
   targets,
   className
 }: {
   audienceAll: boolean
-  includeFormer: boolean
   targets: NamedTarget[]
   className?: string
 }) {
   const t = useTranslations("Posts")
   const labels = audienceAll
-    ? [t(includeFormer ? "allCskAndFormer" : "allCsk")]
+    ? [t("allCsk")]
     : targets.map(({ groupName, voiceFamily }) => {
         if (voiceFamily)
           return groupName

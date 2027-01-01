@@ -794,10 +794,6 @@ export type NewsFeedEntry = {
         sectionVoice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
     } | null;
     audienceAll: boolean;
-    /**
-     * Whether `audienceAll` reaches Former members too.
-     */
-    includeFormer: boolean;
     lastEditorName: string | null;
     /**
      * Whether the byline names the last editor.
@@ -856,10 +852,6 @@ export type LatestPosts = {
             sectionVoice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
         } | null;
         audienceAll: boolean;
-        /**
-         * Whether `audienceAll` reaches Former members too.
-         */
-        includeFormer: boolean;
         lastEditorName: string | null;
         /**
          * Whether the byline names the last editor.
@@ -1016,6 +1008,10 @@ export type EventForm = {
         groupId?: string;
         voiceFamily?: 'S' | 'A' | 'T' | 'B';
     }>;
+    /**
+     * Whether everyone in CSK includes Former members. Ignored with targets.
+     */
+    includeFormer?: boolean;
     details: Array<{
         label: string;
         value: string;
@@ -1070,6 +1066,7 @@ export type EventFormValues = {
         groupId: string;
         voiceFamily: 'S' | 'A' | 'T' | 'B' | '';
     }>;
+    includeFormer: boolean;
     details: Array<{
         label: string;
         value: string;

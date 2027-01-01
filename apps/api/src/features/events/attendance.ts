@@ -3,15 +3,16 @@ import { GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
 import { and, eq, sql } from "drizzle-orm"
 import type { AuthorizationActor } from "@/core/authz"
 import { acceptsAttendance, hasAttendance } from "@/core/authz/attendance-policies"
+import type { AudienceMember } from "@/core/authz/event-audience"
 import type { AttendanceEventAttributes } from "@/core/authz/model"
 import { evaluatePermission } from "@/core/authz/policy-registry"
 import type { Database } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import { event, eventAttendance, eventTarget } from "@/core/db/schema/events"
 import {
+  audienceMembersOn,
+  getAudienceMember,
   getGroupAuthorizationFacts,
-  listMembershipsOfUser,
-  listMembershipsOnDate,
   lockGroupAuthorizationFacts,
   lockRepresentationFacts
 } from "@/features/org-structure"
@@ -75,12 +76,12 @@ export function recordAttendance(
     const [subject] = await tx.select({ id: user.id }).from(user).where(eq(user.id, subjectId))
     if (!subject) throw new RuleViolation("attendance-not-allowed")
 
-    const memberships = await listMembershipsOfUser(tx, { userId: subjectId, from: stockholmDate(row.startsAt) })
+    const member = await getAudienceMember(tx, { userId: subjectId, from: stockholmDate(row.startsAt) })
     const allowed =
       input.kind === "self"
         ? access.can({
             action: "attendance.reportOwn",
-            context: { event: row, targets, memberships, ownRecord: await ownAttendance(tx, eventId, subjectId), now }
+            context: { event: row, targets, member, ownRecord: await ownAttendance(tx, eventId, subjectId), now }
           })
         : access.can({
             action: "attendance.record",
@@ -88,7 +89,7 @@ export function recordAttendance(
               ...eventGroupContext(facts, row.organiserGroupId),
               event: row,
               targets,
-              memberMemberships: memberships,
+              member,
               now
             }
           })
@@ -130,11 +131,7 @@ export async function attendanceRoster(
   )
   if (!canManage && !isSectionParent) return null
 
-  const eventDay = stockholmDate(event.startsAt)
-  const memberships = Map.groupBy(
-    await listMembershipsOnDate(database, { date: eventDay, groupIds: null }),
-    ({ userId }) => userId
-  )
+  const memberOf = await audienceMembersOn(database, stockholmDate(event.startsAt))
   const records = await attendanceRecords(database, event.id)
   const users = await database.select({ userId: user.id, name: user.name }).from(user).orderBy(user.name)
 
@@ -142,14 +139,14 @@ export async function attendanceRoster(
     .filter(({ userId }) =>
       evaluatePermission(actor, {
         action: "attendance.view",
-        context: { ...context, memberMemberships: memberships.get(userId) ?? [] }
+        context: { ...context, member: memberOf(userId) }
       })
     )
     .map((member) => {
       const record = records.get(member.userId)
       return {
         ...member,
-        voice: voiceInTargetedChoir(memberships.get(member.userId) ?? [], event.targets),
+        voice: voiceInTargetedChoir(memberOf(member.userId), event.targets),
         status: record?.status ?? null,
         recordedAt: record?.recordedAt ?? null,
         selfReported: record?.recordedBy === member.userId
@@ -176,10 +173,7 @@ async function attendanceRecords(database: Database, eventId: string) {
 }
 
 /** Shown only when the Event calls a single Choir, since a member may sing another Voice elsewhere. */
-function voiceInTargetedChoir(
-  memberships: Awaited<ReturnType<typeof listMembershipsOnDate>>,
-  targets: AttendanceEvent["targets"]
-) {
+function voiceInTargetedChoir({ memberships }: AudienceMember, targets: AttendanceEvent["targets"]) {
   const [target] = targets
   if (targets.length !== 1 || target?.groupType !== GroupType.Choir) return null
 

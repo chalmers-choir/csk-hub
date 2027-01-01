@@ -13,7 +13,6 @@ const entry = (id: string, unread: boolean) => ({
   showAuthor: false,
   publisher: null,
   audienceAll: true,
-  includeFormer: false,
   lastEditorName: null,
   lastEditorRecorded: false,
   publishedAt: new Date(),

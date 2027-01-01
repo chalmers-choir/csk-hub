@@ -3023,10 +3023,6 @@
           "audienceAll": {
             "type": "boolean"
           },
-          "includeFormer": {
-            "type": "boolean",
-            "description": "Whether `audienceAll` reaches Former members too."
-          },
           "lastEditorName": {
             "type": "string",
             "nullable": true
@@ -3065,7 +3061,6 @@
           "showAuthor",
           "publisher",
           "audienceAll",
-          "includeFormer",
           "lastEditorName",
           "lastEditorRecorded",
           "publishedAt",
@@ -3208,10 +3203,6 @@
                 "audienceAll": {
                   "type": "boolean"
                 },
-                "includeFormer": {
-                  "type": "boolean",
-                  "description": "Whether `audienceAll` reaches Former members too."
-                },
                 "lastEditorName": {
                   "type": "string",
                   "nullable": true
@@ -3240,7 +3231,6 @@
                 "showAuthor",
                 "publisher",
                 "audienceAll",
-                "includeFormer",
                 "lastEditorName",
                 "lastEditorRecorded",
                 "publishedAt",
@@ -3840,6 +3830,10 @@
             },
             "maxItems": 50
           },
+          "includeFormer": {
+            "type": "boolean",
+            "description": "Whether everyone in CSK includes Former members. Ignored with targets."
+          },
           "details": {
             "type": "array",
             "items": {
@@ -4042,6 +4036,9 @@
               ]
             }
           },
+          "includeFormer": {
+            "type": "boolean"
+          },
           "details": {
             "type": "array",
             "items": {
@@ -4082,6 +4079,7 @@
           "contactDetails",
           "costInfo",
           "targets",
+          "includeFormer",
           "details"
         ],
         "description": "The stored Event in the form's terms: Stockholm wall-clock times, calendar dates, blanks as empty strings."

@@ -1,4 +1,4 @@
-import { expectedToRespond } from "@csk-hub/shared/features/user-management/association"
+import { type AssociationStatus, expectedToRespond } from "@csk-hub/shared/features/user-management/association"
 import { useQuery } from "@tanstack/react-query"
 import { ListChecks } from "lucide-react"
 import { useId, useState } from "react"
@@ -26,6 +26,8 @@ export function EventResponsesDialog({ eventId, secondary }: { eventId: string; 
   const [includePassive, setIncludePassive] = useState(false)
   const [includeFormer, setIncludeFormer] = useState(false)
   const query = useQuery({ ...eventResponsesQuery(eventId), enabled: open })
+  const isMissing = (status: AssociationStatus) =>
+    query.data?.notAnswered.some(({ associationStatus }) => associationStatus === status) ?? false
   const notAnswered =
     query.data?.notAnswered.filter(
       ({ associationStatus }) =>
@@ -54,9 +56,13 @@ export function EventResponsesDialog({ eventId, secondary }: { eventId: string; 
           </p>
         ) : query.data ? (
           <>
-            <div className="flex flex-wrap gap-4 text-sm">
-              <IncludeStatus label={t("includePassive")} checked={includePassive} onChange={setIncludePassive} />
-              <IncludeStatus label={t("includeFormer")} checked={includeFormer} onChange={setIncludeFormer} />
+            <div className="flex flex-wrap gap-4 text-sm empty:hidden">
+              {isMissing("passive") ? (
+                <IncludeStatus label={t("includePassive")} checked={includePassive} onChange={setIncludePassive} />
+              ) : null}
+              {isMissing("former") ? (
+                <IncludeStatus label={t("includeFormer")} checked={includeFormer} onChange={setIncludeFormer} />
+              ) : null}
             </div>
             <EventResponses view={{ ...query.data, notAnswered }} />
           </>

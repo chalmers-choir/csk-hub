@@ -132,7 +132,6 @@ describeWithDatabase("Posts and the News feed over HTTP", database, (t) => {
           showAuthor: true,
           publisher: null,
           audienceAll: false,
-          includeFormer: false,
           targets: [{ group: expect.objectContaining({ name: "KK", type: GroupType.Choir }), voiceFamily: null }],
           lastEditorName: null,
           lastEditorRecorded: false,
@@ -232,7 +231,7 @@ describeWithDatabase("Posts and the News feed over HTTP", database, (t) => {
     expect((await feedIds(former, word)).sort()).toEqual([own.data?.id, withFormer.data?.id].sort() as string[])
     expect(await feedIds(reader, word)).toContain(withoutFormer.data?.id as string)
     const seen = await getPost({ client: reader.client, path: { postId: own.data?.id ?? "" } })
-    expect(seen.data).toMatchObject({ authorName: "Former Frida", authorIsFormer: true, includeFormer: false })
+    expect(seen.data).toMatchObject({ authorName: "Former Frida", authorIsFormer: true })
     const refused = await createPost({
       client: reader.client,
       body: { ...toEveryone, audienceAll: false, includeFormer: true, targets: [{ groupId: null, voiceFamily: "B" }] }

@@ -39,9 +39,9 @@ function canReportOwnAttendance(
   actor: AuthorizationActor,
   context: PermissionContext["attendance.reportOwn"]
 ): boolean {
-  const { event, targets, memberships, ownRecord, now } = context
+  const { event, targets, member, ownRecord, now } = context
   if (!event || !acceptsAttendance(event, now)) return false
-  if (!inAudience(memberships, { startsAt: event.startsAt, targets }, now)) return false
+  if (!inAudience(member, { ...event, targets }, now)) return false
 
   const windowEnds = event.endsAt.getTime() + SELF_REPORT_DAYS * DAY_MS
   const isWithinWindow = now >= event.endsAt && now.getTime() < windowEnds
@@ -56,9 +56,9 @@ function canRecordAttendance(actor: AuthorizationActor, context: PermissionConte
 
 /** Whoever manages the Event sees everyone in its Audience, and a Stämförälder the singers in their own Section. */
 function canViewAttendance(actor: AuthorizationActor, context: PermissionContext["attendance.view"]): boolean {
-  const { event, targets, memberMemberships, now } = context
+  const { event, targets, member, now } = context
   if (!event || !hasAttendance(event, now)) return false
-  if (!inAudience(memberMemberships, { startsAt: event.startsAt, targets }, now)) return false
+  if (!inAudience(member, { ...event, targets }, now)) return false
 
   return eventPolicies["event.manage"](actor, context) || isMembersSectionParent(actor, event, context)
 }
@@ -70,7 +70,7 @@ function canViewAttendance(actor: AuthorizationActor, context: PermissionContext
 function isMembersSectionParent(
   actor: AuthorizationActor,
   event: AttendanceEventAttributes,
-  { targets, groups, positionAppointments, memberMemberships, now }: PermissionContext["attendance.view"]
+  { targets, groups, positionAppointments, member, now }: PermissionContext["attendance.view"]
 ): boolean {
   if (event.type !== "Rehearsal" && event.type !== "Concert") return false
 
@@ -80,7 +80,7 @@ function isMembersSectionParent(
     ({ positionCode }) => positionCode === PositionCode.SectionParent
   )
 
-  return memberMemberships
+  return member.memberships
     .filter((membership) => membership.groupType === GroupType.Section && periodIncludes(membership, eventDay))
     .filter((section) => isActiveSection(groups, section.groupId))
     .filter((section) => isSectionCalled(section, targets))
