@@ -7,13 +7,17 @@ import { cn } from "@/shared/utils"
 import { reactMutation } from "../mutations"
 import type { Conversation } from "../queries"
 
-/** With a mouse, a Message without reactions shows its buttons only while it is pointed at or focused. */
-const revealedClass =
-  "transition-opacity pointer-fine:opacity-0 pointer-fine:group-hover/message:opacity-100 pointer-fine:group-focus-within/message:opacity-100 pointer-fine:has-aria-expanded:opacity-100"
+/**
+ * Beside the bubble, which is its closest positioned parent. With a mouse, the buttons show only while the
+ * Message is pointed at or focused.
+ */
+const besideBubbleClass =
+  "absolute top-1/2 -translate-y-1/2 transition-opacity group-data-[align=end]/message:right-full group-data-[align=start]/message:left-full pointer-fine:opacity-0 pointer-fine:group-hover/message:opacity-100 pointer-fine:group-focus-within/message:opacity-100 pointer-fine:has-aria-expanded:opacity-100"
 
 /**
  * A Message's reactions, and the buttons to react and reply. They sit beside the bubble until there is a
- * reaction to show, so that a Message nobody reacted to is no taller for having them.
+ * reaction to show, so that a Message nobody reacted to is no taller for having them. Only the classes differ
+ * between the two: an open reaction menu stays open when someone else's reaction arrives.
  */
 export function MessageActions({
   message,
@@ -31,11 +35,11 @@ export function MessageActions({
   if (!onReply && !hasReactions) return null
 
   return (
-    <div className={cn("flex max-w-full flex-col", !hasReactions && "shrink-0 self-center")}>
+    <>
       <div
         className={cn(
-          "flex max-w-full items-center gap-1 text-muted-foreground group-data-[align=end]/message:self-end",
-          !hasReactions && revealedClass
+          "flex items-center gap-1 px-1 text-muted-foreground",
+          hasReactions ? "max-w-full group-data-[align=end]/message:self-end" : besideBubbleClass
         )}
       >
         <ReactionBar
@@ -55,6 +59,6 @@ export function MessageActions({
           {t("updateFailed")}
         </p>
       )}
-    </div>
+    </>
   )
 }

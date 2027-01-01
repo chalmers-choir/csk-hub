@@ -29,8 +29,6 @@ export function MessageBubble({
   const format = useFormatter()
   const sentAt = formatMessageSentAt(format, message.sentAt)
   const { replyToSequence } = message
-  const hasReactions = message.reactions.length > 0
-  const actions = <MessageActions message={message} conversationId={conversationId} onReply={onReply} />
 
   return (
     <Message
@@ -39,26 +37,27 @@ export function MessageBubble({
       tabIndex={-1}
       className="rounded-xl focus:outline-2 focus:outline-primary"
     >
-      <MessageContent className="w-fit! max-w-[85%] gap-1">
+      <MessageContent className="w-fit! max-w-[min(85%,calc(100%-5rem))] gap-1">
         {showsAuthor ? (
           <p className="text-xs text-muted-foreground">{message.authorName ?? t("erasedMember")}</p>
         ) : null}
-        <div
-          className="w-fit max-w-full self-start rounded-2xl border bg-muted px-3.5 py-2.5 group-data-[align=end]/message:self-end group-data-[align=end]/message:bg-primary group-data-[align=end]/message:text-primary-foreground"
-          title={sentAt}
-        >
-          {replyToSequence !== null && (
-            <QuotedMessage original={message.original} onJump={() => onJump(replyToSequence)} />
-          )}
-          <p className="whitespace-pre-wrap wrap-break-word">{message.text}</p>
+        <div className="relative flex max-w-full flex-col gap-1 self-start group-data-[align=end]/message:self-end">
+          <div
+            className="w-fit max-w-full self-start rounded-2xl border bg-muted px-3.5 py-2.5 group-data-[align=end]/message:self-end group-data-[align=end]/message:bg-primary group-data-[align=end]/message:text-primary-foreground"
+            title={sentAt}
+          >
+            {replyToSequence !== null && (
+              <QuotedMessage original={message.original} onJump={() => onJump(replyToSequence)} />
+            )}
+            <p className="whitespace-pre-wrap wrap-break-word">{message.text}</p>
+          </div>
+          <MessageActions message={message} conversationId={conversationId} onReply={onReply} />
         </div>
         <time className="sr-only" dateTime={message.sentAt.toISOString()}>
           {t("sentAt", { date: sentAt })}
         </time>
-        {hasReactions && actions}
         {readers && <ReadReceipt readers={readers} group={group} />}
       </MessageContent>
-      {!hasReactions && actions}
     </Message>
   )
 }

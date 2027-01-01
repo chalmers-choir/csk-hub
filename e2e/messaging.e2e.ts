@@ -136,6 +136,10 @@ test("two members exchange Messages live", async () => {
   const bubble = (page: Page) => page.locator('[data-slot="message"]').filter({ hasText: question })
   await expect(bubble(writing).getByText("Read", { exact: true })).toBeVisible()
   await bubble(reading).getByRole("button", { name: "React", exact: true }).click()
+  // Someone else's reaction arrives while the menu is open, which must not close it.
+  await bubble(writing).getByRole("button", { name: "React", exact: true }).click()
+  await writing.getByRole("button", { name: "🎉", exact: true }).click()
+  await expect(bubble(reading).getByText("🎉 1")).toBeVisible()
   await reading.getByRole("button", { name: "👍", exact: true }).click()
   await expect(bubble(reading).getByRole("button", { name: "👍 1", pressed: true })).toBeVisible()
   await expect(bubble(writing).getByRole("button", { name: "👍 1", pressed: false })).toBeVisible()
