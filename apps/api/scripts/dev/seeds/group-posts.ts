@@ -30,6 +30,13 @@ type Fixture = {
   includeFormer?: boolean
 }
 
+const STATUS_OF = {
+  draft: "Draft",
+  published: "Published",
+  edited: "Published",
+  recalled: "Recalled"
+} as const
+
 /** Posts that not everyone sees, and one in each state. Every author may publish and address them that way. */
 function fixtures({ annual, choir, sectionOf }: Groups): Fixture[] {
   const board = annual(GroupType.Board)
@@ -152,11 +159,11 @@ export async function seedGroupPosts(database: SeedDatabase) {
         publisherGroupId: publisher ?? null,
         audienceAll: targets.length === 0,
         includeFormer,
+        status: STATUS_OF[state ?? "published"],
         firstPublishedAt: state === "draft" ? null : writtenAt,
         publishedAt,
         editedAt,
         lastEditorId: editedAt && authorId,
-        lastEditorRecorded: editedAt !== null,
         revision: state === "edited" || state === "recalled" ? 1 : 0,
         createdAt: writtenAt,
         updatedAt: editedAt ?? writtenAt

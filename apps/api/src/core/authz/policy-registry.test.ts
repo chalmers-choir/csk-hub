@@ -40,8 +40,7 @@ const post: PostAttributes = {
   audienceAll: true,
   includeFormer: false,
   authorId: owner.userId,
-  publishedAt: new Date("2026-01-01"),
-  discardedAt: null
+  status: "Published"
 }
 
 test("baseline application access allows active actors and denies anonymous requests", () => {

@@ -30,8 +30,8 @@ test("the personal feed pages unread posts first and moves a read post into chro
     content: [{ type: "paragraph", content: [{ type: "text", text: "A pagination fixture." }] }]
   }
   const inserted = await sql(
-    `insert into post (title, body, author_id, audience_all, published_at, first_published_at)
-     select $1 || ' ' || number, $2::jsonb, $3, false, now() - number * interval '1 second', now() - number * interval '1 second'
+    `insert into post (title, body, author_id, audience_all, status, published_at, first_published_at)
+     select $1 || ' ' || number, $2::jsonb, $3, false, 'Published', now() - number * interval '1 second', now() - number * interval '1 second'
      from generate_series(1, 23) as number returning id, title`,
     [keyword, JSON.stringify(body), author.id]
   )

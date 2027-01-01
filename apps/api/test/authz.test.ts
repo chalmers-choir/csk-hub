@@ -96,8 +96,7 @@ describe.skipIf(!database)("authorization server enforcement", () => {
     const post = {
       id: crypto.randomUUID(),
       authorId: member.id,
-      publishedAt: null,
-      discardedAt: null,
+      status: "Draft" as const,
       publisherGroupId: null,
       firstPublishedAt: null,
       audienceAll: true,

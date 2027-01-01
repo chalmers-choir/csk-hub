@@ -250,7 +250,7 @@ describeWithDatabase("a Post's lifecycle", database, ({ db, drop }) => {
 
     expect(await feedIds()).not.toContain(id)
     expect(await getPublishedPost(id, db)).toBeNull()
-    expect(await row(id)).toMatchObject({ publishedAt: null, editedAt: null, authorId: author })
+    expect(await row(id)).toMatchObject({ status: "Draft", publishedAt: null, editedAt: null, authorId: author })
     expect((await listDraftsByAuthor(author, db)).map((draft) => draft.id)).toContain(id)
     expect(await getEditablePost(id, recaller, db)).toBeNull()
 
@@ -294,7 +294,12 @@ describeWithDatabase("a Post's lifecycle", database, ({ db, drop }) => {
     expect(await getEditablePost(id, author, db)).toBeNull()
     expect(await saveDraft(db, { postId: id, authorId: author, content: content("Igen"), publish: true })).toBeNull()
     expect(await feedIds()).not.toContain(id)
-    expect(await row(id)).toMatchObject({ title: "Bortkastat", publishedAt: null, discardedAt: expect.any(Date) })
+    expect(await row(id)).toMatchObject({
+      status: "Discarded",
+      title: "Bortkastat",
+      publishedAt: null,
+      discardedAt: expect.any(Date)
+    })
     expect(await discardDraft(db, { postId: id, authorId: author })).toBe(false)
   })
 
@@ -308,14 +313,5 @@ describeWithDatabase("a Post's lifecycle", database, ({ db, drop }) => {
     expect(await discardDraft(db, { postId: published.id, authorId: author })).toBe(false)
     expect(await row(draft.id)).toMatchObject({ discardedAt: null })
     expect(await feedIds()).toContain(published.id)
-  })
-
-  test("the database refuses a published Post that is also discarded", async () => {
-    const author = await newAdmin()
-    const { id } = await createPost(db, { authorId: author, content: content("Ute"), publish: true })
-
-    await expect(db.update(post).set({ discardedAt: new Date() }).where(eq(post.id, id)).execute()).rejects.toThrow(
-      expect.objectContaining({ cause: expect.objectContaining({ constraint: "post_discarded_draft_check" }) })
-    )
   })
 })

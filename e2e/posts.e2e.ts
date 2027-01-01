@@ -230,8 +230,8 @@ test("scrolling the last post into view loads the next page automatically", asyn
   }
   const choir = await sql('select id from "group" where name = $1', [choirName])
   const inserted = await sql(
-    `insert into post (title, body, author_id, audience_all, published_at, first_published_at)
-     select $1 || ' ' || number, $2::jsonb, $3, false, now() - number * interval '1 second', now() - number * interval '1 second'
+    `insert into post (title, body, author_id, audience_all, status, published_at, first_published_at)
+     select $1 || ' ' || number, $2::jsonb, $3, false, 'Published', now() - number * interval '1 second', now() - number * interval '1 second'
      from generate_series(1, 21) as number returning id`,
     [keyword, JSON.stringify(body), author.id]
   )
@@ -251,8 +251,8 @@ test("a Post opens from the feed before its own read answers, which then brings 
   const text = `All of the text ${run}`
   const body = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text }] }] }
   const inserted = await sql(
-    `insert into post (title, body, author_id, audience_all, published_at, first_published_at)
-     values ($1, $2::jsonb, $3, true, now(), now()) returning id`,
+    `insert into post (title, body, author_id, audience_all, status, published_at, first_published_at)
+     values ($1, $2::jsonb, $3, true, 'Published', now(), now()) returning id`,
     [title, JSON.stringify(body), author.id]
   )
   const id = inserted.rows[0].id

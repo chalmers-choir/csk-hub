@@ -203,8 +203,8 @@ describe.skipIf(!database)("complete local demo seed", () => {
       expect(readers).toEqual([accountId("admin"), accountId(name)])
     }
     const states = await db.select().from(post)
-    expect(states.filter(({ firstPublishedAt }) => firstPublishedAt === null)).toHaveLength(3)
-    expect(states.filter(({ publishedAt, firstPublishedAt }) => !publishedAt && firstPublishedAt)).toHaveLength(1)
+    expect(states.filter(({ status }) => status === "Draft")).toHaveLength(3)
+    expect(states.filter(({ status }) => status === "Recalled")).toHaveLength(1)
     expect(states.filter(({ editedAt }) => editedAt)).toHaveLength(1)
   })
 

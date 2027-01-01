@@ -7,6 +7,7 @@ import {
   index,
   integer,
   jsonb,
+  pgEnum,
   pgTable,
   primaryKey,
   text,
@@ -25,10 +26,17 @@ const tsvector = customType<{ data: string }>({
   }
 })
 
+/**
+ * A Draft is its author's alone, whether it was never published or is a personal Post that was recalled.
+ * Recalled is a Group's Post, shared with whoever manages that Group's Posts.
+ */
+export const postStatus = pgEnum("post_status", ["Draft", "Published", "Recalled", "Discarded"])
+
 export const post = pgTable(
   "post",
   {
     id: uuid("id").defaultRandom().primaryKey(),
+    status: postStatus("status").default("Draft").notNull(),
     title: text("title").notNull(),
     // The editor's own document, not Markdown or HTML. The posts feature decides which nodes it may
     // hold and enforces that before the row is written.
@@ -43,19 +51,18 @@ export const post = pgTable(
     // Null therefore means "author erased"; every insert sets it.
     authorId: text("author_id").references(() => user.id, { onDelete: "set null" }),
     publisherGroupId: uuid("publisher_group_id").references(() => group.id, { onDelete: "restrict" }),
+    // Every edit that sets `editedAt` on a Group's Post records its editor, and a personal Post never does.
+    // A Group's edited Post without an editor is therefore one whose editor was erased.
     lastEditorId: text("last_editor_id").references(() => user.id, { onDelete: "set null" }),
-    // Distinguish legacy edits with no recorded editor from a recorded editor later erased.
-    lastEditorRecorded: boolean("last_editor_recorded").default(false).notNull(),
-    // Preserved through recall: distinguishes shared recalled Group content from private Drafts.
+    // Preserved through recall: the publisher is fixed from the first publication on.
     firstPublishedAt: timestamp("first_published_at", { withTimezone: true }),
     // No database default: a forgotten audience would address all of CSK.
     audienceAll: boolean("audience_all").notNull(),
     // Everyone in CSK leaves out Former members unless the author includes them.
     includeFormer: boolean("include_former").default(false).notNull(),
     revision: integer("revision").default(0).notNull(),
-    // Null for private Drafts and shared Recalled Group Posts. Unpublishing clears only this current
-    // publication instant; firstPublishedAt preserves the publishing identity. Stored with a zone so the
-    // instant does not depend on the server's time zone.
+    // The current publication, so recalling clears it. Stored with a zone so the instant does not depend
+    // on the server's time zone.
     publishedAt: timestamp("published_at", { withTimezone: true }),
     // Set only when title, body or audience changes after first publication. Unlike `updatedAt`, private
     // Draft saves and publication alone do not set it.
@@ -72,9 +79,15 @@ export const post = pgTable(
   (table) => [
     index("post_published_at_idx").on(table.publishedAt.desc()),
     index("post_body_search_idx").using("gin", table.bodySearch),
-    // A published Post is the choir's record, so it is unpublished first, never discarded.
     check("post_include_former_check", sql`${table.audienceAll} or not ${table.includeFormer}`),
-    check("post_discarded_draft_check", sql`${table.discardedAt} is null or ${table.publishedAt} is null`)
+    check("post_published_check", sql`(${table.status} = 'Published') = (${table.publishedAt} is not null)`),
+    check("post_discarded_check", sql`(${table.status} = 'Discarded') = (${table.discardedAt} is not null)`),
+    check("post_first_published_check", sql`${table.status} <> 'Published' or ${table.firstPublishedAt} is not null`),
+    // Keeps a Group's recalled Post from becoming one person's Draft, or from being discarded.
+    check(
+      "post_recalled_check",
+      sql`${table.status} = 'Published' or (${table.status} = 'Recalled') = (${table.publisherGroupId} is not null and ${table.firstPublishedAt} is not null)`
+    )
   ]
 )
 

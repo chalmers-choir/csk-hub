@@ -5,7 +5,6 @@ import type {
   AuthorizationActor,
   AuthorizationPolicies,
   PermissionContext,
-  PostAttributes,
   PostAudienceTarget,
   PostGroupAttributes,
   PostRelationships
@@ -26,8 +25,8 @@ export const postPolicies = {
 /** A published Post is for its audience and whoever manages it. Anything else is only for those who may edit it. */
 function canReadPost(actor: AuthorizationActor, context: PermissionContext["post.read"]): boolean {
   const { post, relationships, targets = [] } = context
-  if (!post || post.discardedAt !== null) return false
-  if (post.publishedAt === null) return canUpdatePost(actor, context)
+  if (!post) return false
+  if (post.status !== "Published") return canUpdatePost(actor, context)
 
   const isOwnPersonalPost = post.publisherGroupId === null && post.authorId === actor.userId
   if (actor.isAdmin || isOwnPersonalPost || managesPublisher(actor, context)) return true
@@ -45,24 +44,22 @@ function canReadPostAttribution(
 }
 
 /**
- * A Draft that was never published belongs to its author alone, even for an Admin. After that, a Group's Post
- * follows whoever represents the Group now, and a personal Post stays with its author.
+ * A Draft belongs to its author alone, even for an Admin. A Group's Post that has been published follows
+ * whoever represents the Group now.
  */
 function canUpdatePost(actor: AuthorizationActor, context: PermissionContext["post.update"]): boolean {
   const { post } = context
-  if (!post || post.discardedAt !== null) return false
+  if (!post || post.status === "Discarded") return false
 
   const isAuthor = post.authorId === actor.userId
-  if (!hasBeenPublished(post)) return isAuthor
+  if (post.status === "Draft") return isAuthor
   if (post.publisherGroupId !== null) return managesPublisher(actor, context)
-
-  const isCurrentlyPublished = post.publishedAt !== null
-  return isAuthor || (actor.isAdmin && isCurrentlyPublished)
+  return isAuthor || actor.isAdmin
 }
 
 function canPublishPost(actor: AuthorizationActor, context: PermissionContext["post.publish"]): boolean {
   const { post, relationships } = context
-  if (!post || post.publishedAt !== null) return false
+  if (!post || post.status === "Published") return false
   if (!canUpdatePost(actor, context)) return false
   if (post.publisherGroupId === null) return true
 
@@ -70,17 +67,12 @@ function canPublishPost(actor: AuthorizationActor, context: PermissionContext["p
 }
 
 function canUnpublishPost(actor: AuthorizationActor, context: PermissionContext["post.unpublish"]): boolean {
-  if (!context.post || context.post.publishedAt === null) return false
-  return canUpdatePost(actor, context)
+  return context.post?.status === "Published" && canUpdatePost(actor, context)
 }
 
 /** A Group's Post that has been published can be recalled but never discarded. */
 function canDiscardPost(actor: AuthorizationActor, context: PermissionContext["post.discard"]): boolean {
-  const { post } = context
-  if (!post || post.publishedAt !== null) return false
-
-  const isRecalledGroupPost = post.publisherGroupId !== null && post.firstPublishedAt !== null
-  return !isRecalledGroupPost && canUpdatePost(actor, context)
+  return context.post?.status === "Draft" && canUpdatePost(actor, context)
 }
 
 /** Whether the actor may give the Post the proposed publisher and audience. */
@@ -96,7 +88,7 @@ function canChoosePublisher(
   actor: AuthorizationActor,
   { post, proposed, relationships, publishing }: PermissionContext["post.address"]
 ): boolean {
-  const isPublisherFixed = post !== null && hasBeenPublished(post)
+  const isPublisherFixed = post !== null && post.firstPublishedAt !== null
   if (isPublisherFixed && post.publisherGroupId !== proposed.publisherGroupId) return false
   if (proposed.publisherGroupId === null) return true
 
@@ -114,7 +106,7 @@ function canChooseAudience(actor: AuthorizationActor, context: PermissionContext
   if (proposed.audienceAll && hasTargets) return false
   if (proposed.includeFormer && !proposed.audienceAll) return false
 
-  const willBePublished = publishing || (post !== null && post.publishedAt !== null)
+  const willBePublished = publishing || post?.status === "Published"
   const hasAudience = proposed.audienceAll || hasTargets
   if (willBePublished && !hasAudience) return false
 
@@ -195,11 +187,6 @@ function managesPublisher(actor: AuthorizationActor, { post, relationships }: Pe
 
   const publisher = findGroup(relationships, post.publisherGroupId)
   return Boolean(publisher && relationships && canManagePostsOf(actor, publisher, relationships))
-}
-
-/** Also true for a Post that has since been recalled. */
-function hasBeenPublished(post: PostAttributes): boolean {
-  return post.firstPublishedAt !== null || post.publishedAt !== null
 }
 
 function findGroup(relationships: PostRelationships | undefined, groupId: string | null) {

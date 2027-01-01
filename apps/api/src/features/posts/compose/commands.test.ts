@@ -85,8 +85,7 @@ describeWithDatabase("writing Posts", database, (t) => {
     await edit(admin, personalPost, 0, content(personal, "Edited"))
     expect(await t.stored(personalPost)).toMatchObject({
       editedAt: expect.any(Date),
-      lastEditorId: null,
-      lastEditorRecorded: false
+      lastEditorId: null
     })
 
     const boardPost = await t.publish(chair, fromBoard)
@@ -94,8 +93,7 @@ describeWithDatabase("writing Posts", database, (t) => {
     expect(await t.stored(boardPost)).toMatchObject({
       authorId: chair,
       editedAt: expect.any(Date),
-      lastEditorId: secretary,
-      lastEditorRecorded: true
+      lastEditorId: secretary
     })
   })
 
@@ -127,8 +125,12 @@ describeWithDatabase("writing Posts", database, (t) => {
       publisherGroupId: board,
       authorId: null,
       lastEditorId: null,
-      lastEditorRecorded: true,
       editedAt: expect.any(Date)
+    })
+    // Whoever manages the Post still learns that someone edited it.
+    expect(await getPublishedPost(t.access(chair), postId)).toMatchObject({
+      lastEditorName: null,
+      lastEditorRecorded: true
     })
   })
 
