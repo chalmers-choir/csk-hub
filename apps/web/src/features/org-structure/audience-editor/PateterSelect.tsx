@@ -48,17 +48,12 @@ export function PateterSelect({
       .filter((group) => group.type === type && kindOfGroup(group) === "pateter")
       .filter(({ value, unavailableLabel }) => !unavailableLabel || value === chosenValue)
       .sort((a, b) => (b.pastYear ?? 0) - (a.pastYear ?? 0) || a.label.localeCompare(b.label, "sv"))
-      .map(({ value, label, unavailableLabel }) => {
-        // Under "Sexmästeriet" the year is enough, while the chosen one is shown in full.
-        const years = label.startsWith(heading) ? label.slice(heading.length).trim() : undefined
-        return {
-          value,
-          label: unavailableLabel ?? label,
-          disabled: unavailableLabel !== undefined,
-          heading,
-          labelUnderHeading: unavailableLabel ? undefined : years
-        }
-      })
+      .map(({ value, label, unavailableLabel }) => ({
+        value,
+        label: unavailableLabel ?? label,
+        disabled: unavailableLabel !== undefined,
+        heading
+      }))
     return [...everyPast, ...single]
   }
   const choices = TYPE_ORDER.flatMap(choicesOf)

@@ -76,22 +76,20 @@ export function InputField({
   )
 }
 
-/**
- * A labelled `Select` that submits `name` with its form. Uncontrolled, it starts on the first
- * option; given `value`, it is controlled and reports changes through `onValueChange`.
- * Validator `errors` are formatted independently of the label and require a formatter supplied through ValidationMessagesContext.
- * Use `error` for already-formatted content, which takes precedence over validator issues.
- */
 type SelectOption = {
   value: string
   label: string
   disabled?: boolean
   /** Options with the same heading are listed together under it, after those without one. */
   heading?: string
-  /** What the list shows instead of the label, where the heading already says the rest. */
-  labelUnderHeading?: string
 }
 
+/**
+ * A labelled `Select` that submits `name` with its form. Uncontrolled, it starts on the first
+ * option; given `value`, it is controlled and reports changes through `onValueChange`.
+ * Validator `errors` are formatted independently of the label and require a formatter supplied through ValidationMessagesContext.
+ * Use `error` for already-formatted content, which takes precedence over validator issues.
+ */
 export function SelectField({
   label,
   description,
@@ -152,9 +150,9 @@ export function SelectField({
 }
 
 function SelectItems({ options }: { options: SelectOption[] }) {
-  return options.map(({ value, label, labelUnderHeading, disabled }) => (
+  return options.map(({ value, label, disabled }) => (
     <SelectItem key={value} value={value} disabled={disabled}>
-      {labelUnderHeading ?? label}
+      {label}
     </SelectItem>
   ))
 }

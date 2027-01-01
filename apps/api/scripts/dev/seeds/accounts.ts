@@ -125,7 +125,7 @@ export async function seedArchivedCommittees(database: SeedDatabase) {
     },
     {
       type: GroupType.AnniversaryCommittee,
-      name: "Jubileumskommittén 2023",
+      name: "Jubileumskommittén 155 år",
       from: "2022-01-15",
       until: "2023-12-01",
       members: ["medlem", "webmasteriet"]
