@@ -1,4 +1,4 @@
-import { parseSafeInternalPath } from "@csk-hub/shared/core/navigation/navigation-utils"
+import { parseApplicationUrl, parseSafeInternalPath } from "@csk-hub/shared/core/navigation/navigation-utils"
 import type { ActivityChange, ActivityEvent } from "@csk-hub/shared/core/realtime/events"
 import { resolveActivityToastText } from "@csk-hub/shared/core/realtime/toast-text"
 import { type QueryClient, type QueryKey, useQueryClient } from "@tanstack/react-query"
@@ -85,6 +85,10 @@ function usePresentActivity(userId: string) {
     if (!content || !canShow()) return
 
     const href = parseSafeInternalPath(event.href)
+    const applicationUrl = parseApplicationUrl(event.href)
+    const open = href
+      ? () => void navigate({ href })
+      : applicationUrl && (() => void window.open(applicationUrl, "_blank", "noopener"))
     // The signed read marker acknowledges only after the refreshed timeline renders.
     if (event.kind === "message.created" && href === pathname && !readsOlderMessages) return
 
@@ -100,7 +104,7 @@ function usePresentActivity(userId: string) {
           description: content.description ? (
             <span className="line-clamp-2 [overflow-wrap:anywhere]">{content.description}</span>
           ) : undefined,
-          ...(href ? { actionProps: { children: t("open"), onClick: () => void navigate({ href }) } } : {})
+          ...(open ? { actionProps: { children: t("open"), onClick: open } } : {})
         })
         rememberShown(key)
       }

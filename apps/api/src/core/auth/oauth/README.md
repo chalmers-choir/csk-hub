@@ -2,7 +2,8 @@
 
 An Admin configures the Login Client and enables its claim groups. Website and Bookie clients
 request `openid profile` and read the list-valued claims in UserInfo. The Hub computes a value
-for each enabled group and omits the claim when the User qualifies for no values. The shared
+for each enabled group and omits the claim when the User qualifies for no values. `access-rules.ts` holds
+who qualifies; the same rules answer applications that ask for everyone with a role. The shared
 [catalogue](../../../../../../packages/shared/src/core/auth/oauth/catalogue.ts) defines the claim
 names and OAuth scopes.
 

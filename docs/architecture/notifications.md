@@ -4,6 +4,9 @@
 decide who is notified, authorize the actor and own the screens. To configure keys, see
 [configuration](../operations/configuration.md#push-notifications).
 
+This page is about Hub's own features. Other applications notify
+[through the API](#notifications-from-other-applications).
+
 There are two ways to notify, and most features want the first:
 
 - **Queue activity** with a notification body, through [real-time delivery](realtime.md). People with
@@ -48,8 +51,8 @@ const everyone = await sendToAll(database, {
 Call these only from server-side feature code, after the feature has authorized the actor and validated its input. The broadcast routes require `notification.broadcast` before selecting recipients or sending notifications.
 
 A notification without a `title` gets the application's name. `url` must be a path in Hub, such as
-`/news/<id>`; anything else throws before delivery. Clicking the notification opens it, in an open Hub
-window when there is one. A newer notification replaces an older one with the same `tag`.
+`/news/<id>`, or an `https` URL in another CSK application; anything else throws before delivery. Clicking
+the notification opens a path in an open Hub window when there is one, and another application beside Hub. A newer notification replaces an older one with the same `tag`.
 
 ### Delivery result
 
@@ -58,6 +61,35 @@ All send functions resolve to `NotificationDeliveryResult`
 subscriptions, and `success` means that at least one push provider accepted the notification. That
 doesn't guarantee that every device showed it. `failureCategories` counts failures by kind, without
 endpoints, keys or message text, so it is safe to show and log.
+
+## Notifications from other applications
+
+Members turn on push in Hub only. Another CSK application, such as Klokkylen, sends through Hub with its
+Service Client. [`features/applications`](../../apps/api/src/features/applications) has the routes, and the
+[contract](../../apps/api/openapi.json) their fields.
+
+| The application wants to | Operation | Scope on the Hub API |
+| --- | --- | --- |
+| Notify Users | `sendApplicationNotification` | `api:csk-hub.notifications.<application>.manage` |
+| Save or read a User's notification choices | `saveApplicationNotificationChoices`, `readApplicationNotificationChoices` | The same |
+| Find who has a role in an application | `listAccessHolders` | `api:csk-hub.access.read` |
+
+- **The application decides** who is told, what it says and in which language. Each has a scope of its own,
+  so none can send as another or change its choices.
+- **The application owns the preferences.** It names the categories and shows the switches, then saves each
+  User's choices in Hub. Hub applies them when it accepts a notification and doesn't show them in its own
+  settings. Users who never chose get what the notification's `enabledByDefault` says.
+- **Hub delivers** like [queued activity](realtime.md): a toast for people with Hub open, otherwise a push
+  with retries. This needs Redis, so without it the send answers 503 and queues nothing.
+- **Repeating a request is safe.** A User is notified once per `idempotencyKey` in the seven days a delivery is
+  kept. After a timeout or a 503, send the same request again.
+- **The title and body are stored as plain text** for those seven days, and show on lock screens. Leave out
+  anything private.
+- **The link opens in the same environment** as the Hub that sent it.
+
+To connect an application, register its scope on the Hub API resource and grant it to its Service Client; see
+[API Scopes](../../apps/api/src/core/auth/oauth/README.md#api-scopes). Shared DEV registers the scopes but
+grants none. Service tokens are only checked in a deployed Hub, so a local Hub answers 503.
 
 ## Subscriptions
 

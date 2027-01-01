@@ -84,7 +84,17 @@ describeWithDatabase("DEV Ops service client seed", database, (t) => {
         resource === sites["chalmers-sangkor"]
           ? ["api:website.revalidate", scope, maintenanceScope]
           : resource === origin
-            ? [scope, maintenanceScope, "api:csk-hub.members.avatar.read"]
+            ? [
+                scope,
+                maintenanceScope,
+                "api:csk-hub.members.avatar.read",
+                "api:csk-hub.access.read",
+                "api:csk-hub.notifications.csk-bookie.manage",
+                "api:csk-hub.notifications.csk-ops.manage",
+                "api:csk-hub.notifications.chalmers-sangkor.manage",
+                "api:csk-hub.notifications.klokkylen.manage",
+                "api:csk-hub.notifications.utantill.manage"
+              ]
             : [scope, maintenanceScope]
       )
     }

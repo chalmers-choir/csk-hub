@@ -6,13 +6,20 @@ import { activityDelivery } from "@/core/db/schema/activity"
 import { user } from "@/core/db/schema/auth"
 
 /** Leave out `body` when the delivery policy's `withContent` adds it. */
-export type ActivityNotification = { body?: string; title?: string; href?: string; push?: boolean }
+export type ActivityNotification = {
+  body?: string
+  title?: string
+  href?: string
+  push?: boolean
+  /** A User gets at most one record per key while it is retained, so a repeated request is harmless. */
+  deduplicationKey?: string
+}
 export const PUSH_GRACE_MS = 8_000
 
 /**
  * The caller owns authorization and recipient selection. Pass the feature write's transaction
  * when the activity belongs to that write. With Redis unconfigured, skips the insert.
- * Returns whether any rows were inserted. `notification.push: false` queues in-app feedback
+ * Returns how many rows were inserted. `notification.push: false` queues in-app feedback
  * without push fallback. Never publish to Redis before this transaction commits.
  */
 export async function queueActivity(
@@ -21,19 +28,25 @@ export async function queueActivity(
   change: ActivityChange,
   notification?: ActivityNotification
 ) {
-  if (!getEnv().REDIS_URL || !userIds.length) return false
-  await database.insert(activityDelivery).values(
-    [...new Set(userIds)].map((userId) => ({
-      userId,
-      change,
-      body: notification?.body,
-      title: notification?.title,
-      href: notification?.href,
-      pushAfter:
-        notification && notification.push !== false ? sql`now() + (${PUSH_GRACE_MS} * interval '1 millisecond')` : null
-    }))
-  )
-  return true
+  if (!getEnv().REDIS_URL || !userIds.length) return 0
+  const inserted = await database
+    .insert(activityDelivery)
+    .values(
+      [...new Set(userIds)].map((userId) => ({
+        userId,
+        change,
+        body: notification?.body,
+        title: notification?.title,
+        href: notification?.href,
+        deduplicationKey: notification?.deduplicationKey,
+        pushAfter:
+          notification && notification.push !== false
+            ? sql`now() + (${PUSH_GRACE_MS} * interval '1 millisecond')`
+            : null
+      }))
+    )
+    .onConflictDoNothing({ target: [activityDelivery.userId, activityDelivery.deduplicationKey] })
+  return inserted.rowCount ?? 0
 }
 
 /** Enqueues a content-free change for every active User, inside the feature write transaction. */

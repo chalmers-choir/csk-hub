@@ -31,7 +31,7 @@ export type PushNotification = {
   /** Defaults to the application name when omitted or empty. */
   title?: string
   body: string
-  /** A same-origin path opened when the notification is clicked, such as a Post's permalink. */
+  /** Opened on click: a path in Hub, such as a Post's permalink, or another CSK application's URL. */
   url?: string
   /** Collapses repeats: a newer notification with the same tag replaces the older one. Use `<feature>:<id>`. */
   tag?: string
