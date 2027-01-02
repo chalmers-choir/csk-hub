@@ -22,17 +22,18 @@ export function useOnlineMembers(ids: (string | null)[]) {
     // Offline, a failed lookup hides the indicators instead of leaving the last answer on screen.
     networkMode: "always",
     queryFn: async ({ signal }) => {
-      const online = new Set<string>()
+      const online: string[] = []
       for (let index = 0; index < members.length; index += LOOKUP_LIMIT) {
         const data = await read(
           onlineMembers({ body: { userIds: members.slice(index, index + LOOKUP_LIMIT) }, signal })
         )
-        for (const id of data.userIds) online.add(id)
+        online.push(...data.userIds)
       }
-      return online
+      // Sorted, so that an unchanged answer equals the last one and renders nothing again.
+      return online.sort()
     }
   })
-  return (id: string | null) => Boolean(scope && id && !isError && data?.has(id))
+  return (id: string | null) => Boolean(scope && id && !isError && data?.includes(id))
 }
 
 /** A member's picture or icon, with the indicator in its corner. `small` keeps it off the initials of a small picture. */
