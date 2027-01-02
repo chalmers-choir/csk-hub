@@ -59,7 +59,10 @@ export function Identity({ data }: { data: MemberProfileView }) {
             {messageIcon}
           </Link>
         ) : permissions.canMessage ? (
-          <StartConversationDialog initialMember={{ id: profile.id, name: profile.name }} size="icon">
+          <StartConversationDialog
+            initialMember={{ id: profile.id, name: profile.name, username: profile.username, image: profile.image }}
+            size="icon"
+          >
             {messageIcon}
           </StartConversationDialog>
         ) : null}

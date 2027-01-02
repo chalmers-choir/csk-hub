@@ -77,7 +77,8 @@ export const startConversationMutation = mutationOptions<
   mutationFn: async (body) => {
     if (!body.memberIds.length) throw new CommandError("recipient-required")
     return messagingCommand(() => startConversation({ body }))
-  }
+  },
+  onSuccess: (_data, _input, _context, { client }) => refreshConversationSummaries(client)
 })
 
 export const addGroupMembersMutation = mutationOptions<

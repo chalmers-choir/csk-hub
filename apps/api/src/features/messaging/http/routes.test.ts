@@ -18,8 +18,9 @@ import {
   sendMessage,
   startConversation
 } from "@csk-hub/api-client"
+import { avatarUrl } from "@csk-hub/shared/shared/avatar-url"
 import { eq } from "drizzle-orm"
-import { session } from "@/core/db/schema/auth"
+import { session, user } from "@/core/db/schema/auth"
 import { createApiHarness } from "@test/api"
 import { createTestDatabase, describeWithDatabase } from "@test/database"
 
@@ -474,6 +475,8 @@ describeWithDatabase("Conversations and Messages over HTTP", database, (t) => {
     const tag = crypto.randomUUID().slice(0, 8)
     const viewer = await signedIn({ name: `Viewer ${tag}` })
     const other = await h.createMember({ name: `Other ${tag}` })
+    const wrongImage = avatarUrl("https://hub.test", viewer.member.id, crypto.randomUUID())
+    await t.db.update(user).set({ image: wrongImage }).where(eq(user.id, other.id))
 
     const found = await searchMessageRecipients({ client: viewer.client, query: { query: tag } })
     const self = await startConversation({
@@ -481,7 +484,17 @@ describeWithDatabase("Conversations and Messages over HTTP", database, (t) => {
       body: { memberIds: [viewer.member.id], text: "Me", idempotencyKey: crypto.randomUUID() }
     })
 
-    expect(found.data?.items).toEqual([{ id: other.id, name: `Other ${tag}`, username: null, associationStatus: null }])
+    expect(found.data?.items).toEqual([
+      { id: other.id, name: `Other ${tag}`, username: null, image: null, associationStatus: null }
+    ])
+
+    const image = avatarUrl("https://hub.test", other.id, crypto.randomUUID())
+    const username = `other${tag}`
+    await t.db.update(user).set({ image, username }).where(eq(user.id, other.id))
+    const byUsername = await searchMessageRecipients({ client: viewer.client, query: { query: username } })
+    expect(byUsername.data?.items).toEqual([
+      { id: other.id, name: `Other ${tag}`, username, image, associationStatus: null }
+    ])
     expect(self.response?.status).toBe(400)
     expect(self.error).toEqual({ code: "SELF_RECIPIENT" })
   })
