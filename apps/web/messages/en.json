@@ -420,7 +420,12 @@
       "adminBoard": "Board",
       "adminChoirPositions": "Choir Positions",
       "adminCommittees": "Committees",
-      "adminChangeLog": "Change log"
+      "adminChangeLog": "Change log",
+      "adminConcerts": "Concerts",
+      "adminGigs": "Gigs",
+      "adminChoirMeetings": "Körmöten",
+      "adminSocialEvents": "Social events",
+      "adminRephelg": "Rephelger"
     },
     "members": "Members",
     "quickAccess": "Quick access",
@@ -504,7 +509,6 @@
     "chooseAudience": "Choose an audience",
     "allCsk": "CSK",
     "archivedGroup": "{name} (archived)",
-    "targetNoLongerAvailable": "{name} (no longer available)",
     "commandConflict": "This post changed since you opened it. Reload the page and review the latest version before trying again.",
     "editConflict": "Someone changed this post. Your unsaved changes are still here. Open the latest version in a new tab and reconcile your changes before saving.",
     "openLatest": "Open latest version",
@@ -550,6 +554,7 @@
     "privatePost": "Only the audience can read it",
     "privateEvent": "Only the audience can see it",
     "nothingToChoose": "There is nothing here you can choose.",
+    "unavailableGroup": "{name} (no longer available)",
     "someChoirsUnavailable": "You can't address the greyed-out Choirs here."
   },
   "Theme": {
@@ -578,6 +583,7 @@
     },
     "sections": {
       "organisation": "Organization",
+      "posts": "Posts",
       "advanced": "Advanced"
     },
     "rehearsalSchedule": "Rehearsal schedule",
@@ -1348,6 +1354,7 @@
       "organiserTitle": "Responsibility",
       "organiserGroup": "Organiser",
       "noOrganiserGroup": "No Organiser group",
+      "myself": "Myself",
       "leader": "Leader",
       "noLeader": "The usual conductor",
       "responsible": "Responsible",
@@ -1372,7 +1379,10 @@
       "audienceAndParticipation": "Audience and participation",
       "advancedTitle": "Advanced settings",
       "advancedDescription": "Arrival time, response deadline, contacts and practical details",
-      "organisingAs": "Organising as: {name}"
+      "organisingAs": "Organising as: {name}",
+      "audienceNotForOrganiser": "The organiser can't invite everyone chosen here. Choose the audience again.",
+      "wholeChoirRehearsal": "Rehearsals for a whole Choir or all CSK are planned under Admin, in the rehearsal schedule. Choose a smaller audience here.",
+      "choirsOwnRehearsal": "Only an Admin can give a Choir's own rehearsal another audience. Organise it as the Board instead."
     },
     "lifecycle": {
       "title": "Status",
@@ -1404,8 +1414,8 @@
       "submit": "Save Draft",
       "organiseAs": "Organising as:",
       "organiseAsDescription": "Choose the group responsible for this event. The audience is chosen separately.",
-      "concertsOnly": "{name} (concerts only)",
-      "noOrganisers": "No organising context is available."
+      "noOrganisers": "No organising context is available.",
+      "titleOf": "New Event: {type}"
     },
     "editPage": {
       "submit": "Save changes",
@@ -1593,26 +1603,28 @@
         "change": "Change"
       },
       "list": {
-        "heading": "Rehearsals in a series",
+        "heading": "Planned rehearsals",
         "choir": "Choir",
         "allChoirs": "All choirs",
         "when": "Which rehearsals",
         "upcoming": "Upcoming",
         "past": "Past",
-        "noUpcoming": "No upcoming rehearsals in a series.",
-        "noPast": "No past rehearsals in a series.",
+        "noUpcoming": "No upcoming rehearsals.",
+        "noPast": "No past rehearsals.",
         "location": "Location of {title}",
         "noLocation": "No Location",
         "locationSaved": "Location saved.",
         "edit": "Edit",
-        "choirAndSeries": "{choir} · {series}"
+        "choirAndSeries": "{choir} · {series}",
+        "severalChoirs": "Several Choirs or all CSK"
       },
       "publish": {
         "button": "{count, plural, one {Publish # Draft} other {Publish # Drafts}}",
         "title": "Publish the Drafts?",
         "explanation": "{count, plural, one {# Draft rehearsal in this list becomes} other {# Draft rehearsals in this list become}} visible to their choir, who can then answer. Published rehearsals can be cancelled later, but never become Drafts again.",
         "done": "The Drafts were published."
-      }
+      },
+      "single": "Single rehearsal"
     },
     "settings": {
       "title": "Event settings",

@@ -32,8 +32,8 @@ export function namedPage<T>(
 
 declare module "@tanstack/react-router" {
   interface StaticDataRouteOption {
-    /** The route's own breadcrumb, which the pages below it show as a link. */
-    crumb?: CrumbLabel
+    /** The route's own breadcrumb, which the pages below it show as a link. It may follow the address's parameters. */
+    crumb?: CrumbLabel | ((params: Record<string, string | undefined>) => CrumbLabel | undefined)
     /** The crumbs above this route, for a page whose breadcrumb does not follow its address. */
     crumbParents?: readonly Crumb[]
     /** A page which takes its last crumb from the authorized loader's live query. */
@@ -43,7 +43,7 @@ declare module "@tanstack/react-router" {
   }
 }
 
-type CrumbMatch = Pick<AnyRouteMatch, "pathname" | "staticData">
+type CrumbMatch = Pick<AnyRouteMatch, "pathname" | "params" | "staticData">
 
 /**
  * The breadcrumb trail of the matched routes, from the top section down: each route with a `crumb`,
@@ -51,10 +51,11 @@ type CrumbMatch = Pick<AnyRouteMatch, "pathname" | "staticData">
  */
 export function breadcrumbTrail(matches: readonly CrumbMatch[]): Crumb[] {
   let trail: Crumb[] = []
-  for (const { pathname, staticData } of matches) {
+  for (const { pathname, params, staticData } of matches) {
     if (staticData.crumbParents) trail = [...staticData.crumbParents]
     // A matched path is a route path with its parameters filled in.
-    if (staticData.crumb) trail.push({ label: staticData.crumb, to: pathname.replace(/\/$/, "") as Crumb["to"] })
+    const label = typeof staticData.crumb === "function" ? staticData.crumb(params) : staticData.crumb
+    if (label) trail.push({ label, to: pathname.replace(/\/$/, "") as Crumb["to"] })
   }
   return trail
 }

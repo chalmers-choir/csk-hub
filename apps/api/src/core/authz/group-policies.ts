@@ -89,6 +89,29 @@ export function canAddressPateter(actor: AuthorizationActor, group: GroupAttribu
   return wasInIt || canAddressAnyone(actor, facts) || canAddressEveryYearOf(actor, group.type, facts)
 }
 
+/**
+ * Whether the actor may address the Group, in the name of `sender` or as themselves: a Group they are in, a Section of
+ * their Choir, or any whole Choir for those who act for a CSK-wide Group.
+ */
+export function canAddressGroup(
+  actor: AuthorizationActor,
+  target: GroupAttributes & { choirId: string | null },
+  sender: (GroupAttributes & { choirId: string | null }) | null | undefined,
+  facts: RepresentationFacts
+): boolean {
+  if (canAddressPateter(actor, target, facts)) return true
+  if (!isCurrentGroup(target, facts.today)) return false
+  if (canAddressAnyone(actor, facts) || canAddressEveryYearOf(actor, target.type, facts)) return true
+
+  const isMemberOf = (groupId: string | null) =>
+    groupId !== null && isCurrentMember(actor, facts.memberships, groupId, facts.today)
+  if (isMemberOf(target.id)) return true
+  if (target.type === GroupType.Section && isMemberOf(target.choirId)) return true
+
+  const isCskWideSender = sender?.choirId === null && sender.type !== GroupType.Choir
+  return isCskWideSender && target.type === GroupType.Choir && canManageWorkOf(actor, sender, facts)
+}
+
 /** The types whose past committees the actor may address all at once, leaving out those that have none. */
 export function addressablePastTypes(actor: AuthorizationActor, facts: AddressingFacts) {
   return PAST_GROUP_TYPES.filter(

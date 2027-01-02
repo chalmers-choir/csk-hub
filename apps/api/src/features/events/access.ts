@@ -1,13 +1,20 @@
 import { NOBODY_ELSE, type Visibility } from "@csk-hub/shared/shared/visibility"
 import { stockholmToday } from "@csk-hub/shared/core/dates"
 import { GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
-import type { EventType } from "@csk-hub/shared/features/events/model"
-import { and, eq, inArray, or } from "drizzle-orm"
+import {
+  type EventType,
+  OFFICIAL_EVENT_TYPES,
+  type OfficialEventType,
+  officialTypeOf
+} from "@csk-hub/shared/features/events/model"
+import { and, eq, exists, inArray, isNull, or, type SQL, sql } from "drizzle-orm"
 import { AuthorizationDeniedError, type AuthorizationActor, type RequestAuthorization } from "@/core/authz"
 import type { AudienceTarget } from "@/core/authz/audience-target"
-import { canManageConcertsOf } from "@/core/authz/event-policies"
+import { canManageConcertsOf, canManageGigsOf } from "@/core/authz/event-policies"
 import {
   addressablePastTypes,
+  canAddressEveryYearOf,
+  canAddressGroup,
   canAddressPateter,
   canManageWorkOf,
   isCurrentGroup,
@@ -15,6 +22,7 @@ import {
 } from "@/core/authz/group-policies"
 import type { Database, Transaction } from "@/core/db"
 import { event, eventTarget, eventTargetColumns } from "@/core/db/schema/events"
+import { group } from "@/core/db/schema/org-structure"
 import {
   getGroupAuthorizationFacts,
   listMembershipsOfUser,
@@ -81,7 +89,7 @@ function scheduledChoirIds(access: EventAccess, facts: GroupFacts) {
     .map(({ id }) => id)
 }
 
-type TargetInput = Pick<AudienceTarget, "groupId" | "voiceCapability" | "pastGroupType" | "includesSitting">
+export type TargetInput = Pick<AudienceTarget, "groupId" | "voiceCapability" | "pastGroupType" | "includesSitting">
 
 export function targetFacts(facts: GroupFacts, targets: readonly TargetInput[]) {
   return targets.map(({ groupId, voiceCapability, pastGroupType, includesSitting }) => ({
@@ -93,37 +101,72 @@ export function targetFacts(facts: GroupFacts, targets: readonly TargetInput[]) 
   }))
 }
 
-/** The past committees whose pateter the actor may make an Event for, one by one and by type. */
-export async function addressablePastGroups(tx: Transaction, actor: AuthorizationActor, facts: GroupFacts) {
-  const { userId } = actor
+/** The facts that decide whom the actor may address, with the committees they have been in. */
+async function addressingFacts(tx: Transaction, { userId }: AuthorizationActor, facts: GroupFacts) {
   const memberships = await listMembershipsOfUser(tx, { userId, from: stockholmToday() })
-  const own = { groups: facts.groups, memberships: memberships.map((membership) => ({ ...membership, userId })) }
-  return {
-    groupIds: facts.groups.filter((group) => canAddressPateter(actor, group, own)).map(({ id }) => id),
-    types: addressablePastTypes(actor, own)
-  }
+  return { ...facts, memberships: memberships.map((membership) => ({ ...membership, userId })) }
 }
 
-/** Whether every past Group or type among the Targets is one the Event already had or one the actor may address. */
-async function mayAddressPastGroups(
+/** An Event can also be for a later year's committee, whoever may address its sitting one. */
+function mayInvite(
+  actor: AuthorizationActor,
+  target: GroupFacts["groups"][number],
+  organiser: GroupFacts["groups"][number] | null,
+  facts: GroupFacts
+) {
+  const mayAddressEveryYear = target.active && canAddressEveryYearOf(actor, target.type, facts)
+  return mayAddressEveryYear || canAddressGroup(actor, target, organiser, facts)
+}
+
+/** The Groups an everyday Event may be for under each organiser, `""` being the actor, and the past committees. */
+export async function addressableGroups(
   tx: Transaction,
   actor: AuthorizationActor,
   facts: GroupFacts,
-  { proposed = [], stored = [] }: { proposed?: readonly TargetInput[]; stored?: readonly TargetInput[] }
+  organiserIds: readonly string[]
 ) {
-  const addedTypes = proposed.flatMap(({ pastGroupType }) =>
-    pastGroupType && !stored.some((target) => target.pastGroupType === pastGroupType) ? [pastGroupType] : []
-  )
-  const added = facts.groups.filter(
-    (group) =>
-      isPastGroup(group) &&
-      proposed.some(({ groupId }) => groupId === group.id) &&
-      !stored.some(({ groupId }) => groupId === group.id)
-  )
-  if (added.length === 0 && addedTypes.length === 0) return true
+  const own = await addressingFacts(tx, actor, facts)
+  const addressableFor = (organiser: GroupFacts["groups"][number] | null) =>
+    own.groups.filter((target) => mayInvite(actor, target, organiser, own)).map(({ id }) => id)
+  const byOrganiser: Record<string, string[]> = { "": addressableFor(null) }
+  for (const id of organiserIds) byOrganiser[id] = addressableFor(findGroup(own, id))
 
-  const { groupIds, types } = await addressablePastGroups(tx, actor, facts)
-  return added.every(({ id }) => groupIds.includes(id)) && addedTypes.every((type) => types.includes(type))
+  return {
+    byOrganiser,
+    pastIds: own.groups.filter((group) => canAddressPateter(actor, group, own)).map(({ id }) => id),
+    pastTypes: addressablePastTypes(actor, own)
+  }
+}
+
+type Addressed = { organiserGroupId: string | null; targets: readonly TargetInput[] }
+
+/**
+ * Whether the actor may address every Target that the Event doesn't already have under the same organiser. The
+ * organisers of an official Event choose among all current Groups.
+ */
+async function mayAddressTargets(
+  tx: Transaction,
+  actor: AuthorizationActor,
+  facts: GroupFacts,
+  { proposed, stored }: { proposed: Addressed & { isOfficial: boolean }; stored?: Addressed }
+) {
+  const kept = stored?.organiserGroupId === proposed.organiserGroupId ? stored.targets : []
+  const added = proposed.targets.filter(
+    ({ groupId, pastGroupType }) =>
+      !kept.some((target) => (pastGroupType ? target.pastGroupType === pastGroupType : target.groupId === groupId))
+  )
+  if (added.length === 0) return true
+
+  const own = await addressingFacts(tx, actor, facts)
+  const organiser = findGroup(own, proposed.organiserGroupId)
+  const pastTypes = addressablePastTypes(actor, own)
+  return added.every(({ groupId, pastGroupType }) => {
+    if (pastGroupType) return pastTypes.includes(pastGroupType)
+    const target = findGroup(own, groupId)
+    // A Voice capability is open to all, and the command refuses a Group that doesn't exist.
+    if (!target) return true
+    return (proposed.isOfficial && !isPastGroup(target)) || mayInvite(actor, target, organiser, own)
+  })
 }
 
 /**
@@ -146,6 +189,7 @@ export async function withEventPermission<T>(
       organiserGroupId: string | null
       type?: EventType
       visibility?: Visibility
+      audienceAll?: boolean
       targets?: readonly TargetInput[]
     }
   },
@@ -169,10 +213,21 @@ export async function withEventPermission<T>(
           .for(action === "event.manage" ? "share" : "update")
       : []
     if (action === "event.create") {
-      const context = { ...eventGroupContext(facts, proposed?.organiserGroupId), type: proposed?.type ?? "Other" }
+      const context = {
+        ...eventGroupContext(facts, proposed?.organiserGroupId),
+        type: proposed?.type ?? "Other",
+        audienceAll: proposed?.audienceAll ?? false,
+        targets: targetFacts(facts, proposed?.targets ?? []),
+        isPersonal: !proposed?.organiserGroupId
+      }
       const request = { action, context } as const
       access.requirePermission(request)
-      if (!(await mayAddressPastGroups(tx, actor, facts, { proposed: proposed?.targets })))
+      const address = {
+        organiserGroupId: proposed?.organiserGroupId ?? null,
+        targets: proposed?.targets ?? [],
+        isOfficial: officialTypeOf(context) !== null
+      }
+      if (!(await mayAddressTargets(tx, actor, facts, { proposed: address })))
         throw new AuthorizationDeniedError(request, actor)
     } else {
       // If reassigned during lock acquisition, force fresh facts rather than using an unlocked Group.
@@ -201,12 +256,20 @@ export async function withEventPermission<T>(
             proposedEvent: {
               type: proposed?.type ?? resource?.type ?? "Other",
               visibility: proposed?.visibility ?? resource?.visibility ?? NOBODY_ELSE,
-              targets: proposed?.targets ? targetFacts(facts, proposed.targets) : targets
+              audienceAll: proposed?.audienceAll ?? resource?.audienceAll ?? false,
+              targets: proposed?.targets ? targetFacts(facts, proposed.targets) : targets,
+              isPersonal: !(proposed ?? resource)?.organiserGroupId
             }
           }
         } as const
         access.requirePermission(request)
-        if (!(await mayAddressPastGroups(tx, actor, facts, { proposed: proposed?.targets, stored })))
+        const address = {
+          organiserGroupId: proposed?.organiserGroupId ?? null,
+          targets: proposed?.targets ?? [],
+          isOfficial: officialTypeOf(request.context.proposedEvent) !== null
+        }
+        const storedAddress = { organiserGroupId: resource?.organiserGroupId ?? null, targets: stored }
+        if (!(await mayAddressTargets(tx, actor, facts, { proposed: address, stored: storedAddress })))
           throw new AuthorizationDeniedError(request, actor)
       } else {
         access.requirePermission({ action, context })
@@ -217,39 +280,95 @@ export async function withEventPermission<T>(
 }
 
 /**
- * The Events the actor manages through a Group or as Konsertmästare, as an SQL condition, so that no forbidden Event is
+ * The Events the actor organises, or manages through a Group or as Konsertmästare/Gigmästare, as an SQL condition, so that no forbidden Event is
  * loaded. An Admin gets only what they would manage without the role.
  */
-export function managedThroughGroups({ userId }: AuthorizationActor, facts: GroupFacts) {
+function managedByActor({ userId }: AuthorizationActor, facts: GroupFacts) {
   const actor = { userId, isAdmin: false }
   const groupIds = facts.groups.filter((group) => canManageWorkOf(actor, group, facts)).map(({ id }) => id)
   const concertOrganiserIds = facts.groups.filter(({ id }) => canManageConcertsOf(actor, id, facts)).map(({ id }) => id)
   const managesEveryConcert = canManageConcertsOf(actor, null, facts)
+  const gigOrganiserIds = facts.groups.filter(({ id }) => canManageGigsOf(actor, id, facts)).map(({ id }) => id)
+  const managesEveryGig = canManageGigsOf(actor, null, facts)
 
   return or(
+    and(isNull(event.organiserGroupId), eq(event.createdBy, userId)),
     inArray(event.organiserGroupId, groupIds),
     and(
       eq(event.type, "Concert"),
       managesEveryConcert ? undefined : inArray(event.organiserGroupId, concertOrganiserIds)
-    )
+    ),
+    and(eq(event.type, "Gig"), managesEveryGig ? undefined : inArray(event.organiserGroupId, gigOrganiserIds))
   )
 }
 
-/** The Groups the actor may choose as the organiser of a new Event: for any Event, or only for a Concert. */
-export function organiserChoices(access: EventAccess, facts: GroupFacts) {
-  const mayOrganise = (type: EventType) =>
-    facts.groups
-      .filter((group) => isCurrentGroup(group))
-      .filter(({ id }) => access.can({ action: "event.create", context: { ...eventGroupContext(facts, id), type } }))
-      .map(({ id }) => id)
-
-  const anyEvent = mayOrganise("Other")
-  return { anyEvent, onlyConcerts: mayOrganise("Concert").filter((id) => !anyEvent.includes(id)) }
+/** What the actor finds under My Events. An Admin also finds what they created for others. */
+export function ownEvents(actor: AuthorizationActor, facts: GroupFacts) {
+  const managed = managedByActor(actor, facts)
+  return actor.isAdmin ? or(managed, eq(event.createdBy, actor.userId)) : managed
 }
 
-export function mayCreateEvents(access: EventAccess, facts: GroupFacts) {
-  const { anyEvent, onlyConcerts } = organiserChoices(access, facts)
-  return access.actor?.isAdmin === true || anyEvent.length > 0 || onlyConcerts.length > 0
+/** Events for one whole Choir and nobody else, as an SQL condition. */
+export function isForOneChoir(database: Database, choirGroupId?: SQL | typeof event.organiserGroupId) {
+  const choirTargets = database
+    .select({ count: sql`1` })
+    .from(eventTarget)
+    .leftJoin(group, eq(group.id, eventTarget.groupId))
+    .where(eq(eventTarget.eventId, event.id))
+    .having(
+      and(
+        sql`count(*) = 1 and bool_and(${group.type} = ${GroupType.Choir})`,
+        choirGroupId ? sql`bool_and(${eventTarget.groupId} = ${choirGroupId})` : undefined
+      )
+    )
+  return exists(choirTargets)
+}
+
+/** The Rehearsals and Rephelger the actor manages by scheduling for a Choir, as an SQL condition. */
+export function managedThroughSchedule(database: Database, access: EventAccess, facts: GroupFacts) {
+  const isRehearsal = inArray(event.type, ["Rehearsal", "Rephelg"])
+  if (access.can({ action: "event.scheduleRehearsals", context: facts })) {
+    return and(isRehearsal, isForOneChoir(database))
+  }
+  return and(
+    isRehearsal,
+    inArray(event.organiserGroupId, scheduledChoirIds(access, facts)),
+    isForOneChoir(database, event.organiserGroupId)
+  )
+}
+
+/** The Groups the actor may choose as the organiser of a new Event, for everyday Events and for each official type. */
+export function organiserChoices(access: EventAccess, facts: GroupFacts) {
+  const organisersOf = (type: EventType) =>
+    facts.groups
+      .filter((group) => isCurrentGroup(group))
+      .filter((group) => {
+        const isChoir = group.type === GroupType.Choir
+        const audience = { audienceAll: !isChoir, targets: isChoir ? targetFacts(facts, [{ groupId: group.id }]) : [] }
+        return access.can({
+          action: "event.create",
+          context: { ...facts, group, type, isPersonal: false, ...audience }
+        })
+      })
+      .map(({ id }) => id)
+
+  return {
+    everyday: organisersOf("Other"),
+    official: Object.fromEntries(OFFICIAL_EVENT_TYPES.map((type) => [type, organisersOf(type)])) as Record<
+      OfficialEventType,
+      string[]
+    >
+  }
+}
+
+/** The official types that the actor has an Admin page for: those they create, or edit as a Choir's Dirigent. */
+export function manageableOfficialTypes(access: EventAccess, facts: GroupFacts): OfficialEventType[] {
+  const { official } = organiserChoices(access, facts)
+  const schedules = mayUseRehearsalSchedule(access, facts)
+  return OFFICIAL_EVENT_TYPES.filter((type) => {
+    const isRehearsal = type === "Rehearsal" || type === "Rephelg"
+    return access.actor?.isAdmin || official[type].length > 0 || (isRehearsal && schedules)
+  })
 }
 
 export function mayUseRehearsalSchedule(access: EventAccess, facts: GroupFacts) {
@@ -261,10 +380,13 @@ export function mayUseRehearsalSchedule(access: EventAccess, facts: GroupFacts) 
 /** Presentation hints only; command and read entrypoints establish authority independently. */
 export async function getEventManagementCapabilities({ database, authorize }: EventsAccess) {
   return database.transaction(async (tx) => {
-    const { access, facts } = await getEventManagementScope(tx, authorize)
+    const { access, actor, facts } = await getEventManagementScope(tx, authorize)
+    const { official } = organiserChoices(access, facts)
+    const own = await tx.select({ id: event.id }).from(event).where(ownEvents(actor, facts)).limit(1)
     return {
-      canCreate: mayCreateEvents(access, facts),
+      hasOwnEvents: own.length > 0,
       canAdminister: access.can({ action: "event.administer" }),
+      creatableOfficialTypes: OFFICIAL_EVENT_TYPES.filter((type) => official[type].length > 0),
       canScheduleRehearsals: mayUseRehearsalSchedule(access, facts)
     }
   })
@@ -314,8 +436,8 @@ export type RehearsalScheduleScope = {
 type StoredEventFacts = {
   id: string
   organiserGroupId: string | null
+  createdBy: string | null
   type: EventType
-  seriesId: string | null
   targets: readonly TargetInput[]
 }
 type EventInstanceContext = ReturnType<typeof eventGroupContext> & {

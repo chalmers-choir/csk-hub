@@ -75,7 +75,7 @@ describeWithDatabase("Registrations over HTTP", database, (t) => {
     const created = await h.request("/api/v1/events", {
       cookie: organiser.cookie,
       body: {
-        type: "Social",
+        type: "Other",
         title: uniqueName("Sittning"),
         description: null,
         schedule: { allDay: false, startsAt: `${day}T18:00`, endsAt: `${day}T23:00` },
@@ -83,7 +83,7 @@ describeWithDatabase("Registrations over HTTP", database, (t) => {
         organiserGroupId,
         rehearsal: {},
         gig: {},
-        social: { costInfo: "Members 250 kr, guests 300 kr" },
+        social: {},
         audienceAll: false,
         audienceMembership: EVERY_STATUS,
         visibility: NOBODY_ELSE,
@@ -215,7 +215,7 @@ describeWithDatabase("Registrations over HTTP", database, (t) => {
         method: "PUT",
         cookie: organiser.cookie,
         body: {
-          type: "Social",
+          type: "Other",
           title: "Sittning",
           description: null,
           schedule: { allDay: false, startsAt: `${day}T18:00`, endsAt: `${day}T23:00` },
@@ -613,7 +613,7 @@ describeWithDatabase("Registrations over HTTP", database, (t) => {
       method: "PUT",
       cookie: organiser.cookie,
       body: {
-        type: "Social",
+        type: "Other",
         title: editor.values.title,
         description: null,
         schedule: { allDay: false, startsAt: `${day}T18:00`, endsAt: `${day}T23:00` },
@@ -657,7 +657,7 @@ describeWithDatabase("Registrations over HTTP", database, (t) => {
         method: "PUT",
         cookie: organiser.cookie,
         body: {
-          type: "Social",
+          type: "Other",
           title: editor.values.title,
           description: null,
           schedule: { allDay: false, startsAt: `${day}T18:00`, endsAt: `${day}T23:00` },
@@ -779,7 +779,7 @@ describeWithDatabase("Registrations over HTTP", database, (t) => {
         method: "PUT",
         cookie: organiser.cookie,
         body: {
-          type: "Social",
+          type: "Other",
           title: editor.values.title,
           description: null,
           schedule: { allDay: false, startsAt: `${day}T18:00`, endsAt: `${day}T23:00` },

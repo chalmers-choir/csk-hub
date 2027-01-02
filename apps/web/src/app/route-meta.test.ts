@@ -92,6 +92,11 @@ describe("breadcrumbs", () => {
     ])
   })
 
+  test("name an official Event type's Admin pages", () => {
+    const trail = trailOf("/admin/official-events/gigs/new")
+    expect(trail.map(({ label }) => label)).toEqual(["admin", "adminGigs", "eventsNew"])
+  })
+
   test("end at the section of a page that names itself, such as a Post", () => {
     expect(trailOf(`/news/${id}`)).toEqual([{ label: "news", to: "/news" }])
     expect(trailOf(`/events/${id}`)).toEqual([{ label: "events", to: "/events" }])

@@ -42,7 +42,7 @@ export function createScheduledSeries(access: EventsAccess, input: Omit<Rehearsa
 
 /**
  * Publishes the listed Drafts, all or nothing. Each is locked and checked against
- * `event.changeStatus` in the schedule scope, so only a Choir's Series Rehearsals can be
+ * `event.changeStatus` in the schedule scope, so only Events the scheduler manages can be
  * published here; any that is no longer a Draft is left as it is. Returns how many were published.
  */
 export function publishRehearsalDrafts(access: EventsAccess, eventIds: readonly string[]) {
@@ -54,8 +54,8 @@ export function publishRehearsalDrafts(access: EventsAccess, eventIds: readonly 
           title: event.title,
           description: event.description,
           organiserGroupId: event.organiserGroupId,
-          type: event.type,
-          seriesId: event.seriesId
+          createdBy: event.createdBy,
+          type: event.type
         })
         .from(event)
         .where(and(inArray(event.id, [...eventIds]), eq(event.status, "Draft")))

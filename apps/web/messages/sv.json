@@ -420,7 +420,12 @@
       "adminBoard": "Styrelsen",
       "adminChoirPositions": "Körposter",
       "adminCommittees": "Kommittéer",
-      "adminChangeLog": "Ändringslogg"
+      "adminChangeLog": "Ändringslogg",
+      "adminConcerts": "Konserter",
+      "adminGigs": "Gig",
+      "adminChoirMeetings": "Körmöten",
+      "adminSocialEvents": "Sociala evenemang",
+      "adminRephelg": "Rephelger"
     },
     "members": "Medlemmar",
     "quickAccess": "Snabbåtkomst",
@@ -504,7 +509,6 @@
     "chooseAudience": "Välj en målgrupp",
     "allCsk": "CSK",
     "archivedGroup": "{name} (arkiverad)",
-    "targetNoLongerAvailable": "{name} (inte längre tillgänglig)",
     "commandConflict": "Inlägget har ändrats sedan du öppnade det. Ladda om sidan och granska den senaste versionen innan du försöker igen.",
     "editConflict": "Någon har ändrat inlägget. Dina osparade ändringar finns kvar här. Öppna den senaste versionen i en ny flik och jämför ändringarna innan du sparar.",
     "openLatest": "Öppna senaste versionen",
@@ -550,6 +554,7 @@
     "privatePost": "Bara målgruppen kan läsa",
     "privateEvent": "Bara målgruppen kan se det",
     "nothingToChoose": "Det finns inget här som du kan välja.",
+    "unavailableGroup": "{name} (inte längre tillgänglig)",
     "someChoirsUnavailable": "Du kan inte rikta dig till de gråade körerna här."
   },
   "Theme": {
@@ -578,6 +583,7 @@
     },
     "sections": {
       "organisation": "Organisation",
+      "posts": "Inlägg",
       "advanced": "Avancerat"
     },
     "rehearsalSchedule": "Repschema",
@@ -1348,6 +1354,7 @@
       "organiserTitle": "Ansvar",
       "organiserGroup": "Arrangör",
       "noOrganiserGroup": "Ingen arrangörsgrupp",
+      "myself": "Mig själv",
       "leader": "Ledare",
       "noLeader": "Den vanliga dirigenten",
       "responsible": "Ansvarig",
@@ -1372,7 +1379,10 @@
       "audienceAndParticipation": "Målgrupp och deltagande",
       "advancedTitle": "Avancerade inställningar",
       "advancedDescription": "Samlingstid, svarstid, kontaktuppgifter och praktisk information",
-      "organisingAs": "Arrangerar som: {name}"
+      "organisingAs": "Arrangerar som: {name}",
+      "audienceNotForOrganiser": "Arrangören får inte bjuda in alla som är valda här. Välj målgrupp igen.",
+      "wholeChoirRehearsal": "Repetitioner för en hel kör eller hela CSK planeras under Admin, i repschemat. Välj en mindre målgrupp här.",
+      "choirsOwnRehearsal": "Bara en admin kan ge en körs egen repetition en annan målgrupp. Arrangera den som Styret i stället."
     },
     "lifecycle": {
       "title": "Status",
@@ -1404,8 +1414,8 @@
       "submit": "Spara utkast",
       "organiseAs": "Arrangerar som:",
       "organiseAsDescription": "Välj gruppen som ansvarar för evenemanget. Målgruppen väljs separat.",
-      "concertsOnly": "{name} (bara konserter)",
-      "noOrganisers": "Ingen arrangör är tillgänglig."
+      "noOrganisers": "Ingen arrangör är tillgänglig.",
+      "titleOf": "Nytt evenemang: {type}"
     },
     "editPage": {
       "submit": "Spara ändringar",
@@ -1593,26 +1603,28 @@
         "change": "Ändra"
       },
       "list": {
-        "heading": "Repetitioner i en serie",
+        "heading": "Planerade repetitioner",
         "choir": "Kör",
         "allChoirs": "Alla körer",
         "when": "Vilka repetitioner",
         "upcoming": "Kommande",
         "past": "Tidigare",
-        "noUpcoming": "Inga kommande repetitioner i en serie.",
-        "noPast": "Inga tidigare repetitioner i en serie.",
+        "noUpcoming": "Inga kommande repetitioner.",
+        "noPast": "Inga tidigare repetitioner.",
         "location": "Plats för {title}",
         "noLocation": "Ingen plats",
         "locationSaved": "Platsen har sparats.",
         "edit": "Redigera",
-        "choirAndSeries": "{choir} · {series}"
+        "choirAndSeries": "{choir} · {series}",
+        "severalChoirs": "Flera körer eller hela CSK"
       },
       "publish": {
         "button": "{count, plural, one {Publicera # utkast} other {Publicera # utkast}}",
         "title": "Publicera utkasten?",
         "explanation": "{count, plural, one {# repetition som är utkast i listan blir synlig} other {# repetitioner som är utkast i listan blir synliga}} för sin kör, som sedan kan svara. Publicerade repetitioner kan ställas in senare, men blir aldrig utkast igen.",
         "done": "Utkasten har publicerats."
-      }
+      },
+      "single": "Enstaka repetition"
     },
     "settings": {
       "title": "Evenemangsinställningar",

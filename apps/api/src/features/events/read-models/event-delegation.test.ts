@@ -102,7 +102,7 @@ describeWithDatabase("Event delegation at protected reads and writes", database,
     const choirEvent = expectSuccess(
       await createEvent(t.db, { ...eventInput({ organiserGroupId: choir }), createdBy: holder })
     )
-    const unowned = expectSuccess(await createEvent(t.db, { ...eventInput(), createdBy: holder }))
+    const unowned = expectSuccess(await createEvent(t.db, { ...eventInput(), createdBy: null }))
     viewer = holder
     const rows = await listManagedEvents(access, { now: new Date("2020-01-01"), when: "upcoming" })
     expect(rows.map(({ id }) => id)).toEqual([owned.id])
@@ -145,8 +145,8 @@ describeWithDatabase("Event delegation at protected reads and writes", database,
       const rows = await listManagedEvents(access, { now: new Date("2020-01-01"), when: "upcoming" })
       expect(rows.map((row) => row.id)).toContain(id)
       const editor = await getEventEditor(access, id)
-      expect(editor?.options.organiserGroupIds).toEqual(expect.arrayContaining([committee, lastYears]))
-      expect((await getEventFormOptions(access)).organiserGroupIds).not.toContain(lastYears)
+      expect(editor?.options.officialOrganiserGroupIds.Social).toEqual(expect.arrayContaining([committee, lastYears]))
+      expect((await getEventFormOptions(access)).officialOrganiserGroupIds.Social).not.toContain(lastYears)
     }
     viewer = formerHelper
     expect(await listManagedEvents(access, { now: new Date("2020-01-01"), when: "upcoming" })).toEqual([])
@@ -178,9 +178,11 @@ describeWithDatabase("Event delegation at protected reads and writes", database,
       return editable
     }
     expect(await managed(konsertmastare)).toEqual([kkConcert])
-    expect((await getEventFormOptions(access)).concertOrganiserGroupIds).toEqual([kk])
+    expect((await getEventFormOptions(access)).officialOrganiserGroupIds.Concert).toEqual([kk])
     expect(await managed(first)).toEqual([kkConcert, mkConcert])
-    expect((await getEventFormOptions(access)).concertOrganiserGroupIds).toEqual(expect.arrayContaining([kk, mk]))
+    expect((await getEventFormOptions(access)).officialOrganiserGroupIds.Concert).toEqual(
+      expect.arrayContaining([kk, mk])
+    )
 
     // On the Board they also edit the Choir's rehearsals, which must keep the Choir as organiser.
     const series = {
@@ -195,8 +197,8 @@ describeWithDatabase("Event delegation at protected reads and writes", database,
     expectSuccess(await createRehearsalSeries(t.db, series, stockholmToday()))
     const [rehearsal] = await t.db.select({ id: event.id }).from(event).where(isNotNull(event.seriesId))
     const { options } = (await getEventEditor(access, rehearsal?.id as string)) ?? {}
-    expect(options?.organiserGroupIds).toContain(kk)
-    expect(options?.concertOrganiserGroupIds).not.toContain(kk)
+    expect(options?.officialOrganiserGroupIds.Rehearsal).toContain(kk)
+    expect(options?.organiserGroupIds).not.toContain(kk)
 
     viewer = konsertmastare
     const create = (type: "Concert" | "Rehearsal", organiserGroupId: string) =>

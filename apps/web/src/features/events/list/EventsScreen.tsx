@@ -1,8 +1,9 @@
 import { useVoiceCapabilityLabel } from "@/core/i18n/voice-capability"
-import { byPresentValue } from "@csk-hub/shared/features/events/model"
+import { byPresentValue, type OfficialEventType } from "@csk-hub/shared/features/events/model"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { useTranslations } from "@/core/i18n/translations"
+import { OFFICIAL_EVENT_PAGES } from "@/core/navigation/official-event-pages"
 import { useActingGroupLabel, useTargetGroupLabel } from "@/features/org-structure/group-label"
 import { ContentPage } from "@/shared/layouts/ContentPage"
 import { Empty, EmptyHeader, EmptyTitle } from "@/shared/ui/base/empty"
@@ -11,22 +12,30 @@ import { choirColor } from "@/shared/ui/choir-colors"
 import { cn } from "@/shared/utils"
 import { useEventTime } from "../calendar/event-time"
 import { EventCalendarList, EventCalendarListSkeleton } from "../calendar/EventCalendarList"
+import { useEventEditorLink } from "../editor-links"
 import { NewEventButton } from "../editor/NewEventButton"
 import { type EventListFilters, type ManagedEvent, managedEventsQuery } from "../queries"
 import { StatusBadge } from "../StatusBadge"
 import { EventFilters } from "./EventFilters"
 
-/** The Events the viewer may manage, filtered by the address. */
-export function EventsScreen({ filters }: { filters: EventListFilters }) {
+/** The Events the viewer may manage, filtered by the address: their own, or an official type's on its Admin page. */
+export function EventsScreen({
+  filters,
+  adminType = null
+}: {
+  filters: EventListFilters
+  adminType?: OfficialEventType | null
+}) {
   const {
     data: { items, permissions }
   } = useSuspenseQuery(managedEventsQuery(filters))
   const t = useTranslations("Events.list")
+  const canCreate = adminType ? permissions.createOfficial.includes(adminType) : true
 
   return (
     <ContentPage>
-      <EventsHeader canCreate={permissions.create} />
-      <EventFilters filters={filters} />
+      <EventsHeader canCreate={canCreate} adminType={adminType} />
+      <EventFilters filters={filters} fixedType={adminType !== null} />
       {items.length === 0 ? (
         <Empty>
           <EmptyHeader>
@@ -40,16 +49,26 @@ export function EventsScreen({ filters }: { filters: EventListFilters }) {
   )
 }
 
-function EventsHeader({ canCreate, loading = false }: { canCreate: boolean; loading?: boolean }) {
+function EventsHeader({
+  canCreate,
+  adminType = null,
+  loading = false
+}: {
+  canCreate: boolean
+  adminType?: OfficialEventType | null
+  loading?: boolean
+}) {
   const t = useTranslations("Events.list")
+  const routes = useTranslations("Navigation.routes")
+  const title = adminType ? routes(OFFICIAL_EVENT_PAGES[adminType].label) : t("mine")
   return (
     <div className="flex flex-col gap-2">
       <div className="flex min-h-8 flex-wrap items-center justify-between gap-2">
-        <h1 className="font-heading text-2xl font-semibold">{t("mine")}</h1>
+        <h1 className="font-heading text-2xl font-semibold">{title}</h1>
         {loading ? (
           <Skeleton className="size-8 rounded-full" aria-hidden="true" />
         ) : canCreate ? (
-          <NewEventButton />
+          <NewEventButton adminType={adminType} />
         ) : null}
       </div>
     </div>
@@ -63,6 +82,8 @@ function EventRow({ row }: { row: ManagedEvent }) {
   const targetGroupLabel = useTargetGroupLabel()
   const groupLabel = useActingGroupLabel()
   const { time, until } = useEventTime(row)
+  const editorLink = useEventEditorLink()
+  const organiser = row.organiserGroup ? groupLabel(row.organiserGroup) : row.organiserName
   const audience = row.audienceAll
     ? t("everyoneInCsk")
     : row.targets
@@ -75,8 +96,7 @@ function EventRow({ row }: { row: ManagedEvent }) {
 
   return (
     <Link
-      to="/events/manage/$eventId"
-      params={{ eventId: row.id }}
+      {...editorLink(row)}
       className="flex min-w-0 items-center gap-2 border-s-2 border-transparent px-3 py-2.5 transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none sm:px-4 sm:py-3"
       style={{ borderInlineStartColor: color }}
     >
@@ -100,7 +120,7 @@ function EventRow({ row }: { row: ManagedEvent }) {
         </div>
         <div className="flex min-w-0 flex-wrap gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
           <span>{t("audience", { audience })}</span>
-          {row.organiserGroup ? <span>{t("organisedBy", { group: groupLabel(row.organiserGroup) })}</span> : null}
+          {organiser ? <span>{t("organisedBy", { group: organiser })}</span> : null}
         </div>
       </div>
       <StatusBadge status={row.status} />

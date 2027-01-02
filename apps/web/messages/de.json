@@ -420,7 +420,12 @@
       "adminBoard": "Vorstand",
       "adminChoirPositions": "Chorämter",
       "adminCommittees": "Ausschüsse",
-      "adminChangeLog": "Änderungen"
+      "adminChangeLog": "Änderungen",
+      "adminConcerts": "Konzerte",
+      "adminGigs": "Auftritte",
+      "adminChoirMeetings": "Chorversammlungen",
+      "adminSocialEvents": "Gesellige Veranstaltungen",
+      "adminRephelg": "Probenwochenenden"
     },
     "members": "Mitglieder",
     "quickAccess": "Schnellzugriff",
@@ -504,7 +509,6 @@
     "chooseAudience": "Zielgruppe auswählen",
     "allCsk": "CSK",
     "archivedGroup": "{name} (archiviert)",
-    "targetNoLongerAvailable": "{name} (nicht mehr verfügbar)",
     "commandConflict": "Dieser Beitrag wurde geändert, seit du ihn geöffnet hast. Lade die Seite neu und prüfe die aktuelle Version, bevor du es erneut versuchst.",
     "editConflict": "Jemand hat diesen Beitrag geändert. Deine ungespeicherten Änderungen bleiben hier erhalten. Öffne die aktuelle Version in einem neuen Tab und gleiche deine Änderungen vor dem Speichern ab.",
     "openLatest": "Aktuelle Version öffnen",
@@ -550,6 +554,7 @@
     "privatePost": "Nur die Zielgruppe kann ihn lesen",
     "privateEvent": "Nur die Zielgruppe kann ihn sehen",
     "nothingToChoose": "Hier gibt es nichts, was du wählen kannst.",
+    "unavailableGroup": "{name} (nicht mehr verfügbar)",
     "someChoirsUnavailable": "Die ausgegrauten Chöre kannst du hier nicht wählen."
   },
   "Theme": {
@@ -578,6 +583,7 @@
     },
     "sections": {
       "organisation": "Organisation",
+      "posts": "Beiträge",
       "advanced": "Erweitert"
     },
     "rehearsalSchedule": "Probenplan",
@@ -1348,6 +1354,7 @@
       "organiserTitle": "Verantwortung",
       "organiserGroup": "Veranstalter",
       "noOrganiserGroup": "Keine verantwortliche Gruppe",
+      "myself": "Ich selbst",
       "leader": "Leitung",
       "noLeader": "Die übliche Leitung",
       "responsible": "Verantwortlich",
@@ -1372,7 +1379,10 @@
       "audienceAndParticipation": "Zielgruppe und Teilnahme",
       "advancedTitle": "Erweiterte Einstellungen",
       "advancedDescription": "Treffzeit, Rückmeldefrist, Kontakte und praktische Hinweise",
-      "organisingAs": "Organisieren als: {name}"
+      "organisingAs": "Organisieren als: {name}",
+      "audienceNotForOrganiser": "Die Veranstaltenden dürfen nicht alle hier Gewählten einladen. Wähle die Zielgruppe erneut.",
+      "wholeChoirRehearsal": "Proben für einen ganzen Chor oder ganz CSK werden unter Admin im Probenplan geplant. Wähle hier eine kleinere Zielgruppe.",
+      "choirsOwnRehearsal": "Nur ein Admin kann der eigenen Probe eines Chors eine andere Zielgruppe geben. Organisiere sie stattdessen als Vorstand."
     },
     "lifecycle": {
       "title": "Status",
@@ -1404,8 +1414,8 @@
       "submit": "Entwurf speichern",
       "organiseAs": "Organisieren als:",
       "organiseAsDescription": "Wähle die für die Veranstaltung verantwortliche Gruppe. Die Zielgruppe wird separat ausgewählt.",
-      "concertsOnly": "{name} (nur Konzerte)",
-      "noOrganisers": "Keine Veranstaltergruppe verfügbar."
+      "noOrganisers": "Keine Veranstaltergruppe verfügbar.",
+      "titleOf": "Neue Veranstaltung: {type}"
     },
     "editPage": {
       "submit": "Änderungen speichern",
@@ -1593,26 +1603,28 @@
         "change": "Ändern"
       },
       "list": {
-        "heading": "Proben in einer Reihe",
+        "heading": "Geplante Proben",
         "choir": "Chor",
         "allChoirs": "Alle Chöre",
         "when": "Welche Proben",
         "upcoming": "Anstehend",
         "past": "Vergangen",
-        "noUpcoming": "Keine anstehenden Proben in einer Reihe.",
-        "noPast": "Keine vergangenen Proben in einer Reihe.",
+        "noUpcoming": "Keine anstehenden Proben.",
+        "noPast": "Keine vergangenen Proben.",
         "location": "Ort von {title}",
         "noLocation": "Kein Ort",
         "locationSaved": "Ort gespeichert.",
         "edit": "Bearbeiten",
-        "choirAndSeries": "{choir} · {series}"
+        "choirAndSeries": "{choir} · {series}",
+        "severalChoirs": "Mehrere Chöre oder ganz CSK"
       },
       "publish": {
         "button": "{count, plural, one {# Entwurf veröffentlichen} other {# Entwürfe veröffentlichen}}",
         "title": "Entwürfe veröffentlichen?",
         "explanation": "{count, plural, one {# Probe in dieser Liste, die ein Entwurf ist, wird} other {# Proben in dieser Liste, die Entwürfe sind, werden}} für ihren Chor sichtbar, der dann antworten kann. Veröffentlichte Proben können später abgesagt werden, werden aber nie wieder Entwürfe.",
         "done": "Die Entwürfe wurden veröffentlicht."
-      }
+      },
+      "single": "Einzelne Probe"
     },
     "settings": {
       "title": "Veranstaltungseinstellungen",

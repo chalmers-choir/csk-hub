@@ -115,7 +115,7 @@ export const event = pgTable(
     // trigger rejects a change that would strand Responses, Registrations or Registration
     // questions under a mode that does not collect them.
     participationMode: participationMode("participation_mode").notNull(),
-    // Decides who may edit; not the audience.
+    // Decides who may edit; not the audience. Without one, whoever created the Event organises it.
     organiserGroupId: uuid("organiser_group_id").references(() => group.id, { onDelete: "restrict" }),
     // The defaults reach the fewest: active members in the audience, and nobody else.
     audienceMembership: jsonb("audience_membership").$type<MembershipSelection>().default(ACTIVE_ONLY).notNull(),

@@ -119,6 +119,10 @@ export type CurrentCapabilities = {
          * May administer all Events and Locations.
          */
         administerEvents: boolean;
+        /**
+         * The official Event types whose Admin pages the User may open.
+         */
+        officialEventTypes: Array<'Concert' | 'Gig' | 'Körmöte' | 'Social' | 'Rehearsal' | 'Rephelg'>;
         broadcastNotifications: boolean;
     };
 };
@@ -985,6 +989,10 @@ export type ManagedEvent = {
         archivedOn?: string | null;
     } | null;
     /**
+     * The member who organises it, in place of a Group.
+     */
+    organiserName: string | null;
+    /**
      * For everyone in CSK, and so without targets.
      */
     audienceAll: boolean;
@@ -1011,9 +1019,13 @@ export type ManagedEvent = {
  */
 export type EventManagementCapabilities = {
     /**
-     * May create an Event: an Admin, or an organiser of some Group.
+     * Whether My Events has anything in it, whatever its date.
      */
-    create: boolean;
+    hasOwnEvents: boolean;
+    /**
+     * The official types that the caller may create.
+     */
+    createOfficial: Array<'Concert' | 'Gig' | 'Körmöte' | 'Social' | 'Rehearsal' | 'Rephelg'>;
     /**
      * May administer every Event, the Locations and the Absence reasons.
      */
@@ -1046,13 +1058,26 @@ export type EventFormOptions = {
      */
     pastGroupTypes: Array<'board' | 'social-committee' | 'gig-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'archives' | 'memorisation-committee' | 'green-book-committee' | 'black-book-committee' | 'anniversary-committee'>;
     /**
-     * The Groups offered as the Organiser group.
+     * The Groups offered as the Organiser group of an everyday Event.
      */
     organiserGroupIds: Array<string>;
     /**
-     * Further Groups that the caller may organise only a Concert for.
+     * The Groups an everyday Event may be for under each Organiser group, and under `""` for the caller.
      */
-    concertOrganiserGroupIds: Array<string>;
+    audiencesByOrganiser: {
+        [key: string]: Array<string>;
+    };
+    /**
+     * The Groups offered for each official type. A Rehearsal is one for a whole Choir.
+     */
+    officialOrganiserGroupIds: {
+        Concert: Array<string>;
+        Gig: Array<string>;
+        Körmöte: Array<string>;
+        Social: Array<string>;
+        Rehearsal: Array<string>;
+        Rephelg: Array<string>;
+    };
     /**
      * Emails only for Admins; null for everyone else.
      */
@@ -1173,6 +1198,13 @@ export type EventEditor = {
     id: string;
     title: string;
     status: 'Draft' | 'Published' | 'Cancelled';
+    /**
+     * Organises the Event when no Group does. Null once erased.
+     */
+    creator: {
+        userId: string;
+        name: string;
+    } | null;
     values: EventFormValues;
     options: EventFormOptions;
     /**
@@ -1335,9 +1367,22 @@ export type RehearsalSchedule = {
         endsAt: string;
         locationId: string | null;
         locationText: string | null;
-        seriesName: string;
-        choirGroupId: string;
-        choir: GroupLabel;
+        /**
+         * Null for a single Rehearsal outside any Series.
+         */
+        seriesName: string | null;
+        choirGroupId: string | null;
+        /**
+         * Null for several Choirs, or everyone in CSK.
+         */
+        choir: {
+            type: 'choir' | 'section' | 'board' | 'gig-group' | 'gig-committee' | 'social-committee' | 'concert-committee' | 'recruitment-committee' | 'tour-committee' | 'nomination-committee' | 'web-team' | 'parents-meeting' | 'archives' | 'memorisation-committee' | 'green-book-committee' | 'black-book-committee' | 'anniversary-committee' | 'other';
+            name: string | null;
+            organisationYear: number | null;
+            choirName: string | null;
+            sectionVoice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
+            archivedOn?: string | null;
+        } | null;
     }>;
     /**
      * Today in Europe/Stockholm, the earliest day a Series may start.
@@ -1699,6 +1744,10 @@ export type EventPage = {
         sectionVoice: 'S' | 'A' | 'T' | 'B' | 'S1' | 'S2' | 'A1' | 'A2' | 'T1' | 'T2' | 'B1' | 'B2' | null;
         archivedOn?: string | null;
     } | null;
+    /**
+     * The member who organises it, in place of a Group.
+     */
+    organiserName: string | null;
     details: Array<{
         label: string;
         value: string;
@@ -4803,9 +4852,9 @@ export type ListManagedEventsData = {
         status?: 'Draft' | 'Published' | 'Cancelled';
         type?: 'Rehearsal' | 'Gig' | 'Concert' | 'Social' | 'Rephelg' | 'Körmöte' | 'Booking' | 'Meeting' | 'Other';
         /**
-         * Mine by default; all requires Admin.
+         * Mine by default. Responsible adds the Choir rehearsals the caller schedules and, for an Admin, every Event but others' Drafts. All requires Admin.
          */
-        scope?: 'mine' | 'all';
+        scope?: 'mine' | 'responsible' | 'all';
     };
     url: '/api/v1/events/managed';
 };
@@ -4848,10 +4897,6 @@ export type GetEventFormOptionsErrors = {
      * No active signed-in User.
      */
     401: ApiError;
-    /**
-     * The current User may not perform this operation.
-     */
-    403: ApiError;
 };
 
 export type GetEventFormOptionsError = GetEventFormOptionsErrors[keyof GetEventFormOptionsErrors];

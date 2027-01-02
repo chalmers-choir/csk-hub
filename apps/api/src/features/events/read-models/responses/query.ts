@@ -22,6 +22,7 @@ export async function getEventResponses(
         type: event.type,
         status: event.status,
         organiserGroupId: event.organiserGroupId,
+        createdBy: event.createdBy,
         seriesId: event.seriesId,
         participationMode: event.participationMode,
         startsAt: event.startsAt,

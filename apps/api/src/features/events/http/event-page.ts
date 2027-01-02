@@ -34,6 +34,7 @@ const EventPageSchema = z
     locationText: z.string().nullable(),
     location: z.object({ name: z.string(), address: z.string().nullable(), mapUrl: z.string().nullable() }).nullable(),
     organiserGroup: NullableGroupLabelSchema,
+    organiserName: z.string().nullable().openapi({ description: "The member who organises it, in place of a Group." }),
     details: z.array(z.object({ label: z.string(), value: z.string() })),
     leaderName: z.string().nullable(),
     responsibleName: z.string().nullable(),

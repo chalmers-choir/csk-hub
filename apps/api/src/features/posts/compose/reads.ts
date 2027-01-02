@@ -1,7 +1,7 @@
 import type { RichTextDocument } from "@csk-hub/shared/features/rich-text/document"
 import { desc, eq } from "drizzle-orm"
-import { addressablePastTypes, isCurrentGroup } from "@/core/authz/group-policies"
-import { canAddressPostGroup, canManagePostsOf, canRepresentPostGroup } from "@/core/authz/post-policies"
+import { addressablePastTypes, canAddressGroup, isCurrentGroup } from "@/core/authz/group-policies"
+import { canManagePostsOf, canRepresentPostGroup } from "@/core/authz/post-policies"
 import { post, postTarget, postTargetColumns } from "@/core/db/schema/posts"
 import { getPostAuthorizationFacts, listGroupLabelParts } from "@/features/org-structure"
 import {
@@ -137,7 +137,7 @@ export async function getPostComposeOptions(
       const audiencesByPublisher: Record<string, string[]> = {}
       for (const publisher of [null, ...publishers, ...(fixedPublisher ? [fixedPublisher] : [])]) {
         audiencesByPublisher[publisher?.id ?? ""] = relationships.groups
-          .filter((target) => canAddressPostGroup(actor, target, publisher, relationships))
+          .filter((target) => canAddressGroup(actor, target, publisher, relationships))
           .map((g) => g.id)
       }
       return {
