@@ -846,6 +846,8 @@
     "noSessions": "Keine aktiven Sitzungen gefunden.",
     "sessionsLoadFailed": "Aktive Sitzungen können nicht geladen werden.",
     "sessionRevokeFailed": "Die Sitzung kann nicht widerrufen werden.",
+    "sessionReauthenticationRequired": "Melde dich erneut an, bevor du eine andere Sitzung beendest.",
+    "sessionReauthenticate": "Abmelden und erneut anmelden",
     "authenticatorTitle": "Authenticator-App",
     "twoFactorEnabled": "Zwei-Faktor-Authentifizierung ist aktiviert.",
     "twoFactorPrompt": "Bei der Anmeldung Bestätigung verlangen.",
