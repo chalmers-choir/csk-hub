@@ -1,17 +1,27 @@
 import { useEffect, useEffectEvent, useRef, type ReactNode, type RefObject } from "react"
+import { cn } from "@/shared/utils"
 import { TOUCH_SLOP, touchMovement, touchOrigin, type TouchOrigin } from "./touch"
+
+function isInteractive(target: EventTarget | null) {
+  return (
+    target instanceof Element &&
+    target.closest("a, button, input, textarea, select, [contenteditable=true], [role=button]")
+  )
+}
 
 /** Open an anchored action picker after a deliberate hold, without intercepting links or scrolling. */
 export function PressHold({
   anchor,
   disabled,
   onHold,
-  children
+  children,
+  className
 }: {
   anchor: RefObject<HTMLDivElement | null>
   disabled: boolean
   onHold: () => void
   children: ReactNode
+  className?: string
 }) {
   const held = useRef(false)
   const suppressClick = useRef(false)
@@ -31,7 +41,7 @@ export function PressHold({
     const touchStart = (event: TouchEvent) => {
       reset()
       suppressClick.current = false
-      if (!canOpen() || (event.target instanceof Element && event.target.closest("a, button"))) return
+      if (!canOpen() || isInteractive(event.target)) return
       start = touchOrigin(event)
       if (!start) return
       timer = setTimeout(() => {
@@ -70,14 +80,24 @@ export function PressHold({
     <div
       ref={anchor}
       data-comment-hold=""
-      className="whitespace-pre-wrap wrap-anywhere select-text pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none]"
+      className={cn(
+        "select-text",
+        !disabled && "pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none]",
+        className
+      )}
       onContextMenu={(event) => {
-        if (disabled || (event.target instanceof Element && event.target.closest("a, button"))) return
+        if (disabled || !event.currentTarget.contains(event.target as Node) || isInteractive(event.target)) return
         event.preventDefault()
         onHold()
       }}
       onClickCapture={(event) => {
-        if (!suppressClick.current || event.detail === 0) return
+        if (
+          !suppressClick.current ||
+          event.detail === 0 ||
+          !event.currentTarget.contains(event.target as Node) ||
+          isInteractive(event.target)
+        )
+          return
         suppressClick.current = false
         event.preventDefault()
         event.stopPropagation()
