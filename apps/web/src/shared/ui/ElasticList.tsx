@@ -15,10 +15,15 @@ export function ElasticList({ children, className }: { children: ReactNode; clas
     if (!element || !scroller) return
     let start: { id: number; x: number; y: number; top: boolean; bottom: boolean } | null = null
     let direction = 0
+    let frame = 0
+    let distance = 0
 
     function reset() {
       start = null
       direction = 0
+      if (frame) cancelAnimationFrame(frame)
+      frame = 0
+      scroller?.removeEventListener("touchmove", touchMove)
       if (!element) return
       element.dataset.elasticList = "idle"
       element.style.removeProperty("transform")
@@ -39,6 +44,7 @@ export function ElasticList({ children, className }: { children: ReactNode; clas
       const bottom = scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop <= 1
       if (!top && !bottom) return
       start = { id: touch.identifier, x: touch.clientX, y: touch.clientY, top, bottom }
+      scroller.addEventListener("touchmove", touchMove, { passive: false })
     }
 
     function touchMove(event: TouchEvent) {
@@ -59,17 +65,21 @@ export function ElasticList({ children, className }: { children: ReactNode; clas
         direction = Math.sign(dy)
       }
       event.preventDefault()
-      const distance = direction * elasticDistance(Math.max(0, direction * dy))
-      if (!element) return
-      element.dataset.elasticList = "pulling"
-      element.style.transform = `translateY(${distance}px)`
+      distance = direction * elasticDistance(Math.max(0, direction * dy))
+      if (!frame)
+        frame = requestAnimationFrame(() => {
+          frame = 0
+          if (!element) return
+          if (element.dataset.elasticList !== "pulling") element.dataset.elasticList = "pulling"
+          element.style.transform = `translate3d(0, ${distance}px, 0)`
+        })
     }
 
     scroller.addEventListener("touchstart", touchStart, { passive: true })
-    scroller.addEventListener("touchmove", touchMove, { passive: false })
     scroller.addEventListener("touchend", reset)
     scroller.addEventListener("touchcancel", reset)
     return () => {
+      reset()
       scroller.removeEventListener("touchstart", touchStart)
       scroller.removeEventListener("touchmove", touchMove)
       scroller.removeEventListener("touchend", reset)
@@ -82,7 +92,7 @@ export function ElasticList({ children, className }: { children: ReactNode; clas
       ref={ref}
       data-elastic-list="idle"
       className={cn(
-        "flex min-w-0 flex-col gap-6 motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out data-[elastic-list=pulling]:transition-none",
+        "flex min-w-0 flex-col gap-6 motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out data-[elastic-list=pulling]:transition-none data-[elastic-list=pulling]:will-change-transform",
         className
       )}
     >

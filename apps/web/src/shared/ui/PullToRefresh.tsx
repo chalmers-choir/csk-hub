@@ -26,15 +26,25 @@ export function PullToRefresh({
 }) {
   const labels = useUiLabels()
   const ref = useRef<HTMLDivElement>(null)
+  const content = useRef<HTMLDivElement>(null)
+  const indicator = useRef<HTMLDivElement>(null)
+  const arrow = useRef<SVGSVGElement>(null)
   const running = useRef(false)
   const [phase, setPhase] = useState<Phase>("idle")
+
+  function paintPull(distance: number) {
+    if (content.current) content.current.style.transform = distance ? `translate3d(0, ${distance}px, 0)` : ""
+    if (indicator.current) indicator.current.style.transform = `translate3d(0, ${Math.max(0, distance / 2 - 18)}px, 0)`
+    if (arrow.current)
+      arrow.current.style.transform = `rotate(${Math.min(1, Math.max(0, distance) / THRESHOLD) * 180}deg)`
+  }
 
   async function refresh() {
     const element = ref.current
     if (!element || running.current || disabled) return
     running.current = true
     setPhase("refreshing")
-    element.style.setProperty("--pull-distance", `${REFRESH_DISTANCE}px`)
+    paintPull(REFRESH_DISTANCE)
     try {
       if (!navigator.onLine) throw new Error("Offline")
       // Give the indicator a perceptible lifetime even when the cached network response is very fast.
@@ -43,13 +53,14 @@ export function PullToRefresh({
       if (ref.current === element) toast.add({ type: "error", title: labels.refreshFailed })
     } finally {
       running.current = false
-      element.style.removeProperty("--pull-distance")
+      paintPull(0)
       if (ref.current === element) setPhase("idle")
     }
   }
 
   const canPull = useEffectEvent(() => !disabled && !running.current)
   const refreshFromTouch = useEffectEvent(() => void refresh())
+  const paint = useEffectEvent(paintPull)
 
   useEffect(() => {
     const element = ref.current
@@ -58,14 +69,22 @@ export function PullToRefresh({
     let direction = 0
     let distance = 0
     let dragPhase: Phase = "idle"
+    let frame = 0
+
+    function stopMove() {
+      element?.removeEventListener("touchmove", touchMove)
+      if (frame) cancelAnimationFrame(frame)
+      frame = 0
+    }
 
     function reset() {
       start = null
       direction = 0
       distance = 0
+      stopMove()
+      content.current?.removeAttribute("data-dragging")
       if (!running.current && dragPhase !== "idle") {
-        element?.style.removeProperty("--pull-distance")
-        element?.style.removeProperty("--pull-rotation")
+        paint(0)
         setPhase("idle")
       }
       dragPhase = "idle"
@@ -83,6 +102,8 @@ export function PullToRefresh({
       const bottom = atScrollBottom(element)
       if (!top && !bottom) return
       start = { x: touch.clientX, y: touch.clientY, id: touch.identifier, top, bottom }
+      // Do not install a blocking touchmove listener for ordinary scrolling away from either edge.
+      element.addEventListener("touchmove", touchMove, { passive: false })
     }
 
     function touchMove(event: TouchEvent) {
@@ -105,17 +126,21 @@ export function PullToRefresh({
           return
         }
         direction = Math.sign(dy)
+        content.current?.setAttribute("data-dragging", "")
       }
       event.preventDefault()
       distance = direction * elasticDistance(Math.max(0, direction * dy))
-      // The finger changes a compositor transform, not the rendered React list.
-      element?.style.setProperty("--pull-distance", `${distance}px`)
-      element?.style.setProperty("--pull-rotation", `${Math.min(1, Math.max(0, distance) / THRESHOLD) * 180}deg`)
-      const next = direction < 0 ? "bouncing" : distance >= THRESHOLD ? "armed" : "pulling"
-      if (dragPhase !== next) {
-        dragPhase = next
-        setPhase(next)
-      }
+      if (!frame)
+        frame = requestAnimationFrame(() => {
+          frame = 0
+          // Transform the two composited elements directly; never invalidate inherited list styles.
+          paint(distance)
+          const next = direction < 0 ? "bouncing" : distance >= THRESHOLD ? "armed" : "pulling"
+          if (dragPhase !== next) {
+            dragPhase = next
+            setPhase(next)
+          }
+        })
     }
 
     function touchEnd() {
@@ -125,18 +150,16 @@ export function PullToRefresh({
     }
 
     element.addEventListener("touchstart", touchStart, { passive: true })
-    element.addEventListener("touchmove", touchMove, { passive: false })
     element.addEventListener("touchend", touchEnd)
     element.addEventListener("touchcancel", reset)
     return () => {
       element.removeEventListener("touchstart", touchStart)
-      element.removeEventListener("touchmove", touchMove)
+      stopMove()
       element.removeEventListener("touchend", touchEnd)
       element.removeEventListener("touchcancel", reset)
     }
   }, [])
 
-  const dragging = phase === "pulling" || phase === "armed" || phase === "bouncing"
   return (
     <div ref={ref} className="relative min-h-32" data-pull-to-refresh={phase}>
       <Button
@@ -154,17 +177,13 @@ export function PullToRefresh({
         style={{ opacity: phase === "idle" || phase === "bouncing" ? 0 : 1 }}
       >
         <div
+          ref={indicator}
           className="flex size-9 items-center justify-center rounded-full border bg-background text-primary shadow-sm"
-          style={{ transform: "translateY(max(0px,calc(var(--pull-distance, 0px) / 2 - 18px)))" }}
         >
           {phase === "refreshing" ? (
             <Spinner className="size-5 motion-reduce:animate-none" aria-hidden="true" />
           ) : (
-            <RefreshCw
-              className="size-5"
-              style={{ transform: "rotate(var(--pull-rotation, 0deg))" }}
-              aria-hidden="true"
-            />
+            <RefreshCw ref={arrow} className="size-5" aria-hidden="true" />
           )}
         </div>
       </div>
@@ -172,11 +191,8 @@ export function PullToRefresh({
         {phase === "refreshing" ? labels.refreshing : phase === "armed" ? labels.releaseToRefresh : ""}
       </span>
       <div
-        className="flex flex-col gap-6 motion-safe:transition-[translate] motion-safe:duration-200"
-        style={{
-          translate: phase === "idle" ? "none" : "0 var(--pull-distance, 0px)",
-          transition: dragging ? "none" : undefined
-        }}
+        ref={content}
+        className="flex flex-col gap-6 motion-safe:transition-transform motion-safe:duration-200 data-[dragging]:transition-none data-[dragging]:will-change-transform"
         data-pull-content=""
       >
         {children}
