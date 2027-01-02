@@ -222,7 +222,7 @@ describeWithDatabase("an Event for some that everyone in CSK may see", database,
       cookie: reporting.cookie,
       body: { kind: "self", status: "Present" }
     })
-    expect(reported.status).toBe(204)
+    expect(reported.status).toBe(200)
 
     const { members } = await json(await h.request(attendance, { cookie: organiser.cookie }))
     expect((members as { name: string; status: string | null }[]).map(({ name, status }) => [name, status])).toEqual([

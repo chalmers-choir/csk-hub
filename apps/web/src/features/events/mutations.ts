@@ -132,12 +132,15 @@ export const recordAttendanceMutation = mutationOptions<
 >({
   scope: savedInOrder,
   mutationFn: ({ eventId, input }) => eventCommand(recordEventAttendance({ path: { eventId }, body: input })),
-  onSuccess: (saved, { eventId, input }, _context, { client }) => {
+  onSuccess: async (saved, { eventId, input }, _context, { client }) => {
+    // In both cases, a read that started before the save would put the old status back.
     if (input.kind === "self") {
+      await client.cancelQueries(eventPageQuery(eventId))
       client.setQueryData(eventPageQuery(eventId).queryKey, (page) =>
         page?.attendance ? { ...page, attendance: { ...page.attendance, own: saved } } : page
       )
     } else {
+      await client.cancelQueries(eventAttendanceQuery(eventId))
       client.setQueryData(
         eventAttendanceQuery(eventId).queryKey,
         (roster) =>
