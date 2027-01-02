@@ -1,4 +1,5 @@
 import { COMMENT_MAX_LENGTH } from "@csk-hub/shared/shared/comments"
+import { TAB_HEADER } from "@csk-hub/shared/core/realtime/events"
 import { isReaction } from "@csk-hub/shared/shared/reactions"
 import { createRoute, z } from "@hono/zod-openapi"
 import type { Context } from "hono"
@@ -25,6 +26,7 @@ import {
   decodeCursor,
   deleteComment,
   editComment,
+  ReactionLimitError,
   readDiscussion,
   setCommentReaction,
   setPostReaction
@@ -130,7 +132,7 @@ const setReactionRoute = createRoute({
   summary: "Set your single reaction on a comment. Send null to remove it.",
   request: {
     params,
-    ...jsonBody(z.object({ commentId: z.uuid().optional(), emoji: z.string().max(64).refine(isReaction).nullable() }))
+    ...jsonBody(z.object({ commentId: z.uuid(), emoji: z.string().max(64).refine(isReaction).nullable() }))
   }
 })
 
@@ -153,16 +155,26 @@ const setPostReactionRoute = createRoute({
   }
 })
 
+async function write<T>(
+  c: Context<MemberEnv>,
+  target: Parent,
+  work: (tx: Transaction, scope: Scope) => Promise<T | null>
+) {
+  const sourceTab = z.uuid().safeParse(c.req.header(TAB_HEADER)).data
+  const result = await withDiscussion(c.var.services.database, c.var.actor.userId, target, "write", work, sourceTab)
+  if (result !== null) c.var.services.scheduleDelivery()
+  return result
+}
+
 async function save<T>(
   c: Context<MemberEnv>,
   target: Parent,
   work: (tx: Transaction, scope: Scope) => Promise<T | null>,
   onSaved?: (result: T) => void
 ) {
-  const result = await withDiscussion(c.var.services.database, c.var.actor.userId, target, "write", work)
+  const result = await write(c, target, work)
   if (result === null) return notFound(c)
   onSaved?.(result)
-  c.var.services.scheduleDelivery()
   return c.body(null, 204)
 }
 
@@ -180,12 +192,8 @@ export const commentsRouter = createRouter({ invalidParams: notFound })
   .openapi(addCommentRoute, async (c) => {
     const target = c.req.valid("param")
     const { text, parentCommentId, requestId } = c.req.valid("json")
-    const data = await withDiscussion(c.var.services.database, c.var.actor.userId, target, "write", (tx, scope) =>
-      addComment(tx, scope, target, text, parentCommentId, requestId)
-    )
-    if (!data) return notFound(c)
-    c.var.services.scheduleDelivery()
-    return c.json(data, 200)
+    const data = await write(c, target, (tx, scope) => addComment(tx, scope, target, text, parentCommentId, requestId))
+    return data ? c.json(data, 200) : notFound(c)
   })
   .openapi(editCommentRoute, (c) => {
     const target = c.req.valid("param")
@@ -210,10 +218,11 @@ export const commentsRouter = createRouter({ invalidParams: notFound })
   .openapi(setPostReactionRoute, async (c) => {
     const { parentId } = c.req.valid("param")
     const target = { kind: "posts", parentId } as const
-    const data = await withDiscussion(c.var.services.database, c.var.actor.userId, target, "write", (tx, scope) =>
-      setPostReaction(tx, scope, parentId, c.req.valid("json"))
-    )
-    if (data === null) return notFound(c)
-    c.var.services.scheduleDelivery()
-    return c.json({ reactions: data }, 200)
+    try {
+      const data = await write(c, target, (tx, scope) => setPostReaction(tx, scope, parentId, c.req.valid("json")))
+      return data ? c.json({ reactions: data }, 200) : notFound(c)
+    } catch (error) {
+      if (error instanceof ReactionLimitError) return validationFailure(c, [{ path: ["emoji"], code: "too_big" }])
+      throw error
+    }
   })

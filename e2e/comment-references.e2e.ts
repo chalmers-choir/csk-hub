@@ -235,8 +235,11 @@ test("discussion pickers exclude their own parent and stored self-links are plai
       await expect(comment.getByRole("link", { name: title, exact: true })).toHaveCount(0)
 
       await (await discussionActions(page, comment)).getByRole("button", { name: "Edit", exact: true }).click()
-      await checkPicker(comment.getByRole("textbox", { name: "Edit comment" }))
-      await comment.getByRole("button", { name: "Cancel" }).click()
+      // The draft replaces the text that identifies the comment, so find the editor by its section.
+      const edit = section.getByRole("textbox", { name: "Edit comment" })
+      await checkPicker(edit)
+      await edit.fill("")
+      await section.getByRole("button", { name: "Cancel", exact: true }).click()
 
       await (await discussionActions(page, comment)).getByRole("button", { name: "Reply", exact: true }).click()
       const reply = composer.getByRole("textbox", { name: `Reply to ${writer.name}` })

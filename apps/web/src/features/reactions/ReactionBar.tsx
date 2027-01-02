@@ -26,6 +26,8 @@ export function ReactionBar({
     showTrigger?: boolean
     triggerClassName?: string
     actionTrigger?: boolean
+    /** The menu can't be opened right now. */
+    disabled?: boolean
   }
 } & (
   | { onChange: (value: Reaction | null) => void; onToggle?: never }
@@ -61,10 +63,8 @@ export function ReactionBar({
       {(!readOnly || picker?.actions) && (
         <Popover open={open} onOpenChange={setOpen}>
           <PopoverTrigger
-            aria-label={
-              picker?.actionTrigger !== undefined ? picker.actionLabel : readOnly ? picker?.actionLabel : t("react")
-            }
-            disabled={disabled && (!picker?.actions || picker.actionTrigger !== undefined)}
+            aria-label={readOnly || picker?.actionTrigger !== undefined ? picker?.actionLabel : t("react")}
+            disabled={picker?.disabled || (disabled && (!picker?.actions || picker.actionTrigger !== undefined))}
             render={
               <Button
                 type="button"

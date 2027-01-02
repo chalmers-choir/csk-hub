@@ -210,7 +210,7 @@ publisher or audience during its organisational year.
 Anyone who can read a published Post can comment and react to the Post or its Comments. This includes
 extra readers outside the audience. The News feed shows counts. Open the Post to join the discussion.
 
-- A reader can add several distinct Reactions to a Post, and remove each independently. Each emoji counts once per reader. Comments and Messages still allow one Reaction per reader.
+- A reader can add up to six different Reactions to a Post, one for each quick choice, and remove each independently. Each emoji counts once per reader. Comments and Messages still allow one Reaction per reader.
 - A Comment always names its author, also on a Group's Post. Nothing shows that they wrote the Post itself.
 - Authors can edit and delete their own Comments while they can still read the Post.
 - Admins and anyone who may edit the Post can remove another person's Comment. The application's log

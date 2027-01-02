@@ -1,5 +1,5 @@
 import { avatarFileId } from "@csk-hub/shared/shared/avatar-url"
-import { compareReactions, type Reaction } from "@csk-hub/shared/shared/reactions"
+import { compareReactions, MAX_POST_REACTIONS, type Reaction } from "@csk-hub/shared/shared/reactions"
 import { and, count, desc, eq, inArray, isNull, sql } from "drizzle-orm"
 import { z } from "zod"
 import type { Transaction } from "@/core/db"
@@ -264,6 +264,9 @@ async function readPostReactions(tx: Transaction, postId: string, userId: string
   return rows.toSorted((a, b) => compareReactions(a.emoji, b.emoji))
 }
 
+/** The member already has as many different Reactions on the Post as they may. */
+export class ReactionLimitError extends Error {}
+
 export async function setPostReaction(
   tx: Transaction,
   { userId }: Scope,
@@ -271,25 +274,32 @@ export async function setPostReaction(
   { emoji, active }: { emoji: Reaction; active: boolean }
 ) {
   if (active) {
-    await tx
-      .insert(postReaction)
-      .values({ postId, userId, emoji })
-      .onConflictDoNothing({ target: [postReaction.postId, postReaction.userId, postReaction.emoji] })
+    // Requests sent at the same moment can slip past the limit by a few. It only bounds the list, so it takes no lock.
+    await tx.execute(sql`
+      INSERT INTO ${postReaction} (post_id, user_id, emoji)
+      SELECT ${postId}::uuid, ${userId}::text, ${emoji}::text
+      WHERE (
+        SELECT count(*) FROM ${postReaction}
+        WHERE ${postReaction.postId} = ${postId}::uuid AND ${postReaction.userId} = ${userId}::text
+      ) < ${MAX_POST_REACTIONS}::int
+      ON CONFLICT DO NOTHING
+    `)
   } else {
     await tx
       .delete(postReaction)
       .where(and(eq(postReaction.postId, postId), eq(postReaction.userId, userId), eq(postReaction.emoji, emoji)))
   }
-  return readPostReactions(tx, postId, userId)
+  const reactions = await readPostReactions(tx, postId, userId)
+  if (active && !reactions.some((reaction) => reaction.emoji === emoji && reaction.mine)) throw new ReactionLimitError()
+  return reactions
 }
 
 export async function setCommentReaction(
   tx: Transaction,
   { userId }: Scope,
   target: Parent,
-  { commentId, emoji }: { commentId?: string; emoji: Reaction | null }
+  { commentId, emoji }: { commentId: string; emoji: Reaction | null }
 ) {
-  if (!commentId) return null
   const [row] = await tx
     .select({ id: comment.id })
     .from(comment)

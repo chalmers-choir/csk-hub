@@ -14,7 +14,8 @@ export function withDiscussion<T>(
   userId: string,
   target: Parent,
   mode: "read" | "write",
-  work: (tx: Transaction, scope: Scope) => Promise<T>
+  work: (tx: Transaction, scope: Scope) => Promise<T>,
+  sourceTab?: string
 ) {
   const { withCurrentRequest } = authorizationForValidatedUser(database, userId)
   return withCurrentRequest(
@@ -30,7 +31,8 @@ export function withDiscussion<T>(
       if (mode === "write" && result !== null)
         await queueActivity(tx, [userId], {
           kind: "discussion.changed",
-          discussion: { kind: target.kind, parentId: target.parentId }
+          discussion: { kind: target.kind, parentId: target.parentId },
+          sourceTab
         })
       return result
     },

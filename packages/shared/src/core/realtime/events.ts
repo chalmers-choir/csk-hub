@@ -20,8 +20,13 @@ export const activityChangeSchema = z.object({
   eventId: z.uuid().optional(),
   /** The Post or Event whose Comments or Reactions changed. */
   discussion: z.object({ kind: z.enum(["posts", "events"]), parentId: z.uuid() }).optional(),
+  /** The browser tab that made the change. It has already applied it, so it needs no refresh. */
+  sourceTab: z.uuid().optional(),
   toast: z.object({ title: activityToastTextSchema, description: z.string().optional() }).optional()
 })
+
+/** The request header by which a tab names itself as a change's `sourceTab`. */
+export const TAB_HEADER = "X-Hub-Tab"
 
 export type ActivityChange = z.infer<typeof activityChangeSchema>
 

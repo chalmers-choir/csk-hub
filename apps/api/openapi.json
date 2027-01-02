@@ -160,6 +160,10 @@
                       "parentId"
                     ]
                   },
+                  "sourceTab": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
                   "toast": {
                     "type": "object",
                     "properties": {
@@ -18851,6 +18855,7 @@
                   }
                 },
                 "required": [
+                  "commentId",
                   "emoji"
                 ]
               }

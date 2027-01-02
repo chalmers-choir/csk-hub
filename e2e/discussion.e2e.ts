@@ -162,7 +162,7 @@ test("on a phone, react, edit and delete a comment before recall hides the discu
     await expect(comment.locator("img")).toHaveAttribute("src", `${E2E_ORIGIN}${avatarPath}?size=small`)
     const delayedCommentReaction = Promise.withResolvers<void>()
     await page.route(
-      "**/api/v1/discussions/posts/**/reactions",
+      "**/api/v1/discussions/posts/**/reaction",
       async (route) => {
         await delayedCommentReaction.promise
         await route.continue()

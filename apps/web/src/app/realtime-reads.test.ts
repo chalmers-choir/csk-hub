@@ -7,6 +7,7 @@ import {
   memberEventsQuery,
   upcomingEventsQuery
 } from "@/features/events/queries"
+import { tabId } from "@/core/realtime/tab"
 import { discussionQuery } from "@/features/comments/queries"
 import { conversationQuery, inboxQuery } from "@/features/messaging/queries"
 import { newsFeedQuery, postUnreadQueryKey } from "@/features/posts/queries"
@@ -51,6 +52,12 @@ test("a changed Event refreshes the lists and its own reads, and no other Event"
 test("a Comment or Reaction refreshes its discussion, and not the Event or any list", async () => {
   const discussion = { kind: "events", parentId: openEvent } as const
   expect(await readAgain({ kind: "discussion.changed", discussion })).toEqual(["discussion"])
+  expect(await readAgain({ kind: "discussion.changed", discussion, sourceTab: openEvent })).toEqual(["discussion"])
+})
+
+test("a tab doesn't read a discussion again for its own change", async () => {
+  const discussion = { kind: "events", parentId: openEvent } as const
+  expect(await readAgain({ kind: "discussion.changed", discussion, sourceTab: tabId })).toEqual([])
 })
 
 test("reading a Post and reading a Message refresh only their own feature", async () => {

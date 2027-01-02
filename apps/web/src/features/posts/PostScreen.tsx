@@ -24,6 +24,12 @@ import { PostByline } from "./PostByline"
 import { type NewsFeedItem, postFromFeed, postQuery } from "./queries"
 import { PostReadMarker } from "./unread/PostReadMarker"
 
+const RECALLED_TO = {
+  group: "unpublishedToGroup",
+  own: "unpublishedToOwnDrafts",
+  author: "unpublishedToAuthorDrafts"
+} as const
+
 function PostControls({
   postId,
   revision,
@@ -47,13 +53,7 @@ function PostControls({
       toast.add({
         type: "success",
         title: t("unpublishedTitle"),
-        description: t(
-          unpublishedTo === "group"
-            ? "unpublishedToGroup"
-            : unpublishedTo === "own"
-              ? "unpublishedToOwnDrafts"
-              : "unpublishedToAuthorDrafts"
-        )
+        description: t(RECALLED_TO[unpublishedTo])
       })
     }
   })

@@ -1,40 +1,32 @@
 import { addComment, deleteComment, editComment, setDiscussionReaction, setPostReaction } from "@csk-hub/api-client"
 import type { Reaction } from "@csk-hub/shared/shared/reactions"
-import { mutationOptions } from "@tanstack/react-query"
+import { mutationOptions, type QueryClient } from "@tanstack/react-query"
 import { read } from "@/core/api-client/result"
 import { createCommentKey, type CreateCommentInput } from "./pending-comment"
 import { sessionQuery, sessionScope } from "@/core/auth/session"
 import { command } from "@/core/api-client/command"
+import { tabHeaders } from "@/core/realtime/tab"
 import { refreshPostDiscussionCounts, applyPostDiscussionCounts, postQuery } from "@/features/posts/queries"
 import { applySavedComment, discussionQuery, refreshDiscussionPage, type Parent } from "./queries"
 
+type Affected = { commentId?: string; parentCommentId?: string; changesCounts?: boolean }
+
+async function refreshAffected(client: QueryClient, path: Parent, affected: Affected) {
+  const { commentId, parentCommentId, changesCounts } = affected
+  await Promise.all([
+    refreshDiscussionPage(client, path, { commentId, parentCommentId }),
+    parentCommentId && changesCounts ? refreshDiscussionPage(client, path, { commentId: parentCommentId }) : undefined,
+    path.kind === "posts" && changesCounts ? refreshPostDiscussionCounts(client, path.parentId) : undefined
+  ])
+}
+
 /** Stays pending until the affected page shows the change. */
-function changeDiscussion<T>(
-  path: Parent,
-  send: (input: T) => Promise<unknown>,
-  affectedComment: (input: T) => string | undefined,
-  refreshCounts: (input: T) => boolean,
-  parentCommentId?: string
-) {
+function changeDiscussion<T>(path: Parent, send: (input: T) => Promise<unknown>, affectedBy: (input: T) => Affected) {
   return mutationOptions({
     mutationFn: send,
-    onSuccess: async (_data, input, _context, { client }) => {
-      await Promise.all([
-        refreshDiscussionPage(client, path, { commentId: affectedComment(input), parentCommentId }),
-        parentCommentId && refreshCounts(input)
-          ? refreshDiscussionPage(client, path, { commentId: parentCommentId })
-          : undefined,
-        path.kind === "posts" && refreshCounts(input) ? refreshPostDiscussionCounts(client, path.parentId) : undefined
-      ])
-    },
+    onSuccess: (_data, input, _context, { client }) => refreshAffected(client, path, affectedBy(input)),
     onError: (_error, input, _context, { client }) => {
-      void Promise.all([
-        refreshDiscussionPage(client, path, { commentId: affectedComment(input), parentCommentId }),
-        parentCommentId && refreshCounts(input)
-          ? refreshDiscussionPage(client, path, { commentId: parentCommentId })
-          : undefined,
-        path.kind === "posts" && refreshCounts(input) ? refreshPostDiscussionCounts(client, path.parentId) : undefined
-      ])
+      void refreshAffected(client, path, affectedBy(input))
     }
   })
 }
@@ -42,13 +34,19 @@ function changeDiscussion<T>(
 export function createCommentMutation(path: Parent, account: ReturnType<typeof sessionScope>) {
   return mutationOptions({
     mutationKey: createCommentKey(path, account),
+    // A failed comment keeps its text until the member sends or restores it, as in Messages.
+    gcTime: Number.POSITIVE_INFINITY,
     // Preserve ordering of a single member's authoritative count responses.
     scope: { id: `create-comment-${path.kind}-${path.parentId}-${account}` },
     mutationFn: (input: CreateCommentInput, { client }) => {
       if (!account || account !== sessionScope(client.getQueryData(sessionQuery.queryKey)))
         throw new Error("Session changed")
       return read(
-        addComment({ path, body: { text: input.text, parentCommentId: input.replyTo, requestId: input.requestId } })
+        addComment({
+          path,
+          headers: tabHeaders,
+          body: { text: input.text, parentCommentId: input.replyTo, requestId: input.requestId }
+        })
       )
     },
     onSuccess: async (saved, input, _context, { client }) => {
@@ -92,20 +90,16 @@ export function createCommentMutation(path: Parent, account: ReturnType<typeof s
 export function saveCommentMutation(path: Parent, commentId: string, parentCommentId?: string) {
   return changeDiscussion(
     path,
-    (body: { text: string }) => command(editComment({ path: { ...path, commentId }, body })),
-    () => commentId,
-    () => false,
-    parentCommentId
+    (body: { text: string }) => command(editComment({ path: { ...path, commentId }, headers: tabHeaders, body })),
+    () => ({ commentId, parentCommentId })
   )
 }
 
 export function deleteCommentMutation(path: Parent, parentCommentId?: string) {
   return changeDiscussion(
     path,
-    (commentId: string) => command(deleteComment({ path: { ...path, commentId } })),
-    (commentId) => commentId,
-    () => true,
-    parentCommentId
+    (commentId: string) => command(deleteComment({ path: { ...path, commentId }, headers: tabHeaders })),
+    (commentId) => ({ commentId, parentCommentId, changesCounts: true })
   )
 }
 
@@ -113,10 +107,9 @@ export function reactionMutation(path: Parent, commentId: string, parentCommentI
   return mutationOptions({
     ...changeDiscussion(
       path,
-      (emoji: Reaction | null) => command(setDiscussionReaction({ path, body: { commentId, emoji } })),
-      () => commentId,
-      () => false,
-      parentCommentId
+      (emoji: Reaction | null) =>
+        command(setDiscussionReaction({ path, headers: tabHeaders, body: { commentId, emoji } })),
+      () => ({ commentId, parentCommentId })
     ),
     // One at a time, so that a quick change of mind is saved last.
     scope: { id: `react-${commentId}` }
@@ -138,7 +131,7 @@ export function postReactionMutation(path: Parent, account: ReturnType<typeof se
     mutationFn: (body: PostReactionChoice, { client }) => {
       if (!account || account !== sessionScope(client.getQueryData(sessionQuery.queryKey)))
         throw new Error("Session changed")
-      return read(setPostReaction({ path: { parentId: path.parentId }, body }))
+      return read(setPostReaction({ path: { parentId: path.parentId }, headers: tabHeaders, body }))
     },
     onSuccess: async ({ reactions }, _body, _context, { client }) => {
       const sameSession = () => account === sessionScope(client.getQueryData(sessionQuery.queryKey))

@@ -93,7 +93,8 @@ A plain text contribution to the discussion on a Post or Event. Everyone who can
 Post or Event can read its Comments. The private message in a Response goes to the organisers.
 
 **Reaction**:
-An emoji a User chooses on a Post or Comment. Each User can leave one per item and can change or remove it.
+An emoji a User chooses on a Post, Comment or Message. Each User can leave up to six different ones on a Post, and one
+on a Comment or Message, and can change or remove them.
 Readers see counts and their own choice.
 
 **Draft**:

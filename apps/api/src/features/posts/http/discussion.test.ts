@@ -13,7 +13,9 @@ import {
   setPostReaction
 } from "@csk-hub/api-client"
 import { mentionToken } from "@csk-hub/shared/features/references"
+import { TAB_HEADER } from "@csk-hub/shared/core/realtime/events"
 import { COMMENT_MAX_LENGTH } from "@csk-hub/shared/shared/comments"
+import { QUICK_REACTIONS } from "@csk-hub/shared/shared/reactions"
 import { NOBODY_ELSE } from "@csk-hub/shared/shared/visibility"
 import { afterAll, beforeAll, expect, test } from "bun:test"
 import { and, eq, sql } from "drizzle-orm"
@@ -371,6 +373,16 @@ describeWithDatabase("the discussion on a Post over HTTP", database, (t) => {
     expect(hidden.data?.items.map(({ id }) => id)).not.toContain(postId)
   })
 
+  test("a member can leave every quick reaction on a Post, and another only after removing one", async () => {
+    const postId = await publish()
+    for (const emoji of QUICK_REACTIONS) expect(await status(reactToPost(singer, postId, emoji))).toBe(200)
+    expect(await status(reactToPost(singer, postId, QUICK_REACTIONS[0]))).toBe(200)
+    expect(await status(reactToPost(singer, postId, "👍"))).toBe(400)
+    expect(await status(reactToPost(other, postId, "👍"))).toBe(200)
+    expect(await status(reactToPost(singer, postId, QUICK_REACTIONS[0], false))).toBe(200)
+    expect(await status(reactToPost(singer, postId, "👍"))).toBe(200)
+  })
+
   test("each member still has one reaction per Comment and can change or remove it", async () => {
     const postId = await publish()
     const own = await commented(singer, postId)
@@ -454,6 +466,11 @@ describeWithDatabase("the discussion on a Post over HTTP", database, (t) => {
           body: null,
           pushAfter: null
         })
+      const sourceTab = crypto.randomUUID()
+      const named = { client: singer.client, path: on(postId), body: { text: "From a tab" } }
+      expect(await status(addComment({ ...named, headers: { [TAB_HEADER]: sourceTab } }))).toBe(200)
+      const changes = (await t.db.select().from(activityDelivery)).map(({ change }) => change.sourceTab)
+      expect(changes.filter(Boolean)).toEqual([sourceTab])
     } finally {
       env.REDIS_URL = redisUrl
     }

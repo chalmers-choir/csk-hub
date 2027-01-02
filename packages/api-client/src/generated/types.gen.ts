@@ -34,6 +34,7 @@ export type ActivityStreamFrame = {
             kind: 'posts' | 'events';
             parentId: string;
         };
+        sourceTab?: string;
         toast?: {
             title: ActivityToastText;
             description?: string;
@@ -6707,7 +6708,7 @@ export type EditCommentResponse = EditCommentResponses[keyof EditCommentResponse
 
 export type SetDiscussionReactionData = {
     body: {
-        commentId?: string;
+        commentId: string;
         emoji: string | null;
     };
     path: {

@@ -28,10 +28,10 @@ function ReferenceChip({ node }: NodeViewProps) {
   const { kind, id, label, scope: pickedScope } = node.attrs
   const target = { kind, id } as ReferenceTarget
   const scope = sessionScope(useSession())
-  const t = useTranslations("References")
   const names = useReferenceNames([target])
   const key = referenceKey(target)
-  const name = names.has(key) ? names.get(key) : scope && pickedScope === scope ? label : undefined
+  const pickedName = scope && pickedScope === scope ? label : undefined
+  const name = names.has(key) ? names.get(key) : pickedName
   return (
     <NodeViewWrapper
       as="span"
@@ -39,17 +39,20 @@ function ReferenceChip({ node }: NodeViewProps) {
       className="rounded-sm bg-accent/40 px-0.5 font-semibold text-accent-foreground"
       data-message-reference=""
     >
-      {name === undefined ? (
-        <span className="inline-block h-3 w-20 max-w-full rounded bg-current/20 align-middle motion-safe:animate-pulse" />
-      ) : kind === "members" ? (
-        mentionLabel(name, t("unknown"))
-      ) : name ? (
-        shortReferenceTitle(name)
-      ) : (
-        t(kind)
-      )}
+      <ReferenceName kind={target.kind} name={name} />
     </NodeViewWrapper>
   )
+}
+
+/** Nothing yet while the name loads, and null when there is none to show. */
+function ReferenceName({ kind, name }: { kind: ReferenceTarget["kind"]; name: string | null | undefined }) {
+  const t = useTranslations("References")
+  if (name === undefined)
+    return (
+      <span className="inline-block h-3 w-20 max-w-full rounded bg-current/20 align-middle motion-safe:animate-pulse" />
+    )
+  if (kind === "members") return mentionLabel(name, t("unknown"))
+  return name ? shortReferenceTitle(name) : t(kind)
 }
 
 const Reference = Node.create({
