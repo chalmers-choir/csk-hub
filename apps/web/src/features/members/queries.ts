@@ -1,6 +1,6 @@
-import { getMemberProfile, getProfileEditor, listMembers } from "@csk-hub/api-client"
+import { getMemberProfile, getProfileEditor, listMembers, type MemberDirectory } from "@csk-hub/api-client"
 import { NAME_MAX_LENGTH } from "@csk-hub/shared/features/org-structure"
-import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query"
+import { type InfiniteData, infiniteQueryOptions, type QueryClient, queryOptions } from "@tanstack/react-query"
 import { z } from "zod"
 import { BRIEFLY_FRESH } from "@/core/api-client/freshness"
 import { read } from "@/core/api-client/result"
@@ -8,6 +8,8 @@ import { searchParam } from "@/core/navigation/search"
 
 /** Every members read: saving a profile refreshes them all. */
 export const membersQueryKey = ["members"] as const
+
+const directoryQueryKey = [...membersQueryKey, "directory"] as const
 
 /** A member's profile, the caller's own included, with the caller's permissions on it. */
 export function memberProfileQuery(memberId: string) {
@@ -45,10 +47,19 @@ export function directoryRequest({ query, page, section }: z.output<typeof direc
   return { query: query?.trim().slice(0, 200) ?? "", page: page ?? 1, section }
 }
 
+/** A member as the directory already loaded them: their name, picture and status. */
+export function memberFromDirectory(queryClient: QueryClient, memberId: string) {
+  const directories = queryClient.getQueriesData<InfiniteData<MemberDirectory>>({ queryKey: directoryQueryKey })
+  return directories
+    .flatMap(([, directory]) => directory?.pages ?? [])
+    .flatMap(({ items }) => items)
+    .find(({ id }) => id === memberId)
+}
+
 /** The member directory, loaded a page at a time. */
 export function directoryQuery(search: DirectorySearch) {
   return infiniteQueryOptions({
-    queryKey: [...membersQueryKey, "directory", search.query, search.section ?? null],
+    queryKey: [...directoryQueryKey, search.query, search.section ?? null],
     staleTime: BRIEFLY_FRESH,
     initialPageParam: 1,
     queryFn: ({ pageParam }) =>

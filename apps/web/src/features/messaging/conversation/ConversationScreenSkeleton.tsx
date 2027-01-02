@@ -1,26 +1,32 @@
-import { ChevronLeftIcon } from "lucide-react"
+import { useQueryClient } from "@tanstack/react-query"
+import { useTranslations } from "@/core/i18n/translations"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { cn } from "@/shared/utils"
-import {
-  composerClass,
-  floatingClass,
-  paneClass,
-  screenClass,
-  timelineTopClass,
-  titlePillClass,
-  topBarClass
-} from "./layout-classes"
+import { conversationFromInbox } from "../queries"
+import { BackToInbox } from "./BackToInbox"
+import { composerClass, paneClass, screenClass, timelineTopClass, titlePillClass, topBarClass } from "./layout-classes"
 
-export function ConversationScreenSkeleton() {
+/** Shows whose Conversation it is when the inbox has already loaded that. */
+export function ConversationScreenSkeleton({ conversationId }: { conversationId?: string }) {
+  const t = useTranslations("Messages")
+  const queryClient = useQueryClient()
+  const known = conversationId ? conversationFromInbox(queryClient, conversationId) : undefined
   return (
     <section className={screenClass} data-full-screen="" aria-busy="true">
       <div data-conversation-top-bar="" className={topBarClass}>
-        <div className={cn(floatingClass, "flex size-10 items-center justify-center md:hidden")} aria-hidden="true">
-          <ChevronLeftIcon className="size-5 text-muted-foreground" />
-        </div>
-        <div className={cn(titlePillClass, "max-md:col-start-2 max-md:justify-self-center")} aria-hidden="true">
-          <Skeleton className="size-6 shrink-0 rounded-full" />
-          <Skeleton className="h-3.5 w-24 rounded-md md:h-4 md:w-36" />
+        <BackToInbox />
+        <div
+          className={cn(
+            titlePillClass,
+            "min-w-0 font-heading font-semibold max-md:col-start-2 max-md:max-w-full max-md:justify-self-center max-md:text-xs md:text-lg"
+          )}
+        >
+          {known?.kind === "group" ? null : <Skeleton className="size-6 shrink-0 rounded-full" />}
+          {known ? (
+            <span className="truncate">{known.otherMemberName ?? t("erasedMember")}</span>
+          ) : (
+            <Skeleton className="h-3.5 w-24 rounded-md md:h-4 md:w-36" />
+          )}
         </div>
       </div>
       <div className={cn(paneClass, "relative overflow-hidden", timelineTopClass)} aria-hidden="true">

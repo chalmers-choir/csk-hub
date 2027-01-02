@@ -1,5 +1,5 @@
 import { type Browser, expect, type Locator, type Page, test } from "@playwright/test"
-import { chooseLocale, fixtures, mark, marker, primaryNavigation, signIn } from "./support"
+import { chooseLocale, fixtures, holdBack, mark, marker, primaryNavigation, signIn, skeletons } from "./support"
 
 const { writer, reader, alto } = fixtures
 
@@ -79,6 +79,38 @@ test("a member starts a Direct Conversation from a profile, and the unread badge
   await expect(row).toBeVisible()
   await expect(row.getByText(/unread/)).toHaveCount(0)
   expect(await marker(reading)).toBe("same document")
+})
+
+test("a likely Conversation is read ahead without marking it as read, and opens without waiting", async () => {
+  const text = `Read ahead ${Date.now()}`
+  const readPath = `/api/v1${direct.replace("/messages", "/conversations")}`
+  const row = reading.getByRole("listitem").filter({ hasText: text })
+  await writing.goto(direct)
+  await send(writing, text)
+  await expect(timelineMessage(writing, text)).toBeVisible()
+
+  const readAhead = reading.waitForResponse((response) => new URL(response.url()).pathname === readPath)
+  await reading.goto("/")
+  await (await readAhead).finished()
+  await messagesLink(reading).click()
+  await expect(row.getByText("1 unread")).toBeVisible()
+
+  let answer = await holdBack(reading, readPath)
+  await row.getByRole("link").click()
+  await expect(timelineMessage(reading, text)).toBeVisible()
+  await expect(skeletons(reading)).toHaveCount(0)
+  await expect(row.getByText(/unread/)).toHaveCount(0)
+  answer()
+
+  // Before the Conversation is read, its page already shows whose it is.
+  answer = await holdBack(reading, readPath)
+  await reading.goto("/messages")
+  await row.getByRole("link").click()
+  const opening = reading.locator("section[data-full-screen][aria-busy=true]")
+  await expect(opening.getByText(writer.name)).toBeVisible()
+  answer()
+  await expect(timelineMessage(reading, text)).toBeVisible()
+  await expect(opening).toHaveCount(0)
 })
 
 test("a phone swipes right to reply and left to reveal individual timestamps", async () => {

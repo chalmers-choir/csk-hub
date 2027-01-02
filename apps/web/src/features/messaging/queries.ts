@@ -13,7 +13,7 @@ import {
   useQuery
 } from "@tanstack/react-query"
 import { BRIEFLY_FRESH } from "@/core/api-client/freshness"
-import { read } from "@/core/api-client/result"
+import { type QueryData, read } from "@/core/api-client/result"
 import { sessionQuery, sessionScope } from "@/core/auth/session"
 import { prefetchMessageReferences } from "@/features/references/queries"
 
@@ -37,6 +37,22 @@ export const inboxQuery = queryOptions({
     return items.map((item) => ({ ...item, sentAt: new Date(item.sentAt) }))
   }
 })
+
+type InboxItem = QueryData<typeof inboxQuery>[number]
+
+/** A Conversation as the inbox already loaded it: its name and kind. */
+export function conversationFromInbox(queryClient: QueryClient, conversationId: string) {
+  return queryClient.getQueryData(inboxQuery.queryKey)?.find(({ id }) => id === conversationId)
+}
+
+const LIKELY_CONVERSATIONS = 5
+
+/** The Conversations a member will probably open next: the unread ones, then the latest. */
+export function likelyConversations(inbox: InboxItem[]) {
+  const unread = inbox.filter(({ unreadCount }) => unreadCount > 0)
+  const read = inbox.filter(({ unreadCount }) => unreadCount === 0)
+  return [...unread, ...read].slice(0, LIKELY_CONVERSATIONS)
+}
 
 /** The latest Messages before `before`, or the newest; with the Conversation and its read marker. */
 async function conversationPage(client: QueryClient, conversationId: string, before: number | undefined) {
