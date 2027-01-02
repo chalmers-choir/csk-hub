@@ -267,6 +267,16 @@ test("on a phone, the header and the quick-access bar stay in place while the pa
   const position = 2 * height
   await expect.poll(() => pane.evaluate((element) => element.scrollHeight)).toBeGreaterThan(position + height)
 
+  const wash = bar.locator("[data-pointer-wash]")
+  const barBounds = await bar.boundingBox()
+  if (!barBounds) throw new Error("Missing quick-access bar")
+  const background = await wash.evaluate((element) => getComputedStyle(element).backgroundImage)
+  await page.mouse.move(barBounds.x + 20, barBounds.y + barBounds.height / 2)
+  const first = await wash.evaluate((element) => getComputedStyle(element).transform)
+  await page.mouse.move(barBounds.x + barBounds.width - 20, barBounds.y + barBounds.height / 2)
+  await expect.poll(() => wash.evaluate((element) => getComputedStyle(element).transform)).not.toBe(first)
+  await expect(wash).toHaveCSS("background-image", background)
+
   await page.mouse.move(195, 250)
   await page.mouse.wheel(0, position)
 

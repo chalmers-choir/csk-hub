@@ -126,7 +126,7 @@ function Bar({ pathname, unreadSources }: { pathname: string | null; unreadSourc
       {/* Keeps the bar readable over whatever scrolls beneath it, as the header does, and shrinks with it. */}
       <span
         aria-hidden="true"
-        className="absolute inset-x-0 bottom-0 -z-10 mask-t-from-50% bg-background/80 backdrop-blur-lg motion-safe:transition-[height] motion-safe:duration-500"
+        className="absolute inset-x-0 bottom-0 -z-10 mask-t-from-50% bg-background/95 motion-safe:transition-[height] motion-safe:duration-500"
         style={{
           height: `calc(${collapsed ? COLLAPSED_OFFSET : BAR_OFFSET} + 1.5rem)`,
           transitionTimingFunction: SPRING_SOFT

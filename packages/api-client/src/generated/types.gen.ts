@@ -25,7 +25,7 @@ export type ActivityStreamFrame = {
     event: 'activity';
     id: string;
     data: {
-        kind: 'message.created' | 'conversation.changed' | 'unread.changed' | 'posts.changed' | 'events.changed' | 'notification.created';
+        kind: 'message.created' | 'conversation.changed' | 'conversation.receipts.changed' | 'unread.changed' | 'posts.changed' | 'events.changed' | 'notification.created';
         conversationId?: string;
         sequence?: number;
         toast?: {

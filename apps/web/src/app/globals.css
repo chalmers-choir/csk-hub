@@ -55,7 +55,7 @@ html:has([data-app-shell]) {
 
 /* Keep the header backdrop mounted and below the controls across scroll-boundary compositing. */
 [data-navigation]::before {
-  @apply pointer-events-none absolute inset-x-0 top-0 z-0 h-[calc(100%_+_2.25rem)] bg-background/80 backdrop-blur-lg;
+  @apply pointer-events-none absolute inset-x-0 top-0 z-0 h-[calc(100%_+_2.25rem)] bg-background/95;
   content: "";
   mask-image: linear-gradient(to bottom, black 60%, transparent);
 }
