@@ -2147,6 +2147,9 @@
     "forbiddenDescription": "Du hast keinen Zugriff auf diese Seite.",
     "failedTitle": "Etwas ist schiefgelaufen",
     "failedDescription": "Die Seite konnte nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.",
+    "sessionFailedTitle": "Deine Sitzung konnte nicht geprüft werden",
+    "sessionFailedDescription": "Versuche es erneut oder öffne die Anmeldung. Es wurde nicht bestätigt, dass du abgemeldet bist.",
+    "signIn": "Zur Anmeldung",
     "retry": "Erneut versuchen"
   },
   "AssociationStatus": {

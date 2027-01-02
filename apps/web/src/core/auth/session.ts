@@ -4,6 +4,14 @@ import { authClient } from "./auth-client"
 /** The browser's Better Auth session, as `/api/auth/get-session` returns it. */
 export type BrowserSession = typeof authClient.$Infer.Session
 
+/** Failure to establish the session, distinct from a confirmed signed-out response. */
+export class SessionLookupError extends Error {
+  constructor(status?: number, cause?: unknown) {
+    super(status ? `Loading the session failed with ${status}.` : "Loading the session failed.", { cause })
+    this.name = "SessionLookupError"
+  }
+}
+
 /**
  * The session the web app loads at start and reuses across navigations. It only shapes routing and
  * presentation: every protected read and command establishes fresh authority on the server.
@@ -20,12 +28,20 @@ export type BrowserSession = typeof authClient.$Infer.Session
 export const sessionQuery = queryOptions({
   queryKey: ["session"],
   queryFn: async (): Promise<BrowserSession | null> => {
-    const { data, error } = await authClient.getSession({
-      query: { disableCookieCache: true },
-      fetchOptions: { signal: AbortSignal.timeout(5_000) }
-    })
-    if (error) throw new Error(`Loading the session failed with ${error.status}.`)
-    return data && data.user.banned !== true ? data : null
+    try {
+      const { data, error } = await authClient.getSession({
+        query: { disableCookieCache: true },
+        fetchOptions: { signal: AbortSignal.timeout(5_000) }
+      })
+      // Better Auth can answer 401 when a session is deleted during refresh. This is as
+      // definitive as its ordinary 200/null response for a missing or revoked session.
+      if (error?.status === 401) return null
+      if (error) throw new SessionLookupError(error.status)
+      return data && data.user.banned !== true ? data : null
+    } catch (error) {
+      if (error instanceof SessionLookupError) throw error
+      throw new SessionLookupError(undefined, error)
+    }
   },
   staleTime: Number.POSITIVE_INFINITY,
   networkMode: "always",

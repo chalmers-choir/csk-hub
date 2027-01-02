@@ -2147,6 +2147,9 @@
     "forbiddenDescription": "Du har inte tillgång till den här sidan.",
     "failedTitle": "Något gick fel",
     "failedDescription": "Sidan kunde inte laddas. Kontrollera din anslutning och försök igen.",
+    "sessionFailedTitle": "Kunde inte kontrollera din session",
+    "sessionFailedDescription": "Försök igen eller gå till inloggningen. Din session har inte bekräftats som utloggad.",
+    "signIn": "Gå till inloggning",
     "retry": "Försök igen"
   },
   "AssociationStatus": {

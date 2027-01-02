@@ -1,8 +1,10 @@
 import type { Locale } from "@csk-hub/shared/core/i18n/locales"
+import { parseSafeInternalPath } from "@csk-hub/shared/core/navigation/navigation-utils"
 import { useQueryErrorResetBoundary } from "@tanstack/react-query"
 import { type ErrorComponentProps, Link, type NotFoundRouteProps, notFound, useRouter } from "@tanstack/react-router"
 import { useEffect } from "react"
 import { isUnavailable } from "@/core/api-client/result"
+import { SessionLookupError } from "@/core/auth/session"
 import { useTranslations } from "@/core/i18n/translations"
 import { buttonVariants } from "@/shared/ui/base/button"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@/shared/ui/base/empty"
@@ -10,7 +12,17 @@ import { Spinner } from "@/shared/ui/base/spinner"
 import { reportBrowserError } from "./browser-errors"
 import { useDeploymentRecovery } from "./use-deployment-recovery"
 
-function ErrorScreen({ title, description, retry }: { title: string; description: string; retry?: () => void }) {
+function ErrorScreen({
+  title,
+  description,
+  retry,
+  signInReturnTo
+}: {
+  title: string
+  description: string
+  retry?: () => void
+  signInReturnTo?: string
+}) {
   const t = useTranslations("Errors")
   const navigation = useTranslations("Navigation")
   return (
@@ -28,9 +40,20 @@ function ErrorScreen({ title, description, retry }: { title: string; description
               {t("retry")}
             </button>
           ) : null}
-          <Link to="/" className={buttonVariants({ variant: retry ? "outline" : "default" })}>
-            {navigation("backToHome")}
-          </Link>
+          {signInReturnTo === undefined ? (
+            <Link to="/" className={buttonVariants({ variant: retry ? "outline" : "default" })}>
+              {navigation("backToHome")}
+            </Link>
+          ) : (
+            <Link
+              to="/login"
+              search={{ returnTo: parseSafeInternalPath(signInReturnTo) }}
+              preload={false}
+              className={buttonVariants({ variant: "outline" })}
+            >
+              {t("signIn")}
+            </Link>
+          )}
         </EmptyContent>
       </Empty>
     </main>
@@ -111,18 +134,25 @@ export function RouteError({ error, reset }: ErrorComponentProps) {
   const router = useRouter()
   const queries = useQueryErrorResetBoundary()
   const recovering = useDeploymentRecovery(error)
+  const t = useTranslations("Errors")
+  const retry = () => {
+    queries.reset()
+    reset()
+    void router.invalidate()
+  }
   useEffect(() => {
     if (!recovering) reportBrowserError(error)
   }, [error, recovering])
   if (isUnavailable(error)) return <NotFoundScreen />
   if (recovering) return <PendingScreen />
-  return (
-    <FailedScreen
-      retry={() => {
-        queries.reset()
-        reset()
-        void router.invalidate()
-      }}
-    />
-  )
+  if (error instanceof SessionLookupError)
+    return (
+      <ErrorScreen
+        title={t("sessionFailedTitle")}
+        description={t("sessionFailedDescription")}
+        retry={retry}
+        signInReturnTo={router.state.location.href}
+      />
+    )
+  return <FailedScreen retry={retry} />
 }

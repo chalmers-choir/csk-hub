@@ -35,8 +35,16 @@ export function useSignIn() {
     const result = await signIn()
 
     if (result.success) {
-      if (!result.redirecting) void sessionChanged(getPostLoginPath(result.role, returnTo))
-      return
+      if (result.redirecting) return
+      try {
+        await sessionChanged(getPostLoginPath(result.role, returnTo))
+        return
+      } catch {
+        setError(t("errors.unavailable"))
+        inProgress.current = false
+        setMethod(undefined)
+        return
+      }
     }
 
     if ("requiresTwoFactor" in result) {

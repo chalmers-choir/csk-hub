@@ -45,7 +45,7 @@ export function useTwoFactorForm() {
                 return
               }
             } else if (data) {
-              void sessionChanged(getPostLoginPath(data.user.role, returnTo))
+              await sessionChanged(getPostLoginPath(data.user.role, returnTo))
               navigating = true
               return
             }
@@ -60,7 +60,14 @@ export function useTwoFactorForm() {
         return
       }
 
-      if (!result.redirecting) void sessionChanged(getPostLoginPath(result.role, returnTo))
+      if (!result.redirecting) {
+        try {
+          await sessionChanged(getPostLoginPath(result.role, returnTo))
+        } catch {
+          setError(t("requestFailed"))
+          return
+        }
+      }
       navigating = true
     } finally {
       if (!navigating) {

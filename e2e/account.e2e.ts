@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test"
-import { chooseLocale, fixtures, mark, marker, primaryNavigation, signIn, submitLogin } from "./support"
+import { chooseLocale, fixtures, mark, marker, primaryNavigation, signIn, sql, submitLogin } from "./support"
 import { totp } from "./totp"
 import { test } from "./user-fixtures"
 
@@ -123,6 +123,59 @@ test("the built app offers no demo sign-in", async ({ page }) => {
   await page.goto("/login")
   await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible()
   await expect(page.getByRole("heading", { name: "Local development" })).toHaveCount(0)
+})
+
+test("an installed browser with a revoked session cookie returns to sign-in after reload", async ({ page, users }) => {
+  const member = await users.create("Revoked member")
+  await page.setViewportSize({ width: 390, height: 844 })
+  await signIn(page, member)
+  await page.goto("/me")
+  await expect(page.getByRole("heading", { level: 1, name: member.name })).toBeVisible()
+  await sql("delete from session where user_id=$1", [member.id])
+
+  await page.reload()
+  await expect(page).toHaveURL(/\/login\?returnTo=%2Fme$/)
+  await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible()
+  await expect(page.locator("header[data-navigation]")).toHaveCount(0)
+  await submitLogin(page, member.email)
+  await expect(page.getByRole("heading", { level: 1, name: member.name })).toBeVisible()
+})
+
+test("a definitive startup session 401 reaches sign-in instead of a route error", async ({ page }) => {
+  await chooseLocale(page, "en")
+  await page.route("**/api/auth/get-session?*", (route) =>
+    route.fulfill({ status: 401, json: { code: "FAILED_TO_GET_SESSION" } })
+  )
+  await page.goto("/me")
+  await expect(page).toHaveURL(/\/login\?returnTo=%2Fme$/)
+  await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible()
+  await expect(page.locator("header[data-navigation]")).toHaveCount(0)
+})
+
+test("a temporary session lookup failure offers sign-in and recovers without loading protected data", async ({
+  page,
+  users
+}) => {
+  test.setTimeout(60_000)
+  const member = await users.create("Recovery member")
+  await chooseLocale(page, "en")
+  await page.setViewportSize({ width: 390, height: 844 })
+  let unavailable = true
+  await page.route("**/api/auth/get-session?*", (route) =>
+    unavailable ? route.fulfill({ status: 503, json: { code: "FAILED_TO_GET_SESSION" } }) : route.continue()
+  )
+  await page.goto("/me")
+  await expect(page.getByRole("heading", { name: "Unable to check your session" })).toBeVisible()
+  await expect(page.locator("header[data-navigation]")).toHaveCount(0)
+  await expect(page.getByRole("button", { name: "Try again" })).toBeEnabled()
+  await page.getByRole("link", { name: "Go to sign-in" }).click()
+  await expect(page).toHaveURL(/\/login\?returnTo=%2Fme$/)
+  await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible()
+  await expect(page.locator("header[data-navigation]")).toHaveCount(0)
+
+  unavailable = false
+  await submitLogin(page, member.email)
+  await expect(page.getByRole("heading", { level: 1, name: member.name })).toBeVisible()
 })
 
 test("a member with an authenticator app completes sign-in with its code", async ({ page, users }) => {

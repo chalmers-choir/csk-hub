@@ -3,7 +3,7 @@ import { lazy, Suspense } from "react"
 import { PendingScreen, RouteError } from "@/app/ErrorScreens"
 import type { RouterContext } from "@/app/pages"
 import { canonicalPathname } from "@/core/auth/route-access"
-import { sessionQuery, sessionScope, useSession } from "@/core/auth/session"
+import { SessionLookupError, sessionQuery, sessionScope, useSession } from "@/core/auth/session"
 import { appTitle } from "@/core/navigation/page-title"
 
 /**
@@ -21,7 +21,18 @@ export const Route = createRootRouteWithContext<RouterContext>()({
       const suffix = location.href.match(/[?#].*$/)?.[0] ?? ""
       throw redirect({ href: pathname + suffix, replace: true })
     }
-    return { session: await context.queryClient.query({ ...sessionQuery, staleTime: "static" }) }
+    try {
+      return { session: await context.queryClient.query({ ...sessionQuery, staleTime: "static" }) }
+    } catch (error) {
+      // The sign-in/recovery forms don't require a current session. Let them run when its
+      // lookup is unavailable, but do not cache a signed-out result or load a protected route.
+      if (
+        error instanceof SessionLookupError &&
+        ["/login", "/two-factor", "/forgot-password", "/reset-password", "/sign-in-error"].includes(pathname)
+      )
+        return { session: undefined }
+      throw error
+    }
   },
   head: () => appTitle,
   component: Root,

@@ -260,11 +260,19 @@ describeWithDatabase("API auth boundary over HTTP", database, (t) => {
 
     await t.db.delete(session).where(eq(session.userId, member.id))
 
+    // This is the browser startup read after a database reset, with the old signed cookie
+    // still present. It is a confirmed signed-out answer rather than an internal failure.
+    const startup = await secureHub.request("/api/auth/get-session?disableCookieCache=true", { cookie })
+    expect(startup.status).toBe(200)
+    expect(await startup.json()).toBeNull()
+    // Better Auth may expire session_data twice. Every required cookie is cleared; duplicates
+    // are safe as long as both expiry instructions agree.
+    expect([...new Set(clearedCookies(startup))]).toEqual(sessionCookieNames("__Host-"))
     const me = await secureHub.request("/api/v1/me", { cookie })
     expect(me.status).toBe(401)
     expect(clearedCookies(me)).toEqual(sessionCookieNames("__Host-"))
     // Browsers reject a __Host- cookie unless it is Secure, Path=/ and has no Domain.
-    for (const value of me.headers.getSetCookie()) {
+    for (const value of [...startup.headers.getSetCookie(), ...me.headers.getSetCookie()]) {
       expect(value).toContain("Secure")
       expect(value).toContain("Path=/")
       expect(value.toLowerCase()).not.toContain("domain=")
