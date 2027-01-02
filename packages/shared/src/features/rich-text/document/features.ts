@@ -10,7 +10,7 @@ import { BulletList, ListItem, OrderedList } from "@tiptap/extension-list"
 import { Paragraph } from "@tiptap/extension-paragraph"
 import { Table, TableCell, TableHeader, TableRow } from "@tiptap/extension-table"
 import { Text } from "@tiptap/extension-text"
-import { Photo } from "./photo"
+import { Photo } from "./photo-node"
 import { safeLinkHref } from "./safe-link-href"
 
 /** A heading level a consumer may allow. Tiptap has no heading outside h1–h6. */
