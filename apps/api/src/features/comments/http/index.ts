@@ -155,7 +155,7 @@ const setPostReactionRoute = createRoute({
   }
 })
 
-async function write<T>(
+async function change<T>(
   c: Context<MemberEnv>,
   target: Parent,
   work: (tx: Transaction, scope: Scope) => Promise<T | null>
@@ -172,7 +172,7 @@ async function save<T>(
   work: (tx: Transaction, scope: Scope) => Promise<T | null>,
   onSaved?: (result: T) => void
 ) {
-  const result = await write(c, target, work)
+  const result = await change(c, target, work)
   if (result === null) return notFound(c)
   onSaved?.(result)
   return c.body(null, 204)
@@ -192,7 +192,7 @@ export const commentsRouter = createRouter({ invalidParams: notFound })
   .openapi(addCommentRoute, async (c) => {
     const target = c.req.valid("param")
     const { text, parentCommentId, requestId } = c.req.valid("json")
-    const data = await write(c, target, (tx, scope) => addComment(tx, scope, target, text, parentCommentId, requestId))
+    const data = await change(c, target, (tx, scope) => addComment(tx, scope, target, text, parentCommentId, requestId))
     return data ? c.json(data, 200) : notFound(c)
   })
   .openapi(editCommentRoute, (c) => {
@@ -219,7 +219,7 @@ export const commentsRouter = createRouter({ invalidParams: notFound })
     const { parentId } = c.req.valid("param")
     const target = { kind: "posts", parentId } as const
     try {
-      const data = await write(c, target, (tx, scope) => setPostReaction(tx, scope, parentId, c.req.valid("json")))
+      const data = await change(c, target, (tx, scope) => setPostReaction(tx, scope, parentId, c.req.valid("json")))
       return data ? c.json({ reactions: data }, 200) : notFound(c)
     } catch (error) {
       if (error instanceof ReactionLimitError) return validationFailure(c, [{ path: ["emoji"], code: "too_big" }])
