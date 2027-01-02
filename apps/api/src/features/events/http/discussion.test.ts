@@ -70,7 +70,8 @@ describeWithDatabase("the discussion on an Event over HTTP", database, (t) => {
     const eventId = await stored(forTheChoir())
     const own = await commented(singer, eventId)
     await expectHidden(visitor, eventId, own)
-    expect(await react(singer, eventId)).toBe(404)
+    // Only Comments take Reactions, not the Event itself.
+    expect(await react(singer, eventId)).toBe(400)
     expect(await react(singer, eventId, own)).toBe(204)
 
     expectSuccess(await changeEventStatus(t.db, { eventId, status: "Cancelled" }))
