@@ -293,6 +293,14 @@ test("on a phone, the header and the quick-access bar stay in place while the pa
   await expect.poll(scrollTop).toBe(0)
   await page.goBack()
   await expect.poll(scrollTop).toBe(position)
+
+  // Members is reached through the mobile menu. Selecting it again does not make a new history entry.
+  const entryKey = await page.evaluate(() => history.state.__TSR_key)
+  await page.getByRole("button", { name: "Open menu" }).click()
+  await primaryNavigation(page).getByRole("link", { name: "Members" }).click()
+  await expect.poll(scrollTop).toBe(0)
+  await expect(page).toHaveURL("/members")
+  expect(await page.evaluate(() => history.state.__TSR_key)).toBe(entryKey)
 })
 
 for (const [screen, width] of [
@@ -340,6 +348,13 @@ for (const [screen, width] of [
     await page.goBack()
     await expect(singer).toBeAttached()
     await expect.poll(scrollTop).toBe(position)
+    if (width >= 768) {
+      const entryKey = await page.evaluate(() => history.state.__TSR_key)
+      await primaryNavigation(page).getByRole("link", { name: "Members", exact: true }).click()
+      await expect.poll(scrollTop).toBe(0)
+      await expect(page).toHaveURL("/members")
+      expect(await page.evaluate(() => history.state.__TSR_key)).toBe(entryKey)
+    }
   })
 
 test("an unknown path shows Page not found inside the app", async ({ page }) => {

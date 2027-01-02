@@ -37,7 +37,11 @@ export function MessagesLayout() {
 
   return (
     <main className={layoutClass}>
-      <section aria-labelledby="inbox-title" className={cn(inboxClass, conversationOpen && "max-md:hidden")}>
+      <section
+        data-page-scroll-target=""
+        aria-labelledby="inbox-title"
+        className={cn(inboxClass, conversationOpen && "max-md:hidden")}
+      >
         <ListToolbar className="gap-4">
           <div className="flex min-h-8 items-center justify-between gap-2">
             <h1 id="inbox-title" className="font-heading text-2xl font-semibold">

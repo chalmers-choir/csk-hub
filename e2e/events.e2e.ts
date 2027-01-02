@@ -1,4 +1,4 @@
-import { type Browser, expect, type Page, type Response, test } from "@playwright/test"
+import { type Browser, expect, type Page, type Request, type Response, test } from "@playwright/test"
 import { addSection, fixtures, holdBack, primaryNavigation, signIn, skeletons, sql } from "./support"
 
 const { organiser, singer, admin, conductor } = fixtures
@@ -620,4 +620,49 @@ test("both calendar periods are prefetched and scroll through further pages with
   await expect(singing.getByText(`Past calendar ${run} 21`, { exact: true })).toHaveCount(0)
   await singing.getByText(`Past calendar ${run} 20`, { exact: true }).scrollIntoViewIfNeeded()
   await expect(singing.getByText(`Past calendar ${run} 21`, { exact: true })).toBeVisible()
+
+  // Reselecting the already open list scrolls it without clearing its past/type filters or navigating.
+  const pane = singing.locator('[data-scroll-restoration-id="page"]')
+  const scrollTop = () => pane.evaluate((element) => element.scrollTop)
+  const quick = singing.getByRole("navigation", { name: "Quick access" })
+  const expand = quick.getByRole("button", { name: "Show quick access" })
+  const tab = quick.getByRole("link", { name: "Events" })
+  await expect.poll(scrollTop).toBeGreaterThan(100)
+  const url = singing.url()
+  const key = () => singing.evaluate(() => history.state.__TSR_key as string)
+  const entryKey = await key()
+  await expect(expand).toBeVisible()
+  await expand.click()
+  await expect(tab).toBeVisible()
+  expect(await scrollTop()).toBeGreaterThan(100)
+  await tab.hover()
+  const box = await tab.boundingBox()
+  if (!box) throw new Error("Missing Events tab")
+  const x = box.x + box.width / 2
+  const y = box.y + box.height / 2
+  // Ending a drag on the current slot is not an ordinary click.
+  await singing.mouse.move(x, y)
+  await singing.mouse.down()
+  await singing.mouse.move(x + 25, y)
+  await singing.mouse.move(x, y)
+  await singing.mouse.up()
+  expect(await scrollTop()).toBeGreaterThan(100)
+  expect(await key()).toBe(entryKey)
+  // Allow the drag hook's stray-click guard to elapse, then tap normally.
+  await singing.waitForTimeout(350)
+  const requests: string[] = []
+  const countEvents = (request: Request) => {
+    if (new URL(request.url()).pathname === "/api/v1/events") requests.push(request.url())
+  }
+  singing.on("request", countEvents)
+  await tab.click()
+  await expect.poll(scrollTop).toBe(0)
+  expect(singing.url()).toBe(url)
+  expect(await key()).toBe(entryKey)
+  expect(await singing.evaluate(() => window.scrollY)).toBe(0)
+  expect(requests).toEqual([])
+  await tab.click()
+  expect(await scrollTop()).toBe(0)
+  expect(await key()).toBe(entryKey)
+  singing.off("request", countEvents)
 })

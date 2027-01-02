@@ -1,5 +1,5 @@
 import { app } from "@csk-hub/shared/core/config/app"
-import { Link, useLocation } from "@tanstack/react-router"
+import { Link, useLocation, useRouterState } from "@tanstack/react-router"
 import { MenuIcon } from "lucide-react"
 import { motion } from "motion/react"
 import type { ReactNode } from "react"
@@ -8,6 +8,7 @@ import { isActiveRoute } from "@/core/navigation/navigation-utils"
 import { cn } from "@/shared/utils"
 import { DESTINATIONS } from "@/core/navigation/destinations"
 import { MorphMenu } from "./MorphMenu"
+import { isCurrentTab, reselectTab } from "./tab-reselection"
 import type { NavLinkItem } from "./NavLinks"
 import { springs } from "@/shared/ui/motion"
 
@@ -25,6 +26,7 @@ export interface MobileNavigationProps {
 export function MobileNavigation({ items, indicator }: MobileNavigationProps) {
   const t = useTranslations("Navigation")
   const pathname = useLocation({ select: (location) => location.pathname })
+  const idle = useRouterState({ select: (state) => state.status === "idle" })
   return (
     <MorphMenu
       layoutId="navigation-menu"
@@ -60,7 +62,8 @@ export function MobileNavigation({ items, indicator }: MobileNavigationProps) {
                   <Link
                     to={item.href}
                     aria-current={current ? "page" : undefined}
-                    onClick={() => close()}
+                    preload={isCurrentTab(pathname, item.href) ? false : undefined}
+                    onClick={(event) => close(reselectTab(event, pathname, item.href, idle))}
                     className={cn(
                       "relative flex h-12 items-center gap-3 rounded-2xl px-4 font-medium text-base outline-none hover:bg-foreground/10 focus-visible:bg-foreground/10 motion-safe:transition-[color,background-color,scale] motion-safe:active:scale-[0.98]",
                       current ? "text-(--nav-current)" : "text-foreground/80"

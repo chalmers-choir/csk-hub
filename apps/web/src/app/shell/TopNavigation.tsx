@@ -9,6 +9,7 @@ import { DESTINATIONS } from "@/core/navigation/destinations"
 import type { NavLinkItem } from "./NavLinks"
 import { PointerLight, usePointerLight } from "./PointerLight"
 import { usePendingIndex } from "./use-pending-index"
+import { isCurrentTab, reselectTab } from "./tab-reselection"
 import { springs } from "@/shared/ui/motion"
 
 /** How far the mark stays inside its link's ends, a little short of the name. */
@@ -27,10 +28,8 @@ export function TopNavigation({ items }: { items: NavLinkItem[] }) {
   const listRef = useRef<HTMLUListElement>(null)
   const light = usePointerLight()
 
-  const [pendingIndex, choose] = usePendingIndex(
-    pathname,
-    useRouterState({ select: (state) => state.status === "idle" })
-  )
+  const idle = useRouterState({ select: (state) => state.status === "idle" })
+  const [pendingIndex, choose] = usePendingIndex(pathname, idle)
   const currentIndex = items.findIndex((item) => isActiveRoute(pathname, item.href))
   const markedIndex = pendingIndex ?? currentIndex
   const mark = useItemBox(listRef, markedIndex, items.length)
@@ -73,7 +72,10 @@ export function TopNavigation({ items }: { items: NavLinkItem[] }) {
                       <Link
                         to={item.href}
                         aria-current={current ? "page" : undefined}
-                        onClick={() => choose(index)}
+                        preload={isCurrentTab(pathname, item.href) ? false : undefined}
+                        onClick={(event) => {
+                          if (!reselectTab(event, pathname, item.href, idle)) choose(index)
+                        }}
                         className={cn(
                           "relative flex h-11 items-center rounded-xl px-4 font-medium text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50 motion-safe:transition-colors",
                           index === markedIndex ? "text-(--nav-current)" : "text-foreground/75 hover:text-foreground"

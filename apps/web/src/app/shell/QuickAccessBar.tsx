@@ -12,6 +12,7 @@ import { useCollapseOnScroll } from "./use-collapse-on-scroll"
 import { useDragToSelect } from "./use-drag-to-select"
 import { useIsMoving } from "./use-is-moving"
 import { usePendingIndex } from "./use-pending-index"
+import { isCurrentTab, reselectTab } from "./tab-reselection"
 
 /** The bar is the same for every User, so it leaves out what only Admins see. */
 const SHORTCUTS = visibleDestinations(MENUS.quickAccess, { showAdmin: false }).map((id) => ({
@@ -100,10 +101,8 @@ function Bar({ pathname, unreadSources }: { pathname: string | null; unreadSourc
   const activeIndex = pathname === null ? -1 : SHORTCUTS.findIndex((shortcut) => isActiveRoute(pathname, shortcut.href))
   const CollapsedIcon = activeIndex === -1 ? EllipsisIcon : SHORTCUTS[activeIndex].icon
 
-  const [pendingIndex, choose] = usePendingIndex(
-    pathname,
-    useRouterState({ select: (state) => state.status === "idle" })
-  )
+  const idle = useRouterState({ select: (state) => state.status === "idle" })
+  const [pendingIndex, choose] = usePendingIndex(pathname, idle)
 
   const rowRef = useRef<HTMLDivElement>(null)
   const { dragIndex, pressed, startGesture, onClickCapture } = useDragToSelect(rowRef, slotCount, (index) => {
@@ -190,7 +189,10 @@ function Bar({ pathname, unreadSources }: { pathname: string | null; unreadSourc
               key={id}
               to={href}
               aria-current={index === activeIndex ? "page" : undefined}
-              onClick={() => choose(index)}
+              preload={isCurrentTab(pathname, href) ? false : undefined}
+              onClick={(event) => {
+                if (!reselectTab(event, pathname, href, idle)) choose(index)
+              }}
               className={slotClass(index === markIndex)}
             >
               <span className="relative">

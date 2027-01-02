@@ -2,7 +2,7 @@ import { MemberAvatar } from "@/shared/ui/MemberAvatar"
 import { Link } from "@tanstack/react-router"
 import { LogOutIcon, SettingsIcon, UserRoundIcon } from "lucide-react"
 import { motion } from "motion/react"
-import { useState } from "react"
+import { useState, useSyncExternalStore } from "react"
 import { useSessionChanged } from "@/core/auth/session-sync"
 import { useTranslations } from "@/core/i18n/translations"
 import { ThemeButtons } from "@/core/theme/ThemeButtons"
@@ -31,8 +31,21 @@ function UserAvatar({ user }: { user: AccountUser }) {
   )
 }
 
+function subscribeConnectivity(onChange: () => void) {
+  window.addEventListener("online", onChange)
+  window.addEventListener("offline", onChange)
+  return () => {
+    window.removeEventListener("online", onChange)
+    window.removeEventListener("offline", onChange)
+  }
+}
+
 export function AccountMenu({ user }: { user: AccountUser }) {
   const t = useTranslations("Navigation")
+  const realtime = useTranslations("Realtime")
+  // This menu is only rendered for the current signed-in member. Show their local connection state,
+  // without treating a presence lookup about oneself as another server read.
+  const online = useSyncExternalStore(subscribeConnectivity, () => navigator.onLine)
   const sessionChanged = useSessionChanged()
   const [isPending, setIsPending] = useState(false)
   async function handleLogout() {
@@ -55,8 +68,20 @@ export function AccountMenu({ user }: { user: AccountUser }) {
     <MorphMenu
       layoutId="account-menu"
       buttonLabel={t("myAccount")}
+      buttonDescription={online ? realtime("online") : undefined}
       panelLabel={t("myAccount")}
-      button={<UserAvatar user={user} />}
+      button={
+        <>
+          <UserAvatar user={user} />
+          {online ? (
+            <span
+              data-self-online=""
+              aria-hidden="true"
+              className="pointer-events-none absolute bottom-0 left-1/2 h-1.5 w-3.5 -translate-x-1/2 rounded-full bg-success ring-2 ring-background"
+            />
+          ) : null}
+        </>
+      }
       buttonClassName="flex items-center justify-center"
       panelClassName="top-0 left-0 w-56 md:-top-2 md:-right-2 md:left-auto"
     >

@@ -22,6 +22,7 @@ export interface MorphMenuProps {
   layoutId: string
   /** The accessible names of the closed button and of the open panel. */
   buttonLabel: string
+  buttonDescription?: string
   panelLabel: string
   button: ReactNode
   buttonClassName?: string
@@ -38,6 +39,7 @@ export interface MorphMenuProps {
 export function MorphMenu({
   layoutId,
   buttonLabel,
+  buttonDescription,
   panelLabel,
   button,
   buttonClassName,
@@ -105,6 +107,7 @@ export function MorphMenu({
               style={{ borderRadius: 999 }}
               ref={refocusButton ? focusOnMount : undefined}
               aria-label={buttonLabel}
+              aria-description={buttonDescription}
               aria-expanded={false}
               onClick={() => setOpen(true)}
               // Not buttonVariants: its transition-all, active translate and border fight Motion's per-frame transforms.
