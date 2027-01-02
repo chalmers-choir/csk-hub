@@ -2,6 +2,7 @@ import { type MouseEvent, useRef, useState } from "react"
 import { MessageText } from "@/features/references"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
 import { cn } from "@/shared/utils"
+import { MemberAvatar } from "@/shared/ui/MemberAvatar"
 import { Message, MessageContent } from "@/shared/ui/base/message"
 import { formatMessageSentAt } from "../message-timestamp"
 import type { Conversation } from "../queries"
@@ -17,6 +18,9 @@ export function MessageBubble({
   message,
   conversation,
   showsAuthor,
+  showsAvatar,
+  showQuickReaction,
+  authorImage,
   readers = [],
   onReply,
   onJump
@@ -24,6 +28,9 @@ export function MessageBubble({
   message: Conversation["messages"][number]
   conversation: Conversation
   showsAuthor: boolean
+  showsAvatar: boolean
+  showQuickReaction: boolean
+  authorImage: string | null
   /** Readers whose latest read position is this message. */
   readers?: Conversation["receipts"]
   onReply?: () => void
@@ -51,11 +58,20 @@ export function MessageBubble({
       align={message.isOwnMessage ? "end" : "start"}
       id={messageElementId(message.sequence)}
       tabIndex={-1}
-      className="rounded-xl outline-none focus-visible:outline-2 focus-visible:outline-primary data-[jump-highlight]:outline-2 data-[jump-highlight]:outline-primary"
+      className={cn(
+        "rounded-xl outline-none focus-visible:outline-2 focus-visible:outline-primary data-[jump-highlight]:outline-2 data-[jump-highlight]:outline-primary",
+        !message.isOwnMessage && "pl-9"
+      )}
     >
-      <MessageContent className={cn(bubbleColumnClass, message.isOwnMessage && timestampShiftClass)}>
+      <MessageContent
+        className={cn(
+          bubbleColumnClass,
+          message.isOwnMessage && timestampShiftClass,
+          showQuickReaction && "max-w-[min(88%,calc(100%-2.5rem))]"
+        )}
+      >
         {showsAuthor && replyToSequence === null ? (
-          <p className="text-xs text-muted-foreground">{message.authorName ?? t("erasedMember")}</p>
+          <p className="pl-3 text-xs text-muted-foreground">{message.authorName ?? t("erasedMember")}</p>
         ) : null}
         <div className="relative flex max-w-full flex-col gap-1 self-start group-data-[align=end]/message:self-end">
           <SwipeToReply anchor={bubble} onReply={onReply} onLongPress={() => setReactionOpen(true)}>
@@ -70,9 +86,20 @@ export function MessageBubble({
               )}
               <div
                 className={cn(bubbleClass, replyToSequence !== null && "-mt-2")}
+                data-message-bubble=""
                 title={sentAt}
                 onClick={onBubbleClick}
               >
+                {showsAvatar ? (
+                  <span data-sender-avatar="" className="pointer-events-none absolute -left-9 bottom-0">
+                    <MemberAvatar
+                      small
+                      className="size-7"
+                      name={message.authorName ?? (group ? "" : (conversation.otherMemberName ?? ""))}
+                      image={authorImage}
+                    />
+                  </span>
+                ) : null}
                 <p ref={visibleText} className={bubbleTextClass}>
                   <MessageText text={message.text} />
                 </p>
@@ -83,6 +110,7 @@ export function MessageBubble({
             message={message}
             conversationId={conversation.conversationId}
             onReply={onReply}
+            showQuickReaction={showQuickReaction}
             copyText={() => visibleText.current?.innerText ?? message.text}
             picker={{ open: reactionOpen, onOpenChange: setReactionOpen, anchor: bubble }}
           />

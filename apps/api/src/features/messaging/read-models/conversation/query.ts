@@ -85,7 +85,7 @@ async function getDirectConversationPage(
 
   return {
     kind: "direct" as const,
-    members: [] as { id: string; name: string }[],
+    members: [] as { id: string; name: string; image: string | null }[],
     conversationId,
     otherMemberName: otherMember?.name ?? null,
     otherMemberIsFormer: otherMember?.associationStatus === "former",
@@ -161,12 +161,18 @@ async function getGroupConversationPage(
     const newestSequence = messages.at(-1)?.sequence ?? 0
     const canSend = membership.leftAt === null
     const members = canSend
-      ? await tx
-          .select({ id: user.id, name: user.name })
-          .from(groupMembership)
-          .innerJoin(user, eq(user.id, groupMembership.userId))
-          .where(and(eq(groupMembership.conversationId, conversationId), isNull(groupMembership.leftAt)))
-          .orderBy(asc(user.name), asc(user.id))
+      ? (
+          await tx
+            .select({ id: user.id, name: user.name, image: user.image, banned: user.banned })
+            .from(groupMembership)
+            .innerJoin(user, eq(user.id, groupMembership.userId))
+            .where(and(eq(groupMembership.conversationId, conversationId), isNull(groupMembership.leftAt)))
+            .orderBy(asc(user.name), asc(user.id))
+        ).map(({ id, name, image, banned }) => ({
+          id,
+          name,
+          image: !banned && avatarFileId(image, id) ? image : null
+        }))
       : []
     return {
       kind: "group" as const,

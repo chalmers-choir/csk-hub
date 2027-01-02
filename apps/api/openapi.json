@@ -2473,11 +2473,16 @@
                 },
                 "name": {
                   "type": "string"
+                },
+                "image": {
+                  "type": "string",
+                  "nullable": true
                 }
               },
               "required": [
                 "id",
-                "name"
+                "name",
+                "image"
               ]
             }
           },

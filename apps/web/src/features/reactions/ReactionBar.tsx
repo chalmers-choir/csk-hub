@@ -23,6 +23,7 @@ export function ReactionBar({
     anchor: RefObject<HTMLDivElement | null>
     actions?: ReactNode
     actionLabel?: string
+    showTrigger?: boolean
   }
 }) {
   const t = useTranslations("ReactionBar")
@@ -61,7 +62,11 @@ export function ReactionBar({
                 type="button"
                 variant="ghost"
                 size="icon-sm"
-                className={picker ? "pointer-coarse:sr-only pointer-coarse:focus-visible:not-sr-only" : undefined}
+                className={
+                  picker && !picker.showTrigger
+                    ? "pointer-coarse:sr-only pointer-coarse:focus-visible:not-sr-only"
+                    : undefined
+                }
               />
             }
           >

@@ -611,6 +611,7 @@ export type ConversationPage = {
     members: Array<{
         id: string;
         name: string;
+        image: string | null;
     }>;
     receipts: Array<{
         id: string;

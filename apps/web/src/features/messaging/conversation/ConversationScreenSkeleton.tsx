@@ -36,12 +36,21 @@ export function ConversationScreenSkeleton({ conversationId }: { conversationId?
             <Skeleton className="h-3 w-28 rounded-md" />
             <span className="h-px flex-1 bg-border" />
           </div>
-          <Skeleton className="h-10 w-2/5 max-w-56 shrink-0 self-start rounded-2xl" />
+          <div className="flex items-end gap-2">
+            <Skeleton className="size-7 shrink-0 rounded-full" />
+            <Skeleton className="h-9 w-2/5 max-w-56 shrink-0 rounded-2xl" />
+          </div>
           <Skeleton className="h-14 w-3/4 max-w-sm shrink-0 self-end rounded-2xl bg-primary/15" />
-          <Skeleton className="h-10 w-1/2 max-w-64 shrink-0 self-start rounded-2xl" />
-          <Skeleton className="h-16 w-4/5 max-w-sm shrink-0 self-start rounded-2xl" />
+          <Skeleton className="ml-9 h-9 w-1/2 max-w-64 shrink-0 self-start rounded-2xl" />
+          <div className="flex items-end gap-2">
+            <Skeleton className="size-7 shrink-0 rounded-full" />
+            <Skeleton className="h-14 w-3/4 max-w-sm shrink-0 rounded-2xl" />
+          </div>
           <Skeleton className="h-10 w-2/5 max-w-56 shrink-0 self-end rounded-2xl bg-primary/15" />
-          <Skeleton className="h-10 w-1/2 max-w-64 shrink-0 self-start rounded-2xl" />
+          <div className="flex items-end gap-2">
+            <Skeleton className="size-7 shrink-0 rounded-full" />
+            <Skeleton className="h-9 w-1/2 max-w-64 shrink-0 rounded-2xl" />
+          </div>
         </div>
       </div>
       <div className={composerClass} aria-hidden="true">

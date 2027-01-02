@@ -22,7 +22,7 @@ export const titlePillClass = cn(floatingClass, "flex min-w-0 items-center gap-2
 
 /** Above the Messages: the load-older button and the first day. On phones it clears the floating top bar. */
 export const timelineTopClass =
-  "flex flex-col px-3 pt-4 md:px-4 max-md:pt-[calc(max(0.5rem,env(safe-area-inset-top))+3.75rem)]"
+  "flex flex-col px-2 pt-4 md:px-3 max-md:pt-[calc(max(0.5rem,env(safe-area-inset-top))+3.75rem)]"
 
 /** The home indicator's room below the composer, dropped while typing: on a phone the keyboard then covers it. */
 export const composerClass =
@@ -31,13 +31,13 @@ export const composerClass =
 export const paneClass = "min-h-0 flex-1"
 
 /** A Message's side of the timeline, which leaves room for the buttons beside the bubble. */
-export const bubbleColumnClass = "w-fit! max-w-[min(85%,calc(100%-5rem))] gap-1"
+export const bubbleColumnClass = "w-fit! max-w-[88%] gap-0.5 pointer-fine:max-w-[min(88%,calc(100%-5rem))]"
 
 /** Only sent bubbles and individual times move into the gutter; received messages and dividers stay put. */
 export const timestampShiftClass =
   "max-md:[transform:var(--timestamp-shift,none)] motion-safe:transition-transform motion-safe:duration-150 group-data-[timestamps-dragging]/timeline:transition-none"
 
 export const bubbleClass =
-  "relative z-10 w-fit max-w-full rounded-2xl border bg-muted px-3 py-2 group-data-[align=end]/message:bg-primary group-data-[align=end]/message:text-primary-foreground"
+  "relative z-10 w-fit max-w-full rounded-2xl bg-muted px-3 py-1.5 group-data-[align=end]/message:bg-primary group-data-[align=end]/message:text-primary-foreground"
 
-export const bubbleTextClass = "text-[0.9375rem] leading-[1.4] whitespace-pre-wrap wrap-break-word"
+export const bubbleTextClass = "text-base leading-[1.4] whitespace-pre-wrap wrap-break-word"

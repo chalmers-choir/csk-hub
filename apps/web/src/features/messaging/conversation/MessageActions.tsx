@@ -25,6 +25,7 @@ export function MessageActions({
   message,
   conversationId,
   onReply,
+  showQuickReaction,
   copyText,
   picker
 }: {
@@ -32,6 +33,7 @@ export function MessageActions({
   conversationId: string
   /** Left out when the reader can no longer send here. */
   onReply?: () => void
+  showQuickReaction: boolean
   copyText: () => string
   picker: { open: boolean; onOpenChange: (open: boolean) => void; anchor: RefObject<HTMLDivElement | null> }
 }) {
@@ -75,13 +77,19 @@ export function MessageActions({
   return (
     <>
       <div
+        data-message-reactions={hasReactions ? "" : undefined}
+        data-message-quick-reaction={showQuickReaction ? "" : undefined}
         className={cn(
-          "flex items-center gap-1 px-1 text-muted-foreground",
-          hasReactions ? "max-w-full group-data-[align=end]/message:self-end" : besideBubbleClass
+          "flex items-center justify-end gap-1 px-1 text-muted-foreground",
+          hasReactions
+            ? "max-w-full self-end [&>div]:justify-end"
+            : showQuickReaction
+              ? "absolute bottom-0 left-full"
+              : besideBubbleClass
         )}
       >
         <ReactionBar
-          picker={{ ...picker, actions, actionLabel: t("messageActions") }}
+          picker={{ ...picker, actions, actionLabel: t("messageActions"), showTrigger: showQuickReaction }}
           readOnly={!onReply}
           reactions={reactions}
           disabled={false}
@@ -92,7 +100,12 @@ export function MessageActions({
             type="button"
             variant="ghost"
             size="icon-sm"
-            className="pointer-coarse:sr-only pointer-coarse:focus-visible:not-sr-only"
+            className={cn(
+              "pointer-coarse:sr-only pointer-coarse:focus-visible:not-sr-only",
+              showQuickReaction &&
+                !hasReactions &&
+                "pointer-fine:opacity-0 pointer-fine:group-hover/message:opacity-100 pointer-fine:group-focus-within/message:opacity-100"
+            )}
             onClick={onReply}
             aria-label={t("reply")}
           >
