@@ -1,5 +1,4 @@
 import { ASSOCIATION_STATUS_VALUES } from "@csk-hub/shared/shared/enum-values"
-import { REACTIONS } from "@csk-hub/shared/shared/reactions"
 import { createRoute, z } from "@hono/zod-openapi"
 import { createRouter, errorResponses, instant, jsonResponse, requireMember } from "@/core/http"
 import { getConversationPage } from "../read-models/conversation/query"
@@ -64,7 +63,7 @@ const ConversationPageSchema = z
           .string()
           .nullable()
           .openapi({ description: "The key the caller sent the Message with; null on others' Messages." }),
-        reactions: z.array(z.object({ emoji: z.enum(REACTIONS), count: z.int(), mine: z.boolean() })),
+        reactions: z.array(z.object({ emoji: z.string(), count: z.int(), mine: z.boolean() })),
         replyToSequence: z.int().nullable(),
         original: z.object({ authorName: z.string().nullable(), snippet: z.string() }).nullable()
       })

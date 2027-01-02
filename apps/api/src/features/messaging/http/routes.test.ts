@@ -85,18 +85,21 @@ describeWithDatabase("Conversations and Messages over HTTP", database, (t) => {
     const conversationId = await group("Plans", creator, [member.member.id])
     const sent = await send(creator, conversationId, "When?")
     const path = { conversationId, messageId: sent.data?.id ?? "" }
-    const react = (client: typeof member.client, emoji: "👍" | "🎉") =>
-      setMessageReaction({ client, path, body: { emoji } })
+    const react = (client: typeof member.client, emoji: string) => setMessageReaction({ client, path, body: { emoji } })
     const results = await Promise.all([react(member.client, "👍"), react(member.client, "🎉")])
     expect(results.map((result) => result.response?.status)).toEqual([204, 204])
     const reactions = async () =>
       (await getConversation({ client: member.client, path: { conversationId } })).data?.messages[0]?.reactions
     expect(await reactions()).toEqual([{ emoji: expect.any(String), mine: true, count: 1 }])
-    await react(member.client, "👍")
-    await react(creator.client, "👍")
-    expect(await reactions()).toEqual([{ emoji: "👍", mine: true, count: 2 }])
+    expect((await react(member.client, "🇸🇪")).response?.status).toBe(204)
+    expect(await reactions()).toEqual([{ emoji: "🇸🇪", mine: true, count: 1 }])
+    expect((await react(member.client, "👍👍")).response?.status).toBe(400)
+    expect((await react(member.client, "not an emoji")).response?.status).toBe(400)
+    await react(member.client, "🌭")
+    await react(creator.client, "🌭")
+    expect(await reactions()).toEqual([{ emoji: "🌭", mine: true, count: 2 }])
     await removeMessageReaction({ client: member.client, path })
-    expect(await reactions()).toEqual([{ emoji: "👍", mine: false, count: 1 }])
+    expect(await reactions()).toEqual([{ emoji: "🌭", mine: false, count: 1 }])
     expect((await getConversationUnread({ client: member.client })).data?.count).toBe(1)
     const elsewhere = await group("Other", creator, [member.member.id])
     expect(

@@ -2522,15 +2522,7 @@
                     "type": "object",
                     "properties": {
                       "emoji": {
-                        "type": "string",
-                        "enum": [
-                          "👍",
-                          "❤️",
-                          "😂",
-                          "🎉",
-                          "😮",
-                          "🙏"
-                        ]
+                        "type": "string"
                       },
                       "count": {
                         "type": "integer"
@@ -13196,14 +13188,7 @@
                 "properties": {
                   "emoji": {
                     "type": "string",
-                    "enum": [
-                      "👍",
-                      "❤️",
-                      "😂",
-                      "🎉",
-                      "😮",
-                      "🙏"
-                    ]
+                    "maxLength": 64
                   }
                 },
                 "required": [
