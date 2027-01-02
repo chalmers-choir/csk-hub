@@ -18,6 +18,15 @@ work underneath, see the [frontend architecture](../architecture/frontend.md).
 
 To change how Hub looks, start in `shared/ui`. To change how it moves between pages, start in `app/shell`.
 
+### Keep a page's download small
+
+A page downloads only the modules it uses, although a feature's `index.ts` also exports others. That works because
+`package.json` says under `sideEffects` that no module does anything by merely being imported, except the style sheets and
+`main.tsx`. List a module there if it must run without anything using its exports.
+
+The editor and its document schema are large. Keep them out of pages that only show text: a schema such as
+`postDocument` belongs to the form's code, not to a file that the reading page imports.
+
 ### When to share a component
 
 Share behaviour that has to be the same everywhere, not markup that happens to look alike.

@@ -12,6 +12,7 @@ import {
   queryOptions,
   useQuery
 } from "@tanstack/react-query"
+import { BRIEFLY_FRESH } from "@/core/api-client/freshness"
 import { read } from "@/core/api-client/result"
 
 /** Every Messaging read, so a Messaging change refreshes them together. */
@@ -24,6 +25,7 @@ export const receiptsQuery = queryOptions({
 
 export const inboxQuery = queryOptions({
   queryKey: [...conversationsQueryKey, "inbox"],
+  staleTime: BRIEFLY_FRESH,
   queryFn: async () =>
     (await read(listConversations())).items.map((item) => ({ ...item, sentAt: new Date(item.sentAt) }))
 })
@@ -85,6 +87,7 @@ export function conversationQuery(conversationId: string) {
 
 export const conversationUnreadQuery = queryOptions({
   queryKey: [...conversationsQueryKey, "unread"],
+  staleTime: BRIEFLY_FRESH,
   queryFn: () => read(getConversationUnread())
 })
 

@@ -43,6 +43,8 @@ export function createAppRouter(queryClient: QueryClient, { history, t }: { hist
     history,
     context: { queryClient, t },
     defaultPreload: "intent",
+    // Leaves out links that only pass under the pointer while the page scrolls. A touch preloads at once.
+    defaultPreloadDelay: 100,
     defaultPreloadStaleTime: 0,
     defaultPendingMs: 150,
     // Long enough not to flicker; the default holds back a page that is ready for half a second.

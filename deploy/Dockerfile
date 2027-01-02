@@ -31,7 +31,7 @@ RUN mkdir /decoder && cd "$(realpath apps/api/node_modules/sharp)/.." && cp -RL 
 
 FROM source AS web-build
 ARG APP_VERSION
-RUN bun run --cwd apps/web build
+RUN bun run --cwd apps/web build && bun deploy/precompress.ts apps/web/dist
 
 FROM oven/bun:${BUN_VERSION}-slim AS api
 WORKDIR /app

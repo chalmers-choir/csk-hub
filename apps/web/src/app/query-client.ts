@@ -1,5 +1,6 @@
 import { QueryCache, QueryClient } from "@tanstack/react-query"
 import { ApiRequestError, isUnauthenticated, isUnavailable } from "@/core/api-client/result"
+import { shareUnchanged } from "./share-unchanged"
 
 /**
  * The app's query client: cache defaults, and refused reads drop their cached data. What a 401 or
@@ -16,6 +17,7 @@ export function createQueryClient() {
     defaultOptions: {
       queries: {
         staleTime: 0,
+        structuralSharing: shareUnchanged,
         gcTime: 30 * 60_000,
         refetchOnWindowFocus: false,
         // A refused or missing resource will not change on retry; a network blip may.
