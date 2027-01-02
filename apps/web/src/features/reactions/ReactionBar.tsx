@@ -1,4 +1,4 @@
-import { REACTIONS, type Reaction } from "@csk-hub/shared/shared/reactions"
+import { QUICK_REACTIONS, type Reaction } from "@csk-hub/shared/shared/reactions"
 import { EllipsisIcon, SmilePlusIcon } from "lucide-react"
 import { type ReactNode, type RefObject, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
@@ -75,7 +75,7 @@ export function ReactionBar({
           >
             {!readOnly && (
               <div className="flex flex-row gap-0">
-                {REACTIONS.map((emoji) => (
+                {QUICK_REACTIONS.map((emoji) => (
                   <Button
                     key={emoji}
                     type="button"
