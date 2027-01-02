@@ -1,32 +1,27 @@
 import {
-  getNotificationPreferences,
   updateNotificationPreferences,
+  type NotificationPreferences,
   type NotificationPreferencesUpdate
 } from "@csk-hub/api-client"
-import { queryOptions, useMutation, useQuery } from "@tanstack/react-query"
-import { BRIEFLY_FRESH } from "@/core/api-client/freshness"
+import { useMutation, type UseQueryResult } from "@tanstack/react-query"
 import { read } from "@/core/api-client/result"
-import { sessionQuery, sessionScope } from "@/core/auth/session"
+import type { sessionScope } from "@/core/auth/session"
+import { notificationPreferencesQuery } from "./queries"
 import { useTranslations } from "@/core/i18n/translations"
 import { Button } from "@/shared/ui/base/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/base/card"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { Switch } from "@/shared/ui/base/switch"
 
-function notificationPreferencesQuery(scope: ReturnType<typeof sessionScope>) {
-  return queryOptions({
-    queryKey: ["account", "notification-preferences", scope],
-    queryFn: ({ signal }) => read(getNotificationPreferences({ signal })),
-    staleTime: BRIEFLY_FRESH,
-    refetchOnWindowFocus: true
-  })
-}
-
-export function NotificationPreferenceSettings() {
+export function NotificationPreferenceSettings({
+  scope,
+  preferences
+}: {
+  scope: ReturnType<typeof sessionScope>
+  preferences: UseQueryResult<NotificationPreferences>
+}) {
   const t = useTranslations("PushNotifications")
-  const { data: session } = useQuery({ ...sessionQuery, enabled: false })
-  const query = notificationPreferencesQuery(sessionScope(session))
-  const preferences = useQuery(query)
+  const query = notificationPreferencesQuery(scope)
   const update = useMutation({
     mutationFn: (body: NotificationPreferencesUpdate) => read(updateNotificationPreferences({ body })),
     onMutate: (_, { client }) => client.cancelQueries(query),
@@ -46,28 +41,27 @@ export function NotificationPreferenceSettings() {
         <CardTitle>{t("preferencesTitle")}</CardTitle>
         <CardDescription>{t("preferencesDescription")}</CardDescription>
       </CardHeader>
-      <CardContent className="grid gap-3">
-        {data ? (
-          <>
-            <PreferenceSwitch
-              id="notify-messages"
-              label={t("notifyMessages")}
-              description={t("notifyMessagesDescription")}
-              checked={pending?.notifyMessages ?? data.notifyMessages}
-              disabled={update.isPending}
-              onChange={(notifyMessages) => update.mutate({ notifyMessages })}
-            />
-            <hr className="border-border" />
-            <PreferenceSwitch
-              id="notify-posts"
-              label={t("notifyPosts")}
-              description={t("notifyPostsDescription")}
-              checked={pending?.notifyPosts ?? data.notifyPosts}
-              disabled={update.isPending}
-              onChange={(notifyPosts) => update.mutate({ notifyPosts })}
-            />
-          </>
-        ) : preferences.isError ? (
+      <CardContent className="grid gap-3" aria-busy={!data && !preferences.isError}>
+        <PreferenceSwitch
+          id="notify-messages"
+          label={t("notifyMessages")}
+          description={t("notifyMessagesDescription")}
+          checked={pending?.notifyMessages ?? data?.notifyMessages}
+          loading={!data && !preferences.isError}
+          disabled={update.isPending}
+          onChange={(notifyMessages) => update.mutate({ notifyMessages })}
+        />
+        <hr className="border-border" />
+        <PreferenceSwitch
+          id="notify-posts"
+          label={t("notifyPosts")}
+          description={t("notifyPostsDescription")}
+          checked={pending?.notifyPosts ?? data?.notifyPosts}
+          loading={!data && !preferences.isError}
+          disabled={update.isPending}
+          onChange={(notifyPosts) => update.mutate({ notifyPosts })}
+        />
+        {!data && preferences.isError ? (
           <div className="grid gap-2">
             <p role="alert" className="text-sm text-destructive">
               {t("preferencesLoadFailed")}
@@ -82,19 +76,7 @@ export function NotificationPreferenceSettings() {
               {t("retry")}
             </Button>
           </div>
-        ) : (
-          <div className="grid gap-3" aria-busy="true" aria-label={t("preferencesTitle")}>
-            {[0, 1].map((index) => (
-              <div key={index} className="flex items-center justify-between gap-4">
-                <div className="grid flex-1 gap-1.5">
-                  <Skeleton className="h-4 w-28" />
-                  <Skeleton className="h-4 w-3/4" />
-                </div>
-                <Skeleton className="h-5 w-11 rounded-full" />
-              </div>
-            ))}
-          </div>
-        )}
+        ) : null}
         {update.isError ? (
           <p role="alert" className="text-sm text-destructive">
             {t("preferencesSaveFailed")}
@@ -110,13 +92,15 @@ function PreferenceSwitch({
   label,
   description,
   checked,
+  loading,
   disabled,
   onChange
 }: {
   id: string
   label: string
   description: string
-  checked: boolean
+  checked?: boolean
+  loading: boolean
   disabled: boolean
   onChange: (checked: boolean) => void
 }) {
@@ -130,13 +114,19 @@ function PreferenceSwitch({
           {description}
         </p>
       </div>
-      <Switch
-        id={id}
-        aria-describedby={`${id}-description`}
-        checked={checked}
-        disabled={disabled}
-        onCheckedChange={onChange}
-      />
+      {checked === undefined ? (
+        loading ? (
+          <Skeleton className="h-5 w-11 shrink-0 rounded-full" />
+        ) : null
+      ) : (
+        <Switch
+          id={id}
+          aria-describedby={`${id}-description`}
+          checked={checked}
+          disabled={disabled}
+          onCheckedChange={onChange}
+        />
+      )}
     </div>
   )
 }

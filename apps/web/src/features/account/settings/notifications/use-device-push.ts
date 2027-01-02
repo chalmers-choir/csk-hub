@@ -7,7 +7,7 @@ import {
   type DevicePush,
   type DevicePushError,
   devicePushNeedsSetup,
-  isPushSupported,
+  canUseDevicePush,
   readDevicePush
 } from "./device-push"
 
@@ -25,7 +25,7 @@ function devicePushQuery(scope: ReturnType<typeof sessionScope>) {
 function useDevicePushStatus(enabled = true) {
   const { data: session } = useQuery({ ...sessionQuery, enabled: false })
   const scope = sessionScope(session)
-  const supported = isPushSupported() && Boolean(scope) && !session?.session.impersonatedBy
+  const supported = canUseDevicePush(session)
   const query = devicePushQuery(scope)
   const device = useQuery({ ...query, enabled: enabled && supported })
   return { device, query, supported }
