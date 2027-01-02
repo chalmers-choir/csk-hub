@@ -1,16 +1,23 @@
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query"
-import { Link, useNavigate } from "@tanstack/react-router"
+import { useNavigate } from "@tanstack/react-router"
 import type { ReactNode } from "react"
+import { EllipsisIcon, PencilIcon, Pin, PinOff, Undo2Icon } from "lucide-react"
 import { useTranslations } from "@/core/i18n/translations"
+import { CommentSection } from "@/features/comments"
 import { DocumentReferenceGate } from "@/features/references"
 import { RichTextContent } from "@/features/rich-text/view"
 import { ContentPage } from "@/shared/layouts/ContentPage"
-import { buttonVariants } from "@/shared/ui/base/button"
+import { Button } from "@/shared/ui/base/button"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger
+} from "@/shared/ui/base/dropdown-menu"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { toast } from "@/shared/ui/base/toast"
-import { cn } from "@/shared/utils"
-import { PinPostButton } from "./PinPostButton"
-import { ConfirmPostCommand } from "./compose/ConfirmPostCommand"
+import { usePinPostCommand } from "./pin-post-command"
+import { useConfirmPostCommand } from "./compose/ConfirmPostCommand"
 import { unpublishPostMutation } from "./mutations"
 import { PostAudience, useNamedTargets } from "./PostAudience"
 import { PostByline } from "./PostByline"
@@ -30,41 +37,58 @@ function PostControls({
 }) {
   const t = useTranslations("Posts")
   const navigate = useNavigate()
+  const pin = usePinPostCommand({ postId, pinned })
+  const recall = useConfirmPostCommand({
+    revision: revision ?? 0,
+    command: "unpublish",
+    mutation: unpublishPostMutation(postId),
+    onDone: async ({ unpublishedTo }) => {
+      await navigate({ to: "/news" })
+      toast.add({
+        type: "success",
+        title: t("unpublishedTitle"),
+        description: t(
+          unpublishedTo === "group"
+            ? "unpublishedToGroup"
+            : unpublishedTo === "own"
+              ? "unpublishedToOwnDrafts"
+              : "unpublishedToAuthorDrafts"
+        )
+      })
+    }
+  })
   return (
-    <div className="flex flex-wrap gap-2">
-      {permissions.pin ? <PinPostButton postId={postId} pinned={pinned} /> : null}
-      {permissions.edit ? (
-        <Link
-          to="/news/$postId/edit"
-          params={{ postId: postId }} // `cn` settles the base border against the outline one, as `Button` does.
-          className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={<Button type="button" size="icon-sm" variant="ghost" aria-label={t("postActions")} />}
         >
-          {t("editPost")}
-        </Link>
-      ) : null}
-      {permissions.recall && revision !== null ? (
-        <ConfirmPostCommand
-          revision={revision}
-          command="unpublish"
-          mutation={unpublishPostMutation(postId)}
-          // Says which unpublished collection received the Post, once the Member is back on the feed.
-          onDone={async ({ unpublishedTo }) => {
-            await navigate({ to: "/news" })
-            toast.add({
-              type: "success",
-              title: t("unpublishedTitle"),
-              description: t(
-                unpublishedTo === "group"
-                  ? "unpublishedToGroup"
-                  : unpublishedTo === "own"
-                    ? "unpublishedToOwnDrafts"
-                    : "unpublishedToAuthorDrafts"
-              )
-            })
-          }}
-        />
-      ) : null}
-    </div>
+          <EllipsisIcon aria-hidden="true" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          {permissions.pin ? (
+            <DropdownMenuItem disabled={pin.pending} onClick={pin.submit}>
+              {pinned ? <PinOff aria-hidden="true" /> : <Pin aria-hidden="true" />}
+              {pin.label}
+            </DropdownMenuItem>
+          ) : null}
+          {permissions.edit && revision !== null ? (
+            <DropdownMenuItem onClick={() => void navigate({ to: "/news/$postId/edit", params: { postId } })}>
+              <PencilIcon aria-hidden="true" />
+              {t("editPost")}
+            </DropdownMenuItem>
+          ) : null}
+          {permissions.recall && revision !== null ? (
+            <DropdownMenuItem disabled={recall.pending} onClick={recall.open}>
+              <Undo2Icon aria-hidden="true" />
+              {recall.label}
+            </DropdownMenuItem>
+          ) : null}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {permissions.pin ? pin.dialog : null}
+      {permissions.recall && revision !== null ? recall.dialog : null}
+    </>
   )
 }
 
@@ -73,16 +97,17 @@ function PostArticle({ post, controls }: { post: Omit<NewsFeedItem, "unread">; c
   const namedTargets = useNamedTargets()
   return (
     <article className="flex flex-col gap-4">
-      <header className="flex flex-col gap-2 border-b pb-3">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <p className="min-w-0 text-xs text-muted-foreground">
-            <PostByline {...post} />
-          </p>
-          <PostAudience {...post} targets={namedTargets(post.targets)} className="min-w-0" />
+      <header className="flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-2">
+          <PostByline
+            {...post}
+            detail
+            audience={<PostAudience {...post} targets={namedTargets(post.targets)} className="min-w-0" />}
+          />
+          {controls}
         </div>
         <h1 className="font-heading text-xl font-semibold break-words">{post.title}</h1>
       </header>
-      {controls}
       <DocumentReferenceGate document={post.body}>
         <PostReadMarker postId={post.id} />
         <RichTextContent document={post.body} className="[&.rich-text]:text-sm" />
@@ -97,22 +122,21 @@ export function PostScreen({ postId }: { postId: string }) {
     post.permissions.pin || (post.revision !== null && (post.permissions.edit || post.permissions.recall))
 
   return (
-    <ContentPage>
+    <ContentPage stickyFooter>
       <PostArticle
         post={post}
         controls={
           canChange ? (
-            <div className="flex justify-end">
-              <PostControls
-                postId={post.id}
-                revision={post.revision}
-                pinned={Boolean(post.pinnedAt)}
-                permissions={post.permissions}
-              />
-            </div>
+            <PostControls
+              postId={post.id}
+              revision={post.revision}
+              pinned={Boolean(post.pinnedAt)}
+              permissions={post.permissions}
+            />
           ) : null
         }
       />
+      <CommentSection key={post.id} kind="posts" parentId={post.id} />
     </ContentPage>
   )
 }
@@ -138,7 +162,7 @@ function PostArticleSkeleton() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center gap-2">
-        <Skeleton className="size-6 rounded-full" />
+        <Skeleton className="size-11 rounded-full" />
         <Skeleton className="h-4 w-40" />
         <Skeleton className="h-5 w-16 rounded-full" />
       </div>

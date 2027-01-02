@@ -1,13 +1,11 @@
 import { useMutation } from "@tanstack/react-query"
-import { Pin, PinOff } from "lucide-react"
 import { useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
-import { Button } from "@/shared/ui/base/button"
 import { toast } from "@/shared/ui/base/toast"
 import { ConfirmDialog } from "@/shared/ui/ConfirmDialog"
 import { type PinCandidate, postPinMutation } from "./mutations"
 
-export function PinPostButton({ postId, pinned }: { postId: string; pinned: boolean }) {
+export function usePinPostCommand({ postId, pinned }: { postId: string; pinned: boolean }) {
   const t = useTranslations("Posts")
   const [candidate, setCandidate] = useState<PinCandidate | null>(null)
   const mutation = useMutation(postPinMutation(postId))
@@ -24,12 +22,11 @@ export function PinPostButton({ postId, pinned }: { postId: string; pinned: bool
     )
   }
 
-  return (
-    <>
-      <Button type="button" variant="outline" size="sm" disabled={mutation.isPending} onClick={() => submit()}>
-        {pinned ? <PinOff aria-hidden="true" /> : <Pin aria-hidden="true" />}
-        {t(pinned ? "unpinPost" : "pinPost")}
-      </Button>
+  return {
+    pending: mutation.isPending,
+    label: t(pinned ? "unpinPost" : "pinPost"),
+    submit: () => submit(),
+    dialog: (
       <ConfirmDialog
         open={candidate !== null}
         onOpenChange={(open) => {
@@ -44,6 +41,6 @@ export function PinPostButton({ postId, pinned }: { postId: string; pinned: bool
           if (candidate) submit(candidate)
         }}
       />
-    </>
-  )
+    )
+  }
 }

@@ -14,3 +14,18 @@ export function optimisticReaction(reactions: ReactionCount[], choice: Reaction 
     })
     .sort((a, b) => compareReactions(a.emoji, b.emoji))
 }
+
+/** Reconcile only the requested emoji, leaving all other reactions untouched. */
+export function optimisticPostReactions(
+  reactions: ReactionCount[],
+  pending: { emoji: Reaction; active: boolean }[]
+): ReactionCount[] {
+  const byEmoji = new Map(reactions.map((reaction) => [reaction.emoji, reaction]))
+  for (const { emoji, active } of pending) {
+    const previous = byEmoji.get(emoji) ?? { emoji, mine: false, count: 0 }
+    const count = previous.count - Number(previous.mine) + Number(active)
+    if (count > 0) byEmoji.set(emoji, { emoji, count, mine: active })
+    else byEmoji.delete(emoji)
+  }
+  return [...byEmoji.values()].sort((a, b) => compareReactions(a.emoji, b.emoji))
+}

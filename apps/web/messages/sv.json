@@ -128,7 +128,7 @@
           },
           "posts": {
             "label": "Inlägg och utkast",
-            "body": "Referenser till skribent och senaste redigerare rensas där de pekar på det raderade kontot. Personliga inlägg och gruppinlägg behåller rubrik, formaterad text, sökindex, målgrupper, tidsstämplar för publicering och redigering, inläggets status samt revisionsnummer. Inlägg som publicerats för en grupp behåller gruppen som avsändare. Om skribenten eller redigeraren visas står det ”Raderad medlem” när referensen har rensats. Återkallade inlägg och opublicerade eller kasserade utkast finns också kvar i databasen. Privata utkast förlorar sin ägare och kasserade utkast förblir dolda."
+            "body": "Referenser till skribent och senaste redigerare rensas där de pekar på det raderade kontot. Personliga inlägg och gruppinlägg behåller rubrik, formaterad text, sökindex, målgrupper, tidsstämplar för publicering och redigering, inläggets status samt revisionsnummer. Inlägg som publicerats för en grupp behåller gruppen som avsändare. Om skribenten eller redigeraren visas står det ”Raderad medlem” när referensen har rensats. Återkallade inlägg och opublicerade eller kasserade utkast finns också kvar i databasen. Privata utkast förlorar sin ägare och kasserade utkast förblir dolda. Kommentarer på inlägg och evenemang finns kvar utan författare. Reaktioner raderas."
           },
           "messages": {
             "label": "Direkt- och gruppkonversationer",
@@ -140,7 +140,7 @@
           },
           "rsvp": {
             "label": "Evenemangssvar",
-            "body": "Deltagarreferensen, svarskommentaren och fritexten för frånvaroorsaken rensas. Svaret, svarstiden och en eventuell vald fördefinierad frånvaroorsak finns kvar."
+            "body": "Deltagarreferensen, meddelandet till arrangören och fritexten för frånvaroorsaken rensas. Svaret, svarstiden och en eventuell vald fördefinierad frånvaroorsak finns kvar."
           },
           "registration": {
             "label": "Evenemangsanmälningar",
@@ -203,12 +203,12 @@
       },
       "content": {
         "title": "Inlägg och konversationer",
-        "body": "Hub sparar rubriker och innehåll, utkast, författare och redaktörer, publicerande grupper och målgrupper, tidpunkter och vilka inlägg du har läst. I direkt- och gruppkonversationer sparar vi deltagare, gruppnamn och medlemshistorik, meddelandetext, vem som skickade varje meddelande och när, samt hur långt varje deltagare har läst. Meddelandetexten är krypterad i vår databas. Den är inte totalsträckskrypterad, så de som driver Hub har nyckeln och kan rent tekniskt läsa den. Gruppnamn, deltagare, tidpunkter, reaktioner och kopplingar mellan svar och meddelanden är okrypterade. Andra deltagare kan kort se när du skriver. Läskvitton delas som standard. Stäng av dem under Kontoinställningar för att sluta dela och se dem.",
+        "body": "Hub sparar rubriker och innehåll, utkast, författare och redaktörer, publicerande grupper och målgrupper, tidpunkter och vilka inlägg du har läst. I direkt- och gruppkonversationer sparar vi deltagare, gruppnamn och medlemshistorik, meddelandetext, vem som skickade varje meddelande och när, samt hur långt varje deltagare har läst. Meddelandetexten är krypterad i vår databas. Den är inte totalsträckskrypterad, så de som driver Hub har nyckeln och kan rent tekniskt läsa den. Gruppnamn, deltagare, tidpunkter, reaktioner och kopplingar mellan svar och meddelanden är okrypterade. Andra deltagare kan kort se när du skriver. Läskvitton delas som standard. Stäng av dem under Kontoinställningar för att sluta dela och se dem. Hub sparar kommentarer med författare och tidpunkter samt reaktioner kopplade till medlemmen. Alla som kan se inlägget eller evenemanget kan läsa kommentarerna och se antalet reaktioner. När kontot raderas försvinner reaktionerna och kommentarerna finns kvar utan författarens namn.",
         "details": "Vi använder uppgifterna för att dela környheter, möjliggöra konversationer och visa olästa meddelanden och inlägg. Vårt berättigade intresse enligt artikel 6.1 f är att medlemmarna ska kunna samordna körens verksamhet. Inlägg visas för avsedda målgrupper och behöriga redaktörer. Konversationer är tillgängliga för deltagarna enligt respektive konversations åtkomstregler. Uppgifter du skriver i delad text kan fortfarande identifiera dig efter att kontot har raderats."
       },
       "events": {
         "title": "Evenemang och närvaro",
-        "body": "För repetitioner och andra evenemang sparar vi svar och svarstidpunkter, kommentarer, förvalda eller egna frånvaroorsaker, anmälningar och tidpunkter för återtagna anmälningar, samt svar på anmälningsfrågor. Vi sparar också registrerad närvaro, vem som registrerade den och när, samt uppgifter om vem som skapade evenemanget, är ledare eller är ansvarig.",
+        "body": "För repetitioner och andra evenemang sparar vi svar och svarstidpunkter, meddelanden till arrangören, förvalda eller egna frånvaroorsaker, anmälningar och tidpunkter för återtagna anmälningar, samt svar på anmälningsfrågor. Vi sparar också registrerad närvaro, vem som registrerade den och när, samt uppgifter om vem som skapade evenemanget, är ledare eller är ansvarig.",
         "details": "Vårt berättigade intresse enligt artikel 6.1 f är att planera och genomföra evenemang och dokumentera deltagande. Du lämnar dina egna svar och anmälningsuppgifter. Du kan rapportera din egen närvaro. Behöriga arrangörer och administratörer kan registrera och korrigera närvaro, liksom stämföräldrar för medlemmar i sin stämma vid repetitioner och konserter. Närvaron är bara synlig för dig och dem som har behörighet att hantera den. Medlemmar som kan se ett evenemang kan se vilka som har svarat ja, grupperat efter stämma vid körrepetitioner. Arrangörer kan se alla svar och svarstidpunkter. Svarskommentarer och frånvaroorsaker är endast tillgängliga för dig, evenemangets arrangörer och administratörer. Vissa evenemang kräver ett svar för att du ska kunna anmäla dig eller en frånvaroorsak om du tackar nej. Välj om möjligt en allmän orsak och undvik att lämna känsliga uppgifter, till exempel en diagnos, i fritext."
       },
       "security": {
@@ -234,7 +234,7 @@
       "erasure": {
         "title": "Vad som tas bort vid radering",
         "body": "När en administratör har raderat ett avaktiverat konto tar Hub bort kontot och dess inloggningsuppgifter, tvåfaktorsuppgifter och nycklar för lösenordsfri inloggning, sessioner, kontots tillstånd och token för anslutna tjänster, inställningar, uppgifter om vilka stämmor du kan sjunga, medlemsstatus, läsmarkeringar, pushprenumerationer och kontots leveransposter.",
-        "details": "Hub tar bort kopplingen till ditt konto från gemensamma poster som inlägg, meddelanden i direkt- och gruppkonversationer och evenemangsuppdrag. Delad text och evenemangsposter kan finnas kvar. Tidigare medlemskap och uppdrag finns kvar med grupp, uppdrag och datum men utan ditt namn, så att körens historik förblir komplett. Ett uppdrag som en enda person haft kan fortfarande gå att känna igen genom andra uppgifter. Evenemangssvar behåller själva svaret, tidpunkten och eventuell förvald frånvaroorsak. Anmälningar behåller status, tidpunkter, kryssrutesvar och valda alternativ. Närvaroposter behåller status och tidpunkter. Hub tar bort svars- och anmälningskommentarer, fritext om frånvaroorsaker och fritextsvar på anmälningsfrågor. Innehåll kan fortfarande identifiera dig genom texten eller sammanhanget. Det som ändringsloggen säger om dig raderas, och ditt namn tas bort från ändringar du har gjort.",
+        "details": "Hub tar bort kopplingen till ditt konto från gemensamma poster som inlägg, meddelanden i direkt- och gruppkonversationer och evenemangsuppdrag. Delad text och evenemangsposter kan finnas kvar. Tidigare medlemskap och uppdrag finns kvar med grupp, uppdrag och datum men utan ditt namn, så att körens historik förblir komplett. Ett uppdrag som en enda person haft kan fortfarande gå att känna igen genom andra uppgifter. Evenemangssvar behåller själva svaret, tidpunkten och eventuell förvald frånvaroorsak. Anmälningar behåller status, tidpunkter, kryssrutesvar och valda alternativ. Närvaroposter behåller status och tidpunkter. Hub tar bort meddelanden till arrangören, anmälningskommentarer, fritext om frånvaroorsaker och fritextsvar på anmälningsfrågor. Innehåll kan fortfarande identifiera dig genom texten eller sammanhanget. Det som ändringsloggen säger om dig raderas, och ditt namn tas bort från ändringar du har gjort.",
         "limitations": "I en direktkonversation kan den andra medlemmen läsa tidigare meddelanden och ser dig som ”Raderad medlem”. Det går inte längre att skicka nya meddelanden i konversationen. Om båda kontona raderas kan meddelandena finnas kvar utan koppling till något av kontona. Kopior i e-post, loggar, säkerhetskopior, på enheter och i anslutna tjänster hanteras separat. Kontakta oss om du vill begära att en viss uppgift tas bort."
       },
       "rights": {
@@ -337,6 +337,7 @@
     }
   },
   "Common": {
+    "justNow": "Just nu",
     "canSing": "Kan sjunga {voice}",
     "cancel": "Avbryt",
     "save": "Spara",
@@ -438,6 +439,7 @@
     "profile": "Profil"
   },
   "Posts": {
+    "postActions": "Inläggsåtgärder",
     "title": "Nyheter",
     "writePost": "Skriv ett inlägg",
     "emptyTitle": "Inget har publicerats ännu",
@@ -523,7 +525,8 @@
     "unpublishedToGroup": "Inlägget har återkallats. Gruppens nuvarande företrädare och administratörer kan ändra eller publicera det igen.",
     "editRecalled": "Ändra återkallat gruppinlägg",
     "saveRecalled": "Spara återkallat inlägg",
-    "cannotRepublish": "Inlägget kan sparas. Gruppen som publicerade det är inte längre aktiv, så inlägget kan inte publiceras på nytt."
+    "cannotRepublish": "Inlägget kan sparas. Gruppen som publicerade det är inte längre aktiv, så inlägget kan inte publiceras på nytt.",
+    "discussionCounts": "{comments, plural, one {# kommentar} other {# kommentarer}} · {reactions, plural, one {# reaktion} other {# reaktioner}}"
   },
   "Audience": {
     "preferences": "Inställningar",
@@ -947,7 +950,9 @@
       "deleteColumnShort": "Kol −"
     }
   },
-  "ReactionBar": { "react": "Reagera" },
+  "ReactionBar": {
+    "react": "Reagera"
+  },
   "Messages": {
     "read": "Läst",
     "readBy": "Läst av {count}",
@@ -1447,7 +1452,7 @@
       "delete": "Radera",
       "deleteTitle": "Radera {title}?",
       "deleteExplanation": "Evenemanget tas bort för gott, med allt som registrerats för det. Det går inte att ångra.",
-      "deleteRemoves": "Det tar också bort {responses, plural, one {# svar} other {# svar}}, {registrations, plural, one {# anmälan} other {# anmälningar}} och {attendance, plural, one {# närvaronotering} other {# närvaronoteringar}}.",
+      "deleteRemoves": "Det tar också bort {comments, plural, one {# kommentar} other {# kommentarer}}, {responses, plural, one {# svar} other {# svar}}, {registrations, plural, one {# anmälan} other {# anmälningar}} och {attendance, plural, one {# närvaronotering} other {# närvaronoteringar}}.",
       "deleteNothingRecorded": "Inget har registrerats för det ännu.",
       "deleteDone": "Evenemanget har raderats."
     },
@@ -1585,13 +1590,13 @@
       "noReason": "Ingen anledning",
       "otherReason": "Annat",
       "reasonText": "Din anledning",
-      "comment": "Kommentar (valfritt)",
-      "privacy": "Din kommentar och anledning syns bara för dig och arrangörerna.",
+      "comment": "Meddelande till arrangören (valfritt)",
+      "privacy": "Ditt meddelande och din anledning syns bara för dig och arrangörerna.",
       "saved": "Ditt svar har sparats.",
       "noTitle": "Varför kan du inte komma?",
-      "commentTitle": "Kommentera ditt svar",
-      "addComment": "Lägg till kommentar",
-      "editComment": "Redigera kommentar",
+      "commentTitle": "Meddelande till arrangören",
+      "addComment": "Skriv till arrangören",
+      "editComment": "Redigera meddelande till arrangören",
       "save": "Spara",
       "answered": {
         "Yes": "Du kommer",
@@ -1611,7 +1616,7 @@
       "member": "Medlem",
       "answer": "Svar",
       "reason": "Anledning",
-      "comment": "Kommentar",
+      "comment": "Meddelande",
       "answeredAt": "Svarade",
       "erased": "Raderad medlem",
       "late": "Sent"
@@ -2175,5 +2180,42 @@
     "claims": "Claim-grupper: {values}",
     "serviceScopes": "Tjänstebehörigheter: {values}",
     "none": "Inga"
+  },
+  "Discussion": {
+    "saving": "Sparar…",
+    "removing": "Tar bort kommentar…",
+    "sending": "Publicerar…",
+    "sendFailed": "Kunde inte publicera",
+    "retrySend": "Försök igen",
+    "restoreText": "Återställ text",
+    "finishDraft": "Slutför eller töm den nuvarande kommentaren först",
+    "actions": "Kommentarsåtgärder",
+    "title": "Kommentarer",
+    "edit": "Redigera",
+    "edited": "Redigerad",
+    "remove": "Ta bort",
+    "confirm": "Ta bort kommentar?",
+    "permanent": "Kommentaren och alla reaktioner på den tas bort permanent. Svar finns kvar.",
+    "editLabel": "Redigera kommentar",
+    "label": "Skriv en kommentar",
+    "save": "Spara",
+    "submit": "Publicera kommentar",
+    "cancel": "Avbryt",
+    "loading": "Läser in kommentarer…",
+    "retry": "Försök läsa in kommentarerna igen",
+    "earlier": "Visa tidigare kommentarer",
+    "error": "Det gick inte att spara ändringen. Försök igen.",
+    "reply": "Svara",
+    "replyLabel": "Skriv ett svar",
+    "replyTo": "Svara {name}",
+    "submitReply": "Publicera svar",
+    "showReplies": "Visa {count} svar",
+    "earlierReplies": "Visa tidigare svar",
+    "retryReplies": "Försök läsa in svaren igen",
+    "loadingReplies": "Läser in svar…",
+    "deleted": "Kommentaren har tagits bort",
+    "commentAs": "Kommentera som {name}",
+    "composer": "Kommentarsfält",
+    "cancelReply": "Avbryt svar"
   }
 }

@@ -10,12 +10,14 @@ export function ReactionBar({
   disabled,
   readOnly = false,
   onChange,
+  onToggle,
+  pendingEmojis,
   picker
 }: {
   reactions: { emoji: Reaction; count: number; mine: boolean }[]
   disabled: boolean
   readOnly?: boolean
-  onChange: (value: Reaction | null) => void
+  pendingEmojis?: readonly Reaction[]
   /** Optional, controlled touch menu anchored to the message itself. */
   picker?: {
     open: boolean
@@ -25,15 +27,19 @@ export function ReactionBar({
     actionLabel?: string
     showTrigger?: boolean
   }
-}) {
+} & (
+  | { onChange: (value: Reaction | null) => void; onToggle?: never }
+  | { onToggle: (emoji: Reaction, active: boolean) => void; onChange?: never }
+)) {
   const t = useTranslations("ReactionBar")
   const [localOpen, setLocalOpen] = useState(false)
   const open = picker?.open ?? localOpen
   const setOpen = picker?.onOpenChange ?? setLocalOpen
-  const current = reactions.find(({ mine }) => mine)?.emoji
+  const selected = (emoji: Reaction) => reactions.some((reaction) => reaction.emoji === emoji && reaction.mine)
   const choose = (emoji: Reaction) => {
     setOpen(false)
-    onChange(current === emoji ? null : emoji)
+    if (onToggle) onToggle(emoji, !selected(emoji))
+    else onChange(selected(emoji) ? null : emoji)
   }
 
   return (
@@ -46,7 +52,7 @@ export function ReactionBar({
           variant={mine ? "default" : "outline"}
           className="px-2 text-xs tabular-nums"
           aria-pressed={mine}
-          disabled={disabled || readOnly}
+          disabled={disabled || readOnly || pendingEmojis?.includes(emoji)}
           onClick={() => choose(emoji)}
         >
           {emoji} {count}
@@ -85,10 +91,10 @@ export function ReactionBar({
                     key={emoji}
                     type="button"
                     size="icon-lg"
-                    variant={current === emoji ? "secondary" : "ghost"}
+                    variant={selected(emoji) ? "secondary" : "ghost"}
                     className="text-xl"
-                    aria-pressed={current === emoji}
-                    disabled={disabled}
+                    aria-pressed={selected(emoji)}
+                    disabled={disabled || pendingEmojis?.includes(emoji)}
                     onClick={() => choose(emoji)}
                   >
                     {emoji}

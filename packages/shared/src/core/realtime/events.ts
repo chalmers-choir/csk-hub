@@ -11,12 +11,15 @@ export const activityChangeSchema = z.object({
     "posts.unread.changed",
     "events.changed",
     "events.registrations.changed",
+    "discussion.changed",
     "notification.created"
   ]),
   conversationId: z.uuid().optional(),
   sequence: z.number().int().positive().optional(),
   /** The one Event that changed. Without it, any of them may have. */
   eventId: z.uuid().optional(),
+  /** The Post or Event whose Comments or Reactions changed. */
+  discussion: z.object({ kind: z.enum(["posts", "events"]), parentId: z.uuid() }).optional(),
   toast: z.object({ title: activityToastTextSchema, description: z.string().optional() }).optional()
 })
 

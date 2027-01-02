@@ -205,6 +205,24 @@ Memberships and appointments use Stockholm calendar dates. A term starts on its
 start date and ends before its end date. An annual Group can be newly selected as
 publisher or audience during its organisational year.
 
+## Discussion
+
+Anyone who can read a published Post can comment and react to the Post or its Comments. This includes
+extra readers outside the audience. The News feed shows counts. Open the Post to join the discussion.
+
+- A reader can add several distinct Reactions to a Post, and remove each independently. Each emoji counts once per reader. Comments and Messages still allow one Reaction per reader.
+- A Comment always names its author, also on a Group's Post. Nothing shows that they wrote the Post itself.
+- Authors can edit and delete their own Comments while they can still read the Post.
+- Admins and anyone who may edit the Post can remove another person's Comment. The application's log
+  records who removed it and whose it was, without the text.
+- Recalling the Post hides its discussion. Republishing brings it back for whoever can read the Post now.
+  Changing the audience or visibility also changes who can read earlier Comments.
+- Replies are one level deep and shown separately beneath each root. Replying to another reply adds a sibling to that thread. Roots and each expanded thread page independently; the feed count includes live replies.
+- Deleting a Comment removes its Reactions. If a root has replies, only an anonymous, empty placeholder remains until the last reply is removed. It does not count as a Comment and cannot be edited or reacted to. Erasure removes the User's Reactions and leaves Comments
+  without their author. What someone wrote may still identify them.
+
+Discussion never marks a Post unread or sends a notification.
+
 ## Pins
 
 The Board can keep two published Posts for all of CSK pinned, and a current Conductor one published

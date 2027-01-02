@@ -176,7 +176,8 @@ test("only app navigations move pages; browser Back and Forward don't animate tw
   const postId = post.rows[0].id
   await page.goto(`/news/${postId}`)
   await slowDown(page, `/api/v1/posts/${postId}/edit`)
-  await page.getByRole("main").getByRole("link", { name: "Edit" }).click()
+  await page.getByRole("main").getByRole("button", { name: "Post actions" }).click()
+  await page.getByRole("menuitem", { name: "Edit", exact: true }).click()
   await expect(skeletons(page).first()).toBeVisible()
   await expect(page.getByLabel("Title")).toBeVisible({ timeout: 2 * SLOW_API_MS })
   expect(await moves()).toEqual([])

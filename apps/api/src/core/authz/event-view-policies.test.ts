@@ -84,3 +84,27 @@ test("a confirmed place keeps a published Event open to someone it is no longer 
   expect(view({ holdsPlace: true })).toBe(true)
   expect(view({ holdsPlace: true, event: { ...event, status: "Draft" } })).toBe(false)
 })
+
+test("whoever can see an Event takes part in its discussion, and nobody does in a Draft's", () => {
+  const outsider = { ...context, member: { memberships: [], associationPeriods: [] } }
+  const draft = { ...event, status: "Draft" as const }
+  const takesPart = (parent: PermissionContext["event.view"], actor = member) =>
+    evaluatePermission(actor, { action: "discussion.access", context: parent })
+
+  expect(takesPart(context)).toBe(true)
+  expect(takesPart(outsider)).toBe(false)
+  expect(takesPart({ ...outsider, holdsPlace: true, event: { ...event, status: "Cancelled" } })).toBe(true)
+  for (const actor of [member, { userId: "admin", isAdmin: true }])
+    expect(takesPart({ ...context, holdsPlace: true, event: draft }, actor)).toBe(false)
+})
+
+test("an Event's managers remove comments on it, but only the author edits", () => {
+  const boardMember = { userId: "member", groupId: "organiser", startDate: "2020-01-01", endDate: null }
+  const may = (action: "comment.edit" | "comment.delete", authorId: string | null, parent = context) =>
+    evaluatePermission(member, { action, context: { parent, comment: { authorId } } })
+
+  expect([may("comment.edit", "member"), may("comment.delete", "member")]).toEqual([true, true])
+  expect([may("comment.edit", "other"), may("comment.delete", "other")]).toEqual([false, false])
+  const managed = { ...context, memberships: [boardMember] }
+  expect([may("comment.edit", "other", managed), may("comment.delete", "other", managed)]).toEqual([false, true])
+})

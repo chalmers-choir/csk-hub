@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test"
-import { optimisticReaction } from "./optimistic-reaction"
+import { optimisticReaction, optimisticPostReactions } from "./optimistic-reaction"
 
 const saved = [
   { emoji: "🌭" as const, count: 2, mine: true },
@@ -33,5 +33,21 @@ test("keeps other emoji outside the quick choices and adds an unrestricted choic
   ).toEqual([
     { emoji: "🇸🇪", count: 2, mine: false },
     { emoji: "🦖", count: 1, mine: true }
+  ])
+})
+
+test("Post reactions are independent, including queued changes and an authoritative response that already includes one", () => {
+  const first = { emoji: "🍕", active: true }
+  const pending = [first, { emoji: "❤️", active: true }]
+  expect(optimisticPostReactions(saved, pending)).toEqual([
+    { emoji: "🌭", count: 2, mine: true },
+    { emoji: "🍕", count: 2, mine: true },
+    { emoji: "❤️", count: 1, mine: true }
+  ])
+  const confirmed = optimisticPostReactions(saved, [first])
+  expect(optimisticPostReactions(confirmed, pending)).toEqual(optimisticPostReactions(saved, pending))
+  expect(optimisticPostReactions(confirmed, [{ emoji: "🌭", active: false }])).toEqual([
+    { emoji: "🌭", count: 1, mine: false },
+    { emoji: "🍕", count: 2, mine: true }
   ])
 })

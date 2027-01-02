@@ -4,6 +4,7 @@ import { useTranslations } from "@/core/i18n/translations"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/base/card"
 import { cn } from "@/shared/utils"
+import { usePendingCommentCount } from "@/features/comments"
 import { postPreview, postPreviewReferences } from "./post-preview"
 import { PostAudience, useNamedTargets } from "./PostAudience"
 import { PostByline } from "./PostByline"
@@ -11,6 +12,7 @@ import type { NewsFeedItem } from "./queries"
 
 export function NewsCard({ entry }: { entry: NewsFeedItem }) {
   const t = useTranslations("Posts")
+  const commentCount = entry.commentCount + usePendingCommentCount(entry.id)
   const namedTargets = useNamedTargets()
   const origin = globalThis.location?.origin ?? ""
   const targets = postPreviewReferences(entry.body, origin)
@@ -69,6 +71,11 @@ export function NewsCard({ entry }: { entry: NewsFeedItem }) {
               )}
             </p>
           )}
+          {commentCount || entry.reactionCount ? (
+            <p className="text-xs text-muted-foreground">
+              {t("discussionCounts", { comments: commentCount, reactions: entry.reactionCount })}
+            </p>
+          ) : null}
         </CardContent>
       </Card>
     </Link>

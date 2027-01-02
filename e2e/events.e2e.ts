@@ -213,7 +213,7 @@ test("a member answers No with an Absence reason, which only they and the organi
   await singing.getByRole("button", { name: "No", exact: true }).click()
   const dialog = singing.getByRole("dialog", { name: "Why can't you come?" })
   await choose(singing, "Reason (optional)", reasonLabel)
-  await dialog.getByRole("textbox", { name: "Comment (optional)" }).fill("Back on Friday")
+  await dialog.getByRole("textbox", { name: "Message to the organiser (optional)" }).fill("Back on Friday")
   await dialog.getByRole("button", { name: "Save" }).click()
   await expect(dialog).toBeHidden()
   await expect(singing.getByText("You can't come")).toBeVisible()

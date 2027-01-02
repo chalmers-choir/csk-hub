@@ -1,6 +1,7 @@
 import { adminPolicies } from "./admin-policies"
 import { appPolicies } from "./app-policies"
 import { attendancePolicies } from "./attendance-policies"
+import { commentPolicies } from "./comment-policies"
 import { eventPolicies } from "./event-policies"
 import { groupPolicies } from "./group-policies"
 import { memberPolicies } from "./member-policies"
@@ -17,6 +18,7 @@ import { postPolicies } from "./post-policies"
 // Register each policy family here. This complete map requires a policy for every declared action.
 const policies: AuthorizationPolicies = {
   ...appPolicies,
+  ...commentPolicies,
   ...postPolicies,
   ...groupPolicies,
   ...eventPolicies,

@@ -24,6 +24,8 @@ import {
 } from "./schemas"
 
 const PublishedPostFields = {
+  commentCount: z.int(),
+  reactionCount: z.int(),
   id: z.string(),
   title: z.string(),
   authorName: z
@@ -98,6 +100,8 @@ function iso(date: Date) {
 function publishedFields(entry: Omit<NewsFeedEntry, "body" | "targets">) {
   return {
     id: entry.id,
+    commentCount: entry.commentCount,
+    reactionCount: entry.reactionCount,
     title: entry.title,
     authorName: entry.authorName,
     authorImage: entry.authorImage,

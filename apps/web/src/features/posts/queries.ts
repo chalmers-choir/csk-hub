@@ -247,6 +247,46 @@ export function latestPostsQueryFromCache(queryClient: QueryClient) {
   }
 }
 
+/** A discussion write changes one Post's counters, not the feed ordering, membership or cursor. */
+export async function refreshPostDiscussionCounts(client: QueryClient, postId: string) {
+  const query = postQuery(postId)
+  const scope = scopeOf(client)
+  try {
+    await client.cancelQueries({ queryKey: query.queryKey, exact: true })
+    if (scope !== scopeOf(client)) return
+    const { commentCount, reactionCount } = await client.fetchQuery(query)
+    if (scope !== scopeOf(client)) return
+    applyPostDiscussionCounts(client, postId, { commentCount, reactionCount })
+  } catch {
+    if (scope === scopeOf(client)) {
+      void client.invalidateQueries({ queryKey: newsFeedQueryKey })
+      void client.invalidateQueries({ queryKey: latestUnreadPostsQueryKey })
+    }
+  }
+}
+
+export function applyPostDiscussionCounts(
+  client: QueryClient,
+  postId: string,
+  counts: Partial<{ commentCount: number; reactionCount: number }>
+) {
+  const update = <T extends { id: string; commentCount: number; reactionCount: number }>(entry: T) =>
+    entry.id === postId ? { ...entry, ...counts } : entry
+  client.setQueriesData<FeedData>(
+    { queryKey: newsFeedQueryKey },
+    (data) =>
+      data && {
+        ...data,
+        pages: data.pages.map((page) => ({
+          ...page,
+          items: page.items.map(update),
+          pinnedItems: page.pinnedItems.map(update)
+        }))
+      }
+  )
+  client.setQueryData(latestPostsQuery.queryKey, (items) => items?.map(update))
+}
+
 export function postQuery(postId: string) {
   return queryOptions({
     queryKey: [...postsQueryKey, "post", postId],

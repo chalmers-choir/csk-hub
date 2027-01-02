@@ -26,10 +26,14 @@ export type ActivityStreamFrame = {
     event: 'activity';
     id: string;
     data: {
-        kind: 'message.created' | 'conversation.changed' | 'conversation.receipts.changed' | 'unread.changed' | 'posts.changed' | 'posts.unread.changed' | 'events.changed' | 'events.registrations.changed' | 'notification.created';
+        kind: 'message.created' | 'conversation.changed' | 'conversation.receipts.changed' | 'unread.changed' | 'posts.changed' | 'posts.unread.changed' | 'events.changed' | 'events.registrations.changed' | 'discussion.changed' | 'notification.created';
         conversationId?: string;
         sequence?: number;
         eventId?: string;
+        discussion?: {
+            kind: 'posts' | 'events';
+            parentId: string;
+        };
         toast?: {
             title: ActivityToastText;
             description?: string;
@@ -852,6 +856,8 @@ export type PostReaderTarget = {
 };
 
 export type NewsFeedEntry = {
+    commentCount: number;
+    reactionCount: number;
     id: string;
     title: string;
     /**
@@ -923,6 +929,8 @@ export type NewsFeedPage = {
  */
 export type LatestPosts = {
     items: Array<{
+        commentCount: number;
+        reactionCount: number;
         id: string;
         title: string;
         /**
@@ -1254,6 +1262,7 @@ export type EventEditor = {
      * What deleting the Event removes with it.
      */
     impact: {
+        comments: number;
         responses: number;
         registrations: number;
         attendance: number;
@@ -1961,6 +1970,50 @@ export type EventPage = {
             optionIds: Array<string>;
         }>;
     } | null;
+};
+
+export type DiscussionPage = CommentPage & {
+    postReactions: Array<ReactionCount>;
+};
+
+export type DiscussionComment = {
+    id: string;
+    parentCommentId: string | null;
+    deleted: boolean;
+    replyCount: number;
+    authorName: string | null;
+    authorImage: string | null;
+    authorIsFormer: boolean;
+    text: string;
+    createdAt: string;
+    editedAt: string | null;
+    canEdit: boolean;
+    canDelete: boolean;
+    reactions: Array<ReactionCount>;
+};
+
+export type ReactionCount = {
+    emoji: string;
+    count: number;
+    mine: boolean;
+};
+
+export type CommentPage = {
+    items: Array<DiscussionComment>;
+    /**
+     * Pass as `cursor` for the next page; null at the end.
+     */
+    nextCursor: string | null;
+};
+
+export type SavedDiscussionComment = {
+    comment: DiscussionComment;
+    commentCount: number;
+    parentReplyCount: number | null;
+};
+
+export type PostReactions = {
+    reactions: Array<ReactionCount>;
 };
 
 export type OrgStructureViolation = {
@@ -6464,6 +6517,286 @@ export type PromoteRegistrationResponses = {
 };
 
 export type PromoteRegistrationResponse = PromoteRegistrationResponses[keyof PromoteRegistrationResponses];
+
+export type ListCommentsData = {
+    body?: never;
+    path: {
+        kind: 'posts' | 'events';
+        parentId: string;
+    };
+    query?: {
+        /**
+         * The `nextCursor` of the previous page.
+         */
+        cursor?: string;
+        limit?: number;
+        parentCommentId?: string;
+    };
+    url: '/api/v1/discussions/{kind}/{parentId}/comments';
+};
+
+export type ListCommentsErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * The resource does not exist or is not visible to the current User.
+     */
+    404: ApiError;
+};
+
+export type ListCommentsError = ListCommentsErrors[keyof ListCommentsErrors];
+
+export type ListCommentsResponses = {
+    /**
+     * Comments and reactions.
+     */
+    200: DiscussionPage;
+};
+
+export type ListCommentsResponse = ListCommentsResponses[keyof ListCommentsResponses];
+
+export type AddCommentData = {
+    body: {
+        text: string;
+        parentCommentId?: string;
+        requestId?: string;
+    };
+    path: {
+        kind: 'posts' | 'events';
+        parentId: string;
+    };
+    query?: never;
+    url: '/api/v1/discussions/{kind}/{parentId}/comments';
+};
+
+export type AddCommentErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * The resource does not exist or is not visible to the current User.
+     */
+    404: ApiError;
+    /**
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
+     */
+    413: ApiError;
+};
+
+export type AddCommentError = AddCommentErrors[keyof AddCommentErrors];
+
+export type AddCommentResponses = {
+    /**
+     * The saved comment and authoritative counts.
+     */
+    200: SavedDiscussionComment;
+};
+
+export type AddCommentResponse = AddCommentResponses[keyof AddCommentResponses];
+
+export type DeleteCommentData = {
+    body?: never;
+    path: {
+        kind: 'posts' | 'events';
+        parentId: string;
+        commentId: string;
+    };
+    query?: never;
+    url: '/api/v1/discussions/{kind}/{parentId}/comments/{commentId}';
+};
+
+export type DeleteCommentErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * The resource does not exist or is not visible to the current User.
+     */
+    404: ApiError;
+    /**
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
+     */
+    413: ApiError;
+};
+
+export type DeleteCommentError = DeleteCommentErrors[keyof DeleteCommentErrors];
+
+export type DeleteCommentResponses = {
+    /**
+     * Saved.
+     */
+    204: void;
+};
+
+export type DeleteCommentResponse = DeleteCommentResponses[keyof DeleteCommentResponses];
+
+export type EditCommentData = {
+    body: {
+        text: string;
+    };
+    path: {
+        kind: 'posts' | 'events';
+        parentId: string;
+        commentId: string;
+    };
+    query?: never;
+    url: '/api/v1/discussions/{kind}/{parentId}/comments/{commentId}';
+};
+
+export type EditCommentErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * The resource does not exist or is not visible to the current User.
+     */
+    404: ApiError;
+    /**
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
+     */
+    413: ApiError;
+};
+
+export type EditCommentError = EditCommentErrors[keyof EditCommentErrors];
+
+export type EditCommentResponses = {
+    /**
+     * Saved.
+     */
+    204: void;
+};
+
+export type EditCommentResponse = EditCommentResponses[keyof EditCommentResponses];
+
+export type SetDiscussionReactionData = {
+    body: {
+        commentId?: string;
+        emoji: string | null;
+    };
+    path: {
+        kind: 'posts' | 'events';
+        parentId: string;
+    };
+    query?: never;
+    url: '/api/v1/discussions/{kind}/{parentId}/reaction';
+};
+
+export type SetDiscussionReactionErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * The resource does not exist or is not visible to the current User.
+     */
+    404: ApiError;
+    /**
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
+     */
+    413: ApiError;
+};
+
+export type SetDiscussionReactionError = SetDiscussionReactionErrors[keyof SetDiscussionReactionErrors];
+
+export type SetDiscussionReactionResponses = {
+    /**
+     * Saved.
+     */
+    204: void;
+};
+
+export type SetDiscussionReactionResponse = SetDiscussionReactionResponses[keyof SetDiscussionReactionResponses];
+
+export type SetPostReactionData = {
+    body: {
+        emoji: string;
+        active: boolean;
+    };
+    path: {
+        parentId: string;
+    };
+    query?: never;
+    url: '/api/v1/discussions/posts/{parentId}/reactions';
+};
+
+export type SetPostReactionErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * The resource does not exist or is not visible to the current User.
+     */
+    404: ApiError;
+    /**
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
+     */
+    413: ApiError;
+};
+
+export type SetPostReactionError = SetPostReactionErrors[keyof SetPostReactionErrors];
+
+export type SetPostReactionResponses = {
+    /**
+     * Current Post reaction counts.
+     */
+    200: PostReactions;
+};
+
+export type SetPostReactionResponse = SetPostReactionResponses[keyof SetPostReactionResponses];
 
 export type RenameGroupData = {
     body: GroupNameInput;

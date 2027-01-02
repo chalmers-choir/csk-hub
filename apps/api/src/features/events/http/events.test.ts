@@ -156,7 +156,7 @@ describeWithDatabase("managing Events over HTTP", database, (t) => {
     expect((await status("Published")).status).toBe(204)
 
     const editor = await json(await h.request(`/api/v1/events/${id}/editor`, { cookie: admin.cookie }))
-    expect(editor.impact).toEqual({ responses: 1, registrations: 0, attendance: 0 })
+    expect(editor.impact).toEqual({ comments: 0, responses: 1, registrations: 0, attendance: 0 })
     expect(await json(await h.request(`/api/v1/events/${id}/responses`, { cookie: admin.cookie }))).toMatchObject({
       counts: { Yes: 1, No: 0, Maybe: 0 },
       responses: [{ userId: singer.member.id, answer: "Yes", late: false }]

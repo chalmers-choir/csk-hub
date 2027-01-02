@@ -6,7 +6,7 @@ import type { AuthorizationActor, PostAddress, PostRelationships } from "@/core/
 import { matchesPostTarget, postReaderChoirs, targetedPostMemberships } from "@/core/authz/post-audience"
 import { canManagePostsOf } from "@/core/authz/post-policies"
 import type { Database, Transaction } from "@/core/db"
-import { post, postTarget } from "@/core/db/schema/posts"
+import { post, postTarget, postTargetColumns } from "@/core/db/schema/posts"
 import { getPostAuthorizationFacts, lockCurrentGroupAuthorizationFacts } from "@/features/org-structure"
 
 /**
@@ -147,4 +147,31 @@ export function editableUnpublishedVisibility(actor: AuthorizationActor, relatio
       actor.isAdmin ? sql`true` : inArray(post.publisherGroupId, managedPostGroupIds(actor, relationships))
     )
   )
+}
+
+/** Share the publication lock with other readers while a discussion write is in flight. */
+export async function postDiscussionFacts(
+  tx: Transaction,
+  access: RequestAuthorization,
+  postId: string,
+  mode: "read" | "write"
+) {
+  const { relationships } = await getPostReadScope(tx, access)
+  const query = tx
+    .select({
+      id: post.id,
+      authorId: post.authorId,
+      status: post.status,
+      publisherGroupId: post.publisherGroupId,
+      firstPublishedAt: post.firstPublishedAt,
+      audienceAll: post.audienceAll,
+      audienceMembership: post.audienceMembership,
+      visibility: post.visibility
+    })
+    .from(post)
+    .where(eq(post.id, postId))
+  const [row] = await (mode === "write" ? query.for("share") : query)
+  if (!row) return null
+  const targets = await tx.select(postTargetColumns).from(postTarget).where(eq(postTarget.postId, postId))
+  return { post: row, relationships, targets }
 }

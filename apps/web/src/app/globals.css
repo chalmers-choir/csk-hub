@@ -91,6 +91,7 @@ html:has([data-app-shell]) {
 
   body[data-mobile-text-editing] {
     --bottom-bar-offset: 0px;
+    --quick-access-visible-offset: 0px;
   }
 
   body[data-mobile-text-editing] [data-quick-access],
@@ -100,6 +101,16 @@ html:has([data-app-shell]) {
 
   body[data-mobile-text-editing] .page-scroller {
     padding-bottom: var(--mobile-keyboard-overlap, 0px);
+  }
+
+  /* The discussion composer provides its own padded edge. Reserve the actual bar height once,
+     not the ordinary page's extra breathing room, and follow the true keyboard edge. */
+  .page-scroller:has([data-comment-composer]) {
+    --quick-access-spacer-height: var(--quick-access-visible-offset, var(--bottom-bar-offset, 0px));
+  }
+
+  body[data-mobile-text-editing] .page-scroller:has([data-comment-composer]) {
+    padding-bottom: var(--mobile-keyboard-inset, 0px);
   }
 
   /* A static fade beneath the floating chat controls softens the viewport edge without backdrop blur. */

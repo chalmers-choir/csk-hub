@@ -4,6 +4,7 @@ import { createRealtimeRouter, type RealtimeRouterOptions } from "@/core/realtim
 import { accountRouter } from "@/features/account/http"
 import { applicationsRouter } from "@/features/applications/http"
 import { changeLogRouter } from "@/features/change-log/http"
+import { commentsRouter } from "@/features/comments/http"
 import { eventsRouter } from "@/features/events/http"
 import { memberHistoryRouter } from "@/features/member-history/http"
 import { avatarRouter, membersRouter } from "@/features/members/http"
@@ -42,6 +43,7 @@ export const applicationRoutes = createRouter()
   .route("/", postsRouter)
   .route("/", referencesRouter)
   .route("/", eventsRouter)
+  .route("/", commentsRouter)
   .route("/", orgStructureRouter)
   .route("/", memberHistoryRouter)
   .route("/", usersRouter)

@@ -117,7 +117,7 @@ const EventEditorSchema = z
     values: FormValuesSchema,
     options: FormOptionsSchema,
     impact: z
-      .object({ responses: z.int(), registrations: z.int(), attendance: z.int() })
+      .object({ comments: z.int(), responses: z.int(), registrations: z.int(), attendance: z.int() })
       .openapi({ description: "What deleting the Event removes with it." })
   })
   .openapi("EventEditor")

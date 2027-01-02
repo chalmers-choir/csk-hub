@@ -72,8 +72,18 @@ describe.skipIf(!database)("Events lifecycle", () => {
     await t.db.insert(eventRegistration).values({ eventId: registered, userId: maja, status: "Registered" })
     expectSuccess(await changeEventStatus(t.db, { eventId: responded, status: "Cancelled" }))
 
-    expect(await getEventDeletionImpact(t.db, responded)).toEqual({ responses: 2, registrations: 0, attendance: 1 })
-    expect(await getEventDeletionImpact(t.db, registered)).toEqual({ responses: 0, registrations: 1, attendance: 0 })
+    expect(await getEventDeletionImpact(t.db, responded)).toEqual({
+      comments: 0,
+      responses: 2,
+      registrations: 0,
+      attendance: 1
+    })
+    expect(await getEventDeletionImpact(t.db, registered)).toEqual({
+      comments: 0,
+      responses: 0,
+      registrations: 1,
+      attendance: 0
+    })
 
     expectSuccess(await deleteEvent(t.db, responded))
     expect(await statusOf(responded)).toBeUndefined()
@@ -81,7 +91,12 @@ describe.skipIf(!database)("Events lifecycle", () => {
     expect(await t.db.select().from(eventAttendance).where(eq(eventAttendance.eventId, responded))).toEqual([])
 
     const draft = await newDraft()
-    expect(await getEventDeletionImpact(t.db, draft)).toEqual({ responses: 0, registrations: 0, attendance: 0 })
+    expect(await getEventDeletionImpact(t.db, draft)).toEqual({
+      comments: 0,
+      responses: 0,
+      registrations: 0,
+      attendance: 0
+    })
     expectSuccess(await deleteEvent(t.db, draft))
   })
 })
