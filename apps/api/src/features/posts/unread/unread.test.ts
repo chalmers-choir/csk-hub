@@ -94,4 +94,19 @@ describeWithDatabase("unread Posts", database, ({ db, drop }) => {
 
     expect((await getUnreadState(db, userId)).count).toBe(0)
   })
+
+  test("the count next changes when a Post is published or turns 30 days old, whichever comes first", async () => {
+    const userId = await createUser()
+    expect(await getUnreadState(db, userId)).toEqual({ count: 0, nextChangeAt: null })
+
+    const published = daysAgo(29)
+    const old = await publish(published)
+    const scheduled = daysAgo(-3)
+    await publish(scheduled)
+    const expires = new Date(published.getTime() + 30 * DAY)
+    expect(await getUnreadState(db, userId)).toEqual({ count: 1, nextChangeAt: expires })
+
+    await markPostRead(db, { userId, postId: old })
+    expect(await getUnreadState(db, userId)).toEqual({ count: 0, nextChangeAt: scheduled })
+  })
 })
