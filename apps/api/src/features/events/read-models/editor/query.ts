@@ -1,7 +1,7 @@
 import { addDays, stockholmDate, stockholmLocalDateTime } from "@csk-hub/shared/core/dates"
 import type { PastGroupType } from "@csk-hub/shared/core/org-structure"
 import type { EventFormValues } from "@csk-hub/shared/features/events/form-values"
-import type { EventStatus, EventType } from "@csk-hub/shared/features/events/model"
+import { type EventStatus, type OfficialEventType, officialTypeOf } from "@csk-hub/shared/features/events/model"
 import { type AnyColumn, asc, eq, inArray, isNull, or, sql } from "drizzle-orm"
 import { AuthorizationDeniedError } from "@/core/authz"
 import { isPastGroup } from "@/core/authz/group-policies"
@@ -19,11 +19,12 @@ import {
 } from "@/core/db/schema/events"
 import { listActiveGroups, listGroupLabelParts } from "@/features/org-structure"
 import {
-  addressablePastGroups,
+  addressableGroups,
   type EventsAccess,
   getEventManagementScope,
-  mayCreateEvents,
   organiserChoices,
+  type TargetInput,
+  targetFacts,
   withEventPermission
 } from "../../access"
 import { getEventDeletionImpact } from "../../lifecycle"
@@ -34,7 +35,7 @@ type KeptOptions = {
   groupIds?: string[]
   pastGroupTypes?: PastGroupType[]
   userIds?: string[]
-  organiser?: { groupId: string | null; type: EventType }
+  event?: Pick<typeof event.$inferSelect, "type" | "audienceAll" | "organiserGroupId"> & { targets: TargetInput[] }
 }
 
 export type EventFormOptions = Awaited<ReturnType<typeof getEventFormOptions>>
@@ -50,15 +51,22 @@ export async function getEventFormOptions({ database, authorize }: EventsAccess,
 
 async function loadEventFormOptions(database: Transaction, authorize: EventsAccess["authorize"], kept: KeptOptions) {
   const { access, actor, facts } = await getEventManagementScope(database, authorize)
-  const { anyEvent, onlyConcerts } = organiserChoices(access, facts)
+  const { everyday, official } = organiserChoices(access, facts)
+  // The Event's own organiser stays offered, as the Board edits Choir rehearsals it cannot organise.
+  const keptOrganiserId = kept.event?.organiserGroupId
+  const keptType = kept.event && officialTypeOf({ ...kept.event, targets: targetFacts(facts, kept.event.targets) })
+  const withOwnOrganiser = (ids: string[], officialType: OfficialEventType | null) =>
+    keptOrganiserId && keptType === officialType ? [...new Set([...ids, keptOrganiserId])] : ids
+
   const locations = await database
     .select({ id: location.id, name: location.name, active: location.active })
     .from(location)
     .where(or(eq(location.active, true), keep(location.id, kept.locationIds)))
     .orderBy(asc(location.name))
   // Past committees are offered only to those who may address their pateter.
-  const addressable = await addressablePastGroups(database, actor, facts)
-  const offeredPastIds = [...addressable.groupIds, ...(kept.groupIds ?? [])]
+  const everydayOrganiserIds = withOwnOrganiser(everyday, null)
+  const addressable = await addressableGroups(database, actor, facts, everydayOrganiserIds)
+  const offeredPastIds = [...addressable.pastIds, ...(kept.groupIds ?? [])]
   const hiddenIds = facts.groups.filter((group) => isPastGroup(group)).map(({ id }) => id)
   const active = (await listActiveGroups(database, offeredPastIds)).filter(
     ({ id }) => !hiddenIds.includes(id) || offeredPastIds.includes(id)
@@ -81,16 +89,19 @@ async function loadEventFormOptions(database: Transaction, authorize: EventsAcce
     .where(or(isNull(user.banned), eq(user.banned, false), keep(user.id, kept.userIds)))
     .orderBy(asc(user.name))
 
-  // The Event's own organiser stays offered, as the Board edits Choir rehearsals it cannot organise.
-  const isOwnOrganiser = (id: string) =>
-    id === kept.organiser?.groupId && !(kept.organiser.type === "Concert" && onlyConcerts.includes(id))
-
   return {
-    canCreate: mayCreateEvents(access, facts),
     locations,
-    organiserGroupIds: groups.map(({ id }) => id).filter((id) => anyEvent.includes(id) || isOwnOrganiser(id)),
-    concertOrganiserGroupIds: onlyConcerts.filter((id) => !isOwnOrganiser(id)),
-    pastGroupTypes: [...new Set([...addressable.types, ...(kept.pastGroupTypes ?? [])])],
+    organiserGroupIds: everydayOrganiserIds,
+    audiencesByOrganiser: addressable.byOrganiser,
+    officialOrganiserGroupIds: {
+      Concert: withOwnOrganiser(official.Concert, "Concert"),
+      Gig: withOwnOrganiser(official.Gig, "Gig"),
+      Körmöte: withOwnOrganiser(official.Körmöte, "Körmöte"),
+      Social: withOwnOrganiser(official.Social, "Social"),
+      Rehearsal: withOwnOrganiser(official.Rehearsal, "Rehearsal"),
+      Rephelg: withOwnOrganiser(official.Rephelg, "Rephelg")
+    },
+    pastGroupTypes: [...new Set([...addressable.pastTypes, ...(kept.pastGroupTypes ?? [])])],
     groups,
     users
   }
@@ -108,6 +119,7 @@ export async function getEventEditor(access: EventsAccess, eventId: string) {
     const [row] = await db
       .select({
         event,
+        creatorName: user.name,
         leaderUserId: rehearsal.leaderUserId,
         responsibleUserId: gig.responsibleUserId,
         contactName: gig.contactName,
@@ -115,6 +127,7 @@ export async function getEventEditor(access: EventsAccess, eventId: string) {
         costInfo: socialEvent.costInfo
       })
       .from(event)
+      .leftJoin(user, eq(user.id, event.createdBy))
       .leftJoin(rehearsal, eq(rehearsal.eventId, event.id))
       .leftJoin(gig, eq(gig.eventId, event.id))
       .leftJoin(socialEvent, eq(socialEvent.eventId, event.id))
@@ -143,7 +156,7 @@ export async function getEventEditor(access: EventsAccess, eventId: string) {
       groupIds,
       pastGroupTypes: targets.flatMap(({ pastGroupType }) => (pastGroupType ? [pastGroupType] : [])),
       userIds,
-      organiser: { groupId: stored.organiserGroupId, type: stored.type }
+      event: { ...stored, targets }
     })
 
     const values: EventFormValues = {
@@ -185,6 +198,7 @@ export async function getEventEditor(access: EventsAccess, eventId: string) {
       id: stored.id,
       title: stored.title,
       status: stored.status as EventStatus,
+      creator: stored.createdBy && row.creatorName ? { userId: stored.createdBy, name: row.creatorName } : null,
       values,
       options,
       impact: impact ?? { responses: 0, registrations: 0, attendance: 0 }

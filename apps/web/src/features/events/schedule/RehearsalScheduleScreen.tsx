@@ -1,8 +1,11 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
+import { Link } from "@tanstack/react-router"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
 import { useGroupLabel } from "@/features/org-structure/group-label"
+import { buttonVariants } from "@/shared/ui/base/button"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { Card } from "@/shared/ui/base/card"
+import { newEventLink } from "../editor-links"
 import { type ScheduleFilters as Filters, rehearsalScheduleQuery } from "../queries"
 import { RehearsalGenerator } from "./RehearsalGenerator"
 import { ScheduledRehearsals } from "./ScheduledRehearsals"
@@ -20,14 +23,21 @@ export function RehearsalScheduleScreen({ filters }: { filters: Filters }) {
     .sort((a, b) => a.name.localeCompare(b.name, "sv"))
   const rehearsals = schedule.rehearsals.map((row) => ({
     ...row,
-    choirName: groupLabel(row.choir),
+    choirName: row.choir ? groupLabel(row.choir) : t("list.severalChoirs"),
     when: format.dateTimeRange(row.startsAt, row.endsAt, { dateStyle: "full", timeStyle: "short" })
   }))
 
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8">
       <div className="flex flex-col gap-2">
-        <h1 className="font-heading text-2xl font-semibold">{t("title")}</h1>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h1 className="font-heading text-2xl font-semibold">{t("title")}</h1>
+          {schedule.canManageSeries || choirs.length > 0 ? (
+            <Link {...newEventLink("Rehearsal")} className={buttonVariants({ variant: "outline", size: "sm" })}>
+              {t("single")}
+            </Link>
+          ) : null}
+        </div>
         {schedule.canManageSeries ? <p className="text-sm text-muted-foreground">{t("description")}</p> : null}
       </div>
       {schedule.canManageSeries ? (

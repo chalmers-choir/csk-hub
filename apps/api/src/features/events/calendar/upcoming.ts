@@ -167,6 +167,7 @@ async function readEvents(
       endsAt: event.endsAt,
       allDay: event.allDay,
       organiserGroupId: event.organiserGroupId,
+      createdBy: event.createdBy,
       seriesId: event.seriesId,
       locationText: event.locationText,
       locationName: location.name,

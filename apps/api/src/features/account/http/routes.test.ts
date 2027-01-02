@@ -12,6 +12,7 @@ import {
 import { createApiHarness } from "@test/api"
 import { createTestDatabase, describeWithDatabase } from "@test/database"
 import { captureLogs } from "@test/logs"
+import { OFFICIAL_EVENT_TYPES } from "@csk-hub/shared/features/events/model"
 import { sql } from "drizzle-orm"
 import * as webpush from "web-push"
 import { getEnv } from "@/core/config/env"
@@ -27,6 +28,7 @@ const none = {
   administerUsers: false,
   manageOrganisation: false,
   administerEvents: false,
+  officialEventTypes: [],
   broadcastNotifications: false
 }
 
@@ -59,6 +61,7 @@ describeWithDatabase("Current User capabilities over HTTP", database, (t) => {
       administerUsers: true,
       manageOrganisation: true,
       administerEvents: true,
+      officialEventTypes: [...OFFICIAL_EVENT_TYPES],
       broadcastNotifications: true
     })
   })

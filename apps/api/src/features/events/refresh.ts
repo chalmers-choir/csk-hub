@@ -25,6 +25,7 @@ export async function eventRefreshRecipients(tx: Transaction, selection: SQL) {
       startsAt: event.startsAt,
       status: event.status,
       organiserGroupId: event.organiserGroupId,
+      createdBy: event.createdBy,
       type: event.type,
       seriesId: event.seriesId,
       audienceMembership: event.audienceMembership,

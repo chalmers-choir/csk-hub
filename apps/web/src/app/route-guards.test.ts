@@ -24,11 +24,13 @@ const admin = { user: { id: "admin-1", role: "admin" } }
 async function open(
   path: string,
   session: typeof member | null,
-  permissions: Record<string, boolean> = session?.user.role === "admin" ? { admin: true } : {}
+  permissions: Record<string, unknown> = session?.user.role === "admin" ? { admin: true } : {}
 ) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   queryClient.setQueryData(sessionQuery.queryKey, session as never)
-  queryClient.setQueryData(capabilitiesQuery.queryKey, { permissions } as never)
+  queryClient.setQueryData(capabilitiesQuery.queryKey, {
+    permissions: { officialEventTypes: [], ...permissions }
+  } as never)
   const router = createAppRouter(queryClient, {
     t: getTranslator("en"),
     history: createMemoryHistory({ initialEntries: [path] })
@@ -119,6 +121,29 @@ describe("route guards", () => {
       "/admin/no-such-page"
     ])
       expect((await open(path, member, permissions)).notFound).toBe("forbidden")
+  })
+
+  test("allow a committee only the Admin pages of its own official Events", async () => {
+    const permissions = { officialEventTypes: ["Gig"] }
+    expect((await open("/admin", member, permissions)).notFound).toBeNull()
+    expect((await open("/admin/official-events/gigs", member, permissions)).notFound).toBeNull()
+    for (const path of [
+      "/admin/official-events/concerts",
+      "/admin/official-events/concerts/new",
+      "/admin/official-events/no-such-page",
+      "/admin/gig-groups",
+      "/admin/rehearsals"
+    ])
+      expect((await open(path, member, permissions)).notFound).toBe("forbidden")
+    expect(
+      (
+        await open("/admin/official-events/rehearsals", admin, {
+          admin: true,
+          scheduleRehearsals: true,
+          officialEventTypes: ["Rehearsal"]
+        })
+      ).href
+    ).toBe("/admin/rehearsals")
   })
 
   test("redirect a locale prefix or trailing slash to the canonical path", async () => {

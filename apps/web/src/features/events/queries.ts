@@ -12,7 +12,13 @@ import {
   listUpcomingEvents
 } from "@csk-hub/api-client"
 import type { EventFormValues } from "@csk-hub/shared/features/events/form-values"
-import { EVENT_STATUSES, EVENT_TYPES, type EventStatus, type EventType } from "@csk-hub/shared/features/events/model"
+import {
+  EVENT_STATUSES,
+  EVENT_TYPES,
+  type EventStatus,
+  type EventType,
+  type OfficialEventType
+} from "@csk-hub/shared/features/events/model"
 import type { RichTextDocument } from "@csk-hub/shared/features/rich-text/document"
 import { type InfiniteData, infiniteQueryOptions, type QueryClient, queryOptions } from "@tanstack/react-query"
 import { z } from "zod"
@@ -35,7 +41,7 @@ export const eventsQueryKey = ["events"] as const
 const calendarQueryKey = [...eventsQueryKey, "calendar"] as const
 
 /** The chosen organising context survives a reload of the new Event form. */
-export const newEventSearch = z.object({ organiser: searchParam(z.union([z.uuid(), z.literal("unassigned")])) })
+export const newEventSearch = z.object({ organiser: searchParam(z.union([z.uuid(), z.literal("personal")])) })
 
 /** The Events page's address: `?type=` shows only Events of that type. */
 export const upcomingEventsSearch = z.object({
@@ -132,6 +138,8 @@ export type EventListFilters = {
   when: "upcoming" | "past"
   status?: EventStatus
   type?: EventType
+  /** Mine by default; an official type's Admin page lists all that the caller is responsible for. */
+  scope?: "mine" | "responsible"
 }
 
 const when = searchParam(z.enum(["upcoming", "past"]))
@@ -148,12 +156,22 @@ export function eventListFilters({ when, status, type }: z.output<typeof eventLi
   return { when: when ?? "upcoming", status, type }
 }
 
+/** An official type's Admin page: `?when=past` and `?status=` filter it. */
+export const officialEventSearch = eventListSearch.omit({ type: true })
+
+export function officialEventFilters(
+  type: OfficialEventType,
+  search: Partial<z.output<typeof officialEventSearch>>
+): EventListFilters {
+  return { when: search.when ?? "upcoming", status: search.status, type, scope: "responsible" }
+}
+
 /** The Events the caller may manage, and their Events capabilities. */
-export function managedEventsQuery({ when, status, type }: EventListFilters) {
+export function managedEventsQuery({ when, status, type, scope = "mine" }: EventListFilters) {
   return queryOptions({
-    queryKey: [...eventsQueryKey, "managed", { when, status, type }],
+    queryKey: [...eventsQueryKey, "managed", { when, status, type, scope }],
     queryFn: async () => {
-      const managed = await read(listManagedEvents({ query: { when, status, type, scope: "mine" } }))
+      const managed = await read(listManagedEvents({ query: { when, status, type, scope } }))
       return { items: managed.items.map(dated), permissions: managed.permissions }
     }
   })

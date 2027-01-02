@@ -12,6 +12,7 @@ erDiagram
     EVENT_SERIES |o..o{ EVENT : groups
     LOCATION |o..o{ EVENT : hosts
     GROUP |o..o{ EVENT : organises
+    USER |o..o{ EVENT : organises
     EVENT ||..o{ EVENT_TARGET : selects_audience
     GROUP |o..o{ EVENT_TARGET : matches
     EVENT ||..o{ EVENT_DETAIL : displays
@@ -29,7 +30,7 @@ erDiagram
   rehearsals that were created together; it is not a template.
 - Rehearsal, Gig and Social have extra fields in a row of their own. Changing the type replaces it and
   drops the old type's fields.
-- The **Organiser group** says who may manage the Event and the **Targets** who it is for. Gigmästeriet
+- The **organiser** is a Group, or the member who created the Event, and says who may manage the Event and the **Targets** who it is for. Gigmästeriet
   can organise a gig whose Target is the gig group.
 
 ## Lifecycle
@@ -144,24 +145,67 @@ Exact rules are in
 | Who | May |
 | --- | --- |
 | Audience and additional viewers | See the Event once published, and answer or register. |
-| [Representatives](../architecture/authorization.md#acting-for-a-group) of the Organiser group | Create and manage its Events, Drafts included, and those of earlier years' Groups of the same type. |
+| Every member | Create everyday Events as **Myself**, and manage those they organise. |
+| [Representatives](../architecture/authorization.md#acting-for-a-group) of the Organiser group | Create its everyday Events, and manage all its Events, Drafts included, and those of earlier years' Groups of the same type. |
+| The [responsible organisers](#official-events) | Create Events of their official types. |
 | Konsertmästare | [Create and manage Concerts](#concerts). |
+| Gigmästare | Create and manage Gigs of their Choir, or all Gigs for the organisation’s Gigmästare. |
 | Position holders on an active Board, and a Choir's current Dirigent | [Work with Choir rehearsals](#scheduling-choir-rehearsals). |
 | Admins | Manage every Event, including those with a Choir, an archived Group or no organiser. Only they manage Locations and Absence reasons. |
 
-Having created an Event, or being in its Audience, gives no right to manage it. An update is checked
+Having created an Event for a Group, or being in its Audience, gives no right to manage it. An update is checked
 against both the current and the proposed organiser and type.
+
+### Events without a Group
+
+Whoever creates an Event without an Organiser group organises it themselves, and the Event page names them.
+They can hand it to a Group they represent, and take that Group off again. Nobody else can take a Group off, as the
+Event would then belong to its creator. Once the creator is erased, only Admins manage the Event. An official
+Event always belongs to a Group.
+
+### Who an everyday Event can be for
+
+An everyday Event follows [the audience rules for Posts](posts.md#choosing-an-audience), with the organiser as the
+publisher. A member can invite all CSK, the Groups they are in and the Sections of their Choir. Whoever acts for a
+CSK-wide Group can also invite any whole Choir in its name, and Admins and the sitting Board anyone. What the Event
+already has is kept until its organiser changes. The organisers of an official Event choose among all current Groups.
+
+### Official Events
+
+Some types are **official**: only the organisers responsible for them create them, each on a page of its
+own under Admin. Admins may act for any otherwise eligible organiser, but cannot override the organiser-type rules.
+
+| Official type | Created by |
+| --- | --- |
+| Concert | Konsertmästeriet, and [Konsertmästare](#concerts) for a Choir. Not the Board. |
+| Gig | Gigmästeriet or a Choir (its Gigmästare, or the organisation’s Gigmästare). Neither Gigledare nor the Board as organiser. |
+| Körmöte | The Board |
+| Social | Sexmästeriet and the Board. Other Groups hold their parties as Other. |
+| Rehearsal for all CSK or a whole Choir | The Board or the Choir (its Dirigent or the Board) |
+| Rephelg | A Choir (its Dirigent or the Board) or an Övrig Group |
+
+Bookings, Meetings, Other and smaller Rehearsals, such as a stämrep, are everyday Events, which
+every member creates in the ordinary editor.
+
+- **Changing an Event into another official type or changing its organiser** must satisfy the same organiser rules, whether by its type or by
+  widening a Rehearsal to a whole Choir.
+- **A Group outside the table keeps managing** the official Events it already has, among My Events.
+- **The Event page stays the same for everyone.** Only its Edit link differs: it leads to the Admin page
+  for those who have it, and to My Events for the rest.
+- **An Admin page lists** what its viewer manages of that type. Admins see all of them, but no Drafts of others.
+
+`officialTypeOf` decides whether an Event is official. The API and the web app share it.
 
 ### Scheduling Choir rehearsals
 
 Nobody represents a Choir, so its rehearsals have a grant of their own, at
 `/admin/rehearsals`:
 
-- **The Board** creates Series of Draft rehearsals, publishes them in bulk, and manages any rehearsal in a
-  Series whose only Target is one whole Choir. An update must keep the organiser, type, Series and that
-  shape of Target.
-- **A current Dirigent** manages individual rehearsals in their own active Choir's Series, where that Choir
-  is both the organiser and the only Target. They don't create Series or publish in bulk, and an update
+- **The Board** creates Series of Draft rehearsals, single rehearsals and rephelger on behalf of eligible organisers, publishes Series in
+  bulk, and manages any rehearsal or Rephelg whose only Target is one whole Choir. An update must keep the
+  organiser, type and that shape of Target.
+- **A current Dirigent** creates and manages single rehearsals and rephelger of their own active Choir, where that Choir
+  is both the organiser and the only Target. They do not create Series or publish in bulk, and an update
   must keep that scope.
 
 Either grant may narrow who else sees a rehearsal. Neither covers extending its visibility to additional

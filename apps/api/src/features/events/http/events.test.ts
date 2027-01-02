@@ -1,6 +1,9 @@
 import { afterAll, expect, test } from "bun:test"
+import { stockholmToday } from "@csk-hub/shared/core/dates"
+import { currentOrganisationYear, organisationYearPeriod } from "@csk-hub/shared/core/org-structure"
 import { eq } from "drizzle-orm"
 import { event } from "@/core/db/schema/events"
+import { group } from "@/core/db/schema/org-structure"
 import { describeWithDatabase } from "@test/database"
 import { createEventsTestDatabase, uniqueName } from "../test-support"
 import { createEventsApi, firstDay } from "./test-support"
@@ -62,11 +65,9 @@ describeWithDatabase("managing Events over HTTP", database, (t) => {
     const gigGroup = await t.group("gig-group")
     const otherGroup = await t.group("gig-group")
     await t.representative(organiser.member.id, gigGroup)
-    const member = await h.signedIn()
     const admin = await h.signedIn({ role: "admin" })
     const foreign = await stored({ organiserGroupId: otherGroup })
 
-    expect((await h.request("/api/v1/events/form-options", { cookie: member.cookie })).status).toBe(403)
     const options = await json(await h.request("/api/v1/events/form-options", { cookie: organiser.cookie }))
     expect(options.organiserGroupIds).toEqual([gigGroup])
     expect((options.users as { email: unknown }[]).every((entry) => entry.email === null)).toBe(true)
@@ -76,7 +77,6 @@ describeWithDatabase("managing Events over HTTP", database, (t) => {
       body: form({ organiserGroupId: otherGroup })
     })
     expect(denied.status).toBe(403)
-    expect((await h.request("/api/v1/events", { cookie: member.cookie, body: form() })).status).toBe(403)
     const created = await h.request("/api/v1/events", {
       cookie: organiser.cookie,
       body: form({ organiserGroupId: gigGroup })
@@ -90,10 +90,15 @@ describeWithDatabase("managing Events over HTTP", database, (t) => {
 
     const managed = await json(await h.request("/api/v1/events/managed", { cookie: organiser.cookie }))
     expect((managed.items as { id: string }[]).map((item) => item.id)).toEqual([id])
-    expect(managed.permissions).toEqual({ create: true, administer: false, scheduleRehearsals: false })
+    expect(managed.permissions).toEqual({
+      hasOwnEvents: true,
+      createOfficial: [],
+      administer: false,
+      scheduleRehearsals: false
+    })
     const all = await json(await h.request("/api/v1/events/managed?scope=all", { cookie: admin.cookie }))
     expect((all.items as { id: string }[]).map((item) => item.id)).toEqual(expect.arrayContaining([id, foreign]))
-    expect(all.permissions).toEqual({ create: true, administer: true, scheduleRehearsals: true })
+    expect(all.permissions).toMatchObject({ administer: true, scheduleRehearsals: true })
 
     const editor = await h.request(`/api/v1/events/${id}/editor`, { cookie: organiser.cookie })
     expect(editor.status).toBe(200)
@@ -130,7 +135,7 @@ describeWithDatabase("managing Events over HTTP", database, (t) => {
     const singer = await h.signedIn()
     const created = await h.request("/api/v1/events", {
       cookie: admin.cookie,
-      body: form({ type: "Gig", participationMode: "ResponseRequired" })
+      body: form({ type: "Other", participationMode: "ResponseRequired" })
     })
     const { id } = (await created.json()) as { id: string }
     const status = (value: string) =>
@@ -160,7 +165,7 @@ describeWithDatabase("managing Events over HTTP", database, (t) => {
     const blank = await h.request(`/api/v1/events/${id}`, {
       method: "PUT",
       cookie: admin.cookie,
-      body: form({ type: "Gig", title: "  ", participationMode: "ResponseRequired" })
+      body: form({ type: "Other", title: "  ", participationMode: "ResponseRequired" })
     })
     expect(await json(blank)).toEqual({ code: "TITLE_REQUIRED" })
     const unparsable = await h.request(`/api/v1/events/${id}`, {
@@ -173,7 +178,7 @@ describeWithDatabase("managing Events over HTTP", database, (t) => {
     const locked = await h.request(`/api/v1/events/${id}`, {
       method: "PUT",
       cookie: admin.cookie,
-      body: form({ type: "Gig", participationMode: "None" })
+      body: form({ type: "Other", participationMode: "None" })
     })
     expect(await json(locked)).toEqual({ code: "PARTICIPATION_MODE_LOCKED" })
 
@@ -233,6 +238,212 @@ describeWithDatabase("managing Events over HTTP", database, (t) => {
       [`/api/v1/events/absence-reasons/${reasonId}/archive`, undefined]
     ] as const) {
       expect((await h.request(path, { cookie: member.cookie, body, method: "POST" })).status).toBe(403)
+    }
+  })
+
+  test("any member organises an Event as themselves, and can hand it to a Group or take it back", async () => {
+    const author = await h.signedIn()
+    const other = await h.signedIn()
+    const gigGroup = await t.group("gig-group")
+    await t.representative(author.member.id, gigGroup)
+    const created = await h.request("/api/v1/events", { cookie: author.cookie, body: form() })
+    expect(created.status).toBe(201)
+    const { id } = (await created.json()) as { id: string }
+    const organisers = async () => {
+      const [row] = await t.db.select().from(event).where(eq(event.id, id))
+      return [row?.organiserGroupId, row?.createdBy]
+    }
+    const save = (cookie: string, overrides: Record<string, unknown> = {}) =>
+      h.request(`/api/v1/events/${id}`, { method: "PUT", cookie, body: form(overrides) })
+    const mine = async (cookie: string) =>
+      ((await json(await h.request("/api/v1/events/managed", { cookie }))).items as { id: string }[]).map(
+        (row) => row.id
+      )
+
+    expect(await organisers()).toEqual([null, author.member.id])
+    expect(await mine(author.cookie)).toEqual([id])
+    expect(await mine(other.cookie)).toEqual([])
+    expect((await save(other.cookie)).status).toBe(403)
+    expect((await h.request(`/api/v1/events/${id}/editor`, { cookie: other.cookie })).status).toBe(404)
+
+    // An Admin who corrects it doesn't become its organiser.
+    const admin = await h.signedIn({ role: "admin" })
+    expect((await save(admin.cookie)).status).toBe(204)
+    expect(await organisers()).toEqual([null, author.member.id])
+
+    expect((await save(author.cookie, { organiserGroupId: gigGroup })).status).toBe(204)
+    expect(await organisers()).toEqual([gigGroup, author.member.id])
+    expect((await save(author.cookie)).status).toBe(204)
+    expect(await organisers()).toEqual([null, author.member.id])
+  })
+
+  test("an everyday Event is only for Groups its organiser may address, as a Post is", async () => {
+    const singer = await h.signedIn()
+    const colleague = await h.signedIn()
+    const kk = await t.choir()
+    const mk = await t.choir()
+    const ownSection = await t.group("section", kk)
+    const otherSection = await t.group("section", mk)
+    const committee = await t.group("tour-committee")
+    const thisYear = organisationYearPeriod(currentOrganisationYear(stockholmToday()))
+    await t.member(singer.member.id, kk)
+    for (const { member } of [singer, colleague]) await t.member(member.id, committee, thisYear)
+    const createFor = (groupId: string, overrides: Record<string, unknown> = {}) =>
+      h.request("/api/v1/events", {
+        cookie: singer.cookie,
+        body: form({ audienceAll: false, targets: [{ groupId }], ...overrides })
+      })
+    const permissions = async () =>
+      (await json(await h.request("/api/v1/events", { cookie: singer.cookie }))).permissions
+
+    expect(await permissions()).toMatchObject({ hasOwnEvents: false })
+    for (const allowed of [kk, ownSection]) expect((await createFor(allowed)).status).toBe(201)
+    for (const refused of [mk, otherSection]) expect((await createFor(refused)).status).toBe(403)
+    expect(await permissions()).toMatchObject({ hasOwnEvents: true })
+
+    // A CSK-wide Group invites any whole Choir, but not its Sections.
+    expect((await createFor(otherSection, { organiserGroupId: committee })).status).toBe(403)
+    const created = await createFor(mk, { organiserGroupId: committee })
+    expect(created.status).toBe(201)
+    const { id } = (await created.json()) as { id: string }
+    const save = (cookie: string, organiserGroupId?: string) =>
+      h.request(`/api/v1/events/${id}`, {
+        method: "PUT",
+        cookie,
+        body: form({ organiserGroupId, audienceAll: false, targets: [{ groupId: mk }] })
+      })
+    expect((await save(singer.cookie, committee)).status).toBe(204)
+    expect((await save(singer.cookie)).status).toBe(403)
+
+    // Only its creator can take the Group off, as the Event would then be theirs.
+    const own = (await (await createFor(kk, { organiserGroupId: committee })).json()) as { id: string }
+    const takeOff = (cookie: string) => h.request(`/api/v1/events/${own.id}`, { method: "PUT", cookie, body: form() })
+    expect((await takeOff(colleague.cookie)).status).toBe(403)
+    expect((await takeOff(singer.cookie)).status).toBe(204)
+  })
+
+  test("official types are refused to others, and a responsible committee finds them on its own page", async () => {
+    const webmaster = await h.signedIn()
+    const gigmastare = await h.signedIn()
+    const webTeam = await t.group("web-team")
+    const committee = await t.group("gig-committee")
+    const thisYear = organisationYearPeriod(currentOrganisationYear(stockholmToday()))
+    await t.member(webmaster.member.id, webTeam, thisYear)
+    await t.member(gigmastare.member.id, committee, thisYear)
+    const create = (cookie: string, organiserGroupId: string, type: string) =>
+      h.request("/api/v1/events", { cookie, body: form({ type, organiserGroupId }) })
+
+    expect((await create(webmaster.cookie, webTeam, "Gig")).status).toBe(403)
+    expect((await create(webmaster.cookie, webTeam, "Rehearsal")).status).toBe(403)
+    const everyday = await create(webmaster.cookie, webTeam, "Other")
+    expect(everyday.status).toBe(201)
+    const { id } = (await everyday.json()) as { id: string }
+    const converted = await h.request(`/api/v1/events/${id}`, {
+      method: "PUT",
+      cookie: webmaster.cookie,
+      body: form({ type: "Gig", organiserGroupId: webTeam })
+    })
+    expect(converted.status).toBe(403)
+
+    const gig = await create(gigmastare.cookie, committee, "Gig")
+    expect(gig.status).toBe(201)
+    const { id: gigId } = (await gig.json()) as { id: string }
+    const admin = await h.signedIn({ role: "admin" })
+    const gigsOf = async (cookie: string) => {
+      const page = await json(await h.request("/api/v1/events/managed?type=Gig&scope=responsible", { cookie }))
+      return (page.items as { id: string }[]).map((item) => item.id)
+    }
+    expect(await gigsOf(gigmastare.cookie)).toEqual([gigId])
+    // A Draft stays with those who organise it.
+    expect(await gigsOf(admin.cookie)).not.toContain(gigId)
+    await h.request(`/api/v1/events/${gigId}/status`, { cookie: gigmastare.cookie, body: { status: "Published" } })
+    expect(await gigsOf(admin.cookie)).toContain(gigId)
+  })
+
+  test("Admin event forms and commands enforce eligible official organiser identities", async () => {
+    const admin = await h.signedIn({ role: "admin" })
+    const choir = await t.choir()
+    const board = await t.board()
+    const other = await t.group("other")
+    const [existingGigCommittee] = await t.db
+      .select({ id: group.id })
+      .from(group)
+      .where(eq(group.type, "gig-committee"))
+    const [existingWebTeam] = await t.db.select({ id: group.id }).from(group).where(eq(group.type, "web-team"))
+    const gigCommittee = existingGigCommittee?.id ?? (await t.group("gig-committee"))
+    const concertCommittee = await t.group("concert-committee")
+    const unrelated = existingWebTeam?.id ?? (await t.group("web-team"))
+    const options = await json(await h.request("/api/v1/events/form-options", { cookie: admin.cookie }))
+    const official = options.officialOrganiserGroupIds as Record<string, string[]>
+    expect(official.Concert).toContain(choir)
+    expect(official.Concert).toContain(concertCommittee)
+    expect(official.Gig).toContain(choir)
+    expect(official.Gig).toContain(gigCommittee)
+    expect(official.Rephelg).toContain(choir)
+    expect(official.Rephelg).toContain(other)
+    expect(official.Rephelg).not.toContain(board)
+    expect(official.Körmöte).toEqual([board])
+    for (const ids of Object.values(official)) expect(ids).not.toContain(unrelated)
+
+    const create = (type: string, organiserGroupId: string) =>
+      h.request("/api/v1/events", {
+        cookie: admin.cookie,
+        body: form({ type, organiserGroupId, ...(organiserGroupId === choir ? { targets: [{ groupId: choir }] } : {}) })
+      })
+    for (const type of ["Concert", "Gig", "Körmöte", "Social", "Rehearsal", "Rephelg"])
+      expect((await create(type, unrelated)).status).toBe(403)
+    expect((await create("Rephelg", board)).status).toBe(403)
+    expect((await create("Körmöte", choir)).status).toBe(403)
+    expect((await create("Gig", choir)).status).toBe(201)
+    expect((await create("Rephelg", other)).status).toBe(201)
+
+    const created = await create("Other", unrelated)
+    expect(created.status).toBe(201)
+    const { id } = (await created.json()) as { id: string }
+    const save = (type: string, organiserGroupId: string) =>
+      h.request(`/api/v1/events/${id}`, { method: "PUT", cookie: admin.cookie, body: form({ type, organiserGroupId }) })
+    expect((await save("Concert", unrelated)).status).toBe(403)
+    expect((await save("Körmöte", choir)).status).toBe(403)
+    expect((await save("Gig", gigCommittee)).status).toBe(204)
+    expect((await save("Gig", unrelated)).status).toBe(403)
+  })
+
+  test("a Dirigent creates and edits only their own Choir's Rephelg and official Rehearsal", async () => {
+    const choir = await t.choir()
+    const chair = await h.signedIn()
+    const conductor = await h.signedIn()
+    await t.representative(chair.member.id, await t.board())
+    await t.representative(conductor.member.id, choir)
+    const body = form({
+      type: "Rephelg",
+      organiserGroupId: choir,
+      audienceAll: false,
+      targets: [{ groupId: choir }],
+      participationMode: "Registration"
+    })
+
+    const otherChoir = await t.choir()
+    const create = (type: string, organiserGroupId: string, targetGroupId: string) =>
+      h.request("/api/v1/events", {
+        cookie: conductor.cookie,
+        body: form({ type, organiserGroupId, targets: [{ groupId: targetGroupId }] })
+      })
+    for (const type of ["Rehearsal", "Rephelg"]) {
+      expect((await create(type, choir, choir)).status).toBe(201)
+      expect((await create(type, otherChoir, otherChoir)).status).toBe(403)
+      expect((await create(type, choir, otherChoir)).status).toBe(403)
+    }
+    const choices = await json(await h.request("/api/v1/events/form-options", { cookie: conductor.cookie }))
+    const official = choices.officialOrganiserGroupIds as Record<string, string[]>
+    expect(official.Rehearsal).toEqual([choir])
+    expect(official.Rephelg).toEqual([choir])
+    const created = await h.request("/api/v1/events", { cookie: chair.cookie, body })
+    expect(created.status).toBe(201)
+    const { id } = (await created.json()) as { id: string }
+    for (const { cookie } of [chair, conductor]) {
+      const page = await json(await h.request("/api/v1/events/managed?type=Rephelg&scope=responsible", { cookie }))
+      expect((page.items as { id: string }[]).map((item) => item.id)).toContain(id)
+      expect((await h.request(`/api/v1/events/${id}`, { method: "PUT", cookie, body })).status).toBe(204)
     }
   })
 })

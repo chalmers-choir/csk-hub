@@ -24,14 +24,19 @@ function filterSearch({ when, status, type }: EventListFilters) {
   }
 }
 
-export function EventFilters({ filters }: { filters: EventListFilters }) {
+/** An official type's own page offers no other types. */
+export function EventFilters({ filters, fixedType = false }: { filters: EventListFilters; fixedType?: boolean }) {
   const t = useTranslations("Events.list")
   const types = useTranslations("Events.types")
   const statuses = useTranslations("Events.statuses")
   const navigate = useNavigate()
 
   const apply = (next: Partial<EventListFilters>) => {
-    void navigate({ to: ".", search: filterSearch({ ...filters, ...next }), replace: true })
+    void navigate({
+      to: ".",
+      search: filterSearch({ ...filters, type: fixedType ? undefined : filters.type, ...next }),
+      replace: true
+    })
   }
 
   return (
@@ -45,7 +50,7 @@ export function EventFilters({ filters }: { filters: EventListFilters }) {
           <DropdownMenuTrigger
             render={
               <Button
-                variant={filters.status || filters.type ? "default" : "outline"}
+                variant={filters.status || (filters.type && !fixedType) ? "default" : "outline"}
                 size="icon-sm"
                 aria-label={t("filters")}
                 title={t("filters")}
@@ -69,21 +74,25 @@ export function EventFilters({ filters }: { filters: EventListFilters }) {
                 </DropdownMenuRadioItem>
               ))}
             </DropdownMenuRadioGroup>
-            <DropdownMenuSeparator />
-            <DropdownMenuRadioGroup
-              value={filters.type ?? ""}
-              onValueChange={(type) => apply({ type: (type || undefined) as EventListFilters["type"] })}
-            >
-              <DropdownMenuLabel>{t("type")}</DropdownMenuLabel>
-              <DropdownMenuRadioItem value="" closeOnClick>
-                {t("anyType")}
-              </DropdownMenuRadioItem>
-              {EVENT_TYPES.map((type) => (
-                <DropdownMenuRadioItem key={type} value={type} closeOnClick>
-                  {types(type)}
-                </DropdownMenuRadioItem>
-              ))}
-            </DropdownMenuRadioGroup>
+            {fixedType ? null : (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuRadioGroup
+                  value={filters.type ?? ""}
+                  onValueChange={(type) => apply({ type: (type || undefined) as EventListFilters["type"] })}
+                >
+                  <DropdownMenuLabel>{t("type")}</DropdownMenuLabel>
+                  <DropdownMenuRadioItem value="" closeOnClick>
+                    {t("anyType")}
+                  </DropdownMenuRadioItem>
+                  {EVENT_TYPES.map((type) => (
+                    <DropdownMenuRadioItem key={type} value={type} closeOnClick>
+                      {types(type)}
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
+              </>
+            )}
           </DropdownMenuContent>
         </DropdownMenu>
       </div>

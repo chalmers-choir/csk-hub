@@ -1,4 +1,4 @@
-export { mayUseRehearsalSchedule } from "./access"
+export { manageableOfficialTypes, mayUseRehearsalSchedule } from "./access"
 export type {
   EventResult,
   EventStatus,
