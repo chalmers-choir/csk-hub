@@ -379,11 +379,13 @@ test("Home uses a complete cached News feed on its first visit", async ({ page }
       await route.fulfill({ response, json: { ...feed, items: [], nextCursor: null } })
     }
   )
+  // Connecting to live updates marks the feed as out of date, and then Home rightly reads its own list.
+  await page.route("**/api/realtime/events", (route) => route.abort())
   const feedReads = followReads(page, ["/api/v1/posts"])
   // A fresh document has the News feed cached and has never loaded Home.
   await page.goto("/news")
   await expect(page.getByRole("heading", { level: 1, name: "News", exact: true })).toBeVisible()
-  // Home only uses the feed once its read, or a live refresh of it, has been answered.
+  // Home only uses the feed once its read has been answered.
   await feedReads.answered()
   // Held until Home has shown, so only the cached feed can fill it, however slow the machine is.
   const answer = await holdBack(page, "/api/v1/posts/latest")
