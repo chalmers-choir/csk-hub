@@ -1,7 +1,7 @@
 import type { useTranslations } from "use-intl"
 
 export { useFormatter, useTimeZone, useTranslations } from "use-intl"
-export { type createFormatter, createTranslator } from "use-intl/core"
+export { createFormatter, createTranslator } from "use-intl/core"
 
 /**
  * Translates any key of the catalogue (`t("Posts.title")`). The router context carries one, for

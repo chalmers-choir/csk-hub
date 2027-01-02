@@ -1,5 +1,5 @@
 import { type Browser, expect, type Locator, type Page, test } from "@playwright/test"
-import { chooseLocale, fixtures, holdBack, mark, marker, primaryNavigation, signIn, skeletons } from "./support"
+import { chooseLocale, fixtures, holdBack, mark, marker, primaryNavigation, signIn, skeletons, sql } from "./support"
 
 const { writer, reader, alto } = fixtures
 
@@ -121,9 +121,17 @@ test("a phone swipes right to reply and left to reveal individual timestamps", a
     const second = `A second message with its own timestamp ${Date.now()}`
     await send(writing, second)
     await expect(timelineMessage(writing, second)).toBeVisible()
+    // Ensure a date divider inside the moving-message list, not only the first above it.
+    await sql(`update message set sent_at = now() - interval '2 days' where conversation_id = $1 and sequence = 1`, [
+      direct.split("/").at(-1)
+    ])
     await reading.setViewportSize({ width: 390, height: 844 })
     await touch.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 1 })
     await reading.goto(direct)
+    const ownText = `My reply has a timestamp ${Date.now()}`
+    await send(reading, ownText)
+    const own = reading.locator('[data-align="end"] [data-slot="message-content"]').filter({ hasText: ownText })
+    await expect(own.locator("time.sr-only")).toBeAttached()
     const bubble = reading.locator('[data-align="start"] [data-swipe-to-reply]').last()
     await expect(bubble).toBeVisible()
     async function point() {
@@ -156,15 +164,22 @@ test("a phone swipes right to reply and left to reveal individual timestamps", a
     await cancel.click()
     await expect(cancel).toHaveCount(0)
 
-    // Left is a timeline-wide gesture, not a reply. Two message times slide into the right-hand gutter together.
+    // Left reveals everyone's times, but only the sent bubbles need to move out of their way.
     const track = reading.locator('[data-slot="message-scroller-content"]')
     const timestamps = track.locator("[data-swipe-timestamp]")
     await expect(timestamps.last()).toHaveCSS("opacity", "0")
     expect(await timestamps.count()).toBeGreaterThanOrEqual(2)
     const timestamp = bubble.locator("xpath=ancestor::*[@data-slot='message']").locator("[data-swipe-timestamp]")
-    const beforeTime = await timestamp.boundingBox()
-    if (!beforeTime) throw new Error("Missing timestamp")
+    const ownTimestamp = own.locator('xpath=ancestor::*[@data-slot="message"]').locator("[data-swipe-timestamp]")
+    const day = track.locator("[data-day-divider]").first()
     const { y } = await point()
+    const beforeTime = await timestamp.boundingBox()
+    const beforeOwnTime = await ownTimestamp.boundingBox()
+    const beforeReceived = await bubble.boundingBox()
+    const beforeSent = await own.boundingBox()
+    const beforeDay = await day.boundingBox()
+    if (!beforeTime || !beforeOwnTime || !beforeReceived || !beforeSent || !beforeDay)
+      throw new Error("Missing timeline bounds")
     const x = 195
     await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] })
     await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x - 85, y }] })
@@ -172,10 +187,15 @@ test("a phone swipes right to reply and left to reveal individual timestamps", a
     await expect(timestamp).toHaveCSS("opacity", "1")
     await expect(timestamp).toBeInViewport({ ratio: 0.9 })
     expect((await timestamp.boundingBox())?.x).toBeLessThan(beforeTime.x - 50)
+    expect((await ownTimestamp.boundingBox())?.x).toBeLessThan(beforeOwnTime.x - 50)
+    expect((await own.boundingBox())?.x).toBeLessThan(beforeSent.x - 50)
+    expect((await bubble.boundingBox())?.x).toBeCloseTo(beforeReceived.x, 1)
+    expect((await day.boundingBox())?.x).toBeCloseTo(beforeDay.x, 1)
     await expect(cancel).toHaveCount(0)
     await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] })
     await expect(track).not.toHaveAttribute("data-timestamps-dragging", "")
     await expect(timestamp).toHaveCSS("opacity", "0")
+    await expect.poll(async () => (await own.boundingBox())?.x).toBeCloseTo(beforeSent.x, 1)
     await expect(cancel).toHaveCount(0)
 
     await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [await point()] })

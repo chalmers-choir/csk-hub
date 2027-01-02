@@ -107,7 +107,7 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
             </div>
             <MessageScrollerContent
               ref={timelineContent}
-              className="group/timeline gap-0 px-3 pb-4 md:px-4 motion-safe:transition-transform motion-safe:duration-150 data-[timestamps-dragging]:transition-none data-[timestamps-dragging]:will-change-transform"
+              className="group/timeline gap-0 px-3 pb-4 md:px-4"
               onClickCapture={(event) => {
                 if (!suppressClickRef.current || event.detail === 0) return
                 suppressClickRef.current = false

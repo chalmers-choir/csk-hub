@@ -13,10 +13,12 @@ export function TimelineBreak({ item, layout }: { item: { sentAt: Date }; layout
   return (
     <div className={cn("flex flex-col", !standaloneTime && "pb-2")}>
       {layout.showsDayDivider ? (
-        <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground">
+        <div data-day-divider="" className="my-5 flex items-center gap-3 text-xs text-muted-foreground">
           <div className="h-px flex-1 bg-border" />
           <span className="flex items-center gap-1.5 whitespace-nowrap">
-            <time dateTime={item.sentAt.toISOString()}>{formatMessageDay(format, item.sentAt)}</time>
+            <time dateTime={item.sentAt.toISOString()} title={format.dateTime(item.sentAt, { dateStyle: "medium" })}>
+              {formatMessageDay(format, item.sentAt)}
+            </time>
             {layout.showsTimeSeparator ? (
               <>
                 <span aria-hidden="true" className="size-1 shrink-0 rounded-full bg-current opacity-60" />

@@ -1,6 +1,7 @@
 import { skipToken, useQuery } from "@tanstack/react-query"
 import { Link, useLocation, useMatches, useRouter } from "@tanstack/react-router"
 import { Fragment } from "react"
+import { returnToReference } from "@/app/page-movement"
 import { useTranslations } from "@/core/i18n/translations"
 import {
   Breadcrumb,
@@ -73,8 +74,7 @@ export function PageBreadcrumb() {
                         !event.shiftKey
                       ) {
                         event.preventDefault()
-                        if (origin.canGoBack) router.history.back()
-                        else void router.navigate({ href: origin.href })
+                        returnToReference(router, origin)
                       }
                     }}
                   />

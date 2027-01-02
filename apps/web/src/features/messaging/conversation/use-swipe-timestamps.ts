@@ -3,7 +3,7 @@ import { TOUCH_SLOP, type TouchOrigin, touchMovement, touchOrigin } from "@/shar
 
 const MAX_OFFSET = 84
 
-/** Reveal the time column by translating one composited timeline, not rerendering each message. */
+/** One frame updates the timestamp column and outgoing messages without rerendering the timeline. */
 export function useSwipeTimestamps(content: RefObject<HTMLDivElement | null>) {
   const suppressClick = useRef(false)
 
@@ -23,7 +23,7 @@ export function useSwipeTimestamps(content: RefObject<HTMLDivElement | null>) {
       if (frame) cancelAnimationFrame(frame)
       frame = 0
       track?.removeAttribute("data-timestamps-dragging")
-      track?.style.removeProperty("transform")
+      track?.style.removeProperty("--timestamp-shift")
     }
 
     function touchStart(event: TouchEvent) {
@@ -50,7 +50,7 @@ export function useSwipeTimestamps(content: RefObject<HTMLDivElement | null>) {
       if (!frame)
         frame = requestAnimationFrame(() => {
           frame = 0
-          if (track) track.style.transform = `translate3d(${-distance}px, 0, 0)`
+          track?.style.setProperty("--timestamp-shift", `translateX(${-distance}px)`)
         })
     }
 

@@ -1,6 +1,20 @@
-import { expect } from "@playwright/test"
+import { expect, type Page } from "@playwright/test"
 import { holdBack, signIn, sql } from "./support"
 import { test } from "./user-fixtures"
+
+async function trackPageMoves(page: Page) {
+  await page.evaluate(() => {
+    const moves: string[] = []
+    const start = document.startViewTransition.bind(document)
+    document.startViewTransition = (options) => {
+      if (typeof options === "object") moves.push(...(options?.types ?? ["untyped"]))
+      else moves.push("untyped")
+      return start(options)
+    }
+    Object.assign(window, { referenceMoves: moves })
+  })
+  return () => page.evaluate(() => (window as Window & { referenceMoves?: string[] }).referenceMoves)
+}
 
 /** A Group of its own, so that what a journey publishes stays out of everyone else's News and calendar. */
 async function groupOf(userId: string) {
@@ -94,23 +108,21 @@ test("a Post mentions a member chosen by keyboard and shows a linked Event as a 
   const card = page.getByRole("link", { name: new RegExp(eventTitle) })
   await expect(card).toContainText("Meeting")
   const postUrl = page.url()
-  await page.evaluate(() => {
-    const moves: string[] = []
-    const start = document.startViewTransition.bind(document)
-    document.startViewTransition = (options) => {
-      if (typeof options === "object") moves.push(...(options?.types ?? ["untyped"]))
-      else moves.push("untyped")
-      return start(options)
-    }
-    Object.assign(window, { referenceMoves: moves })
-  })
-  const moves = () => page.evaluate(() => (window as Window & { referenceMoves?: string[] }).referenceMoves)
+  const moves = await trackPageMoves(page)
   await card.click()
   await expect(page).toHaveURL(new RegExp(`/events/${eventId}$`))
   await expect.poll(moves).toEqual(["reference"])
   await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "News" }).click()
   await expect(page).toHaveURL(postUrl)
-  expect(await moves()).toEqual(["reference"])
+  await expect.poll(moves).toEqual(["reference", "reference-back"])
+
+  // A native back from exactly the same page must not repeat the app's own animation.
+  await card.click()
+  await expect(page).toHaveURL(new RegExp(`/events/${eventId}$`))
+  await expect.poll(moves).toEqual(["reference", "reference-back", "reference"])
+  await page.goBack()
+  await expect(page).toHaveURL(postUrl)
+  expect(await moves()).toEqual(["reference", "reference-back", "reference"])
 
   const releaseBodyLabels = await holdBack(page, "/api/v1/references/resolve")
   try {
@@ -194,10 +206,13 @@ test("phone picker searches all members and an outside mention opens their profi
   await expect(input.locator("p").last()).toHaveText("Plain second")
   await expect(input.locator("b")).toHaveCount(0)
   const conversationUrl = page.url()
+  const moves = await trackPageMoves(page)
   await link.click()
   await expect(page).toHaveURL(new RegExp(`/members/${outside.id}$`))
+  await expect.poll(moves).toEqual(["reference"])
   await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Messages" }).click()
   await expect(page).toHaveURL(conversationUrl)
+  await expect.poll(moves).toEqual(["reference", "reference-back"])
 
   // Reload the inbox with a cold reference cache. The row can appear, but not its partially resolved preview.
   const release = await holdBack(page, "/api/v1/references/resolve")
@@ -266,6 +281,14 @@ test("a Message shows a live Event, and a link the reader can't open stays a lin
   }
   await expect(card).toContainText("Cancelled")
   await expect(timeline.locator("[data-message-references-loading]")).toHaveCount(0)
+  const conversationUrl = page.url()
+  const moves = await trackPageMoves(page)
+  await card.click()
+  await expect(page).toHaveURL(new RegExp(`/events/${eventId}$`))
+  await expect.poll(moves).toEqual(["reference"])
+  await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Messages" }).click()
+  await expect(page).toHaveURL(conversationUrl)
+  await expect.poll(moves).toEqual(["reference", "reference-back"])
 
   await page.goto("/messages")
   await expect(page.getByText(`See ${eventTitle} and [Post] and [Post] and`, { exact: false })).toBeVisible()

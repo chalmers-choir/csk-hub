@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test"
 import { createMemoryHistory, createRootRoute, createRouter, type ParsedLocation } from "@tanstack/react-router"
 import { registerDom } from "@test/dom"
-import { referenceOrigin } from "@/core/navigation/reference-origin"
-import { movePages, pageDirection, revealPage } from "./page-movement"
+import { breadcrumbOrigin, referenceOrigin } from "@/core/navigation/reference-origin"
+import { movePages, pageDirection, returnToReference, revealPage } from "./page-movement"
 
 registerDom()
 
@@ -88,7 +88,7 @@ test("browsers without typed transitions still suppress reveals on history trave
   }
 })
 
-test("a fresh internal reference animates across sections and sibling details, but history traversal does not", () => {
+test("internal references animate on entry and breadcrumb return, but native traversal does not", () => {
   const history = createMemoryHistory({ initialEntries: ["/messages/conversation-1"] })
   const router = createRouter({ routeTree: createRootRoute(), history })
   const css = window.CSS
@@ -117,6 +117,15 @@ test("a fresh internal reference animates across sections and sibling details, b
     history.push("/news/post-2", referenceOrigin(post))
     expect(transition(post)).toEqual(["reference"])
     const sibling = router.latestLocation
+    const origin = breadcrumbOrigin(sibling)
+    if (!origin) throw new Error("No breadcrumb origin")
+    returnToReference(router, origin)
+    expect(transition(sibling)).toEqual(["reference-back"])
+    expect(revealPage(router, router.latestLocation.state.__TSR_key)).toBe(false)
+    expect(transition(sibling)).toBe(false)
+    history.forward()
+    expect(transition(post)).toBe(false)
+    // A subsequent native back to the very same entry still has no Hub animation.
     history.back()
     expect(transition(sibling)).toBe(false)
     history.forward()
