@@ -53,7 +53,7 @@ export function SwipeToReply({
     function touchStart(event: TouchEvent) {
       reset()
       suppressClick.current = false
-      if (!canReply() || event.touches.length !== 1) return
+      if ((!canReply() && !canHold()) || event.touches.length !== 1) return
       const touch = event.touches[0]
       if (touch.clientX <= EDGE || touch.clientX >= window.innerWidth - EDGE) return
       start = { id: touch.identifier, x: touch.clientX, y: touch.clientY }
@@ -84,7 +84,7 @@ export function SwipeToReply({
       if (Math.max(Math.abs(dx), dy) > SLOP) clearHold()
       if (!claimed) {
         if (Math.max(Math.abs(dx), dy) < SLOP) return
-        if (dy >= Math.abs(dx)) {
+        if (!canReply() || dy >= Math.abs(dx)) {
           reset()
           return
         }

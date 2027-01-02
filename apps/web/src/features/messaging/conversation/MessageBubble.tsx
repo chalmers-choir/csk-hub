@@ -34,6 +34,7 @@ export function MessageBubble({
   const { replyToSequence } = message
   const [reactionOpen, setReactionOpen] = useState(false)
   const bubble = useRef<HTMLDivElement>(null)
+  const visibleText = useRef<HTMLParagraphElement>(null)
 
   return (
     <Message
@@ -47,11 +48,7 @@ export function MessageBubble({
           <p className="text-xs text-muted-foreground">{message.authorName ?? t("erasedMember")}</p>
         ) : null}
         <div className="relative flex max-w-full flex-col gap-1 self-start group-data-[align=end]/message:self-end">
-          <SwipeToReply
-            anchor={bubble}
-            onReply={onReply}
-            onLongPress={onReply ? () => setReactionOpen(true) : undefined}
-          >
+          <SwipeToReply anchor={bubble} onReply={onReply} onLongPress={() => setReactionOpen(true)}>
             <div
               className="w-fit max-w-full self-start rounded-2xl border bg-muted px-3.5 py-2.5 group-data-[align=end]/message:self-end group-data-[align=end]/message:bg-primary group-data-[align=end]/message:text-primary-foreground"
               title={sentAt}
@@ -59,7 +56,7 @@ export function MessageBubble({
               {replyToSequence !== null && (
                 <QuotedMessage original={message.original} onJump={() => onJump(replyToSequence)} />
               )}
-              <p className="whitespace-pre-wrap wrap-break-word">
+              <p ref={visibleText} className="whitespace-pre-wrap wrap-break-word">
                 <MessageText text={message.text} />
               </p>
             </div>
@@ -68,6 +65,7 @@ export function MessageBubble({
             message={message}
             conversationId={conversationId}
             onReply={onReply}
+            copyText={() => visibleText.current?.innerText ?? message.text}
             picker={{ open: reactionOpen, onOpenChange: setReactionOpen, anchor: bubble }}
           />
         </div>

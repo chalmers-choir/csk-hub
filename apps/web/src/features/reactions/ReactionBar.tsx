@@ -1,6 +1,6 @@
 import { REACTIONS, type Reaction } from "@csk-hub/shared/shared/reactions"
-import { SmilePlusIcon } from "lucide-react"
-import { type RefObject, useState } from "react"
+import { EllipsisIcon, SmilePlusIcon } from "lucide-react"
+import { type ReactNode, type RefObject, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { Button } from "@/shared/ui/base/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/base/popover"
@@ -17,7 +17,13 @@ export function ReactionBar({
   readOnly?: boolean
   onChange: (value: Reaction | null) => void
   /** Optional, controlled touch menu anchored to the message itself. */
-  picker?: { open: boolean; onOpenChange: (open: boolean) => void; anchor: RefObject<HTMLDivElement | null> }
+  picker?: {
+    open: boolean
+    onOpenChange: (open: boolean) => void
+    anchor: RefObject<HTMLDivElement | null>
+    actions?: ReactNode
+    actionLabel?: string
+  }
 }) {
   const t = useTranslations("ReactionBar")
   const [localOpen, setLocalOpen] = useState(false)
@@ -45,11 +51,11 @@ export function ReactionBar({
           {emoji} {count}
         </Button>
       ))}
-      {!readOnly && (
+      {(!readOnly || picker?.actions) && (
         <Popover open={open} onOpenChange={setOpen}>
           <PopoverTrigger
-            aria-label={t("react")}
-            disabled={disabled}
+            aria-label={readOnly ? picker?.actionLabel : t("react")}
+            disabled={disabled && !picker?.actions}
             render={
               <Button
                 type="button"
@@ -59,28 +65,33 @@ export function ReactionBar({
               />
             }
           >
-            <SmilePlusIcon aria-hidden="true" />
+            {readOnly ? <EllipsisIcon aria-hidden="true" /> : <SmilePlusIcon aria-hidden="true" />}
           </PopoverTrigger>
           <PopoverContent
             anchor={picker?.anchor}
-            aria-label={t("react")}
-            side="top"
-            className="w-fit flex-row gap-0 p-1"
+            aria-label={picker?.actionLabel ?? t("react")}
+            side={picker?.actions ? "bottom" : "top"}
+            className="w-fit gap-1 p-1"
           >
-            {REACTIONS.map((emoji) => (
-              <Button
-                key={emoji}
-                type="button"
-                size="icon-lg"
-                variant={current === emoji ? "secondary" : "ghost"}
-                className="text-xl"
-                aria-pressed={current === emoji}
-                disabled={disabled}
-                onClick={() => choose(emoji)}
-              >
-                {emoji}
-              </Button>
-            ))}
+            {!readOnly && (
+              <div className="flex flex-row gap-0">
+                {REACTIONS.map((emoji) => (
+                  <Button
+                    key={emoji}
+                    type="button"
+                    size="icon-lg"
+                    variant={current === emoji ? "secondary" : "ghost"}
+                    className="text-xl"
+                    aria-pressed={current === emoji}
+                    disabled={disabled}
+                    onClick={() => choose(emoji)}
+                  >
+                    {emoji}
+                  </Button>
+                ))}
+              </div>
+            )}
+            {picker?.actions}
           </PopoverContent>
         </Popover>
       )}

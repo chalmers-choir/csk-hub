@@ -1,9 +1,10 @@
 import { useMutation } from "@tanstack/react-query"
-import { ReplyIcon } from "lucide-react"
+import { CopyIcon, ReplyIcon } from "lucide-react"
 import type { RefObject } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { ReactionBar } from "@/features/reactions"
 import { Button } from "@/shared/ui/base/button"
+import { toast } from "@/shared/ui/base/toast"
 import { cn } from "@/shared/utils"
 import { reactMutation } from "../mutations"
 import type { Conversation } from "../queries"
@@ -24,18 +25,51 @@ export function MessageActions({
   message,
   conversationId,
   onReply,
+  copyText,
   picker
 }: {
   message: Conversation["messages"][number]
   conversationId: string
   /** Left out when the reader can no longer send here. */
   onReply?: () => void
+  copyText: () => string
   picker: { open: boolean; onOpenChange: (open: boolean) => void; anchor: RefObject<HTMLDivElement | null> }
 }) {
   const t = useTranslations("Messages")
   const reaction = useMutation(reactMutation)
   const hasReactions = message.reactions.length > 0
-  if (!onReply && !hasReactions) return null
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(copyText())
+      picker.onOpenChange(false)
+      toast.add({ type: "success", title: t("messageCopied") })
+    } catch {
+      toast.add({ type: "error", title: t("messageCopyFailed") })
+    }
+  }
+  const actions = (
+    <div className={cn("flex gap-1", onReply && "border-t pt-1")}>
+      {onReply && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="flex-1"
+          onClick={() => {
+            picker.onOpenChange(false)
+            onReply()
+          }}
+        >
+          <ReplyIcon aria-hidden="true" />
+          {t("reply")}
+        </Button>
+      )}
+      <Button type="button" variant="ghost" size="sm" className="flex-1" onClick={() => void copy()}>
+        <CopyIcon aria-hidden="true" />
+        {t("copyMessage")}
+      </Button>
+    </div>
+  )
 
   return (
     <>
@@ -46,7 +80,7 @@ export function MessageActions({
         )}
       >
         <ReactionBar
-          picker={picker}
+          picker={{ ...picker, actions, actionLabel: t("messageActions") }}
           readOnly={!onReply}
           reactions={message.reactions}
           disabled={reaction.isPending}
