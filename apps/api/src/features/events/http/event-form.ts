@@ -236,8 +236,10 @@ export const eventFormRouter = createRouter()
       visibility: input.visibility,
       targets: input.targets ?? []
     }
-    const result = await withEventPermission(access, { action: "event.update", eventId, proposed }, (database) =>
-      updateEvent(database, { ...input, eventId })
+    const result = await withEventPermission(
+      access,
+      { action: "event.update", eventId, proposed },
+      (database, actorId) => updateEvent(database, { ...input, eventId, actorId })
     )
     return eventChanged(c, result)
   })

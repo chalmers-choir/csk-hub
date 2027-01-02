@@ -43,7 +43,13 @@ export {
   listGroupNames,
   lockGroupForReference
 } from "./read-models/groups"
-export { getParticipation, listChoirsOfUsers, type Participation } from "./read-models/participation"
+export {
+  getParticipation,
+  listChoirsOfUsers,
+  listSingerLabels,
+  usersSingingAs,
+  type Participation
+} from "./read-models/participation"
 export { listPlacedVoices, lockPlacedVoices, type PlacedVoice } from "./read-models/placed-voices"
 export {
   listAppointmentsOfUser,

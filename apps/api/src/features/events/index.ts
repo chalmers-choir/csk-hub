@@ -25,3 +25,4 @@ export {
   renameAbsenceReason,
   respondToEvent
 } from "./responses"
+export { referencedEvents } from "./calendar/upcoming"

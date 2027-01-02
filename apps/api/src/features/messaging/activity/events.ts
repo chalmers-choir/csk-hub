@@ -16,6 +16,7 @@ import type { Delivery } from "@/core/realtime/delivery-access"
 import { queueActivity } from "@/core/realtime/outbox"
 import { decryptMessageText } from "../model/message-text"
 import { messageSnippet } from "./message-snippet"
+import { readableMessage } from "./readable-message"
 
 async function activeConversationUsers(database: Database, conversationId: string) {
   return database
@@ -86,7 +87,10 @@ export async function withMessageText(database: Database, delivery: Delivery): P
     .from(message)
     .where(and(eq(message.conversationId, conversationId), eq(message.sequence, sequence)))
   if (!stored) return delivery
-  const text = decryptMessageText({ conversationId, sequence }, stored.text)
+  const text = await readableMessage(database, decryptMessageText({ conversationId, sequence }, stored.text), {
+    readerId: delivery.userId,
+    authorName: delivery.title
+  })
   return {
     ...delivery,
     body: [...text].slice(0, 400).join(""),

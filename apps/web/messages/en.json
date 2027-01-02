@@ -1,4 +1,17 @@
 {
+  "References": {
+    "posts": "[Post]",
+    "events": "[Event]",
+    "unknown": "Unknown member",
+    "mention": "Mention a member",
+    "audience": "Only members who can read this will be notified.",
+    "members": "[Profile]",
+    "linkPost": "Link a post",
+    "linkEvent": "Link an event",
+    "more": "More results",
+    "loading": "Loading…",
+    "noResults": "No matches"
+  },
   "HomePage": {
     "greeting": "Hi {name}",
     "greetingAnonymous": "Welcome",
@@ -991,6 +1004,8 @@
     "otherMemberDeactivated": "The other member’s account is deactivated."
   },
   "MemberProfiles": {
+    "sectionFilter": "Filter by section",
+    "allSections": "All sections",
     "rosterView": "Roster",
     "viewMode": "View mode",
     "tileView": "Tiles",
@@ -1045,12 +1060,10 @@
     "tenure": "{date} · {duration}",
     "viewHistory": "View history",
     "range": "Sings",
-    "rangeHigh": "Soprano · high",
-    "rangeLow": "low · Bass",
     "canSingVoice": ": can sing",
     "cannotSingVoice": ": not reported",
     "singsIn": "Sings in",
-    "noCurrentSection": "No current section",
+    "sectionMembers": "Show members in {section}",
     "moreGigGroups": "+{count}",
     "reach": {
       "csk": "CSK",

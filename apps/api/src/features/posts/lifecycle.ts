@@ -7,7 +7,7 @@ import { samePostTargets } from "@/core/authz/post-audience"
 import type { Database } from "@/core/db"
 import { post, postTarget, postTargetColumns } from "@/core/db/schema/posts"
 import { listGroupNames } from "@/features/org-structure"
-import { queuePostPublication, queuePostRefresh } from "./refresh"
+import { queuePostEdit, queuePostPublication, queuePostRefresh } from "./refresh"
 import { isPostId } from "./post-id"
 
 /** Validated content with its publisher and audience, which never default to all of CSK. */
@@ -28,7 +28,7 @@ const publicationColumns = {
 
 function findPublicationForUpdate(tx: Database, id: string) {
   return tx
-    .select(publicationColumns)
+    .select({ ...publicationColumns, body: post.body })
     .from(post)
     .where(and(eq(post.id, id), eq(post.status, "Published")))
     .for("update")
@@ -64,7 +64,7 @@ export async function createPost(
   return database.transaction(async (tx) => {
     const { targets } = input.content
     const content = await storedContent(tx, input.content)
-    const { title } = content
+    const { title, body } = content
     // Unread Posts compare publication times with the database clock, so it stamps them too.
     const now = input.publish ? sql`now()` : null
     const [created] = await tx
@@ -80,7 +80,7 @@ export async function createPost(
     if (!created) throw new Error("The post insert returned no row.")
     await replaceTargets(tx, created.id, targets)
     if (input.publish)
-      await queuePostPublication(tx, { post: created, targets }, { title, publisherId: input.authorId })
+      await queuePostPublication(tx, { post: created, targets }, { title, body, savedBy: input.authorId })
     return { id: created.id }
   })
 }
@@ -93,7 +93,7 @@ async function saveContent(
   return database.transaction(async (tx) => {
     const { targets } = input.content
     const content = await storedContent(tx, input.content)
-    const { title } = content
+    const { title, body } = content
     const [previous] = input.draft ? [] : await findPublicationForUpdate(tx, input.postId)
     if (!input.draft && !previous) return null
     const oldTargets = await readTargets(tx, input.postId)
@@ -129,11 +129,14 @@ async function saveContent(
       .returning(publicationColumns)
     if (!saved) return null
     await replaceTargets(tx, saved.id, targets)
-    if (previous) await queuePostRefresh(tx, { post: previous, targets: oldTargets }, { post: saved, targets })
+    const publication = { post: saved, targets }
+    const savedText = { title, body, savedBy: input.actorId }
+    if (previous)
+      await queuePostEdit(tx, { post: previous, targets: oldTargets, body: previous.body }, publication, savedText)
     // Both stamps come from one statement's now(), so they match only on first publication.
     else if (input.publish && saved.firstPublishedAt?.getTime() === saved.publishedAt?.getTime())
-      await queuePostPublication(tx, { post: saved, targets }, { title, publisherId: input.actorId })
-    else if (input.publish) await queuePostRefresh(tx, { post: saved, targets })
+      await queuePostPublication(tx, publication, savedText)
+    else if (input.publish) await queuePostRefresh(tx, publication)
     return { id: saved.id }
   })
 }

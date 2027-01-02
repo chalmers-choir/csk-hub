@@ -1,3 +1,5 @@
+import { MemberMention, Reference, PageReferenceLabel, nodeReference } from "@/features/references"
+import { internalMember, internalPage, mentionedMember, messageParts } from "@csk-hub/shared/features/references"
 import type { RichTextDocument } from "@csk-hub/shared/features/rich-text/document"
 import { safeLinkHref } from "@csk-hub/shared/features/rich-text/document/safe-link-href"
 import {
@@ -63,6 +65,16 @@ function headingTag(level: unknown): string {
   return `h${Number.isInteger(parsed) ? Math.min(Math.max(parsed, 1), 6) : 1}`
 }
 
+/** The link to a Post or an Event that is all a paragraph holds, apart from space typed around it. */
+function linkAlone(paragraph: JSONNodeType) {
+  const written = (paragraph.content ?? []).filter(({ type, text }) => type !== "text" || text?.trim())
+  if (written.length !== 1) return null
+  const [{ text, marks }] = written
+  const href: unknown = marks?.find((mark) => mark.type === "link")?.attrs?.href
+  if (typeof href !== "string" || !internalPage(href, globalThis.location?.origin ?? "")) return null
+  return { href, text }
+}
+
 /**
  * How each node the module supports is drawn. The mapping is an allowlist, not a
  * fallback: a node with no entry keeps its words and loses its markup, and nothing is
@@ -70,8 +82,29 @@ function headingTag(level: unknown): string {
  */
 const nodeMapping = {
   doc: ({ children }) => <Fragment>{children}</Fragment>,
-  paragraph: ({ children }) => <p>{children}</p>,
-  text: ({ node }) => node.text ?? null,
+  paragraph: ({ node, children }) => {
+    const link = linkAlone(node)
+    if (!link) return <p>{children}</p>
+    return (
+      <p>
+        <Reference href={link.href} card>
+          {link.text}
+        </Reference>
+      </p>
+    )
+  },
+  text: ({ node }) => {
+    if (node.marks?.some((mark) => mark.type === "link")) return node.text ?? null
+    return messageParts(node.text ?? "").map((part, index) =>
+      part.href && internalMember(part.href, globalThis.location?.origin ?? "") ? (
+        <Reference key={index} href={part.href}>
+          {part.text}
+        </Reference>
+      ) : (
+        part.text
+      )
+    )
+  },
   heading: ({ node, children }) => createElement(headingTag(node.attrs?.level), null, children),
   bulletList: ({ children }) => <ul>{children}</ul>,
   orderedList: ({ node, children }) => {
@@ -107,14 +140,16 @@ const nodeMapping = {
 const markMapping = {
   bold: ({ children }) => <strong>{children}</strong>,
   italic: ({ children }) => <em>{children}</em>,
-  link: ({ mark, children }) => {
+  link: ({ mark, node, children }) => {
+    const member = mentionedMember(node)
+    if (member) return <MemberMention id={member} />
     const href = safeLinkHref(mark.attrs?.href)
     // Drop the unsafe destination, keep the words it was wrapped around.
     if (!href) return <Fragment>{children}</Fragment>
     return (
-      <a href={href} rel="noopener noreferrer nofollow" target="_blank">
+      <Reference href={href} showTitle={!!nodeReference(node, globalThis.location?.origin ?? "")}>
         {children}
-      </a>
+      </Reference>
     )
   }
 } satisfies RenderOptions["markMapping"]
@@ -139,8 +174,24 @@ const renderDocument = renderJSONContentToReactElement({
  * rather than nesting it, leaving markup neither renderer wrote.
  */
 const renderDocumentWithoutLinks = renderJSONContentToReactElement({
-  nodeMapping,
-  markMapping: { ...markMapping, link: ({ children }) => <Fragment>{children}</Fragment> },
+  nodeMapping: {
+    ...nodeMapping,
+    text: ({ node }) => node.text ?? null,
+    paragraph: ({ children }) => <p>{children}</p>
+  },
+  markMapping: {
+    ...markMapping,
+    link: ({ node, children }) => {
+      const member = mentionedMember(node)
+      if (member) return <MemberMention id={member} plain />
+      const page = nodeReference(node, globalThis.location?.origin ?? "")
+      return page && page.kind !== "members" ? (
+        <PageReferenceLabel page={{ kind: page.kind, id: page.id }} />
+      ) : (
+        <Fragment>{children}</Fragment>
+      )
+    }
+  },
   ...unhandled,
   unhandledMark: ({ children }) => <Fragment>{children}</Fragment>
 })

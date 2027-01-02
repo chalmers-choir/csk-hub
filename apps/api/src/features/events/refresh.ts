@@ -1,3 +1,7 @@
+import { documentMentions } from "@csk-hub/shared/features/references"
+import type { RichTextDocument } from "@csk-hub/shared/features/rich-text/document"
+import { queueMentions } from "@/core/realtime/mentions"
+import { eventPath } from "@csk-hub/shared/core/navigation/site"
 import { stockholmDate } from "@csk-hub/shared/core/dates"
 import { hasAdminRole } from "@csk-hub/shared/shared/roles"
 import { and, eq, exists, inArray, isNull, ne, or, type SQL, sql } from "drizzle-orm"
@@ -100,6 +104,30 @@ export async function eventRefreshRecipients(tx: Transaction, selection: SQL) {
     }
   }
   return [...recipients]
+}
+
+/** Readers the description newly mentions, apart from the User who saved it. */
+function newlyMentioned(
+  readers: string[],
+  actorId: string,
+  description: RichTextDocument | null,
+  previous: RichTextDocument | null
+) {
+  const mentions = documentMentions(description)
+  const alreadyMentioned = documentMentions(previous)
+  return readers.filter((id) => mentions.has(id) && !alreadyMentioned.has(id) && id !== actorId)
+}
+
+/** Notifies newly mentioned readers and returns them. It names the Event, never who wrote the text. */
+export async function queueEventMentions(
+  tx: Transaction,
+  event: { id: string; title: string; description: RichTextDocument | null; previous?: RichTextDocument | null },
+  { actorId, readers }: { actorId: string; readers: string[] }
+) {
+  const { id, title, description, previous = null } = event
+  const mentioned = newlyMentioned(readers, actorId, description, previous)
+  await queueMentions(tx, mentioned, { kind: "events.changed", title, href: eventPath(id) })
+  return mentioned
 }
 
 export function queueEventRefresh(tx: Transaction, recipients: string[]) {

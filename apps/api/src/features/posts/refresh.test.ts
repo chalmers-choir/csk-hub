@@ -1,3 +1,5 @@
+import { PositionCode } from "@csk-hub/shared/core/org-structure"
+import { resolveReferences } from "@/features/references"
 import { EVERY_STATUS } from "@csk-hub/shared/shared/visibility"
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from "bun:test"
 import { eq } from "drizzle-orm"
@@ -7,7 +9,9 @@ import { associationMembership } from "@/core/db/schema/association-membership"
 import { activityDelivery } from "@/core/db/schema/activity"
 import { user } from "@/core/db/schema/auth"
 import { describeWithDatabase } from "@test/database"
+import { mentioning } from "@test/mentions"
 import { createPostCommand, editPublishedPostCommand, saveDraftCommand, unpublishPostCommand } from "./compose/commands"
+import type { PostContent } from "./lifecycle"
 import { content, createPostsTestDatabase, to } from "./test-support"
 
 const database = await createPostsTestDatabase()
@@ -55,6 +59,13 @@ describeWithDatabase("telling readers about a Post", database, (t) => {
       notified: notified.map(({ userId }) => userId).sort(),
       refreshed: refreshed.map(({ userId }) => userId).sort()
     }
+  }
+
+  async function publishBody(body: PostContent["body"], address = forKk) {
+    const post = { ...content(address), body }
+    const result = await createPostCommand(t.access(author), { content: post, publish: true })
+    if (result.status !== "success") throw new Error(result.status)
+    return result.postId
   }
 
   test("publishing notifies the audience, and refreshes the author and Admins who can also read it", async () => {
@@ -148,5 +159,89 @@ describeWithDatabase("telling readers about a Post", database, (t) => {
       publish: true
     })
     expect((await takeDeliveries()).notified).toEqual([kkSinger])
+  })
+
+  test("a mention replaces the publication notice, once, for those who can read the Post", async () => {
+    const mentions = mentioning(kkSinger, kkSinger, mkSinger, admin, author)
+    const postId = await publishBody(mentions)
+
+    const { deliveries, notified, refreshed } = await takeDeliveries()
+    expect(notified).toEqual([admin, kkSinger].sort())
+    expect(refreshed).toEqual([author])
+    expect(deliveries.find(({ userId }) => userId === kkSinger)).toMatchObject({
+      title: "Notice",
+      body: `${author} nämnde dig`,
+      href: `/news/${postId}`
+    })
+  })
+
+  test("an edit notifies only the newly mentioned, and nobody again", async () => {
+    const postId = await publishBody(mentioning(kkSinger))
+    await takeDeliveries()
+    const edited = { ...content(forKk), body: mentioning(kkSinger, admin, mkSinger) }
+
+    await editPublishedPostCommand(t.access(author), { postId, revision: 0, content: edited })
+    expect(await takeDeliveries()).toMatchObject({
+      notified: [admin],
+      refreshed: [admin, author, kkSinger].sort()
+    })
+
+    await editPublishedPostCommand(t.access(author), { postId, revision: 1, content: edited })
+    expect((await takeDeliveries()).notified).toEqual([])
+    await unpublishPostCommand(t.access(author), { postId, revision: 2 })
+    await saveDraftCommand(t.access(author), { postId, revision: 3, content: edited, publish: true })
+    expect((await takeDeliveries()).notified).toEqual([])
+  })
+
+  test("a mention in a Group's Post does not say who wrote it", async () => {
+    const board = await t.board()
+    await t.appointToBoard(author, board, PositionCode.Chair)
+    await publishBody(mentioning(mkSinger), { audienceAll: true, publisherGroupId: board })
+
+    const { deliveries } = await takeDeliveries()
+    const notice = deliveries.find(({ userId }) => userId === mkSinger)
+    expect(notice).toMatchObject({ title: "Notice", body: "Du nämndes" })
+    expect(JSON.stringify(deliveries.filter(({ userId }) => userId !== author))).not.toContain(author)
+  })
+
+  test("a mention reaches nobody outside a committee's private Post", async () => {
+    const committee = await t.webTeam()
+    await t.help(author, committee)
+    await t.help(kkSinger, committee)
+    await publishBody(mentioning(kkSinger, mkSinger), {
+      targets: [to(committee)],
+      visibility: { csk: true, choirs: [], active: true, passive: true, former: true }
+    })
+
+    const { deliveries, notified } = await takeDeliveries()
+    expect(notified).toEqual([kkSinger])
+    expect(deliveries.map(({ userId }) => userId)).not.toContain(mkSinger)
+  })
+
+  test("a reference shows a Post only while the viewer may read it", async () => {
+    const postId = await publishBody(mentioning(kkSinger))
+    const missing = crypto.randomUUID()
+    const postsSeenBy = async (userId: string, ...posts: string[]) =>
+      (await resolveReferences(t.db, userId, { posts, events: [], members: [] })).posts
+
+    expect(await postsSeenBy(kkSinger, postId, missing)).toMatchObject([{ id: postId, title: "Notice" }])
+    expect(await postsSeenBy(mkSinger, postId, missing)).toEqual([])
+    await unpublishPostCommand(t.access(author), { postId, revision: 0 })
+    expect(await postsSeenBy(kkSinger, postId, missing)).toEqual([])
+  })
+
+  test("a mention follows a rename, and has no name once the member is deactivated or erased", async () => {
+    const member = await t.user()
+    const namesOf = async () =>
+      (await resolveReferences(t.db, kkSinger, { posts: [], events: [], members: [member] })).members
+
+    await t.db.update(user).set({ name: "New Name" }).where(eq(user.id, member))
+    expect(await namesOf()).toEqual([{ id: member, name: "New Name", username: null }])
+    await t.db.update(user).set({ username: "new-handle" }).where(eq(user.id, member))
+    expect(await namesOf()).toEqual([{ id: member, name: "New Name", username: "new-handle" }])
+    await t.db.update(user).set({ banned: true }).where(eq(user.id, member))
+    expect(await namesOf()).toEqual([])
+    await t.db.delete(user).where(eq(user.id, member))
+    expect(await namesOf()).toEqual([])
   })
 })

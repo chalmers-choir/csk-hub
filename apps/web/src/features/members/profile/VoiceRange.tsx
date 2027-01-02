@@ -49,10 +49,6 @@ export function VoiceRange({ profile }: { profile: MemberProfile }) {
           )
         })}
       </ul>
-      <div className="mt-1 flex justify-between text-[0.65rem] text-muted-foreground" aria-hidden="true">
-        <span>{t("rangeHigh")}</span>
-        <span>{t("rangeLow")}</span>
-      </div>
     </section>
   )
 }

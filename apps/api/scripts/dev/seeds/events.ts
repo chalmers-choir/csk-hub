@@ -1,6 +1,7 @@
 #!/usr/bin/env bun
 import { ACTIVE_ONLY, EVERY_STATUS, visibleToChoirs } from "@csk-hub/shared/shared/visibility"
 import { addDays, stockholmToday } from "@csk-hub/shared/core/dates"
+import { eventDocument } from "@csk-hub/shared/features/events/event-document"
 import { timeZone } from "@csk-hub/shared/core/i18n/time-zone"
 import { currentOrganisationYear, GroupType } from "@csk-hub/shared/core/org-structure"
 import { and, asc, eq, isNull, or, type SQL, sql } from "drizzle-orm"
@@ -21,7 +22,9 @@ import {
 import { group, section } from "@/core/db/schema/org-structure"
 import { seedParticipation } from "./event-participation"
 import { addRegistrationQuestions, LIMITED_EVENTS, PARTY_QUESTIONS } from "./event-registrations"
-import { CURRENT_MEMBERS } from "./data"
+import { accountId } from "./accounts"
+import { CURRENT_MEMBERS, seedId } from "./data"
+import { demoMention, demoPostLink, linkNode, paragraph, textNode } from "./references"
 import { runSeed } from "./run"
 
 /**
@@ -283,11 +286,22 @@ async function seed(database: Database, monday: string, now: Date) {
   const adventSunday = addDays(christmasDay, -(new Date(`${christmasDay}T00:00:00Z`).getUTCDay() || 7) - 21)
   const christmasConcert = addDays(adventSunday, -1)
   if (await missing(jointConcert)) {
+    const contact = await demoMention(database, accountId("konsertmastare"))
+    const rehearsalInfo = await demoPostLink(database, seedId("post:Gemensam repetition inför höstkonserten"))
+    const description = eventDocument.normalize({
+      type: "doc",
+      content: [
+        paragraph(textNode("Tre körer samlas för årets gemensamma julkonsert.")),
+        ...(contact ? [paragraph(textNode("Frågor om scen eller samling? Kontakta "), contact, textNode("."))] : []),
+        ...(rehearsalInfo ? [paragraph(linkNode(rehearsalInfo, rehearsalInfo))] : [])
+      ]
+    })
     await add(
       {
         type: "Concert",
         status: "Published",
         title: jointConcert,
+        description,
         startsAt: at(christmasConcert, 0, "18:00"),
         endsAt: at(christmasConcert, 0, "20:00"),
         callTime: at(christmasConcert, 0, "15:00"),
@@ -341,11 +355,22 @@ async function seed(database: Database, monday: string, now: Date) {
         host === null
           ? sexmasteri
           : await requireGroup(database, hostOrder[(year + host) % hostOrder.length] ?? "MK", GroupType.Choir)
+      const ballInfo =
+        name === "Vårbalen"
+          ? await demoPostLink(database, seedId("post:Festgrupperna planerar terminsavslutningen"))
+          : undefined
+      const description = ballInfo
+        ? eventDocument.normalize({
+            type: "doc",
+            content: [paragraph(textNode("Vill du hjälpa till? Se "), linkNode(ballInfo, ballInfo), textNode("."))]
+          })
+        : undefined
       await add(
         {
           type: "Social",
           status: "Published",
           title: name,
+          description,
           startsAt: at(day, 0, start),
           endsAt: at(day, overnight ? 1 : 0, end),
           respondBy: at(day, -10, "23:59"),
