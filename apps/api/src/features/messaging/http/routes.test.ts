@@ -220,7 +220,7 @@ describeWithDatabase("Conversations and Messages over HTTP", database, (t) => {
       otherMemberProfileId: sender.member.id,
       canSend: true,
       newestSequence: 1,
-      messages: [{ sequence: 1, text: "Rehearsal at seven", isOwnMessage: false }]
+      messages: [{ sequence: 1, text: "Rehearsal at seven", isOwnMessage: false, idempotencyKey: null }]
     })
 
     const read = await markConversationRead({

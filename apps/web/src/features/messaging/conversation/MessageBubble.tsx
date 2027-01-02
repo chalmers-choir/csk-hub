@@ -8,6 +8,7 @@ import type { Conversation } from "../queries"
 import { messageElementId } from "./JumpToMessage"
 import { MessageActions } from "./MessageActions"
 import { QuotedMessage } from "./QuotedMessage"
+import { bubbleClass, bubbleColumnClass, bubbleTextClass } from "./layout-classes"
 import { DirectReadReceipt, GroupReadReceipt } from "./ReadReceipt"
 import { readersThrough } from "./receipts"
 import { SwipeToReply } from "./SwipeToReply"
@@ -52,7 +53,7 @@ export function MessageBubble({
       tabIndex={-1}
       className="rounded-xl outline-none focus-visible:outline-2 focus-visible:outline-primary data-[jump-highlight]:outline-2 data-[jump-highlight]:outline-primary"
     >
-      <MessageContent className="w-fit! max-w-[min(85%,calc(100%-5rem))] gap-1">
+      <MessageContent className={bubbleColumnClass}>
         {showsAuthor && replyToSequence === null ? (
           <p className="text-xs text-muted-foreground">{message.authorName ?? t("erasedMember")}</p>
         ) : null}
@@ -68,14 +69,11 @@ export function MessageBubble({
                 />
               )}
               <div
-                className={cn(
-                  "relative z-10 w-fit max-w-full rounded-2xl border bg-muted px-3 py-2 group-data-[align=end]/message:bg-primary group-data-[align=end]/message:text-primary-foreground",
-                  replyToSequence !== null && "-mt-2"
-                )}
+                className={cn(bubbleClass, replyToSequence !== null && "-mt-2")}
                 title={sentAt}
                 onClick={onBubbleClick}
               >
-                <p ref={visibleText} className="text-[0.9375rem] leading-[1.4] whitespace-pre-wrap wrap-break-word">
+                <p ref={visibleText} className={bubbleTextClass}>
                   <MessageText text={message.text} />
                 </p>
               </div>

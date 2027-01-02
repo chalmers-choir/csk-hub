@@ -235,7 +235,7 @@ export const createLocationMutation = eventMutation((location: LocationInput) =>
   must wait for fresh data, as `setEventLocationMutation` does so a Rehearsal shows the chosen
   Location until the saved one arrives.
 - **Screen effects** go in the callbacks passed to `mutate(input, { onSuccess, onError })` in the
-  component: a toast, closing a dialog, navigating, rotating messaging's idempotency key. They
+  component: a toast, closing a dialog, navigating. They
   run once for each submission, and not at all if the component has unmounted. Don't watch the
   mutation's state in a `useEffect`.
 

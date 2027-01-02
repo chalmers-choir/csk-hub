@@ -1,4 +1,5 @@
 import { signalTyping } from "@csk-hub/api-client"
+import { validateMessageBody } from "@csk-hub/shared/features/messaging/model/message-body"
 import { TYPING_INTERVAL_MS } from "@csk-hub/shared/core/realtime/events"
 import { useThrottledCallback } from "@tanstack/react-pacer/throttler"
 import { useMutation } from "@tanstack/react-query"
@@ -10,7 +11,7 @@ import { useAppForm } from "@/shared/forms/Form"
 import { Button } from "@/shared/ui/base/button"
 import { MessageField, type MessageFieldHandle } from "../composer/MessageField"
 import { sendMessageMutation } from "../mutations"
-import { createMessageIdempotencyKey, nextMessageIdempotencyKey } from "../composer/idempotency-key"
+import { createMessageIdempotencyKey } from "../composer/idempotency-key"
 import type { Conversation } from "../queries"
 import { FieldError } from "@/shared/ui/base/field"
 
@@ -31,9 +32,8 @@ export function MessageComposer({
 }) {
   const t = useTranslations("Messages")
 
-  const [idempotencyKey, setIdempotencyKey] = useState(createMessageIdempotencyKey)
-  const send = useMutation(sendMessageMutation)
-  const pending = send.isPending
+  const [tooLong, setTooLong] = useState(false)
+  const send = useMutation(sendMessageMutation(conversationId))
   const typing = useThrottledCallback(
     () => {
       void signalTyping({ path: { conversationId } }).catch(() => undefined)
@@ -41,25 +41,19 @@ export function MessageComposer({
     { wait: TYPING_INTERVAL_MS, leading: true, trailing: false }
   )
 
-  // A failed send keeps the text and the key, so sending again retries the same Message, unless the
-  // API has already used the key for another one.
   const form = useAppForm({
     defaultValues: { text: "" },
     onSubmit: ({ value }) => {
-      if (!value.text.trim() || pending) return
-      send.mutate(
-        { conversationId, idempotencyKey, text: value.text, replyToSequence: reply?.sequence },
-        {
-          onSuccess: () => {
-            form.reset()
-            clearReply()
-            setIdempotencyKey((currentKey) => nextMessageIdempotencyKey(currentKey))
-          },
-          onError: (error) => {
-            if (error.kind === "idempotency-key-reused") setIdempotencyKey(nextMessageIdempotencyKey)
-          }
-        }
-      )
+      const body = validateMessageBody(value.text)
+      setTooLong(!body.success && body.error === "message-too-long")
+      if (!body.success) return
+      send.mutate({
+        idempotencyKey: createMessageIdempotencyKey(),
+        text: body.data,
+        replyToSequence: reply?.sequence
+      })
+      form.reset()
+      clearReply()
     }
   })
 
@@ -91,7 +85,6 @@ export function MessageComposer({
             variant="ghost"
             aria-label={t("cancelReply")}
             className="rounded-full bg-muted"
-            disabled={pending}
             onClick={clearReply}
           >
             <XIcon aria-hidden="true" />
@@ -106,6 +99,7 @@ export function MessageComposer({
               value={field.state.value}
               onChange={(text) => {
                 field.handleChange(text)
+                setTooLong(false)
                 if (text.trim()) typing()
               }}
               onBlur={field.handleBlur}
@@ -121,16 +115,15 @@ export function MessageComposer({
           type="submit"
           size="icon-sm"
           className="absolute right-3 bottom-3 rounded-full max-md:right-1.5 max-md:bottom-1.5"
-          disabled={pending}
           // Keeps focus, and the phone's keyboard, in the text box after sending.
           onPointerDown={(event) => event.preventDefault()}
-          aria-label={pending ? t("sending") : t("sendMessage")}
-          title={pending ? t("sending") : t("sendMessage")}
+          aria-label={t("sendMessage")}
+          title={t("sendMessage")}
         >
           <ArrowUpIcon aria-hidden="true" />
         </Button>
       </div>
-      {send.error ? <FieldError>{t(`errors.${send.error.kind}`)}</FieldError> : null}
+      {tooLong ? <FieldError>{t("errors.message-too-long")}</FieldError> : null}
     </form>
   )
 }

@@ -58,7 +58,8 @@ async function getDirectConversationPage(
       replyToSequence: message.replyToSequence,
       text: message.text,
       sentAt: message.sentAt,
-      authorUserId: message.authorUserId
+      authorUserId: message.authorUserId,
+      idempotencyKey: message.idempotencyKey
     })
     .from(message)
     .where(
@@ -75,7 +76,8 @@ async function getDirectConversationPage(
       ...row,
       text: decryptMessageText({ conversationId, sequence: row.sequence }, row.text),
       authorName: null as string | null,
-      isOwnMessage: row.authorUserId === userId
+      isOwnMessage: row.authorUserId === userId,
+      idempotencyKey: row.authorUserId === userId ? row.idempotencyKey : null
     }))
 
   const newestSequence = messages.at(-1)?.sequence ?? 0
@@ -132,7 +134,8 @@ async function getGroupConversationPage(
         text: message.text,
         sentAt: message.sentAt,
         authorUserId: message.authorUserId,
-        authorName: user.name
+        authorName: user.name,
+        idempotencyKey: message.idempotencyKey
       })
       .from(message)
       .leftJoin(user, eq(user.id, message.authorUserId))
@@ -152,7 +155,8 @@ async function getGroupConversationPage(
       .map((row) => ({
         ...row,
         text: decryptMessageText({ conversationId, sequence: row.sequence }, row.text),
-        isOwnMessage: row.authorUserId === userId
+        isOwnMessage: row.authorUserId === userId,
+        idempotencyKey: row.authorUserId === userId ? row.idempotencyKey : null
       }))
     const newestSequence = messages.at(-1)?.sequence ?? 0
     const canSend = membership.leftAt === null

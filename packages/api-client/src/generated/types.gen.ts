@@ -616,6 +616,10 @@ export type ConversationPage = {
         authorUserId: string | null;
         authorName: string | null;
         isOwnMessage: boolean;
+        /**
+         * The key the caller sent the Message with; null on others' Messages.
+         */
+        idempotencyKey: string | null;
         reactions: Array<{
             emoji: '👍' | '❤️' | '😂' | '🎉' | '😮' | '🙏';
             count: number;
