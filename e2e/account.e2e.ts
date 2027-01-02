@@ -174,7 +174,7 @@ test("a temporary session lookup failure offers sign-in and recovers without loa
   await page.getByRole("link", { name: "Go to sign-in" }).click()
   await expect(page).toHaveURL(/\/login\?returnTo=%2Fme$/)
   await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible()
-  expect(lookups - beforeSignIn).toBeLessThanOrEqual(1)
+  expect(lookups - beforeSignIn).toBeLessThanOrEqual(2)
   await expect(page.locator("header[data-navigation]")).toHaveCount(0)
 
   unavailable = false

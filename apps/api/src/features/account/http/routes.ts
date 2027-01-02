@@ -17,6 +17,7 @@ import { hasActiveSubscription, sendToUser, subscribe, unsubscribe } from "@/cor
 import { InvalidNotificationSubscriptionError } from "@/core/notifications/subscription-validation"
 import { getUserPreferences, updateUserPreferences } from "@/core/preferences"
 import { notificationPreferencesSchema } from "@/core/preferences/schema"
+import { accountSessionsRouter } from "./sessions"
 
 const SubscriptionErrorSchema = z
   .object({
@@ -200,6 +201,7 @@ function invalidSubscription(c: Context) {
 
 /** The caller's own account: locale and push subscriptions. Mounted under `/api/v1`. */
 export const accountRouter = createRouter()
+  .route("/", accountSessionsRouter)
   .openapi(updateLocalePreferenceRoute, async (c) => {
     const { userId } = c.var.actor
     await updateUserPreferences(c.var.services.database, userId, { locale: c.req.valid("json").locale })

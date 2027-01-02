@@ -110,3 +110,38 @@
 ::view-transition {
   pointer-events: none;
 }
+
+/* A router loading screen is committed before the final native view transition. Only that
+ * screen arrives; the real page replaces it without another movement or stagger. */
+[data-page-skeleton-arrival] {
+  --pending-shift: 0rem;
+  --pending-duration: 160ms;
+}
+
+[data-page-skeleton-arrival="forward"] {
+  --pending-shift: min(var(--page-shift), 0.75rem);
+}
+
+[data-page-skeleton-arrival="back"] {
+  --pending-shift: calc(min(var(--page-shift), 0.75rem) * -1);
+}
+
+[data-page-skeleton-arrival="reference"] {
+  --pending-shift: min(var(--page-shift), 0.75rem);
+}
+
+[data-page-skeleton-arrival="reference-back"] {
+  --pending-shift: calc(min(var(--page-shift), 0.75rem) * -1);
+}
+
+@keyframes pending-page-arrive {
+  from {
+    opacity: 0;
+    translate: var(--pending-shift) 0;
+  }
+}
+
+[data-page-skeleton-arrival] main[aria-busy="true"]:not(:has([data-full-screen])),
+[data-page-skeleton-arrival] [data-full-screen][aria-busy="true"] {
+  animation: pending-page-arrive var(--pending-duration) var(--page-easing) both;
+}

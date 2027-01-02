@@ -141,6 +141,13 @@ export type CurrentCapabilities = {
     };
 };
 
+export type AccountSession = {
+    id: string;
+    expiresAt: string;
+    ipAddress: string | null;
+    userAgent: string | null;
+};
+
 export type LocalePreference = {
     locale: 'en' | 'sv' | 'de';
 };
@@ -3174,6 +3181,84 @@ export type GetCurrentCapabilitiesResponses = {
 };
 
 export type GetCurrentCapabilitiesResponse = GetCurrentCapabilitiesResponses[keyof GetCurrentCapabilitiesResponses];
+
+export type GetAccountSessionsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/account/sessions';
+};
+
+export type GetAccountSessionsErrors = {
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+};
+
+export type GetAccountSessionsError = GetAccountSessionsErrors[keyof GetAccountSessionsErrors];
+
+export type GetAccountSessionsResponses = {
+    /**
+     * The caller's active sessions.
+     */
+    200: Array<AccountSession>;
+};
+
+export type GetAccountSessionsResponse = GetAccountSessionsResponses[keyof GetAccountSessionsResponses];
+
+export type RevokeAccountSessionData = {
+    body?: never;
+    path: {
+        sessionId: string;
+    };
+    query?: never;
+    url: '/api/v1/account/sessions/{sessionId}';
+};
+
+export type RevokeAccountSessionErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * Not permitted, or a fresh sign-in is required.
+     */
+    403: ApiError | {
+        code: 'SESSION_NOT_FRESH';
+    };
+    /**
+     * The resource does not exist or is not visible to the current User.
+     */
+    404: ApiError;
+    /**
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
+     */
+    413: ApiError;
+    /**
+     * The operation failed on the server.
+     */
+    500: ApiError;
+};
+
+export type RevokeAccountSessionError = RevokeAccountSessionErrors[keyof RevokeAccountSessionErrors];
+
+export type RevokeAccountSessionResponses = {
+    /**
+     * Revoked.
+     */
+    204: void;
+};
+
+export type RevokeAccountSessionResponse = RevokeAccountSessionResponses[keyof RevokeAccountSessionResponses];
 
 export type UpdateLocalePreferenceData = {
     body: LocalePreference;

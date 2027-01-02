@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { Suspense } from "react"
+import { PagePending } from "@/app/PagePending"
 import { load, parseUuid, startLoading } from "@/app/pages"
 import { namedPage } from "@/core/navigation/breadcrumbs"
 import { pageTitle } from "@/core/navigation/page-title"
@@ -30,7 +31,13 @@ function EventRoute() {
   const { eventId } = Route.useParams()
   return (
     // A boundary of its own: the router's still holds the page being left, and would keep it in the document, hidden.
-    <Suspense fallback={<EventPending />}>
+    <Suspense
+      fallback={
+        <PagePending>
+          <EventPending />
+        </PagePending>
+      }
+    >
       <EventPageScreen eventId={eventId} />
     </Suspense>
   )

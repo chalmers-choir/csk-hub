@@ -108,7 +108,7 @@ export function StartupFailure({ locale }: { locale: Locale }) {
 /** A page still loading its code or data, for pages without a loading state of their own. */
 export function PendingScreen() {
   return (
-    <main className="flex flex-1 items-center justify-center py-8">
+    <main className="flex flex-1 items-center justify-center py-8" aria-busy="true">
       <Spinner />
     </main>
   )

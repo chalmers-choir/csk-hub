@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { Suspense } from "react"
+import { PagePending } from "@/app/PagePending"
 import { load, startLoading } from "@/app/pages"
 import { pageTitle } from "@/core/navigation/page-title"
 import { MemberProfilePage, MemberProfileSkeleton } from "@/features/members"
@@ -33,7 +34,13 @@ function MemberProfileRoute() {
   const { memberId } = Route.useParams()
   return (
     // A boundary of its own: the router's still holds the page being left, and would keep it in the document, hidden.
-    <Suspense fallback={<MemberProfilePending />}>
+    <Suspense
+      fallback={
+        <PagePending>
+          <MemberProfilePending />
+        </PagePending>
+      }
+    >
       <MemberProfilePage memberId={memberId} />
     </Suspense>
   )
