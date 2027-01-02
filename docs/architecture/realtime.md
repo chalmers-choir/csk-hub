@@ -107,6 +107,13 @@ Conversation the refresh waits two seconds, and a recipient who already has one 
 (`queueCoalescedActivity`). When many members open a Message at once, each recipient then gets one
 refresh every two seconds at most, not one per reader.
 
+## Event changes
+
+`events.changed` names the Event when only one changed, so the app reads the lists and that Event again, not
+every open Event. A sign-up, withdrawal or promotion sends `events.registrations.changed` instead: the lists don't show
+Registrations, so only the Event itself is read again. Like read receipts it waits two seconds and is
+sent once per recipient, so a rush of sign-ups doesn't make everyone read the Event once per sign-up.
+
 ## Typing indicators
 
 Typing goes through a separate, short-lived Redis stream for each recipient. It carries the
@@ -206,7 +213,8 @@ non-impersonated session from the signed-in layout; `listenToActivity` reads its
 the shared schemas and drops replayed duplicates. Each change invalidates the TanStack Query reads
 the app's `affectedReads` names for its kind (`apps/web/src/app/realtime-reads.ts`), so pages on screen
 refetch and cached ones refresh when next shown. A `reset` refreshes every cached read except the
-session. `unauthorized` reloads the session and rechecks the current page (`reauthenticate()`).
+session. Reading a Post (`posts.unread.changed`) and reading a Message (`unread.changed`) each refresh only their own
+feature. `unauthorized` reloads the session and rechecks the current page (`reauthenticate()`).
 
 ## Notification behavior
 

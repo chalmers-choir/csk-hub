@@ -3,11 +3,11 @@ import { collectsRegistrations, type RegistrationStatus } from "@csk-hub/shared/
 import { and, eq, ne, type SQL } from "drizzle-orm"
 import { isOpenTo } from "@/core/authz/event-audience"
 import type { Database, Transaction } from "@/core/db"
-import { event, eventRegistration } from "@/core/db/schema/events"
+import { eventRegistration } from "@/core/db/schema/events"
 import { getAudienceMember, lockGroupAuthorizationFacts } from "@/features/org-structure"
 import type { EventAuthorizer, EventsAccess } from "../access"
 import { RuleViolation, runEventCommand } from "../operation"
-import { eventRefreshRecipients, queueEventRefresh } from "../refresh"
+import { queueRegistrationsRefresh } from "../refresh"
 import { audienceTargets } from "../responses"
 import { type RegistrationAnswerInput, requireValidAnswers, replaceAnswers } from "./answers"
 import { holdsPlace } from "./places"
@@ -48,7 +48,7 @@ export function saveRegistration(
       row,
       promoted.filter(({ id }) => id !== registration.id)
     )
-    await refreshReaders(tx, eventId)
+    await queueRegistrationsRefresh(tx, eventId)
     const gotPlace = promoted.some(({ id }) => id === registration.id)
     const status: RegistrationStatus = gotPlace ? "Registered" : registration.status
     return { status }
@@ -69,7 +69,7 @@ export function withdrawRegistration(
     requireRegistrationEvent(row, now)
     await withdraw(tx, ownRegistration(eventId, userId), now)
     await fillFreedPlaces(tx, row, now)
-    await refreshReaders(tx, eventId)
+    await queueRegistrationsRefresh(tx, eventId)
   })
 }
 
@@ -85,7 +85,7 @@ export function removeRegistration(
     const { userId } = await withdraw(tx, registration, now)
     if (userId) await queueRemovalNotice(tx, row, userId)
     await fillFreedPlaces(tx, row, now)
-    await refreshReaders(tx, eventId)
+    await queueRegistrationsRefresh(tx, eventId)
   })
 }
 
@@ -107,7 +107,7 @@ export function promoteRegistration(
   return runEventCommand(database, async (tx) => {
     const row = await lockRegistrationEvent(tx, eventId)
     requireRegistrationEvent(row, now)
-    if (await promoteFirstInLine(tx, row, { registrationId, now })) await refreshReaders(tx, eventId)
+    if (await promoteFirstInLine(tx, row, { registrationId, now })) await queueRegistrationsRefresh(tx, eventId)
   })
 }
 
@@ -154,8 +154,4 @@ async function joinQueue(tx: Transaction, { eventId, userId, now }: { eventId: s
 
 function ownRegistration(eventId: string, userId: string) {
   return and(eq(eventRegistration.eventId, eventId), eq(eventRegistration.userId, userId))
-}
-
-async function refreshReaders(tx: Transaction, eventId: string) {
-  await queueEventRefresh(tx, await eventRefreshRecipients(tx, eq(event.id, eventId)))
 }

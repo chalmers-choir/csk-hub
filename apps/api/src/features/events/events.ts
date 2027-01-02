@@ -172,7 +172,7 @@ export function updateEvent(
       const edited = { id: eventId, title, description, previous: current.description }
       await queueEventMentions(tx, edited, { actorId, readers })
     }
-    await queueEventRefresh(tx, [...previousReaders, ...readers])
+    await queueEventRefresh(tx, [...previousReaders, ...readers], eventId)
   })
 }
 
@@ -218,7 +218,7 @@ export function setEventLocation(
     if (locationId) await requireLocation(tx, locationId, locationId === current.locationId)
     const selection = eq(event.id, eventId)
     await tx.update(event).set({ locationId }).where(selection)
-    await queueEventRefresh(tx, await eventRefreshRecipients(tx, selection))
+    await queueEventRefresh(tx, await eventRefreshRecipients(tx, selection), eventId)
   })
 }
 

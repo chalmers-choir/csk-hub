@@ -3,13 +3,13 @@ import {
   type ActivityStreamFrame,
   activityChangeSchema
 } from "@csk-hub/shared/core/realtime/events"
-import { and, eq } from "drizzle-orm"
+import { and, eq, inArray } from "drizzle-orm"
 import type { Database } from "@/core/db"
 import { activityDelivery } from "@/core/db/schema/activity"
 import { logger } from "@/core/logging"
 import { type ActivitySession, isActivitySessionActive } from "./access"
 import { type ActivityBroker, activityStreamKey, type ConnectActivityBroker } from "./broker"
-import { type ActivityDeliveryPolicy, isDeliveryAllowed } from "./delivery-access"
+import type { ActivityDeliveryPolicy, Delivery } from "./delivery-access"
 import { PUSH_GRACE_MS } from "./outbox"
 import { typingSignalSchema, typingStreamKey } from "./typing"
 import { resolveActivityCursor } from "./stream-cursor"
@@ -33,6 +33,17 @@ function unavailableStream() {
   // A non-200 response can permanently close EventSource. A valid stream followed
   // by EOF preserves its cursor and asks the browser to reconnect after five seconds.
   return new Response(formatFrame({ event: "unavailable", retry: 5_000, data: {} }), { headers: STREAM_HEADERS })
+}
+
+/** The User's own deliveries that the stream entries name, by ID. */
+async function storedDeliveries(database: Database, userId: string, entries: { message: Record<string, unknown> }[]) {
+  const ids = entries.map(({ message }) => String(message.delivery)).filter((id) => /^[\da-f-]{36}$/.test(id))
+  if (!ids.length) return new Map<string, Delivery>()
+  const rows = await database
+    .select()
+    .from(activityDelivery)
+    .where(and(inArray(activityDelivery.id, ids), eq(activityDelivery.userId, userId)))
+  return new Map(rows.map((row) => [row.id, row]))
 }
 
 /**
@@ -136,15 +147,13 @@ export async function streamActivity(
                 write(formatFrame({ event: "typing", data: { ...parsed.data, expiresInMs } }))
               }
             }
-            for (const entry of entries?.find((stream) => stream.name === key)?.messages ?? []) {
+            const activity = entries?.find((stream) => stream.name === key)?.messages ?? []
+            const deliveries = await storedDeliveries(database, identity.userId, activity)
+            for (const entry of activity) {
               cursor = entry.id
-              const id = entry.message.delivery
-              if (typeof id !== "string" || !/^[\da-f-]{36}$/.test(id)) continue
-              const [stored] = await database
-                .select()
-                .from(activityDelivery)
-                .where(and(eq(activityDelivery.id, id), eq(activityDelivery.userId, identity.userId)))
-              if (!stored || !(await isDeliveryAllowed(database, policy, stored))) continue
+              const stored = deliveries.get(String(entry.message.delivery))
+              // The account was checked with the session above.
+              if (!stored || !(await policy.canDeliver(database, stored))) continue
               const delivery = await policy.withContent(database, stored)
               const event: ActivityEvent = {
                 ...activityChangeSchema.parse(delivery.change),

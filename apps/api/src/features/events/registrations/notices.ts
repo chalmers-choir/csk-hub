@@ -30,7 +30,11 @@ export async function queuePromotionNotice(
     await queueActivity(
       tx,
       userIds,
-      { kind: "events.changed", toast: { title: { key: "registrationConfirmed" }, description: event.title } },
+      {
+        kind: "events.changed",
+        eventId: event.id,
+        toast: { title: { key: "registrationConfirmed" }, description: event.title }
+      },
       { title: event.title, body: PROMOTED[locale], href: eventPath(event.id) }
     )
   }

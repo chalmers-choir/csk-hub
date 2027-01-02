@@ -16,6 +16,8 @@ export function ReadReceiptSettings() {
       return readReceipts
     },
     onSuccess: async (readReceipts, _, __, { client }) => {
+      // A read that started before the save would put the old choice back.
+      await client.cancelQueries(readReceiptsQuery)
       client.setQueryData(readReceiptsQuery.queryKey, { readReceipts })
       await refreshConversationReceipts(client, readReceipts)
     }

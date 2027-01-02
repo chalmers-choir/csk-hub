@@ -82,7 +82,9 @@ export async function queueMessageActivity(
     },
     { title: author?.name, href: conversationPath(input.conversationId) }
   )
-  await queueActivity(tx, [input.authorUserId], { kind: "unread.changed" })
+  // The author's other tabs and devices show it too, without a toast.
+  const { conversationId, sequence } = input
+  await queueActivity(tx, [input.authorUserId], { kind: "message.created", conversationId, sequence })
 }
 
 /** Adds a Message's text to its delivery for the toast and the push notification. Never save the result. */
