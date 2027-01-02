@@ -22,6 +22,7 @@ export function MemberDirectoryScreen({ search }: { search: DirectorySearch }) {
     setInput({ routeQuery: search.query, text: input.text.trim() === search.query ? input.text : search.query })
   }
   const searchInput = input.text
+  const section = search.section ?? null
   const [searchQuery] = useDebouncedValue(searchInput.trim(), { wait: 250 })
   const {
     data,
@@ -36,11 +37,10 @@ export function MemberDirectoryScreen({ search }: { search: DirectorySearch }) {
   } = useInfiniteQuery({
     ...directoryQuery(search),
     placeholderData: (previous, previousQuery) =>
-      previousQuery?.queryKey.at(-1) === (search.section ?? null) ? keepPreviousData(previous) : undefined
+      previousQuery?.queryKey.at(-1) === section ? keepPreviousData(previous) : undefined
   })
   const members = data?.pages.flatMap((page) => page.items.map((member, order) => ({ member, order }))) ?? []
   const total = data?.pages[0]?.total
-  const filtered = Boolean(search.query || search.section)
   const t = useTranslations("MemberProfiles")
   const [view, setView] = useState<View>("roster")
   const navigate = useNavigate()
@@ -138,7 +138,7 @@ export function MemberDirectoryScreen({ search }: { search: DirectorySearch }) {
       ) : (
         <Card>
           <CardContent className="py-6 text-center text-muted-foreground">
-            {t(filtered ? "noResults" : "emptyDirectory")}
+            {t(search.query || search.section ? "noResults" : "emptyDirectory")}
           </CardContent>
         </Card>
       )}
