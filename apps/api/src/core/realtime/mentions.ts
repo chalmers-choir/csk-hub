@@ -24,12 +24,23 @@ export function mentionNotice(locale: Locale, name?: string | null) {
 export async function queueMentions(
   tx: Transaction,
   readers: string[],
-  item: { kind: "posts.changed" | "events.changed"; title: string; href: string; mentionedBy?: string | null }
+  item: {
+    kind: "posts.changed" | "events.changed"
+    title: string | ((locale: Locale) => string)
+    href: string
+    mentionedBy?: string | null
+  }
 ) {
   if (readers.length === 0) return
   const { kind, title, href, mentionedBy } = item
   for (const [locale, recipients] of await groupUsersByLocale(tx, readers)) {
     const body = mentionNotice(locale, mentionedBy)
-    await queueActivity(tx, recipients, { kind, toast: { title: body, description: title } }, { title, body, href })
+    const localizedTitle = typeof title === "function" ? title(locale) : title
+    await queueActivity(
+      tx,
+      recipients,
+      { kind, toast: { title: body, description: localizedTitle } },
+      { title: localizedTitle, body, href }
+    )
   }
 }

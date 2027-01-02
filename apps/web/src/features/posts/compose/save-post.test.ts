@@ -53,6 +53,8 @@ describe("a Post written from the form", () => {
   const paragraph = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Hej" }] }] }
   const draft: PostSave = {
     title: "Notice",
+    originalLocale: "sv",
+    translations: [],
     body: paragraph,
     publisherGroupId: null,
     audienceMembership: ACTIVE_ONLY,
@@ -68,6 +70,8 @@ describe("a Post written from the form", () => {
     expect(requests).toEqual([
       {
         title: "Notice",
+        originalLocale: "sv",
+        translations: [],
         body: paragraph,
         publisherGroupId: null,
         audienceMembership: ACTIVE_ONLY,

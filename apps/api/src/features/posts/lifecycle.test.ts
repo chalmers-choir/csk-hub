@@ -1,9 +1,9 @@
 import { EVERY_STATUS, NOBODY_ELSE } from "@csk-hub/shared/shared/visibility"
 import { afterAll, expect, test } from "bun:test"
-import { eq, sql } from "drizzle-orm"
+import { and, eq, sql } from "drizzle-orm"
 import { createAuthorization } from "@/core/authz/authorization"
 import { user } from "@/core/db/schema/auth"
-import { post } from "@/core/db/schema/posts"
+import { post, postContent } from "@/core/db/schema/posts"
 import { createTestDatabase, describeWithDatabase } from "@test/database"
 import { createPost, discardDraft, editPublishedPost, type PostContent, saveDraft, unpublishPost } from "./lifecycle"
 import * as editorReads from "./compose/reads"
@@ -15,6 +15,8 @@ const database = await createTestDatabase()
 function content(title: string, text = "Vi sjunger i Vasakyrkan."): PostContent {
   return {
     title,
+    originalLocale: "sv",
+    translations: [],
     body: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text }] }] },
     publisherGroupId: null,
     audienceMembership: EVERY_STATUS,
@@ -65,7 +67,12 @@ describeWithDatabase("a Post's lifecycle", database, ({ db, drop }) => {
 
   async function row(postId: string) {
     const [found] = await db.select().from(post).where(eq(post.id, postId))
-    return found
+    if (!found) return undefined
+    const [content] = await db
+      .select()
+      .from(postContent)
+      .where(and(eq(postContent.postId, postId), eq(postContent.locale, found.originalLocale)))
+    return { ...found, title: content?.title, body: content?.body }
   }
 
   test("a draft stays out of the feed and off its permalink until it is published", async () => {

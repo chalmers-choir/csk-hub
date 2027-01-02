@@ -2877,6 +2877,20 @@
               "body": {
                 "$ref": "#/components/schemas/RichTextDocument"
               },
+              "originalLocale": {
+                "type": "string",
+                "enum": [
+                  "en",
+                  "sv",
+                  "de"
+                ]
+              },
+              "translations": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/PostVariant"
+                }
+              },
               "state": {
                 "type": "string",
                 "enum": [
@@ -2974,6 +2988,8 @@
               "id",
               "title",
               "body",
+              "originalLocale",
+              "translations",
               "state",
               "savedAt",
               "publisherGroupId",
@@ -3002,6 +3018,32 @@
           "nullable": true
         },
         "description": "The editor's document (ProseMirror JSON), restricted to what a Post body may contain."
+      },
+      "PostVariant": {
+        "type": "object",
+        "properties": {
+          "locale": {
+            "type": "string",
+            "enum": [
+              "en",
+              "sv",
+              "de"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "body": {
+            "$ref": "#/components/schemas/RichTextDocument"
+          }
+        },
+        "required": [
+          "locale",
+          "title",
+          "body"
+        ]
       },
       "PostAudienceTarget": {
         "type": "object",
@@ -3390,6 +3432,22 @@
           "title": {
             "type": "string"
           },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "en",
+              "sv",
+              "de"
+            ]
+          },
+          "originalLocale": {
+            "type": "string",
+            "enum": [
+              "en",
+              "sv",
+              "de"
+            ]
+          },
           "authorName": {
             "type": "string",
             "nullable": true,
@@ -3543,6 +3601,8 @@
           "reactionCount",
           "id",
           "title",
+          "locale",
+          "originalLocale",
           "authorName",
           "authorImage",
           "authorIsFormer",
@@ -3613,6 +3673,22 @@
                 },
                 "title": {
                   "type": "string"
+                },
+                "locale": {
+                  "type": "string",
+                  "enum": [
+                    "en",
+                    "sv",
+                    "de"
+                  ]
+                },
+                "originalLocale": {
+                  "type": "string",
+                  "enum": [
+                    "en",
+                    "sv",
+                    "de"
+                  ]
                 },
                 "authorName": {
                   "type": "string",
@@ -3757,6 +3833,8 @@
                 "reactionCount",
                 "id",
                 "title",
+                "locale",
+                "originalLocale",
                 "authorName",
                 "authorImage",
                 "authorIsFormer",
@@ -3833,6 +3911,22 @@
                 "title": {
                   "type": "string"
                 },
+                "locale": {
+                  "type": "string",
+                  "enum": [
+                    "en",
+                    "sv",
+                    "de"
+                  ]
+                },
+                "originalLocale": {
+                  "type": "string",
+                  "enum": [
+                    "en",
+                    "sv",
+                    "de"
+                  ]
+                },
                 "publishedAt": {
                   "type": "string",
                   "format": "date-time"
@@ -3841,6 +3935,8 @@
               "required": [
                 "id",
                 "title",
+                "locale",
+                "originalLocale",
                 "publishedAt"
               ]
             }
@@ -14310,6 +14406,22 @@
         "tags": [
           "posts"
         ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "sv",
+                "de"
+              ],
+              "default": "sv"
+            },
+            "required": false,
+            "name": "locale",
+            "in": "query"
+          }
+        ],
         "responses": {
           "200": {
             "description": "The unpublished Posts.",
@@ -14317,6 +14429,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/OwnDrafts"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
                 }
               }
             }
@@ -14439,6 +14561,21 @@
                   },
                   "body": {
                     "$ref": "#/components/schemas/RichTextDocument"
+                  },
+                  "originalLocale": {
+                    "type": "string",
+                    "enum": [
+                      "en",
+                      "sv",
+                      "de"
+                    ]
+                  },
+                  "translations": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/PostVariant"
+                    },
+                    "maxItems": 2
                   },
                   "publisherGroupId": {
                     "type": "string",
@@ -14568,6 +14705,8 @@
                 "required": [
                   "title",
                   "body",
+                  "originalLocale",
+                  "translations",
                   "publisherGroupId",
                   "audienceMembership",
                   "visibility",
@@ -14713,6 +14852,20 @@
             "required": false,
             "name": "scope",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "sv",
+                "de"
+              ],
+              "default": "sv"
+            },
+            "required": false,
+            "name": "locale",
+            "in": "query"
           }
         ],
         "responses": {
@@ -14790,6 +14943,21 @@
                   },
                   "body": {
                     "$ref": "#/components/schemas/RichTextDocument"
+                  },
+                  "originalLocale": {
+                    "type": "string",
+                    "enum": [
+                      "en",
+                      "sv",
+                      "de"
+                    ]
+                  },
+                  "translations": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/PostVariant"
+                    },
+                    "maxItems": 2
                   },
                   "publisherGroupId": {
                     "type": "string",
@@ -14924,6 +15092,8 @@
                 "required": [
                   "title",
                   "body",
+                  "originalLocale",
+                  "translations",
                   "publisherGroupId",
                   "audienceMembership",
                   "visibility",
@@ -15051,6 +15221,21 @@
                   },
                   "body": {
                     "$ref": "#/components/schemas/RichTextDocument"
+                  },
+                  "originalLocale": {
+                    "type": "string",
+                    "enum": [
+                      "en",
+                      "sv",
+                      "de"
+                    ]
+                  },
+                  "translations": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/PostVariant"
+                    },
+                    "maxItems": 2
                   },
                   "publisherGroupId": {
                     "type": "string",
@@ -15182,6 +15367,8 @@
                 "required": [
                   "title",
                   "body",
+                  "originalLocale",
+                  "translations",
                   "publisherGroupId",
                   "audienceMembership",
                   "visibility",
@@ -15539,6 +15726,15 @@
                   "pinned": {
                     "type": "boolean"
                   },
+                  "locale": {
+                    "type": "string",
+                    "enum": [
+                      "en",
+                      "sv",
+                      "de"
+                    ],
+                    "default": "sv"
+                  },
                   "replacement": {
                     "type": "object",
                     "properties": {
@@ -15764,6 +15960,20 @@
             "required": false,
             "name": "unread",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "sv",
+                "de"
+              ],
+              "default": "sv"
+            },
+            "required": false,
+            "name": "locale",
+            "in": "query"
           }
         ],
         "responses": {
@@ -15816,6 +16026,20 @@
             "required": true,
             "name": "postId",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "en",
+                "sv",
+                "de"
+              ],
+              "default": "sv"
+            },
+            "required": false,
+            "name": "locale",
+            "in": "query"
           }
         ],
         "responses": {
@@ -15825,6 +16049,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PostView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
                 }
               }
             }
@@ -15889,6 +16123,15 @@
                       "pattern": "^[A-Za-z0-9_-]{1,128}$/u"
                     },
                     "maxItems": 50
+                  },
+                  "locale": {
+                    "type": "string",
+                    "enum": [
+                      "en",
+                      "sv",
+                      "de"
+                    ],
+                    "default": "sv"
                   }
                 },
                 "required": [

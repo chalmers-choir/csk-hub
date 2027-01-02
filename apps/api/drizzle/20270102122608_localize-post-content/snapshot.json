@@ -1,0 +1,381 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "85068ed1-15ed-4f9e-a43f-5cd4384acd35",
+  "prevIds": [
+    "cd0b4e44-fdd1-4313-a98e-b22368a9b923"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "post_locale"
+      ],
+      "writes": [
+        "s|enum|public.post_locale",
+        "n|enum|public.post_locale",
+        "e|enum|public.post_locale",
+        "n|type|public.post_locale"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "post_content"
+      ],
+      "writes": [
+        "s|tbl|public.post_content",
+        "n|tbl|public.post_content",
+        "e|tbl|public.post_content",
+        "n|rel|public.post_content",
+        "n|type|public.post_content",
+        "n|rel|public.post_content_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.post_locale"
+      ]
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "post",
+        "post_body_search_idx"
+      ],
+      "writes": [
+        "s|idx|public.post_body_search_idx",
+        "n|idx|public.post_body_search_idx",
+        "e|idx|public.post_body_search_idx",
+        "n|rel|public.post_body_search_idx"
+      ],
+      "reads": [
+        "e|tbl|public.post",
+        "n|sch|public",
+        "e|col|public.post.body_search"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "post",
+        "original_locale"
+      ],
+      "writes": [
+        "s|col|public.post.original_locale",
+        "n|col|public.post.original_locale",
+        "e|col|public.post.original_locale"
+      ],
+      "reads": [
+        "n|tbl|public.post",
+        "n|sch|public",
+        "n|enum|public.post_locale"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "post",
+        "title"
+      ],
+      "writes": [
+        "s|col|public.post.title",
+        "n|col|public.post.title",
+        "e|col|public.post.title"
+      ],
+      "reads": [
+        "n|tbl|public.post",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "post",
+        "body"
+      ],
+      "writes": [
+        "s|col|public.post.body",
+        "n|col|public.post.body",
+        "e|col|public.post.body"
+      ],
+      "reads": [
+        "n|tbl|public.post",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "post",
+        "body_search"
+      ],
+      "writes": [
+        "s|col|public.post.body_search",
+        "n|col|public.post.body_search",
+        "e|col|public.post.body_search"
+      ],
+      "reads": [
+        "n|tbl|public.post",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "post_content",
+        "post_content_search_idx"
+      ],
+      "writes": [
+        "s|idx|public.post_content_search_idx",
+        "n|idx|public.post_content_search_idx",
+        "e|idx|public.post_content_search_idx",
+        "n|rel|public.post_content_search_idx"
+      ],
+      "reads": [
+        "n|tbl|public.post_content",
+        "n|sch|public",
+        "n|col|public.post_content.search_vector"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "post_content"
+      ],
+      "writes": [
+        "s|fk|public.post_content.post_content_post_id_post_id_fkey",
+        "n|fk|public.post_content.post_content_post_id_post_id_fkey",
+        "e|fk|public.post_content.post_content_post_id_post_id_fkey",
+        "n|con|public.post_content.post_content_post_id_post_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.post_content",
+        "n|sch|public",
+        "n|tbl|public.post",
+        "n|sch|public",
+        "n|col|public.post_content.post_id",
+        "n|col|public.post.id",
+        "e|uniqueness|public.post.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "post_content",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "post_locale",
+        "values": [
+          "en",
+          "sv",
+          "de"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "post",
+        "name": "original_locale",
+        "type": "post_locale",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "post_content",
+        "name": "post_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "post_content",
+        "name": "locale",
+        "type": "post_locale",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "post_content",
+        "name": "title",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "post_content",
+        "name": "body",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "post_content",
+        "name": "search_vector",
+        "type": "tsvector",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": {
+          "as": "to_tsvector(case \"locale\" when 'sv' then 'swedish'::regconfig when 'en' then 'english'::regconfig when 'de' then 'german'::regconfig end, \"title\") || to_tsvector(case \"locale\" when 'sv' then 'swedish'::regconfig when 'en' then 'english'::regconfig when 'de' then 'german'::regconfig end, jsonb_path_query_array(\"body\", 'strict $.**.text')::text)",
+          "type": "stored"
+        },
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "post_content",
+        "name": "post_content_search_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "search_vector",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "gin",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "post_content",
+        "name": "post_content_post_id_post_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "post_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "post",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "post_content",
+        "name": "post_content_pkey",
+        "columns": [
+          "post_id",
+          "locale"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"post\",\"title\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"post\",\"body\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"post\",\"body_search\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"post_body_search_idx\"]"
+    }
+  ]
+}

@@ -132,6 +132,20 @@ These readership rules apply equally to the feed, search and direct links. Unrea
 and unread expiry information cover only the Posts that are for the member, so a Post with targets is never unread
 for others who can read it. The editor requires the editing authority shown below.
 
+## Languages
+
+A Post has one original language (Swedish, English or German) and optionally authored translations.
+Each language has its own title and editor document. The publisher, audience, visibility, publication,
+revision, discussion, reactions, pin and read markers belong to the Post itself. News, Home, details
+and references use the reader's current browser language, falling back to the original. Notifications
+instead use the recipient's saved language, with the same fallback. Search indexes every version's
+title and document text using its language's stemming, without duplicating results.
+
+The editor changes every language together under the same revision check. Adding a translation alone
+does not change the edit timestamp; changing or removing existing content does. Translation changes
+do not republish the Post. Mentions are compared across all versions, so translating a mention does
+not notify the same person twice.
+
 ## Editing, recall and discard
 
 | State | Who may read and edit? | Who may publish or republish? |

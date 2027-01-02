@@ -9,7 +9,7 @@ import { ownDraftsQuery } from "./queries"
 /** The reader's own unpublished Posts, and the Recalled Group Posts they manage. Nobody else's. */
 export function OwnDrafts() {
   const t = useTranslations("Posts")
-  const { data: drafts } = useSuspenseQuery(ownDraftsQuery)
+  const { data: drafts } = useSuspenseQuery(ownDraftsQuery())
   if (drafts.length === 0) return null
 
   return (

@@ -1,3 +1,4 @@
+import { defaultLocale, type Locale } from "@csk-hub/shared/core/i18n/locales"
 import { and, desc, isNotNull, type SQL, sql } from "drizzle-orm"
 import { z } from "zod"
 import { post } from "@/core/db/schema/posts"
@@ -45,8 +46,9 @@ export async function listNewsFeed(
     query,
     after,
     limit = NEWS_FEED_PAGE_SIZE,
-    scope = "personal"
-  }: { query?: string; after?: NewsFeedCursor | null; limit?: number; scope?: "personal" | "all" } = {}
+    scope = "personal",
+    locale = defaultLocale
+  }: { query?: string; after?: NewsFeedCursor | null; limit?: number; scope?: "personal" | "all"; locale?: Locale } = {}
 ): Promise<{
   entries: (NewsFeedEntry & { unread: boolean })[]
   pinnedItems: (NewsFeedEntry & { unread: boolean })[]
@@ -54,11 +56,12 @@ export async function listNewsFeed(
 }> {
   const filters: SQL[] = []
   if (query) {
-    // The query is the reader's own words in web-search syntax, so it is bound, never spliced in.
-    const terms = sql`websearch_to_tsquery('swedish', ${query})`
-    // One vector for title and body, so a query's words may fall in either, and need no migration.
-    // shortcut: this skips the `body_search` GIN index; fold the title into the generated column if the feed grows large.
-    filters.push(sql`(to_tsvector('swedish', ${post.title}) || ${post.bodySearch}) @@ ${terms}`)
+    // Each language branch matches the indexed vector directly; EXISTS keeps Posts unique before paging.
+    filters.push(sql`exists (select 1 from post_content search where search.post_id = ${post.id} and (
+      (search.locale = 'sv' and search.search_vector @@ websearch_to_tsquery('swedish', ${query})) or
+      (search.locale = 'en' and search.search_vector @@ websearch_to_tsquery('english', ${query})) or
+      (search.locale = 'de' and search.search_vector @@ websearch_to_tsquery('german', ${query}))
+    ))`)
   }
   // Microseconds, not a JavaScript Date, so Posts published within one millisecond keep their order.
   const cursor = sql<string>`to_char(${post.publishedAt} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`
@@ -79,7 +82,8 @@ export async function listNewsFeed(
           ? await selectPublishedCandidates(
               tx,
               { ...publishedPostColumns, cursor, unread, asOf },
-              and(publishedPostAudience(tx, actor, relationships), isNotNull(post.pinnedAt), ...filters)
+              and(publishedPostAudience(tx, actor, relationships), isNotNull(post.pinnedAt), ...filters),
+              locale
             ).orderBy(desc(post.publishedAt), desc(post.id))
           : []
       if (after) {
@@ -93,7 +97,8 @@ export async function listNewsFeed(
       const rows = await selectPublishedCandidates(
         tx,
         { ...publishedPostColumns, cursor, unread, asOf },
-        and(publishedPostVisibility(tx, reader, relationships), ...filters)
+        and(publishedPostVisibility(tx, reader, relationships), ...filters),
+        locale
       )
         // The id breaks ties, so a Post never shows twice or goes missing across pages.
         .orderBy(...(scope === "personal" ? [desc(unread)] : []), desc(post.publishedAt), desc(post.id))
@@ -122,7 +127,8 @@ export async function listNewsFeed(
 export async function listLatestPosts(
   { database, withAccess }: PostAccess,
   count: number,
-  unreadOnly = false
+  unreadOnly = false,
+  locale: Locale = defaultLocale
 ): Promise<Omit<NewsFeedEntry, "body" | "targets">[]> {
   return withAccess(
     async (access, tx) => {
@@ -133,7 +139,8 @@ export async function listLatestPosts(
         columns,
         unreadOnly
           ? and(publishedPostAudience(tx, actor, relationships), unreadBy(tx, actor.userId))
-          : publishedPostVisibility(tx, { ...actor, isAdmin: false }, relationships)
+          : publishedPostVisibility(tx, { ...actor, isAdmin: false }, relationships),
+        locale
       )
         .orderBy(desc(post.publishedAt), desc(post.id))
         .limit(count)

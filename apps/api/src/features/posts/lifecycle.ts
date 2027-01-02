@@ -1,4 +1,3 @@
-import type { RichTextDocument } from "@csk-hub/shared/features/rich-text/document"
 import { isPrivateAudience } from "@csk-hub/shared/core/org-structure"
 import { NOBODY_ELSE } from "@csk-hub/shared/shared/visibility"
 import { and, eq, or, sql } from "drizzle-orm"
@@ -9,9 +8,10 @@ import { post, postTarget, postTargetColumns } from "@/core/db/schema/posts"
 import { listGroupNames } from "@/features/org-structure"
 import { queuePostEdit, queuePostPublication, queuePostRefresh } from "./refresh"
 import { isPostId } from "./post-id"
+import { type LocalizedPostContent, postVariants, readVariants, saveVariants, variantsChanged } from "./content"
 
 /** Validated content with its publisher and audience, which never default to all of CSK. */
-export type PostContent = { title: string; body: RichTextDocument } & PostAddress
+export type PostContent = LocalizedPostContent & PostAddress
 type SavedPost = { id: string }
 
 const publicationColumns = {
@@ -28,7 +28,7 @@ const publicationColumns = {
 
 function findPublicationForUpdate(tx: Database, id: string) {
   return tx
-    .select({ ...publicationColumns, body: post.body })
+    .select(publicationColumns)
     .from(post)
     .where(and(eq(post.id, id), eq(post.status, "Published")))
     .for("update")
@@ -64,13 +64,14 @@ export async function createPost(
   return database.transaction(async (tx) => {
     const { targets } = input.content
     const content = await storedContent(tx, input.content)
-    const { title, body } = content
+    const { title, body, translations, ...address } = content
+    const text = { title, body, translations, originalLocale: content.originalLocale }
     // Unread Posts compare publication times with the database clock, so it stamps them too.
     const now = input.publish ? sql`now()` : null
     const [created] = await tx
       .insert(post)
       .values({
-        ...content,
+        ...address,
         authorId: input.authorId,
         status: input.publish ? "Published" : "Draft",
         publishedAt: now,
@@ -78,9 +79,9 @@ export async function createPost(
       })
       .returning(publicationColumns)
     if (!created) throw new Error("The post insert returned no row.")
+    await saveVariants(tx, created.id, postVariants(text))
     await replaceTargets(tx, created.id, targets)
-    if (input.publish)
-      await queuePostPublication(tx, { post: created, targets }, { title, body, savedBy: input.authorId })
+    if (input.publish) await queuePostPublication(tx, { post: created, targets }, { ...text, savedBy: input.authorId })
     return { id: created.id }
   })
 }
@@ -93,14 +94,18 @@ async function saveContent(
   return database.transaction(async (tx) => {
     const { targets } = input.content
     const content = await storedContent(tx, input.content)
-    const { title, body } = content
+    const { title, body, translations, ...address } = content
+    const text = { title, body, translations, originalLocale: content.originalLocale }
     const [previous] = input.draft ? [] : await findPublicationForUpdate(tx, input.postId)
     if (!input.draft && !previous) return null
     const oldTargets = await readTargets(tx, input.postId)
+    const previousVariants = await readVariants(tx, input.postId)
+    const nextVariants = postVariants(text)
+    const contentChanged = variantsChanged(previousVariants, nextVariants)
     const audienceChanged = sql`(${!samePostTargets(oldTargets, targets)}
       or ${post.audienceMembership} is distinct from ${JSON.stringify(content.audienceMembership)}::jsonb
       or ${post.audienceAll} is distinct from ${content.audienceAll})`
-    const changed = sql`(${post.title} is distinct from ${content.title} or ${post.body} is distinct from ${JSON.stringify(content.body)}::jsonb
+    const changed = sql`(${contentChanged} or ${post.originalLocale} is distinct from ${content.originalLocale}
       or ${post.visibility} is distinct from ${JSON.stringify(content.visibility)}::jsonb
       or ${audienceChanged})`
     const edited = sql`${changed} and ${post.status} <> 'Draft'`
@@ -111,7 +116,7 @@ async function saveContent(
     const [saved] = await tx
       .update(post)
       .set({
-        ...content,
+        ...address,
         // An audience change must not move an occupied pin slot to a different audience.
         pinnedAt: sql`case when ${audienceChanged} then null else ${post.pinnedAt} end`,
         editedAt: sql`case when ${edited} then now() else ${post.editedAt} end`,
@@ -128,11 +133,17 @@ async function saveContent(
       .where(and(eq(post.id, input.postId), state))
       .returning(publicationColumns)
     if (!saved) return null
+    await saveVariants(tx, saved.id, nextVariants, previousVariants)
     await replaceTargets(tx, saved.id, targets)
     const publication = { post: saved, targets }
-    const savedText = { title, body, savedBy: input.actorId }
+    const savedText = { ...text, savedBy: input.actorId }
     if (previous)
-      await queuePostEdit(tx, { post: previous, targets: oldTargets, body: previous.body }, publication, savedText)
+      await queuePostEdit(
+        tx,
+        { post: previous, targets: oldTargets, variants: previousVariants },
+        publication,
+        savedText
+      )
     // Both stamps come from one statement's now(), so they match only on first publication.
     else if (input.publish && saved.firstPublishedAt?.getTime() === saved.publishedAt?.getTime())
       await queuePostPublication(tx, publication, savedText)

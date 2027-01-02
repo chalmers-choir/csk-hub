@@ -11,7 +11,7 @@ import type { RichTextDocument } from "@csk-hub/shared/features/rich-text/docume
 import { memoryStorage } from "@chalmers-choir/storage"
 import { avatarFileId } from "@csk-hub/shared/shared/avatar-url"
 import { verifyPassword } from "better-auth/crypto"
-import { eq } from "drizzle-orm"
+import { and, eq, getTableColumns } from "drizzle-orm"
 import { fakeRemoteUrl, runCli } from "@/cli/test-support"
 import { inPostAudience, isPostOpenTo } from "@/core/authz/post-audience"
 import { postPolicies } from "@/core/authz/post-policies"
@@ -40,7 +40,7 @@ import {
   messageReaction
 } from "@/core/db/schema/messaging"
 import { group, positionAppointment } from "@/core/db/schema/org-structure"
-import { post, postTarget } from "@/core/db/schema/posts"
+import { post, postContent, postTarget } from "@/core/db/schema/posts"
 import { voiceCapability } from "@/core/db/schema/voice"
 import { userSignIn } from "@/core/db/schema/user-sign-in"
 import { listActiveAudience } from "@/features/events/responses"
@@ -247,8 +247,9 @@ describe.skipIf(!database)("complete local demo seed", () => {
     const visible = await db.transaction(async (tx) => {
       const relationships = await getPostAuthorizationFacts(tx, left.id)
       return tx
-        .select({ title: post.title })
+        .select({ title: postContent.title })
         .from(post)
+        .innerJoin(postContent, and(eq(postContent.postId, post.id), eq(postContent.locale, post.originalLocale)))
         .where(publishedPostVisibility(tx, { userId: left.id, isAdmin: false }, relationships))
     })
     expect(visible.map(({ title }) => title).sort()).toEqual([
@@ -264,8 +265,9 @@ describe.skipIf(!database)("complete local demo seed", () => {
         const relationships = await getPostAuthorizationFacts(tx, id)
         const actor = { userId: id, isAdmin: role === "admin" }
         return tx
-          .select({ title: post.title })
+          .select({ title: postContent.title })
           .from(post)
+          .innerJoin(postContent, and(eq(postContent.postId, post.id), eq(postContent.locale, post.originalLocale)))
           .where(publishedPostVisibility(tx, actor, relationships))
       })
       readable.set(id, new Set(visible.map(({ title }) => title)))
@@ -280,7 +282,10 @@ describe.skipIf(!database)("complete local demo seed", () => {
       const readers = DEMO_ACCOUNTS.filter(({ id }) => readable.get(id)?.has(title)).map(({ id }) => id)
       expect(readers).toEqual([accountId("admin"), accountId(name)])
     }
-    const states = await db.select().from(post)
+    const states = await db
+      .select({ ...getTableColumns(post), title: postContent.title, body: postContent.body })
+      .from(post)
+      .innerJoin(postContent, and(eq(postContent.postId, post.id), eq(postContent.locale, post.originalLocale)))
     expect(states.filter(({ status }) => status === "Draft")).toHaveLength(3)
     expect(states.filter(({ status }) => status === "Recalled")).toHaveLength(1)
     expect(states.filter(({ editedAt }) => editedAt)).toHaveLength(1)
@@ -309,7 +314,10 @@ describe.skipIf(!database)("complete local demo seed", () => {
 
   test("only has Posts that their authors may publish that way", async () => {
     const targets = await db.select().from(postTarget)
-    for (const row of await db.select().from(post)) {
+    for (const row of await db
+      .select({ ...getTableColumns(post), title: postContent.title, body: postContent.body })
+      .from(post)
+      .innerJoin(postContent, and(eq(postContent.postId, post.id), eq(postContent.locale, post.originalLocale)))) {
       const [author] = await db
         .select()
         .from(user)
@@ -403,7 +411,10 @@ describe.skipIf(!database)("complete local demo seed", () => {
   })
 
   test("seeds readable fictional mentions and links in Posts, Events and encrypted Messages without notifications", async () => {
-    const posts = await db.select().from(post)
+    const posts = await db
+      .select({ ...getTableColumns(post), title: postContent.title, body: postContent.body })
+      .from(post)
+      .innerJoin(postContent, and(eq(postContent.postId, post.id), eq(postContent.locale, post.originalLocale)))
     const events = await db.select().from(event)
     const users = new Set((await db.select().from(user)).filter(({ banned }) => !banned).map(({ id }) => id))
     const linksIn = (document: RichTextDocument | null | undefined): string[] => {
@@ -632,7 +643,11 @@ describe.skipIf(!database)("complete local demo seed", () => {
   }, 30_000)
 
   test("distinguishes visibility from the targeted audience", async () => {
-    const [row] = await db.select().from(post).where(eq(post.title, "Alla basar: vi behöver fler till giget"))
+    const [row] = await db
+      .select({ ...getTableColumns(post), title: postContent.title, body: postContent.body })
+      .from(post)
+      .innerJoin(postContent, and(eq(postContent.postId, post.id), eq(postContent.locale, post.originalLocale)))
+      .where(eq(postContent.title, "Alla basar: vi behöver fler till giget"))
     if (!row) throw new Error("Missing targeted demo post")
     const targets = await db.select().from(postTarget).where(eq(postTarget.postId, row.id))
     const actor = { userId: accountId("webmasteriet"), isAdmin: false }
@@ -671,8 +686,19 @@ describe.skipIf(!database)("complete local demo seed", () => {
     ).not.toBeNull()
   })
 
+  test("includes English-only and multilingual original Posts", async () => {
+    const all = await db.select().from(postContent)
+    const welcome = all.filter(({ postId }) => postId === seedId("post:Välkommen till en ny körtermin"))
+    expect(welcome.map(({ locale }) => locale).sort()).toEqual(["de", "en", "sv"])
+    const archive = all.filter(({ postId }) => postId === seedId("post:Arkivariet efterlyser gamla konsertprogram"))
+    expect(archive.map(({ locale }) => locale)).toEqual(["en"])
+  })
+
   test("publishes varied valid documents, then reruns without duplicates or overwriting edited fixtures", async () => {
-    const posts = await db.select().from(post)
+    const posts = await db
+      .select({ ...getTableColumns(post), title: postContent.title, body: postContent.body })
+      .from(post)
+      .innerJoin(postContent, and(eq(postContent.postId, post.id), eq(postContent.locale, post.originalLocale)))
     const users = await db.select().from(user)
     expect(posts).toHaveLength(44)
     for (const row of posts) {
@@ -684,7 +710,10 @@ describe.skipIf(!database)("complete local demo seed", () => {
     if (!pinned) throw new Error("Missing demo pin")
     await db.update(post).set({ pinnedAt: null }).where(eq(post.id, pinned.id))
     const first = posts[0] as typeof post.$inferSelect
-    await db.update(post).set({ title: "Locally edited announcement" }).where(eq(post.id, first.id))
+    await db
+      .update(postContent)
+      .set({ title: "Locally edited announcement" })
+      .where(and(eq(postContent.postId, first.id), eq(postContent.locale, first.originalLocale)))
     const recentSignIn = new Date()
     await db
       .update(userSignIn)
@@ -748,11 +777,26 @@ describe.skipIf(!database)("complete local demo seed", () => {
     expect(await db.select().from(userPreferences).orderBy(userPreferences.userId)).toEqual(before.preferences)
     expect(await db.select().from(changeLog).orderBy(changeLog.id)).toEqual(before.log)
     expect(await db.select().from(event).orderBy(event.id)).toEqual(before.events)
-    expect(await db.select().from(post).where(eq(post.id, first.id))).toMatchObject([
-      { title: "Locally edited announcement" }
-    ])
-    expect(await db.select().from(post)).toHaveLength(44)
-    expect(await db.select().from(post).where(eq(post.id, pinned.id))).toMatchObject([{ pinnedAt: null }])
+    expect(
+      await db
+        .select({ ...getTableColumns(post), title: postContent.title, body: postContent.body })
+        .from(post)
+        .innerJoin(postContent, and(eq(postContent.postId, post.id), eq(postContent.locale, post.originalLocale)))
+        .where(eq(post.id, first.id))
+    ).toMatchObject([{ title: "Locally edited announcement" }])
+    expect(
+      await db
+        .select({ ...getTableColumns(post), title: postContent.title, body: postContent.body })
+        .from(post)
+        .innerJoin(postContent, and(eq(postContent.postId, post.id), eq(postContent.locale, post.originalLocale)))
+    ).toHaveLength(44)
+    expect(
+      await db
+        .select({ ...getTableColumns(post), title: postContent.title, body: postContent.body })
+        .from(post)
+        .innerJoin(postContent, and(eq(postContent.postId, post.id), eq(postContent.locale, post.originalLocale)))
+        .where(eq(post.id, pinned.id))
+    ).toMatchObject([{ pinnedAt: null }])
   })
 
   test("ops runs the complete demo, with annual groups from two years back to the next year", async () => {

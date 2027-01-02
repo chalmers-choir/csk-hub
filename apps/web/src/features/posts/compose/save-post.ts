@@ -1,3 +1,6 @@
+import type { Locale } from "@csk-hub/shared/core/i18n/locales"
+import { postDocument } from "@csk-hub/shared/features/posts/post-document"
+import { POST_TITLE_MAX_LENGTH } from "@csk-hub/shared/features/posts/compose/schemas"
 import { createPost, editPublishedPost, type RichTextDocument, saveDraft } from "@csk-hub/api-client"
 import { type PostFormInput, postFormSchema } from "@csk-hub/shared/features/posts/compose/schemas"
 import { validationMessageIds } from "@csk-hub/shared/shared/schemas"
@@ -13,7 +16,13 @@ import type { PostAddress } from "./post-address"
  */
 
 /** What the Post form holds. `body` is the editor's document, or nothing before a word is written. */
-export type PostFormValues = { title: string; body: RichTextDocument | undefined } & PostAddress
+export type TranslationForm = { locale: Locale; title: string; body: RichTextDocument | undefined }
+export type PostFormValues = {
+  title: string
+  body: RichTextDocument | undefined
+  originalLocale: Locale
+  translations: TranslationForm[]
+} & PostAddress
 
 /**
  * A save from the Post form. `publish` is set by the Publish button; anything else keeps a draft.
@@ -84,7 +93,17 @@ export function postFormFailure(result: ApiResult<unknown>): PostFormFailure {
  * audience; drafts may not. The API checks all of this again.
  */
 function validated(
-  { title, body, publisherGroupId, visibility, audienceAll, audienceMembership, targets }: PostFormValues,
+  {
+    title,
+    body,
+    originalLocale,
+    translations,
+    publisherGroupId,
+    visibility,
+    audienceAll,
+    audienceMembership,
+    targets
+  }: PostFormValues,
   audienceRequired: boolean
 ) {
   const input = postFormSchema.safeParse({
@@ -106,7 +125,16 @@ function validated(
   }
   if (audienceRequired && !input.data.audienceAll && input.data.targets.length === 0)
     throw new PostFormFailure("formInvalid", { audienceRequired: true })
-  return requestBody(input.data)
+  const seen = new Set([originalLocale])
+  const variants = translations.map((variant) => {
+    const title = variant.title.trim()
+    const body = variant.body && postDocument.parse(JSON.stringify(variant.body))
+    if (!body || !title || title.length > POST_TITLE_MAX_LENGTH || seen.has(variant.locale))
+      throw new PostFormFailure("formInvalid")
+    seen.add(variant.locale)
+    return { locale: variant.locale, title, body }
+  })
+  return { ...requestBody(input.data), originalLocale, translations: variants }
 }
 
 function requestBody({

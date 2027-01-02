@@ -8,6 +8,8 @@ import {
   PastGroupTypeSchema,
   postIdParams,
   PostPermissionsSchema,
+  PostLocaleSchema,
+  PostVariantSchema,
   RichTextDocumentSchema,
   VoiceCapabilitySchema
 } from "./schemas"
@@ -58,6 +60,8 @@ const EditablePostSchema = z
       id: z.string(),
       title: z.string(),
       body: RichTextDocumentSchema,
+      originalLocale: PostLocaleSchema,
+      translations: z.array(PostVariantSchema),
       state: z.enum(["draft", "published"]),
       savedAt: instant(),
       publisherGroupId: z.string().nullable(),
@@ -81,7 +85,12 @@ const listOwnDraftsRoute = createRoute({
   operationId: "listOwnDrafts",
   summary: "The caller's private Drafts and the Recalled Group Posts they manage, most recently saved first.",
   tags: ["posts"],
-  responses: { 200: jsonResponse("The unpublished Posts.", OwnDraftsSchema), 401: errorResponses[401] }
+  request: { query: z.object({ locale: PostLocaleSchema.default("sv") }) },
+  responses: {
+    200: jsonResponse("The unpublished Posts.", OwnDraftsSchema),
+    400: errorResponses[400],
+    401: errorResponses[401]
+  }
 })
 
 const getPostComposeOptionsRoute = createRoute({
@@ -115,7 +124,7 @@ const getEditablePostRoute = createRoute({
 export const postEditorRouter = createRouter()
   .openapi(listOwnDraftsRoute, async (c) => {
     const access = postAccess(c.var.services.database, c.var.actor)
-    const drafts = await listOwnDrafts(access)
+    const drafts = await listOwnDrafts(access, c.req.valid("query").locale)
     return c.json({ items: drafts.map((draft) => ({ ...draft, savedAt: draft.savedAt.toISOString() })) }, 200)
   })
   .openapi(getPostComposeOptionsRoute, async (c) => {

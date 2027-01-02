@@ -1,5 +1,5 @@
 import { type Browser, expect, type Page, test } from "@playwright/test"
-import { fixtures, holdBack, mark, marker, primaryNavigation, signIn, skeletons, sql } from "./support"
+import { chooseLocale, fixtures, holdBack, mark, marker, primaryNavigation, signIn, skeletons, sql } from "./support"
 
 const { author, listener, admin, tenor } = fixtures
 
@@ -232,8 +232,9 @@ test("an Admin pins a choir Post once, its audience sees it, and replacement nee
   const choir = await sql('select id from "group" where name = $1', [choirName])
   async function publishToChoir(title: string) {
     const inserted = await sql(
-      `insert into post (title, body, status, audience_all, author_id, published_at, first_published_at)
-       values ($1, '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"New notice"}]}]}'::jsonb, 'Published', false, $2, now(), now()) returning id`,
+      `with inserted as (insert into post (original_locale, status, audience_all, author_id, published_at, first_published_at)
+     values ('en', 'Published', false, $2, now(), now()) returning id)
+     insert into post_content (post_id, locale, title, body) select id, 'en', $1, '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"New notice"}]}]}'::jsonb from inserted returning post_id as id`,
       [title, admin.id]
     )
     const id: string = inserted.rows[0].id
@@ -334,8 +335,9 @@ test("saving over someone else's newer change keeps the Member's text and says w
 test("recalling a personal Post drops the old editor revision before immediately discarding its Draft", async () => {
   const title = `Recall and discard ${run}`
   const { rows } = await sql(
-    `insert into post (title, body, status, audience_all, author_id, published_at, first_published_at)
-     values ($1, '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"An old notice"}]}]}'::jsonb, 'Published', true, $2, now(), now()) returning id`,
+    `with inserted as (insert into post (original_locale, status, audience_all, author_id, published_at, first_published_at)
+     values ('en', 'Published', true, $2, now(), now()) returning id)
+     insert into post_content (post_id, locale, title, body) select id, 'en', $1, '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"An old notice"}]}]}'::jsonb from inserted returning post_id as id`,
     [title, author.id]
   )
   const id = rows[0].id as string
@@ -421,9 +423,12 @@ test("scrolling the last post into view loads the next page automatically", asyn
   }
   const choir = await sql('select id from "group" where name = $1', [choirName])
   const inserted = await sql(
-    `insert into post (title, body, author_id, audience_all, status, published_at, first_published_at)
-     select $1 || ' ' || number, $2::jsonb, $3, false, 'Published', now() - number * interval '1 second', now() - number * interval '1 second'
-     from generate_series(1, 21) as number returning id`,
+    `with fixture as (select gen_random_uuid() id, $1 || ' ' || number title, $2::jsonb body, now() - number * interval '1 second' at
+     from generate_series(1, 21) as number), inserted as (
+       insert into post(id, original_locale, author_id, audience_all, status, published_at, first_published_at)
+       select id, 'en', $3, false, 'Published', at, at from fixture returning id)
+     insert into post_content(post_id, locale, title, body)
+     select fixture.id, 'en', title, body from fixture join inserted using (id) returning post_id as id, title`,
     [keyword, JSON.stringify(body), author.id]
   )
   for (const row of inserted.rows)
@@ -442,8 +447,9 @@ test("a Post opens from the feed before its own read answers, which then brings 
   const text = `All of the text ${run}`
   const body = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text }] }] }
   const inserted = await sql(
-    `insert into post (title, body, author_id, audience_all, status, published_at, first_published_at)
-     values ($1, $2::jsonb, $3, true, 'Published', now(), now()) returning id`,
+    `with inserted as (insert into post (original_locale, author_id, audience_all, status, published_at, first_published_at)
+     values ('en', $3, true, 'Published', now(), now()) returning id)
+     insert into post_content (post_id, locale, title, body) select id, 'en', $1, $2::jsonb from inserted returning post_id as id`,
     [title, JSON.stringify(body), author.id]
   )
   const id = inserted.rows[0].id
@@ -476,4 +482,34 @@ test("a Post opens from the feed before its own read answers, which then brings 
   await writing.getByRole("link", { name: new RegExp(title) }).click()
   await expect(writing.getByRole("heading", { name: "Page not found" })).toBeVisible()
   await expect(post).toHaveCount(0)
+})
+
+test("authors can add a translation and readers see their browser language or original fallback", async () => {
+  const english = `Multilingual notice ${run}`
+  const swedish = `Flerspråkigt meddelande ${run}`
+  await chooseLocale(writing, "en")
+  await writing.goto("/news/new?publisher=personal")
+  await expect(writing.getByRole("combobox", { name: "Original language" })).toContainText("English")
+  await address(writing, { kind: "Choir", name: choirName })
+  await write(writing, english, "We rehearse on Saturday.")
+  await writing.getByRole("button", { name: "Add Svenska" }).click()
+  await write(writing, swedish, "Vi repar på lördag.")
+  await writing.getByRole("button", { name: "English", exact: true }).click()
+  await expect(writing.getByLabel("Title")).toHaveValue(english)
+  await writing.getByRole("button", { name: "Publish", exact: true }).click()
+  await expect(writing).toHaveURL(/\/news\/[0-9a-f-]+$/)
+  const link = new URL(writing.url()).pathname
+  await sql(
+    `insert into user_preferences (user_id, preferences) values ($1,'{"locale":"en"}'::jsonb)
+    on conflict (user_id) do update set preferences = user_preferences.preferences || excluded.preferences`,
+    [listener.id]
+  )
+  await chooseLocale(listening, "sv")
+  await listening.goto(link)
+  await expect(listening.getByRole("heading", { name: swedish, exact: true })).toHaveAttribute("lang", "sv")
+  await expect(listening.getByText("Vi repar på lördag.", { exact: true })).toBeVisible()
+  await chooseLocale(listening, "de")
+  await listening.goto(link)
+  await expect(listening.getByRole("heading", { name: english, exact: true })).toHaveAttribute("lang", "en")
+  await expect(listening.getByText("Original: English", { exact: true })).toBeVisible()
 })

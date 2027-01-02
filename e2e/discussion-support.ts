@@ -9,8 +9,9 @@ export async function publishPost(authorId: string, post: { title?: string; para
   const { title = randomUUID(), paragraphs = [] } = post
   const content = paragraphs.map((text) => ({ type: "paragraph", content: [{ type: "text", text }] }))
   const { rows } = await sql(
-    `insert into post (title, body, author_id, audience_all, status, published_at, first_published_at)
-     values ($1, $2::jsonb, $3, false, 'Published', now(), now()) returning id`,
+    `with inserted as (insert into post (original_locale, author_id, audience_all, status, published_at, first_published_at)
+     values ('en', $3, false, 'Published', now(), now()) returning id)
+     insert into post_content (post_id, locale, title, body) select id, 'en', $1, $2::jsonb from inserted returning post_id as id`,
     [title, JSON.stringify({ type: "doc", content }), authorId]
   )
   return rows[0].id as string

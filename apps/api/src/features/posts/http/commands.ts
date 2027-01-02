@@ -32,7 +32,7 @@ import {
 } from "../compose/commands"
 import type { PostContent } from "../lifecycle"
 import { postAccess } from "./context"
-import { postIdParams, RichTextDocumentSchema } from "./schemas"
+import { postIdParams, RichTextDocumentSchema, PostLocaleSchema, PostVariantSchema } from "./schemas"
 
 const PostAddressFields = {
   publisherGroupId: z.uuid().nullable(),
@@ -52,6 +52,8 @@ const PostAddressFields = {
 const PostContentSchema = z.object({
   title: z.string().trim().min(1).max(POST_TITLE_MAX_LENGTH),
   body: RichTextDocumentSchema,
+  originalLocale: PostLocaleSchema,
+  translations: z.array(PostVariantSchema).max(2),
   ...PostAddressFields
 })
 
@@ -80,16 +82,27 @@ const writeFailures = {
 function readContent(c: Context, input: z.infer<typeof PostContentSchema>, audienceRequired: boolean) {
   const body = postDocument.parse(JSON.stringify(input.body))
   const targets = postTargetsSchema.safeParse(input.targets)
+  const seen = new Set([input.originalLocale])
+  const translations = input.translations.flatMap((variant) => {
+    const parsed = postDocument.parse(JSON.stringify(variant.body))
+    if (!parsed || seen.has(variant.locale)) return []
+    seen.add(variant.locale)
+    return [{ ...variant, body: parsed }]
+  })
   const issues = [
     ...(body ? [] : [{ path: ["body"], code: "invalid_value" }]),
+    ...(translations.length === input.translations.length ? [] : [{ path: ["translations"], code: "invalid_value" }]),
     ...(targets.success ? [] : zodIssues(targets.error, ["targets"]))
   ]
-  if (!body || !targets.success) return { failure: validationFailure(c, issues) }
+  if (!body || !targets.success || translations.length !== input.translations.length)
+    return { failure: validationFailure(c, issues) }
   if (audienceRequired && !input.audienceAll && targets.data.length === 0)
     return { failure: validationFailure(c, [{ path: ["targets"], code: validationMessageIds.audienceRequired }]) }
   const content: PostContent = {
     title: input.title,
     body,
+    originalLocale: input.originalLocale,
+    translations,
     publisherGroupId: input.publisherGroupId,
     audienceMembership: input.audienceMembership,
     visibility: input.visibility,

@@ -4,7 +4,7 @@ import type { JSONContent } from "@tiptap/core"
 import { and, asc, eq, inArray, isNull, or } from "drizzle-orm"
 import type { Db } from "@/core/db/client"
 import { user } from "@/core/db/schema/auth"
-import { post } from "@/core/db/schema/posts"
+import { post, postContent } from "@/core/db/schema/posts"
 import { CURRENT_MEMBERS, SEED_USERS, type SeedDatabase, seedId } from "./data"
 import { demoMention, demoPostLink, linkNode, paragraph, textNode } from "./references"
 import { runSeed } from "./run"
@@ -295,8 +295,7 @@ export async function seedPosts(database: SeedDatabase) {
         .insert(post)
         .values({
           id: seedId(`post:${PREVIOUS_TITLES[title] ?? title}`),
-          title,
-          body,
+          originalLocale: title === "Arkivariet efterlyser gamla konsertprogram" ? "en" : "sv",
           authorId: authors[index % authors.length]?.id,
           audienceAll: true,
           audienceMembership: CURRENT_MEMBERS,
@@ -308,6 +307,62 @@ export async function seedPosts(database: SeedDatabase) {
         })
         .onConflictDoNothing({ target: post.id })
         .returning({ id: post.id })
+      if (rows[0]) {
+        const postId = rows[0].id
+        if (title === "Arkivariet efterlyser gamla konsertprogram") {
+          await tx.insert(postContent).values({
+            postId,
+            locale: "en",
+            title: "Concert programmes wanted for the archive",
+            body: {
+              type: "doc",
+              content: [
+                paragraph(
+                  textNode(
+                    "Please tell the archives team if you have a concert programme, photograph or note from a previous concert. Include the year and photographer where known."
+                  )
+                )
+              ]
+            }
+          })
+        } else {
+          await tx.insert(postContent).values({ postId, locale: "sv", title, body })
+          if (title === "Välkommen till en ny körtermin") {
+            await tx.insert(postContent).values([
+              {
+                postId,
+                locale: "en",
+                title: "Welcome to a new choir term",
+                body: {
+                  type: "doc",
+                  content: [
+                    paragraph(
+                      textNode(
+                        "We look forward to rehearsals, concerts and activities together. Check your choir and section on your profile, and welcome our new singers."
+                      )
+                    )
+                  ]
+                }
+              },
+              {
+                postId,
+                locale: "de",
+                title: "Willkommen zum neuen Chorsemester",
+                body: {
+                  type: "doc",
+                  content: [
+                    paragraph(
+                      textNode(
+                        "Wir freuen uns auf gemeinsame Proben, Konzerte und Aktivitäten. Prüfe deinen Chor und deine Stimmgruppe im Profil und begrüße unsere neuen Sängerinnen und Sänger."
+                      )
+                    )
+                  ]
+                }
+              }
+            ])
+          }
+        }
+      }
       created += rows.length
     }
     return { created }

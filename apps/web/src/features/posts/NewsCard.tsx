@@ -1,3 +1,5 @@
+import { localeNames } from "@csk-hub/shared/core/i18n/locales"
+import { activeContentLocale } from "@/core/i18n/locale-cookie"
 import { mentionLabel, referenceKey, shortReferenceTitle, useReferenceNames } from "@/features/references"
 import { Link } from "@tanstack/react-router"
 import { useTranslations } from "@/core/i18n/translations"
@@ -49,8 +51,15 @@ export function NewsCard({ entry }: { entry: NewsFeedItem }) {
                 className="size-2.5 shrink-0 rounded-full bg-primary"
               />
             ) : null}
-            <span className="min-w-0">{entry.title}</span>
+            <span className="min-w-0" lang={entry.locale}>
+              {entry.title}
+            </span>
           </CardTitle>
+          {entry.locale !== activeContentLocale() ? (
+            <span className="text-xs text-muted-foreground">
+              {t("originalFallback", { language: localeNames[entry.locale] })}
+            </span>
+          ) : null}
         </CardHeader>
         <CardContent className="flex flex-col gap-2">
           {pending ? (
@@ -59,7 +68,7 @@ export function NewsCard({ entry }: { entry: NewsFeedItem }) {
               <Skeleton className="h-3.5 w-3/5" />
             </div>
           ) : (
-            <p className="line-clamp-4 text-sm leading-relaxed break-words">
+            <p lang={entry.locale} className="line-clamp-4 text-sm leading-relaxed break-words">
               {postPreview(
                 entry.body,
                 (id) => mentionLabel(names.get(referenceKey({ kind: "members", id })), tReferences("unknown")),

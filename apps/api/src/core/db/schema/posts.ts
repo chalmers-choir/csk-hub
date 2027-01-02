@@ -1,3 +1,4 @@
+import { locales } from "@csk-hub/shared/core/i18n/locales"
 import type { PastGroupType } from "@csk-hub/shared/core/org-structure"
 import { ACTIVE_ONLY, type MembershipSelection, NOBODY_ELSE, type Visibility } from "@csk-hub/shared/shared/visibility"
 import type { JSONContent } from "@tiptap/core"
@@ -28,6 +29,8 @@ const tsvector = customType<{ data: string }>({
   }
 })
 
+export const postLocale = pgEnum("post_locale", locales)
+
 /**
  * A Draft is its author's alone, whether it was never published or is a personal Post that was recalled.
  * Recalled is a Group's Post, shared with whoever manages that Group's Posts.
@@ -39,16 +42,8 @@ export const post = pgTable(
   {
     id: uuid("id").defaultRandom().primaryKey(),
     status: postStatus("status").default("Draft").notNull(),
-    title: text("title").notNull(),
-    // The editor's own document, not Markdown or HTML. The posts feature decides which nodes it may
-    // hold and enforces that before the row is written.
-    body: jsonb("body").$type<JSONContent>().notNull(),
-    // Derived by Postgres from the text nodes in `body`, so the index cannot fall out of step with them.
-    // Built-ins only, so drizzle-kit can generate the column: the jsonpath picks out text nodes in
-    // document order, and `to_tsvector` indexes the strings of the array it returns.
-    bodySearch: tsvector("body_search").generatedAlwaysAs(
-      sql`to_tsvector('swedish', jsonb_path_query_array("body", 'strict $.**.text')::text)`
-    ),
+    // The deferred foreign key to post_content is added by 20270102122608_localize-post-content/migration.sql.
+    originalLocale: postLocale("original_locale").notNull(),
     // A Post outlives its author: Erasing a User drops the attribution and keeps the announcement.
     // Null therefore means "author erased"; every insert sets it.
     authorId: text("author_id").references(() => user.id, { onDelete: "set null" }),
@@ -82,7 +77,6 @@ export const post = pgTable(
   },
   (table) => [
     index("post_published_at_idx").on(table.publishedAt.desc()),
-    index("post_body_search_idx").using("gin", table.bodySearch),
     check("post_pinned_check", sql`${table.pinnedAt} is null or ${table.status} = 'Published'`),
     check("post_published_check", sql`(${table.status} = 'Published') = (${table.publishedAt} is not null)`),
     check("post_discarded_check", sql`(${table.status} = 'Discarded') = (${table.discardedAt} is not null)`),
@@ -92,6 +86,25 @@ export const post = pgTable(
       "post_recalled_check",
       sql`${table.status} = 'Published' or (${table.status} = 'Recalled') = (${table.publisherGroupId} is not null and ${table.firstPublishedAt} is not null)`
     )
+  ]
+)
+
+export const postContent = pgTable(
+  "post_content",
+  {
+    postId: uuid("post_id")
+      .notNull()
+      .references(() => post.id, { onDelete: "cascade" }),
+    locale: postLocale("locale").notNull(),
+    title: text("title").notNull(),
+    body: jsonb("body").$type<JSONContent>().notNull(),
+    searchVector: tsvector("search_vector").generatedAlwaysAs(
+      sql`to_tsvector(case "locale" when 'sv' then 'swedish'::regconfig when 'en' then 'english'::regconfig when 'de' then 'german'::regconfig end, "title") || to_tsvector(case "locale" when 'sv' then 'swedish'::regconfig when 'en' then 'english'::regconfig when 'de' then 'german'::regconfig end, jsonb_path_query_array("body", 'strict $.**.text')::text)`
+    )
+  },
+  (table) => [
+    primaryKey({ columns: [table.postId, table.locale] }),
+    index("post_content_search_idx").using("gin", table.searchVector)
   ]
 )
 

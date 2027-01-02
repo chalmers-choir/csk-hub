@@ -1,7 +1,7 @@
 import { afterAll, expect, test } from "bun:test"
 import { GroupType } from "@csk-hub/shared/core/org-structure"
 import { group } from "@/core/db/schema/org-structure"
-import { post, postTarget } from "@/core/db/schema/posts"
+import { post, postContent, postTarget } from "@/core/db/schema/posts"
 import { createTestDatabase } from "@test/database"
 
 const database = await createTestDatabase()
@@ -14,10 +14,15 @@ test.skipIf(!database)("a Target names one thing, and only once per Post", async
     .insert(group)
     .values({ name: "Audience", type: GroupType.Other })
     .returning({ id: group.id })
-  const [notice] = await db
-    .insert(post)
-    .values({ title: "Notice", body: { type: "doc" }, audienceAll: false })
-    .returning({ id: post.id })
+  const notice = await db.transaction(async (tx) => {
+    const [notice] = await tx
+      .insert(post)
+      .values({ originalLocale: "sv", audienceAll: false })
+      .returning({ id: post.id })
+    if (!notice) throw new Error("No Post")
+    await tx.insert(postContent).values({ postId: notice.id, locale: "sv", title: "Notice", body: { type: "doc" } })
+    return notice
+  })
   if (!target || !notice) throw new Error("Missing Post target fixtures")
 
   const targets = [
@@ -54,10 +59,14 @@ test.skipIf(!database)("a Post's status agrees with its dates and its publisher"
   const at = new Date()
   const ofGroup = { publisherGroupId: publisher.id }
   const insert = (values: Partial<typeof post.$inferInsert>) =>
-    db
-      .insert(post)
-      .values({ title: "Notice", body: { type: "doc" }, audienceAll: true, ...values })
-      .execute()
+    db.transaction(async (tx) => {
+      const [notice] = await tx
+        .insert(post)
+        .values({ originalLocale: "sv", audienceAll: true, ...values })
+        .returning({ id: post.id })
+      if (!notice) throw new Error("No Post")
+      await tx.insert(postContent).values({ postId: notice.id, locale: "sv", title: "Notice", body: { type: "doc" } })
+    })
 
   for (const allowed of [
     {},
@@ -84,4 +93,25 @@ test.skipIf(!database)("a Post's status agrees with its dates and its publisher"
   ]
   for (const [constraint, values] of refused)
     await expect(insert(values)).rejects.toMatchObject({ cause: { constraint } })
+})
+
+test.skipIf(!database)("the original locale must exist at commit", async () => {
+  if (!database) throw new Error("Missing test database")
+  const { db } = database
+  await expect(db.insert(post).values({ originalLocale: "en", audienceAll: true }).execute()).rejects.toMatchObject({
+    cause: { constraint: "post_original_content_fkey" }
+  })
+  const id = await db.transaction(async (tx) => {
+    const [created] = await tx
+      .insert(post)
+      .values({ originalLocale: "en", audienceAll: true })
+      .returning({ id: post.id })
+    if (!created) throw new Error("Missing Post")
+    await tx.insert(postContent).values({ postId: created.id, locale: "en", title: "Original", body: { type: "doc" } })
+    return created.id
+  })
+  const { eq } = await import("drizzle-orm")
+  await expect(db.delete(postContent).where(eq(postContent.postId, id)).execute()).rejects.toMatchObject({
+    cause: { constraint: "post_original_content_fkey" }
+  })
 })

@@ -1,8 +1,9 @@
+import { defaultLocale, type Locale } from "@csk-hub/shared/core/i18n/locales"
 import { getErrorCode } from "@csk-hub/shared/shared/errors"
 import { and, asc, eq, exists, isNotNull, sql } from "drizzle-orm"
 import { AUTHORIZATION_DENIED } from "@/core/authz"
 import { postPinScope } from "@/core/authz/post-policies"
-import { post, postTarget, postTargetColumns } from "@/core/db/schema/posts"
+import { post, postContent, postTarget, postTargetColumns } from "@/core/db/schema/posts"
 import { logger } from "@/core/logging"
 import { getPostScope, type PostAccess } from "./access"
 import { isPostId } from "./post-id"
@@ -16,7 +17,11 @@ type PinResult =
 export async function setPostPin(
   { database, withAccess }: PostAccess,
   postId: string,
-  { pinned, replacement }: { pinned: boolean; replacement?: Omit<PinCandidate, "title"> }
+  {
+    pinned,
+    replacement,
+    locale = defaultLocale
+  }: { pinned: boolean; replacement?: Omit<PinCandidate, "title">; locale?: Locale }
 ): Promise<PinResult> {
   if (!isPostId(postId)) return { status: "unavailable" }
   try {
@@ -70,7 +75,15 @@ export async function setPostPin(
           )
             return { status: "limit", replacement: null }
 
-          const candidate = { postId: oldest.id, title: oldest.title, pinnedAt: oldest.pinnedAt.toISOString() }
+          const variants = await tx
+            .select({ locale: postContent.locale, title: postContent.title })
+            .from(postContent)
+            .where(eq(postContent.postId, oldest.id))
+          const title =
+            variants.find((entry) => entry.locale === locale)?.title ??
+            variants.find((entry) => entry.locale === oldest.originalLocale)?.title
+          if (!title) return { status: "failed" }
+          const candidate = { postId: oldest.id, title, pinnedAt: oldest.pinnedAt.toISOString() }
           if (replacement?.postId !== candidate.postId || replacement.pinnedAt !== candidate.pinnedAt)
             return { status: "limit", replacement: candidate }
           await tx.update(post).set({ pinnedAt: null }).where(eq(post.id, oldest.id))

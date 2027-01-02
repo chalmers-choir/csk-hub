@@ -29,7 +29,7 @@ import { avatarUrl } from "@csk-hub/shared/shared/avatar-url"
 import { eq } from "drizzle-orm"
 import { associationMembership } from "@/core/db/schema/association-membership"
 import { user } from "@/core/db/schema/auth"
-import { post, postRead, postTarget } from "@/core/db/schema/posts"
+import { post, postContent, postRead, postTarget } from "@/core/db/schema/posts"
 import { createApiHarness, testOrigin } from "@test/api"
 import { createTestDatabase, describeWithDatabase } from "@test/database"
 import { choirPlacement, choir, group, positionAppointment } from "@/core/db/schema/org-structure"
@@ -38,7 +38,8 @@ const database = await createTestDatabase()
 const today = stockholmToday()
 const organisationYear = currentOrganisationYear(today)
 
-const FOR_EVERY_STATUS = { audienceMembership: EVERY_STATUS, visibility: NOBODY_ELSE }
+const LOCALIZED = { originalLocale: "sv" as const, translations: [] }
+const FOR_EVERY_STATUS = { ...LOCALIZED, audienceMembership: EVERY_STATUS, visibility: NOBODY_ELSE }
 const body = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Rehearsal moved" }] }] }
 
 describeWithDatabase("Posts and the News feed over HTTP", database, (t) => {
@@ -131,6 +132,8 @@ describeWithDatabase("Posts and the News feed over HTTP", database, (t) => {
         {
           id,
           title: word,
+          locale: "sv",
+          originalLocale: "sv",
           commentCount: 0,
           reactionCount: 0,
           authorName: "Author Anna",
@@ -172,6 +175,123 @@ describeWithDatabase("Posts and the News feed over HTTP", database, (t) => {
     expect((await listLatestPosts({ client: outsider.client, query: { limit: 20 } })).data?.items).not.toContainEqual(
       expect.objectContaining({ id })
     )
+  })
+
+  test("localized Posts search every language and preserve identity, audience and read state", async () => {
+    const author = await kkSinger()
+    const reader = await kkSinger()
+    const outsider = await signedIn()
+    const word = uniqueWord()
+    const paragraph = (text: string) => ({
+      type: "doc",
+      content: [{ type: "paragraph", content: [{ type: "text", text }] }]
+    })
+    const localized = {
+      ...FOR_EVERY_STATUS,
+      originalLocale: "sv" as const,
+      title: `${word} körkonsert`,
+      body: paragraph("Sångare sjunger"),
+      translations: [
+        { locale: "en" as const, title: `${word} running concert`, body: paragraph("The rehearsals begin") },
+        { locale: "de" as const, title: `${word} Häuser`, body: paragraph("Die Proben beginnen") }
+      ],
+      publisherGroupId: null,
+      audienceAll: false,
+      targets: toKk
+    }
+    const { data: created } = await createPost({ client: author.client, body: { ...localized, publish: true } })
+    if (!created) throw new Error("Missing Post")
+    const path = { postId: created.id }
+    const detail = async (locale: "sv" | "en" | "de") =>
+      (await getPost({ client: reader.client, path, query: { locale } })).data
+    expect(await detail("en")).toMatchObject({
+      id: created.id,
+      title: localized.translations[0]?.title,
+      locale: "en",
+      originalLocale: "sv"
+    })
+    expect(await detail("de")).toMatchObject({ id: created.id, title: localized.translations[1]?.title, locale: "de" })
+    expect((await getPost({ client: outsider.client, path, query: { locale: "en" } })).response?.status).toBe(404)
+    const editable = await getEditablePost({ client: author.client, path })
+    expect(editable.data?.post).toMatchObject({
+      title: localized.title,
+      originalLocale: "sv",
+      translations: expect.arrayContaining(localized.translations),
+      revision: 0
+    })
+    for (const term of [`${word} running`, `${word} rehearsal`, `${word} Haus`, `${word} körkonsert`, word]) {
+      const results = await listNewsFeed({ client: reader.client, query: { query: term, locale: "sv", limit: 1 } })
+      expect(results.data?.items).toMatchObject([{ id: created.id, title: localized.title, locale: "sv" }])
+      expect(results.data?.nextCursor).toBeNull()
+      expect(
+        (await listNewsFeed({ client: outsider.client, query: { query: term, locale: "en" } })).data?.items
+      ).toEqual([])
+    }
+    await markPostRead({ client: reader.client, path })
+    const english = localized.translations[0]
+    if (!english) throw new Error("Missing translation")
+    const changed = { ...localized, translations: [{ ...english, title: "Changed English title" }] }
+    expect(
+      (await editPublishedPost({ client: author.client, path, body: { ...changed, revision: 0 } })).response?.status
+    ).toBe(200)
+    expect(
+      (await editPublishedPost({ client: author.client, path, body: { ...localized, revision: 0 } })).response?.status
+    ).toBe(409)
+    expect(await detail("de")).toMatchObject({
+      title: localized.title,
+      locale: "sv",
+      originalLocale: "sv",
+      editedAt: expect.any(String)
+    })
+    expect(
+      (await listNewsFeed({ client: reader.client, query: { query: word, locale: "de" } })).data?.items
+    ).toMatchObject([{ id: created.id, unread: false }])
+    expect((await markPostRead({ client: reader.client, path })).data).toEqual({ changed: false })
+  })
+
+  test("adding a language is not an edit or a fresh publication", async () => {
+    const author = await kkSinger()
+    const reader = await kkSinger()
+    const word = uniqueWord()
+    const original = {
+      ...FOR_EVERY_STATUS,
+      originalLocale: "en" as const,
+      title: word,
+      body,
+      publisherGroupId: null,
+      audienceAll: false,
+      targets: toKk,
+      translations: []
+    }
+    const { data: created } = await createPost({ client: author.client, body: { ...original, publish: true } })
+    if (!created) throw new Error("Missing Post")
+    const path = { postId: created.id }
+    const before = (await getPost({ client: reader.client, path, query: { locale: "sv" } })).data
+    expect(before).toMatchObject({ title: word, locale: "en", originalLocale: "en", editedAt: null })
+    await markPostRead({ client: reader.client, path })
+    const translations = [{ locale: "sv" as const, title: "Svensk översättning", body }]
+    expect(
+      (await editPublishedPost({ client: author.client, path, body: { ...original, translations, revision: 0 } }))
+        .response?.status
+    ).toBe(200)
+    expect((await getPost({ client: reader.client, path, query: { locale: "sv" } })).data).toMatchObject({
+      id: created.id,
+      locale: "sv",
+      originalLocale: "en",
+      editedAt: null,
+      publishedAt: before?.publishedAt
+    })
+    expect((await markPostRead({ client: reader.client, path })).data).toEqual({ changed: false })
+    const duplicate = [{ locale: "en" as const, title: "Duplicate", body }]
+    expect(
+      (
+        await editPublishedPost({
+          client: author.client,
+          path,
+          body: { ...original, translations: duplicate, revision: 1 }
+        })
+      ).response?.status
+    ).toBe(400)
   })
 
   test("Post managers see the complete audience while ordinary readers see only their matching targets", async () => {
@@ -243,6 +363,7 @@ describeWithDatabase("Posts and the News feed over HTTP", database, (t) => {
     const everyone = { ...EVERY_STATUS, csk: true, choirs: [] }
     const address = {
       title: word,
+      ...LOCALIZED,
       body,
       publisherGroupId: null,
       audienceMembership: EVERY_STATUS,
@@ -280,6 +401,7 @@ describeWithDatabase("Posts and the News feed over HTTP", database, (t) => {
     const word = uniqueWord()
     const toEveryone = {
       title: word,
+      ...LOCALIZED,
       body,
       publisherGroupId: null,
       ...FOR_EVERY_STATUS,
@@ -446,6 +568,7 @@ describeWithDatabase("Posts and the News feed over HTTP", database, (t) => {
 
     const content = {
       title: word,
+      ...LOCALIZED,
       body,
       publisherGroupId: null,
       ...FOR_EVERY_STATUS,
@@ -692,20 +815,25 @@ describeWithDatabase("Posts and the News feed over HTTP", database, (t) => {
     const reader = await signedIn({ role: "admin" })
     await joining(reader.member.id, kk)
     const word = uniqueWord()
-    const rows = await t.db
-      .insert(post)
-      .values(
-        Array.from({ length: 45 }, (_, index) => ({
-          title: `${word} ${index}`,
-          body,
-          authorId: author.member.id,
-          audienceAll: false,
-          status: "Published" as const,
-          publishedAt: new Date(Date.now() - (index + 1) * 1000),
-          firstPublishedAt: new Date(Date.now() - (index + 1) * 1000)
-        }))
-      )
-      .returning({ id: post.id })
+    const rows = await t.db.transaction(async (tx) => {
+      const rows = await tx
+        .insert(post)
+        .values(
+          Array.from({ length: 45 }, (_, index) => ({
+            originalLocale: "sv" as const,
+            authorId: author.member.id,
+            audienceAll: false,
+            status: "Published" as const,
+            publishedAt: new Date(Date.now() - (index + 1) * 1000),
+            firstPublishedAt: new Date(Date.now() - (index + 1) * 1000)
+          }))
+        )
+        .returning({ id: post.id })
+      await tx
+        .insert(postContent)
+        .values(rows.map(({ id }, index) => ({ postId: id, locale: "sv" as const, title: `${word} ${index}`, body })))
+      return rows
+    })
     await t.db.insert(postTarget).values(rows.map(({ id }) => ({ postId: id, groupId: kk })))
     const ids = rows.map(({ id }) => id)
     // The newest 22 are already read, so every unread post is chronologically older.

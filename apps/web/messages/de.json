@@ -454,6 +454,11 @@
     "profile": "Profil"
   },
   "Posts": {
+    "originalLanguage": "Originalsprache",
+    "translations": "Übersetzungen",
+    "addTranslation": "{language} hinzufügen",
+    "removeTranslation": "Übersetzung entfernen",
+    "originalFallback": "Original: {language}",
     "postActions": "Beitragsaktionen",
     "title": "Neuigkeiten",
     "writePost": "Beitrag schreiben",

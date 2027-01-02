@@ -15,7 +15,12 @@ registerDom()
 
 type Unsaved = ReturnType<typeof useUnsavedPost>
 
-const SAVED = { title: "Höstkonsert", body: paragraph("Vi sjunger lördag.") }
+const SAVED = {
+  title: "Höstkonsert",
+  body: paragraph("Vi sjunger lördag."),
+  originalLocale: "sv" as const,
+  translations: []
+}
 
 function paragraph(text: string): RichTextDocument {
   return { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text }] }] }
@@ -69,7 +74,15 @@ describe("keeping unsaved changes to a Post", () => {
     unsaved.changeBody(paragraph("Vi sjunger söndag."))
     await open()
 
-    expect(unsaved.restored).toEqual({ title: "Höstkonsert", body: paragraph("Vi sjunger söndag.") })
+    expect(unsaved.restored).toEqual({ ...SAVED, body: paragraph("Vi sjunger söndag.") })
+  })
+
+  test("a reload keeps all translations and the original locale", async () => {
+    await open()
+    const variants = [{ locale: "en" as const, title: "Autumn concert", body: paragraph("We sing Saturday.") }]
+    unsaved.changeLanguages("sv", variants)
+    await open()
+    expect(unsaved.restored).toMatchObject({ originalLocale: "sv", translations: variants })
   })
 
   test("publisher and audience choices survive a failed save and reload alongside content", async () => {

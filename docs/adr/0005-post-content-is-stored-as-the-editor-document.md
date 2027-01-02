@@ -12,5 +12,5 @@ and storage aligned and lets readers render the same content for different surfa
 The API validates submitted content against the shared Post document schema. The web
 app renders the stored document with Tiptap's static renderer. Editing and reading
 share a prose stylesheet and rendering parity tests. Full-text search extracts text
-nodes into an indexed, generated `tsvector` using Swedish stemming. See the
+nodes and the title into an indexed, generated `tsvector` for each authored language (Swedish, English or German). One Post has an explicit original language and a unique content row per language; search matches each indexed row, and readers see their active language or the original. See the
 [rich-text guide](../../apps/web/src/features/rich-text/README.md).

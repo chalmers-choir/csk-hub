@@ -87,9 +87,10 @@ test("a Post mentions a member chosen by keyboard and shows a linked Event as a 
       .first()
   ).toBeVisible()
 
-  await sql("update post set status = 'Published', published_at = now(), first_published_at = now() where title = $1", [
-    title
-  ])
+  await sql(
+    "update post set status = 'Published', published_at = now(), first_published_at = now() where id in (select post_id from post_content where title = $1)",
+    [title]
+  )
   const releaseFeedLabels = await holdBack(page, "/api/v1/references/resolve")
   await page.goto("/news")
   const feedCard = page.getByRole("link", { name: new RegExp(title) })
@@ -238,8 +239,9 @@ test("a Message shows a live Event, and a link the reader can't open stays a lin
   const draftTitle = `Secret meeting ${crypto.randomUUID()}`
   const eventId = await publishedEvent(eventTitle, await groupOf(alto.id))
   const { rows } = await sql(
-    `insert into post (title, body, author_id, audience_all, status)
-     values ($1, '{"type":"doc","content":[]}', $2, true, 'Draft') returning id`,
+    `with inserted as (insert into post (original_locale, author_id, audience_all, status)
+     values ('en', $2, true, 'Draft') returning id)
+     insert into post_content (post_id, locale, title, body) select id, 'en', $1, '{"type":"doc","content":[]}'::jsonb from inserted returning post_id as id`,
     [draftTitle, tenor.id]
   )
   await signIn(page, alto)
@@ -306,10 +308,19 @@ test("an Event description links only readable published Posts and stores no tit
   )
   const name = `Reference post ${crypto.randomUUID()}`
   const { rows } = await sql(
-    `insert into post (title, body, author_id, audience_all, status, published_at, first_published_at)
-     values ($1, '{"type":"doc","content":[]}', $2, false, 'Published', now(), now()),
-            ($3, '{"type":"doc","content":[]}', $4, true, 'Draft', null, null),
-            ($5, '{"type":"doc","content":[]}', $4, false, 'Published', now(), now()) returning id`,
+    `with fixture as (
+       select gen_random_uuid() id, * from (values
+       (1,$1::text,$2::text,false,'Published'::post_status,now()),
+       (2,$3::text,$4::text,true,'Draft'::post_status,null::timestamptz),
+       (3,$5::text,$4::text,false,'Published'::post_status,now())) as f(n,title,author_id,audience_all,status,at)
+     ), inserted as (
+       insert into post(id, original_locale, author_id, audience_all, status, published_at, first_published_at)
+       select id,'en',author_id,audience_all,status,at,at from fixture returning id
+     ), content as (
+       insert into post_content(post_id,locale,title,body)
+       select fixture.id,'en',title,'{"type":"doc","content":[]}'::jsonb from fixture join inserted using(id)
+       returning post_id
+     ) select fixture.id from fixture join content on content.post_id=fixture.id order by n`,
     [name, writer.id, `${name} draft`, other.id, `${name} hidden`]
   )
   await sql(`insert into post_target (post_id, group_id) values ($1,$2),($3,$4)`, [

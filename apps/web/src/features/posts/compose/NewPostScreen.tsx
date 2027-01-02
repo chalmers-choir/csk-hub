@@ -1,3 +1,4 @@
+import { activeContentLocale } from "@/core/i18n/locale-cookie"
 import { ACTIVE_ONLY, NOBODY_ELSE } from "@csk-hub/shared/shared/visibility"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { linkOptions, useNavigate } from "@tanstack/react-router"
@@ -32,6 +33,8 @@ export function NewPostScreen({ publisher }: { publisher?: string }) {
           initial={{
             title: "",
             body: undefined,
+            originalLocale: activeContentLocale(),
+            translations: [],
             publisherGroupId: chosen.id === "personal" ? null : chosen.id,
             audienceAll: false,
             audienceMembership: ACTIVE_ONLY,

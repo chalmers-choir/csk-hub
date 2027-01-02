@@ -1,5 +1,6 @@
 import { documentMentions } from "@csk-hub/shared/features/references"
-import type { RichTextDocument } from "@csk-hub/shared/features/rich-text/document"
+import { groupUsersByLocale } from "@/core/preferences"
+import { localizedVariant, postVariants, type LocalizedPostContent, type PostVariant } from "./content"
 import { queueMentions } from "@/core/realtime/mentions"
 import { postPath } from "@csk-hub/shared/core/navigation/site"
 import { hasAdminRole } from "@csk-hub/shared/shared/roles"
@@ -64,7 +65,7 @@ export async function queuePostRefresh(tx: Transaction, ...publications: Publica
 }
 
 /** The saved text of a publication, and the User who saved it. */
-type Saved = { title: string; body: RichTextDocument; savedBy: string }
+type Saved = LocalizedPostContent & { savedBy: string }
 
 /**
  * Notify the audience of a first publication, except whoever published it. A mention replaces the ordinary
@@ -88,24 +89,31 @@ export async function queuePostPublication(tx: Transaction, publication: Publica
     else if (inAudience || canRead) refreshed.push(userId)
   }
   await queuePostMentions(tx, mentioned, publication, saved)
-  await queueActivity(
-    tx,
-    notified,
-    { ...change, toast: { title: { key: "newPost" }, description: saved.title } },
-    { body: saved.title, href: postPath(publication.post.id) }
-  )
+  const recipientsByLocale =
+    saved.translations.length && notified.length
+      ? await groupUsersByLocale(tx, notified)
+      : new Map([[saved.originalLocale, notified]])
+  for (const [locale, recipients] of recipientsByLocale) {
+    const title = localizedVariant(saved, locale).title
+    await queueActivity(
+      tx,
+      recipients,
+      { ...change, toast: { title: { key: "newPost" }, description: title } },
+      { body: title, href: postPath(publication.post.id) }
+    )
+  }
   await queueActivity(tx, refreshed, change)
 }
 
 /** An edit notifies only the readers it newly mentions. Everyone who could read either version gets a refresh. */
 export async function queuePostEdit(
   tx: Transaction,
-  previous: Publication & { body: RichTextDocument },
+  previous: Publication & { variants: PostVariant[] },
   publication: Publication,
   saved: Saved
 ) {
   if (!getEnv().REDIS_URL) return
-  const mentions = newMentions(publication, saved, previous.body)
+  const mentions = newMentions(publication, saved, previous.variants)
   if (mentions.size > 0) {
     const mentioned = (await listActiveReaders(tx, [publication]))
       .filter(({ actor }) => mentions.has(actor.userId))
@@ -117,20 +125,27 @@ export async function queuePostEdit(
 }
 
 /** Nobody is told about a mention they wrote, or about one in a Post of their own. */
-function newMentions({ post }: Publication, { body, savedBy }: Saved, previous?: RichTextDocument) {
-  const mentions = documentMentions(body)
-  for (const userId of documentMentions(previous)) mentions.delete(userId)
+function newMentions({ post }: Publication, saved: Saved, previous: PostVariant[] = []) {
+  const mentions = new Set(postVariants(saved).flatMap(({ body }) => [...documentMentions(body)]))
+  for (const { body } of previous) for (const userId of documentMentions(body)) mentions.delete(userId)
+  const { savedBy } = saved
   mentions.delete(savedBy)
   if (post.authorId) mentions.delete(post.authorId)
   return mentions
 }
 
-async function queuePostMentions(tx: Transaction, readers: string[], { post }: Publication, { title, savedBy }: Saved) {
+async function queuePostMentions(tx: Transaction, readers: string[], { post }: Publication, saved: Saved) {
   if (readers.length === 0) return
   // An Admin may edit someone's personal Post, and a Group's Post never says who wrote it.
+  const { savedBy } = saved
   const isOwnPersonalPost = post.publisherGroupId === null && post.authorId === savedBy
   const mentionedBy = isOwnPersonalPost ? await userName(tx, savedBy) : null
-  await queueMentions(tx, readers, { kind: "posts.changed", title, href: postPath(post.id), mentionedBy })
+  await queueMentions(tx, readers, {
+    kind: "posts.changed",
+    title: (locale) => localizedVariant(saved, locale).title,
+    href: postPath(post.id),
+    mentionedBy
+  })
 }
 
 async function userName(tx: Transaction, userId: string) {
