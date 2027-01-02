@@ -43,6 +43,7 @@ import {
   SEED_USERS
 } from "./data"
 import { seedDemo } from "./demo"
+import { seedSignInHistory } from "./sign-in-history"
 import { membershipsWhere } from "@test/memberships"
 
 const database = await createTestDatabase()
@@ -84,6 +85,17 @@ describe.skipIf(!database)("complete local demo seed", () => {
     expect(signIns.some(({ lastSignedInAt }) => lastSignedInAt === null)).toBe(true)
     expect(signIns.some(({ userId }) => userId === SEED_USERS[4]?.id)).toBe(false)
     expect(await db.select().from(session)).toHaveLength(0)
+    await db
+      .update(userSignIn)
+      .set({ lastSignedInAt: null })
+      .where(eq(userSignIn.userId, accountId("admin")))
+    await seedSignInHistory(db, new Date(now))
+    expect(
+      await db
+        .select()
+        .from(userSignIn)
+        .where(eq(userSignIn.userId, accountId("admin")))
+    ).toMatchObject([{ lastSignedInAt: new Date(now - 60 * 60 * 1000) }])
   })
 
   test("balances 105 members across three Choirs and twelve Sections with correct division assignments", async () => {
