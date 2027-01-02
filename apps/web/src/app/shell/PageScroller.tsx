@@ -61,7 +61,9 @@ export function PageScroller({ children }: { children: ReactNode }) {
           className="page-scroller flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto md:contents"
         >
           <PagePendingContext.Provider value={showSkeleton}>
-            <RevealPageContext.Provider value={(!skeleton || skeleton.key !== entryKey) && revealPage(router, entryKey)}>
+            <RevealPageContext.Provider
+              value={(!skeleton || skeleton.key !== entryKey) && revealPage(router, entryKey)}
+            >
               {children}
             </RevealPageContext.Provider>
           </PagePendingContext.Provider>
