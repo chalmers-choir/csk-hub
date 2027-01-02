@@ -37,7 +37,7 @@ export function PendingMessageBubble({
         </div>
         {error ? (
           <div className="flex flex-wrap items-center justify-end gap-1 self-end">
-            <FieldError>{t(`errors.${error.kind}`)}</FieldError>
+            <FieldError className="text-end">{t(`errors.${error.kind}`)}</FieldError>
             <Button type="button" variant="outline" size="sm" onClick={retry}>
               {t("sendAgain")}
             </Button>
