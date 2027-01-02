@@ -336,7 +336,7 @@ test("a Message shows while it is sent, and a failed one can be sent again under
   await expect(timelineMessage(writing, second)).toBeVisible()
   reachesApi.resolve()
 
-  await expect(unsent.getByRole("alert")).toHaveText("Unable to send your message. Please try again.")
+  await expect(unsent.getByRole("alert")).toHaveText("Failed. Please try again.")
   await expect(timelineMessage(writing, second)).toHaveCount(1)
   await unsent.getByRole("button", { name: "Try again" }).click()
   await expect(unsent.getByText(/^Sent /)).toBeAttached()

@@ -1006,7 +1006,7 @@
       "conversation-view-forbidden": "Du kannst diese Unterhaltung nicht ansehen.",
       "conversation-not-found": "Diese Unterhaltung wurde nicht gefunden.",
       "read-position-invalid": "Diese Leseposition ist ungültig.",
-      "unexpected": "Deine Nachricht konnte nicht gesendet werden. Bitte versuche es erneut.",
+      "unexpected": "Fehlgeschlagen. Bitte versuche es erneut.",
       "group-name-invalid": "Gib einen Gruppennamen mit 1–100 Zeichen ein.",
       "group-members-too-many": "Wähle höchstens 100 Mitglieder auf einmal.",
       "recipient-deactivated": "Das Konto dieses Empfängers ist deaktiviert.",
