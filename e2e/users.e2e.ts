@@ -84,7 +84,7 @@ test("an Admin invites a User who activates, then erases them with their Convers
     await memberPage.getByLabel("Message", { exact: true }).fill(directMessage)
     const directSent = memberPage.waitForResponse(
       (response) =>
-        response.request().method() === "POST" && new URL(response.url()).pathname.endsWith(`${directPath}/messages`)
+        response.request().method() === "POST" && new URL(response.url()).pathname.endsWith(`/conversations/${directPath.split("/").at(-1)}/messages`)
     )
     await memberPage.getByRole("button", { name: "Send message" }).click()
     expect((await directSent).ok()).toBe(true)
