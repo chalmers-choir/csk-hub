@@ -203,7 +203,7 @@
       },
       "content": {
         "title": "Inlägg och konversationer",
-        "body": "Hub sparar rubriker och innehåll, utkast, författare och redaktörer, publicerande grupper och målgrupper, tidpunkter och vilka inlägg du har läst. I direkt- och gruppkonversationer sparar vi deltagare, gruppnamn och medlemshistorik, meddelandetext, vem som skickade varje meddelande och när, samt hur långt varje deltagare har läst. Meddelandetexten är krypterad i vår databas. Den är inte totalsträckskrypterad, så de som driver Hub har nyckeln och kan rent tekniskt läsa den. Gruppnamn, deltagare, tidpunkter, reaktioner och kopplingar mellan svar och meddelanden är okrypterade. Andra deltagare kan kort se när du skriver. Läskvitton delas som standard. Stäng av dem under Meddelanden för att sluta dela och se dem.",
+        "body": "Hub sparar rubriker och innehåll, utkast, författare och redaktörer, publicerande grupper och målgrupper, tidpunkter och vilka inlägg du har läst. I direkt- och gruppkonversationer sparar vi deltagare, gruppnamn och medlemshistorik, meddelandetext, vem som skickade varje meddelande och när, samt hur långt varje deltagare har läst. Meddelandetexten är krypterad i vår databas. Den är inte totalsträckskrypterad, så de som driver Hub har nyckeln och kan rent tekniskt läsa den. Gruppnamn, deltagare, tidpunkter, reaktioner och kopplingar mellan svar och meddelanden är okrypterade. Andra deltagare kan kort se när du skriver. Läskvitton delas som standard. Stäng av dem under Kontoinställningar för att sluta dela och se dem.",
         "details": "Vi använder uppgifterna för att dela környheter, möjliggöra konversationer och visa olästa meddelanden och inlägg. Vårt berättigade intresse enligt artikel 6.1 f är att medlemmarna ska kunna samordna körens verksamhet. Inlägg visas för avsedda målgrupper och behöriga redaktörer. Konversationer är tillgängliga för deltagarna enligt respektive konversations åtkomstregler. Uppgifter du skriver i delad text kan fortfarande identifiera dig efter att kontot har raderats."
       },
       "events": {
@@ -812,6 +812,9 @@
     "deletePasskeyDescription": "Den här passkeyn kommer inte längre att kunna användas för att logga in.",
     "deletePasskey": "Ta bort passkey",
     "deletingPasskey": "Tar bort passkey…",
+    "readReceipts": "Dela och visa läskvitton",
+    "readReceiptsDescription": "Stäng av för att varken dela dina eller se andras läskvitton.",
+    "readReceiptsFailed": "Kunde inte spara ändringen. Försök igen.",
     "languageTitle": "Språk",
     "languageUpdateFailed": "Det går inte att uppdatera ditt språk just nu.",
     "sessionsTitle": "Aktiva sessioner",
@@ -938,7 +941,6 @@
   "Messages": {
     "read": "Läst",
     "readBy": "Läst av {count}",
-    "readReceipts": "Dela och visa läskvitton",
     "reply": "Svara",
     "replying": "Svar på",
     "cancelReply": "Avbryt svar",

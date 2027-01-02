@@ -1,5 +1,4 @@
 import {
-  setReadReceipts,
   setMessageReaction,
   removeMessageReaction,
   type AddGroupConversationMembersData,
@@ -113,12 +112,4 @@ export const reactMutation = mutationOptions({
   },
   onSuccess: (_, { conversationId }, __, { client }) =>
     client.invalidateQueries({ queryKey: conversationQuery(conversationId).queryKey })
-})
-
-export const receiptsMutation = mutationOptions({
-  mutationFn: async (readReceipts: boolean) => {
-    const result = await setReadReceipts({ body: { readReceipts } })
-    if (!result.response?.ok) throw new CommandError("unexpected")
-  },
-  onSuccess: refreshConversations
 })

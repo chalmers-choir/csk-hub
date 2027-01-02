@@ -203,7 +203,7 @@
       },
       "content": {
         "title": "Posts and conversations",
-        "body": "Hub stores post titles and content, drafts, authors and editors, publishing groups and audiences, timestamps and individual read status. In direct and group conversations we record participants, group names and membership history, who sent each message and when, message text and how far each participant has read. Message text is encrypted in our database. It is not end-to-end encrypted, so those who run the Hub hold the key and could technically read it. Group names, participants, times, reactions and links between replies and messages are unencrypted. Other participants can briefly see when you are typing. Read receipts are shared by default. Turn them off in Messages to stop sharing and seeing them.",
+        "body": "Hub stores post titles and content, drafts, authors and editors, publishing groups and audiences, timestamps and individual read status. In direct and group conversations we record participants, group names and membership history, who sent each message and when, message text and how far each participant has read. Message text is encrypted in our database. It is not end-to-end encrypted, so those who run the Hub hold the key and could technically read it. Group names, participants, times, reactions and links between replies and messages are unencrypted. Other participants can briefly see when you are typing. Read receipts are shared by default. Turn them off in Account settings to stop sharing and seeing them.",
         "details": "We use these records to share choir news, support conversations and show unread messages or posts. Our legitimate interest under Article 6(1)(f) is to give members a shared place to coordinate choir activities. Posts are shown to their intended audiences and authorised editors. Conversations are available to their participants under the conversation’s access rules. Information you put in shared text may remain identifiable after your account is erased."
       },
       "events": {
@@ -812,6 +812,9 @@
     "deletePasskeyDescription": "This passkey will no longer be available for signing in.",
     "deletePasskey": "Delete passkey",
     "deletingPasskey": "Deleting passkey…",
+    "readReceipts": "Share and see read receipts",
+    "readReceiptsDescription": "Turning this off hides receipts in both directions.",
+    "readReceiptsFailed": "Could not save your change. Try again.",
     "languageTitle": "Language",
     "languageUpdateFailed": "Unable to update your language right now.",
     "sessionsTitle": "Active sessions",
@@ -938,7 +941,6 @@
   "Messages": {
     "read": "Read",
     "readBy": "Read by {count}",
-    "readReceipts": "Share and see read receipts",
     "reply": "Reply",
     "replying": "Replying to",
     "cancelReply": "Cancel reply",

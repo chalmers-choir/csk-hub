@@ -203,7 +203,7 @@
       },
       "content": {
         "title": "Beiträge und Unterhaltungen",
-        "body": "Der Hub speichert Titel und Inhalte von Beiträgen, Entwürfe, Autorinnen und Autoren, Bearbeitende, veröffentlichende Gruppen und Zielgruppen, Zeitpunkte und den Lesestatus. In Einzel- und Gruppenunterhaltungen speichern wir Teilnehmende, Gruppennamen und Mitgliedschaftsverläufe, Nachrichtentexte, Sendezeit und Absender sowie den Lesefortschritt der Teilnehmenden. Nachrichtentexte sind in unserer Datenbank verschlüsselt. Sie sind nicht Ende-zu-Ende-verschlüsselt: Wer den Hub betreibt, hat den Schlüssel und könnte sie technisch lesen. Gruppennamen, Teilnehmende, Zeitpunkte, Reaktionen und Verknüpfungen zwischen Antworten und Nachrichten sind unverschlüsselt. Andere Teilnehmende können kurz sehen, wenn du tippst. Lesebestätigungen werden standardmäßig geteilt. Unter Nachrichten kannst du das Teilen und Anzeigen ausschalten.",
+        "body": "Der Hub speichert Titel und Inhalte von Beiträgen, Entwürfe, Autorinnen und Autoren, Bearbeitende, veröffentlichende Gruppen und Zielgruppen, Zeitpunkte und den Lesestatus. In Einzel- und Gruppenunterhaltungen speichern wir Teilnehmende, Gruppennamen und Mitgliedschaftsverläufe, Nachrichtentexte, Sendezeit und Absender sowie den Lesefortschritt der Teilnehmenden. Nachrichtentexte sind in unserer Datenbank verschlüsselt. Sie sind nicht Ende-zu-Ende-verschlüsselt: Wer den Hub betreibt, hat den Schlüssel und könnte sie technisch lesen. Gruppennamen, Teilnehmende, Zeitpunkte, Reaktionen und Verknüpfungen zwischen Antworten und Nachrichten sind unverschlüsselt. Andere Teilnehmende können kurz sehen, wenn du tippst. Lesebestätigungen werden standardmäßig geteilt. In den Kontoeinstellungen kannst du das Teilen und Anzeigen ausschalten.",
         "details": "Diese Daten dienen dazu, Chornachrichten zu teilen, Unterhaltungen zu führen und ungelesene Inhalte anzuzeigen. Unser berechtigtes Interesse nach Art. 6 Abs. 1 Buchst. f besteht darin, die Choraktivitäten gemeinsam zu koordinieren. Beiträge sehen die vorgesehenen Zielgruppen und berechtigte Bearbeitende. Teilnehmende sehen Unterhaltungen nach den jeweiligen Zugriffsregeln. Angaben in geteilten Texten können dich auch nach der Kontolöschung noch identifizieren."
       },
       "events": {
@@ -812,6 +812,9 @@
     "deletePasskeyDescription": "Dieser Passkey wird nicht mehr für die Anmeldung verfügbar sein.",
     "deletePasskey": "Passkey löschen",
     "deletingPasskey": "Passkey wird gelöscht…",
+    "readReceipts": "Lesebestätigungen teilen und anzeigen",
+    "readReceiptsDescription": "Wenn deaktiviert, werden Lesebestätigungen in beide Richtungen ausgeblendet.",
+    "readReceiptsFailed": "Änderung konnte nicht gespeichert werden. Erneut versuchen.",
     "languageTitle": "Sprache",
     "languageUpdateFailed": "Deine Sprache kann gerade nicht aktualisiert werden.",
     "sessionsTitle": "Aktive Sitzungen",
@@ -938,7 +941,6 @@
   "Messages": {
     "read": "Gelesen",
     "readBy": "Gelesen von {count}",
-    "readReceipts": "Lesebestätigungen teilen und anzeigen",
     "reply": "Antworten",
     "replying": "Antwort auf",
     "cancelReply": "Antwort abbrechen",

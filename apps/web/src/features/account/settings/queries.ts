@@ -1,5 +1,7 @@
+import { getReadReceipts } from "@csk-hub/api-client"
 import { queryOptions } from "@tanstack/react-query"
-import { ApiRequestError } from "@/core/api-client/result"
+import { BRIEFLY_FRESH } from "@/core/api-client/freshness"
+import { ApiRequestError, read } from "@/core/api-client/result"
 import { authClient } from "@/core/auth/auth-client"
 
 /**
@@ -39,3 +41,9 @@ export function usernameAvailabilityQuery(username: string) {
     }
   })
 }
+
+export const readReceiptsQuery = queryOptions({
+  queryKey: ["account", "read-receipts"],
+  staleTime: BRIEFLY_FRESH,
+  queryFn: () => read(getReadReceipts())
+})

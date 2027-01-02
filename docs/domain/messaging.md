@@ -25,7 +25,7 @@ notifications, see [notification behaviour](../architecture/realtime.md#notifica
 Conversation, tap the count to see who. Opening a Conversation or sending a Message advances
 the same read position. A participant's starting position on joining or rejoining doesn't count
 as a receipt for earlier Messages. Former participants can't see or share receipts. Turning off
-Read Receipts in Messages hides them in both directions across all Conversations, including
+Read Receipts in Account settings hides them in both directions across all Conversations, including
 older Messages. Unread counts still work.
 
 **Replies and reactions.** Only people who can send a Message can reply or react. A reply points

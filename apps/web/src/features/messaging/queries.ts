@@ -1,10 +1,4 @@
-import {
-  getReadReceipts,
-  getConversation,
-  getConversationUnread,
-  listConversations,
-  searchMessageRecipients
-} from "@csk-hub/api-client"
+import { getConversation, getConversationUnread, listConversations, searchMessageRecipients } from "@csk-hub/api-client"
 import {
   type InfiniteData,
   infiniteQueryOptions,
@@ -18,11 +12,7 @@ import { read } from "@/core/api-client/result"
 /** Every Messaging read, so a Messaging change refreshes them together. */
 export const conversationsQueryKey = ["conversations"] as const
 
-export const receiptsQuery = queryOptions({
-  queryKey: [...conversationsQueryKey, "read-receipts"],
-  staleTime: BRIEFLY_FRESH,
-  queryFn: () => read(getReadReceipts())
-})
+const conversationDetailQueryKey = [...conversationsQueryKey, "conversation"] as const
 
 export const inboxQuery = queryOptions({
   queryKey: [...conversationsQueryKey, "inbox"],
@@ -72,7 +62,7 @@ async function newestPage(conversationId: string, oldestKept: number | undefined
  * no repeat, and never shrinks.
  */
 export function conversationQuery(conversationId: string) {
-  const queryKey = [...conversationsQueryKey, "conversation", conversationId] as const
+  const queryKey = [...conversationDetailQueryKey, conversationId] as const
   return infiniteQueryOptions({
     queryKey,
     initialPageParam: undefined as number | undefined,
@@ -84,6 +74,18 @@ export function conversationQuery(conversationId: string) {
     getNextPageParam: (page) => page.nextBeforeSequence,
     select: wholeConversation
   })
+}
+
+/** Clear formerly visible receipts before reopening a cached Conversation after opting out. */
+export async function refreshConversationReceipts(client: QueryClient, sharing: boolean) {
+  await client.cancelQueries({ queryKey: conversationDetailQueryKey })
+  if (!sharing) {
+    client.setQueriesData<InfiniteData<ConversationPage>>(
+      { queryKey: conversationDetailQueryKey },
+      (data) => data && { ...data, pages: data.pages.map((page) => ({ ...page, receipts: [] })) }
+    )
+  }
+  void client.invalidateQueries({ queryKey: conversationDetailQueryKey })
 }
 
 export const conversationUnreadQuery = queryOptions({

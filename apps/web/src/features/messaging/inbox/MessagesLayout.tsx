@@ -11,7 +11,6 @@ import { cn } from "@/shared/utils"
 import { inboxQuery } from "../queries"
 import { formatMessageSentAt, messageAge } from "../message-timestamp"
 import { ConversationScreenSkeleton } from "../conversation/ConversationScreenSkeleton"
-import { ReadReceiptsSwitch } from "./ReadReceiptsSwitch"
 import { StartConversationDialog } from "./StartConversationDialog"
 
 /**
@@ -44,7 +43,6 @@ export function MessagesLayout() {
           </h1>
           <StartConversationDialog />
         </div>
-        <ReadReceiptsSwitch />
         {conversations.length ? (
           <ol className={rowsClass} aria-label={t("conversations")}>
             {conversations.map((conversation, order) => {

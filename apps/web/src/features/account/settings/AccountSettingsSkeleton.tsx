@@ -35,6 +35,15 @@ export function AccountSettingsSkeleton() {
           <Skeleton className="h-9 w-44 rounded-full" />
         </CardContent>
       </Card>
+      <Card size="sm">
+        <CardContent className="flex items-center justify-between gap-4">
+          <div className="grid flex-1 gap-2">
+            <Skeleton className="h-5 w-36" />
+            <Skeleton className="h-4 w-44" />
+          </div>
+          <Skeleton className="h-5 w-11 rounded-full" />
+        </CardContent>
+      </Card>
     </div>
   )
 }

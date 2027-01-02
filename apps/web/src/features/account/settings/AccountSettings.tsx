@@ -1,7 +1,7 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { AccountSettingsTabs } from "./AccountSettingsTabs"
 import { PushNotificationSettings } from "./notifications"
-import { LanguageSettings, ProfileSettings } from "./profile"
+import { LanguageSettings, ProfileSettings, ReadReceiptSettings } from "./profile"
 import { accountSessionQuery } from "./queries"
 import { PasskeySettings, PasswordSettings, SessionsSettings, TwoFactorSettings } from "./security"
 
@@ -14,6 +14,7 @@ export function AccountSettings() {
         <div className="flex flex-col gap-3">
           <ProfileSettings member={data.user} />
           <LanguageSettings />
+          <ReadReceiptSettings />
         </div>
       }
       security={
