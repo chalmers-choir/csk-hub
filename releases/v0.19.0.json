@@ -1,0 +1,69 @@
+{
+  "version": "0.19.0",
+  "date": "2027-01-02",
+  "locales": {
+    "en": {
+      "summary": "A faster, smoother Hub with more responsive messages, attendance controls and member search.",
+      "changes": [
+        {
+          "title": "Messages",
+          "description": "Sent messages and emoji reactions appear immediately. Conversations open faster, and the quick reaction picker has a new selection of emojis. Live reactions refresh just the affected message."
+        },
+        {
+          "title": "Events and attendance",
+          "description": "RSVP and attendance changes appear immediately, with fewer interruptions while navigating events."
+        },
+        {
+          "title": "Members and profiles",
+          "description": "Search the member directory as you type, open profiles faster, and enjoy smaller, quicker-loading profile pictures and refined choir section cards."
+        },
+        {
+          "title": "A smoother Hub",
+          "description": "Scrolling long lists is smoother, and News and other pages make fewer unnecessary requests while keeping updates current."
+        }
+      ]
+    },
+    "sv": {
+      "summary": "Ett snabbare och smidigare Hub med mer responsiva meddelanden, närvarokontroller och medlemssökning.",
+      "changes": [
+        {
+          "title": "Meddelanden",
+          "description": "Skickade meddelanden och emojireaktioner visas direkt. Konversationer öppnas snabbare och snabbväljaren för reaktioner har fått ett nytt urval emojier. Reaktioner i realtid uppdaterar bara det berörda meddelandet."
+        },
+        {
+          "title": "Evenemang och närvaro",
+          "description": "Ändringar av svar och närvaro visas direkt, med färre avbrott när du navigerar mellan evenemang."
+        },
+        {
+          "title": "Medlemmar och profiler",
+          "description": "Sök bland medlemmarna medan du skriver, öppna profiler snabbare och ta del av mindre, snabbare profilbilder och förfinade stämmkort."
+        },
+        {
+          "title": "Ett smidigare Hub",
+          "description": "Långa listor rullar mjukare och Nyheter och andra sidor gör färre onödiga anrop samtidigt som informationen hålls aktuell."
+        }
+      ]
+    },
+    "de": {
+      "summary": "Ein schnelleres und flüssigeres Hub mit direkteren Nachrichten, Anwesenheitsänderungen und Mitgliedersuche.",
+      "changes": [
+        {
+          "title": "Nachrichten",
+          "description": "Gesendete Nachrichten und Emoji-Reaktionen erscheinen sofort. Unterhaltungen öffnen sich schneller und die Schnellauswahl für Reaktionen enthält neue Emojis. Live-Reaktionen aktualisieren nur die betroffene Nachricht."
+        },
+        {
+          "title": "Veranstaltungen und Anwesenheit",
+          "description": "Änderungen an Zu- und Absagen und der Anwesenheit erscheinen sofort, mit weniger Unterbrechungen beim Navigieren zwischen Veranstaltungen."
+        },
+        {
+          "title": "Mitglieder und Profile",
+          "description": "Durchsuche das Mitgliederverzeichnis schon während der Eingabe, öffne Profile schneller und profitiere von kleineren, schneller ladenden Profilbildern und überarbeiteten Stimmgruppenkarten."
+        },
+        {
+          "title": "Ein flüssigeres Hub",
+          "description": "Lange Listen scrollen flüssiger. Neuigkeiten und andere Seiten vermeiden unnötige Anfragen und halten die Informationen trotzdem aktuell."
+        }
+      ]
+    }
+  }
+}
