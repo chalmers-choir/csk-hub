@@ -5,3 +5,10 @@ export function atScrollTop(element: HTMLElement) {
   }
   return window.scrollY <= 1
 }
+
+/** Bottom of the real mobile scroll pane, or the document on a wide screen. */
+export function atScrollBottom(element: HTMLElement) {
+  const pane = element.closest<HTMLElement>(".page-scroller")
+  const scroller = pane && getComputedStyle(pane).display !== "contents" ? pane : document.scrollingElement
+  return Boolean(scroller && scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop <= 1)
+}

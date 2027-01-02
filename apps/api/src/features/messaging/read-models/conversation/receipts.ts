@@ -42,12 +42,12 @@ export async function readReceipts(database: Database, conversationId: string, u
 }
 
 /** Everyone who shares receipts sees the reader's new position, not only authors of messages they read. */
-export async function queueReadReceipts(tx: Transaction, conversationId: string, userId: string, sequence: number) {
+export async function queueReadReceipts(tx: Transaction, conversationId: string, userId: string) {
   if (!getEnv().REDIS_URL) return
   const members = await sharingMembers(tx, conversationId, userId)
   await queueActivity(
     tx,
     members.filter((row) => row.id !== userId).map((row) => row.id),
-    { kind: "conversation.changed", conversationId, sequence }
+    { kind: "conversation.receipts.changed", conversationId }
   )
 }

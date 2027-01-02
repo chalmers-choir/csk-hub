@@ -3928,6 +3928,45 @@ export type GetConversationResponses = {
 
 export type GetConversationResponse = GetConversationResponses[keyof GetConversationResponses];
 
+export type GetConversationReceiptsData = {
+    body?: never;
+    path: {
+        conversationId: string;
+    };
+    query?: never;
+    url: '/api/v1/conversations/{conversationId}/receipts';
+};
+
+export type GetConversationReceiptsErrors = {
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * Messaging codes: `CONVERSATION_UNAVAILABLE`, `CONVERSATION_NOT_FOUND`.
+     */
+    404: MessagingError;
+};
+
+export type GetConversationReceiptsError = GetConversationReceiptsErrors[keyof GetConversationReceiptsErrors];
+
+export type GetConversationReceiptsResponses = {
+    /**
+     * The shared read positions.
+     */
+    200: {
+        receipts: Array<{
+            id: string;
+            name: string;
+            image: string | null;
+            lastReadSequence: number;
+            joinedAt: string | null;
+        }>;
+    };
+};
+
+export type GetConversationReceiptsResponse = GetConversationReceiptsResponses[keyof GetConversationReceiptsResponses];
+
 export type SendMessageData = {
     body: {
         text: string;

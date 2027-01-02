@@ -2,7 +2,6 @@ import { signalTyping } from "@csk-hub/api-client"
 import { TYPING_INTERVAL_MS } from "@csk-hub/shared/core/realtime/events"
 import { useThrottledCallback } from "@tanstack/react-pacer/throttler"
 import { useMutation } from "@tanstack/react-query"
-import { useNavigate } from "@tanstack/react-router"
 import { ArrowUpIcon, XIcon } from "lucide-react"
 import { useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
@@ -27,7 +26,6 @@ export function MessageComposer({
   clearReply: () => void
 }) {
   const t = useTranslations("Messages")
-  const navigate = useNavigate()
 
   const [idempotencyKey, setIdempotencyKey] = useState(createMessageIdempotencyKey)
   const send = useMutation(sendMessageMutation)
@@ -48,16 +46,10 @@ export function MessageComposer({
       send.mutate(
         { conversationId, idempotencyKey, text: value.text, replyToSequence: reply?.sequence },
         {
-          onSuccess: ({ conversationId }) => {
+          onSuccess: () => {
             form.reset()
             clearReply()
             setIdempotencyKey((currentKey) => nextMessageIdempotencyKey(currentKey))
-            void navigate({
-              to: "/messages/$conversationId",
-              params: { conversationId },
-              replace: true,
-              resetScroll: false
-            })
           },
           onError: (error) => {
             if (error.kind === "idempotency-key-reused") setIdempotencyKey(nextMessageIdempotencyKey)

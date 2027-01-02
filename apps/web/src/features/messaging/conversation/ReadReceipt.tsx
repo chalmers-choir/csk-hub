@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, useReducedMotion } from "motion/react"
-import { useId, useState } from "react"
+import { useId } from "react"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
 import { MemberAvatar } from "@/shared/ui/MemberAvatar"
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/base/popover"
@@ -27,11 +27,22 @@ function ReaderAvatars({ readers }: { readers: Conversation["receipts"] }) {
 }
 
 /** Messenger-style read markers at each participant's latest read position. */
-export function ReadReceipt({ readers, group }: { readers: Conversation["receipts"]; group: boolean }) {
+export function ReadReceipt({
+  readers,
+  group,
+  details,
+  expanded,
+  onToggle
+}: {
+  readers: Conversation["receipts"]
+  group: boolean
+  details: Conversation["receipts"]
+  expanded: boolean
+  onToggle: () => void
+}) {
   const t = useTranslations("Messages")
   const format = useFormatter()
   const names = format.list(readers.map(({ name }) => name))
-  const [expanded, setExpanded] = useState(false)
   const detailsId = useId()
   const reduced = useReducedMotion()
   if (group)
@@ -39,17 +50,21 @@ export function ReadReceipt({ readers, group }: { readers: Conversation["receipt
       <div className="flex max-w-full flex-col items-end self-end">
         <button
           type="button"
-          aria-label={t("readBy", { count: readers.length })}
+          aria-label={readers.length ? t("readBy", { count: readers.length }) : t("showReadReceipts")}
           aria-expanded={expanded}
           aria-controls={detailsId}
-          className={cn(avatarButton, "outline-none focus-visible:ring-2 focus-visible:ring-ring")}
-          onClick={() => setExpanded(!expanded)}
+          className={cn(
+            avatarButton,
+            "outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            !readers.length && "sr-only focus-visible:not-sr-only"
+          )}
+          onClick={onToggle}
         >
-          <ReaderAvatars readers={readers} />
+          {readers.length ? <ReaderAvatars readers={readers} /> : t("showReadReceipts")}
         </button>
         <div id={detailsId} aria-hidden={!expanded} className="max-w-full">
           <AnimatePresence initial={false}>
-            {expanded && (
+            {expanded && details.length > 0 && (
               <motion.div
                 initial={reduced ? false : { height: 0, opacity: 0 }}
                 animate={{ height: "auto", opacity: 1 }}
@@ -57,7 +72,7 @@ export function ReadReceipt({ readers, group }: { readers: Conversation["receipt
                 transition={{ duration: reduced ? 0 : 0.18 }}
                 className="overflow-hidden text-right text-[0.625rem] leading-tight break-words text-muted-foreground"
               >
-                <p className="pt-1">{t("readByNames", { names })}</p>
+                <p className="pt-1">{t("readByNames", { names: format.list(details.map(({ name }) => name)) })}</p>
               </motion.div>
             )}
           </AnimatePresence>

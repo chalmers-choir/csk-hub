@@ -942,6 +942,7 @@
     "read": "Read",
     "readBy": "Read by {count}",
     "readByNames": "Read by {names}",
+    "showReadReceipts": "Show read receipts",
     "messageActions": "Message actions",
     "copyMessage": "Copy",
     "messageCopied": "Message copied",

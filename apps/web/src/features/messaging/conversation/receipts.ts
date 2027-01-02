@@ -18,3 +18,11 @@ export function receiptPositions({ messages, receipts }: ReceiptWindow) {
   }
   return positions
 }
+
+/** Read positions are monotonic: a reader who passed this message read it too, unless they joined later. */
+export function readersThrough(receipts: Conversation["receipts"], message: ReceiptWindow["messages"][number]) {
+  return receipts.filter(
+    ({ lastReadSequence, joinedAt }) =>
+      lastReadSequence >= message.sequence && (!joinedAt || Date.parse(joinedAt) < message.sentAt.getTime())
+  )
+}

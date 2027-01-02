@@ -8,6 +8,7 @@ import { messageElementId } from "./JumpToMessage"
 import { MessageActions } from "./MessageActions"
 import { QuotedMessage } from "./QuotedMessage"
 import { ReadReceipt } from "./ReadReceipt"
+import { readersThrough } from "./receipts"
 import { SwipeToReply } from "./SwipeToReply"
 
 export function MessageBubble({
@@ -15,6 +16,7 @@ export function MessageBubble({
   conversationId,
   showsAuthor,
   readers,
+  readPositions,
   group,
   onReply,
   onJump
@@ -24,6 +26,7 @@ export function MessageBubble({
   showsAuthor: boolean
   /** Readers whose latest read position is this message. */
   readers?: Conversation["receipts"]
+  readPositions: Conversation["receipts"]
   group: boolean
   onReply?: () => void
   onJump: (sequence: number) => void
@@ -33,6 +36,10 @@ export function MessageBubble({
   const sentAt = formatMessageSentAt(format, message.sentAt)
   const { replyToSequence } = message
   const [reactionOpen, setReactionOpen] = useState(false)
+  const [readDetailsOpen, setReadDetailsOpen] = useState(false)
+  const canShowReadDetails = group && readPositions.length > 0
+  const details = readDetailsOpen && canShowReadDetails ? readersThrough(readPositions, message) : []
+  const toggleReadDetails = () => setReadDetailsOpen((open) => !open)
   const bubble = useRef<HTMLDivElement>(null)
   const visibleText = useRef<HTMLParagraphElement>(null)
 
@@ -52,6 +59,11 @@ export function MessageBubble({
             <div
               className="w-fit max-w-full self-start rounded-2xl border bg-muted px-3.5 py-2.5 group-data-[align=end]/message:self-end group-data-[align=end]/message:bg-primary group-data-[align=end]/message:text-primary-foreground"
               title={sentAt}
+              onClick={(event) => {
+                if (!canShowReadDetails || (event.target instanceof Element && event.target.closest("a, button")))
+                  return
+                toggleReadDetails()
+              }}
             >
               {replyToSequence !== null && (
                 <QuotedMessage original={message.original} onJump={() => onJump(replyToSequence)} />
@@ -72,7 +84,15 @@ export function MessageBubble({
         <time className="sr-only" dateTime={message.sentAt.toISOString()}>
           {t("sentAt", { date: sentAt })}
         </time>
-        {readers && <ReadReceipt readers={readers} group={group} />}
+        {readers?.length || canShowReadDetails ? (
+          <ReadReceipt
+            readers={readers ?? []}
+            group={group}
+            details={details}
+            expanded={readDetailsOpen}
+            onToggle={toggleReadDetails}
+          />
+        ) : null}
       </MessageContent>
     </Message>
   )

@@ -8,6 +8,7 @@ import {
   deactivateUser,
   eraseUser,
   getConversation,
+  getConversationReceipts,
   getConversationUnread,
   leaveGroupConversation,
   listConversations,
@@ -146,11 +147,18 @@ describeWithDatabase("Conversations and Messages over HTTP", database, (t) => {
     expect((await page(sender.client))?.receipts).toMatchObject([
       { id: recipient.member.id, name: recipient.member.name, image: null, lastReadSequence: 2 }
     ])
+    expect((await getConversationReceipts({ client: sender.client, path })).data?.receipts).toEqual(
+      (await page(sender.client))?.receipts
+    )
+    const outsider = await signedIn()
+    expect((await getConversationReceipts({ client: outsider.client, path })).data?.receipts).toEqual([])
     expect((await setReadReceipts({ client: recipient.client, body: { readReceipts: false } })).response?.status).toBe(
       204
     )
     expect((await page(sender.client))?.receipts).toEqual([])
     expect((await page(recipient.client))?.receipts).toEqual([])
+    expect((await getConversationReceipts({ client: sender.client, path })).data?.receipts).toEqual([])
+    expect((await getConversationReceipts({ client: recipient.client, path })).data?.receipts).toEqual([])
     await send(sender, conversationId, "Third")
     expect((await getConversationUnread({ client: recipient.client })).data?.count).toBe(1)
     expect((await mark(await page(recipient.client))).data?.changed).toBe(true)

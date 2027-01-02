@@ -4,15 +4,15 @@ import { Button } from "./base/button"
 import { Spinner } from "./base/spinner"
 import { toast } from "./base/toast"
 import { useUiLabels } from "./UiLabelsProvider"
-import { atScrollTop } from "./scroll-top"
+import { atScrollBottom, atScrollTop } from "./scroll-top"
+import { elasticDistance } from "./elastic-distance"
 
 const THRESHOLD = 64
-const MAX_PULL = 104
 const REFRESH_DISTANCE = 52
 const EDGE = 24
 const SLOP = 8
 
-type Phase = "idle" | "pulling" | "armed" | "refreshing"
+type Phase = "idle" | "pulling" | "armed" | "refreshing" | "bouncing"
 
 /** Only the list moves, not the controls preceding it. Mouse and normal scroll gestures remain native. */
 export function PullToRefresh({
@@ -54,14 +54,14 @@ export function PullToRefresh({
   useEffect(() => {
     const element = ref.current
     if (!element) return
-    let start: { x: number; y: number; id: number } | null = null
-    let claimed = false
+    let start: { x: number; y: number; id: number; top: boolean; bottom: boolean } | null = null
+    let direction = 0
     let distance = 0
     let dragPhase: Phase = "idle"
 
     function reset() {
       start = null
-      claimed = false
+      direction = 0
       distance = 0
       if (!running.current && dragPhase !== "idle") {
         element?.style.removeProperty("--pull-distance")
@@ -73,13 +73,16 @@ export function PullToRefresh({
 
     function touchStart(event: TouchEvent) {
       reset()
-      if (!canPull() || event.touches.length !== 1 || !element || !atScrollTop(element)) return
+      if (!canPull() || event.touches.length !== 1 || !element) return
       if (event.target instanceof Element && event.target.closest("input, textarea, select, [contenteditable=true]"))
         return
       const touch = event.touches[0]
       // Keep the browser's left/right edge navigation gestures untouched.
       if (touch.clientX <= EDGE || touch.clientX >= window.innerWidth - EDGE) return
-      start = { x: touch.clientX, y: touch.clientY, id: touch.identifier }
+      const top = atScrollTop(element)
+      const bottom = atScrollBottom(element)
+      if (!top && !bottom) return
+      start = { x: touch.clientX, y: touch.clientY, id: touch.identifier, top, bottom }
     }
 
     function touchMove(event: TouchEvent) {
@@ -91,20 +94,24 @@ export function PullToRefresh({
       }
       const dx = Math.abs(touch.clientX - start.x)
       const dy = touch.clientY - start.y
-      if (!claimed) {
+      if (!direction) {
         if (Math.max(dx, Math.abs(dy)) < SLOP) return
-        if (dy <= dx || !element || !atScrollTop(element)) {
+        if (
+          Math.abs(dy) <= dx ||
+          !element ||
+          (dy > 0 ? !start.top || !atScrollTop(element) : !start.bottom || !atScrollBottom(element))
+        ) {
           reset()
           return
         }
-        claimed = true
+        direction = Math.sign(dy)
       }
       event.preventDefault()
-      distance = Math.min(MAX_PULL, Math.max(0, dy) * 0.5)
+      distance = direction * elasticDistance(Math.max(0, direction * dy))
       // The finger changes a compositor transform, not the rendered React list.
       element?.style.setProperty("--pull-distance", `${distance}px`)
-      element?.style.setProperty("--pull-rotation", `${Math.min(1, distance / THRESHOLD) * 180}deg`)
-      const next = distance >= THRESHOLD ? "armed" : "pulling"
+      element?.style.setProperty("--pull-rotation", `${Math.min(1, Math.max(0, distance) / THRESHOLD) * 180}deg`)
+      const next = direction < 0 ? "bouncing" : distance >= THRESHOLD ? "armed" : "pulling"
       if (dragPhase !== next) {
         dragPhase = next
         setPhase(next)
@@ -112,7 +119,7 @@ export function PullToRefresh({
     }
 
     function touchEnd() {
-      const shouldRefresh = claimed && distance >= THRESHOLD && canPull()
+      const shouldRefresh = direction > 0 && distance >= THRESHOLD && canPull()
       reset()
       if (shouldRefresh) refreshFromTouch()
     }
@@ -129,7 +136,7 @@ export function PullToRefresh({
     }
   }, [])
 
-  const dragging = phase === "pulling" || phase === "armed"
+  const dragging = phase === "pulling" || phase === "armed" || phase === "bouncing"
   return (
     <div ref={ref} className="relative min-h-32" data-pull-to-refresh={phase}>
       <Button
@@ -144,7 +151,7 @@ export function PullToRefresh({
       <div
         className="pointer-events-none absolute inset-x-0 top-0 flex justify-center"
         aria-hidden="true"
-        style={{ opacity: phase === "idle" ? 0 : 1 }}
+        style={{ opacity: phase === "idle" || phase === "bouncing" ? 0 : 1 }}
       >
         <div
           className="flex size-9 items-center justify-center rounded-full border bg-background text-primary shadow-sm"

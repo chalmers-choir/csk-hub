@@ -1,9 +1,9 @@
 import { type ReactNode, useEffect, useRef } from "react"
 import { cn } from "@/shared/utils"
+import { elasticDistance } from "./elastic-distance"
 
 const EDGE = 24
 const SLOP = 8
-const MAX_DISTANCE = 64
 
 /** Rubber-band the list alone on phones, without moving its sticky toolbar or refreshing any data. */
 export function ElasticList({ children, className }: { children: ReactNode; className?: string }) {
@@ -59,7 +59,7 @@ export function ElasticList({ children, className }: { children: ReactNode; clas
         direction = Math.sign(dy)
       }
       event.preventDefault()
-      const distance = direction * Math.min(MAX_DISTANCE, Math.max(0, direction * dy) * 0.45)
+      const distance = direction * elasticDistance(Math.max(0, direction * dy))
       if (!element) return
       element.dataset.elasticList = "pulling"
       element.style.transform = `translateY(${distance}px)`

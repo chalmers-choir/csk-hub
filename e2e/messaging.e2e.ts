@@ -395,6 +395,10 @@ test("a member who leaves a Group Conversation keeps the history up to leaving, 
     await expect(writing.getByText(`Read by ${reader.name}`, { exact: true })).toBeVisible()
     await receipt.click()
     await expect(receipt).toHaveAttribute("aria-expanded", "false")
+    await timelineMessage(writing, "Before leaving").click()
+    await expect(writing.getByText(`Read by ${reader.name}`, { exact: true })).toBeVisible()
+    await timelineMessage(writing, "Before leaving").click()
+    await expect(receipt).toHaveAttribute("aria-expanded", "false")
   }
   await reading.getByRole("button", { name: "Members and settings" }).click()
   await reading.getByRole("dialog").getByRole("button", { name: "Leave conversation" }).click()

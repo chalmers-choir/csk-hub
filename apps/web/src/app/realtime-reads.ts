@@ -4,6 +4,7 @@ import {
   conversationQuery,
   conversationsQueryKey,
   refreshConversationMessages,
+  refreshConversationReadPositions,
   refreshConversationSummaries
 } from "@/features/messaging/queries"
 import {
@@ -27,6 +28,10 @@ export const affectedReads: AffectedReads = ({ kind, conversationId, sequence },
   // A read marker carries the Message sequence it acknowledged and only affects summaries.
   if (kind === "unread.changed" && sequence !== undefined) {
     refreshConversationSummaries(client)
+    return []
+  }
+  if (kind === "conversation.receipts.changed" && conversationId) {
+    void refreshConversationReadPositions(client, conversationId)
     return []
   }
   if (kind === "conversation.changed" && conversationId && sequence !== undefined)

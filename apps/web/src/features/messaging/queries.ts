@@ -1,4 +1,10 @@
-import { getConversation, getConversationUnread, listConversations, searchMessageRecipients } from "@csk-hub/api-client"
+import {
+  getConversation,
+  getConversationReceipts,
+  getConversationUnread,
+  listConversations,
+  searchMessageRecipients
+} from "@csk-hub/api-client"
 import {
   type InfiniteData,
   infiniteQueryOptions,
@@ -99,6 +105,59 @@ export async function refreshConversationReceipts(client: QueryClient, sharing: 
   void client.invalidateQueries({ queryKey: conversationDetailQueryKey })
 }
 
+type ReceiptRefresh = { again: boolean; promise: Promise<void> }
+const receiptRefreshes = new WeakMap<QueryClient, Map<string, ReceiptRefresh>>()
+
+/** A receipt update changes only the latest page's read-position projection, never the decrypted history. */
+export function refreshConversationReadPositions(client: QueryClient, conversationId: string): Promise<void> {
+  const { queryKey } = conversationQuery(conversationId)
+  const query = client.getQueryCache().find({ queryKey, exact: true })
+  if (!query) return Promise.resolve()
+  const scope = sessionScope(client.getQueryData(sessionQuery.queryKey))
+  const currentQuery = () =>
+    client.getQueryCache().find({ queryKey, exact: true }) === query &&
+    sessionScope(client.getQueryData(sessionQuery.queryKey)) === scope
+  const stale = () => client.invalidateQueries({ queryKey, exact: true, refetchType: "none" })
+  if (!query.isActive()) return stale()
+
+  const running = receiptRefreshes.get(client) ?? new Map<string, ReceiptRefresh>()
+  receiptRefreshes.set(client, running)
+  const existing = running.get(conversationId)
+  if (existing) {
+    existing.again = true
+    return existing.promise
+  }
+  const state: ReceiptRefresh = { again: false, promise: Promise.resolve() }
+  running.set(conversationId, state)
+  state.promise = (async () => {
+    do {
+      state.again = false
+      if (!currentQuery()) return
+      // If a timeline fetch started, wait for its snapshot before fetching the later receipt projection.
+      if (query.state.fetchStatus !== "idle") await query.promise?.catch(() => undefined)
+      if (!currentQuery()) return
+      if (!query.isActive()) return stale()
+      const before = client.getQueryData<InfiniteData<ConversationPage>>(queryKey)
+      if (!before?.pages[0]) return
+      const result = await read(getConversationReceipts({ path: { conversationId } })).catch(() => undefined)
+      if (!currentQuery()) return
+      if (!query.isActive()) return stale()
+      const now = client.getQueryData<InfiniteData<ConversationPage>>(queryKey)
+      if (now !== before || query.state.fetchStatus !== "idle") {
+        state.again = true
+        continue
+      }
+      // A failed read must not keep showing an outdated sharing position.
+      const receipts = result?.receipts ?? []
+      client.setQueryData<InfiniteData<ConversationPage>>(queryKey, {
+        ...before,
+        pages: [{ ...before.pages[0], receipts }, ...before.pages.slice(1)]
+      })
+    } while (state.again)
+  })().finally(() => running.delete(conversationId))
+  return state.promise
+}
+
 export const conversationUnreadQuery = queryOptions({
   queryKey: [...conversationsQueryKey, "unread"],
   staleTime: BRIEFLY_FRESH,
@@ -107,8 +166,8 @@ export const conversationUnreadQuery = queryOptions({
 
 /** Refreshes the inbox and unread badge without rereading an open Conversation. */
 export function refreshConversationSummaries(client: QueryClient) {
-  void client.invalidateQueries({ queryKey: inboxQuery.queryKey })
-  void client.invalidateQueries({ queryKey: conversationUnreadQuery.queryKey })
+  void client.invalidateQueries({ queryKey: inboxQuery.queryKey }, { cancelRefetch: false })
+  void client.invalidateQueries({ queryKey: conversationUnreadQuery.queryKey }, { cancelRefetch: false })
 }
 
 /** Append a realtime Message without refetching the loaded history. */

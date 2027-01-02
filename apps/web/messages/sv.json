@@ -942,6 +942,7 @@
     "read": "Läst",
     "readBy": "Läst av {count}",
     "readByNames": "Läst av {names}",
+    "showReadReceipts": "Visa läskvitton",
     "messageActions": "Meddelandeåtgärder",
     "copyMessage": "Kopiera",
     "messageCopied": "Meddelandet kopierat",

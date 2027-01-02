@@ -3,6 +3,7 @@ import { REACTIONS } from "@csk-hub/shared/shared/reactions"
 import { createRoute, z } from "@hono/zod-openapi"
 import { createRouter, errorResponses, instant, jsonResponse, requireMember } from "@/core/http"
 import { getConversationPage } from "../read-models/conversation/query"
+import { readReceipts } from "../read-models/conversation/receipts"
 import { searchMembers } from "../read-models/inbox/member-search"
 import { listConversations } from "../read-models/inbox/query"
 import { countUnreadConversations } from "../unread/service"
@@ -31,6 +32,14 @@ const InboxSchema = z
   })
   .openapi("Inbox")
 
+const ReceiptSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  image: z.string().nullable(),
+  lastReadSequence: z.int(),
+  joinedAt: instant().nullable()
+})
+
 const ConversationPageSchema = z
   .object({
     kind: z.enum(["direct", "group"]),
@@ -41,15 +50,7 @@ const ConversationPageSchema = z
     otherMemberImage: z.string().nullable().openapi({ description: "Direct only: the active member's avatar URL." }),
     canSend: z.boolean(),
     members: z.array(z.object({ id: z.string(), name: z.string() })),
-    receipts: z.array(
-      z.object({
-        id: z.string(),
-        name: z.string(),
-        image: z.string().nullable(),
-        lastReadSequence: z.int(),
-        joinedAt: instant().nullable()
-      })
-    ),
+    receipts: z.array(ReceiptSchema),
     messages: z.array(
       z.object({
         id: z.string(),
@@ -146,6 +147,21 @@ const getConversationRoute = createRoute({
   }
 })
 
+const getConversationReceiptsRoute = createRoute({
+  method: "get",
+  middleware: requireMember,
+  path: "/conversations/{conversationId}/receipts",
+  operationId: "getConversationReceipts",
+  summary: "Only read positions shared with the caller; empty for nonparticipants and members who opt out.",
+  tags: ["messaging"],
+  request: { params: conversationParams },
+  responses: {
+    200: jsonResponse("The shared read positions.", z.object({ receipts: z.array(ReceiptSchema) })),
+    401: errorResponses[401],
+    ...failures(404)
+  }
+})
+
 /** The inbox and a Conversation's page. Its GET `/conversations/{conversationId}` comes last, after the fixed paths. */
 export const conversationReadingRouter = createRouter({ invalidParams: conversationNotFound })
   .openapi(listConversationsRoute, async (c) => {
@@ -182,6 +198,17 @@ export const conversationReadingRouter = createRouter({ invalidParams: conversat
         nextBeforeSequence: page.nextBeforeSequence ?? null,
         readToken: page.readToken ?? null
       },
+      200
+    )
+  })
+  .openapi(getConversationReceiptsRoute, async (c) => {
+    const receipts = await readReceipts(
+      c.var.services.database,
+      c.req.valid("param").conversationId,
+      c.var.actor.userId
+    )
+    return c.json(
+      { receipts: receipts.map((receipt) => ({ ...receipt, joinedAt: receipt.joinedAt?.toISOString() ?? null })) },
       200
     )
   })

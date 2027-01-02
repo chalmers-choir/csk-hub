@@ -5,6 +5,7 @@ export const activityChangeSchema = z.object({
   kind: z.enum([
     "message.created",
     "conversation.changed",
+    "conversation.receipts.changed",
     "unread.changed",
     "posts.changed",
     "events.changed",

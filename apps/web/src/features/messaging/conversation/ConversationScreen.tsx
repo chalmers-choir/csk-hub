@@ -106,6 +106,7 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
                         conversationId={conversationId}
                         group={conversation.kind === "group"}
                         readers={receipts.get(item.sequence)}
+                        readPositions={conversation.receipts}
                         onJump={jumpTo}
                         onReply={
                           conversation.canSend

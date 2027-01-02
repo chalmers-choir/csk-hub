@@ -101,6 +101,12 @@ for (const { name, address, matches } of lists) {
       expect(reads).toBe(initialReads)
       expect((await heading.boundingBox())?.y).toBeCloseTo(header.y, 0)
       expect((await content.boundingBox())?.y).toBeGreaterThan(original.y + 60)
+      const armedY = (await content.boundingBox())?.y ?? 0
+      await move(310)
+      await expect(list).toHaveAttribute("data-pull-to-refresh", "armed")
+      expect((await content.boundingBox())?.y).toBeGreaterThan(armedY + 15)
+      expect((await heading.boundingBox())?.y).toBeCloseTo(header.y, 0)
+      expect(reads).toBe(initialReads)
 
       await end()
       await expect(list).toHaveAttribute("data-pull-to-refresh", "refreshing")

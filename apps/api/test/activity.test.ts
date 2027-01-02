@@ -342,7 +342,7 @@ if (!database || !redis) {
       await identity.run(reader, () => markConversationRead(conversationId, 1, token))
       const deliveries = await testDatabase.db.select().from(activityDelivery)
       const receipts = deliveries.filter(
-        (row) => row.change.kind === "conversation.changed" && row.change.sequence === 1
+        (row) => row.change.kind === "conversation.receipts.changed" && row.change.conversationId === conversationId
       )
       expect(receipts.map((row) => row.userId).sort()).toEqual([author.userId, observer.userId].sort())
       expect(receipts.every((row) => row.pushAfter === null)).toBe(true)
