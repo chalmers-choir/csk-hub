@@ -67,7 +67,15 @@ const recordRoute = createRoute({
         .openapi("EventAttendanceInput")
     )
   },
-  responses: { 204: { description: "Attendance recorded." }, ...commandFailures }
+  responses: {
+    200: jsonResponse(
+      "The record as saved.",
+      z
+        .object({ status: AttendanceStatusSchema, recordedAt: instant(), selfReported: z.boolean() })
+        .openapi("EventAttendanceSaved")
+    ),
+    ...commandFailures
+  }
 })
 
 export const eventAttendanceRouter = createRouter()
@@ -98,5 +106,5 @@ export const eventAttendanceRouter = createRouter()
       input: c.req.valid("json")
     })
     if (!result.success) return domainError(c, result.error)
-    return c.body(null, 204)
+    return c.json({ ...result.data, recordedAt: iso(result.data.recordedAt) }, 200)
   })

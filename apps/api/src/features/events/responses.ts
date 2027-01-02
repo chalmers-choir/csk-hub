@@ -63,7 +63,7 @@ export function respondToEvent(
         target: [eventResponse.eventId, eventResponse.userId],
         set: { ...values, respondedAt: now }
       })
-    return { late: row.respondBy !== null && now > row.respondBy }
+    return { ...values, respondedAt: now, late: row.respondBy !== null && now > row.respondBy }
   })
 }
 

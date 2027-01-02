@@ -9,7 +9,9 @@ import {
   createRehearsalSeries,
   deleteEvent,
   type EventAttendanceInput,
+  type EventAttendanceSaved,
   type EventResponseInput,
+  type EventResponseSaved,
   type EventStatusChange,
   type LocationInput,
   type PublishRehearsalDraftsInput,
@@ -36,14 +38,9 @@ import { command } from "@/core/api-client/command"
 import type { ApiResult } from "@/core/api-client/result"
 import type { CommandError } from "@/shared/forms/command-state"
 import { optionalText } from "@/shared/forms/values"
-import { eventsQueryKey } from "./queries"
+import { eventAttendanceQuery, eventPageQuery, eventsQueryKey } from "./queries"
 import type { EventCommandError } from "./command-state"
 import { eventBody } from "./editor/form-input"
-
-export const recordAttendanceMutation = eventMutation(
-  ({ eventId, input }: { eventId: string; input: EventAttendanceInput }) =>
-    recordEventAttendance({ path: { eventId }, body: input })
-)
 
 /** The reason picker's value for the User's own words. */
 export const OTHER_REASON = "other"
@@ -95,17 +92,65 @@ export const publishRehearsalDraftsMutation = eventMutation((body: PublishRehear
  */
 export type ResponseInput = { eventId: string; reason?: string } & Omit<EventResponseInput, "absenceReasonId">
 
-export const respondMutation = eventMutation(({ eventId, answer, comment, reason, reasonText }: ResponseInput) => {
-  const picked = optionalText(reason)
-  return respondToEvent({
-    path: { eventId },
-    body: {
-      answer,
-      comment: optionalText(comment),
-      absenceReasonId: picked === OTHER_REASON ? undefined : picked,
-      reasonText: picked === OTHER_REASON ? optionalText(reasonText) : undefined
+// The buttons stay usable while an answer saves, so the last tap must also be the last one saved.
+const savedInOrder = { id: "event-answers" }
+
+/** The page shows the saved Response at once; who else is coming follows when the reads have refreshed. */
+export const respondMutation = mutationOptions<EventResponseSaved, CommandError<EventCommandError>, ResponseInput>({
+  scope: savedInOrder,
+  mutationFn: ({ eventId, answer, comment, reason, reasonText }) => {
+    const picked = optionalText(reason)
+    return eventCommand(
+      respondToEvent({
+        path: { eventId },
+        body: {
+          answer,
+          comment: optionalText(comment),
+          absenceReasonId: picked === OTHER_REASON ? undefined : picked,
+          reasonText: picked === OTHER_REASON ? optionalText(reasonText) : undefined
+        }
+      })
+    )
+  },
+  onSuccess: (saved, { eventId }, _context, { client }) => {
+    const own = { ...saved, respondedAt: new Date(saved.respondedAt) }
+    client.setQueryData(eventPageQuery(eventId).queryKey, (page) =>
+      page?.responses ? { ...page, responses: { ...page.responses, own } } : page
+    )
+    void client.invalidateQueries({ queryKey: eventsQueryKey })
+  }
+})
+
+/**
+ * Writes the saved record into the page or the roster. The other Events reads load again when they are next
+ * opened, so a roll call doesn't reload the whole list for every member.
+ */
+export const recordAttendanceMutation = mutationOptions<
+  EventAttendanceSaved,
+  CommandError<EventCommandError>,
+  { eventId: string; input: EventAttendanceInput }
+>({
+  scope: savedInOrder,
+  mutationFn: ({ eventId, input }) => eventCommand(recordEventAttendance({ path: { eventId }, body: input })),
+  onSuccess: (saved, { eventId, input }, _context, { client }) => {
+    if (input.kind === "self") {
+      client.setQueryData(eventPageQuery(eventId).queryKey, (page) =>
+        page?.attendance ? { ...page, attendance: { ...page.attendance, own: saved } } : page
+      )
+    } else {
+      client.setQueryData(
+        eventAttendanceQuery(eventId).queryKey,
+        (roster) =>
+          roster && {
+            ...roster,
+            members: roster.members.map((member) =>
+              member.userId === input.subjectId ? { ...member, ...saved } : member
+            )
+          }
+      )
     }
-  })
+    void client.invalidateQueries({ queryKey: eventsQueryKey, refetchType: "none" })
+  }
 })
 
 /**

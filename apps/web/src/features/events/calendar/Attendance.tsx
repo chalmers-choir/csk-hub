@@ -1,6 +1,6 @@
 import type { EventAttendanceInput } from "@csk-hub/api-client"
 import { compareVoices } from "@csk-hub/shared/features/voice/model"
-import { useMutation, useQuery } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Check, CircleAlert, ClipboardCheck, X } from "lucide-react"
 import { useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
@@ -8,7 +8,13 @@ import { Button } from "@/shared/ui/base/button"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/shared/ui/base/dialog"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { recordAttendanceMutation } from "../mutations"
-import { eventAttendanceQuery, eventResponsesQuery, type EventPage, type EventAttendanceRoster } from "../queries"
+import {
+  eventAttendanceQuery,
+  eventPageQuery,
+  eventResponsesQuery,
+  type EventPage,
+  type EventAttendanceRoster
+} from "../queries"
 import { useEventErrorMessage } from "../errors"
 import { differingResponse } from "./attendance-response"
 import { FieldError } from "@/shared/ui/base/field"
@@ -19,7 +25,8 @@ export function AttendanceRow({ eventId, attendance }: { eventId: string; attend
   const t = useTranslations("Events.attendance")
   const errorMessage = useEventErrorMessage()
   const save = useMutation(recordAttendanceMutation)
-  const current = attendance.own?.status ?? null
+  // Shows the choice while it saves; a refused one falls back to what was saved before.
+  const current = save.isPending ? save.variables.input.status : (attendance.own?.status ?? null)
   // The page renders this only for the viewer’s own attendance.
   return (
     <section className="rounded-3xl border border-primary/20 bg-primary/5 px-4 py-4 text-sm space-y-3">
@@ -27,7 +34,7 @@ export function AttendanceRow({ eventId, attendance }: { eventId: string; attend
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
             <h2 className="font-medium">{t("question")}</h2>
-            {current && !attendance.own?.selfReported ? (
+            {attendance.own && !attendance.own.selfReported ? (
               <p className="text-muted-foreground text-xs">{t("staffRecorded")}</p>
             ) : null}
           </div>
@@ -37,7 +44,6 @@ export function AttendanceRow({ eventId, attendance }: { eventId: string; attend
                 type="button"
                 variant={current === "Present" ? "default" : "outline"}
                 size="sm"
-                disabled={save.isPending}
                 aria-pressed={current === "Present"}
                 onClick={() => save.mutate({ eventId, input: { kind: "self", status: "Present" } })}
               >
@@ -48,7 +54,6 @@ export function AttendanceRow({ eventId, attendance }: { eventId: string; attend
                 type="button"
                 variant={current === "Absent" ? "default" : "outline"}
                 size="sm"
-                disabled={save.isPending}
                 aria-pressed={current === "Absent"}
                 onClick={() => save.mutate({ eventId, input: { kind: "self", status: "Absent" } })}
               >
@@ -77,6 +82,7 @@ export function AttendanceDialog({
 }) {
   const t = useTranslations("Events.attendance")
   const [open, setOpen] = useState(false)
+  const queryClient = useQueryClient()
   const query = useQuery({ ...eventAttendanceQuery(eventId), enabled: open })
   const responses = useQuery({ ...eventResponsesQuery(eventId), enabled: open && canViewResponses })
   const answers = new Map(
@@ -90,7 +96,14 @@ export function AttendanceDialog({
     a === null ? 1 : b === null ? -1 : compareVoices(a, b)
   )
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog
+      open={open}
+      onOpenChange={(nextOpen) => {
+        setOpen(nextOpen)
+        // The manager's own record may be among those that changed.
+        if (!nextOpen) void queryClient.refetchQueries({ queryKey: eventPageQuery(eventId).queryKey, stale: true })
+      }}
+    >
       <DialogTrigger render={<Button size="sm" />}>
         <ClipboardCheck aria-hidden="true" />
         {t(readOnly ? "viewAttendance" : "manageAttendance")}
@@ -159,6 +172,7 @@ function AttendanceMember({
   const errorMessage = useEventErrorMessage()
   const save = useMutation(recordAttendanceMutation)
   const answers = useTranslations("Events.answers")
+  const status = save.isPending ? save.variables.input.status : member.status
   const statuses = ["Present", "Absent", "Excused"] as const
   function set(status: Extract<EventAttendanceInput, { kind: "management" }>["status"]) {
     save.mutate({ eventId, input: { kind: "management", subjectId: member.userId, status } })
@@ -178,17 +192,17 @@ function AttendanceMember({
         ) : null}
       </div>
       <div className="flex gap-1 flex-wrap">
-        {statuses.map((status) => (
+        {statuses.map((option) => (
           <Button
-            key={status}
+            key={option}
             type="button"
-            variant={member.status === status ? "default" : "outline"}
+            variant={status === option ? "default" : "outline"}
             size="sm"
-            aria-pressed={member.status === status}
-            disabled={save.isPending || !canEdit}
-            onClick={() => set(status)}
+            aria-pressed={status === option}
+            disabled={!canEdit}
+            onClick={() => set(option)}
           >
-            {t(status)}
+            {t(option)}
           </Button>
         ))}
       </div>

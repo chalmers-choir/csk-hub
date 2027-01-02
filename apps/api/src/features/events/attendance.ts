@@ -93,8 +93,9 @@ export function recordAttendance(
         set: values,
         setWhere: input.kind === "self" ? eq(eventAttendance.recordedBy, subjectId) : undefined
       })
-      .returning({ id: eventAttendance.id })
+      .returning({ status: eventAttendance.status, recordedAt: eventAttendance.recordedAt })
     if (!saved) throw new RuleViolation("attendance-not-allowed")
+    return { ...saved, selfReported: subjectId === actor.userId }
   })
 }
 

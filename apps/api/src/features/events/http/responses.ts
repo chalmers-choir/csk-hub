@@ -79,8 +79,8 @@ const respondToEventRoute = createRoute({
   request: { params: eventIdParams, ...jsonBody(ResponseBodySchema) },
   responses: {
     200: jsonResponse(
-      "Saved; `late` when given after the respond-by deadline.",
-      z.object({ late: z.boolean() }).openapi("EventResponseSaved")
+      "The Response as saved; `late` when given after the respond-by deadline.",
+      OwnResponseSchema.openapi("EventResponseSaved")
     ),
     ...commandFailures
   }
@@ -111,7 +111,7 @@ export const eventResponseRouter = createRouter()
       response: c.req.valid("json")
     })
     if (!result.success) return domainError(c, result.error)
-    return c.json({ late: result.data.late }, 200)
+    return c.json({ ...result.data, respondedAt: iso(result.data.respondedAt) }, 200)
   })
   .openapi(
     getEventResponsesRoute,

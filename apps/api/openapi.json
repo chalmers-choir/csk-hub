@@ -5701,11 +5701,40 @@
       "EventResponseSaved": {
         "type": "object",
         "properties": {
+          "answer": {
+            "type": "string",
+            "enum": [
+              "Yes",
+              "No",
+              "Maybe"
+            ]
+          },
+          "comment": {
+            "type": "string",
+            "nullable": true
+          },
+          "absenceReasonId": {
+            "type": "string",
+            "nullable": true
+          },
+          "reasonText": {
+            "type": "string",
+            "nullable": true
+          },
+          "respondedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
           "late": {
             "type": "boolean"
           }
         },
         "required": [
+          "answer",
+          "comment",
+          "absenceReasonId",
+          "reasonText",
+          "respondedAt",
           "late"
         ]
       },
@@ -5939,6 +5968,31 @@
         "required": [
           "canEdit",
           "members"
+        ]
+      },
+      "EventAttendanceSaved": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "Present",
+              "Absent",
+              "Excused"
+            ]
+          },
+          "recordedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "selfReported": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "status",
+          "recordedAt",
+          "selfReported"
         ]
       },
       "EventAttendanceInput": {
@@ -17210,7 +17264,7 @@
         },
         "responses": {
           "200": {
-            "description": "Saved; `late` when given after the respond-by deadline.",
+            "description": "The Response as saved; `late` when given after the respond-by deadline.",
             "content": {
               "application/json": {
                 "schema": {
@@ -17403,8 +17457,15 @@
           }
         },
         "responses": {
-          "204": {
-            "description": "Attendance recorded."
+          "200": {
+            "description": "The record as saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventAttendanceSaved"
+                }
+              }
+            }
           },
           "400": {
             "description": "The request failed validation.",
