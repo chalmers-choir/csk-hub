@@ -5,7 +5,8 @@ import { ApiRequestError } from "@/core/api-client/result"
 
 const member = { user: { id: "member", banned: false }, session: { id: "session" } }
 let signedIn: unknown = member
-const getSession = mock(async (_options: unknown) => ({ data: signedIn, error: null }))
+let sessionError: { status: number } | null = null
+const getSession = mock(async (_options: unknown) => ({ data: signedIn, error: sessionError }))
 mock.module("./auth-client", () => ({ authClient: { getSession } }))
 const { sessionQuery } = await import("./session")
 const { connectSessionSync } = await import("./session-sync")
@@ -17,6 +18,7 @@ let disconnect = () => {}
 afterEach(() => {
   disconnect()
   signedIn = member
+  sessionError = null
   getSession.mockClear()
 })
 
@@ -61,6 +63,29 @@ describe("session sync", () => {
     expect(queryClient.getQueryData(sessionQuery.queryKey)?.user.id).toBe("another-member")
     expect(queryClient.getQueryData(["current-profile"])).toBeUndefined()
     expect(router.invalidate).toHaveBeenCalledTimes(1)
+  })
+
+  test("a confirmed session 401 signs out and drops the previous account's reads and writes", async () => {
+    const { queryClient, router, sync } = await openTab()
+    queryClient.setQueryData(["current-profile"], { userId: "member" })
+    queryClient.getMutationCache().build(queryClient, { mutationKey: ["unsent"] })
+    sessionError = { status: 401 }
+    await sync.reauthenticate()
+    expect(queryClient.getQueryData(sessionQuery.queryKey)).toBeNull()
+    expect(queryClient.getQueryData(["current-profile"])).toBeUndefined()
+    expect(queryClient.getMutationCache().getAll()).toEqual([])
+    expect(router.invalidate).toHaveBeenCalledTimes(1)
+  })
+
+  test("an unavailable session lookup does not replace the known identity with a signed-out result", async () => {
+    const { queryClient, router, sync } = await openTab()
+    queryClient.setQueryData(["current-profile"], { userId: "member" })
+    sessionError = { status: 500 }
+    await expect(sync.reauthenticate()).rejects.toThrow("Loading the session failed with 500.")
+    expect(queryClient.getQueryData(sessionQuery.queryKey)?.user.id).toBe(member.user.id)
+    expect(queryClient.getQueryData(sessionQuery.queryKey)?.session.id).toBe(member.session.id)
+    expect(queryClient.getQueryData(["current-profile"])).toEqual({ userId: "member" })
+    expect(router.invalidate).not.toHaveBeenCalled()
   })
 
   test("a write waiting for an earlier one is never sent once another tab changes the account", async () => {

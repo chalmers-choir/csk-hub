@@ -3,7 +3,7 @@ import { QueryClient } from "@tanstack/react-query"
 import { createMemoryHistory, isNotFound } from "@tanstack/react-router"
 import { registerDom } from "@test/dom"
 import { capabilitiesQuery } from "@/core/api-client/capabilities"
-import { sessionQuery } from "@/core/auth/session"
+import { SessionLookupError, sessionQuery } from "@/core/auth/session"
 import { getTranslator } from "@/core/i18n/messages"
 import { createAppRouter } from "./AppRouter"
 
@@ -56,6 +56,21 @@ describe("route guards", () => {
   test("keep sign-in, recovery and information pages open without a session", async () => {
     for (const path of ["/login", "/forgot-password", "/two-factor", "/privacy", "/support"])
       expect((await open(path, null)).href).toBe(path)
+  })
+
+  test("unknown session state never opens a protected page but allows the public sign-in flow", async () => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const router = createAppRouter(queryClient, {
+      t: getTranslator("en"),
+      history: createMemoryHistory({ initialEntries: ["/me"] })
+    })
+    await router.load()
+    expect(router.state.matches[0].error).toBeInstanceOf(SessionLookupError)
+    expect(queryClient.getQueryData(sessionQuery.queryKey)).toBeUndefined()
+    await router.navigate({ to: "/login", search: { returnTo: "/me" } })
+    expect(router.state.location.href).toBe("/login?returnTo=%2Fme")
+    expect(router.state.matches.every((match) => match.status === "success")).toBe(true)
+    expect(queryClient.getQueryData(sessionQuery.queryKey)).toBeUndefined()
   })
 
   test("keep privacy and support open to signed-in callers", async () => {

@@ -5,6 +5,11 @@ import { test } from "./user-fixtures"
 async function trackPageMoves(page: Page) {
   await page.evaluate(() => {
     const moves: string[] = []
+    document.addEventListener("animationstart", (event) => {
+      if (event.animationName !== "pending-page-arrive" || !(event.target instanceof Element)) return
+      const type = event.target.closest("[data-page-skeleton-arrival]")?.getAttribute("data-page-skeleton-arrival")
+      if (type) moves.push(type)
+    })
     const start = document.startViewTransition.bind(document)
     document.startViewTransition = (options) => {
       if (typeof options === "object") moves.push(...(options?.types ?? ["untyped"]))

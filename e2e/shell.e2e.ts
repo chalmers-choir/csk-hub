@@ -386,7 +386,7 @@ test("an initial session failure can be retried", async ({ page }) => {
   await page.route(sessionRead, (route) => route.fulfill({ status: 500, json: { code: "INTERNAL" } }))
 
   await page.goto("/members")
-  await expect(page.getByRole("heading", { name: "Etwas ist schiefgelaufen" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Deine Sitzung konnte nicht geprüft werden" })).toBeVisible()
 
   await page.unroute(sessionRead)
   await page.getByRole("button", { name: "Erneut versuchen" }).click()

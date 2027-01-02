@@ -612,6 +612,7 @@ test("Support, Privacy and Release history reveal on app links but not native hi
   page,
   browser
 }) => {
+  const { moves, loadingArrivals, forget } = await recordPageMoves(page)
   await page.setViewportSize({ width: 390, height: 844 })
   await signIn(page, alto)
   for (const [name, path] of [
@@ -619,18 +620,28 @@ test("Support, Privacy and Release history reveal on app links but not native hi
     ["Privacy policy", "/privacy"],
     ["Release history", "/changelog"]
   ] as const) {
+    await forget()
     await page.getByRole("link", { name, exact: true }).click()
     await expect(page).toHaveURL(path)
     const heading = page.getByRole("heading", { name, level: 1 })
     await expect(heading).toBeVisible()
     const content = page.getByRole("main").locator("[data-reveal-motion]").filter({ has: heading })
-    await expect(content).toHaveAttribute("data-reveal-motion", "enabled")
+    // For a cold route, its loading screen arrives instead of revealing the loaded content.
+    await expect
+      .poll(async () => {
+        const revealed = (await content.getAttribute("data-reveal-motion")) === "enabled"
+        return Number(revealed) + ((await loadingArrivals()) ?? []).length + ((await moves()) ?? []).length
+      })
+      .toBe(1)
+    await forget()
     await page.goBack()
     await expect(greeting(page)).toBeVisible()
     await page.goForward()
     await expect(page).toHaveURL(path)
     await expect(heading).toBeVisible()
     await expect(content).toHaveAttribute("data-reveal-motion", "none")
+    expect(await moves()).toEqual([])
+    expect(await loadingArrivals()).toEqual([])
     await page.goBack()
     await expect(greeting(page)).toBeVisible()
   }

@@ -69,9 +69,14 @@ export function PasswordReset() {
     )
   }
 
-  function handleResetSuccess(completion: PasswordResetCompletion) {
+  async function handleResetSuccess(completion: PasswordResetCompletion) {
     if ("signIn" in completion) {
-      void sessionChanged(getPostLoginPath(completion.signIn.role))
+      try {
+        await sessionChanged(getPostLoginPath(completion.signIn.role))
+      } catch {
+        // The password was already changed. Do not invite the member to submit the spent token again.
+        setResetCompleted(true)
+      }
       return
     }
 

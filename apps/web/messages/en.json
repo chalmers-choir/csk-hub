@@ -2153,6 +2153,9 @@
     "forbiddenDescription": "You do not have access to this page.",
     "failedTitle": "Something went wrong",
     "failedDescription": "The page could not be loaded. Check your connection and try again.",
+    "sessionFailedTitle": "Unable to check your session",
+    "sessionFailedDescription": "Try again or open sign-in. Your session has not been confirmed as signed out.",
+    "signIn": "Go to sign-in",
     "retry": "Try again"
   },
   "AssociationStatus": {
