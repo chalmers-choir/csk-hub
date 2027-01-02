@@ -1,12 +1,11 @@
 import { ReplyIcon } from "lucide-react"
 import { type ReactNode, type RefObject, useEffect, useEffectEvent, useRef, useState } from "react"
+import { TOUCH_SLOP, type TouchOrigin, touchMovement, touchOrigin } from "@/shared/ui/touch"
 import { cn } from "@/shared/utils"
 
 const THRESHOLD = 44
 const MAX_OFFSET = 64
-const EDGE = 24
 const HOLD_MS = 450
-const SLOP = 8
 
 /** Claim a horizontal touch after direction is clear, but leave ordinary scroll, pinch and edge navigation native. */
 export function SwipeToReply({
@@ -31,7 +30,7 @@ export function SwipeToReply({
   useEffect(() => {
     const element = anchor.current
     if (!element) return
-    let start: { id: number; x: number; y: number } | null = null
+    let start: TouchOrigin | null = null
     let claimed = false
     let distance = 0
     let hold: ReturnType<typeof setTimeout> | undefined
@@ -53,10 +52,9 @@ export function SwipeToReply({
     function touchStart(event: TouchEvent) {
       reset()
       suppressClick.current = false
-      if ((!canReply() && !canHold()) || event.touches.length !== 1) return
-      const touch = event.touches[0]
-      if (touch.clientX <= EDGE || touch.clientX >= window.innerWidth - EDGE) return
-      start = { id: touch.identifier, x: touch.clientX, y: touch.clientY }
+      if (!canReply() && !canHold()) return
+      start = touchOrigin(event)
+      if (!start) return
       // A link or quoted message keeps its usual touch actions.
       if (canHold() && !(event.target instanceof Element && event.target.closest("a, button"))) {
         hold = setTimeout(() => {
@@ -70,24 +68,18 @@ export function SwipeToReply({
 
     function touchMove(event: TouchEvent) {
       if (!start) return
-      const touch = event.touches[0]
-      if (event.touches.length !== 1 || touch.identifier !== start.id || !event.cancelable) {
-        reset()
-        return
-      }
+      const movement = touchMovement(event, start)
+      if (!movement) return reset()
       if (held.current) {
         event.preventDefault()
         return
       }
-      const dx = touch.clientX - start.x
-      const dy = Math.abs(touch.clientY - start.y)
-      if (Math.max(Math.abs(dx), dy) > SLOP) clearHold()
+      const { dx } = movement
+      const dy = Math.abs(movement.dy)
+      if (Math.max(Math.abs(dx), dy) > TOUCH_SLOP) clearHold()
       if (!claimed) {
-        if (Math.max(Math.abs(dx), dy) < SLOP) return
-        if (!canReply() || dx <= 0 || dy >= dx) {
-          reset()
-          return
-        }
+        if (Math.max(Math.abs(dx), dy) < TOUCH_SLOP) return
+        if (!canReply() || dx <= 0 || dy >= dx) return reset()
         claimed = true
         suppressClick.current = true
       }

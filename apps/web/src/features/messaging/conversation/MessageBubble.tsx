@@ -1,4 +1,4 @@
-import { useRef, useState } from "react"
+import { type MouseEvent, useRef, useState } from "react"
 import { MessageText } from "@/features/references"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
 import { cn } from "@/shared/utils"
@@ -8,29 +8,23 @@ import type { Conversation } from "../queries"
 import { messageElementId } from "./JumpToMessage"
 import { MessageActions } from "./MessageActions"
 import { QuotedMessage } from "./QuotedMessage"
-import { ReadReceipt } from "./ReadReceipt"
+import { DirectReadReceipt, GroupReadReceipt } from "./ReadReceipt"
 import { readersThrough } from "./receipts"
 import { SwipeToReply } from "./SwipeToReply"
 
 export function MessageBubble({
   message,
-  conversationId,
+  conversation,
   showsAuthor,
-  readers,
-  readPositions,
-  group,
-  otherMemberName,
+  readers = [],
   onReply,
   onJump
 }: {
   message: Conversation["messages"][number]
-  conversationId: string
+  conversation: Conversation
   showsAuthor: boolean
   /** Readers whose latest read position is this message. */
   readers?: Conversation["receipts"]
-  readPositions: Conversation["receipts"]
-  group: boolean
-  otherMemberName: string | null
   onReply?: () => void
   onJump: (sequence: number) => void
 }) {
@@ -40,11 +34,16 @@ export function MessageBubble({
   const { replyToSequence } = message
   const [reactionOpen, setReactionOpen] = useState(false)
   const [readDetailsOpen, setReadDetailsOpen] = useState(false)
-  const canShowReadDetails = group && readPositions.length > 0
-  const details = readDetailsOpen && canShowReadDetails ? readersThrough(readPositions, message) : []
+  const group = conversation.kind === "group"
+  const canShowReadDetails = group && conversation.receipts.length > 0
   const toggleReadDetails = () => setReadDetailsOpen((open) => !open)
   const bubble = useRef<HTMLDivElement>(null)
   const visibleText = useRef<HTMLParagraphElement>(null)
+
+  const onBubbleClick = (event: MouseEvent) => {
+    const pressedControl = event.target instanceof Element && event.target.closest("a, button")
+    if (canShowReadDetails && !pressedControl) toggleReadDetails()
+  }
 
   return (
     <Message
@@ -64,7 +63,7 @@ export function MessageBubble({
                 <QuotedMessage
                   original={message.original}
                   own={message.isOwnMessage}
-                  author={group ? message.authorName : otherMemberName}
+                  author={group ? message.authorName : conversation.otherMemberName}
                   onJump={() => onJump(replyToSequence)}
                 />
               )}
@@ -74,11 +73,7 @@ export function MessageBubble({
                   replyToSequence !== null && "-mt-2"
                 )}
                 title={sentAt}
-                onClick={(event) => {
-                  if (!canShowReadDetails || (event.target instanceof Element && event.target.closest("a, button")))
-                    return
-                  toggleReadDetails()
-                }}
+                onClick={onBubbleClick}
               >
                 <p ref={visibleText} className="text-[0.9375rem] leading-[1.4] whitespace-pre-wrap wrap-break-word">
                   <MessageText text={message.text} />
@@ -88,7 +83,7 @@ export function MessageBubble({
           </SwipeToReply>
           <MessageActions
             message={message}
-            conversationId={conversationId}
+            conversationId={conversation.conversationId}
             onReply={onReply}
             copyText={() => visibleText.current?.innerText ?? message.text}
             picker={{ open: reactionOpen, onOpenChange: setReactionOpen, anchor: bubble }}
@@ -97,15 +92,15 @@ export function MessageBubble({
         <time className="sr-only" dateTime={message.sentAt.toISOString()}>
           {t("sentAt", { date: sentAt })}
         </time>
-        {readers?.length || canShowReadDetails ? (
-          <ReadReceipt
-            readers={readers ?? []}
-            group={group}
-            details={details}
+        {canShowReadDetails && (
+          <GroupReadReceipt
+            readers={readers}
+            details={readDetailsOpen ? readersThrough(conversation.receipts, message) : []}
             expanded={readDetailsOpen}
             onToggle={toggleReadDetails}
           />
-        ) : null}
+        )}
+        {!group && readers.length > 0 && <DirectReadReceipt readers={readers} />}
       </MessageContent>
       {/* Positioned outside the clipped viewport, then revealed as the entire timeline slides left. */}
       <time

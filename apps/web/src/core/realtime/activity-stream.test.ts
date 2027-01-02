@@ -30,8 +30,9 @@ const id = "0b7e5e5c-3c8a-4f8e-9c55-1d2b3c4d5e6f"
 describe("the activity stream", () => {
   test("expired typing signals never show and fresh ones are separate from notifications", () => {
     const { send, handlers } = listen()
-    const event = { conversationId: id, userId: "member", expiresAt: Date.now() + 5000 }
-    send("typing", JSON.stringify({ ...event, expiresAt: 0 }))
+    // This device's clock is an hour fast, so by its own time the signal is long over.
+    const event = { conversationId: id, userId: "member", expiresAt: Date.now() - 3_600_000, expiresInMs: 5000 }
+    send("typing", JSON.stringify({ ...event, expiresInMs: 0 }))
     send("typing", "malformed")
     send("typing", JSON.stringify(event))
     expect(handlers.typing).toHaveBeenCalledTimes(1)

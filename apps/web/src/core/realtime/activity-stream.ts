@@ -39,7 +39,7 @@ export function listenToActivity(source: Source, handlers: ActivityStreamHandler
   }
   source.addEventListener("typing", (message) => {
     const parsed = typingSchema.safeParse(parse(message))
-    if (parsed.success && parsed.data.expiresAt > Date.now()) handlers.typing?.(parsed.data)
+    if (parsed.success && parsed.data.expiresInMs > 0) handlers.typing?.(parsed.data)
   })
   source.addEventListener("activity", (message) => {
     const parsed = activityEventSchema.safeParse(parse(message))

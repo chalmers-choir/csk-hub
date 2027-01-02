@@ -4,16 +4,19 @@ import { Button } from "./base/button"
 import { Spinner } from "./base/spinner"
 import { toast } from "./base/toast"
 import { useUiLabels } from "./UiLabelsProvider"
-import { atScrollBottom, atScrollTop, SCROLL_EDGE_TOLERANCE } from "./scroll-top"
-import { elasticDistance } from "./elastic-distance"
+import { atScrollTop } from "./scroll-top"
+import { listenToEdgePull } from "./edge-pull"
 
 const THRESHOLD = 64
 const REFRESH_DISTANCE = 52
-const EDGE = 24
-const SLOP = 8
 const REFRESH_TIMEOUT = 15_000
 
 type Phase = "idle" | "pulling" | "armed" | "refreshing" | "bouncing"
+
+function pullPhase(distance: number): Phase {
+  if (distance < 0) return "bouncing"
+  return distance >= THRESHOLD ? "armed" : "pulling"
+}
 
 /** Move the entire page content, including its heading. Mouse and ordinary scroll gestures remain native. */
 export function PullToRefresh({
@@ -94,123 +97,38 @@ export function PullToRefresh({
   useEffect(() => {
     const element = ref.current
     if (!element) return
-    // The page pane includes the blank gutter/spacer below a short or fully scrolled list.
-    const pane = element.closest<HTMLElement>(".page-scroller") ?? element
-    let start: { x: number; y: number; id: number; top: boolean; bottom: boolean } | null = null
-    let direction = 0
-    let distance = 0
-    let dragPhase: Phase = "idle"
-    let frame = 0
-    let listening = false
-
-    function syncMove() {
-      // Safari can latch a touch to native scrolling before a listener installed in touchstart
-      // is recognized. Keep the listener installed at the edges, but remove it during ordinary scrolling.
-      const edge =
-        pane.scrollTop <= SCROLL_EDGE_TOLERANCE ||
-        pane.scrollHeight - pane.clientHeight - pane.scrollTop <= SCROLL_EDGE_TOLERANCE
-      const needed = Boolean(start) || edge
-      if (needed === listening) return
-      listening = needed
-      if (needed) pane.addEventListener("touchmove", touchMove, { passive: false })
-      else pane.removeEventListener("touchmove", touchMove)
-    }
-
-    function cancelFrame() {
-      if (frame) cancelAnimationFrame(frame)
-      frame = 0
-    }
-
-    function reset() {
-      start = null
-      direction = 0
-      distance = 0
-      cancelFrame()
-      syncMove()
-      content.current?.removeAttribute("data-dragging")
-      if (!running.current) {
-        paint(0)
-        if (dragPhase !== "idle") setPhase("idle")
-        pane.style.removeProperty("overflow-anchor")
-      }
-      dragPhase = "idle"
-    }
-
-    function touchStart(event: TouchEvent) {
-      reset()
-      if (!canPull() || event.touches.length !== 1 || !element?.getClientRects().length) return
-      if (event.target instanceof Element && event.target.closest("input, textarea, select, [contenteditable=true]"))
-        return
-      const touch = event.touches[0]
-      // Keep the browser's left/right edge navigation gestures untouched.
-      if (touch.clientX <= EDGE || touch.clientX >= window.innerWidth - EDGE) return
-      const top = atScrollTop(element)
-      const bottom = atScrollBottom(element)
-      if (!top && !bottom) return
-      start = { x: touch.clientX, y: touch.clientY, id: touch.identifier, top, bottom }
-      syncMove()
-    }
-
-    function touchMove(event: TouchEvent) {
-      if (!start) return
-      const touch = event.touches[0]
-      if (event.touches.length !== 1 || touch.identifier !== start.id || !event.cancelable || !canPull()) {
-        reset()
-        return
-      }
-      const dx = Math.abs(touch.clientX - start.x)
-      const dy = touch.clientY - start.y
-      if (!direction) {
-        if (Math.max(dx, Math.abs(dy)) < SLOP) return
-        if (
-          Math.abs(dy) <= dx ||
-          !element ||
-          (dy > 0 ? !start.top || !atScrollTop(element) : !start.bottom || !atScrollBottom(element))
-        ) {
-          reset()
-          return
-        }
-        direction = Math.sign(dy)
+    const pane = element.closest<HTMLElement>(".page-scroller")
+    const stopListening = listenToEdgePull(element, {
+      canPull: () => canPull(),
+      onStart() {
         content.current?.setAttribute("data-dragging", "")
-        pane.style.overflowAnchor = "none"
+        pane?.style.setProperty("overflow-anchor", "none")
+      },
+      onPull(distance) {
+        // Transform the two composited elements directly; never invalidate inherited list styles.
+        paint(distance)
+        setPhase(pullPhase(distance))
+      },
+      onEnd(distance) {
+        content.current?.removeAttribute("data-dragging")
+        // The refresh button can start a refresh during a pull, which then owns the position.
+        if (running.current) return
+        paint(0)
+        setPhase("idle")
+        pane?.style.removeProperty("overflow-anchor")
+        if (distance >= THRESHOLD) refreshFromTouch()
       }
-      event.preventDefault()
-      distance = direction * elasticDistance(Math.max(0, direction * dy))
-      if (!frame)
-        frame = requestAnimationFrame(() => {
-          frame = 0
-          // Transform the two composited elements directly; never invalidate inherited list styles.
-          paint(distance)
-          const next = direction < 0 ? "bouncing" : distance >= THRESHOLD ? "armed" : "pulling"
-          if (dragPhase !== next) {
-            dragPhase = next
-            setPhase(next)
-          }
-        })
-    }
-
-    function touchEnd(event: TouchEvent) {
-      if (direction && event.cancelable) event.preventDefault()
-      const shouldRefresh = direction > 0 && distance >= THRESHOLD && canPull()
-      reset()
-      if (shouldRefresh) refreshFromTouch()
-    }
-
-    syncMove()
-    pane.addEventListener("scroll", syncMove, { passive: true })
-    pane.addEventListener("touchstart", touchStart, { passive: true })
-    pane.addEventListener("touchend", touchEnd, { passive: false })
-    pane.addEventListener("touchcancel", reset)
+    })
     return () => {
-      pane.removeEventListener("touchstart", touchStart)
-      pane.removeEventListener("scroll", syncMove)
-      pane.removeEventListener("touchmove", touchMove)
-      cancelFrame()
-      pane.removeEventListener("touchend", touchEnd)
-      pane.removeEventListener("touchcancel", reset)
-      pane.style.removeProperty("overflow-anchor")
+      stopListening()
+      pane?.style.removeProperty("overflow-anchor")
     }
   }, [])
+
+  const announcements: Partial<Record<Phase, string>> = {
+    refreshing: labels.refreshing,
+    armed: labels.releaseToRefresh
+  }
 
   return (
     <div ref={ref} className="relative min-h-32" data-pull-to-refresh={phase}>
@@ -241,7 +159,7 @@ export function PullToRefresh({
         </div>
       </div>
       <span role="status" className="sr-only">
-        {phase === "refreshing" ? labels.refreshing : phase === "armed" ? labels.releaseToRefresh : ""}
+        {announcements[phase]}
       </span>
       <div
         ref={content}

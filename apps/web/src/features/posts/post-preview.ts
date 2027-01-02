@@ -48,11 +48,13 @@ export function postPreview(
   pageLabel: (target: ReferenceTarget) => string,
   origin = ""
 ): string {
+  const visibleText = (part: PreviewPart) => {
+    if (typeof part === "string") return part
+    return part.kind === "members" ? label(part.id) : pageLabel(part)
+  }
   let text = ""
   for (const part of partsOf(document, origin)) {
-    text = normalized(
-      text + (typeof part === "string" ? part : part.kind === "members" ? label(part.id) : pageLabel(part))
-    )
+    text = normalized(text + visibleText(part))
     if ([...text.trimEnd()].length > PREVIEW_LENGTH) break
   }
   const characters = [...text.trimEnd()]

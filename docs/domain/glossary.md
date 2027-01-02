@@ -305,8 +305,8 @@ the User opened the Conversation, not that they viewed each individual Message.
 _Avoid_: Read receipt, seen state
 
 **Read Receipt**:
-An indication to a Message's author that another participant opened the Conversation through
-that Message. Both people must share Read Receipts to see one.
+An indication to the other participants that someone opened the Conversation through a Message,
+whoever wrote it. Both people must share Read Receipts to see one.
 
 **Erased Authorship**:
 The identity-free authorship state of a retained Message after its author exercises

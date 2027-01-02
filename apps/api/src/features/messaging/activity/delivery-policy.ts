@@ -3,10 +3,9 @@ import { activeConversationUsers, canReceiveConversationActivity, hasOpenedMessa
 
 export const conversationActivityPolicy: ActivityDeliveryPolicy = {
   async canSeeTyping(database, conversationId, sender, recipient) {
-    const members = await activeConversationUsers(database, conversationId)
-    return (
-      sender !== recipient && members.some((row) => row.id === sender) && members.some((row) => row.id === recipient)
-    )
+    if (sender === recipient) return false
+    const participants = await activeConversationUsers(database, conversationId, [sender, recipient])
+    return participants.length === 2
   },
   async canDeliver(database, delivery) {
     const conversationId = delivery.change.conversationId

@@ -17,21 +17,20 @@ export function QuotedMessage({
   onJump: () => void
 }) {
   const t = useTranslations("Messages")
-  const name = original?.authorName ?? t("erasedMember")
-  const label = !original
-    ? t("reply")
-    : own
-      ? t("youRepliedTo", { name })
-      : author
-        ? t("memberRepliedTo", { author, name })
-        : t("repliedTo", { name })
+  const label = () => {
+    if (!original) return t("reply")
+    const name = original.authorName ?? t("erasedMember")
+    if (own) return t("youRepliedTo", { name })
+    if (author) return t("memberRepliedTo", { author, name })
+    return t("repliedTo", { name })
+  }
   return (
     <>
       <p
         className={cn("mb-1 flex max-w-full items-center gap-1 px-1 text-xs text-muted-foreground", own && "self-end")}
       >
         <ReplyIcon className="size-3.5 shrink-0" aria-hidden="true" />
-        <span className="min-w-0 truncate">{label}</span>
+        <span className="min-w-0 truncate">{label()}</span>
       </p>
       <button
         type="button"

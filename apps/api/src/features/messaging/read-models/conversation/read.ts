@@ -58,7 +58,7 @@ export async function markConversationRead(
     await acknowledgeConversationActivity(tx, userId, conversationId, sequence)
     if (moved.length) {
       await queueActivity(tx, [userId], { kind: "unread.changed", sequence })
-      await queueReadReceipts(tx, conversationId, userId)
+      await queueReadReceipts(tx, { conversationId, userId, group: target?.kind === "group" })
     }
     return moved.length > 0
   })

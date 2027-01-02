@@ -5,8 +5,11 @@ import type { Database, Transaction } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import { userPreferences } from "@/core/db/schema/user-preferences"
 import { userPreferencesSchema } from "@/core/preferences/schema"
-import { queueActivity } from "@/core/realtime/outbox"
+import { queueCoalescedActivity } from "@/core/realtime/outbox"
 import { activeConversationUsers } from "../../activity"
+
+/** Many members of a group open a new Message at about the same time. */
+const GROUP_RECEIPT_DELAY_MS = 2_000
 
 /** Sharing is reciprocal: someone who keeps their own receipts to themselves gets nobody else's. */
 async function sharingMembers(database: Database, conversationId: string, userId: string) {
@@ -42,12 +45,16 @@ export async function readReceipts(database: Database, conversationId: string, u
 }
 
 /** Everyone who shares receipts sees the reader's new position, not only authors of messages they read. */
-export async function queueReadReceipts(tx: Transaction, conversationId: string, userId: string) {
+export async function queueReadReceipts(
+  tx: Transaction,
+  { conversationId, userId, group }: { conversationId: string; userId: string; group: boolean }
+) {
   if (!getEnv().REDIS_URL) return
   const members = await sharingMembers(tx, conversationId, userId)
-  await queueActivity(
+  await queueCoalescedActivity(
     tx,
     members.filter((row) => row.id !== userId).map((row) => row.id),
-    { kind: "conversation.receipts.changed", conversationId }
+    { kind: "conversation.receipts.changed", conversationId },
+    group ? GROUP_RECEIPT_DELAY_MS : 0
   )
 }

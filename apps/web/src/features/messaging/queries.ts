@@ -115,18 +115,11 @@ export async function refreshConversationReceipts(client: QueryClient, sharing: 
 type ReceiptRefresh = { again: boolean; promise: Promise<void> }
 const receiptRefreshes = new WeakMap<QueryClient, Map<string, ReceiptRefresh>>()
 
-/** A receipt update changes only the latest page's read-position projection, never the decrypted history. */
+/**
+ * Updates who has read how far, without reading the loaded Messages again. Calls made while a refresh
+ * runs share it, and make it read once more when it is done.
+ */
 export function refreshConversationReadPositions(client: QueryClient, conversationId: string): Promise<void> {
-  const { queryKey } = conversationQuery(conversationId)
-  const query = client.getQueryCache().find({ queryKey, exact: true })
-  if (!query) return Promise.resolve()
-  const scope = sessionScope(client.getQueryData(sessionQuery.queryKey))
-  const currentQuery = () =>
-    client.getQueryCache().find({ queryKey, exact: true }) === query &&
-    sessionScope(client.getQueryData(sessionQuery.queryKey)) === scope
-  const stale = () => client.invalidateQueries({ queryKey, exact: true, refetchType: "none" })
-  if (!query.isActive()) return stale()
-
   const running = receiptRefreshes.get(client) ?? new Map<string, ReceiptRefresh>()
   receiptRefreshes.set(client, running)
   const existing = running.get(conversationId)
@@ -134,35 +127,50 @@ export function refreshConversationReadPositions(client: QueryClient, conversati
     existing.again = true
     return existing.promise
   }
-  const state: ReceiptRefresh = { again: false, promise: Promise.resolve() }
-  running.set(conversationId, state)
-  state.promise = (async () => {
+  const refresh: ReceiptRefresh = { again: false, promise: Promise.resolve() }
+  running.set(conversationId, refresh)
+  refresh.promise = (async () => {
+    let settled: boolean
     do {
-      state.again = false
-      if (!currentQuery()) return
-      // If a timeline fetch started, wait for its snapshot before fetching the later receipt projection.
-      if (query.state.fetchStatus !== "idle") await query.promise?.catch(() => undefined)
-      if (!currentQuery()) return
-      if (!query.isActive()) return stale()
-      const before = client.getQueryData<InfiniteData<ConversationPage>>(queryKey)
-      if (!before?.pages[0]) return
-      const result = await read(getConversationReceipts({ path: { conversationId } })).catch(() => undefined)
-      if (!currentQuery()) return
-      if (!query.isActive()) return stale()
-      const now = client.getQueryData<InfiniteData<ConversationPage>>(queryKey)
-      if (now !== before || query.state.fetchStatus !== "idle") {
-        state.again = true
-        continue
-      }
-      // A failed read must not keep showing an outdated sharing position.
-      const receipts = result?.receipts ?? []
-      client.setQueryData<InfiniteData<ConversationPage>>(queryKey, {
-        ...before,
-        pages: [{ ...before.pages[0], receipts }, ...before.pages.slice(1)]
-      })
-    } while (state.again)
+      refresh.again = false
+      settled = await readLatestReceipts(client, conversationId)
+    } while (!settled || refresh.again)
   })().finally(() => running.delete(conversationId))
-  return state.promise
+  return refresh.promise
+}
+
+/** False when the Conversation changed during the read, so the receipts may be older than its Messages. */
+async function readLatestReceipts(client: QueryClient, conversationId: string): Promise<boolean> {
+  const { queryKey } = conversationQuery(conversationId)
+  const query = client.getQueryCache().find({ queryKey, exact: true })
+  if (!query) return true
+  const leaveStale = async () => {
+    await client.invalidateQueries({ queryKey, exact: true, refetchType: "none" })
+    return true
+  }
+  if (!query.isActive()) return leaveStale()
+
+  const scope = sessionScope(client.getQueryData(sessionQuery.queryKey))
+  // A fetch of the Messages brings receipts of its own, which would replace newer ones read meanwhile.
+  if (query.state.fetchStatus !== "idle") await query.promise?.catch(() => undefined)
+  const before = client.getQueryData<InfiniteData<ConversationPage>>(queryKey)
+  if (!before?.pages[0]) return true
+  const result = await read(getConversationReceipts({ path: { conversationId } })).catch(() => undefined)
+
+  const replaced = client.getQueryCache().find({ queryKey, exact: true }) !== query
+  const signedOut = sessionScope(client.getQueryData(sessionQuery.queryKey)) !== scope
+  if (replaced || signedOut) return true
+  if (!query.isActive()) return leaveStale()
+  if (client.getQueryData(queryKey) !== before || query.state.fetchStatus !== "idle") return false
+
+  const [newest, ...older] = before.pages
+  // A failed read must not keep showing positions that are no longer shared.
+  const receipts = result?.receipts ?? []
+  client.setQueryData<InfiniteData<ConversationPage>>(queryKey, {
+    ...before,
+    pages: [{ ...newest, receipts }, ...older]
+  })
+  return true
 }
 
 export const conversationUnreadQuery = queryOptions({

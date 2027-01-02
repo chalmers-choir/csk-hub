@@ -14,6 +14,7 @@ import {
   MessageScrollerViewport,
   useMessageScroller
 } from "@/shared/ui/base/message-scroller"
+import type { MessageFieldHandle } from "../composer/MessageField"
 import { type Conversation, conversationQuery } from "../queries"
 import { ConversationTopBar } from "./ConversationTopBar"
 import { JumpToMessage } from "./JumpToMessage"
@@ -43,6 +44,11 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
   const t = useTranslations("Messages")
   const layout = getMessageLayout(conversation.messages, createMessageCalendarDayKey(timeZone))
   const [reply, setReply] = useState<number>()
+  const composer = useRef<MessageFieldHandle>(null)
+  const replyTo = (sequence: number) => {
+    setReply(sequence)
+    composer.current?.focus()
+  }
   const receipts = receiptPositions(conversation)
   const first = conversation.messages[0]
   const screen = useRef<HTMLElement>(null)
@@ -115,20 +121,10 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
                     <MessageScrollerItem messageId={item.id} className="pt-1">
                       <MessageBubble
                         message={item}
-                        conversationId={conversationId}
-                        group={conversation.kind === "group"}
-                        otherMemberName={conversation.otherMemberName}
+                        conversation={conversation}
                         readers={receipts.get(item.sequence)}
-                        readPositions={conversation.receipts}
                         onJump={jumpTo}
-                        onReply={
-                          conversation.canSend
-                            ? () => {
-                                setReply(item.sequence)
-                                screen.current?.querySelector<HTMLElement>("[role=textbox]")?.focus()
-                              }
-                            : undefined
-                        }
+                        onReply={conversation.canSend ? () => replyTo(item.sequence) : undefined}
                         showsAuthor={conversation.kind === "group" && itemLayout.startsNewGroup && !item.isOwnMessage}
                       />
                     </MessageScrollerItem>
@@ -163,6 +159,7 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
             reply={conversation.messages.find((item) => item.sequence === reply)}
             otherMemberName={conversation.kind === "direct" ? conversation.otherMemberName : null}
             clearReply={() => setReply(undefined)}
+            fieldRef={composer}
           />
         </div>
       </MessageScrollerProvider>

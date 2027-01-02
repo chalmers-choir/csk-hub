@@ -1,7 +1,6 @@
 import { type RefObject, useEffect, useRef } from "react"
+import { TOUCH_SLOP, type TouchOrigin, touchMovement, touchOrigin } from "@/shared/ui/touch"
 
-const EDGE = 24
-const SLOP = 8
 const MAX_OFFSET = 84
 
 /** Reveal the time column by translating one composited timeline, not rerendering each message. */
@@ -12,7 +11,7 @@ export function useSwipeTimestamps(content: RefObject<HTMLDivElement | null>) {
     const track = content.current
     const viewport = track?.closest<HTMLElement>('[data-slot="message-scroller-viewport"]')
     if (!track || !viewport) return
-    let start: { id: number; x: number; y: number } | null = null
+    let start: TouchOrigin | null = null
     let claimed = false
     let frame = 0
     let distance = 0
@@ -30,27 +29,18 @@ export function useSwipeTimestamps(content: RefObject<HTMLDivElement | null>) {
     function touchStart(event: TouchEvent) {
       reset()
       suppressClick.current = false
-      if (event.touches.length !== 1 || !matchMedia("(width < 48rem)").matches) return
-      const touch = event.touches[0]
-      if (touch.clientX <= EDGE || touch.clientX >= window.innerWidth - EDGE) return
-      start = { id: touch.identifier, x: touch.clientX, y: touch.clientY }
+      if (matchMedia("(width < 48rem)").matches) start = touchOrigin(event)
     }
 
     function touchMove(event: TouchEvent) {
       if (!start) return
-      const touch = event.touches[0]
-      if (event.defaultPrevented || event.touches.length !== 1 || touch.identifier !== start.id || !event.cancelable) {
-        reset()
-        return
-      }
-      const dx = touch.clientX - start.x
-      const dy = Math.abs(touch.clientY - start.y)
+      const movement = touchMovement(event, start)
+      if (!movement || event.defaultPrevented) return reset()
+      const { dx } = movement
+      const dy = Math.abs(movement.dy)
       if (!claimed) {
-        if (Math.max(Math.abs(dx), dy) < SLOP) return
-        if (dx >= 0 || dy >= -dx) {
-          reset()
-          return
-        }
+        if (Math.max(Math.abs(dx), dy) < TOUCH_SLOP) return
+        if (dx >= 0 || dy >= -dx) return reset()
         claimed = true
         suppressClick.current = true
         track?.setAttribute("data-timestamps-dragging", "")

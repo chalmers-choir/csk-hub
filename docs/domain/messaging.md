@@ -21,8 +21,9 @@ other can read it but not write.
 **Unread.** The navigation's badge counts Conversations with unread Messages, not Messages. For
 notifications, see [notification behaviour](../architecture/realtime.md#notification-behavior).
 
-**Read Receipts.** The latest of your Messages that someone has read shows a receipt. In a Group
-Conversation, tap the count to see who. Opening a Conversation or sending a Message advances
+**Read Receipts.** Everyone who shares Read Receipts sees each other's avatar at the latest Message
+that person has read, whoever wrote it. In a Group Conversation, tap a Message or its avatars for the
+names of everyone who has read it. Opening a Conversation or sending a Message advances
 the same read position. A participant's starting position on joining or rejoining doesn't count
 as a receipt for earlier Messages. Former participants can't see or share receipts. Turning off
 Read Receipts in Account settings hides them in both directions across all Conversations, including

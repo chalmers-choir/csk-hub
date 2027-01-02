@@ -9,7 +9,7 @@ one exact send intent: the target Conversation and normalized Message body. Retr
 intent returns the original Message. Reusing its key with a different Conversation or body
 is rejected rather than silently treating the different intent as successful.
 
-## Proposed amendment for replies
+## Amendment: replies
 
 Include the original Message's sequence, or its absence, in the send intent. Identical text
 can answer two different questions. A retry with a different reply target must therefore fail

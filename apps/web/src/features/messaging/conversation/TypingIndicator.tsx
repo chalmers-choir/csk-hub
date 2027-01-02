@@ -13,7 +13,7 @@ export function TypingIndicator({ conversation }: { conversation: Conversation }
     const timers = new Map<string, ReturnType<typeof setTimeout>>()
     const stop = onTyping((event) => {
       if (event.conversationId !== conversationId) return
-      const remaining = Math.min(TYPING_LIFETIME_MS, event.expiresAt - Date.now())
+      const remaining = Math.min(TYPING_LIFETIME_MS, event.expiresInMs)
       if (remaining <= 0) return
       clearTimeout(timers.get(event.userId))
       setSignals((current) => [...current.filter((row) => row.userId !== event.userId), event])

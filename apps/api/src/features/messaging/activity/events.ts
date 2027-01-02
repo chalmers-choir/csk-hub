@@ -1,6 +1,6 @@
 import { conversationPath } from "@csk-hub/shared/core/navigation/site"
 import type { ActivityToastText } from "@csk-hub/shared/core/realtime/toast-text"
-import { and, eq, isNull, or, sql } from "drizzle-orm"
+import { and, eq, inArray, isNull, or, sql } from "drizzle-orm"
 import { getEnv } from "@/core/config/env"
 import type { Database, Transaction } from "@/core/db"
 import { activityDelivery } from "@/core/db/schema/activity"
@@ -18,7 +18,8 @@ import { decryptMessageText } from "../model/message-text"
 import { messageSnippet } from "./message-snippet"
 import { readableMessage } from "./readable-message"
 
-export function activeConversationUsers(database: Database, conversationId: string) {
+/** The Conversation's current participants, or those of `userIds` who are. */
+export function activeConversationUsers(database: Database, conversationId: string, userIds?: string[]) {
   return database
     .select({
       id: user.id,
@@ -36,6 +37,7 @@ export function activeConversationUsers(database: Database, conversationId: stri
     .where(
       and(
         eq(conversationReadState.conversationId, conversationId),
+        userIds && inArray(conversationReadState.userId, userIds),
         or(eq(user.banned, false), isNull(user.banned)),
         or(
           eq(directConversation.firstMemberId, user.id),

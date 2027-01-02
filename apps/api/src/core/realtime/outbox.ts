@@ -1,5 +1,5 @@
 import type { ActivityChange } from "@csk-hub/shared/core/realtime/events"
-import { eq, isNull, or, sql } from "drizzle-orm"
+import { and, eq, inArray, isNull, or, sql } from "drizzle-orm"
 import { getEnv } from "@/core/config/env"
 import type { Database, Transaction } from "@/core/db"
 import { activityDelivery } from "@/core/db/schema/activity"
@@ -47,6 +47,37 @@ export async function queueActivity(
     )
     .onConflictDoNothing({ target: [activityDelivery.userId, activityDelivery.deduplicationKey] })
   return inserted.rowCount ?? 0
+}
+
+/**
+ * Enqueues a content-free change that waits `delayMs`, unless the User already has the same change
+ * waiting. A burst of writes then costs each recipient one delivery rather than one per write.
+ */
+export async function queueCoalescedActivity(
+  tx: Transaction,
+  userIds: string[],
+  change: ActivityChange,
+  delayMs: number
+) {
+  if (!getEnv().REDIS_URL || !userIds.length) return
+  // The worker skips locked rows, so a delivery found here can't go out before this write commits.
+  const waiting = await tx
+    .select({ userId: activityDelivery.userId })
+    .from(activityDelivery)
+    .where(
+      and(
+        inArray(activityDelivery.userId, userIds),
+        eq(activityDelivery.change, change),
+        isNull(activityDelivery.publishedAt),
+        isNull(activityDelivery.leaseUntil)
+      )
+    )
+    .for("share", { skipLocked: true })
+  const covered = new Set(waiting.map(({ userId }) => userId))
+  const recipients = userIds.filter((userId) => !covered.has(userId))
+  if (!recipients.length) return
+  const publishAfter = sql`now() + (${delayMs} * interval '1 millisecond')`
+  await tx.insert(activityDelivery).values(recipients.map((userId) => ({ userId, change, publishAfter })))
 }
 
 /** Enqueues a content-free change for every active User, inside the feature write transaction. */

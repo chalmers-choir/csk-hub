@@ -309,6 +309,8 @@ if (!database || !redis) {
             .exec()
           const frame = parseFrame(await stream.read())
           expect(frame).toMatchObject({ event: "typing", data: active })
+          expect(frame.data.expiresInMs).toBeGreaterThan(0)
+          expect(frame.data.expiresInMs).toBeLessThanOrEqual(5500)
           expect(frame.id).toBeUndefined()
           expect(await stream.read()).toBe("id: 0-0\n: heartbeat\n\n")
         } finally {
@@ -346,6 +348,16 @@ if (!database || !redis) {
       )
       expect(receipts.map((row) => row.userId).sort()).toEqual([author.userId, observer.userId].sort())
       expect(receipts.every((row) => row.pushAfter === null)).toBe(true)
+
+      // Another read before the first refresh goes out adds only the recipient who has none waiting.
+      await identity.run(observer, () =>
+        markConversationRead(conversationId, 1, createReadToken(conversationId, observer.userId, 1))
+      )
+      const waiting = await testDatabase.db
+        .select({ userId: activityDelivery.userId })
+        .from(activityDelivery)
+        .where(sql`${activityDelivery.change}->>'kind' = 'conversation.receipts.changed'`)
+      expect(waiting.map((row) => row.userId).sort()).toEqual([author.userId, observer.userId, reader.userId].sort())
     })
 
     test("first Direct Message and exact retry create one recipient notification", async () => {

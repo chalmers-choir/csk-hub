@@ -27,7 +27,14 @@ export const activityEventSchema = activityChangeSchema.extend({
 
 export const TYPING_INTERVAL_MS = 3000
 export const TYPING_LIFETIME_MS = 6000
-export const typingSchema = z.object({ conversationId: z.uuid(), userId: z.string(), expiresAt: z.number().int() })
+export const typingSchema = z.object({
+  conversationId: z.uuid(),
+  userId: z.string(),
+  /** On the server's clock, to compare with when a Message was sent. */
+  expiresAt: z.number().int(),
+  /** Time left when the frame was sent, so a device whose clock is wrong still hides the signal on time. */
+  expiresInMs: z.number().int()
+})
 export type Typing = z.infer<typeof typingSchema>
 
 export const activityReadySchema = z.object({ reset: z.boolean() })

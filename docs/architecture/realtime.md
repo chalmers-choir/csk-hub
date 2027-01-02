@@ -100,10 +100,18 @@ or credentials.
 | `realtime.redis.connection-error` | The connection to Redis failed. |
 | `realtime.worker.started`, `realtime.worker.stopped` | The worker's lifecycle. |
 
+## Read receipts
+
+Each read moves one member's position, which every sharing participant may be looking at. In a Group
+Conversation the refresh waits two seconds, and a recipient who already has one waiting gets no second
+(`queueCoalescedActivity`). When many members open a Message at once, each recipient then gets one
+refresh every two seconds at most, not one per reader.
+
 ## Typing indicators
 
 Typing goes through a separate, short-lived Redis stream for each recipient. It carries the
-Conversation, sender and expiry only. The host shares a lazy connection for short commands.
+Conversation, sender and expiry only. The frame adds the time left, which the browser counts down,
+so that a device with the wrong clock still shows and hides the indicator on time. The host shares a lazy connection for short commands.
 Each SSE connection reads both streams together, starting at the typing stream's tail even
 on reconnect. Typing frames carry no event ID, so they cannot advance the activity cursor.
 

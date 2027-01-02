@@ -3,12 +3,12 @@ import { TYPING_INTERVAL_MS } from "@csk-hub/shared/core/realtime/events"
 import { useThrottledCallback } from "@tanstack/react-pacer/throttler"
 import { useMutation } from "@tanstack/react-query"
 import { ArrowUpIcon, XIcon } from "lucide-react"
-import { useState } from "react"
+import { type Ref, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { MessagePreview } from "@/features/references"
 import { useAppForm } from "@/shared/forms/Form"
 import { Button } from "@/shared/ui/base/button"
-import { MessageField } from "../composer/MessageField"
+import { MessageField, type MessageFieldHandle } from "../composer/MessageField"
 import { sendMessageMutation } from "../mutations"
 import { createMessageIdempotencyKey, nextMessageIdempotencyKey } from "../composer/idempotency-key"
 import type { Conversation } from "../queries"
@@ -19,13 +19,15 @@ export function MessageComposer({
   readOnly,
   reply,
   otherMemberName,
-  clearReply
+  clearReply,
+  fieldRef
 }: {
   conversationId: string
   readOnly: boolean
   reply?: Conversation["messages"][number]
   otherMemberName: string | null
   clearReply: () => void
+  fieldRef: Ref<MessageFieldHandle>
 }) {
   const t = useTranslations("Messages")
 
@@ -100,6 +102,7 @@ export function MessageComposer({
         <form.Field name="text">
           {(field) => (
             <MessageField
+              ref={fieldRef}
               value={field.state.value}
               onChange={(text) => {
                 field.handleChange(text)

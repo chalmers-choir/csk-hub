@@ -20,6 +20,7 @@ export type ActivityStreamFrame = {
         conversationId: string;
         userId: string;
         expiresAt: number;
+        expiresInMs: number;
     };
 } | {
     event: 'activity';

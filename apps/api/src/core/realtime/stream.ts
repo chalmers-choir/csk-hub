@@ -1,7 +1,6 @@
 import {
   type ActivityEvent,
   type ActivityStreamFrame,
-  typingSchema,
   activityChangeSchema
 } from "@csk-hub/shared/core/realtime/events"
 import { and, eq } from "drizzle-orm"
@@ -12,7 +11,7 @@ import { type ActivitySession, isActivitySessionActive } from "./access"
 import { type ActivityBroker, activityStreamKey, type ConnectActivityBroker } from "./broker"
 import { type ActivityDeliveryPolicy, isDeliveryAllowed } from "./delivery-access"
 import { PUSH_GRACE_MS } from "./outbox"
-import { typingStreamKey } from "./typing"
+import { typingSignalSchema, typingStreamKey } from "./typing"
 import { resolveActivityCursor } from "./stream-cursor"
 
 const STREAM_HEADERS = {
@@ -128,11 +127,13 @@ export async function streamActivity(
             for (const entry of entries?.find((stream) => stream.name === typingKey)?.messages ?? []) {
               typingCursor = entry.id
               if (typeof entry.message.typing !== "string") continue
-              const parsed = typingSchema.safeParse(JSON.parse(entry.message.typing))
-              if (!parsed.success || parsed.data.expiresAt <= Date.now()) continue
-              const { conversationId, userId } = parsed.data
+              const parsed = typingSignalSchema.safeParse(JSON.parse(entry.message.typing))
+              if (!parsed.success) continue
+              const { conversationId, userId, expiresAt } = parsed.data
+              const expiresInMs = expiresAt - Date.now()
+              if (expiresInMs <= 0) continue
               if (await policy.canSeeTyping(database, conversationId, userId, identity.userId)) {
-                write(formatFrame({ event: "typing", data: parsed.data }))
+                write(formatFrame({ event: "typing", data: { ...parsed.data, expiresInMs } }))
               }
             }
             for (const entry of entries?.find((stream) => stream.name === key)?.messages ?? []) {

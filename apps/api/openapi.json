@@ -79,12 +79,16 @@
                   },
                   "expiresAt": {
                     "type": "integer"
+                  },
+                  "expiresInMs": {
+                    "type": "integer"
                   }
                 },
                 "required": [
                   "conversationId",
                   "userId",
-                  "expiresAt"
+                  "expiresAt",
+                  "expiresInMs"
                 ]
               }
             },
