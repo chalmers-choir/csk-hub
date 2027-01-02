@@ -39,7 +39,6 @@ import { Route as AppAdminOidcClientsRouteImport } from './routes/_app/admin/oid
 import { Route as AppAdminRehearsalsRouteImport } from './routes/_app/admin/rehearsals'
 import { Route as AppAdminUsersRouteImport } from './routes/_app/admin/users'
 import { Route as AppEventsIndexRouteImport } from './routes/_app/events/index'
-import { Route as AppEventsEventIdRouteImport } from './routes/_app/events/$eventId'
 import { Route as AppEventsManageRouteRouteImport } from './routes/_app/events/manage/route'
 import { Route as AppMeIndexRouteImport } from './routes/_app/me/index'
 import { Route as AppMeEditRouteImport } from './routes/_app/me/edit'
@@ -63,6 +62,8 @@ import { Route as AppAdminEventsNewRouteImport } from './routes/_app/admin/event
 import { Route as AppAdminGigGroupsIndexRouteImport } from './routes/_app/admin/gig-groups/index'
 import { Route as AppAdminGigGroupsGroupIdRouteImport } from './routes/_app/admin/gig-groups/$groupId'
 import { Route as AppAdminOfficialEventsPageRouteRouteImport } from './routes/_app/admin/official-events/$page/route'
+import { Route as AppEventsEventIdIndexRouteImport } from './routes/_app/events/$eventId/index'
+import { Route as AppEventsEventIdDiscussionRouteImport } from './routes/_app/events/$eventId/discussion'
 import { Route as AppEventsManageIndexRouteImport } from './routes/_app/events/manage/index'
 import { Route as AppEventsManageEventIdRouteImport } from './routes/_app/events/manage/$eventId'
 import { Route as AppEventsManageNewRouteImport } from './routes/_app/events/manage/new'
@@ -222,11 +223,6 @@ const AppEventsIndexRoute = AppEventsIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppEventsRouteRoute,
 } as any)
-const AppEventsEventIdRoute = AppEventsEventIdRouteImport.update({
-  id: '/$eventId',
-  path: '/$eventId',
-  getParentRoute: () => AppEventsRouteRoute,
-} as any)
 const AppEventsManageRouteRoute = AppEventsManageRouteRouteImport.update({
   id: '/manage',
   path: '/manage',
@@ -348,6 +344,17 @@ const AppAdminOfficialEventsPageRouteRoute =
     path: '/official-events/$page',
     getParentRoute: () => AppAdminRouteRoute,
   } as any)
+const AppEventsEventIdIndexRoute = AppEventsEventIdIndexRouteImport.update({
+  id: '/$eventId/',
+  path: '/$eventId/',
+  getParentRoute: () => AppEventsRouteRoute,
+} as any)
+const AppEventsEventIdDiscussionRoute =
+  AppEventsEventIdDiscussionRouteImport.update({
+    id: '/$eventId/discussion',
+    path: '/$eventId/discussion',
+    getParentRoute: () => AppEventsRouteRoute,
+  } as any)
 const AppEventsManageIndexRoute = AppEventsManageIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -436,7 +443,6 @@ export interface FileRoutesByFullPath {
   '/admin/oidc-clients': typeof AppAdminOidcClientsRoute
   '/admin/rehearsals': typeof AppAdminRehearsalsRoute
   '/admin/users': typeof AppAdminUsersRoute
-  '/events/$eventId': typeof AppEventsEventIdRoute
   '/me/edit': typeof AppMeEditRoute
   '/me/history': typeof AppMeHistoryRoute
   '/me/settings': typeof AppMeSettingsRoute
@@ -459,6 +465,7 @@ export interface FileRoutesByFullPath {
   '/admin/events/locations': typeof AppAdminEventsLocationsRoute
   '/admin/events/new': typeof AppAdminEventsNewRoute
   '/admin/gig-groups/$groupId': typeof AppAdminGigGroupsGroupIdRoute
+  '/events/$eventId/discussion': typeof AppEventsEventIdDiscussionRoute
   '/events/manage/$eventId': typeof AppEventsManageEventIdRoute
   '/events/manage/new': typeof AppEventsManageNewRoute
   '/events/manage/rehearsals': typeof AppEventsManageRehearsalsRoute
@@ -466,6 +473,7 @@ export interface FileRoutesByFullPath {
   '/news/$postId/edit': typeof AppNewsPostIdEditRoute
   '/admin/events/': typeof AppAdminEventsIndexRoute
   '/admin/gig-groups/': typeof AppAdminGigGroupsIndexRoute
+  '/events/$eventId/': typeof AppEventsEventIdIndexRoute
   '/events/manage/': typeof AppEventsManageIndexRoute
   '/members/$memberId/': typeof AppMembersMemberIdIndexRoute
   '/news/$postId/': typeof AppNewsPostIdIndexRoute
@@ -492,7 +500,6 @@ export interface FileRoutesByTo {
   '/admin/oidc-clients': typeof AppAdminOidcClientsRoute
   '/admin/rehearsals': typeof AppAdminRehearsalsRoute
   '/admin/users': typeof AppAdminUsersRoute
-  '/events/$eventId': typeof AppEventsEventIdRoute
   '/me/edit': typeof AppMeEditRoute
   '/me/history': typeof AppMeHistoryRoute
   '/me/settings': typeof AppMeSettingsRoute
@@ -514,6 +521,7 @@ export interface FileRoutesByTo {
   '/admin/events/locations': typeof AppAdminEventsLocationsRoute
   '/admin/events/new': typeof AppAdminEventsNewRoute
   '/admin/gig-groups/$groupId': typeof AppAdminGigGroupsGroupIdRoute
+  '/events/$eventId/discussion': typeof AppEventsEventIdDiscussionRoute
   '/events/manage/$eventId': typeof AppEventsManageEventIdRoute
   '/events/manage/new': typeof AppEventsManageNewRoute
   '/events/manage/rehearsals': typeof AppEventsManageRehearsalsRoute
@@ -521,6 +529,7 @@ export interface FileRoutesByTo {
   '/news/$postId/edit': typeof AppNewsPostIdEditRoute
   '/admin/events': typeof AppAdminEventsIndexRoute
   '/admin/gig-groups': typeof AppAdminGigGroupsIndexRoute
+  '/events/$eventId': typeof AppEventsEventIdIndexRoute
   '/events/manage': typeof AppEventsManageIndexRoute
   '/members/$memberId': typeof AppMembersMemberIdIndexRoute
   '/news/$postId': typeof AppNewsPostIdIndexRoute
@@ -559,7 +568,6 @@ export interface FileRoutesById {
   '/_app/admin/oidc-clients': typeof AppAdminOidcClientsRoute
   '/_app/admin/rehearsals': typeof AppAdminRehearsalsRoute
   '/_app/admin/users': typeof AppAdminUsersRoute
-  '/_app/events/$eventId': typeof AppEventsEventIdRoute
   '/_app/me/edit': typeof AppMeEditRoute
   '/_app/me/history': typeof AppMeHistoryRoute
   '/_app/me/settings': typeof AppMeSettingsRoute
@@ -582,6 +590,7 @@ export interface FileRoutesById {
   '/_app/admin/events/locations': typeof AppAdminEventsLocationsRoute
   '/_app/admin/events/new': typeof AppAdminEventsNewRoute
   '/_app/admin/gig-groups/$groupId': typeof AppAdminGigGroupsGroupIdRoute
+  '/_app/events/$eventId/discussion': typeof AppEventsEventIdDiscussionRoute
   '/_app/events/manage/$eventId': typeof AppEventsManageEventIdRoute
   '/_app/events/manage/new': typeof AppEventsManageNewRoute
   '/_app/events/manage/rehearsals': typeof AppEventsManageRehearsalsRoute
@@ -589,6 +598,7 @@ export interface FileRoutesById {
   '/_app/news/$postId/edit': typeof AppNewsPostIdEditRoute
   '/_app/admin/events/': typeof AppAdminEventsIndexRoute
   '/_app/admin/gig-groups/': typeof AppAdminGigGroupsIndexRoute
+  '/_app/events/$eventId/': typeof AppEventsEventIdIndexRoute
   '/_app/events/manage/': typeof AppEventsManageIndexRoute
   '/_app/members/$memberId/': typeof AppMembersMemberIdIndexRoute
   '/_app/news/$postId/': typeof AppNewsPostIdIndexRoute
@@ -625,7 +635,6 @@ export interface FileRouteTypes {
     | '/admin/oidc-clients'
     | '/admin/rehearsals'
     | '/admin/users'
-    | '/events/$eventId'
     | '/me/edit'
     | '/me/history'
     | '/me/settings'
@@ -648,6 +657,7 @@ export interface FileRouteTypes {
     | '/admin/events/locations'
     | '/admin/events/new'
     | '/admin/gig-groups/$groupId'
+    | '/events/$eventId/discussion'
     | '/events/manage/$eventId'
     | '/events/manage/new'
     | '/events/manage/rehearsals'
@@ -655,6 +665,7 @@ export interface FileRouteTypes {
     | '/news/$postId/edit'
     | '/admin/events/'
     | '/admin/gig-groups/'
+    | '/events/$eventId/'
     | '/events/manage/'
     | '/members/$memberId/'
     | '/news/$postId/'
@@ -681,7 +692,6 @@ export interface FileRouteTypes {
     | '/admin/oidc-clients'
     | '/admin/rehearsals'
     | '/admin/users'
-    | '/events/$eventId'
     | '/me/edit'
     | '/me/history'
     | '/me/settings'
@@ -703,6 +713,7 @@ export interface FileRouteTypes {
     | '/admin/events/locations'
     | '/admin/events/new'
     | '/admin/gig-groups/$groupId'
+    | '/events/$eventId/discussion'
     | '/events/manage/$eventId'
     | '/events/manage/new'
     | '/events/manage/rehearsals'
@@ -710,6 +721,7 @@ export interface FileRouteTypes {
     | '/news/$postId/edit'
     | '/admin/events'
     | '/admin/gig-groups'
+    | '/events/$eventId'
     | '/events/manage'
     | '/members/$memberId'
     | '/news/$postId'
@@ -747,7 +759,6 @@ export interface FileRouteTypes {
     | '/_app/admin/oidc-clients'
     | '/_app/admin/rehearsals'
     | '/_app/admin/users'
-    | '/_app/events/$eventId'
     | '/_app/me/edit'
     | '/_app/me/history'
     | '/_app/me/settings'
@@ -770,6 +781,7 @@ export interface FileRouteTypes {
     | '/_app/admin/events/locations'
     | '/_app/admin/events/new'
     | '/_app/admin/gig-groups/$groupId'
+    | '/_app/events/$eventId/discussion'
     | '/_app/events/manage/$eventId'
     | '/_app/events/manage/new'
     | '/_app/events/manage/rehearsals'
@@ -777,6 +789,7 @@ export interface FileRouteTypes {
     | '/_app/news/$postId/edit'
     | '/_app/admin/events/'
     | '/_app/admin/gig-groups/'
+    | '/_app/events/$eventId/'
     | '/_app/events/manage/'
     | '/_app/members/$memberId/'
     | '/_app/news/$postId/'
@@ -1004,13 +1017,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppEventsIndexRouteImport
       parentRoute: typeof AppEventsRouteRoute
     }
-    '/_app/events/$eventId': {
-      id: '/_app/events/$eventId'
-      path: '/$eventId'
-      fullPath: '/events/$eventId'
-      preLoaderRoute: typeof AppEventsEventIdRouteImport
-      parentRoute: typeof AppEventsRouteRoute
-    }
     '/_app/events/manage': {
       id: '/_app/events/manage'
       path: '/manage'
@@ -1171,6 +1177,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/official-events/$page'
       preLoaderRoute: typeof AppAdminOfficialEventsPageRouteRouteImport
       parentRoute: typeof AppAdminRouteRoute
+    }
+    '/_app/events/$eventId/': {
+      id: '/_app/events/$eventId/'
+      path: '/$eventId'
+      fullPath: '/events/$eventId/'
+      preLoaderRoute: typeof AppEventsEventIdIndexRouteImport
+      parentRoute: typeof AppEventsRouteRoute
+    }
+    '/_app/events/$eventId/discussion': {
+      id: '/_app/events/$eventId/discussion'
+      path: '/$eventId/discussion'
+      fullPath: '/events/$eventId/discussion'
+      preLoaderRoute: typeof AppEventsEventIdDiscussionRouteImport
+      parentRoute: typeof AppEventsRouteRoute
     }
     '/_app/events/manage/': {
       id: '/_app/events/manage/'
@@ -1368,14 +1388,16 @@ const AppEventsManageRouteRouteWithChildren =
 
 interface AppEventsRouteRouteChildren {
   AppEventsManageRouteRoute: typeof AppEventsManageRouteRouteWithChildren
-  AppEventsEventIdRoute: typeof AppEventsEventIdRoute
   AppEventsIndexRoute: typeof AppEventsIndexRoute
+  AppEventsEventIdDiscussionRoute: typeof AppEventsEventIdDiscussionRoute
+  AppEventsEventIdIndexRoute: typeof AppEventsEventIdIndexRoute
 }
 
 const AppEventsRouteRouteChildren: AppEventsRouteRouteChildren = {
   AppEventsManageRouteRoute: AppEventsManageRouteRouteWithChildren,
-  AppEventsEventIdRoute: AppEventsEventIdRoute,
   AppEventsIndexRoute: AppEventsIndexRoute,
+  AppEventsEventIdDiscussionRoute: AppEventsEventIdDiscussionRoute,
+  AppEventsEventIdIndexRoute: AppEventsEventIdIndexRoute,
 }
 
 const AppEventsRouteRouteWithChildren = AppEventsRouteRoute._addFileChildren(

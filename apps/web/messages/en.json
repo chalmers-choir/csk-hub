@@ -401,6 +401,8 @@
     "unreadIndicator": "Something unread",
     "breadcrumb": "Breadcrumb",
     "routes": {
+      "event": "Event",
+      "eventDiscussion": "Discussion",
       "home": "Home",
       "news": "News",
       "newsCompose": "Write a post",
@@ -1557,6 +1559,7 @@
       },
       "everyoneInCsk": "Everyone in CSK",
       "page": {
+        "discussion": "Discussion",
         "manageParticipation": "Manage participation",
         "when": "When",
         "callTime": "Call time",
@@ -2182,6 +2185,7 @@
     "none": "None"
   },
   "Discussion": {
+    "unavailable": "This discussion is not available.",
     "saving": "Saving…",
     "removing": "Removing comment…",
     "sending": "Posting…",

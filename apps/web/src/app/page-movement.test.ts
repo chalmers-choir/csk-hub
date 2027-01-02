@@ -2,7 +2,7 @@ import { expect, test } from "bun:test"
 import { createMemoryHistory, createRootRoute, createRouter, type ParsedLocation } from "@tanstack/react-router"
 import { registerDom } from "@test/dom"
 import { breadcrumbOrigin, referenceOrigin } from "@/core/navigation/reference-origin"
-import { movePages, pageDirection, returnToReference, revealPage } from "./page-movement"
+import { detailBackOrigin, movePages, pageDirection, returnToReference, revealPage } from "./page-movement"
 
 registerDom()
 
@@ -135,6 +135,33 @@ test("internal references animate on entry and breadcrumb return, but native tra
     const events = router.latestLocation
     history.push("/members/member-1", referenceOrigin(events))
     expect(transition(events)).toEqual(["reference"])
+  } finally {
+    stop()
+  }
+})
+
+test("fullscreen detail remembers the exact filtered list entry, but not a direct deep link", () => {
+  const id = "12c0b405-6760-4ce0-9eef-b35f51281687"
+  const history = createMemoryHistory({ initialEntries: ["/news?query=summer"] })
+  const router = createRouter({ routeTree: createRootRoute(), history })
+  const stop = movePages(router)
+  try {
+    history.push(`/news/${id}`)
+    router.updateLatestLocation()
+    expect(detailBackOrigin(router, router.latestLocation)).toMatchObject({
+      href: "/news?query=summer",
+      label: "news",
+      canGoBack: true
+    })
+    history.back()
+    router.updateLatestLocation()
+    expect(detailBackOrigin(router, router.latestLocation)).toBeUndefined()
+    history.forward()
+    router.updateLatestLocation()
+    expect(detailBackOrigin(router, router.latestLocation)?.href).toBe("/news?query=summer")
+    history.replace(`/news/${id}`)
+    router.updateLatestLocation()
+    expect(detailBackOrigin(router, router.latestLocation)).toBeUndefined()
   } finally {
     stop()
   }

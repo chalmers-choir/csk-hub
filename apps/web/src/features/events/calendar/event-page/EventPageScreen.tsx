@@ -1,8 +1,7 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { Pencil } from "lucide-react"
+import { MessageCircle, Pencil } from "lucide-react"
 import { useTranslations } from "@/core/i18n/translations"
-import { CommentSection } from "@/features/comments"
 import { DocumentReferenceGate } from "@/features/references"
 import { RichTextContent } from "@/features/rich-text/view"
 import { ContentPage } from "@/shared/layouts/ContentPage"
@@ -30,7 +29,7 @@ export function EventPageScreen({ eventId }: { eventId: string }) {
   const editorLink = useEventEditorLink()
 
   return (
-    <ContentPage stickyFooter>
+    <ContentPage>
       <article className="flex flex-col gap-5">
         <EventHeader
           event={page}
@@ -71,7 +70,14 @@ export function EventPageScreen({ eventId }: { eventId: string }) {
         <EventPeople page={page} />
         {page.responses?.summary ? <ResponseSummary summary={page.responses.summary} /> : null}
       </article>
-      <CommentSection key={page.id} kind="events" parentId={page.id} />
+      <Link
+        to="/events/$eventId/discussion"
+        params={{ eventId: page.id }}
+        className={buttonVariants({ variant: "outline" })}
+      >
+        <MessageCircle aria-hidden="true" />
+        {t("discussion")}
+      </Link>
     </ContentPage>
   )
 }

@@ -23,7 +23,7 @@ const entryPages = [
 const recordPages = [
   "/_app/messages/$conversationId",
   "/_app/news/$postId/",
-  "/_app/events/$eventId",
+  "/_app/events/$eventId/",
   "/_app/members/$memberId/"
 ] as const
 

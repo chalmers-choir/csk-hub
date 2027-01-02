@@ -1,7 +1,8 @@
 import { skipToken, useQuery } from "@tanstack/react-query"
 import { Link, useLocation, useMatches, useRouter } from "@tanstack/react-router"
 import { Fragment } from "react"
-import { returnToReference } from "@/app/page-movement"
+import { ChevronLeftIcon } from "lucide-react"
+import { detailBackOrigin, returnToReference } from "@/app/page-movement"
 import { useTranslations } from "@/core/i18n/translations"
 import {
   Breadcrumb,
@@ -13,7 +14,12 @@ import {
 } from "@/shared/ui/base/breadcrumb"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { cn } from "@/shared/utils"
-import { type CrumbLayout, type LiveCrumb, pageBreadcrumb } from "@/core/navigation/breadcrumbs"
+import {
+  type CrumbLayout,
+  type LiveCrumb,
+  pageBreadcrumb,
+  pageHasFullScreenDetail
+} from "@/core/navigation/breadcrumbs"
 import { breadcrumbOrigin } from "@/core/navigation/reference-origin"
 
 const columns: Record<CrumbLayout, string> = {
@@ -50,13 +56,86 @@ export function PageBreadcrumb() {
   const crumb =
     normal ?? (profile ? { links: [], layout: "reading" as const, page: undefined, query: undefined } : null)
   if (!crumb) return null
+  const fullScreen = pageHasFullScreenDetail(matches)
+  const back = fullScreen ? detailBackOrigin(router, location) : undefined
+  const fallback = crumb.links.at(-1)
+  const discussionEventId =
+    leaf?.staticData.eventDiscussion && "eventId" in leaf.params ? leaf.params.eventId : undefined
+  const title = profile ? (
+    ((leaf.loaderData as { title?: string } | undefined)?.title ?? t("profile"))
+  ) : crumb.page ? (
+    t(`routes.${crumb.page}`)
+  ) : crumb.query ? (
+    <LiveLabel query={crumb.query} />
+  ) : (
+    <Skeleton className="h-4 w-32" />
+  )
+  const returnTo = (event: React.MouseEvent, source: NonNullable<typeof back>) => {
+    if (
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.altKey ||
+      event.shiftKey
+    )
+      return
+    event.preventDefault()
+    returnToReference(router, source)
+  }
 
   return (
     <Breadcrumb
       aria-label={t("breadcrumb")}
-      className={cn("mx-auto w-full shrink-0 px-4 pt-8 [&+main]:pt-0", columns[crumb.layout])}
+      className={cn(
+        "mx-auto w-full shrink-0 px-4 pt-8 [&+main]:pt-0",
+        columns[crumb.layout],
+        fullScreen &&
+          "max-md:sticky max-md:top-0 max-md:z-20 max-md:bg-background max-md:pt-[max(0.5rem,env(safe-area-inset-top))] max-md:pb-3"
+      )}
     >
-      <BreadcrumbList className="flex-nowrap">
+      {fullScreen ? (
+        <BreadcrumbList className="flex-nowrap gap-2 md:hidden">
+          {back ? (
+            <BreadcrumbItem className="shrink-0">
+              <BreadcrumbLink
+                className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-2 font-medium"
+                render={<a href={back.href} onClick={(event) => returnTo(event, back)} />}
+              >
+                <ChevronLeftIcon aria-hidden="true" className="size-5" />
+                {discussionEventId &&
+                new URL(back.href, "https://hub.invalid").pathname.replace(/\/$/, "") === `/events/${discussionEventId}`
+                  ? t("routes.event")
+                  : t(back.label)}
+              </BreadcrumbLink>
+            </BreadcrumbItem>
+          ) : discussionEventId ? (
+            <BreadcrumbItem className="shrink-0">
+              <BreadcrumbLink
+                className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-2 font-medium"
+                render={<Link to="/events/$eventId" params={{ eventId: discussionEventId }} />}
+              >
+                <ChevronLeftIcon aria-hidden="true" className="size-5" />
+                {t("routes.event")}
+              </BreadcrumbLink>
+            </BreadcrumbItem>
+          ) : fallback ? (
+            <BreadcrumbItem className="shrink-0">
+              <BreadcrumbLink
+                className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-2 font-medium"
+                render={<Link to={fallback.to} />}
+              >
+                <ChevronLeftIcon aria-hidden="true" className="size-5" />
+                {t(`routes.${fallback.label}`)}
+              </BreadcrumbLink>
+            </BreadcrumbItem>
+          ) : null}
+          <BreadcrumbItem className="min-w-0 flex-1">
+            <BreadcrumbPage className="truncate">{title}</BreadcrumbPage>
+          </BreadcrumbItem>
+        </BreadcrumbList>
+      ) : null}
+      <BreadcrumbList className={cn("flex-nowrap", fullScreen && "max-md:hidden")}>
         {origin ? (
           <>
             <BreadcrumbItem className="shrink-0">
@@ -95,19 +174,26 @@ export function PageBreadcrumb() {
             </Fragment>
           ))
         )}
-        <BreadcrumbItem className="min-w-0">
-          <BreadcrumbPage className="truncate">
-            {profile ? (
-              ((leaf.loaderData as { title?: string } | undefined)?.title ?? t("profile"))
-            ) : crumb.page ? (
-              t(`routes.${crumb.page}`)
-            ) : crumb.query ? (
-              <LiveLabel query={crumb.query} />
-            ) : (
-              <Skeleton className="h-4 w-32" />
-            )}
-          </BreadcrumbPage>
-        </BreadcrumbItem>
+        {discussionEventId ? (
+          <>
+            <BreadcrumbItem className="min-w-0">
+              <BreadcrumbLink
+                className="truncate"
+                render={<Link to="/events/$eventId" params={{ eventId: discussionEventId }} />}
+              >
+                {title}
+              </BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator />
+            <BreadcrumbItem className="shrink-0">
+              <BreadcrumbPage>{t("routes.eventDiscussion")}</BreadcrumbPage>
+            </BreadcrumbItem>
+          </>
+        ) : (
+          <BreadcrumbItem className="min-w-0">
+            <BreadcrumbPage className="truncate">{title}</BreadcrumbPage>
+          </BreadcrumbItem>
+        )}
       </BreadcrumbList>
     </Breadcrumb>
   )

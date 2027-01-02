@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto"
 import { expect, test } from "@playwright/test"
-import { fixtures, signIn, sql } from "./support"
+import { fixtures, holdBack, signIn, sql } from "./support"
 
 test("on a phone, react, edit and delete a comment before recall hides the discussion", async ({ page }) => {
   const { author } = fixtures
@@ -20,19 +20,25 @@ test("on a phone, react, edit and delete a comment before recall hides the discu
   try {
     await page.setViewportSize({ width: 375, height: 800 })
     await signIn(page, author)
+    const releaseComments = await holdBack(page, `/api/v1/discussions/posts/${id}/comments`)
     await page.goto(`/news/${id}`)
     const section = page.getByRole("region", { name: "Comments" })
     const fixedComposer = page.getByRole("form", { name: "Comment composer" })
-    await expect(fixedComposer).toBeInViewport()
+    try {
+      await expect(fixedComposer).toBeInViewport()
+      await expect(section.getByRole("status", { name: "Loading comments…" })).toBeVisible()
+    } finally {
+      releaseComments()
+    }
     const bounds = await fixedComposer.boundingBox()
     expect(bounds?.y ?? 0).toBeGreaterThan(500)
-    expect((bounds?.y ?? 0) + (bounds?.height ?? 0)).toBeLessThan(800)
-    const quickNav = page.getByRole("navigation", { name: "Quick access" })
+    expect((bounds?.y ?? 0) + (bounds?.height ?? 0)).toBeLessThanOrEqual(800)
+    await expect(page.getByRole("navigation", { name: "Quick access" })).toHaveCount(0)
+    await expect(page.locator("[data-navigation]")).toBeHidden()
     await expect
       .poll(async () => {
-        const navBounds = await quickNav.boundingBox()
         const current = await fixedComposer.boundingBox()
-        return navBounds && current ? Math.abs(navBounds.y - (current.y + current.height)) : 800
+        return current ? Math.abs(800 - (current.y + current.height)) : 800
       })
       .toBeLessThan(6)
     const react = section.getByRole("button", { name: "React", exact: true })
@@ -197,10 +203,17 @@ test("members discuss an Event beside the private message in their Response", as
   await sql(`insert into event_target (event_id, group_id) values ($1, $2)`, [eventId, choirId])
   const reading = await browser.newContext()
   try {
+    await page.setViewportSize({ width: 375, height: 800 })
     await signIn(page, tenor)
     await page.goto(`/events/${eventId}`)
     await page.getByRole("button", { name: "Yes", exact: true }).click()
     await expect(page.getByRole("button", { name: "Message the organiser" })).toBeVisible()
+    await expect(page.getByRole("navigation", { name: "Quick access" })).toBeVisible()
+    await expect(page.getByRole("region", { name: "Comments" })).toHaveCount(0)
+    await page.getByRole("link", { name: "Discussion", exact: true }).click()
+    await expect(page).toHaveURL(new RegExp(`/events/${eventId}/discussion$`))
+    await expect(page.getByRole("navigation", { name: "Quick access" })).toHaveCount(0)
+    await expect(page.getByRole("button", { name: "Message the organiser" })).toHaveCount(0)
     const discussion = page.getByRole("region", { name: "Comments" })
     await expect(page.getByText("Everyone who can see this event can read your comment.")).toHaveCount(0)
     const composer = page.getByRole("form", { name: "Comment composer" })
@@ -211,6 +224,7 @@ test("members discuss an Event beside the private message in their Response", as
     const reader = await reading.newPage()
     await signIn(reader, alto)
     await reader.goto(`/events/${eventId}`)
+    await reader.getByRole("link", { name: "Discussion", exact: true }).click()
     const comment = reader.getByRole("article").filter({ hasText: tenor.name }).last()
     await expect(comment).toContainText("Shall we share a car?")
     await expect(comment.getByRole("button", { name: "Comment actions" })).toHaveCount(0)

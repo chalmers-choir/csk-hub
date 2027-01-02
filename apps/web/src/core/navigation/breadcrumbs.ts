@@ -40,6 +40,10 @@ declare module "@tanstack/react-router" {
     namedCrumb?: true
     /** Keep the breadcrumb aligned with the screen column. Defaults to the wide Admin column. */
     crumbLayout?: CrumbLayout
+    /** A phone-sized reading detail uses the existing page pane without regular navigation. */
+    fullScreenDetail?: true
+    /** A separate Event discussion can always return to its authorized Event detail. */
+    eventDiscussion?: true
   }
 }
 
@@ -76,4 +80,11 @@ export function pageBreadcrumb(matches: readonly AnyRouteMatch[]) {
     query: named ? loader?.crumbQuery : undefined,
     layout: leaf.staticData.crumbLayout ?? "wide"
   }
+}
+
+export function pageHasFullScreenDetail(matches: readonly Pick<AnyRouteMatch, "staticData" | "status">[]) {
+  return (
+    matches.at(-1)?.staticData.fullScreenDetail === true &&
+    !matches.some(({ status }) => status === "error" || status === "notFound")
+  )
 }

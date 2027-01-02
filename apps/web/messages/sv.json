@@ -401,6 +401,8 @@
     "unreadIndicator": "Något oläst",
     "breadcrumb": "Brödsmulor",
     "routes": {
+      "event": "Evenemang",
+      "eventDiscussion": "Diskussion",
       "home": "Hem",
       "news": "Nyheter",
       "newsCompose": "Skriv ett inlägg",
@@ -1557,6 +1559,7 @@
       },
       "everyoneInCsk": "Alla i CSK",
       "page": {
+        "discussion": "Diskussion",
         "manageParticipation": "Hantera deltagande",
         "when": "När",
         "callTime": "Samling",
@@ -2182,6 +2185,7 @@
     "none": "Inga"
   },
   "Discussion": {
+    "unavailable": "Diskussionen är inte tillgänglig.",
     "saving": "Sparar…",
     "removing": "Tar bort kommentar…",
     "sending": "Publicerar…",

@@ -401,6 +401,8 @@
     "unreadIndicator": "Etwas Ungelesenes",
     "breadcrumb": "Brotkrümelnavigation",
     "routes": {
+      "event": "Veranstaltung",
+      "eventDiscussion": "Diskussion",
       "home": "Startseite",
       "news": "Neuigkeiten",
       "newsCompose": "Beitrag schreiben",
@@ -1557,6 +1559,7 @@
       },
       "everyoneInCsk": "Alle in CSK",
       "page": {
+        "discussion": "Diskussion",
         "manageParticipation": "Teilnahme verwalten",
         "when": "Wann",
         "callTime": "Treffpunkt",
@@ -2182,6 +2185,7 @@
     "none": "Keine"
   },
   "Discussion": {
+    "unavailable": "Diese Diskussion ist nicht verfügbar.",
     "saving": "Wird gespeichert…",
     "removing": "Kommentar wird gelöscht…",
     "sending": "Wird veröffentlicht…",

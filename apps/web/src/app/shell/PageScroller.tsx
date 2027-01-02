@@ -1,6 +1,7 @@
 import { useLocation, useMatches, useRouter } from "@tanstack/react-router"
 import type { CSSProperties, ReactNode } from "react"
 import { revealPage } from "@/app/page-movement"
+import { pageHasFullScreenDetail } from "@/core/navigation/breadcrumbs"
 import { RevealPageContext } from "@/shared/ui/Reveal"
 
 const PAGE_SCROLLER_ID = "page"
@@ -14,12 +15,14 @@ export const PAGE_SCROLLER = `[data-scroll-restoration-id="${PAGE_SCROLLER_ID}"]
  */
 export function PageScroller({ children }: { children: ReactNode }) {
   const names = usePageNames()
+  const fullScreenDetail = useMatches({ select: pageHasFullScreenDetail })
   const router = useRouter()
   const entryKey = useLocation({ select: (location) => location.state.__TSR_key })
   return (
     <div
       style={names as CSSProperties}
       data-scroll-restoration-id={PAGE_SCROLLER_ID}
+      data-full-screen-detail={fullScreenDetail ? "" : undefined}
       className="page-scroller flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto md:contents"
     >
       <RevealPageContext.Provider value={revealPage(router, entryKey)}>{children}</RevealPageContext.Provider>

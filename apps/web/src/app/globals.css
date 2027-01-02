@@ -137,6 +137,31 @@ html:has([data-app-shell]) {
   body:has([data-full-screen]) [data-navigation] {
     display: none;
   }
+
+  /* Reading details use the ordinary pane, preserving router scroll restoration.
+     Only the chrome changes: the sticky back breadcrumb is inside the same pane. */
+  body:has(.page-scroller[data-full-screen-detail]) {
+    --bottom-bar-offset: 0px;
+    --quick-access-visible-offset: 0px;
+  }
+
+  body:has(.page-scroller[data-full-screen-detail]) [data-navigation],
+  body:has(.page-scroller[data-full-screen-detail]) [data-quick-access],
+  .page-scroller[data-full-screen-detail] [data-quick-access-spacer] {
+    display: none;
+  }
+
+  .page-scroller[data-full-screen-detail]:not(:has([data-comment-composer])) {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .page-scroller[data-full-screen-detail] [data-comment-composer] {
+    padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+  }
+
+  body[data-mobile-text-editing] .page-scroller[data-full-screen-detail] [data-comment-composer] {
+    padding-bottom: 0.5rem;
+  }
 }
 
 /*

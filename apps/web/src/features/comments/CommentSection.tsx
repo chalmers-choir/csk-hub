@@ -19,6 +19,7 @@ import { AssociationStatusBadge } from "@/features/members/association-status"
 import { optimisticReaction, optimisticPostReactions, ReactionBar } from "@/features/reactions"
 import { useAppForm } from "@/shared/forms/Form"
 import { Button } from "@/shared/ui/base/button"
+import { Skeleton } from "@/shared/ui/base/skeleton"
 import { toast } from "@/shared/ui/base/toast"
 import { InlineReferenceText } from "@/features/references"
 import { ReferenceTextField, type ReferenceTextFieldHandle } from "@/features/references/editor"
@@ -88,29 +89,47 @@ export function CommentSection(path: Parent) {
     composer.current?.focus()
   }
   useDiscussionHeadRefresh(path, (query.data?.pages.length ?? 0) > 1)
-  // A refresh that fails keeps the discussion, and what the reader is writing, on screen.
-  if (!query.data || isUnavailable(query.error) || isUnauthenticated(query.error))
-    return query.isError ? (
-      <Button variant="outline" onClick={() => void query.refetch()}>
-        {t("retry")}
-      </Button>
-    ) : (
+  // The authorized parent read is already known. Keep the composer in its final position while
+  // the discussion loads. If the discussion itself refuses access, never show cached content or a composer.
+  if (isUnavailable(query.error) || isUnauthenticated(query.error))
+    return (
       <p role="status" className="text-sm text-muted-foreground">
-        {t("loading")}
+        {t("unavailable")}
       </p>
     )
-  const comments = query.data.pages.flatMap((page) => page.items).reverse()
+  const comments = query.data?.pages.flatMap((page) => page.items).reverse() ?? []
   const known = new Set(comments.map(({ id }) => id))
   const rootPending = pending.filter(({ input }) => !input.parentCommentId && !known.has(input.requestId))
   return (
     <EditingComment.Provider value={{ id: editingId, set: setEditingId }}>
       <section className="mt-3 flex min-w-0 flex-1 flex-col gap-4 border-t pt-4" aria-labelledby="discussion-title">
-        {path.kind === "posts" ? (
+        {path.kind === "posts" && query.data ? (
           <PostReactions path={path} reactions={query.data.pages[0]?.postReactions ?? []} />
+        ) : path.kind === "posts" && !query.isError ? (
+          <Skeleton className="h-8 w-12" />
         ) : null}
         <h2 id="discussion-title" className="font-heading text-lg font-semibold">
           {t("title")}
         </h2>
+        {!query.data ? (
+          query.isError ? (
+            <Button variant="outline" onClick={() => void query.refetch()}>
+              {t("retry")}
+            </Button>
+          ) : (
+            <div role="status" aria-label={t("loading")} className="flex flex-col gap-3">
+              {[0, 1].map((i) => (
+                <div key={i} className="flex gap-3" aria-hidden="true">
+                  <Skeleton className="size-11 shrink-0 rounded-full" />
+                  <div className="flex min-w-0 flex-1 flex-col gap-2 py-1">
+                    <Skeleton className="h-4 w-32" />
+                    <Skeleton className="h-4 w-2/3" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          )
+        ) : null}
         {query.hasNextPage ? (
           <Button
             variant="outline"
