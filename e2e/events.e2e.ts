@@ -531,9 +531,11 @@ test("a member finds recent events and records actual attendance; a manager can 
   await expect(management.getByRole("button", { name: "View responses", exact: true })).toBeVisible()
   await management.getByRole("button", { name: "Manage attendance", exact: true }).click()
   const row = administering.getByRole("dialog").getByRole("listitem").filter({ hasText: singer.name })
+  // Hub may load the Events list ahead meanwhile, so only this Event's reads count.
   const eventReads: string[] = []
   administering.on("request", (request) => {
-    if (request.method() === "GET" && request.url().includes("/api/v1/events")) eventReads.push(request.url())
+    if (request.method() === "GET" && request.url().includes(`/api/v1/events/${eventId}`))
+      eventReads.push(request.url())
   })
   await expect(row.getByText("Self-reported", { exact: true })).toBeVisible()
   await expect(row.getByText("RSVP: Yes", { exact: true })).toHaveCount(0)
