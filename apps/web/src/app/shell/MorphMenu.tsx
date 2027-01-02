@@ -1,11 +1,16 @@
 import { AnimatePresence, motion } from "motion/react"
 import { type FocusEvent, type KeyboardEvent, type ReactNode, useState } from "react"
 import { cn } from "@/shared/utils"
-import { blurIn, springs } from "@/shared/ui/motion"
+import { springs } from "@/shared/ui/motion"
 
 // Adapted from motion.dev's Clerk user button: the button and the open panel share a layoutId so
 // Motion morphs one into the other.
-export const reveal = { ...blurIn, animate: { ...blurIn.animate, transition: { delay: 0.15 } } }
+// Keep the content reveal on the compositor as the shared-layout surface morphs.
+export const reveal = {
+  initial: { opacity: 0, y: 4 },
+  animate: { opacity: 1, y: 0, transition: { delay: 0.15, duration: 0.16 } },
+  exit: { opacity: 0, y: 2, transition: { duration: 0.1 } }
+} as const
 
 // Module-level so React calls it once per mount, not on every render.
 function focusOnMount(element: HTMLElement | null) {
