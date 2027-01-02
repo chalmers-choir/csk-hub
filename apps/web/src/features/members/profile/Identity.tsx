@@ -1,4 +1,4 @@
-import type { MemberProfile, MemberProfileView } from "@csk-hub/api-client"
+import type { DirectoryMember, MemberProfile, MemberProfileView } from "@csk-hub/api-client"
 import { Link } from "@tanstack/react-router"
 import { MessageCircle, Settings, Sparkles } from "lucide-react"
 import { useState } from "react"
@@ -8,9 +8,12 @@ import { StartConversationDialog } from "@/features/messaging"
 import { useGroupLabel } from "@/features/org-structure/group-label"
 import { buttonVariants } from "@/shared/ui/base/button"
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/shared/ui/base/dialog"
+import { Skeleton } from "@/shared/ui/base/skeleton"
 import { MemberAvatar } from "@/shared/ui/MemberAvatar"
 import { AssociationStatusBadge } from "../association-status"
 
+const nameClass = "font-heading text-2xl font-semibold wrap-break-word sm:text-3xl"
+const detailsClass = "mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground"
 const iconButton = buttonVariants({ variant: "outline", size: "icon" })
 
 /** Who they are, with the actions on them at the far right. */
@@ -30,8 +33,8 @@ export function Identity({ data }: { data: MemberProfileView }) {
         <ProfilePicture key={profile.image} profile={profile} />
       </WithOnlineIndicator>
       <div className="min-w-0 flex-1">
-        <h1 className="font-heading text-2xl font-semibold wrap-break-word sm:text-3xl">{profile.name}</h1>
-        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+        <h1 className={nameClass}>{profile.name}</h1>
+        <div className={detailsClass}>
           {profile.username ? <span>{t("username", { username: profile.username })}</span> : null}
           <GigBadge groups={profile.groups} />
           {profile.associationStatus === "active" ? null : (
@@ -60,6 +63,33 @@ export function Identity({ data }: { data: MemberProfileView }) {
             {messageIcon}
           </StartConversationDialog>
         ) : null}
+      </div>
+    </header>
+  )
+}
+
+/** Shows the name, picture and status when the directory has already loaded them. */
+export function IdentitySkeleton({ known }: { known?: DirectoryMember }) {
+  const t = useTranslations("MemberProfiles")
+  if (!known)
+    return (
+      <div className="flex items-center gap-4">
+        <Skeleton className="size-16 shrink-0 rounded-full" />
+        <div className="flex-1 space-y-2">
+          <Skeleton className="h-8 w-1/2" />
+          <Skeleton className="h-4 w-1/3" />
+        </div>
+      </div>
+    )
+  return (
+    <header className="flex items-center gap-4">
+      <MemberAvatar name={known.name} image={known.image} />
+      <div className="min-w-0 flex-1">
+        <h1 className={nameClass}>{known.name}</h1>
+        <div className={detailsClass}>
+          {known.username ? <span>{t("username", { username: known.username })}</span> : null}
+          {known.associationStatus === "active" ? null : <AssociationStatusBadge status={known.associationStatus} />}
+        </div>
       </div>
     </header>
   )

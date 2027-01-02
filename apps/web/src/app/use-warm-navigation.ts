@@ -2,6 +2,8 @@ import { useRouter } from "@tanstack/react-router"
 import { useEffect } from "react"
 import { type BrowserSession, sessionQuery, sessionScope } from "@/core/auth/session"
 import { DESTINATIONS } from "@/core/navigation/destinations"
+import { conversationQuery, inboxQuery, likelyConversations } from "@/features/messaging/queries"
+import { readOnce } from "./pages"
 
 // Only the entry pages, not every resource they link to. The inbox and feed are likely next stops.
 const entryPages = [
@@ -27,6 +29,9 @@ const recordPages = [
 
 const PRELOADS_AT_ONCE = 3
 
+/** Unused data leaves the cache after a while, so the preloads run again in an app that stays open or is returned to. */
+const PRELOAD_AGAIN_AFTER_MS = 10 * 60_000
+
 function scheduleIdleWork(run: () => void) {
   if (window.requestIdleCallback) {
     const handle = window.requestIdleCallback(run)
@@ -49,8 +54,9 @@ function connectionAllowsPreloading() {
   )
 }
 
-/** Warm the main navigation once per signed-in shell, after the first page renders. Let the router
- * load its own code and data, a few destinations at a time, without delaying a foreground navigation.
+/**
+ * Loads the main pages and the likeliest Conversations ahead of the first tap, once the first page has rendered: a few
+ * at a time, without delaying a navigation. What is still cached is not read again.
  */
 export function useWarmNavigation() {
   const router = useRouter()
@@ -59,14 +65,22 @@ export function useWarmNavigation() {
     const queryClient = router.options.context.queryClient
     const readSessionScope = () => sessionScope(queryClient.getQueryData<BrowserSession | null>(sessionQuery.queryKey))
     const initialScope = readSessionScope()
-    const remainingPreloads = [
+    const allPreloads = (): (() => Promise<unknown>)[] => [
       ...entryPages.map((to) => async () => {
         if (router.state.location.pathname !== to) await router.preloadRoute({ to, search: {} })
       }),
       ...recordPages.map((id) => async () => {
         await router.loadRouteChunk(router.routesById[id])
-      })
+      }),
+      async () => {
+        const inbox = await queryClient.query({ ...inboxQuery, staleTime: "static" })
+        for (const { id } of likelyConversations(inbox)) {
+          remainingPreloads.push(() => readOnce(queryClient, conversationQuery(id)))
+        }
+      }
     ]
+    let remainingPreloads = allPreloads()
+    let filledAt = Date.now()
     let disposed = false
     let running = 0
     let cancelScheduledWork: (() => void) | undefined
@@ -96,6 +110,10 @@ export function useWarmNavigation() {
     }
 
     function schedulePreloads() {
+      if (Date.now() - filledAt > PRELOAD_AGAIN_AFTER_MS) {
+        remainingPreloads = allPreloads()
+        filledAt = Date.now()
+      }
       if (cancelScheduledWork || running >= PRELOADS_AT_ONCE || remainingPreloads.length === 0 || !canPreload()) return
       cancelScheduledWork = scheduleIdleWork(startPreloads)
     }

@@ -4,6 +4,7 @@ import { InfiniteQueryObserver, QueryClient } from "@tanstack/react-query"
 import {
   conversationQuery,
   conversationsQueryKey,
+  likelyConversations,
   refreshConversationMessages,
   refreshConversationReadPositions
 } from "./queries"
@@ -182,4 +183,20 @@ test("receipt activity fetches a compact projection, not loaded message pages", 
   }
   await refreshConversationReadPositions(queryClient, conversationId)
   expect(receiptReads).toBe(1)
+})
+
+test("preloads the unread Conversations first, then the latest, up to a limit", () => {
+  const conversation = (id: string, unreadCount: number) => ({
+    id,
+    unreadCount,
+    kind: "direct" as const,
+    otherMemberProfileId: null,
+    otherMemberName: null,
+    preview: null,
+    canSend: true,
+    sentAt: new Date()
+  })
+  const inbox = ["a", "b", "c", "d", "e"].map((id) => conversation(id, 0))
+  const unread = conversation("old but unread", 2)
+  expect(likelyConversations([...inbox, unread]).map(({ id }) => id)).toEqual(["old but unread", "a", "b", "c", "d"])
 })

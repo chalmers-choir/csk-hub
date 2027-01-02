@@ -112,18 +112,20 @@ app's own writes still refresh them at once. A refresh keeps the parts of the ca
 change, dates included, so unchanged rows don't render again. Links (TanStack Router's `Link`) load the
 destination's code and data on touch, or when the pointer or focus rests on them for a moment. After the
 first signed-in page renders, the shell also warms the main entry pages a few at a time during idle time,
-and the code of the pages for a single Post, Event, member and Conversation, without reading individual
-records or Admin pages.
-It skips hidden, offline and data-saving browsers. Real-time events invalidate the queries they affect: add a
+the code of the pages for a single Post, Event, member and Conversation, and the Conversations the member will
+probably open: up to five, the unread ones first. Reading a Conversation ahead doesn't mark it as read. No other
+records or Admin pages are read ahead. An app that stays open, or is returned to, warms them again after ten minutes,
+without reading again what is still cached. Warming skips hidden, offline and data-saving browsers.
+Real-time events invalidate the queries they affect: add a
 feature's query keys to `affectedReads` in `realtime-reads.ts` for the event kinds that change them
 (see [real-time delivery](realtime.md)).
 
-A Post or Event opened from a list doesn't wait for its own read. When the News feed or the calendar already
-holds it, its route calls `startLoading` instead of `load`, so the page opens at once. The screen suspends on the
-read inside the route's own `Suspense`, whose fallback shows what the list knew: the whole Post, or the Event's title,
-time and place.
+A Post, Event, Conversation or member opened from a list doesn't wait for its own read. When the News feed, the
+calendar, the inbox or the directory already holds it, its route calls `startLoading` instead of `load`, so the page
+opens at once. The screen suspends on the read inside the route's own `Suspense`, whose fallback shows what the list
+knew: the whole Post, the Event's title, time and place, the Conversation's name, or the member's name and picture.
 What the reader may do, such as editing or answering, appears with the page's own read. Look the record up in the
-feature's `queries.ts` (`postFromFeed`, `eventFromCalendar`) and never put it in the cache as the page's own data,
+feature's `queries.ts` (such as `postFromFeed`) and never put it in the cache as the page's own data,
 which would claim permissions the list doesn't know.
 
 A paged collection is an `infiniteQueryOptions` read in the feature's `queries.ts`. The screen

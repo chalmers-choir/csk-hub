@@ -1,11 +1,11 @@
 import { Link } from "@tanstack/react-router"
-import { ChevronLeftIcon } from "lucide-react"
 import { useTranslations } from "@/core/i18n/translations"
 import { useOnlineMembers, WithOnlineIndicator } from "@/core/realtime/OnlineIndicator"
 import { AssociationStatusBadge } from "@/features/members/association-status"
 import { MemberAvatar } from "@/shared/ui/MemberAvatar"
 import { cn } from "@/shared/utils"
 import type { Conversation } from "../queries"
+import { BackToInbox } from "./BackToInbox"
 import { GroupControls } from "./GroupControls"
 import { floatingClass, titlePillClass, topBarClass } from "./layout-classes"
 
@@ -33,14 +33,7 @@ export function ConversationTopBar({
 
   return (
     <div data-conversation-top-bar="" className={topBarClass}>
-      <Link
-        to="/messages"
-        aria-label={t("backToInbox")}
-        title={t("backToInbox")}
-        className={cn(floatingClass, "flex size-10 items-center justify-center text-muted-foreground md:hidden")}
-      >
-        <ChevronLeftIcon className="size-5" aria-hidden="true" />
-      </Link>
+      <BackToInbox />
       <div className="max-md:contents md:flex md:w-full md:min-w-0 md:items-center md:justify-between md:gap-3">
         <h2
           id="conversation-title"

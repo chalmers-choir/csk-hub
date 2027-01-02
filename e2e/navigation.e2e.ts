@@ -160,11 +160,18 @@ test("only app navigations move pages; browser Back and Forward don't animate tw
   await expect(page.getByRole("heading", { level: 1, name: "Events" })).toBeVisible()
   expect(await moves()).toEqual(["forward", "forward"])
 
-  await page.goto(tenorsDirectory)
-  await slowDown(page, `/api/v1/members/${tenor.id}`)
-  await profileLink(page).click()
+  // No list knows what a Post's editor shows, so it has a loading state. The Post is for its author only.
+  const post = await sql(
+    `insert into post (title, body, author_id, audience_all, status, published_at, first_published_at)
+     values ('Slow editor', $1::jsonb, $2, false, 'Published', now(), now()) returning id`,
+    [JSON.stringify({ type: "doc", content: [{ type: "paragraph" }] }), alto.id]
+  )
+  const postId = post.rows[0].id
+  await page.goto(`/news/${postId}`)
+  await slowDown(page, `/api/v1/posts/${postId}/edit`)
+  await page.getByRole("main").getByRole("link", { name: "Edit" }).click()
   await expect(skeletons(page).first()).toBeVisible()
-  await expect(profile(page)).toBeVisible({ timeout: 2 * SLOW_API_MS })
+  await expect(page.getByLabel("Title")).toBeVisible({ timeout: 2 * SLOW_API_MS })
   expect(await moves()).toEqual([])
 })
 
@@ -501,20 +508,12 @@ test("main tabs are warm before the first tap on a phone", async ({ page }) => {
   // The information pages follow the list preloads and load code, not API data. Wait for
   // background scripts to settle, rather than relying on the names of Vite's generated chunks.
   await expect.poll(() => pendingScripts.size === 0 && Date.now() - lastScriptActivity > 1_000).toBe(true)
-  // Only the list pages and the caller's own profile and settings, not linked resources or Admin reads.
+  // Only the list pages, a few Conversations, and the caller's own profile and settings: no other records or Admin reads.
   expect(
     reads.filter(
       (path) =>
-        /^\/api\/v1\/(conversations|posts|events|members)\//.test(path) &&
-        ![
-          ownProfile,
-          ownHistory,
-          ownEditor,
-          `${inbox}/unread`,
-          `${news}/unread`,
-          `${news}/latest`,
-          `${news}/drafts`
-        ].includes(path)
+        /^\/api\/v1\/(posts|events|members)\//.test(path) &&
+        ![ownProfile, ownHistory, ownEditor, `${news}/unread`, `${news}/latest`, `${news}/drafts`].includes(path)
     )
   ).toEqual([])
   expect(reads.filter((path) => path.startsWith("/api/v1/admin") || path === "/api/v1/users")).toEqual([])
