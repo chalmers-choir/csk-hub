@@ -106,7 +106,7 @@ whose words live anywhere but `text` nodes is invisible to it.
 
 `features/references` draws links to Hub's own content, in documents and in Messages.
 
-- **A Post or an Event** is an ordinary link. Type `/events/` or `/posts/` while writing a document or Message to find readable content by title or date. Selection inserts only the canonical URL, never the title. Editors and message composers immediately display the selected title. Readers resolve its current title under their own permissions; long titles are shortened and custom link labels are preserved. Alone in its paragraph it becomes a live card, so one link per
+- **A Post or an Event** is an ordinary link. Type `/events/` or `/posts/` while writing a document or Message to find readable content by title or date. The stored document contains only the canonical URL, never the title. The editor represents internal references as atomic inline nodes and converts them back to ordinary links when saving. Editors and message composers immediately display the selected title. Readers resolve its current title under their own permissions; long titles are shortened and custom link labels are preserved. Alone in its paragraph it becomes a live card, so one link per
   paragraph makes a list. Within a sentence it stays a link. Messages show a card for every such link.
 - **A member** is the single character `@` linked to `/members/<id>#mention`. An editor that doesn't know mentions
   keeps the link, and a link with words of its own is never a mention. The username (or name when no username exists) is looked up when the document is

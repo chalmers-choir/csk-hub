@@ -13,6 +13,8 @@ import { EditorContent, useEditor } from "@tiptap/react"
 import { type RefObject, useId, useRef, useState } from "react"
 import { cn } from "@/shared/utils"
 import { RichTextProse } from "../prose"
+import { AtomicReferences } from "./atomic-references"
+import { fromEditorDocument, toEditorDocument } from "./reference-document"
 import { editingAffordances } from "./editing-affordances"
 import { RichTextToolbar } from "./RichTextToolbar"
 
@@ -79,7 +81,7 @@ function EditorSurface({
   }
   function changed({ editor }: { editor: Editor }) {
     const { empty, $from } = editor.state.selection
-    const before = $from.parent.textBetween(0, $from.parentOffset)
+    const before = $from.parent.textBetween(0, $from.parentOffset, "", "\ufffc")
     const input = empty && schema.markTypes.has("link") ? referenceInput(before) : undefined
     const link = editor.schema.marks.link
     // A mention is an existing link, not a fresh @ trigger, even with the caret beyond it.
@@ -89,8 +91,13 @@ function EditorSurface({
   }
   const created = useEditor({
     onSelectionUpdate: changed,
-    extensions: [...schema.extensions, ...editingAffordances, Placeholder.configure({ placeholder })],
-    content: defaultValue,
+    extensions: [
+      ...schema.extensions,
+      ...editingAffordances,
+      ...(schema.markTypes.has("link") ? [AtomicReferences] : []),
+      Placeholder.configure({ placeholder })
+    ],
+    content: defaultValue ? toEditorDocument(defaultValue, origin) : undefined,
     // Created in an effect rather than during render; the empty frame stands in until then.
     immediatelyRender: false,
     editorProps: {
@@ -106,7 +113,7 @@ function EditorSurface({
     // document is not something this component renders, so making it state would
     // rerender the editor and its toolbar on every keystroke for nothing.
     onUpdate: ({ editor: current }) => {
-      const document = current.getJSON()
+      const document = fromEditorDocument(current.getJSON())
       const references = documentReferences(document, origin)
       setTargets((previous) =>
         previous.length === references.length &&

@@ -2,35 +2,40 @@ import { describe, expect, test } from "bun:test"
 import { createDocumentSchema, richText } from "@csk-hub/shared/features/rich-text/document"
 import { mentionLink } from "@csk-hub/shared/features/references"
 import { Editor } from "@tiptap/core"
+import { Plugin } from "@tiptap/pm/state"
+import { Decoration, DecorationSet } from "@tiptap/pm/view"
 import { registerDom } from "@test/dom"
 import { AtomicReferences } from "./atomic-references"
+import { fromEditorDocument, toEditorDocument } from "./reference-document"
 
 registerDom()
 
-const schema = createDocumentSchema([richText.links])
+const schema = createDocumentSchema([richText.links, richText.emphasis])
 const event = "/events/31a4147b-7a47-4cb3-b8c0-65e143d3d432"
 const post = "/news/31d00297-55dd-4541-92b6-7d1b70976fe0"
 const profile = mentionLink("anna")
 const before = "See "
 const after = " tomorrow."
+const start = 1 + before.length
 
 function editorWith(text: string, href: string) {
+  const document = {
+    type: "doc",
+    content: [
+      {
+        type: "paragraph",
+        content: [
+          { type: "text", text: before },
+          { type: "text", text, marks: [{ type: "link", attrs: { href } }] },
+          { type: "text", text: after }
+        ]
+      }
+    ]
+  }
   return new Editor({
-    element: document.createElement("div"),
+    element: window.document.createElement("div"),
     extensions: [...schema.extensions, AtomicReferences],
-    content: {
-      type: "doc",
-      content: [
-        {
-          type: "paragraph",
-          content: [
-            { type: "text", text: before },
-            { type: "text", text, marks: [{ type: "link", attrs: { href } }] },
-            { type: "text", text: after }
-          ]
-        }
-      ]
-    }
+    content: toEditorDocument(document, "")
   })
 }
 
@@ -46,50 +51,71 @@ describe("deleting references in the rich-text editor", () => {
     [post, post],
     ["@", profile]
   ]) {
-    test(`Backspace deletes the whole ${href.split("/")[1]} reference`, () => {
+    test(`one Backspace deletes the whole ${href.split("/")[1]} reference`, () => {
       const editor = editorWith(text, href)
-      editor.commands.setTextSelection(1 + before.length + text.length)
+      expect(editor.state.doc.nodeAt(start)?.nodeSize).toBe(1)
+      expect(editor.view.dom.querySelector("[data-editor-reference]")?.getAttribute("contenteditable")).toBe("false")
+      const stored = fromEditorDocument(editor.getJSON())
+      expect(stored.content?.[0].content?.[1]).toEqual({
+        type: "text",
+        text,
+        marks: [{ type: "link", attrs: { href } }]
+      })
+      editor.commands.setTextSelection(start + 1)
       expect(press(editor, "Backspace")).toBe(true)
       expect(editor.getText()).toBe(before + after)
-      expect(editor.getJSON().content?.[0].content?.some((node) => node.marks?.length)).toBe(false)
       editor.destroy()
     })
   }
 
-  test("Delete at the start of a reference and a partial selection both delete it whole", () => {
-    const start = 1 + before.length
-    for (const selection of [start, { from: start + 3, to: start + 8 }]) {
-      const editor = editorWith(event, event)
-      editor.commands.setTextSelection(selection)
-      expect(press(editor, "Delete")).toBe(true)
-      expect(editor.getText()).toBe(before + after)
-      editor.destroy()
-    }
-  })
-
-  test("preserves the native editing behaviour of a deliberately authored link label", () => {
-    const editor = editorWith("Concert", event)
-    editor.commands.setTextSelection(1 + before.length + "Concert".length)
-    expect(press(editor, "Backspace")).not.toBe(true)
-    editor.destroy()
-  })
-
-  test("mobile beforeinput deletes the full reference without relying on a keydown", () => {
+  test("Delete and mobile native deletion remove the entire node", () => {
     const editor = editorWith(event, event)
-    editor.commands.setTextSelection(1 + before.length + event.length)
+    editor.commands.setTextSelection(start)
+    expect(press(editor, "Delete")).toBe(true)
+    expect(editor.getText()).toBe(before + after)
+    editor.destroy()
+    const mobile = editorWith(event, event)
+    mobile.view.dispatch(mobile.state.tr.delete(start, start + 1))
+    expect(mobile.getText()).toBe(before + after)
+    mobile.destroy()
+  })
+
+  test("mobile Backspace deletes the displayed label in a single cancellable input event", () => {
+    const editor = editorWith(event, event)
+    editor.registerPlugin(
+      new Plugin({
+        props: {
+          decorations({ doc }) {
+            return DecorationSet.create(doc, [
+              Decoration.node(start, start + 1, {}, { referenceLabel: { "data-reference-title": "Concert" } })
+            ])
+          }
+        }
+      })
+    )
+    expect(editor.view.dom.querySelector("[data-editor-reference]")?.textContent).toBe("Concert")
+    editor.commands.setTextSelection(start + 1)
     const input = new InputEvent("beforeinput", { inputType: "deleteContentBackward", cancelable: true })
-    const handled = editor.view.someProp("handleDOMEvents", (handlers) => handlers.beforeinput?.(editor.view, input))
-    expect(handled).toBe(true)
+    expect(editor.view.someProp("handleDOMEvents", (handlers) => handlers.beforeinput?.(editor.view, input))).toBe(true)
     expect(input.defaultPrevented).toBe(true)
     expect(editor.getText()).toBe(before + after)
     editor.destroy()
   })
 
-  test("repairs a native non-cancellable deletion within the hidden URL", () => {
-    const editor = editorWith(event, event)
-    const start = 1 + before.length
-    editor.view.dispatch(editor.state.tr.delete(start + 4, start + 5))
-    expect(editor.getText()).toBe(before + after)
+  test("preserves the native editing behaviour of a deliberately authored link label", () => {
+    const editor = editorWith("Concert", event)
+    editor.commands.setTextSelection(start + "Concert".length)
+    expect(press(editor, "Backspace")).not.toBe(true)
+    editor.destroy()
+  })
+
+  test("new canonical links become atoms and serialize back to the existing document schema", () => {
+    const editor = editorWith("Concert", event)
+    editor.commands.setTextSelection({ from: start, to: start + "Concert".length })
+    editor.commands.insertContent([{ type: "text", text: event, marks: [{ type: "link", attrs: { href: event } }] }])
+    expect(editor.state.doc.nodeAt(start)?.nodeSize).toBe(1)
+    const stored = fromEditorDocument(editor.getJSON())
+    expect(schema.normalize(stored)?.content?.[0].content?.[1].text).toBe(event)
     editor.destroy()
   })
 })

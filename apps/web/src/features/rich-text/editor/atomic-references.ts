@@ -1,111 +1,97 @@
-import { Extension } from "@tiptap/core"
-import type { Node } from "@tiptap/pm/model"
-import { Plugin, type EditorState, type Transaction } from "@tiptap/pm/state"
-import { Mapping } from "@tiptap/pm/transform"
-import type { EditorView } from "@tiptap/pm/view"
+import { Node } from "@tiptap/core"
+import { Plugin } from "@tiptap/pm/state"
+import type { Node as ProseMirrorNode } from "@tiptap/pm/model"
+import type { Decoration, EditorView } from "@tiptap/pm/view"
 import { nodeReference } from "@/features/references"
+import { fromEditorDocument, referenceNode, toEditorDocument } from "./reference-document"
 
-type Range = { from: number; to: number }
-
-function referencesIn(doc: Node, from: number, to: number): Range[] {
-  const found: Range[] = []
-  if (from >= to) return found
-  doc.nodesBetween(from, to, (node, pos) => {
-    if (!node.isText || !nodeReference(node.toJSON(), globalThis.location?.origin ?? "")) return
-    if (pos < to && pos + node.nodeSize > from) found.push({ from: pos, to: pos + node.nodeSize })
-  })
-  return found
-}
-
-function deletionRange(state: EditorState, direction: -1 | 1): Range | undefined {
-  const { from, to, empty } = state.selection
-  const start = empty && direction < 0 ? Math.max(0, from - 1) : from
-  const end = empty && direction > 0 ? Math.min(state.doc.content.size, to + 1) : to
-  const references = referencesIn(state.doc, start, end)
-  if (!references.length) return undefined
-  return {
-    from: Math.min(from, ...references.map((reference) => reference.from)),
-    to: Math.max(to, ...references.map((reference) => reference.to))
-  }
-}
-
-function deleteReference(view: EditorView, direction: -1 | 1) {
+function deleteAdjacentReference(view: EditorView, direction: -1 | 1) {
   if (!view.editable || view.composing) return false
-  const range = deletionRange(view.state, direction)
-  if (!range) return false
-  view.dispatch(view.state.tr.delete(range.from, range.to).setStoredMarks(null).scrollIntoView())
+  const { empty, $from } = view.state.selection
+  const adjacent = direction < 0 ? $from.nodeBefore : $from.nodeAfter
+  if (!empty || adjacent?.type.name !== referenceNode) return false
+  const from = direction < 0 ? $from.pos - adjacent.nodeSize : $from.pos
+  view.dispatch(view.state.tr.delete(from, from + adjacent.nodeSize).scrollIntoView())
   return true
 }
 
-/**
- * Some mobile keyboards perform a native deletion even when there is no cancellable
- * beforeinput event. Inspect the deleted interval in its *old* document, before a
- * partially erased URL can stop being recognizable as a reference.
- */
-function repairNativeDeletion(transactions: readonly Transaction[], state: EditorState) {
-  const remaining: Range[] = []
-  transactions.forEach((transaction, index) => {
-    if (!transaction.docChanged) return
-    transaction.mapping.maps.forEach((map, step) => {
-      map.forEach((oldFrom, oldTo, newFrom, newTo) => {
-        if (oldFrom >= oldTo || newFrom !== newTo) return
-        const references = referencesIn(transaction.docs[step], oldFrom, oldTo)
-        if (!references.length) return
-        const mapping = new Mapping()
-        mapping.appendMapping(transaction.mapping.slice(step))
-        for (const next of transactions.slice(index + 1)) mapping.appendMapping(next.mapping)
-
-        for (const reference of references) {
-          if (oldFrom <= reference.from && oldTo >= reference.to) continue
-          const from = mapping.map(reference.from, 1)
-          const to = mapping.map(reference.to, -1)
-          if (from < to) remaining.push({ from, to })
-        }
-      })
-    })
-  })
-  if (!remaining.length) return null
-  const tr = state.tr
-  // All ranges refer to the final document; deleting right to left keeps their offsets valid.
-  const merged: Range[] = []
-  for (const range of remaining.sort((a, b) => a.from - b.from)) {
-    const preceding = merged.at(-1)
-    if (preceding && preceding.to >= range.from) preceding.to = Math.max(preceding.to, range.to)
-    else merged.push(range)
-  }
-  for (const { from, to } of merged.reverse()) tr.delete(from, to)
-  return tr.setStoredMarks(null).scrollIntoView()
-}
-
-/** Keep canonical links in the document, but delete their displayed reference as one entity. */
-export const AtomicReferences = Extension.create({
-  name: "atomicReferences",
+export const AtomicReferences = Node.create({
+  name: referenceNode,
+  group: "inline",
+  inline: true,
+  atom: true,
   priority: 1000,
+  addAttributes: () => ({ text: { default: "" }, link: { default: null } }),
+  renderHTML: ({ node }) => ["a", { href: node.attrs.link.href }, node.attrs.text],
+  renderText: ({ node }) => node.attrs.text,
+  addNodeView() {
+    return ({ node, decorations }) => {
+      const dom = document.createElement("a")
+      dom.contentEditable = "false"
+      dom.dataset.editorReference = ""
+      function render(current: ProseMirrorNode, labels: readonly Decoration[]) {
+        const target = nodeReference(fromEditorDocument(current.toJSON()), globalThis.location?.origin ?? "")
+        // Decorations contain only labels resolved for the current viewer. Never serialize them into content.
+        const attrs = labels.find((label) => label.spec.referenceLabel)?.spec.referenceLabel ?? {}
+        const mention = attrs["data-mention"]
+        const title = attrs["data-reference-title"]
+        dom.removeAttribute("data-mention")
+        dom.removeAttribute("data-reference-title")
+        dom.removeAttribute("title")
+        if (mention !== undefined) dom.setAttribute("data-mention", mention)
+        if (title !== undefined) dom.setAttribute("data-reference-title", title)
+        if (attrs.title) dom.title = attrs.title
+        dom.textContent =
+          target?.kind === "members" && mention !== undefined ? `@${mention}` : (title ?? current.attrs.text)
+      }
+      render(node, decorations)
+      return {
+        dom,
+        update(current, labels) {
+          if (current.type.name !== referenceNode) return false
+          render(current, labels)
+          return true
+        },
+        ignoreMutation: () => true
+      }
+    }
+  },
+  addKeyboardShortcuts() {
+    return {
+      Backspace: () => deleteAdjacentReference(this.editor.view, -1),
+      Delete: () => deleteAdjacentReference(this.editor.view, 1)
+    }
+  },
   addProseMirrorPlugins() {
     return [
       new Plugin({
         props: {
-          handleKeyDown(view, event) {
-            if (event.isComposing) return false
-            return event.key === "Backspace"
-              ? deleteReference(view, -1)
-              : event.key === "Delete"
-                ? deleteReference(view, 1)
-                : false
-          },
           handleDOMEvents: {
             beforeinput(view, event) {
               if (!event.cancelable || event.isComposing) return false
               const direction =
                 event.inputType === "deleteContentBackward" ? -1 : event.inputType === "deleteContentForward" ? 1 : null
-              if (direction === null || !deleteReference(view, direction)) return false
+              if (direction === null || !deleteAdjacentReference(view, direction)) return false
               event.preventDefault()
               return true
             }
           }
         },
         appendTransaction(transactions, _oldState, state) {
-          return repairNativeDeletion(transactions, state)
+          if (!transactions.some((transaction) => transaction.docChanged)) return null
+          const origin = globalThis.location?.origin ?? ""
+          const tr = state.tr
+          state.doc.descendants((node, pos) => {
+            if (!node.isText || !node.marks.some(({ type }) => type.name === "link")) return
+            const converted = toEditorDocument(node.toJSON(), origin)
+            if (converted.type !== referenceNode) return
+            tr.replaceWith(
+              tr.mapping.map(pos),
+              tr.mapping.map(pos + node.nodeSize),
+              state.schema.nodeFromJSON(converted)
+            )
+          })
+          return tr.docChanged ? tr : null
         }
       })
     ]

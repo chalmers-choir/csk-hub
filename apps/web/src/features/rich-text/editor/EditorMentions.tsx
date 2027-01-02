@@ -2,6 +2,7 @@ import { mentionLink } from "@csk-hub/shared/features/references"
 import type { Editor } from "@tiptap/core"
 import { Plugin, PluginKey } from "@tiptap/pm/state"
 import { Decoration, DecorationSet } from "@tiptap/pm/view"
+import { fromEditorDocument, referenceNode, toEditorDocument } from "./reference-document"
 import { useLayoutEffect } from "react"
 import { sessionScope, useSession } from "@/core/auth/session"
 import { useTranslations } from "@/core/i18n/translations"
@@ -55,7 +56,10 @@ export function EditorPicker({
           .chain()
           .focus()
           .insertContentAt({ from: from - input.length, to: from }, [
-            { type: "text", text: input.kind === "members" ? "@" : href, marks: [{ type: "link", attrs: { href } }] },
+            toEditorDocument(
+              { type: "text", text: input.kind === "members" ? "@" : href, marks: [{ type: "link", attrs: { href } }] },
+              window.location.origin
+            ),
             { type: "text", text: " " }
           ])
           .unsetLink()
@@ -90,8 +94,8 @@ export function EditorLabels({
           decorations({ doc }) {
             const labels: Decoration[] = []
             doc.descendants((node, pos) => {
-              if (!node.isText) return
-              const target = nodeReference(node.toJSON(), window.location.origin)
+              if (node.type.name !== referenceNode) return
+              const target = nodeReference(fromEditorDocument(node.toJSON()), window.location.origin)
               if (!target) return
               const key = referenceKey(target)
               const name = names.has(key)
@@ -101,14 +105,28 @@ export function EditorLabels({
                   : undefined
               if (target.kind === "members") {
                 if (name !== undefined) {
-                  labels.push(Decoration.inline(pos, pos + node.nodeSize, { "data-mention": name ?? t("unknown") }))
+                  labels.push(
+                    Decoration.node(
+                      pos,
+                      pos + node.nodeSize,
+                      {},
+                      { referenceLabel: { "data-mention": name ?? t("unknown") } }
+                    )
+                  )
                 }
               } else {
                 labels.push(
-                  Decoration.inline(pos, pos + node.nodeSize, {
-                    "data-reference-title": name ? shortReferenceTitle(name) : t(target.kind),
-                    ...(name ? { title: name } : {})
-                  })
+                  Decoration.node(
+                    pos,
+                    pos + node.nodeSize,
+                    {},
+                    {
+                      referenceLabel: {
+                        "data-reference-title": name ? shortReferenceTitle(name) : t(target.kind),
+                        ...(name ? { title: name } : {})
+                      }
+                    }
+                  )
                 )
               }
             })
