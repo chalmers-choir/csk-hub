@@ -91,8 +91,16 @@ All accounts have the password `password`:
 
 `bun run dev` seeds only a database without Users, so what you change or delete stays that way.
 
-[Shared dev](operations/deployment.md#demo-data-on-shared-dev) has the same
-data.
+[Shared dev](operations/deployment.md#demo-data-on-shared-dev) has the same data, but only the five named
+accounts above and these existing fictional people can sign in with the shared DEV password:
+
+| Account | Role to try |
+| --- | --- |
+| `singer-015@example.com` | Dirigent |
+| `singer-018@example.com` | Stämförälder |
+| `singer-014@example.com` | Gigmästare |
+| `singer-021@example.com` | Passive member |
+| `love@example.com` | Former member |
 
 It is safe to run again: it adds what is missing and keeps your edits. To start over, **erasing
 everything in your local database**:

@@ -43,14 +43,15 @@ Editing a comment or pushing a commit does not deploy. Deploy only code you trus
 ### Demo data on shared dev
 
 Shared dev has the same [demo data](../getting-started.md#demo-data) as a local database, except that only
-the five named accounts can sign in, and a fresh seed adds a few fictional profile illustrations to its private Garage bucket. Their password is in csk-infra's `secrets/dev/`. csk-infra decides
+the ten designated demo logins can sign in. A fresh seed also adds a few fictional profile illustrations
+to its private Garage bucket. Their password is in csk-infra's `secrets/dev/`. csk-infra decides
 [when the data is reset](https://github.com/chalmers-choir/csk-infra/blob/main/docs/dev.md), and then runs
 `bun run db:seed:demo` in the `migrate` container with these settings:
 
 | Variable | Value |
 | --- | --- |
 | `ENVIRONMENT` | `development`. The command refuses anything else |
-| `DEMO_PASSWORD` | The password of the five accounts |
+| `DEMO_PASSWORD` | The password of the ten demo logins |
 | `DEMO_SIGN_IN_CLIENTS` | The other applications' sign-in clients, separated by spaces: `<application>,<origin>,<client ID>,<client secret>` |
 | `DEMO_BOOKIE_SERVICE_CLIENT` | JSON object with distinct `clientId` and `clientSecret`, matching Bookie service credentials; required when Bookie login is seeded |
 | `DEMO_OPS_SERVICE_CLIENT` | Optional JSON object with `clientId` and `clientSecret`, matching the `development` credentials in staging Ops |
