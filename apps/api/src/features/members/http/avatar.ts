@@ -15,7 +15,14 @@ import {
   serviceSecurity,
   validationFailure
 } from "@/core/http"
-import { changeAvatar, memberAvatarReadScope, normalizeAvatar, readAvatar } from "../avatar"
+import {
+  changeAvatar,
+  currentAvatarFile,
+  memberAvatarReadScope,
+  normalizeAvatar,
+  readAvatar,
+  shrinkAvatar
+} from "../avatar"
 import { DeactivatedViewerError } from "../service"
 const unavailable = {
   503: jsonResponse("Avatar storage unavailable", z.object({ code: z.literal("AVATAR_UNAVAILABLE") }))
@@ -56,12 +63,17 @@ const getAvatarRoute = createRoute({
   operationId: "getAvatar",
   summary: "Read a current profile picture",
   tags: ["members"],
-  request: { params: z.object({ memberId: z.string().regex(/^[a-zA-Z0-9_-]+$/), version: z.uuid() }) },
+  request: {
+    params: z.object({ memberId: z.string().regex(/^[a-zA-Z0-9_-]+$/), version: z.uuid() }),
+    query: z.object({ size: z.literal("small").optional().openapi({ description: "For pictures up to 56 px wide" }) })
+  },
   responses: {
     200: {
       description: "Private profile picture",
       content: { "image/webp": { schema: z.string().openapi({ format: "binary" }) } }
     },
+    304: { description: "The browser already has this picture" },
+    400: errorResponses[400],
     401: errorResponses[401],
     404: errorResponses[404],
     ...unavailable
@@ -91,6 +103,17 @@ const getServiceAvatarRoute = createRoute({
   }
 })
 
+/**
+ * A new picture gets a new address, so the browser may show this one for a minute before it asks again. It asks at
+ * once after another account signs in.
+ */
+const pictureCaching = { "Cache-Control": "private, max-age=60", Vary: "Cookie" }
+
+/** Whether the browser already has the picture with this ETag. A proxy may have marked it as weak. */
+function alreadyHas(ifNoneMatch: string | undefined, etag: string) {
+  return ifNoneMatch?.split(",").some((known) => known.trim().replace(/^W\//, "") === etag) ?? false
+}
+
 export const avatarRouter = createRouter({ invalidParams: notFound })
   .openapi(replaceAvatarRoute, async (c) => {
     if (c.var.request.impersonatedBy) return forbidden(c)
@@ -114,10 +137,20 @@ export const avatarRouter = createRouter({ invalidParams: notFound })
   .openapi(getAvatarRoute, async (c) => {
     const { memberId, version } = c.req.valid("param")
     const { database, storage, publicOrigin } = c.var.services
+    const access = { viewer: c.var.actor.userId, version }
+    const { size } = c.req.valid("query")
+    const etag = size ? `"${version}-${size}"` : `"${version}"`
+    const headers = { ...pictureCaching, ETag: etag }
     try {
-      const bytes = await readAvatar(database, storage, publicOrigin, memberId, { viewer: c.var.actor.userId, version })
-      if (!bytes) return notFound(c)
+      if (alreadyHas(c.req.header("If-None-Match"), etag)) {
+        const current = await currentAvatarFile(database, publicOrigin, memberId, access)
+        return current ? c.body(null, 304, headers) : notFound(c)
+      }
+      const picture = await readAvatar(database, storage, publicOrigin, memberId, access)
+      if (!picture) return notFound(c)
+      const bytes = size ? await shrinkAvatar(picture) : picture
       return c.body(new Uint8Array(bytes), 200, {
+        ...headers,
         "Content-Type": "image/webp",
         "Content-Length": String(bytes.length),
         "X-Content-Type-Options": "nosniff"

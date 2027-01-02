@@ -163,6 +163,10 @@ clients; no grants are created automatically. Both paths refuse disabled members
 OIDC clients requesting the user's profile receive the standard picture URL; the URL itself does
 not authorize access to the file.
 
+Browsers keep a picture for a minute and then ask whether it is still current, which doesn't read the
+file again. A new picture has a new URL, so it shows at once. `?size=small` returns a smaller image for lists
+and bylines.
+
 Hub locks the User, changes the URL and retires the previous file in one database transaction.
 Unlike a typed foreign key, the URL reference is enforced by Hub's write and read checks. Erasure
 clears it and schedules the managed file's removal. The editor sends a lossless 512-pixel PNG crop and Hub normalizes

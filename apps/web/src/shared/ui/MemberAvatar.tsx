@@ -30,7 +30,7 @@ export function MemberAvatar({
         <AvatarImage
           onLoadingStatusChange={(status) => onAvailabilityChange?.(status === "loaded")}
           key={image}
-          src={image}
+          src={large ? image : `${image}?size=small`}
           alt=""
           referrerPolicy="no-referrer"
         />

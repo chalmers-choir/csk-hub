@@ -12076,6 +12076,19 @@
             "required": true,
             "name": "version",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "small"
+              ],
+              "description": "For pictures up to 56 px wide"
+            },
+            "required": false,
+            "description": "For pictures up to 56 px wide",
+            "name": "size",
+            "in": "query"
           }
         ],
         "responses": {
@@ -12086,6 +12099,19 @@
                 "schema": {
                   "type": "string",
                   "format": "binary"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "The browser already has this picture"
+          },
+          "400": {
+            "description": "The request failed validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
                 }
               }
             }
