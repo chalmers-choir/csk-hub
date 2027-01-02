@@ -1,8 +1,10 @@
 import type { AffectedReads } from "@/core/realtime/ActivityConnection"
 import { eventsQueryKey } from "@/features/events/queries"
 import {
+  conversationQuery,
   conversationsQueryKey,
   refreshConversationMessages,
+  refreshConversationReadPositions,
   refreshConversationSummaries
 } from "@/features/messaging/queries"
 import {
@@ -28,6 +30,12 @@ export const affectedReads: AffectedReads = ({ kind, conversationId, sequence },
     refreshConversationSummaries(client)
     return []
   }
+  if (kind === "conversation.receipts.changed" && conversationId) {
+    void refreshConversationReadPositions(client, conversationId)
+    return []
+  }
+  if (kind === "conversation.changed" && conversationId && sequence !== undefined)
+    return [conversationQuery(conversationId).queryKey]
   if (kind === "message.created" || kind === "conversation.changed") return [conversationsQueryKey]
   if (kind === "unread.changed")
     return [conversationsQueryKey, postUnreadQueryKey, newsFeedQueryKey, latestUnreadPostsQueryKey]

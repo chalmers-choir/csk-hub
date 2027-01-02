@@ -7,6 +7,7 @@ import { canViewGroupSequence } from "../../group-conversations/access"
 import type { MessagingContext } from "../../model/context"
 import { getDirectCounterpartId } from "../../model/direct-conversation"
 import { verifiesReadToken } from "./read-token"
+import { queueReadReceipts } from "./receipts"
 
 export async function markConversationRead(
   context: MessagingContext,
@@ -55,7 +56,10 @@ export async function markConversationRead(
       )
       .returning({ lastReadSequence: conversationReadState.lastReadSequence })
     await acknowledgeConversationActivity(tx, userId, conversationId, sequence)
-    if (moved.length) await queueActivity(tx, [userId], { kind: "unread.changed", sequence })
+    if (moved.length) {
+      await queueActivity(tx, [userId], { kind: "unread.changed", sequence })
+      await queueReadReceipts(tx, { conversationId, userId, group: target?.kind === "group" })
+    }
     return moved.length > 0
   })
 }

@@ -1,4 +1,6 @@
 import {
+  setMessageReaction,
+  removeMessageReaction,
   type AddGroupConversationMembersData,
   addGroupConversationMembers,
   type LeaveGroupConversationData,
@@ -6,6 +8,7 @@ import {
   type RenameGroupConversationData,
   renameGroupConversation,
   type SendMessageData,
+  type SentMessage,
   type StartConversationData,
   sendMessage,
   startConversation
@@ -14,20 +17,26 @@ import { messagingErrorKinds } from "@csk-hub/shared/features/messaging/model/me
 import { type MutationFunctionContext, mutationOptions } from "@tanstack/react-query"
 import { type ApiResult, errorKind } from "@/core/api-client/result"
 import { CommandError } from "@/shared/forms/command-state"
-import { conversationsQueryKey } from "./queries"
+import type { Reaction } from "@csk-hub/shared/shared/reactions"
+import {
+  conversationQuery,
+  conversationsQueryKey,
+  refreshConversationMessages,
+  refreshConversationSummaries
+} from "./queries"
 import type { MessageCommandError } from "./composer/message-command-error"
 
 type Sent = { conversationId: string }
 
 /** Resolves to the Conversation the command changed, or throws the kind its form translates. */
-async function messagingCommand(call: () => Promise<ApiResult<Sent>>): Promise<Sent> {
-  let result: ApiResult<Sent>
+async function messagingCommand<T extends Sent>(call: () => Promise<ApiResult<T>>): Promise<T> {
+  let result: ApiResult<T>
   try {
     result = await call()
   } catch {
     throw new CommandError("unexpected")
   }
-  if (result.data) return { conversationId: result.data.conversationId }
+  if (result.data) return result.data
   if (result.response?.status === 401) throw new CommandError("sign-in-required")
   const kind = errorKind(result.error)
   throw new CommandError(messagingErrorKinds.find((known) => known === kind) ?? "unexpected")
@@ -43,13 +52,15 @@ function refreshConversations(_data: unknown, _input: unknown, _context: unknown
  * retries the same Message rather than sending a second one.
  */
 export const sendMessageMutation = mutationOptions<
-  Sent,
+  SentMessage,
   CommandError<MessageCommandError>,
   SendMessageData["path"] & SendMessageData["body"]
 >({
-  mutationFn: ({ conversationId, text, idempotencyKey }) =>
-    messagingCommand(() => sendMessage({ path: { conversationId }, body: { text, idempotencyKey } })),
-  onSuccess: refreshConversations
+  mutationFn: ({ conversationId, ...body }) => messagingCommand(() => sendMessage({ path: { conversationId }, body })),
+  onSuccess: ({ conversationId, sequence }, _, __, { client }) => {
+    refreshConversationSummaries(client)
+    void refreshConversationMessages(client, conversationId, sequence)
+  }
 })
 
 /** The API picks the Conversation kind from the unique member count, as the form's labels do. */
@@ -91,4 +102,23 @@ export const leaveGroupMutation = mutationOptions<
 >({
   mutationFn: (path) => messagingCommand(() => leaveGroupConversation({ path })),
   onSuccess: refreshConversations
+})
+
+export const reactMutation = mutationOptions({
+  mutationFn: async ({
+    conversationId,
+    messageId,
+    emoji
+  }: {
+    conversationId: string
+    messageId: string
+    emoji: Reaction | null
+  }) => {
+    const path = { conversationId, messageId }
+    const result =
+      emoji === null ? await removeMessageReaction({ path }) : await setMessageReaction({ path, body: { emoji } })
+    if (!result.response?.ok) throw new CommandError("unexpected")
+  },
+  onSuccess: (_, { conversationId }, __, { client }) =>
+    client.invalidateQueries({ queryKey: conversationQuery(conversationId).queryKey })
 })

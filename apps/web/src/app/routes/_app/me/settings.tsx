@@ -3,7 +3,7 @@ import { load } from "@/app/pages"
 import { capabilitiesQuery } from "@/core/api-client/capabilities"
 import { pageTitle } from "@/core/navigation/page-title"
 import { AccountSettingsPending, AccountSettingsScreen } from "@/features/account/settings"
-import { accountSessionQuery } from "@/features/account/settings/queries"
+import { accountSessionQuery, readReceiptsQuery } from "@/features/account/settings/queries"
 import { memberProfileQuery, profileEditorQuery } from "@/features/members/queries"
 
 export const Route = createFileRoute("/_app/me/settings")({
@@ -15,6 +15,7 @@ export const Route = createFileRoute("/_app/me/settings")({
       location,
       capabilitiesQuery,
       accountSessionQuery,
+      readReceiptsQuery,
       memberProfileQuery(context.session.user.id),
       profileEditorQuery(context.session.user.id)
     ),

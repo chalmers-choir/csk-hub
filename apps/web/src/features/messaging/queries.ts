@@ -1,4 +1,10 @@
-import { getConversation, getConversationUnread, listConversations, searchMessageRecipients } from "@csk-hub/api-client"
+import {
+  getConversation,
+  getConversationReceipts,
+  getConversationUnread,
+  listConversations,
+  searchMessageRecipients
+} from "@csk-hub/api-client"
 import {
   type InfiniteData,
   infiniteQueryOptions,
@@ -8,20 +14,40 @@ import {
 } from "@tanstack/react-query"
 import { BRIEFLY_FRESH } from "@/core/api-client/freshness"
 import { read } from "@/core/api-client/result"
+import { sessionQuery, sessionScope } from "@/core/auth/session"
+import { prefetchMessageReferences } from "@/features/references/queries"
 
 /** Every Messaging read, so a Messaging change refreshes them together. */
 export const conversationsQueryKey = ["conversations"] as const
 
+const conversationDetailQueryKey = [...conversationsQueryKey, "conversation"] as const
+
 export const inboxQuery = queryOptions({
   queryKey: [...conversationsQueryKey, "inbox"],
   staleTime: BRIEFLY_FRESH,
-  queryFn: async () =>
-    (await read(listConversations())).items.map((item) => ({ ...item, sentAt: new Date(item.sentAt) }))
+  queryFn: async ({ client, signal }) => {
+    const scope = sessionScope(client.getQueryData(sessionQuery.queryKey))
+    const { items } = await read(listConversations({ signal }))
+    if (scope && !signal.aborted && scope === sessionScope(client.getQueryData(sessionQuery.queryKey)))
+      prefetchMessageReferences(
+        client,
+        scope,
+        items.map(({ preview }) => preview)
+      )
+    return items.map((item) => ({ ...item, sentAt: new Date(item.sentAt) }))
+  }
 })
 
 /** The latest Messages before `before`, or the newest; with the Conversation and its read marker. */
-async function conversationPage(conversationId: string, before: number | undefined) {
+async function conversationPage(client: QueryClient, conversationId: string, before: number | undefined) {
+  const scope = sessionScope(client.getQueryData(sessionQuery.queryKey))
   const page = await read(getConversation({ path: { conversationId }, query: { before } }))
+  if (scope && scope === sessionScope(client.getQueryData(sessionQuery.queryKey)))
+    prefetchMessageReferences(
+      client,
+      scope,
+      page.messages.flatMap(({ text, original }) => [text, original?.snippet ?? null])
+    )
   return {
     ...page,
     nextBeforeSequence: page.nextBeforeSequence ?? undefined,
@@ -43,10 +69,10 @@ function wholeConversation({ pages: [newest, ...older] }: InfiniteData<Conversat
  * The newest Messages, reaching back at least to `oldestKept` when it is given. The newest page
  * then still covers every Message it held before, however many arrived since.
  */
-async function newestPage(conversationId: string, oldestKept: number | undefined) {
-  let page = await conversationPage(conversationId, undefined)
+async function newestPage(client: QueryClient, conversationId: string, oldestKept: number | undefined) {
+  let page = await conversationPage(client, conversationId, undefined)
   while (oldestKept !== undefined && page.nextBeforeSequence !== undefined && page.nextBeforeSequence > oldestKept) {
-    const older = await conversationPage(conversationId, page.nextBeforeSequence)
+    const older = await conversationPage(client, conversationId, page.nextBeforeSequence)
     page = { ...page, nextBeforeSequence: older.nextBeforeSequence, messages: [...older.messages, ...page.messages] }
   }
   return page
@@ -60,18 +86,91 @@ async function newestPage(conversationId: string, oldestKept: number | undefined
  * no repeat, and never shrinks.
  */
 export function conversationQuery(conversationId: string) {
-  const queryKey = [...conversationsQueryKey, "conversation", conversationId] as const
+  const queryKey = [...conversationDetailQueryKey, conversationId] as const
   return infiniteQueryOptions({
     queryKey,
     initialPageParam: undefined as number | undefined,
     queryFn: ({ client, pageParam }) => {
-      if (pageParam !== undefined) return conversationPage(conversationId, pageParam)
+      if (pageParam !== undefined) return conversationPage(client, conversationId, pageParam)
       const loaded = client.getQueryData<InfiniteData<ConversationPage>>(queryKey)
-      return newestPage(conversationId, loaded?.pages[0]?.messages[0]?.sequence)
+      return newestPage(client, conversationId, loaded?.pages[0]?.messages[0]?.sequence)
     },
     getNextPageParam: (page) => page.nextBeforeSequence,
     select: wholeConversation
   })
+}
+
+/** Clear formerly visible receipts before reopening a cached Conversation after opting out. */
+export async function refreshConversationReceipts(client: QueryClient, sharing: boolean) {
+  await client.cancelQueries({ queryKey: conversationDetailQueryKey })
+  if (!sharing) {
+    client.setQueriesData<InfiniteData<ConversationPage>>(
+      { queryKey: conversationDetailQueryKey },
+      (data) => data && { ...data, pages: data.pages.map((page) => ({ ...page, receipts: [] })) }
+    )
+  }
+  void client.invalidateQueries({ queryKey: conversationDetailQueryKey })
+}
+
+type ReceiptRefresh = { again: boolean; promise: Promise<void> }
+const receiptRefreshes = new WeakMap<QueryClient, Map<string, ReceiptRefresh>>()
+
+/**
+ * Updates who has read how far, without reading the loaded Messages again. Calls made while a refresh
+ * runs share it, and make it read once more when it is done.
+ */
+export function refreshConversationReadPositions(client: QueryClient, conversationId: string): Promise<void> {
+  const running = receiptRefreshes.get(client) ?? new Map<string, ReceiptRefresh>()
+  receiptRefreshes.set(client, running)
+  const existing = running.get(conversationId)
+  if (existing) {
+    existing.again = true
+    return existing.promise
+  }
+  const refresh: ReceiptRefresh = { again: false, promise: Promise.resolve() }
+  running.set(conversationId, refresh)
+  refresh.promise = (async () => {
+    let settled: boolean
+    do {
+      refresh.again = false
+      settled = await readLatestReceipts(client, conversationId)
+    } while (!settled || refresh.again)
+  })().finally(() => running.delete(conversationId))
+  return refresh.promise
+}
+
+/** False when the Conversation changed during the read, so the receipts may be older than its Messages. */
+async function readLatestReceipts(client: QueryClient, conversationId: string): Promise<boolean> {
+  const { queryKey } = conversationQuery(conversationId)
+  const query = client.getQueryCache().find({ queryKey, exact: true })
+  if (!query) return true
+  const leaveStale = async () => {
+    await client.invalidateQueries({ queryKey, exact: true, refetchType: "none" })
+    return true
+  }
+  if (!query.isActive()) return leaveStale()
+
+  const scope = sessionScope(client.getQueryData(sessionQuery.queryKey))
+  // A fetch of the Messages brings receipts of its own, which would replace newer ones read meanwhile.
+  if (query.state.fetchStatus !== "idle") await query.promise?.catch(() => undefined)
+  const before = client.getQueryData<InfiniteData<ConversationPage>>(queryKey)
+  if (!before?.pages[0]) return true
+  const result = await read(getConversationReceipts({ path: { conversationId } })).catch(() => undefined)
+
+  const replaced = client.getQueryCache().find({ queryKey, exact: true }) !== query
+  const signedOut = sessionScope(client.getQueryData(sessionQuery.queryKey)) !== scope
+  if (replaced || signedOut) return true
+  if (!query.isActive()) return leaveStale()
+  if (client.getQueryData(queryKey) !== before || query.state.fetchStatus !== "idle") return false
+
+  const [newest, ...older] = before.pages
+  // A failed read must not keep showing positions that are no longer shared.
+  const receipts = result?.receipts ?? []
+  client.setQueryData<InfiniteData<ConversationPage>>(queryKey, {
+    ...before,
+    pages: [{ ...newest, receipts }, ...older]
+  })
+  return true
 }
 
 export const conversationUnreadQuery = queryOptions({
@@ -82,8 +181,8 @@ export const conversationUnreadQuery = queryOptions({
 
 /** Refreshes the inbox and unread badge without rereading an open Conversation. */
 export function refreshConversationSummaries(client: QueryClient) {
-  void client.invalidateQueries({ queryKey: inboxQuery.queryKey })
-  void client.invalidateQueries({ queryKey: conversationUnreadQuery.queryKey })
+  void client.invalidateQueries({ queryKey: inboxQuery.queryKey }, { cancelRefetch: false })
+  void client.invalidateQueries({ queryKey: conversationUnreadQuery.queryKey }, { cancelRefetch: false })
 }
 
 /** Append a realtime Message without refetching the loaded history. */
@@ -98,7 +197,7 @@ export async function refreshConversationMessages(client: QueryClient, conversat
   if (!query.isActive() || !data || !newest?.messages.length || query.state.fetchStatus !== "idle") return refetch()
 
   // Catch up across pages only if more than one page arrived since the cached newest Message.
-  const fresh = await newestPage(conversationId, newest.newestSequence).catch(() => undefined)
+  const fresh = await newestPage(client, conversationId, newest.newestSequence).catch(() => undefined)
   if (client.getQueryCache().find({ queryKey }) !== query) return
   const current = client.getQueryData<InfiniteData<ConversationPage>>(queryKey)
   if (current?.pages[0] && current.pages[0].newestSequence >= sequence) return

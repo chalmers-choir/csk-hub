@@ -21,6 +21,20 @@ other can read it but not write.
 **Unread.** The navigation's badge counts Conversations with unread Messages, not Messages. For
 notifications, see [notification behaviour](../architecture/realtime.md#notification-behavior).
 
+**Read Receipts.** Everyone who shares Read Receipts sees each other's avatar at the latest Message
+that person has read, whoever wrote it. In a Group Conversation, tap a Message or its avatars for the
+names of everyone who has read it. Opening a Conversation or sending a Message advances
+the same read position. A participant's starting position on joining or rejoining doesn't count
+as a receipt for earlier Messages. Former participants can't see or share receipts. Turning off
+Read Receipts in Account settings hides them in both directions across all Conversations, including
+older Messages. Unread counts still work.
+
+**Replies and reactions.** Only people who can send a Message can reply or react. A reply points
+to an earlier sequence in the same Conversation. The preview comes from the original on each
+read, so Erasure removes its author's name there too. Each participant can leave one reaction
+per Message, replace it or remove it. A former participant sees only remaining reactions made
+before leaving.
+
 **Being an Admin gives no access** to Conversations they aren't in.
 
 ## Sending a Message
@@ -54,7 +68,7 @@ it after success. A key belongs to its sender across all Conversations
 
 | The key was used before | Result |
 | --- | --- |
-| For the same Conversation and text | The original Message is returned. Nothing is notified again. |
+| For the same Conversation, text and reply target | The original Message is returned. Nothing is notified again. |
 | For anything else | Refused with `idempotency-key-reused`. |
 
 Creating a Group Conversation uses a key the same way, compared with the original name and members. Renaming
@@ -70,7 +84,7 @@ database, not against someone who runs Hub, so never call it end-to-end encrypti
 - **Read and write `message.text` only through `model/message-text.ts`.** The database refuses plain text.
 - **Don't store the text anywhere else.** The delivery outbox holds only the Conversation and sequence, and
   `withMessageText` adds the text when a toast or push notification is sent.
-- Group names, participants and times aren't encrypted.
+- Group names, participants, times, reactions, read positions and reply targets aren't encrypted.
 
 ## Working in the code
 
@@ -92,4 +106,5 @@ app's [`features/messaging`](../../apps/web/src/features/messaging), and the rul
   propagate and are logged.
 - Reads of a Group Conversation hold a shared lock on the viewer's membership, so the point where they left
   can't move during the read. They don't block sending.
-- After a write, the web app invalidates `conversationsQueryKey`. Live updates do the same.
+- Reactions and receipts refresh only the affected Conversation. Neither changes the inbox order
+  or sends a notification.

@@ -10,7 +10,13 @@ import { PositionBanner } from "./PositionBanner"
 import { VoiceRange } from "./VoiceRange"
 
 /** A member's profile; `/me` shows the caller's own through the same read. */
-export function MemberProfileScreen({ memberId }: { memberId: string }) {
+export function MemberProfileScreen({
+  memberId,
+  ownProfileRoute = false
+}: {
+  memberId: string
+  ownProfileRoute?: boolean
+}) {
   const { data } = useSuspenseQuery(memberProfileQuery(memberId))
   const { profile } = data
   return (
@@ -22,7 +28,7 @@ export function MemberProfileScreen({ memberId }: { memberId: string }) {
         <CommitteeBanners groups={profile.groups} />
         <VoiceRange profile={profile} />
         <OtherGroups groups={profile.groups} />
-        <TimeInCsk memberId={profile.id} />
+        <TimeInCsk memberId={profile.id} ownProfileRoute={ownProfileRoute} />
       </Reveal>
     </main>
   )

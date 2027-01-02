@@ -1,22 +1,45 @@
+import { signalTyping } from "@csk-hub/api-client"
+import { TYPING_INTERVAL_MS } from "@csk-hub/shared/core/realtime/events"
+import { useThrottledCallback } from "@tanstack/react-pacer/throttler"
 import { useMutation } from "@tanstack/react-query"
-import { useNavigate } from "@tanstack/react-router"
-import { ArrowUpIcon } from "lucide-react"
-import { useState } from "react"
+import { ArrowUpIcon, XIcon } from "lucide-react"
+import { type Ref, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
+import { MessagePreview } from "@/features/references"
 import { useAppForm } from "@/shared/forms/Form"
 import { Button } from "@/shared/ui/base/button"
-import { MessageField } from "../composer/MessageField"
+import { MessageField, type MessageFieldHandle } from "../composer/MessageField"
 import { sendMessageMutation } from "../mutations"
 import { createMessageIdempotencyKey, nextMessageIdempotencyKey } from "../composer/idempotency-key"
+import type { Conversation } from "../queries"
 import { FieldError } from "@/shared/ui/base/field"
 
-export function MessageComposer({ conversationId, readOnly }: { conversationId: string; readOnly: boolean }) {
+export function MessageComposer({
+  conversationId,
+  readOnly,
+  reply,
+  otherMemberName,
+  clearReply,
+  fieldRef
+}: {
+  conversationId: string
+  readOnly: boolean
+  reply?: Conversation["messages"][number]
+  otherMemberName: string | null
+  clearReply: () => void
+  fieldRef: Ref<MessageFieldHandle>
+}) {
   const t = useTranslations("Messages")
-  const navigate = useNavigate()
 
   const [idempotencyKey, setIdempotencyKey] = useState(createMessageIdempotencyKey)
   const send = useMutation(sendMessageMutation)
   const pending = send.isPending
+  const typing = useThrottledCallback(
+    () => {
+      void signalTyping({ path: { conversationId } }).catch(() => undefined)
+    },
+    { wait: TYPING_INTERVAL_MS, leading: true, trailing: false }
+  )
 
   // A failed send keeps the text and the key, so sending again retries the same Message, unless the
   // API has already used the key for another one.
@@ -25,17 +48,12 @@ export function MessageComposer({ conversationId, readOnly }: { conversationId: 
     onSubmit: ({ value }) => {
       if (!value.text.trim() || pending) return
       send.mutate(
-        { conversationId, idempotencyKey, text: value.text },
+        { conversationId, idempotencyKey, text: value.text, replyToSequence: reply?.sequence },
         {
-          onSuccess: ({ conversationId }) => {
+          onSuccess: () => {
             form.reset()
+            clearReply()
             setIdempotencyKey((currentKey) => nextMessageIdempotencyKey(currentKey))
-            void navigate({
-              to: "/messages/$conversationId",
-              params: { conversationId },
-              replace: true,
-              resetScroll: false
-            })
           },
           onError: (error) => {
             if (error.kind === "idempotency-key-reused") setIdempotencyKey(nextMessageIdempotencyKey)
@@ -55,12 +73,41 @@ export function MessageComposer({ conversationId, readOnly }: { conversationId: 
       }}
       className="grid gap-3"
     >
+      {reply && (
+        <div className="flex min-w-0 items-center justify-between gap-3 border-t px-1 pt-2">
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-medium">
+              {reply.isOwnMessage
+                ? t("replyingToYourself")
+                : t("replyingTo", { name: reply.authorName ?? otherMemberName ?? t("erasedMember") })}
+            </p>
+            <p className="mt-0.5 truncate text-xs text-muted-foreground">
+              <MessagePreview text={reply.text} />
+            </p>
+          </div>
+          <Button
+            type="button"
+            size="icon-sm"
+            variant="ghost"
+            aria-label={t("cancelReply")}
+            className="rounded-full bg-muted"
+            disabled={pending}
+            onClick={clearReply}
+          >
+            <XIcon aria-hidden="true" />
+          </Button>
+        </div>
+      )}
       <div className="relative">
         <form.Field name="text">
           {(field) => (
             <MessageField
+              ref={fieldRef}
               value={field.state.value}
-              onChange={field.handleChange}
+              onChange={(text) => {
+                field.handleChange(text)
+                if (text.trim()) typing()
+              }}
               onBlur={field.handleBlur}
               // Grows with the text up to a few lines, then scrolls. On phones it is a one-line pill until then.
               className="max-h-40 overflow-y-auto pr-14 max-md:min-h-11 max-md:rounded-[1.375rem] max-md:py-2.5 max-md:pr-11"

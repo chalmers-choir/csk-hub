@@ -1,7 +1,7 @@
 import { timeZone } from "@csk-hub/shared/core/i18n/time-zone"
 import { useSuspenseInfiniteQuery } from "@tanstack/react-query"
 import { UserRoundXIcon, UsersRoundIcon } from "lucide-react"
-import { Fragment, useEffect, useRef } from "react"
+import { Fragment, useEffect, useRef, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { Button } from "@/shared/ui/base/button"
 import { FieldError } from "@/shared/ui/base/field"
@@ -14,16 +14,21 @@ import {
   MessageScrollerViewport,
   useMessageScroller
 } from "@/shared/ui/base/message-scroller"
+import type { MessageFieldHandle } from "../composer/MessageField"
 import { type Conversation, conversationQuery } from "../queries"
 import { ConversationTopBar } from "./ConversationTopBar"
+import { JumpToMessage } from "./JumpToMessage"
 import { composerClass, paneClass, screenClass, timelineTopClass } from "./layout-classes"
 import { MessageBubble } from "./MessageBubble"
 import { MessageComposer } from "./MessageComposer"
 import { ReadMarker } from "./ReadMarker"
+import { receiptPositions } from "./receipts"
 import { getMessageLayout } from "./timeline-layout"
 import { TimelineBreak } from "./TimelineBreak"
 import { createMessageCalendarDayKey } from "./timestamp"
+import { TypingIndicator } from "./TypingIndicator"
 import { useLoadOlderNearTop } from "./use-load-older-near-top"
+import { useSwipeTimestamps } from "./use-swipe-timestamps"
 import { useVisibleViewport } from "./use-visible-viewport"
 
 export function ConversationScreen({ conversationId }: { conversationId: string }) {
@@ -38,12 +43,28 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
   } = useSuspenseInfiniteQuery(conversationQuery(conversationId))
   const t = useTranslations("Messages")
   const layout = getMessageLayout(conversation.messages, createMessageCalendarDayKey(timeZone))
+  const [reply, setReply] = useState<number>()
+  const composer = useRef<MessageFieldHandle>(null)
+  const replyTo = (sequence: number) => {
+    setReply(sequence)
+    composer.current?.focus()
+  }
+  const receipts = receiptPositions(conversation)
   const first = conversation.messages[0]
   const screen = useRef<HTMLElement>(null)
   useVisibleViewport(screen)
 
+  const older = { hasOlder, isFetching, failed: loadOlderFailed, loadOlder }
+  const [jumpTarget, setJumpTarget] = useState<number>()
+  const jumpTo = (sequence: number) => {
+    setJumpTarget(sequence)
+    if (loadOlderFailed) void loadOlder()
+  }
+
+  const timelineContent = useRef<HTMLDivElement>(null)
+  const suppressTimelineClick = useSwipeTimestamps(timelineContent)
   const timelineTop = useRef<HTMLDivElement>(null)
-  useLoadOlderNearTop(timelineTop, { hasOlder, isFetching, failed: loadOlderFailed, loadOlder })
+  useLoadOlderNearTop(timelineTop, older)
 
   return (
     <section ref={screen} aria-labelledby="conversation-title" className={screenClass} data-full-screen="">
@@ -54,7 +75,7 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
               Avoid a mask on phones because it makes iOS repaint the entire pane every frame. */}
           <MessageScrollerViewport
             aria-label={t("title")}
-            className="relative after:absolute after:top-full after:size-px max-md:mask-none"
+            className="relative overflow-x-hidden after:absolute after:top-full after:size-px max-md:mask-none"
           >
             {/*
              * The scroller keeps its first item in place when older Messages load above it, so each
@@ -80,7 +101,16 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
               ) : null}
               {first ? <TimelineBreak item={first} layout={layout[0]} /> : null}
             </div>
-            <MessageScrollerContent className="gap-0 px-4 pb-4">
+            <MessageScrollerContent
+              ref={timelineContent}
+              className="group/timeline gap-0 px-3 pb-4 md:px-4 motion-safe:transition-transform motion-safe:duration-150 data-[timestamps-dragging]:transition-none data-[timestamps-dragging]:will-change-transform"
+              onClickCapture={(event) => {
+                if (!suppressTimelineClick.current || event.detail === 0) return
+                suppressTimelineClick.current = false
+                event.preventDefault()
+                event.stopPropagation()
+              }}
+            >
               {!first ? <p className="text-sm text-muted-foreground">{t("noMessages")}</p> : null}
               {conversation.messages.map((item, index) => {
                 const itemLayout = layout[index]
@@ -91,6 +121,10 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
                     <MessageScrollerItem messageId={item.id} className="pt-1">
                       <MessageBubble
                         message={item}
+                        conversation={conversation}
+                        readers={receipts.get(item.sequence)}
+                        onJump={jumpTo}
+                        onReply={conversation.canSend ? () => replyTo(item.sequence) : undefined}
                         showsAuthor={conversation.kind === "group" && itemLayout.startsNewGroup && !item.isOwnMessage}
                       />
                     </MessageScrollerItem>
@@ -110,9 +144,23 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
           sequence={conversation.newestSequence}
           own={conversation.messages.at(-1)?.isOwnMessage ?? false}
         />
+        <JumpToMessage
+          sequence={jumpTarget}
+          messages={conversation.messages}
+          older={older}
+          onDone={() => setJumpTarget(undefined)}
+        />
         <div className={composerClass}>
           {conversation.canSend ? null : <ClosedNotice kind={conversation.kind} />}
-          <MessageComposer conversationId={conversationId} readOnly={!conversation.canSend} />
+          {conversation.canSend && <TypingIndicator conversation={conversation} />}
+          <MessageComposer
+            conversationId={conversationId}
+            readOnly={!conversation.canSend}
+            reply={conversation.messages.find((item) => item.sequence === reply)}
+            otherMemberName={conversation.kind === "direct" ? conversation.otherMemberName : null}
+            clearReply={() => setReply(undefined)}
+            fieldRef={composer}
+          />
         </div>
       </MessageScrollerProvider>
     </section>

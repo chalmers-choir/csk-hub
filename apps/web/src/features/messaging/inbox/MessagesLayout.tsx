@@ -1,4 +1,4 @@
-import { MessageText } from "@/features/references"
+import { MessagePreview } from "@/features/references"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { Link, Outlet, useLocation, useParams } from "@tanstack/react-router"
 import { UserRoundIcon, UsersRoundIcon } from "lucide-react"
@@ -7,6 +7,7 @@ import { useOnlineMembers, WithOnlineIndicator } from "@/core/realtime/OnlineInd
 import { Reveal } from "@/shared/ui/Reveal"
 import { Badge } from "@/shared/ui/base/badge"
 import { Skeleton } from "@/shared/ui/base/skeleton"
+import { ListToolbar } from "@/shared/layouts/ListToolbar"
 import { cn } from "@/shared/utils"
 import { inboxQuery } from "../queries"
 import { formatMessageSentAt, messageAge } from "../message-timestamp"
@@ -37,12 +38,14 @@ export function MessagesLayout() {
   return (
     <main className={layoutClass}>
       <section aria-labelledby="inbox-title" className={cn(inboxClass, conversationOpen && "max-md:hidden")}>
-        <div className="flex min-h-8 items-center justify-between gap-2">
-          <h1 id="inbox-title" className="font-heading text-2xl font-semibold">
-            {t("title")}
-          </h1>
-          <StartConversationDialog />
-        </div>
+        <ListToolbar className="gap-4">
+          <div className="flex min-h-8 items-center justify-between gap-2">
+            <h1 id="inbox-title" className="font-heading text-2xl font-semibold">
+              {t("title")}
+            </h1>
+            <StartConversationDialog />
+          </div>
+        </ListToolbar>
         {conversations.length ? (
           <ol className={rowsClass} aria-label={t("conversations")}>
             {conversations.map((conversation, order) => {
@@ -97,15 +100,11 @@ export function MessagesLayout() {
                           <div className="mt-0.5 flex items-center justify-between gap-2">
                             <p
                               className={cn(
-                                "min-w-0 truncate text-sm leading-5 text-muted-foreground",
+                                "min-w-0 flex-1 truncate text-sm leading-5 text-muted-foreground",
                                 unread && "text-foreground"
                               )}
                             >
-                              {conversation.preview ? (
-                                <MessageText text={conversation.preview} plain />
-                              ) : (
-                                t("noMessages")
-                              )}
+                              {conversation.preview ? <MessagePreview text={conversation.preview} /> : t("noMessages")}
                             </p>
                             {conversation.unreadCount ? (
                               <Badge className="h-5 min-w-5 px-1.5">
@@ -171,10 +170,12 @@ export function MessagesScreenSkeleton() {
   return (
     <main className={layoutClass} aria-busy="true">
       <div className={cn(inboxClass, conversationOpen && "max-md:hidden")}>
-        <div className="flex min-h-8 items-center justify-between gap-2">
-          <h1 className="font-heading text-2xl font-semibold">{t("title")}</h1>
-          <Skeleton className="size-8 rounded-full" />
-        </div>
+        <ListToolbar className="gap-4">
+          <div className="flex min-h-8 items-center justify-between gap-2">
+            <h1 className="font-heading text-2xl font-semibold">{t("title")}</h1>
+            <Skeleton className="size-8 rounded-full" />
+          </div>
+        </ListToolbar>
         <div className={rowsClass} aria-hidden="true">
           {Array.from({ length: 6 }, (_, index) => (
             <div key={index} className={rowClass}>

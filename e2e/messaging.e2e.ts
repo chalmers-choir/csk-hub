@@ -81,6 +81,97 @@ test("a member starts a Direct Conversation from a profile, and the unread badge
   expect(await marker(reading)).toBe("same document")
 })
 
+test("a phone swipes right to reply and left to reveal individual timestamps", async () => {
+  const viewport = reading.viewportSize()
+  const touch = await reading.context().newCDPSession(reading)
+  try {
+    await writing.goto(direct)
+    const second = `A second message with its own timestamp ${Date.now()}`
+    await send(writing, second)
+    await expect(timelineMessage(writing, second)).toBeVisible()
+    await reading.setViewportSize({ width: 390, height: 844 })
+    await touch.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 1 })
+    await reading.goto(direct)
+    const bubble = reading.locator('[data-align="start"] [data-swipe-to-reply]').last()
+    await expect(bubble).toBeVisible()
+    async function point() {
+      await bubble.scrollIntoViewIfNeeded()
+      const box = await bubble.boundingBox()
+      if (!box) throw new Error("Message has no bounds")
+      return { x: Math.max(30, box.x + Math.min(box.width / 2, 70)), y: box.y + box.height / 2 }
+    }
+    const gesture = async (dx: number, dy: number) => {
+      const { x, y } = await point()
+      await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] })
+      await touch.send("Input.dispatchTouchEvent", {
+        type: "touchMove",
+        touchPoints: [{ x: x + dx / 2, y: y + dy / 2 }]
+      })
+      await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x + dx, y: y + dy }] })
+      if (dx >= 44) {
+        await expect(bubble.locator("[data-swipe-bubble]")).not.toHaveCSS("transform", "none")
+      }
+      await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] })
+    }
+    const cancel = reading.getByRole("button", { name: "Cancel reply" })
+    await gesture(18, 0)
+    await expect(cancel).toHaveCount(0)
+    await gesture(0, -65)
+    await expect(cancel).toHaveCount(0)
+    await gesture(65, 0)
+    await expect(cancel).toBeVisible()
+    await expect(reading.getByLabel("Message", { exact: true })).toBeFocused()
+    await cancel.click()
+    await expect(cancel).toHaveCount(0)
+
+    // Left is a timeline-wide gesture, not a reply. Two message times slide into the right-hand gutter together.
+    const track = reading.locator('[data-slot="message-scroller-content"]')
+    const timestamps = track.locator("[data-swipe-timestamp]")
+    await expect(timestamps.last()).toHaveCSS("opacity", "0")
+    expect(await timestamps.count()).toBeGreaterThanOrEqual(2)
+    const timestamp = bubble.locator("xpath=ancestor::*[@data-slot='message']").locator("[data-swipe-timestamp]")
+    const beforeTime = await timestamp.boundingBox()
+    if (!beforeTime) throw new Error("Missing timestamp")
+    const { y } = await point()
+    const x = 195
+    await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] })
+    await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x - 85, y }] })
+    await expect(track).toHaveAttribute("data-timestamps-dragging", "")
+    await expect(timestamp).toHaveCSS("opacity", "1")
+    await expect(timestamp).toBeInViewport({ ratio: 0.9 })
+    expect((await timestamp.boundingBox())?.x).toBeLessThan(beforeTime.x - 50)
+    await expect(cancel).toHaveCount(0)
+    await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] })
+    await expect(track).not.toHaveAttribute("data-timestamps-dragging", "")
+    await expect(timestamp).toHaveCSS("opacity", "0")
+    await expect(cancel).toHaveCount(0)
+
+    await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [await point()] })
+    const picker = reading
+      .locator('[data-slot="popover-content"]')
+      .filter({ has: reading.getByRole("button", { name: "🎉", exact: true }) })
+    await expect(picker).toBeVisible()
+    await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] })
+    await expect(picker).toBeVisible()
+    const expectedText = await bubble.locator("[data-swipe-bubble] p").innerText()
+    await reading.context().grantPermissions(["clipboard-read", "clipboard-write"])
+    await picker.getByRole("button", { name: "Copy", exact: true }).click()
+    await expect(picker).toBeHidden()
+    expect(await reading.evaluate(() => navigator.clipboard.readText())).toBe(expectedText)
+    await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [await point()] })
+    await expect(picker).toBeVisible()
+    await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] })
+    await picker.getByRole("button", { name: "Reply", exact: true }).click()
+    await expect(cancel).toBeVisible()
+    await cancel.click()
+    await expect(cancel).toHaveCount(0)
+  } finally {
+    await touch.send("Emulation.setTouchEmulationEnabled", { enabled: false })
+    await touch.detach()
+    if (viewport) await reading.setViewportSize(viewport)
+  }
+})
+
 test("loading a conversation on a phone keeps the fullscreen chat instead of flashing the inbox", async () => {
   const originalViewport = reading.viewportSize()
   await reading.setViewportSize({ width: 390, height: 844 })
@@ -101,6 +192,11 @@ test("loading a conversation on a phone keeps the fullscreen chat instead of fla
     const loading = reading.locator("section[data-full-screen][aria-busy=true]")
     await expect(loading).toBeVisible()
     await expect(loading.locator("[data-slot=skeleton]").first()).toBeVisible()
+    const topBar = reading.locator("[data-conversation-top-bar]")
+    await expect(topBar).toHaveCSS("padding-top", "12px")
+    await expect
+      .poll(() => topBar.evaluate((element) => getComputedStyle(element, "::before").backgroundImage))
+      .toContain("linear-gradient")
     await expect(reading.getByRole("heading", { level: 1, name: "Messages" })).toBeHidden()
     await expect(reading.getByRole("navigation", { name: "Quick access" })).toBeHidden()
     inboxReady.resolve()
@@ -108,6 +204,13 @@ test("loading a conversation on a phone keeps the fullscreen chat instead of fla
     conversationReady.resolve()
     await expect(reading.getByLabel("Message", { exact: true })).toBeVisible()
     await expect(loading).toHaveCount(0)
+    await expect(topBar).toHaveCSS("padding-top", "12px")
+    await expect
+      .poll(() => topBar.evaluate((element) => getComputedStyle(element, "::before").backgroundImage))
+      .toContain("linear-gradient")
+    const back = reading.getByRole("link", { name: "Back to messages" })
+    await expect(back).toHaveCSS("pointer-events", "auto")
+    await expect(back).toHaveCSS("backdrop-filter", "none")
   } finally {
     inboxReady.resolve()
     conversationReady.resolve()
@@ -131,8 +234,38 @@ test("two members exchange Messages live", async () => {
   const question = `Which entrance? ${Date.now()}`
   await send(writing, question)
   await expect(timelineMessage(reading, question)).toBeVisible({ timeout: 20_000 })
+  const originalViewport = reading.viewportSize()
+  await reading.setViewportSize({ width: 390, height: 844 })
+  const timeline = reading.locator('[data-slot="message-scroller-content"]')
+  await expect(timeline).toHaveCSS("padding-left", "12px")
+  await expect(timeline).toHaveCSS("padding-right", "12px")
+  await expect(timelineMessage(reading, question)).toHaveCSS("font-size", "15px")
+  const bubble = (page: Page) => page.locator('[data-slot="message"]').filter({ hasText: question })
+  const receipt = bubble(writing).getByRole("button", { name: "Read", exact: true })
+  await expect(receipt).toBeVisible()
+  await expect(receipt.locator('[data-slot="avatar"]')).toHaveCount(1)
+  await receipt.click()
+  await expect(writing.locator('[data-slot="popover-content"]').getByText(reader.name, { exact: true })).toBeVisible()
+  await receipt.click()
+  await bubble(reading).getByRole("button", { name: "React", exact: true }).click()
+  // Someone else's reaction arrives while the menu is open, which must not close it.
+  await bubble(writing).getByRole("button", { name: "React", exact: true }).click()
+  await writing.getByRole("button", { name: "🎉", exact: true }).click()
+  await expect(bubble(reading).getByText("🎉 1")).toBeVisible()
+  await reading.getByRole("button", { name: "👍", exact: true }).click()
+  await expect(bubble(reading).getByRole("button", { name: "👍 1", pressed: true })).toBeVisible()
+  await expect(bubble(writing).getByRole("button", { name: "👍 1", pressed: false })).toBeVisible()
+  await bubble(reading).getByRole("button", { name: "Reply", exact: true }).click()
+  await expect(reading.getByText("Replying to")).toBeVisible()
+  await expect(reading.getByRole("textbox", { name: "Message", exact: true })).toBeFocused()
   const answer = `The north one ${Date.now()}`
-  await send(reading, answer)
+  await reading.getByLabel("Message", { exact: true }).fill(answer)
+  await expect(writing.getByText(/is typing…/)).toBeVisible()
+  await reading.getByRole("button", { name: "Send message" }).click()
+  await expect(writing.getByText(/is typing…/)).toHaveCount(0)
+  await reading.getByRole("button", { name: question }).click()
+  await expect(reading.locator('[data-slot="message"]:focus')).toContainText(question)
+  if (originalViewport) await reading.setViewportSize(originalViewport)
   await expect(timelineMessage(writing, answer)).toBeVisible({ timeout: 20_000 })
   // A reply that arrives while the writer is at the bottom stays there: no room is left to scroll past it.
   await expect(writing.locator("[data-message-scroller-spacer]")).toBeHidden()
@@ -254,6 +387,30 @@ test("older Messages load above the newest ones, and the member keeps their plac
     await expect(timelineMessage(reading, earlier)).toBeAttached()
     await expect(messagesLink(reading)).not.toContainText("unread")
   }
+
+  // A reply to a Message that isn't loaded: pressing the quote loads back to it.
+  const reply = `Answering the earlier one ${stamp}`
+  await reading
+    .locator('[data-slot="message"]')
+    .filter({ has: reading.getByText(earlier, { exact: true }) })
+    .getByRole("button", { name: "Reply", exact: true })
+    .click()
+  await expect(reading.getByText(`Replying to ${writer.name}`, { exact: true })).toBeVisible()
+  await send(reading, reply)
+  await expect(timelineMessage(reading, reply)).toBeVisible()
+  await expect(
+    reading
+      .locator('[data-slot="message"]')
+      .filter({ hasText: reply })
+      .getByText(`You replied to ${writer.name}`, { exact: true })
+  ).toBeVisible()
+  await reading.reload()
+  await expect(timelineMessage(reading, reply)).toBeVisible()
+  await expect(reading.locator('[data-slot="message"]').getByText(`Part 1 ${stamp}`, { exact: true })).toHaveCount(0)
+  await timeline.getByRole("button", { name: earlier }).click()
+  const original = reading.locator('[data-slot="message"]:focus')
+  await expect(original).toContainText(earlier)
+  await expect(original).toBeInViewport()
 })
 
 test("a member who leaves a Group Conversation keeps the history up to leaving, read-only", async () => {
@@ -272,6 +429,24 @@ test("a member who leaves a Group Conversation keeps the history up to leaving, 
 
   await reading.goto(group)
   await expect(timelineMessage(reading, "Before leaving")).toBeVisible()
+  if (realtime) {
+    const receipt = writing
+      .locator('[data-slot="message"]')
+      .filter({ hasText: "Before leaving" })
+      .getByRole("button", { name: "Read by 1" })
+    await expect(receipt).toBeVisible()
+    await expect(receipt.locator('[data-slot="avatar"]')).toHaveCount(1)
+    await expect(receipt).toHaveAttribute("aria-expanded", "false")
+    await receipt.click()
+    await expect(receipt).toHaveAttribute("aria-expanded", "true")
+    await expect(writing.getByText(`Read by ${reader.name}`, { exact: true })).toBeVisible()
+    await receipt.click()
+    await expect(receipt).toHaveAttribute("aria-expanded", "false")
+    await timelineMessage(writing, "Before leaving").click()
+    await expect(writing.getByText(`Read by ${reader.name}`, { exact: true })).toBeVisible()
+    await timelineMessage(writing, "Before leaving").click()
+    await expect(receipt).toHaveAttribute("aria-expanded", "false")
+  }
   await reading.getByRole("button", { name: "Members and settings" }).click()
   await reading.getByRole("dialog").getByRole("button", { name: "Leave conversation" }).click()
   await reading.getByRole("alertdialog").getByRole("button", { name: "Leave conversation" }).click()

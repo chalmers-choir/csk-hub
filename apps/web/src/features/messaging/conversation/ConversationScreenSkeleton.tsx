@@ -14,7 +14,7 @@ import {
 export function ConversationScreenSkeleton() {
   return (
     <section className={screenClass} data-full-screen="" aria-busy="true">
-      <div className={topBarClass}>
+      <div data-conversation-top-bar="" className={topBarClass}>
         <div className={cn(floatingClass, "flex size-10 items-center justify-center md:hidden")} aria-hidden="true">
           <ChevronLeftIcon className="size-5 text-muted-foreground" />
         </div>

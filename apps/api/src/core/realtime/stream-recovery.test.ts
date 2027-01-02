@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, mock, test } from "bun:test"
+import { activityStreamKey } from "./broker"
 import type { ActivityDeliveryPolicy } from "./delivery-access"
 
 mock.module("./access", () => ({
@@ -10,6 +11,7 @@ mock.module("./delivery-access", () => ({
 const connect = mock()
 const { streamActivity } = await import("./stream")
 const policy: ActivityDeliveryPolicy = {
+  canSeeTyping: async () => true,
   canDeliver: async () => true,
   isAlreadyOpened: async () => false,
   withContent: async (_, delivery) => delivery
@@ -76,7 +78,7 @@ describe("a reader that stops reading", () => {
       if (sequence >= batchSize * batchLimit) throw new Error("The reader was never disconnected")
       return [
         {
-          name: "stream",
+          name: activityStreamKey("recipient"),
           messages: Array.from({ length: batchSize }, () => ({
             id: `${++sequence}-0`,
             message: { delivery: delivery.id }

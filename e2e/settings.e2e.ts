@@ -37,6 +37,29 @@ test("a member changes language in settings, and it stays after signing out and 
   await expect(page.getByRole("heading", { level: 1, name: `Hallo ${polyglot.name.split(" ")[0]}` })).toBeVisible()
 })
 
+test("read receipts are an account preference, not an inbox control", async ({ page, users }) => {
+  const member = await users.create("Receipt Robin")
+  await signIn(page, member)
+  await page.goto("/messages")
+  await expect(page.getByRole("heading", { level: 1, name: "Messages" })).toBeVisible()
+  const receipts = page.getByRole("switch", { name: "Share and see read receipts" })
+  await expect(receipts).toHaveCount(0)
+
+  await page.goto("/me/settings")
+  await expect(receipts).toBeChecked()
+  const saved = page.waitForResponse(
+    (response) =>
+      response.request().method() === "PUT" && new URL(response.url()).pathname === "/api/v1/messaging/read-receipts"
+  )
+  await receipts.click()
+  expect((await saved).status()).toBe(204)
+  await expect(receipts).not.toBeChecked()
+  await page.reload()
+  await expect(receipts).not.toBeChecked()
+  await receipts.click()
+  await expect(receipts).toBeChecked()
+})
+
 /** A browser authenticator that confirms the User's presence by itself. */
 async function addVirtualAuthenticator(page: Page) {
   const devtools = await page.context().newCDPSession(page)

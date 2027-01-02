@@ -7,7 +7,7 @@ import { memberHistoryQuery } from "@/features/org-structure/queries"
 import { useDuration, useMonthYear } from "./MemberCv"
 
 /** When they joined CSK and for how long, as the way into their history. */
-export function TimeInCsk({ memberId }: { memberId: string }) {
+export function TimeInCsk({ memberId, ownProfileRoute = false }: { memberId: string; ownProfileRoute?: boolean }) {
   const { data: history } = useSuspenseQuery(memberHistoryQuery(memberId))
   const t = useTranslations("MemberProfiles")
   const duration = useDuration()
@@ -18,8 +18,9 @@ export function TimeInCsk({ memberId }: { memberId: string }) {
   const singing = history.placements.some(({ endDate }) => endDate === null || endDate > today)
   return (
     <Link
-      to="/members/$memberId/history"
-      params={{ memberId }}
+      {...(ownProfileRoute
+        ? { to: "/me/history" as const }
+        : { to: "/members/$memberId/history" as const, params: { memberId } })}
       className="group flex items-center gap-5 rounded-3xl border bg-card px-6 py-4 transition-colors hover:border-primary focus-visible:border-primary focus-visible:outline-none"
     >
       <span className="flex-1">

@@ -5,7 +5,7 @@ import { Placeholder, UndoRedo } from "@tiptap/extensions"
 import { Plugin } from "@tiptap/pm/state"
 import { Slice } from "@tiptap/pm/model"
 import { EditorContent, NodeViewWrapper, ReactNodeViewRenderer, useEditor, type NodeViewProps } from "@tiptap/react"
-import { useEffect, useState } from "react"
+import { type Ref, useEffect, useImperativeHandle, useState } from "react"
 import {
   ReferencePicker,
   memberReferenceName,
@@ -103,7 +103,10 @@ const PlainMessage = Extension.create({
   }
 })
 
+export type MessageFieldHandle = { focus: () => void }
+
 export function MessageField({
+  ref,
   value,
   onChange,
   onBlur,
@@ -113,6 +116,7 @@ export function MessageField({
   "aria-label": ariaLabel,
   sendOnEnter = false
 }: {
+  ref?: Ref<MessageFieldHandle>
   value: string
   onChange: (text: string) => void
   onBlur?: () => void
@@ -184,6 +188,16 @@ export function MessageField({
       track(editor)
     }
   })
+  useImperativeHandle(
+    ref,
+    () => ({
+      // The editor's own focus command waits a frame, which is too late for iOS to open the keyboard.
+      focus: () => {
+        if (editor && !editor.isDestroyed) editor.view.dom.focus()
+      }
+    }),
+    [editor]
+  )
   useEffect(() => {
     if (!editor || editor.isDestroyed) return
     if (messageBody(editor.state.doc) !== value)

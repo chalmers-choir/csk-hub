@@ -19,7 +19,7 @@ export interface MobileNavigationProps {
 
 /**
  * The signed-in menu on small screens: the menu button morphs into a panel of links, as the account menu does from the
- * avatar. The links blur in one after another, styled like the header's: the current section in its colour with a
+ * avatar. The links fade in one after another, styled like the header's: the current section in its colour with a
  * glowing mark. The theme is in the account menu.
  */
 export function MobileNavigation({ items, indicator }: MobileNavigationProps) {
@@ -49,14 +49,13 @@ export function MobileNavigation({ items, indicator }: MobileNavigationProps) {
               return (
                 <motion.li
                   key={item.id}
-                  initial={{ opacity: 0, x: 12, filter: "blur(6px)" }}
+                  initial={{ opacity: 0, x: 12 }}
                   animate={{
                     opacity: 1,
                     x: 0,
-                    filter: "blur(0px)",
                     transition: { ...springs.morph, delay: 0.1 + index * 0.04 }
                   }}
-                  exit={{ opacity: 0, filter: "blur(6px)", transition: { duration: 0.1 } }}
+                  exit={{ opacity: 0, transition: { duration: 0.1 } }}
                 >
                   <Link
                     to={item.href}

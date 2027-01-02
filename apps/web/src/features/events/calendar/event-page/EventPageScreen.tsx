@@ -2,6 +2,7 @@ import { useSuspenseQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { Pencil } from "lucide-react"
 import { useTranslations } from "@/core/i18n/translations"
+import { DocumentReferenceGate } from "@/features/references"
 import { RichTextContent } from "@/features/rich-text/view"
 import { ContentPage } from "@/shared/layouts/ContentPage"
 import { buttonVariants } from "@/shared/ui/base/button"
@@ -60,7 +61,9 @@ export function EventPageScreen({ eventId }: { eventId: string }) {
             <h2 id="event-description" className="font-heading text-lg font-semibold">
               {t("about")}
             </h2>
-            <RichTextContent document={page.description} />
+            <DocumentReferenceGate document={page.description}>
+              <RichTextContent document={page.description} />
+            </DocumentReferenceGate>
           </section>
         ) : null}
         {page.details.length > 0 || page.costInfo ? <PracticalDetails page={page} /> : null}

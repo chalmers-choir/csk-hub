@@ -6,6 +6,7 @@ import type { ActivityDeliveryDeps } from "./delivery-access"
 const deps: ActivityDeliveryDeps = {
   database: {} as Database,
   policy: {
+    canSeeTyping: async () => false,
     canDeliver: async () => true,
     isAlreadyOpened: async () => false,
     withContent: async (_, delivery) => delivery

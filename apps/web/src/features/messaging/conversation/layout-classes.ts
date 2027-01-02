@@ -11,17 +11,18 @@ export const screenClass =
 
 /** On phones the back button, the name and the group controls float in a row over the messages. */
 export const topBarClass =
-  "max-md:absolute max-md:inset-x-0 max-md:top-0 max-md:z-10 max-md:grid max-md:grid-cols-[2.5rem_minmax(0,1fr)_2.5rem] max-md:items-center max-md:gap-x-2 max-md:px-3 max-md:pt-[max(0.5rem,env(safe-area-inset-top))] md:flex md:flex-wrap md:items-center md:border-b md:h-14 md:px-4"
+  "max-md:absolute max-md:inset-x-0 max-md:top-0 max-md:z-10 max-md:grid max-md:grid-cols-[2.5rem_minmax(0,1fr)_2.5rem] max-md:items-center max-md:gap-x-2 max-md:px-3 max-md:pointer-events-none max-md:pt-[calc(max(0.5rem,env(safe-area-inset-top))+0.25rem)] md:flex md:flex-wrap md:items-center md:border-b md:h-14 md:px-4"
 
-/** Glass without its top-down sheen, which looked off on these small discs. */
+/** Floating controls use a static surface over the top fade, without live backdrop blur. */
 export const floatingClass =
-  "max-md:glass max-md:relative max-md:rounded-full max-md:bg-background/60 max-md:before:hidden"
+  "max-md:pointer-events-auto max-md:relative max-md:rounded-full max-md:border max-md:border-border max-md:bg-background/90 max-md:shadow-sm"
 
 /** On phones the whole pill, avatar and name, is the link to the member's profile. */
 export const titlePillClass = cn(floatingClass, "flex min-w-0 items-center gap-2 max-md:h-10 max-md:pr-3.5 max-md:pl-2")
 
 /** Above the Messages: the load-older button and the first day. On phones it clears the floating top bar. */
-export const timelineTopClass = "flex flex-col px-4 pt-4 max-md:pt-[calc(max(0.5rem,env(safe-area-inset-top))+3.5rem)]"
+export const timelineTopClass =
+  "flex flex-col px-3 pt-4 md:px-4 max-md:pt-[calc(max(0.5rem,env(safe-area-inset-top))+3.75rem)]"
 
 /** The home indicator's room below the composer, dropped while typing: on a phone the keyboard then covers it. */
 export const composerClass =

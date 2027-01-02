@@ -18,7 +18,7 @@ nobody is looking. To turn it on, see [configuration](../operations/configuratio
 CSK Hub uses standard SSE and Redis Streams. Better Auth authenticates the API-owned
 endpoint; browsers never connect to Redis or receive broker credentials. Postgres
 stores Messages, read cursors and a transactional per-User delivery outbox. Recipient
-Redis streams carry only outbox IDs, with approximately 1,000 entries and 24-hour expiry.
+activity streams in Redis carry only outbox IDs, with approximately 1,000 entries and 24-hour expiry.
 Redis is not the source of truth: pending deliveries and scheduled deadlines live in
 Postgres. A supervised worker in each API process delivers the outbox independently of
 incoming requests.
@@ -99,6 +99,26 @@ or credentials.
 | `realtime.stream.unavailable`, `realtime.stream.interrupted` | A browser could not open its live updates, or lost them because of an error. |
 | `realtime.redis.connection-error` | The connection to Redis failed. |
 | `realtime.worker.started`, `realtime.worker.stopped` | The worker's lifecycle. |
+
+## Read receipts
+
+Each read moves one member's position, which every sharing participant may be looking at. In a Group
+Conversation the refresh waits two seconds, and a recipient who already has one waiting gets no second
+(`queueCoalescedActivity`). When many members open a Message at once, each recipient then gets one
+refresh every two seconds at most, not one per reader.
+
+## Typing indicators
+
+Typing goes through a separate, short-lived Redis stream for each recipient. It carries the
+Conversation, sender and expiry only. The frame adds the time left, which the browser counts down,
+so that a device with the wrong clock still shows and hides the indicator on time. The host shares a lazy connection for short commands.
+Each SSE connection reads both streams together, starting at the typing stream's tail even
+on reconnect. Typing frames carry no event ID, so they cannot advance the activity cursor.
+
+Only current participants can signal typing, and delivery checks both participants again.
+The composer and server throttle signals to one per three seconds. The indicator disappears
+after six seconds or when that person sends a Message. Without Redis it stays hidden.
+Typing never enters the outbox and cannot trigger push or a toast.
 
 ## The event stream
 

@@ -55,19 +55,27 @@ html:has([data-app-shell]) {
 
 /* Keep the header backdrop mounted and below the controls across scroll-boundary compositing. */
 [data-navigation]::before {
-  @apply pointer-events-none absolute inset-x-0 top-0 z-0 h-[calc(100%_+_2.25rem)] bg-background/80 backdrop-blur-lg;
+  @apply pointer-events-none absolute inset-x-0 top-0 z-0 h-[calc(100%_+_2.25rem)];
   content: "";
-  mask-image: linear-gradient(to bottom, black 60%, transparent);
+  background: linear-gradient(to bottom, var(--background) 0 calc(100% - 2.25rem), transparent);
 }
 
-[data-navigation]:not([data-scrolled])::before {
-  opacity: 0;
+/* On mobile, the header is outside the scroll pane. Keep its fade even at the scroll boundary. */
+@media (width >= 48rem) {
+  [data-navigation]:not([data-scrolled])::before {
+    opacity: 0;
+  }
 }
 
 @media (width < 48rem) {
   .page-scroller {
     position: relative;
     overscroll-behavior-y: contain;
+  }
+
+  /* These lists provide their own elastic gesture feedback; avoid a second native bounce. */
+  .page-scroller:has([data-pull-to-refresh]) {
+    overscroll-behavior-y: none;
   }
 
   /* WebKit can ignore containment when a pane has no scrollable overflow. */
@@ -91,6 +99,21 @@ html:has([data-app-shell]) {
 
   body[data-mobile-text-editing] .page-scroller {
     padding-bottom: var(--mobile-keyboard-overlap, 0px);
+  }
+
+  /* A static fade beneath the floating chat controls softens the viewport edge without backdrop blur. */
+  [data-conversation-top-bar]::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 -1.25rem;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(
+      to bottom,
+      var(--background) 0,
+      var(--background) max(0.75rem, env(safe-area-inset-top)),
+      transparent 100%
+    );
   }
 
   /* A fullscreen conversation manages its own viewport and scrolling. */
@@ -123,9 +146,8 @@ html:has([data-app-shell]) {
     view-transition-name: app-header;
     view-transition-class: still-bar;
   }
-  /* Solid, so that a page moving under the header doesn't show through its links. */
+  /* Keep the solid header and its fade visible through page transitions. */
   [data-navigation]::before {
-    background: var(--background);
     opacity: 1;
   }
   [data-quick-access] {

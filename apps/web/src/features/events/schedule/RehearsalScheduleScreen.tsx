@@ -1,6 +1,8 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
+import { ListToolbar } from "@/shared/layouts/ListToolbar"
+import { PullToRefresh } from "@/shared/ui/PullToRefresh"
 import { useGroupLabel } from "@/features/org-structure/group-label"
 import { buttonVariants } from "@/shared/ui/base/button"
 import { Skeleton } from "@/shared/ui/base/skeleton"
@@ -13,7 +15,7 @@ import { ScheduleFilters } from "./ScheduleFilters"
 
 /** The Rehearsal schedule: the Series generator above the Choirs' Series Rehearsals. */
 export function RehearsalScheduleScreen({ filters }: { filters: Filters }) {
-  const { data: schedule } = useSuspenseQuery(rehearsalScheduleQuery(filters))
+  const { data: schedule, refetch } = useSuspenseQuery(rehearsalScheduleQuery(filters))
   const t = useTranslations("Events.schedule")
   const format = useFormatter()
   const groupLabel = useGroupLabel()
@@ -29,32 +31,35 @@ export function RehearsalScheduleScreen({ filters }: { filters: Filters }) {
 
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8">
-      <div className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h1 className="font-heading text-2xl font-semibold">{t("title")}</h1>
-          {schedule.canManageSeries || choirs.length > 0 ? (
-            <Link {...newEventLink("Rehearsal")} className={buttonVariants({ variant: "outline", size: "sm" })}>
-              {t("single")}
-            </Link>
-          ) : null}
-        </div>
-        {schedule.canManageSeries ? <p className="text-sm text-muted-foreground">{t("description")}</p> : null}
-      </div>
-      {schedule.canManageSeries ? (
-        <RehearsalGenerator choirs={choirs} locations={schedule.locations} today={schedule.today} />
-      ) : null}
-      <section className="flex flex-col gap-4" aria-labelledby="scheduled-rehearsals">
-        <h2 id="scheduled-rehearsals" className="font-heading text-lg font-semibold">
-          {t("list.heading")}
-        </h2>
-        <ScheduleFilters filters={filters} choirs={choirs} />
-        <ScheduledRehearsals
-          rehearsals={rehearsals}
-          locations={schedule.locations}
-          when={filters.when}
-          canPublishDrafts={schedule.canManageSeries}
-        />
-      </section>
+      {/* No key from the filters: it would remount the generator and lose a half-filled series. */}
+      <PullToRefresh onRefresh={() => refetch({ cancelRefetch: false, throwOnError: true })}>
+        <ListToolbar className="gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h1 className="font-heading text-2xl font-semibold">{t("title")}</h1>
+            {schedule.canManageSeries || choirs.length > 0 ? (
+              <Link {...newEventLink("Rehearsal")} className={buttonVariants({ variant: "outline", size: "sm" })}>
+                {t("single")}
+              </Link>
+            ) : null}
+          </div>
+          {schedule.canManageSeries ? <p className="text-sm text-muted-foreground">{t("description")}</p> : null}
+        </ListToolbar>
+        {schedule.canManageSeries ? (
+          <RehearsalGenerator choirs={choirs} locations={schedule.locations} today={schedule.today} />
+        ) : null}
+        <section className="flex flex-col gap-4" aria-labelledby="scheduled-rehearsals">
+          <h2 id="scheduled-rehearsals" className="font-heading text-lg font-semibold">
+            {t("list.heading")}
+          </h2>
+          <ScheduleFilters filters={filters} choirs={choirs} />
+          <ScheduledRehearsals
+            rehearsals={rehearsals}
+            locations={schedule.locations}
+            when={filters.when}
+            canPublishDrafts={schedule.canManageSeries}
+          />
+        </section>
+      </PullToRefresh>
     </main>
   )
 }
@@ -63,9 +68,9 @@ export function RehearsalScheduleScreenSkeleton() {
   const t = useTranslations("Events.schedule")
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8" aria-busy="true">
-      <div className="flex flex-col gap-2">
+      <ListToolbar className="gap-2">
         <h1 className="font-heading text-2xl font-semibold">{t("title")}</h1>
-      </div>
+      </ListToolbar>
       {/* The series generator is closed initially, and some schedulers never see it. */}
       <section className="flex flex-col gap-4" aria-hidden="true">
         <Skeleton className="h-6 w-48" />

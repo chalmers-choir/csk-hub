@@ -1,0 +1,360 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "722f9580-4993-4490-8434-6a09005481d6",
+  "prevIds": [
+    "b44b351d-dc9a-4f53-9082-793931f78ddb",
+    "bc181d30-1542-4884-be86-234daa585430"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "message_reaction"
+      ],
+      "writes": [
+        "s|tbl|public.message_reaction",
+        "n|tbl|public.message_reaction",
+        "e|tbl|public.message_reaction",
+        "n|rel|public.message_reaction",
+        "n|type|public.message_reaction",
+        "n|rel|public.message_reaction_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "message",
+        "reply_to_sequence"
+      ],
+      "writes": [
+        "s|col|public.message.reply_to_sequence",
+        "n|col|public.message.reply_to_sequence",
+        "e|col|public.message.reply_to_sequence"
+      ],
+      "reads": [
+        "n|tbl|public.message",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "message_reaction",
+        "message_reaction_user_idx"
+      ],
+      "writes": [
+        "s|idx|public.message_reaction_user_idx",
+        "n|idx|public.message_reaction_user_idx",
+        "e|idx|public.message_reaction_user_idx",
+        "n|rel|public.message_reaction_user_idx"
+      ],
+      "reads": [
+        "n|tbl|public.message_reaction",
+        "n|sch|public",
+        "n|col|public.message_reaction.user_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "message"
+      ],
+      "writes": [
+        "s|fk|public.message.message_reply_to_original",
+        "n|fk|public.message.message_reply_to_original",
+        "e|fk|public.message.message_reply_to_original",
+        "n|con|public.message.message_reply_to_original"
+      ],
+      "reads": [
+        "n|tbl|public.message",
+        "n|sch|public",
+        "n|tbl|public.message",
+        "n|sch|public",
+        "n|col|public.message.conversation_id",
+        "n|col|public.message.reply_to_sequence",
+        "n|col|public.message.conversation_id",
+        "n|col|public.message.sequence",
+        "e|uniqueness|public.message.conversation_id.sequence"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "message_reaction"
+      ],
+      "writes": [
+        "s|fk|public.message_reaction.message_reaction_message_id_message_id_fkey",
+        "n|fk|public.message_reaction.message_reaction_message_id_message_id_fkey",
+        "e|fk|public.message_reaction.message_reaction_message_id_message_id_fkey",
+        "n|con|public.message_reaction.message_reaction_message_id_message_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.message_reaction",
+        "n|sch|public",
+        "n|tbl|public.message",
+        "n|sch|public",
+        "n|col|public.message_reaction.message_id",
+        "n|col|public.message.id",
+        "e|uniqueness|public.message.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "message_reaction"
+      ],
+      "writes": [
+        "s|fk|public.message_reaction.message_reaction_user_id_user_id_fkey",
+        "n|fk|public.message_reaction.message_reaction_user_id_user_id_fkey",
+        "e|fk|public.message_reaction.message_reaction_user_id_user_id_fkey",
+        "n|con|public.message_reaction.message_reaction_user_id_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.message_reaction",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.message_reaction.user_id",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "message"
+      ],
+      "writes": [
+        "s|ck|public.message.message_reply_precedes_check",
+        "n|ck|public.message.message_reply_precedes_check",
+        "e|ck|public.message.message_reply_precedes_check",
+        "n|con|public.message.message_reply_precedes_check"
+      ],
+      "reads": [
+        "n|tbl|public.message",
+        "n|sch|public",
+        "n|col|public.message.reply_to_sequence",
+        "n|col|public.message.sequence"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "message_reaction",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "message",
+        "name": "reply_to_sequence",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "message_reaction",
+        "name": "message_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "message_reaction",
+        "name": "user_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "message_reaction",
+        "name": "emoji",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "message_reaction",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "message_reaction",
+        "name": "message_reaction_user_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "message",
+        "name": "message_reply_to_original",
+        "nameExplicit": true,
+        "columns": [
+          "conversation_id",
+          "reply_to_sequence"
+        ],
+        "schemaTo": "public",
+        "tableTo": "message",
+        "columnsTo": [
+          "conversation_id",
+          "sequence"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "message_reaction",
+        "name": "message_reaction_message_id_message_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "message_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "message",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "message_reaction",
+        "name": "message_reaction_user_id_user_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "user_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "message_reaction",
+        "name": "message_reaction_pkey",
+        "columns": [
+          "message_id",
+          "user_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "message",
+        "name": "message_reply_precedes_check",
+        "value": "\"reply_to_sequence\" < \"sequence\"",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

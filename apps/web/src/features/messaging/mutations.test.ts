@@ -19,7 +19,7 @@ const original = client.getConfig()
 
 beforeEach(() => {
   requests.length = 0
-  answer = () => Response.json({ conversationId: "conversation-1" })
+  answer = () => Response.json({ conversationId: "conversation-1", id: "message-1", sequence: 1, created: true })
   // The network is the boundary: the commands run against the real generated client.
   client.setConfig({
     baseUrl: "http://hub.test",
@@ -63,7 +63,12 @@ const sending = { conversationId: "conversation-1", idempotencyKey: "intent-1", 
 const refusal = (status: number, code: string) => () => Response.json({ code }, { status })
 
 test("sends the composer's Message and reports its Conversation", async () => {
-  await expect(run(sendMessageMutation, sending)).resolves.toEqual({ conversationId: "conversation-1" })
+  await expect(run(sendMessageMutation, sending)).resolves.toEqual({
+    conversationId: "conversation-1",
+    id: "message-1",
+    sequence: 1,
+    created: true
+  })
   expect(requests).toEqual([
     {
       method: "POST",
@@ -95,7 +100,7 @@ test("a failed send can be submitted again with the same idempotency key", async
   }
   expect(await failure(run(sendMessageMutation, sending))).toBe("unexpected")
 
-  answer = () => Response.json({ conversationId: "conversation-1" })
+  answer = () => Response.json({ conversationId: "conversation-1", id: "message-1", sequence: 1, created: true })
   await run(sendMessageMutation, sending)
   expect(requests.map((request) => request.body)).toEqual([
     { text: "Hello", idempotencyKey: "intent-1" },

@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test"
 import { mentionLink } from "@csk-hub/shared/features/references"
 import type { RichTextDocument } from "@csk-hub/shared/features/rich-text/document"
-import { postPreview } from "./post-preview"
+import { postPreview, postPreviewReferences } from "./post-preview"
 
 const preview = (document: RichTextDocument) =>
   postPreview(
@@ -53,4 +53,17 @@ test("post previews show the resolved page title and keep an authored link label
     { type: "text", text: "details", marks: [{ type: "link", attrs: { href } }] }
   ]
   expect(preview({ type: "doc", content: [{ type: "paragraph", content }] })).toBe("Concert and details")
+})
+
+test("preview labels are collected only from the reachable normalized prefix", () => {
+  const id = crypto.randomUUID()
+  const href = `/events/${id}`
+  const reference = { type: "text", text: href, marks: [{ type: "link", attrs: { href } }] }
+  const doc = (text: string): RichTextDocument => ({
+    type: "doc",
+    content: [{ type: "paragraph", content: [{ type: "text", text }, reference] }]
+  })
+  expect(postPreviewReferences(doc("x".repeat(451)))).toEqual([])
+  expect(postPreviewReferences(doc("x".repeat(449)))).toEqual([{ kind: "events", id }])
+  expect(postPreviewReferences(doc(`${"   ".repeat(200)}visible `))).toEqual([{ kind: "events", id }])
 })

@@ -19,11 +19,16 @@ export const Route = createFileRoute("/_app/admin/official-events/$page/")({
   },
   head: ({ match }) =>
     pageTitle(match, match.context.t(`Navigation.routes.${OFFICIAL_EVENT_PAGES[match.context.adminType].label}`)),
-  pendingComponent: EventsScreenSkeleton,
+  pendingComponent: OfficialEventsPending,
   component: OfficialEventsRoute
 })
 
 function OfficialEventsRoute() {
   const { adminType } = Route.useRouteContext()
   return <EventsScreen filters={officialEventFilters(adminType, Route.useSearch())} adminType={adminType} />
+}
+
+function OfficialEventsPending() {
+  const { adminType } = Route.useRouteContext()
+  return <EventsScreenSkeleton adminType={adminType} />
 }

@@ -172,9 +172,27 @@ test("on a phone, the menu and the quick-access bar navigate", async ({ page }) 
   await menu.click()
   await primaryNavigation(page).getByRole("link", { name: "Members" }).click()
   await expect(page).toHaveURL(/\/members$/)
+  await expect(page.getByRole("main")).toHaveCSS("padding-left", "16px")
+  await expect(page.getByRole("main")).toHaveCSS("padding-right", "16px")
 
   await page.getByRole("link", { name: "Events" }).last().click()
   await expect(page).toHaveURL(/\/events$/)
+  await expect(page.getByRole("main")).toHaveCSS("padding-left", "16px")
+  await expect(page.getByRole("main")).toHaveCSS("padding-right", "16px")
+  await expect(page.locator("header[data-navigation] > div").first()).toHaveCSS("padding-left", "16px")
+  await expect(page.locator("header[data-navigation] > div").first()).toHaveCSS("padding-right", "16px")
+
+  await page.goto("/news")
+  await expect(page.getByRole("heading", { level: 1, name: "News" })).toBeVisible()
+  await expect(page.getByRole("main")).toHaveCSS("padding-left", "16px")
+  await expect(page.getByRole("main")).toHaveCSS("padding-right", "16px")
+
+  await page.goto("/messages")
+  const inbox = page.getByRole("region", { name: "Messages" })
+  await expect(inbox).toBeVisible()
+  await expect(inbox.locator("[data-list-toolbar]")).toHaveCSS("position", "static")
+  await expect(inbox).toHaveCSS("padding-left", "16px")
+  await expect(inbox).toHaveCSS("padding-right", "16px")
 })
 
 test("on a phone, short pages contain overscroll without moving the shell", async ({ page }) => {
@@ -208,11 +226,18 @@ test("on a phone, short pages contain overscroll without moving the shell", asyn
   // The same boundary containment applies when a page genuinely has content to scroll.
   await page.setViewportSize({ width: 390, height: 500 })
   await page.goto("/members")
-  await expect(page.getByRole("heading", { level: 1, name: "Members" })).toBeVisible()
+  const membersTitle = page.getByRole("heading", { level: 1, name: "Members" })
+  await expect(membersTitle).toBeVisible()
+  const toolbar = page.locator("[data-list-toolbar]")
+  await expect(toolbar).toHaveCSS("position", "static")
+  await expect(pane).toHaveCSS("overscroll-behavior-y", "contain")
+  const toolbarTop = (await toolbar.boundingBox())?.y
   await expect.poll(() => pane.evaluate((element) => element.scrollHeight - element.clientHeight)).toBeGreaterThan(100)
-  await page.mouse.move(195, 250)
+  await page.mouse.move(195, 350)
   await page.mouse.wheel(0, 10000)
   await expect.poll(() => pane.evaluate((element) => element.scrollTop)).toBeGreaterThan(100)
+  expect((await toolbar.boundingBox())?.y).toBeLessThan((toolbarTop ?? 0) - 100)
+  await expect(page.getByLabel("Find a member")).not.toBeInViewport()
   await page.mouse.wheel(0, 10000)
   expect(await page.evaluate(() => window.scrollY)).toBe(0)
   await expect(menu).toBeInViewport({ ratio: 1 })
@@ -241,6 +266,16 @@ test("on a phone, the header and the quick-access bar stay in place while the pa
   const scrollTop = () => pane.evaluate((element) => element.scrollTop)
   const position = 2 * height
   await expect.poll(() => pane.evaluate((element) => element.scrollHeight)).toBeGreaterThan(position + height)
+
+  const wash = bar.locator("[data-pointer-wash]")
+  const barBounds = await bar.boundingBox()
+  if (!barBounds) throw new Error("Missing quick-access bar")
+  const background = await wash.evaluate((element) => getComputedStyle(element).backgroundImage)
+  await page.mouse.move(barBounds.x + 20, barBounds.y + barBounds.height / 2)
+  const first = await wash.evaluate((element) => getComputedStyle(element).transform)
+  await page.mouse.move(barBounds.x + barBounds.width - 20, barBounds.y + barBounds.height / 2)
+  await expect.poll(() => wash.evaluate((element) => getComputedStyle(element).transform)).not.toBe(first)
+  await expect(wash).toHaveCSS("background-image", background)
 
   await page.mouse.move(195, 250)
   await page.mouse.wheel(0, position)
@@ -288,7 +323,10 @@ for (const [screen, width] of [
         const top = Math.max(100, rect.top)
         const bottom = Math.min(window.innerHeight - 70, rect.bottom)
         if (bottom - top > 10 && rect.width > 10) {
-          return { x: rect.left + rect.width / 2, y: (top + bottom) / 2 }
+          const x = rect.left + rect.width / 2
+          const y = (top + bottom) / 2
+          // A sticky toolbar may cover a link whose rectangle is technically inside the viewport.
+          if (link.contains(document.elementFromPoint(x, y))) return { x, y }
         }
       }
       return null
