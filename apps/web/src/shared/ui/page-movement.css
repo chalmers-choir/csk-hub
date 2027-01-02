@@ -64,6 +64,28 @@
     page-fade calc(var(--page-duration) * 2 / 3) ease-out calc(var(--page-duration) / 3) both;
 }
 
+/* References can open a different detail under the same route name. Give that page a brief, quiet arrival too. */
+:root:active-view-transition-type(reference) {
+  --page-from: min(var(--page-shift), 0.75rem);
+  --page-to: 0rem;
+  --page-duration: 180ms;
+}
+
+:root:active-view-transition-type(reference)::view-transition-group(.moving-page) {
+  animation-duration: var(--page-duration);
+}
+
+:root:active-view-transition-type(reference)::view-transition-old(.moving-page) {
+  display: block;
+  animation: page-fade 60ms ease-in both reverse;
+}
+
+:root:active-view-transition-type(reference)::view-transition-new(.moving-page) {
+  animation:
+    page-arrive var(--page-duration) var(--page-easing) both,
+    page-fade 120ms ease-out 60ms both;
+}
+
 /* Bars around the page, painted over it. */
 ::view-transition-group(.still-bar) {
   z-index: 1;
