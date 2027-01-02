@@ -231,6 +231,7 @@ async function seed(database: Database, monday: string, now: Date) {
         type: "Gig",
         status: "Published",
         title: "Alumnikväll",
+        visibility: { csk: true, choirs: [], ...CURRENT_MEMBERS },
         startsAt: at(monday, 26, "17:00"),
         endsAt: at(monday, 26, "19:00"),
         callTime: at(monday, 26, "15:30"),

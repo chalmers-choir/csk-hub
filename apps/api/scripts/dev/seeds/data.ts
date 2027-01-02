@@ -99,7 +99,8 @@ export const POSITION_HOLDERS: Partial<Record<PositionCode, string>> = {
   [PositionCode.ViceChair]: "csk-seed-singer-012",
   [PositionCode.Secretary]: "csk-seed-singer-013",
   [PositionCode.OrganisationGigCoordinator]: "csk-seed-singer-014",
-  [PositionCode.Conductor]: "csk-seed-singer-015"
+  [PositionCode.Conductor]: "csk-seed-singer-015",
+  [PositionCode.SectionParent]: "csk-seed-singer-018"
 }
 
 /** One for each Choir, which they are in without a Voice. */
@@ -119,3 +120,14 @@ export function seedId(key: string): string {
 export function pick<T>(values: readonly T[], key: string) {
   return values[Math.floor(share(`${key}:pick`) * values.length)] as T
 }
+
+/** Existing fictional people who can also sign in on shared DEV. These do not add people or grant application Admin roles. */
+export const ROLE_DEMO_LOGINS = [
+  { userId: "csk-seed-singer-015", purpose: "conductor" },
+  { userId: "csk-seed-singer-018", purpose: "section parent" },
+  { userId: "csk-seed-singer-014", purpose: "gig coordinator" },
+  { userId: PASSIVE_MEMBERS.sinceThisYear, purpose: "passive member" },
+  { userId: FORMER_MEMBERS[1].id, purpose: "former member" }
+] as const
+
+export const ROLE_DEMO_LOGIN_IDS = new Set<string>(ROLE_DEMO_LOGINS.map(({ userId }) => userId))
