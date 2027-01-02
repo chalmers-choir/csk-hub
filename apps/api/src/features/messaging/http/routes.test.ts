@@ -227,6 +227,34 @@ describeWithDatabase("Conversations and Messages over HTTP", database, (t) => {
     expect(await receiptCounts()).toEqual([0, 1])
   })
 
+  test("opens an empty Direct Conversation once per pair, without an unread Message", async () => {
+    const sender = await signedIn()
+    const recipient = await signedIn()
+    const start = (from: typeof sender, to: typeof recipient) =>
+      startConversation({
+        client: from.client,
+        body: { memberIds: [to.member.id], idempotencyKey: crypto.randomUUID() }
+      })
+    const [first, second] = await Promise.all([start(sender, recipient), start(recipient, sender)])
+    expect(first.response?.status).toBe(200)
+    expect(second.data).toEqual(first.data)
+    const conversationId = first.data?.conversationId ?? ""
+    const path = { conversationId }
+    const page = await getConversation({ client: sender.client, path })
+    expect(page.data).toMatchObject({ kind: "direct", canSend: true, messages: [], newestSequence: 0 })
+    for (const member of [sender, recipient]) {
+      expect((await listConversations({ client: member.client })).data?.items).toEqual([])
+      expect((await getConversationUnread({ client: member.client })).data).toEqual({ count: 0 })
+    }
+    const outsider = await signedIn({ role: "admin" })
+    expect((await getConversation({ client: outsider.client, path })).response?.status).toBe(403)
+    expect((await send(sender, conversationId, "Hello")).data?.sequence).toBe(1)
+    expect((await listConversations({ client: recipient.client })).data?.items).toMatchObject([
+      { id: conversationId, preview: "Hello", unreadCount: 1 }
+    ])
+    expect((await start(sender, recipient)).data).toEqual(first.data)
+  })
+
   test("starts a Direct Conversation the recipient reads as unread until they mark it read", async () => {
     const { sender, recipient, conversationId } = await direct("Rehearsal at seven")
 

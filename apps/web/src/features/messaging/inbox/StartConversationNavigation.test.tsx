@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, expect, mock, test } from "bun:test"
 import { registerDom } from "@test/dom"
-import type { Editor } from "@tiptap/core"
 import { Activity, act, type ReactNode } from "react"
 import { createRoot } from "react-dom/client"
 
@@ -51,7 +50,6 @@ mock.module("../MemberSelection", () => ({
     </>
   )
 }))
-await import("../composer/MessageField")
 const { StartConversationDialog: Dialog } = await import("./StartConversationDialog")
 const { QueryClient, QueryClientProvider } = await import("@tanstack/react-query")
 
@@ -71,7 +69,7 @@ beforeEach(() => {
   startConversation.mockClear()
 })
 
-test("starting from a profile preselects that member in the shared first-message composer", async () => {
+test("starting from a profile preselects that member in the shared recipient picker", async () => {
   const container = document.createElement("div")
   document.body.appendChild(container)
   const root = createRoot(container)
@@ -80,16 +78,15 @@ test("starting from a profile preselects that member in the shared first-message
       root.render(<StartConversationDialog initialMember={{ id: "member-1", name: "Ada" }} />)
     })
     const form = container.querySelector("form")
-    const editor = (container.querySelector(".ProseMirror") as (HTMLElement & { editor?: Editor }) | null)?.editor
-    if (!form || !editor) throw new Error("The direct composer did not mount")
+    if (!form) throw new Error("The creation form did not mount")
     expect(container.querySelector('input[name="name"]')).toBeNull()
-    await act(async () => {
-      editor.commands.insertContent("Hello Ada")
-    })
+    expect(container.querySelector(".ProseMirror")).toBeNull()
+    expect(form.querySelector('button[type="submit"]')?.textContent).toBe("startAction")
     await act(async () => {
       form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }))
     })
-    expect(startConversation.mock.calls[0][0]).toMatchObject({ memberIds: ["member-1"], text: "Hello Ada" })
+    expect(startConversation.mock.calls[0][0]).toMatchObject({ memberIds: ["member-1"] })
+    expect(startConversation.mock.calls[0][0]).not.toHaveProperty("text")
     expect(navigate).toHaveBeenCalledTimes(1)
   } finally {
     await act(async () => root.unmount())
@@ -113,11 +110,7 @@ test("returning to the inbox after creation does not reopen the conversation", a
   try {
     await renderInbox("visible")
     const form = container.querySelector("form")
-    const editor = (container.querySelector(".ProseMirror") as (HTMLElement & { editor?: Editor }) | null)?.editor
-    if (!form || !editor) throw new Error("The creation form did not mount")
-    await act(async () => {
-      editor.commands.insertContent("Hello Ada")
-    })
+    if (!form) throw new Error("The creation form did not mount")
     await act(async () => {
       form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }))
     })

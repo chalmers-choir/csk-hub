@@ -12,13 +12,13 @@ const startConversationRoute = createRoute({
   middleware: requireMember,
   path: "/conversations",
   operationId: "startConversation",
-  summary: "Starts a Direct Conversation with a first Message (one member) or a named Group Conversation.",
+  summary: "Starts or opens a Direct Conversation (one member) or creates a named Group Conversation.",
   description: "Retrying with the same `idempotencyKey` returns the original Conversation instead of creating another.",
   tags: ["messaging"],
   request: jsonBody(
     z.object({
       memberIds: z.array(z.string()).min(1),
-      text: z.string().optional().openapi({ description: "The first Message; required for a Direct Conversation." }),
+      text: z.string().optional().openapi({ description: "Optional first Message for a Direct Conversation." }),
       name: z.string().optional().openapi({ description: "Required for a Group Conversation." }),
       idempotencyKey: z.string()
     })

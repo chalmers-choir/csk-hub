@@ -2,8 +2,8 @@ import { MAX_GROUP_NAME_LENGTH } from "@csk-hub/shared/features/messaging/model/
 import { useSelector } from "@tanstack/react-form"
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
-import { ArrowRightIcon, PlusIcon, SendIcon, UsersRoundIcon } from "lucide-react"
-import { lazy, Suspense, type ReactNode, useState } from "react"
+import { ArrowRightIcon, PlusIcon, UsersRoundIcon } from "lucide-react"
+import { type ReactNode, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { useAppForm } from "@/shared/forms/Form"
 import { Button } from "@/shared/ui/base/button"
@@ -17,16 +17,10 @@ import {
 } from "@/shared/ui/base/dialog"
 import { FieldError } from "@/shared/ui/base/field"
 import { Input } from "@/shared/ui/base/input"
-import { Skeleton } from "@/shared/ui/base/skeleton"
 import { createMessageIdempotencyKey } from "../composer/idempotency-key"
 import { MemberSelection, type SelectedMember } from "../MemberSelection"
 import { startConversationMutation } from "../mutations"
 import { inboxQuery } from "../queries"
-
-// Opening a profile or the inbox must not load the editing runtime.
-const MessageField = lazy(() =>
-  import("../composer/MessageField").then(({ MessageField }) => ({ default: MessageField }))
-)
 
 export function StartConversationDialog({
   initialMember,
@@ -58,7 +52,7 @@ export function StartConversationDialog({
         overlayClassName="supports-backdrop-filter:backdrop-blur-none"
       >
         <DialogHeader className="border-b px-4 py-4 pr-14">
-          <DialogTitle className="text-lg font-semibold">{t("newMessageTitle")}</DialogTitle>
+          <DialogTitle className="text-lg font-semibold">{t("newConversationTitle")}</DialogTitle>
           <DialogDescription className="sr-only">{t("startCombinedDescription")}</DialogDescription>
         </DialogHeader>
         <StartConversationForm initialMember={initialMember} onStarted={() => setOpen(false)} />
@@ -98,29 +92,27 @@ function StartConversationForm({
     void navigate({ to: "/messages/$conversationId", params: { conversationId } })
   }
 
-  // A Group takes a name and a direct Conversation its first Message; the field not shown goes empty.
+  // A Group takes a name; a Direct Conversation opens without sending a Message.
   const form = useAppForm({
-    defaultValues: { members: initialMember ? [initialMember] : [], name: "", text: "" } as {
+    defaultValues: { members: initialMember ? [initialMember] : [], name: "" } as {
       members: SelectedMember[]
       name: string
-      text: string
     },
-    onSubmit: ({ value: { members, name, text } }) => {
+    onSubmit: ({ value: { members, name } }) => {
       if (pending || !members.length) return
       const isGroup = members.length > 1
       if (!isGroup) {
         const existing = existingConversation(members[0].id)
-        if (existing && !text.trim()) {
+        if (existing) {
           openConversation(existing.id)
           return
         }
       }
-      if (!(isGroup ? name : text).trim()) return
+      if (isGroup && !name.trim()) return
       start.mutate(
         {
           memberIds: members.map(({ id }) => id),
           name: isGroup ? name : "",
-          text: isGroup ? "" : text,
           idempotencyKey
         },
         { onSuccess: ({ conversationId }) => openConversation(conversationId) }
@@ -128,10 +120,9 @@ function StartConversationForm({
     }
   })
   const selected = useSelector(form.store, (state) => state.values.members)
-  const ready = useSelector(form.store, ({ values }) => (values.members.length > 1 ? values.name : values.text).trim())
+  const name = useSelector(form.store, (state) => state.values.name)
   const isGroup = selected.length > 1
-  const existing = selected.length === 1 && existingConversation(selected[0].id)
-  const canOpen = Boolean(existing && !ready)
+  const ready = selected.length > 0 && (!isGroup || Boolean(name.trim()))
   // Another selection or name is another Conversation, sent under a key of its own.
   const newIntent = { onChange: () => setIdempotencyKey(createMessageIdempotencyKey()) }
   return (
@@ -150,10 +141,7 @@ function StartConversationForm({
               value={field.state.value}
               disabled={pending}
               suggestions={recent}
-              onChange={(members) => {
-                if (members.length === 1 && field.state.value[0]?.id !== members[0].id) form.setFieldValue("text", "")
-                field.handleChange(members)
-              }}
+              onChange={field.handleChange}
             />
           )}
         </form.Field>
@@ -177,38 +165,15 @@ function StartConversationForm({
                 </label>
               )}
             </form.Field>
-          ) : existing && !ready ? (
-            <p className="text-sm text-muted-foreground">{t("existingConversationHint")}</p>
-          ) : (
-            <form.Field name="text">
-              {(field) => (
-                <Suspense fallback={<Skeleton className="h-16 rounded-2xl" />}>
-                  <MessageField
-                    aria-label={t("firstMessageLabel")}
-                    placeholder={t("messagePlaceholder")}
-                    value={field.state.value}
-                    onChange={field.handleChange}
-                    disabled={pending}
-                    sendOnEnter
-                  />
-                </Suspense>
-              )}
-            </form.Field>
-          )}
+          ) : null}
           {start.error ? (
             <FieldError>
               {t(start.error.kind === "unexpected" ? "startConversationFailed" : `errors.${start.error.kind}`)}
             </FieldError>
           ) : null}
-          <Button type="submit" size="lg" className="w-full" disabled={pending || (!canOpen && !ready)}>
-            {isGroup ? (
-              <UsersRoundIcon aria-hidden="true" />
-            ) : canOpen ? (
-              <ArrowRightIcon aria-hidden="true" />
-            ) : (
-              <SendIcon aria-hidden="true" />
-            )}
-            {pending ? t("starting") : t(isGroup ? "createGroup" : canOpen ? "openConversation" : "sendMessage")}
+          <Button type="submit" size="lg" className="w-full" disabled={pending || !ready}>
+            {isGroup ? <UsersRoundIcon aria-hidden="true" /> : <ArrowRightIcon aria-hidden="true" />}
+            {pending ? t("starting") : t("startAction")}
           </Button>
         </div>
       ) : null}

@@ -10,9 +10,9 @@ type StartDirectConversationInput = { recipientId: string; text: unknown; idempo
 
 export async function startDirectConversation(context: MessagingContext, input: StartDirectConversationInput) {
   const { database, authorize } = context
-  const body = validateMessageBody(input.text)
+  const body = input.text === undefined ? undefined : validateMessageBody(input.text)
 
-  if (!body.success) throw new MessagingAccessError(body.error)
+  if (body && !body.success) throw new MessagingAccessError(body.error)
   if (!input.recipientId.trim()) throw new MessagingAccessError("recipient-required")
   if (!input.idempotencyKey.trim()) throw new MessagingAccessError("idempotency-key-required")
 
@@ -47,6 +47,8 @@ export async function startDirectConversation(context: MessagingContext, input: 
         { conversationId, userId: recipientId }
       ])
     }
+
+    if (!body) return { conversationId, created: false }
 
     return appendMessage(tx, {
       conversationId,

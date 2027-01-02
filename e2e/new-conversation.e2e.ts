@@ -4,7 +4,7 @@ import { test } from "./user-fixtures"
 
 async function start(page: Page) {
   await page.getByRole("button", { name: "Start a conversation" }).click()
-  const dialog = page.getByRole("dialog", { name: "New message" })
+  const dialog = page.getByRole("dialog", { name: "New conversation" })
   await expect(dialog).toBeVisible()
   return dialog
 }
@@ -43,22 +43,30 @@ test("a phone starts a chat from the recipient picker, reopens it without a writ
   const selected = dialog.getByRole("list", { name: "Selected members" })
   await expect(selected.getByRole("button", { name: `Remove ${first.name} from selection` })).toBeVisible()
   await expect(dialog.getByLabel("Group name")).toHaveCount(0)
-  await expect(dialog.getByRole("button", { name: "Send message" })).toBeDisabled()
+  await expect(dialog.getByRole("button", { name: "Start conversation" })).toBeEnabled()
 
   // An already-selected recipient is not offered again, and adding another switches to group creation.
   await search.fill(first.username)
   await expect(dialog.getByText("No active members match that search.")).toBeVisible()
   await pick(dialog, second)
   await expect(dialog.getByLabel("Group name")).toBeVisible()
-  await expect(dialog.getByRole("button", { name: "Create group conversation" })).toBeDisabled()
+  await expect(dialog.getByRole("button", { name: "Start conversation" })).toBeDisabled()
   await expect(dialog.getByLabel("First message")).toHaveCount(0)
   await selected.getByRole("button", { name: `Remove ${second.name} from selection` }).click()
 
   const opening = `Hello ${stamp}`
-  await dialog.getByLabel("First message").fill(opening)
-  await dialog.getByRole("button", { name: "Send message" }).click()
+  await expect(dialog.getByLabel("First message")).toHaveCount(0)
+  await dialog.getByRole("button", { name: "Start conversation" }).click()
   await expect(page).toHaveURL(/\/messages\/[0-9a-f-]+$/)
   const direct = new URL(page.url()).pathname
+  await expect(page.getByText("No messages yet.")).toBeVisible()
+  await page.getByLabel("Message", { exact: true }).fill(opening)
+  const sent = page.waitForResponse(
+    (response) =>
+      response.request().method() === "POST" && new URL(response.url()).pathname.endsWith(`${direct}/messages`)
+  )
+  await page.getByRole("button", { name: "Send message" }).click()
+  expect((await sent).ok()).toBe(true)
   await expect(page.locator('[data-slot="message"]').getByText(opening, { exact: true })).toBeVisible()
 
   await page.goto("/messages")
@@ -68,7 +76,7 @@ test("a phone starts a chat from the recipient picker, reopens it without a writ
     if (request.method() === "POST" && new URL(request.url()).pathname === "/api/v1/conversations") writes++
   })
   await dialog.getByRole("list", { name: "Recent conversations" }).getByRole("button", { name: first.name }).click()
-  await dialog.getByRole("button", { name: "Open conversation" }).click()
+  await dialog.getByRole("button", { name: "Start conversation" }).click()
   await expect(page).toHaveURL(new RegExp(`${direct}$`))
   await expect(page.locator('[data-slot="message"]').getByText(opening, { exact: true })).toBeVisible()
   expect(writes).toBe(0)
@@ -79,7 +87,7 @@ test("a phone starts a chat from the recipient picker, reopens it without a writ
   await pick(dialog, second)
   const group = `Group ${stamp}`
   await dialog.getByLabel("Group name").fill(group)
-  await dialog.getByRole("button", { name: "Create group conversation" }).click()
+  await dialog.getByRole("button", { name: "Start conversation" }).click()
   await expect(page.getByRole("heading", { level: 2, name: group })).toBeVisible()
   expect(new URL(page.url()).pathname).not.toBe(direct)
   expect(writes).toBe(1)

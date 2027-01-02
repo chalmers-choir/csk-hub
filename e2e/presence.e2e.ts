@@ -95,9 +95,10 @@ test("members can see who is online but only an Admin sees the last sign-in", as
     await expect(online).toBeVisible()
     await page.getByRole("button", { name: "Message" }).click()
     const dialog = page.getByRole("dialog")
-    await dialog.getByLabel("First message").fill("Are you there?")
-    await dialog.getByRole("button", { name: "Send message" }).click()
+    await dialog.getByRole("button", { name: "Start conversation" }).click()
     await expect(page).toHaveURL(/\/messages\/[0-9a-f-]+$/)
+    await page.getByLabel("Message", { exact: true }).fill("Are you there?")
+    await page.getByRole("button", { name: "Send message" }).click()
     await expect(
       page.getByRole("list", { name: "Conversations" }).getByRole("listitem").filter({ has: online })
     ).toHaveText(new RegExp(member.name))

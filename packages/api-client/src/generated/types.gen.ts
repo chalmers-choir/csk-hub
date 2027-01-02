@@ -3942,7 +3942,7 @@ export type StartConversationData = {
     body: {
         memberIds: Array<string>;
         /**
-         * The first Message; required for a Direct Conversation.
+         * Optional first Message for a Direct Conversation.
          */
         text?: string;
         /**

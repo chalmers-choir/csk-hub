@@ -66,7 +66,7 @@ test("an Admin invites a User who activates, then erases them with their Convers
     await selectMember(memberPage, fixtures.tenor)
     const conversation = memberPage.getByRole("dialog")
     await conversation.getByLabel("Group name").fill(group)
-    await conversation.getByRole("button", { name: "Create group conversation" }).click()
+    await conversation.getByRole("button", { name: "Start conversation" }).click()
     await expect(memberPage.getByRole("heading", { level: 2, name: group })).toBeVisible()
     const historyPath = new URL(memberPage.url()).pathname
     await memberPage.getByLabel("Message", { exact: true }).fill(message)
@@ -78,10 +78,19 @@ test("an Admin invites a User who activates, then erases them with their Convers
     await memberPage.goto(`/members/${fixtures.alto.id}`)
     await memberPage.getByRole("button", { name: "Message", exact: true }).click()
     const direct = memberPage.getByRole("dialog")
-    await direct.getByLabel("First message").fill(directMessage)
-    await direct.getByRole("button", { name: "Send message" }).click()
+    await direct.getByRole("button", { name: "Start conversation" }).click()
     await expect(memberPage).toHaveURL(/\/messages\/[0-9a-f-]+$/)
     const directPath = new URL(memberPage.url()).pathname
+    await memberPage.getByLabel("Message", { exact: true }).fill(directMessage)
+    const directSent = memberPage.waitForResponse(
+      (response) =>
+        response.request().method() === "POST" && new URL(response.url()).pathname.endsWith(`${directPath}/messages`)
+    )
+    await memberPage.getByRole("button", { name: "Send message" }).click()
+    expect((await directSent).ok()).toBe(true)
+    await expect(
+      memberPage.locator("section[data-full-screen]").getByText(directMessage, { exact: true })
+    ).toBeVisible()
 
     // An Active member keeps their access until they leave CSK.
     await page

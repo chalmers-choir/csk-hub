@@ -12993,7 +12993,7 @@
       },
       "post": {
         "operationId": "startConversation",
-        "summary": "Starts a Direct Conversation with a first Message (one member) or a named Group Conversation.",
+        "summary": "Starts or opens a Direct Conversation (one member) or creates a named Group Conversation.",
         "description": "Retrying with the same `idempotencyKey` returns the original Conversation instead of creating another.",
         "tags": [
           "messaging"
@@ -13014,7 +13014,7 @@
                   },
                   "text": {
                     "type": "string",
-                    "description": "The first Message; required for a Direct Conversation."
+                    "description": "Optional first Message for a Direct Conversation."
                   },
                   "name": {
                     "type": "string",
