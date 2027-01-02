@@ -1,3 +1,4 @@
+import { stockholmToday } from "@csk-hub/shared/core/dates"
 import { eq, inArray } from "drizzle-orm"
 import { associationMembership } from "@/core/db/schema/association-membership"
 import { changeLog } from "@/core/db/schema/change-log"
@@ -32,14 +33,15 @@ export async function seedDemoPreferencesAndLog(database: SeedDatabase) {
       after: { status, startDate, endDate }
     })
   }
+  const today = stockholmToday()
   const appointments = await database
     .select()
     .from(positionAppointment)
     .where(eq(positionAppointment.userId, accountId("konsertmastare")))
   for (const { id, userId, positionCode, contextGroupId, startDate, endDate } of appointments) {
-    if (new Date(`${startDate}T12:00:00Z`) > new Date()) continue
+    if (startDate > today) continue
     await database.insert(changeLog).values({
-      at: new Date(`${startDate}T12:00:00Z`),
+      at: new Date(Math.min(Date.now(), new Date(`${startDate}T12:00:00Z`).getTime())),
       actorId: accountId("admin"),
       requestId: `demo-appointment:${id}`,
       command: "fillPosition",
