@@ -177,3 +177,7 @@
 .rich-text .ProseMirror td {
   position: relative;
 }
+
+.ProseMirror [data-mention]::after {
+  content: attr(data-mention);
+}

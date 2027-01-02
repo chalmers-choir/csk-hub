@@ -1,3 +1,4 @@
+import { useSession } from "@/core/auth/session"
 import { timeZone } from "@csk-hub/shared/core/i18n/time-zone"
 import { useSuspenseInfiniteQuery } from "@tanstack/react-query"
 import { UserRoundXIcon, UsersRoundIcon } from "lucide-react"
@@ -39,6 +40,11 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
   const t = useTranslations("Messages")
   const layout = getMessageLayout(conversation.messages, createMessageCalendarDayKey(timeZone))
   const first = conversation.messages[0]
+  const viewer = useSession()?.user
+  const participants =
+    conversation.kind === "direct" && conversation.otherMemberProfileId && conversation.otherMemberName
+      ? [{ id: conversation.otherMemberProfileId, name: conversation.otherMemberName }]
+      : conversation.members
 
   const screen = useRef<HTMLElement>(null)
   useVisibleViewport(screen)
@@ -92,6 +98,7 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
                     <MessageScrollerItem messageId={item.id} className="pt-1">
                       <MessageBubble
                         message={item}
+                        participants={viewer ? [...participants, viewer] : participants}
                         showsAuthor={conversation.kind === "group" && itemLayout.startsNewGroup && !item.isOwnMessage}
                       />
                     </MessageScrollerItem>
@@ -113,7 +120,11 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
         />
         <div className={composerClass}>
           {conversation.canSend ? null : <ClosedNotice kind={conversation.kind} />}
-          <MessageComposer conversationId={conversationId} readOnly={!conversation.canSend} />
+          <MessageComposer
+            participants={participants}
+            conversationId={conversationId}
+            readOnly={!conversation.canSend}
+          />
         </div>
       </MessageScrollerProvider>
     </section>

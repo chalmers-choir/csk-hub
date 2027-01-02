@@ -15,6 +15,7 @@ export type PostContent = { title: string; body: RichTextDocument } & PostAddres
 type SavedPost = { id: string }
 
 const publicationColumns = {
+  body: post.body,
   id: post.id,
   authorId: post.authorId,
   publisherGroupId: post.publisherGroupId,
@@ -80,7 +81,11 @@ export async function createPost(
     if (!created) throw new Error("The post insert returned no row.")
     await replaceTargets(tx, created.id, targets)
     if (input.publish)
-      await queuePostPublication(tx, { post: created, targets }, { title, publisherId: input.authorId })
+      await queuePostPublication(
+        tx,
+        { post: created, targets },
+        { title, body: content.body, publisherId: input.authorId }
+      )
     return { id: created.id }
   })
 }
@@ -129,10 +134,21 @@ async function saveContent(
       .returning(publicationColumns)
     if (!saved) return null
     await replaceTargets(tx, saved.id, targets)
-    if (previous) await queuePostRefresh(tx, { post: previous, targets: oldTargets }, { post: saved, targets })
+    if (previous) {
+      await queuePostRefresh(tx, { post: previous, targets: oldTargets }, { post: saved, targets })
+      await queuePostPublication(
+        tx,
+        { post: saved, targets },
+        { title, body: content.body, publisherId: input.actorId, previous: previous.body }
+      )
+    }
     // Both stamps come from one statement's now(), so they match only on first publication.
     else if (input.publish && saved.firstPublishedAt?.getTime() === saved.publishedAt?.getTime())
-      await queuePostPublication(tx, { post: saved, targets }, { title, publisherId: input.actorId })
+      await queuePostPublication(
+        tx,
+        { post: saved, targets },
+        { title, body: content.body, publisherId: input.actorId }
+      )
     else if (input.publish) await queuePostRefresh(tx, { post: saved, targets })
     return { id: saved.id }
   })

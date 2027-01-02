@@ -18,7 +18,7 @@ import {
   DialogTrigger
 } from "@/shared/ui/base/dialog"
 import { Input } from "@/shared/ui/base/input"
-import { Textarea } from "@/shared/ui/base/textarea"
+import { MessageField } from "../composer/MessageField"
 import { startConversationMutation } from "../mutations"
 import { createMessageIdempotencyKey } from "../composer/idempotency-key"
 import { MemberSelection, type SelectedMember } from "../MemberSelection"
@@ -150,12 +150,13 @@ function StartConversationForm({
       ) : selected.length === 1 ? (
         <form.Field name="text">
           {(field) => (
-            <Textarea
+            <MessageField
+              participants={selected}
               name={field.name}
               aria-label={t("firstMessageLabel")}
               placeholder={t("messagePlaceholder")}
               value={field.state.value}
-              onChange={(event) => field.handleChange(event.target.value)}
+              onChange={field.handleChange}
               required
               maxLength={MAX_MESSAGE_BODY_LENGTH}
               disabled={pending}

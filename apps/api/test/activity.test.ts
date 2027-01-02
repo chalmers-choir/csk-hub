@@ -72,7 +72,7 @@ if (!database || !redis) {
   const { MAX_DELIVERY_ATTEMPTS, dispatchActivity, nextActivityDelay, pendingActivityStats, pruneActivity } =
     await import("@/core/realtime/dispatch")
   const { startActivityWorker } = await import("@/core/realtime/worker")
-  const { conversationActivityPolicy } = await import("@/features/messaging/activity")
+  const { activityPolicy: conversationActivityPolicy } = await import("@/api/activity-policy")
   const connectBroker = () => connectActivityBroker(testRedisUrl)
   /** What the host gives outbox delivery: this database, Messaging's policy and local Redis. */
   const outbox = { database: testDatabase.db, policy: conversationActivityPolicy, connectBroker }
@@ -136,6 +136,29 @@ if (!database || !redis) {
     if (!row) throw new Error("Expected a Message delivery")
     return row
   }
+
+  test("mentions only enrich the participant's existing encrypted Message delivery", async () => {
+    const sender = await singer()
+    const recipient = await singer()
+    const outsider = await singer()
+    const token = "@[" + recipient.userId + "]"
+    const text = token + " " + token + " @[" + outsider.userId + "] " + env.APP_ORIGIN + "/news/" + crypto.randomUUID()
+    const input = { recipientId: recipient.userId, text, idempotencyKey: crypto.randomUUID() }
+    const sent = await identity.run(sender, () => startDirectConversation(input))
+    fixtureConversations.push(sent.conversationId)
+    await identity.run(sender, () => startDirectConversation(input))
+    const delivery = await messageDelivery(recipient.userId)
+    expect(JSON.stringify(delivery)).not.toContain(token)
+    expect(delivery.body).toBeNull()
+    const rows = await testDatabase.db
+      .select()
+      .from(activityDelivery)
+      .where(sql`${activityDelivery.change}->>'conversationId' = ${sent.conversationId}`)
+    expect(rows.map((row) => row.userId)).toEqual([recipient.userId])
+    const enriched = await conversationActivityPolicy.withContent(testDatabase.db, delivery)
+    expect(enriched.body).toMatch(/mentioned|omnämnd|erwähnt/u)
+    expect(JSON.stringify(enriched)).not.toContain("/news/")
+  })
 
   async function makePushDue() {
     await testDatabase.db

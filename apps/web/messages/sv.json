@@ -1,4 +1,9 @@
 {
+  "References": {
+    "unknown": "Okänd medlem",
+    "mention": "Omnämn en medlem",
+    "audience": "Bara medlemmar som kan läsa detta får en avisering."
+  },
   "HomePage": {
     "greeting": "Hej {name}",
     "greetingAnonymous": "Välkommen",

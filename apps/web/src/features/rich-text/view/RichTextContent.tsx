@@ -1,5 +1,6 @@
-import type { RichTextDocument } from "@csk-hub/shared/features/rich-text/document"
-import { safeLinkHref } from "@csk-hub/shared/features/rich-text/document/safe-link-href"
+import { Reference } from "@/features/references"
+import { internalPage } from "@csk-hub/shared/features/references"
+import { type RichTextDocument, safeLinkHref } from "@csk-hub/shared/features/rich-text/document"
 import {
   type JSONMarkType,
   type JSONNodeType,
@@ -70,7 +71,19 @@ function headingTag(level: unknown): string {
  */
 const nodeMapping = {
   doc: ({ children }) => <Fragment>{children}</Fragment>,
-  paragraph: ({ children }) => <p>{children}</p>,
+  paragraph: ({ node, children }) => {
+    const only = node.content?.length === 1 ? node.content[0] : undefined
+    const href = only?.marks?.find((mark) => mark.type === "link")?.attrs?.href
+    if (only?.type === "text" && typeof href === "string" && internalPage(href, globalThis.location?.origin ?? ""))
+      return (
+        <p>
+          <Reference href={href} card>
+            {only.text}
+          </Reference>
+        </p>
+      )
+    return <p>{children}</p>
+  },
   text: ({ node }) => node.text ?? null,
   heading: ({ node, children }) => createElement(headingTag(node.attrs?.level), null, children),
   bulletList: ({ children }) => <ul>{children}</ul>,
@@ -111,11 +124,7 @@ const markMapping = {
     const href = safeLinkHref(mark.attrs?.href)
     // Drop the unsafe destination, keep the words it was wrapped around.
     if (!href) return <Fragment>{children}</Fragment>
-    return (
-      <a href={href} rel="noopener noreferrer nofollow" target="_blank">
-        {children}
-      </a>
-    )
+    return <Reference href={href}>{children}</Reference>
   }
 } satisfies RenderOptions["markMapping"]
 
@@ -139,8 +148,15 @@ const renderDocument = renderJSONContentToReactElement({
  * rather than nesting it, leaving markup neither renderer wrote.
  */
 const renderDocumentWithoutLinks = renderJSONContentToReactElement({
-  nodeMapping,
-  markMapping: { ...markMapping, link: ({ children }) => <Fragment>{children}</Fragment> },
+  nodeMapping: { ...nodeMapping, paragraph: ({ children }) => <p>{children}</p> },
+  markMapping: {
+    ...markMapping,
+    link: ({ mark, children }) => (
+      <Reference href={mark.attrs?.href ?? ""} plain>
+        {children}
+      </Reference>
+    )
+  },
   ...unhandled,
   unhandledMark: ({ children }) => <Fragment>{children}</Fragment>
 })

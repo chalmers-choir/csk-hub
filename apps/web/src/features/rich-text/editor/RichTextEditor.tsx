@@ -1,7 +1,11 @@
+import { documentMentions } from "@csk-hub/shared/features/references"
+import { mentionQuery } from "@/features/references"
+import { EditorPicker, EditorLabels } from "./EditorMentions"
+import type { Editor } from "@tiptap/core"
 import type { DocumentSchema, RichTextDocument } from "@csk-hub/shared/features/rich-text/document"
 import { Placeholder } from "@tiptap/extensions"
 import { EditorContent, useEditor } from "@tiptap/react"
-import { type RefObject, useId, useRef } from "react"
+import { type RefObject, useId, useRef, useState } from "react"
 import { cn } from "@/shared/utils"
 import { RichTextProse } from "../prose"
 import { editingAffordances } from "./editing-affordances"
@@ -55,7 +59,15 @@ function EditorSurface({
 }: Omit<EditorProps, "name"> & { field: RefObject<HTMLInputElement | null> }) {
   const editorId = useId()
 
+  const [query, setQuery] = useState<string>()
+  const [ids, setIds] = useState(() => [...documentMentions(defaultValue)])
+  function changed({ editor }: { editor: Editor }) {
+    const { empty, $from } = editor.state.selection
+    const before = $from.parent.textBetween(0, $from.parentOffset)
+    setQuery(empty && schema.markTypes.has("link") && !editor.isActive("link") ? mentionQuery(before) : undefined)
+  }
   const created = useEditor({
+    onSelectionUpdate: changed,
     extensions: [...schema.extensions, ...editingAffordances, Placeholder.configure({ placeholder })],
     content: defaultValue,
     // Created in an effect rather than during render; the empty frame stands in until then.
@@ -74,6 +86,7 @@ function EditorSurface({
     // rerender the editor and its toolbar on every keystroke for nothing.
     onUpdate: ({ editor: current }) => {
       const document = current.getJSON()
+      setIds([...documentMentions(document)])
       const written = field.current
       if (written) written.value = JSON.stringify(document)
       onChange?.(document)
@@ -90,6 +103,10 @@ function EditorSurface({
       {editor ? <RichTextToolbar editor={editor} schema={schema} controls={editorId} /> : null}
       <RichTextProse className={cn(FRAME, !editor && "min-h-56 rounded-t-none px-3 py-2")}>
         <EditorContent editor={editor} />
+        {editor && ids.length > 0 ? <EditorLabels editor={editor} ids={ids} /> : null}
+        {editor && query !== undefined ? (
+          <EditorPicker editor={editor} query={query} onClose={() => setQuery(undefined)} />
+        ) : null}
       </RichTextProse>
     </>
   )

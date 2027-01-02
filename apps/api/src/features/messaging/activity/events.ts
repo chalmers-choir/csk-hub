@@ -1,3 +1,7 @@
+import { defaultLocale } from "@csk-hub/shared/core/i18n/locales"
+import { messageParts, internalPage } from "@csk-hub/shared/features/references"
+import { getUserPreferences } from "@/core/preferences"
+import { mentionNotice } from "@/core/realtime/mentions"
 import { conversationPath } from "@csk-hub/shared/core/navigation/site"
 import type { ActivityToastText } from "@csk-hub/shared/core/realtime/toast-text"
 import { and, eq, isNull, or, sql } from "drizzle-orm"
@@ -87,6 +91,15 @@ export async function withMessageText(database: Database, delivery: Delivery): P
     .where(and(eq(message.conversationId, conversationId), eq(message.sequence, sequence)))
   if (!stored) return delivery
   const text = decryptMessageText({ conversationId, sequence }, stored.text)
+  const parts = messageParts(text)
+  if (parts.some((part) => part.member || (part.href && internalPage(part.href, getEnv().APP_ORIGIN)))) {
+    const mentioned = parts.some((part) => part.member === delivery.userId)
+    const locale = (await getUserPreferences(database, delivery.userId)).locale ?? defaultLocale
+    const body = mentioned
+      ? mentionNotice[locale]
+      : { sv: "Nytt meddelande", en: "New message", de: "Neue Nachricht" }[locale]
+    return { ...delivery, body, change: { ...delivery.change, toast: { ...toast, description: body } } }
+  }
   return {
     ...delivery,
     body: [...text].slice(0, 400).join(""),

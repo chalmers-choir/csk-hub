@@ -6,13 +6,21 @@ import { useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { useAppForm } from "@/shared/forms/Form"
 import { Button } from "@/shared/ui/base/button"
-import { Textarea } from "@/shared/ui/base/textarea"
+import { MessageField } from "../composer/MessageField"
 import { sendMessageMutation } from "../mutations"
 import { createMessageIdempotencyKey, nextMessageIdempotencyKey } from "../composer/idempotency-key"
 import { submitOnEnter } from "../composer/submit-on-enter"
 import { FieldError } from "@/shared/ui/base/field"
 
-export function MessageComposer({ conversationId, readOnly }: { conversationId: string; readOnly: boolean }) {
+export function MessageComposer({
+  conversationId,
+  readOnly,
+  participants
+}: {
+  conversationId: string
+  readOnly: boolean
+  participants: { id: string; name: string }[]
+}) {
   const t = useTranslations("Messages")
   const navigate = useNavigate()
 
@@ -58,10 +66,11 @@ export function MessageComposer({ conversationId, readOnly }: { conversationId: 
       <div className="relative">
         <form.Field name="text">
           {(field) => (
-            <Textarea
+            <MessageField
+              participants={participants}
               name={field.name}
               value={field.state.value}
-              onChange={(event) => field.handleChange(event.target.value)}
+              onChange={field.handleChange}
               onBlur={field.handleBlur}
               // Grows with the text up to a few lines, then scrolls. On phones it is a one-line pill until then.
               className="max-h-40 overflow-y-auto pr-14 max-md:min-h-11 max-md:rounded-[1.375rem] max-md:py-2.5 max-md:pr-11"

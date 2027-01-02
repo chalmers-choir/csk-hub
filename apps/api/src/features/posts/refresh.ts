@@ -1,3 +1,6 @@
+import { documentMentions } from "@csk-hub/shared/features/references"
+import type { RichTextDocument } from "@csk-hub/shared/features/rich-text/document"
+import { queueMentions } from "@/core/realtime/mentions"
 import { postPath } from "@csk-hub/shared/core/navigation/site"
 import { hasAdminRole } from "@csk-hub/shared/shared/roles"
 import type { PostAttributes, PostAudienceTarget } from "@/core/authz/model"
@@ -60,24 +63,38 @@ export async function queuePostRefresh(tx: Transaction, ...publications: Publica
 
 /**
  * Notify the audience except the publisher. Other readers get a plain refresh.
- * Edits and republication stay silent so we never announce the same Post twice.
+ * Edits only notify newly mentioned readers. Republication stays silent.
  * Use only the title. Group Posts hide authorship, and the server fixes push text
  * before the browser can translate Group labels, so we name neither author nor publisher.
  */
 export async function queuePostPublication(
   tx: Transaction,
   publication: Publication,
-  { title, publisherId }: { title: string; publisherId: string }
+  {
+    title,
+    publisherId,
+    body,
+    previous
+  }: { title: string; publisherId: string; body: RichTextDocument; previous?: RichTextDocument }
 ) {
   if (!getEnv().REDIS_URL) return
+  const mentions = documentMentions(body)
+  mentions.delete(publisherId)
+  for (const id of documentMentions(previous)) mentions.delete(id)
+  if (previous && mentions.size === 0) return
+  const mentioned: string[] = []
   const notified: string[] = []
   const refreshed: string[] = []
   for (const { actor, relationships } of await listActiveReaders(tx, [publication])) {
     const inAudience = inPostAudience(actor, publication, relationships)
-    if (inAudience && actor.userId !== publisherId) notified.push(actor.userId)
+    if (mentions.has(actor.userId) && postPolicies["post.read"](actor, { ...publication, relationships }))
+      mentioned.push(actor.userId)
+    else if (previous) continue
+    else if (inAudience && actor.userId !== publisherId) notified.push(actor.userId)
     else if (inAudience || postPolicies["post.read"](actor, { ...publication, relationships }))
       refreshed.push(actor.userId)
   }
+  await queueMentions(tx, mentioned, "posts.changed", publication.post.id)
   await queueActivity(
     tx,
     notified,

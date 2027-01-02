@@ -1,3 +1,5 @@
+import { mentionLink } from "@csk-hub/shared/features/references"
+import { resolveReferences } from "@/features/references"
 import { EVERY_STATUS } from "@csk-hub/shared/shared/visibility"
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from "bun:test"
 import { eq } from "drizzle-orm"
@@ -148,5 +150,39 @@ describeWithDatabase("telling readers about a Post", database, (t) => {
       publish: true
     })
     expect((await takeDeliveries()).notified).toEqual([kkSinger])
+  })
+
+  test("a mention replaces publication, honors visibility and only notifies on addition", async () => {
+    const body = (...ids: string[]) => ({
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          content: ids.map((id) => ({
+            type: "text",
+            text: "@",
+            marks: [{ type: "link", attrs: { href: mentionLink(id) } }]
+          }))
+        }
+      ]
+    })
+    const initial = { ...content(forKk), body: body(kkSinger, kkSinger, mkSinger, author) }
+    const result = await createPostCommand(t.access(author), { content: initial, publish: true })
+    if (result.status !== "success") throw new Error(result.status)
+    const { postId } = result
+    const first = await takeDeliveries()
+    expect(first.notified).toEqual([kkSinger])
+    expect(first.deliveries.filter((d) => d.userId === kkSinger)).toHaveLength(1)
+    expect(first.deliveries.find((d) => d.userId === kkSinger)?.body).not.toBe(initial.title)
+    const selection = { posts: [postId], members: [], events: [] }
+    expect((await resolveReferences(t.db, kkSinger, selection)).posts).toHaveLength(1)
+    expect((await resolveReferences(t.db, mkSinger, selection)).posts).toEqual([])
+    const edited = { ...initial, body: body(admin, kkSinger) }
+    await editPublishedPostCommand(t.access(author), { postId, revision: 0, content: edited })
+    expect((await takeDeliveries()).notified).toEqual([admin])
+    await editPublishedPostCommand(t.access(author), { postId, revision: 1, content: edited })
+    expect((await takeDeliveries()).notified).toEqual([])
+    await unpublishPostCommand(t.access(author), { postId, revision: 2 })
+    expect((await resolveReferences(t.db, kkSinger, selection)).posts).toEqual([])
   })
 })

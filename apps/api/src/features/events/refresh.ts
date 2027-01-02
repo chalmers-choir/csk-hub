@@ -1,3 +1,6 @@
+import { documentMentions } from "@csk-hub/shared/features/references"
+import type { RichTextDocument } from "@csk-hub/shared/features/rich-text/document"
+import { queueMentions } from "@/core/realtime/mentions"
 import { stockholmDate } from "@csk-hub/shared/core/dates"
 import { hasAdminRole } from "@csk-hub/shared/shared/roles"
 import { and, eq, exists, inArray, isNull, ne, or, type SQL, sql } from "drizzle-orm"
@@ -100,6 +103,22 @@ export async function eventRefreshRecipients(tx: Transaction, selection: SQL) {
     }
   }
   return [...recipients]
+}
+
+export async function queueEventMentions(
+  tx: Transaction,
+  readers: string[],
+  eventId: string,
+  actorId: string,
+  description: RichTextDocument | null,
+  previous?: RichTextDocument | null
+) {
+  const mentions = documentMentions(description)
+  mentions.delete(actorId)
+  for (const id of documentMentions(previous)) mentions.delete(id)
+  const recipients = readers.filter((id) => mentions.has(id))
+  await queueMentions(tx, recipients, "events.changed", eventId)
+  return readers.filter((id) => !mentions.has(id))
 }
 
 export function queueEventRefresh(tx: Transaction, recipients: string[]) {
