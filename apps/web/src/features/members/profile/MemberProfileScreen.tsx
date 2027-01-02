@@ -1,5 +1,6 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { TimeInCsk } from "@/features/member-history"
+import { Reveal } from "@/shared/ui/Reveal"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { memberProfileQuery } from "../queries"
 import { ChoirSections } from "./ChoirSections"
@@ -14,13 +15,15 @@ export function MemberProfileScreen({ memberId }: { memberId: string }) {
   const { profile } = data
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8 sm:px-6">
-      <Identity data={data} />
-      <ChoirSections choirs={profile.choirs} />
-      <PositionBanner positions={profile.positions} />
-      <CommitteeBanners groups={profile.groups} />
-      <VoiceRange profile={profile} />
-      <OtherGroups groups={profile.groups} />
-      <TimeInCsk memberId={profile.id} />
+      <Reveal className="flex flex-col gap-6">
+        <Identity data={data} />
+        <ChoirSections choirs={profile.choirs} />
+        <PositionBanner positions={profile.positions} />
+        <CommitteeBanners groups={profile.groups} />
+        <VoiceRange profile={profile} />
+        <OtherGroups groups={profile.groups} />
+        <TimeInCsk memberId={profile.id} />
+      </Reveal>
     </main>
   )
 }

@@ -20,6 +20,7 @@ import type { ReactNode } from "react"
 import { canOpenAdminPage } from "@/core/api-client/capabilities"
 import { useTranslations } from "@/core/i18n/translations"
 import { adminOverviewQuery } from "@/features/org-structure/queries"
+import { Reveal } from "@/shared/ui/Reveal"
 import { Badge } from "@/shared/ui/base/badge"
 import { Card, CardHeader, CardTitle } from "@/shared/ui/base/card"
 
@@ -63,13 +64,15 @@ function AdminSections({
 }) {
   return (
     <div className="flex flex-col gap-8">
-      {sections.map((section) => (
-        <section key={section.id} aria-labelledby={`admin-${section.id}`} className="flex flex-col gap-4">
-          <h2 id={`admin-${section.id}`} className="font-heading text-lg font-semibold">
-            {section.title}
-          </h2>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{section.resources.map(children)}</div>
-        </section>
+      {sections.map((section, order) => (
+        <Reveal key={section.id} order={order}>
+          <section aria-labelledby={`admin-${section.id}`} className="flex flex-col gap-4">
+            <h2 id={`admin-${section.id}`} className="font-heading text-lg font-semibold">
+              {section.title}
+            </h2>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{section.resources.map(children)}</div>
+          </section>
+        </Reveal>
       ))}
     </div>
   )
