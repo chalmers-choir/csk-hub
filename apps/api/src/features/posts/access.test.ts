@@ -19,7 +19,7 @@ import { insertMemberships } from "@test/memberships"
 import { listLatestPosts, listNewsFeed, NEWS_FEED_PAGE_SIZE } from "./news-feed"
 import { getPublishedPost } from "./published"
 import { createPostsTestDatabase, to } from "./test-support"
-import { countUnreadPosts, listUnreadPostIds, markPostRead, nextUnreadPostChangeAt } from "./unread/service"
+import { getUnreadState, listUnreadPostIds, markPostRead } from "./unread/service"
 
 const database = await createPostsTestDatabase()
 
@@ -198,12 +198,12 @@ describeWithDatabase("finding a published Post", database, (t) => {
     await t.db.delete(post)
     const postId = await t.publish(chair, { targets: [to(kk)] })
 
-    expect(await countUnreadPosts(t.db, outsider)).toBe(0)
-    expect(await nextUnreadPostChangeAt(t.db, outsider)).toBeNull()
+    expect((await getUnreadState(t.db, outsider)).count).toBe(0)
+    expect((await getUnreadState(t.db, outsider)).nextChangeAt).toBeNull()
     expect(await markPostRead(t.db, { userId: outsider, postId })).toBe(false)
 
-    expect(await countUnreadPosts(t.db, kkBass)).toBe(1)
-    expect(await nextUnreadPostChangeAt(t.db, kkBass)).not.toBeNull()
+    expect((await getUnreadState(t.db, kkBass)).count).toBe(1)
+    expect((await getUnreadState(t.db, kkBass)).nextChangeAt).not.toBeNull()
     expect(await markPostRead(t.db, { userId: kkBass, postId })).toBe(true)
   })
 

@@ -44,7 +44,7 @@ import { decryptMessageText } from "@/features/messaging/model/message-text"
 import { countUnreadConversations } from "@/features/messaging/unread/service"
 import { getPostAuthorizationFacts } from "@/features/org-structure"
 import { publishedPostVisibility } from "@/features/posts/access"
-import { countUnreadPosts } from "@/features/posts/unread/service"
+import { getUnreadState } from "@/features/posts/unread/service"
 import { createTestDatabase } from "../../../test/database"
 import { accountId, DEMO_ACCOUNTS } from "./accounts"
 import {
@@ -265,7 +265,7 @@ describe.skipIf(!database)("complete local demo seed", () => {
           .where(publishedPostVisibility(tx, actor, relationships))
       })
       readable.set(id, new Set(visible.map(({ title }) => title)))
-      expect(await countUnreadPosts(db, id)).toBeGreaterThan(0)
+      expect((await getUnreadState(db, id)).count).toBeGreaterThan(0)
       expect(await countUnreadConversations(db, id)).toBeGreaterThan(0)
     }
     for (const [name, title] of [

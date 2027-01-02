@@ -85,7 +85,7 @@ if (!database || !redis) {
   const broadcast = { database: testDatabase.db, scheduleDelivery: () => {} }
   const { notifyUsers, searchNotificationRecipients } = await import("@/features/notification-broadcast/service")
   const { createPost, saveDraft, unpublishPost } = await import("@/features/posts/lifecycle")
-  const { markPostRead, nextUnreadPostChangeAt } = await import("@/features/posts/unread/service")
+  const { getUnreadState, markPostRead } = await import("@/features/posts/unread/service")
 
   afterAll(async () => {
     for await (const keys of redis.scanIterator({ MATCH: `${env.REDIS_KEY_PREFIX}:*`, COUNT: 100 })) {
@@ -789,14 +789,14 @@ if (!database || !redis) {
       expect(await testDatabase.db.select().from(activityDelivery)).toHaveLength(0)
       await saveDraft(testDatabase.db, { authorId: member.userId, postId: post.id, content, publish: true })
       expect((await testDatabase.db.select().from(activityDelivery))[0]?.change).toEqual({ kind: "posts.changed" })
-      expect(await nextUnreadPostChangeAt(testDatabase.db, member.userId)).toBeGreaterThan(Date.now())
+      expect((await getUnreadState(testDatabase.db, member.userId)).nextChangeAt?.getTime()).toBeGreaterThan(Date.now())
       await markPostRead(testDatabase.db, { userId: member.userId, postId: post.id })
       expect(
         (await testDatabase.db.select().from(activityDelivery)).some(
           (row) => row.change.kind === "posts.unread.changed"
         )
       ).toBe(true)
-      expect(await nextUnreadPostChangeAt(testDatabase.db, member.userId)).toBeNull()
+      expect((await getUnreadState(testDatabase.db, member.userId)).nextChangeAt).toBeNull()
       await unpublishPost(testDatabase.db, post.id)
       expect(
         (await testDatabase.db.select().from(activityDelivery)).filter((row) => row.change.kind === "posts.changed")

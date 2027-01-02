@@ -78,7 +78,7 @@ export async function listNewsFeed(
         scope === "personal" && !after
           ? await selectPublishedCandidates(
               tx,
-              { ...publishedPostColumns, unread },
+              { ...publishedPostColumns, cursor, unread, asOf },
               and(publishedPostAudience(tx, actor, relationships), isNotNull(post.pinnedAt), ...filters)
             ).orderBy(desc(post.publishedAt), desc(post.id))
           : []
@@ -101,10 +101,12 @@ export async function listNewsFeed(
         .limit(limit + 1)
       const page = rows.slice(0, limit)
       const last = page.at(-1)
-      const entries = await publishedReadModels(page, tx, access, relationships)
+      const readable = await publishedReadModels([...pinned, ...page], tx, access, relationships)
+      const entries = new Map(readable.map(({ cursor: _cursor, asOf: _asOf, ...entry }) => [entry.id, entry]))
+      const entriesOf = (posts: { id: string }[]) => posts.flatMap(({ id }) => entries.get(id) ?? [])
       return {
-        entries: entries.map(({ cursor: _cursor, asOf: _asOf, ...entry }) => entry),
-        pinnedItems: await publishedReadModels(pinned, tx, access, relationships),
+        entries: entriesOf(page),
+        pinnedItems: entriesOf(pinned),
         nextCursor:
           rows.length > limit && last
             ? encodeNewsFeedCursor({ publishedAt: last.cursor, id: last.id, unread: last.unread, asOf: last.asOf })
