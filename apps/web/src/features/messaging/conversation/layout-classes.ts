@@ -33,6 +33,10 @@ export const paneClass = "min-h-0 flex-1"
 /** A Message's side of the timeline, which leaves room for the buttons beside the bubble. */
 export const bubbleColumnClass = "w-fit! max-w-[min(85%,calc(100%-5rem))] gap-1"
 
+/** Only sent bubbles and individual times move into the gutter; received messages and dividers stay put. */
+export const timestampShiftClass =
+  "max-md:[transform:var(--timestamp-shift,none)] motion-safe:transition-transform motion-safe:duration-150 group-data-[timestamps-dragging]/timeline:transition-none"
+
 export const bubbleClass =
   "relative z-10 w-fit max-w-full rounded-2xl border bg-muted px-3 py-2 group-data-[align=end]/message:bg-primary group-data-[align=end]/message:text-primary-foreground"
 

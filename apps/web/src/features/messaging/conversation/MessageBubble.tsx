@@ -8,7 +8,7 @@ import type { Conversation } from "../queries"
 import { messageElementId } from "./JumpToMessage"
 import { MessageActions } from "./MessageActions"
 import { QuotedMessage } from "./QuotedMessage"
-import { bubbleClass, bubbleColumnClass, bubbleTextClass } from "./layout-classes"
+import { bubbleClass, bubbleColumnClass, bubbleTextClass, timestampShiftClass } from "./layout-classes"
 import { DirectReadReceipt, GroupReadReceipt } from "./ReadReceipt"
 import { readersThrough } from "./receipts"
 import { SwipeToReply } from "./SwipeToReply"
@@ -53,7 +53,7 @@ export function MessageBubble({
       tabIndex={-1}
       className="rounded-xl outline-none focus-visible:outline-2 focus-visible:outline-primary data-[jump-highlight]:outline-2 data-[jump-highlight]:outline-primary"
     >
-      <MessageContent className={bubbleColumnClass}>
+      <MessageContent className={cn(bubbleColumnClass, message.isOwnMessage && timestampShiftClass)}>
         {showsAuthor && replyToSequence === null ? (
           <p className="text-xs text-muted-foreground">{message.authorName ?? t("erasedMember")}</p>
         ) : null}
@@ -100,12 +100,15 @@ export function MessageBubble({
         )}
         {!group && readers.length > 0 && <DirectReadReceipt readers={readers} />}
       </MessageContent>
-      {/* Positioned outside the clipped viewport, then revealed as the entire timeline slides left. */}
+      {/* Positioned outside the clipped viewport until the timestamp gesture reveals the right-hand gutter. */}
       <time
         data-swipe-timestamp=""
         aria-hidden="true"
         dateTime={message.sentAt.toISOString()}
-        className="pointer-events-none absolute top-1/2 left-full ml-4 -translate-y-1/2 whitespace-nowrap text-xs text-muted-foreground opacity-0 motion-safe:transition-opacity motion-safe:duration-150 group-data-[timestamps-dragging]/timeline:opacity-100 md:hidden"
+        className={cn(
+          timestampShiftClass,
+          "pointer-events-none absolute top-1/2 left-full ml-4 -translate-y-1/2 whitespace-nowrap text-xs text-muted-foreground opacity-0 motion-safe:transition-[transform,opacity] group-data-[timestamps-dragging]/timeline:opacity-100 md:hidden"
+        )}
       >
         {format.dateTime(message.sentAt, { timeStyle: "short" })}
       </time>

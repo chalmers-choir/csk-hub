@@ -89,9 +89,11 @@ for one caller is a sign that it should not be shared.
 
 ### Page movement
 
-Opening a page below the one on screen, such as a Post from News, moves forward; returning moves back, also with the
-browser's own back button. `app/page-movement.ts` works the direction out from the two addresses, so a new page
-needs nothing of its own. Sections lie side by side and change without movement. The header and the quick-access bar
+Opening a page below the one on screen, such as a Post from News, moves forward; returning using the app's links moves
+back. Native browser back/forward stays immediate so iPhone swipe navigation doesn't animate twice. Internal content
+references can cross sections: opening one and returning using its breadcrumb have a shorter transition in the
+appropriate direction. `app/page-movement.ts` works the direction out, so a new page needs nothing of its own.
+Sections otherwise lie side by side and change without movement. The header and the quick-access bar
 stay still, and `app/globals.css` names the parts that move.
 
 - A page that takes long enough to show its loading state doesn't move: the loading state takes its place at once.

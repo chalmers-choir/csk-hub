@@ -5,7 +5,7 @@ import { FieldError } from "@/shared/ui/base/field"
 import { Message, MessageContent } from "@/shared/ui/base/message"
 import { cn } from "@/shared/utils"
 import { type PendingMessage, useFailedMessage } from "../pending-messages"
-import { bubbleClass, bubbleColumnClass, bubbleTextClass } from "./layout-classes"
+import { bubbleClass, bubbleColumnClass, bubbleTextClass, timestampShiftClass } from "./layout-classes"
 import { QuotedMessage } from "./QuotedMessage"
 
 /** A Message on its way, or one that could not be sent. */
@@ -24,7 +24,7 @@ export function PendingMessageBubble({
 
   return (
     <Message align="end">
-      <MessageContent className={bubbleColumnClass}>
+      <MessageContent className={cn(bubbleColumnClass, timestampShiftClass)}>
         <div className={cn("flex max-w-full flex-col items-end self-end", !error && "opacity-70")}>
           {replyToSequence !== null && (
             <QuotedMessage original={message.original} own author={null} onJump={() => onJump(replyToSequence)} />
