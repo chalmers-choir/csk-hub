@@ -1,4 +1,3 @@
-import { MAX_MESSAGE_BODY_LENGTH } from "@csk-hub/shared/features/messaging/model/message-body"
 import { useMutation } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
 import { ArrowUpIcon } from "lucide-react"
@@ -9,18 +8,9 @@ import { Button } from "@/shared/ui/base/button"
 import { MessageField } from "../composer/MessageField"
 import { sendMessageMutation } from "../mutations"
 import { createMessageIdempotencyKey, nextMessageIdempotencyKey } from "../composer/idempotency-key"
-import { submitOnEnter } from "../composer/submit-on-enter"
 import { FieldError } from "@/shared/ui/base/field"
 
-export function MessageComposer({
-  conversationId,
-  readOnly,
-  participants
-}: {
-  conversationId: string
-  readOnly: boolean
-  participants: { id: string; name: string }[]
-}) {
+export function MessageComposer({ conversationId, readOnly }: { conversationId: string; readOnly: boolean }) {
   const t = useTranslations("Messages")
   const navigate = useNavigate()
 
@@ -32,7 +22,8 @@ export function MessageComposer({
   // API has already used the key for another one.
   const form = useAppForm({
     defaultValues: { text: "" },
-    onSubmit: ({ value }) =>
+    onSubmit: ({ value }) => {
+      if (!value.text.trim() || pending) return
       send.mutate(
         { conversationId, idempotencyKey, text: value.text },
         {
@@ -51,6 +42,7 @@ export function MessageComposer({
           }
         }
       )
+    }
   })
 
   if (readOnly) return <p className="text-sm text-muted-foreground">{t("readOnly")}</p>
@@ -67,8 +59,6 @@ export function MessageComposer({
         <form.Field name="text">
           {(field) => (
             <MessageField
-              participants={participants}
-              name={field.name}
               value={field.state.value}
               onChange={field.handleChange}
               onBlur={field.handleBlur}
@@ -76,9 +66,7 @@ export function MessageComposer({
               className="max-h-40 overflow-y-auto pr-14 max-md:min-h-11 max-md:rounded-[1.375rem] max-md:py-2.5 max-md:pr-11"
               aria-label={t("messageLabel")}
               placeholder={t("messagePlaceholder")}
-              required
-              maxLength={MAX_MESSAGE_BODY_LENGTH}
-              onKeyDown={(event) => submitOnEnter(event, pending)}
+              sendOnEnter
             />
           )}
         </form.Field>

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, mock, test } from "bun:test"
-import { registerDom, typeInto } from "@test/dom"
+import { registerDom } from "@test/dom"
+import type { Editor } from "@tiptap/core"
 import { Activity, act, type ReactNode } from "react"
 import { createRoot } from "react-dom/client"
 
@@ -50,6 +51,7 @@ mock.module("../MemberSelection", () => ({
     </>
   )
 }))
+await import("../composer/MessageField")
 const { StartConversationDialog: Dialog } = await import("./StartConversationDialog")
 const { QueryClient, QueryClientProvider } = await import("@tanstack/react-query")
 
@@ -78,11 +80,13 @@ test("starting from a profile preselects that member in the shared first-message
       root.render(<StartConversationDialog initialMember={{ id: "member-1", name: "Ada" }} />)
     })
     const form = container.querySelector("form")
-    const textarea = container.querySelector("textarea")
-    if (!form || !textarea) throw new Error("The direct composer did not mount")
+    const editor = (container.querySelector(".ProseMirror") as (HTMLElement & { editor?: Editor }) | null)?.editor
+    if (!form || !editor) throw new Error("The direct composer did not mount")
     expect(container.querySelector('input[name="name"]')).toBeNull()
     await act(async () => {
-      typeInto(textarea, "Hello Ada")
+      editor.commands.insertContent("Hello Ada")
+    })
+    await act(async () => {
       form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }))
     })
     expect(startConversation.mock.calls[0][0]).toMatchObject({ memberIds: ["member-1"], text: "Hello Ada" })
@@ -109,7 +113,11 @@ test("returning to the inbox after creation does not reopen the conversation", a
   try {
     await renderInbox("visible")
     const form = container.querySelector("form")
-    if (!form) throw new Error("The creation form did not mount")
+    const editor = (container.querySelector(".ProseMirror") as (HTMLElement & { editor?: Editor }) | null)?.editor
+    if (!form || !editor) throw new Error("The creation form did not mount")
+    await act(async () => {
+      editor.commands.insertContent("Hello Ada")
+    })
     await act(async () => {
       form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }))
     })

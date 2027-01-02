@@ -130,7 +130,8 @@ test("a member publishes to a Choir; its singers see the Post unread, live, and 
   personalPost = new URL(writing.url()).pathname
   await expect(writing.getByRole("heading", { level: 1, name: title })).toBeVisible()
   await expect(writing.getByRole("group", { name: "Audience" })).toContainText("Can sing B2")
-  await expect(writing.getByRole("group", { name: "Audience" })).toContainText("Membership · Active")
+  await expect(writing.getByRole("group", { name: "Audience" })).toContainText("Active")
+  await expect(writing.getByRole("group", { name: "Audience" })).not.toContainText("Membership ·")
   await expect(newsLink(writing)).not.toContainText("unread")
 
   // Without Redis nothing is pushed to the open page; opening it again reads the new state.
@@ -145,7 +146,7 @@ test("a member publishes to a Choir; its singers see the Post unread, live, and 
   await expect(card.getByRole("img", { name: "Unread" })).toBeVisible()
   await expect(card).toContainText(`${author.name} ·`)
   await expect(card.getByRole("group", { name: "Audience" })).toContainText("Can sing B2")
-  await expect(card.getByRole("group", { name: "Audience" })).not.toContainText("Membership · Active")
+  await expect(card.getByRole("group", { name: "Audience" })).not.toContainText("Active")
   const postReadPath = `/api/v1/posts/${personalPost.split("/").at(-1)}/read`
   const releaseRead = await holdBack(listening, postReadPath)
   const readRequested = listening.waitForRequest((request) => new URL(request.url()).pathname === postReadPath)

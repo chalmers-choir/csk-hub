@@ -174,12 +174,25 @@ if (!database || !redis) {
     expect(body).toBe(`@[todo] ask @${author?.name} about [Evenemang], or Okänd medlem`)
   })
 
-  test("a Message cannot mention someone outside the Conversation", async () => {
-    const { sender, sent } = await direct()
+  test("a Message can mention another member without delivering outside the Conversation", async () => {
+    const { sender, recipient, sent } = await direct()
     const outsider = await singer()
+    await testDatabase.db.update(user).set({ username: "other-member" }).where(eq(user.id, outsider.userId))
+    await testDatabase.db.delete(activityDelivery)
     const text = `Ask ${mentionToken(outsider.userId)}`
     const send = () => sendMessage({ conversationId: sent.conversationId, text, idempotencyKey: crypto.randomUUID() })
-    await expect(identity.run(sender, send)).rejects.toMatchObject({ kind: "mention-outside-conversation" })
+    const result = await identity.run(sender, send)
+    const rows = await testDatabase.db.select().from(activityDelivery)
+    expect(rows.every(({ userId }) => userId !== outsider.userId)).toBe(true)
+    const { body } = await activityPolicy.withContent(testDatabase.db, await messageDelivery(recipient.userId))
+    expect(body).toBe("Ask @other-member")
+    const [stored] = await testDatabase.db.select().from(message).where(eq(message.id, result.id))
+    expect(stored.text).not.toContain(outsider.userId)
+    expect(stored.text).not.toContain("other-member")
+    const { getConversationPage } = await import("@/features/messaging/read-models/conversation/query")
+    await expect(
+      identity.run(outsider, () => getConversationPage(messaging, { conversationId: sent.conversationId }))
+    ).rejects.toMatchObject({ kind: "conversation-view-forbidden" })
   })
 
   async function makePushDue() {

@@ -39,11 +39,6 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
   const t = useTranslations("Messages")
   const layout = getMessageLayout(conversation.messages, createMessageCalendarDayKey(timeZone))
   const first = conversation.messages[0]
-  const participants =
-    conversation.kind === "direct" && conversation.otherMemberProfileId && conversation.otherMemberName
-      ? [{ id: conversation.otherMemberProfileId, name: conversation.otherMemberName }]
-      : conversation.members
-
   const screen = useRef<HTMLElement>(null)
   useVisibleViewport(screen)
 
@@ -117,11 +112,7 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
         />
         <div className={composerClass}>
           {conversation.canSend ? null : <ClosedNotice kind={conversation.kind} />}
-          <MessageComposer
-            participants={participants}
-            conversationId={conversationId}
-            readOnly={!conversation.canSend}
-          />
+          <MessageComposer conversationId={conversationId} readOnly={!conversation.canSend} />
         </div>
       </MessageScrollerProvider>
     </section>

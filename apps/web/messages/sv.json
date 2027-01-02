@@ -959,7 +959,6 @@
       "message-too-long": "Meddelanden får vara högst 4 000 tecken.",
       "sign-in-required": "Logga in för att använda meddelanden.",
       "recipient-required": "Välj en mottagare.",
-      "mention-outside-conversation": "Du kan bara nämna personer som är med i konversationen.",
       "idempotency-key-required": "Det gick inte att slutföra begäran. Försök igen.",
       "idempotency-key-reused": "Den här begäran har redan använts med andra uppgifter. Försök igen.",
       "self-recipient": "Du kan inte starta en konversation med dig själv.",

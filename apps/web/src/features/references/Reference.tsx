@@ -1,9 +1,10 @@
 import { internalMember, internalPage, messageParts } from "@csk-hub/shared/features/references"
 import { useQuery } from "@tanstack/react-query"
-import { Link } from "@tanstack/react-router"
+import { Link, useLocation } from "@tanstack/react-router"
 import type { ReactNode } from "react"
 import { sessionScope, useSession } from "@/core/auth/session"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
+import { referenceOrigin } from "@/core/navigation/reference-origin"
 import { mentionLabel, referenceQuery, useMemberNames } from "./queries"
 import { shortReferenceTitle } from "./labels"
 
@@ -14,8 +15,17 @@ export function MemberMention({ id, plain = false }: { id: string; plain?: boole
   const label = mentionLabel(name, t("unknown"))
   if (plain || !name) return label
   return (
-    <Link className="font-semibold underline underline-offset-2" to="/members/$memberId" params={{ memberId: id }}>
+    <MemberReferenceLink id={id} className="font-semibold underline underline-offset-2">
       {label}
+    </MemberReferenceLink>
+  )
+}
+
+function MemberReferenceLink({ id, className, children }: { id: string; className: string; children: ReactNode }) {
+  const origin = referenceOrigin(useLocation())
+  return (
+    <Link className={className} to="/members/$memberId" params={{ memberId: id }} state={origin}>
+      {children}
     </Link>
   )
 }
@@ -31,6 +41,7 @@ function Page({
   card: boolean
   showTitle: boolean
 }) {
+  const origin = referenceOrigin(useLocation())
   const format = useFormatter()
   const t = useTranslations("References")
   const types = useTranslations("Events.types")
@@ -69,11 +80,11 @@ function Page({
     )
   const className = card && item ? "block text-inherit! no-underline! hover:opacity-80" : "underline underline-offset-2"
   return page.kind === "posts" ? (
-    <Link className={className} to="/news/$postId" params={{ postId: page.id }}>
+    <Link className={className} to="/news/$postId" params={{ postId: page.id }} state={origin}>
       {label}
     </Link>
   ) : (
-    <Link className={className} to="/events/$eventId" params={{ eventId: page.id }}>
+    <Link className={className} to="/events/$eventId" params={{ eventId: page.id }} state={origin}>
       {label}
     </Link>
   )
@@ -104,9 +115,9 @@ export function Reference({
   const memberId = internalMember(href, globalThis.location?.origin ?? "")
   if (memberId)
     return (
-      <Link className="underline underline-offset-2" to="/members/$memberId" params={{ memberId }}>
+      <MemberReferenceLink id={memberId} className="underline underline-offset-2">
         {children}
-      </Link>
+      </MemberReferenceLink>
     )
   return (
     <a href={href} rel="noopener noreferrer nofollow" target="_blank" className="underline">

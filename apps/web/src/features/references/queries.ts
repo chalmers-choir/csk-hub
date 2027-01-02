@@ -46,7 +46,10 @@ export function useReferenceNames(targets: ReferenceTarget[]) {
   const names = new Map<string, string | null>()
   results.forEach(({ data, isPending, isError }, index) => {
     if (!isPending)
-      names.set(referenceKey(targets[index]), isError || !data ? null : "name" in data ? data.name : data.title)
+      names.set(
+        referenceKey(targets[index]),
+        isError || !data ? null : "name" in data ? memberReferenceName(data) : data.title
+      )
   })
   return names
 }
@@ -66,4 +69,8 @@ export function useMemberNames(ids: string[]) {
 export function mentionLabel(name: string | null | undefined, unknown: string) {
   if (name === undefined) return "@"
   return name === null ? unknown : `@${name}`
+}
+
+export function memberReferenceName(member: { name: string; username?: string | null }) {
+  return member.username || member.name
 }

@@ -1,3 +1,4 @@
+import { mentionToken } from "@csk-hub/shared/features/references"
 import { inArray } from "drizzle-orm"
 import {
   conversation,
@@ -10,6 +11,7 @@ import {
 import { encryptMessageText } from "@/features/messaging/model/message-text"
 import { accountId } from "./accounts"
 import { FORMER_MEMBERS, type SeedDatabase, seedId } from "./data"
+import { demoEventLink, demoPostLink } from "./references"
 
 /**
  * Writes the tables directly: the Messages are spread over the past days, and nobody should be notified
@@ -27,12 +29,14 @@ const chair = "csk-seed-singer-011"
 const singer = "csk-seed-singer-020"
 const [, formerMember] = FORMER_MEMBERS
 
+type References = { concert?: string; ball?: string; ballPost?: string }
+
 type Fixture = {
   /** A Group Conversation has a name, and its first member created it. */
   name?: string
   members: string[]
   /** Author, minutes ago, text; oldest first. */
-  messages: [string, number, string][]
+  messages: [string, number, string | ((references: References) => string)][]
   /** How many of the latest Messages these members haven't seen. */
   unread?: Record<string, number>
   /** Left after this many Messages. */
@@ -52,9 +56,13 @@ const CONVERSATIONS: Fixture[] = [
   {
     members: [concerts, member],
     messages: [
-      [concerts, 28 * HOUR, "Hej Mio! Vill du hjälpa till med insläppet på nästa konsert?"],
+      [concerts, 28 * HOUR, `Hej ${mentionToken(member)}! Vill du hjälpa till med insläppet på nästa konsert?`],
       [member, 27 * HOUR, "Gärna! När behöver jag vara på plats?"],
-      [concerts, 2 * HOUR, "En timme innan dörrarna öppnar räcker fint."],
+      [
+        concerts,
+        2 * HOUR,
+        ({ concert }) => `En timme innan dörrarna öppnar räcker fint.${concert ? ` Se ${concert} för tiderna.` : ""}`
+      ],
       [concerts, 2 * HOUR - 1, "Ta med en svart tröja, så ser publiken vem de kan fråga."]
     ],
     unread: { [member]: 2 }
@@ -95,10 +103,15 @@ const CONVERSATIONS: Fixture[] = [
     name: "Sittningsplanering",
     members: [social, admin, chair, singer],
     messages: [
-      [social, 52 * HOUR, "Här samlar vi allt om nästa sittning."],
+      [social, 52 * HOUR, ({ ball }) => `Här samlar vi allt om nästa sittning.${ball ? ` Evenemanget: ${ball}` : ""}`],
       [singer, 51 * HOUR, "Jag kan göra sånghäftet."],
       [chair, 25 * HOUR, "Lokalen är bokad från klockan 15."],
-      [social, HOUR, "Härligt! Då skickar jag ut menyn i morgon."]
+      [
+        social,
+        HOUR,
+        ({ ballPost }) =>
+          `Härligt, ${mentionToken(singer)}! Då skickar jag ut menyn i morgon.${ballPost ? ` Här är planeringen: ${ballPost}` : ""}`
+      ]
     ],
     unread: { [admin]: 2 }
   },
@@ -126,6 +139,11 @@ const CONVERSATIONS: Fixture[] = [
 
 /** Reruns leave an existing Conversation alone, also one that a pair started themselves. */
 export async function seedMessages(database: SeedDatabase, now = new Date()) {
+  const references: References = {
+    concert: await demoEventLink(database, "CSK:s julkonsert"),
+    ball: await demoEventLink(database, "Vårbalen"),
+    ballPost: await demoPostLink(database, seedId("post:Festgrupperna planerar terminsavslutningen"))
+  }
   const ids = CONVERSATIONS.map((fixture) => seedId(`conversation:${fixture.name ?? pairOf(fixture).join()}`))
   const existing = await database
     .select({ id: conversation.id })
@@ -140,13 +158,19 @@ export async function seedMessages(database: SeedDatabase, now = new Date()) {
       !fixture.name &&
       pairs.some((pair) => pair.firstMemberId === firstMemberId && pair.secondMemberId === secondMemberId)
     if (started || existing.some((row) => row.id === id)) continue
-    await insertConversation(database, id, fixture, now)
+    await insertConversation(database, id, fixture, now, references)
     created++
   }
   return { created }
 }
 
-async function insertConversation(database: SeedDatabase, id: string, fixture: Fixture, now: Date) {
+async function insertConversation(
+  database: SeedDatabase,
+  id: string,
+  fixture: Fixture,
+  now: Date,
+  references: References
+) {
   const { name, members, messages, unread = {}, left } = fixture
   const sentAt = messages.map(([, minutesAgo]) => new Date(now.getTime() - minutesAgo * 60_000))
   const startedAt = sentAt[0] as Date
@@ -183,7 +207,10 @@ async function insertConversation(database: SeedDatabase, id: string, fixture: F
       conversationId: id,
       sequence: index + 1,
       authorUserId,
-      text: encryptMessageText({ conversationId: id, sequence: index + 1 }, text),
+      text: encryptMessageText(
+        { conversationId: id, sequence: index + 1 },
+        typeof text === "string" ? text : text(references)
+      ),
       idempotencyKey: `demo:${id}:${index + 1}`,
       sentAt: sentAt[index]
     }))

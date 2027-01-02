@@ -6,6 +6,7 @@ import { useLayoutEffect } from "react"
 import { sessionScope, useSession } from "@/core/auth/session"
 import { useTranslations } from "@/core/i18n/translations"
 import {
+  memberReferenceName,
   ReferencePicker,
   referenceHref,
   useReferenceNames,
@@ -43,8 +44,12 @@ export function EditorPicker({
         bottom: above ? window.innerHeight - top : "auto"
       }}
       onClose={onClose}
-      onSelect={({ id, name }) => {
-        onPicked({ kind: input.kind, id }, name, scope)
+      onSelect={({ id, name, username }) => {
+        onPicked(
+          { kind: input.kind, id },
+          input.kind === "members" ? memberReferenceName({ name, username }) : name,
+          scope
+        )
         const href = input.kind === "members" ? mentionLink(id) : referenceHref(input.kind, id)
         editor
           .chain()

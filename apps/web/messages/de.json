@@ -959,7 +959,6 @@
       "message-too-long": "Nachrichten dürfen höchstens 4.000 Zeichen lang sein.",
       "sign-in-required": "Melde dich an, um Nachrichten zu verwenden.",
       "recipient-required": "Wähle einen Empfänger.",
-      "mention-outside-conversation": "Du kannst nur Personen aus dieser Unterhaltung erwähnen.",
       "idempotency-key-required": "Diese Anfrage konnte nicht abgeschlossen werden. Bitte versuche es erneut.",
       "idempotency-key-reused": "Diese Anfrage wurde bereits mit anderen Angaben verwendet. Bitte versuche es erneut.",
       "self-recipient": "Du kannst keine Unterhaltung mit dir selbst beginnen.",

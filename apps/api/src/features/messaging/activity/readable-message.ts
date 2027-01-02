@@ -49,8 +49,8 @@ export async function readableMessage(
 async function namesOf(database: Database, userIds: string[]) {
   if (userIds.length === 0) return new Map<string, string>()
   const members = await database
-    .select({ id: user.id, name: user.name, banned: user.banned })
+    .select({ id: user.id, name: user.name, username: user.username, banned: user.banned })
     .from(user)
     .where(inArray(user.id, userIds))
-  return new Map(members.filter(({ banned }) => !banned).map(({ id, name }) => [id, name]))
+  return new Map(members.filter(({ banned }) => !banned).map(({ id, name, username }) => [id, username || name]))
 }

@@ -236,7 +236,9 @@ describeWithDatabase("telling readers about a Post", database, (t) => {
       (await resolveReferences(t.db, kkSinger, { posts: [], events: [], members: [member] })).members
 
     await t.db.update(user).set({ name: "New Name" }).where(eq(user.id, member))
-    expect(await namesOf()).toEqual([{ id: member, name: "New Name" }])
+    expect(await namesOf()).toEqual([{ id: member, name: "New Name", username: null }])
+    await t.db.update(user).set({ username: "new-handle" }).where(eq(user.id, member))
+    expect(await namesOf()).toEqual([{ id: member, name: "New Name", username: "new-handle" }])
     await t.db.update(user).set({ banned: true }).where(eq(user.id, member))
     expect(await namesOf()).toEqual([])
     await t.db.delete(user).where(eq(user.id, member))

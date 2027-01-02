@@ -4,7 +4,6 @@ import type { Transaction } from "@/core/db"
 import { conversation, conversationReadState, message } from "@/core/db/schema/messaging"
 import { queueMessageActivity } from "../activity"
 import { decryptMessageText, encryptMessageText } from "../model/message-text"
-import { requireMentionsInConversation } from "./mentioned-members"
 
 /** The caller establishes permission to send. */
 type AppendMessageInput = {
@@ -66,8 +65,6 @@ export async function appendMessage(
 
   const retry = await findPreviousSend(tx, input)
   if (retry) return { ...retry, created: false }
-
-  await requireMentionsInConversation(tx, input.conversationId, input.text)
 
   const [allocated] = await tx
     .update(conversation)

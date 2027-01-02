@@ -15,14 +15,12 @@ export type ReferenceCandidate = Candidate & { date?: string }
 export function ReferencePicker({
   input,
   anchor,
-  participants,
   onSelect,
   onClose,
   style
 }: {
   input: ReferenceInput
   anchor: HTMLElement
-  participants?: Candidate[]
   onSelect: (candidate: ReferenceCandidate) => void
   onClose: () => void
   style?: CSSProperties
@@ -36,7 +34,7 @@ export function ReferencePicker({
   const [settled] = useDebouncedValue(query, { wait: 150 })
   const directory = useInfiniteQuery({
     ...directoryQuery({ page: 1, query: settled }),
-    enabled: kind === "members" && !participants && settled === query
+    enabled: kind === "members" && settled === query
   })
   const pages = useInfiniteQuery({
     ...pageCandidatesQuery(
@@ -49,11 +47,9 @@ export function ReferencePicker({
   const dateLabel = (date: string) => format.dateTime(new Date(date), { dateStyle: "medium" })
   const found: ReferenceCandidate[] =
     kind === "members"
-      ? participants
-        ? participants.filter(({ name, username }) => matchesReference(query, name, username ?? ""))
-        : query === settled
-          ? (directory.data?.pages.flatMap((page) => page.items) ?? [])
-          : []
+      ? query === settled
+        ? (directory.data?.pages.flatMap((page) => page.items) ?? [])
+        : []
       : flattenCandidates(kind, pages.data?.pages ?? []).filter(({ name, date }) =>
           matchesReference(query, name, dateLabel(date), date.slice(0, 10))
         )
@@ -65,10 +61,7 @@ export function ReferencePicker({
   useEffect(() => {
     if (loadPages && querySettled && (searchArchive || !found.length)) void fetchPage()
   }, [loadPages, querySettled, searchArchive, found.length, fetchPage])
-  const hasMore =
-    kind === "members"
-      ? !participants && query === settled && Boolean(directory.hasNextPage)
-      : Boolean(pages.hasNextPage)
+  const hasMore = kind === "members" ? query === settled && Boolean(directory.hasNextPage) : Boolean(pages.hasNextPage)
   const fetchMore = kind === "members" ? directory.fetchNextPage : fetchPage
   const fetchingMore = kind === "members" ? directory.isFetching : pages.isFetching
   function loadMore() {
@@ -119,9 +112,7 @@ export function ReferencePicker({
     }
   }, [anchor, active, id, options, onSelect, onClose, hasMore, fetchMore, fetchingMore])
   const loading =
-    kind === "members"
-      ? !participants && (query !== settled || directory.isPending)
-      : pages.isFetching || (searchArchive && loadPages)
+    kind === "members" ? query !== settled || directory.isPending : pages.isFetching || (searchArchive && loadPages)
   return (
     <div
       className="absolute bottom-full left-0 z-50 mb-1 w-72 max-w-full rounded-lg border bg-popover p-1 text-sm text-popover-foreground shadow-md"
@@ -170,9 +161,7 @@ export function ReferencePicker({
       {!options.length ? (
         <p className="px-3 py-2 text-xs text-muted-foreground">{t(loading ? "loading" : "noResults")}</p>
       ) : null}
-      {kind === "members" && !participants ? (
-        <p className="px-3 py-1 text-xs text-muted-foreground">{t("audience")}</p>
-      ) : null}
+      {kind === "members" ? <p className="px-3 py-1 text-xs text-muted-foreground">{t("audience")}</p> : null}
     </div>
   )
 }

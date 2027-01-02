@@ -14,7 +14,7 @@ export function resolveReferences(database: Database, userId: string, ids: Selec
       const actor = access.requirePermission({ action: "app.access" })
       const members = ids.members.length
         ? await tx
-            .select({ id: user.id, name: user.name, banned: user.banned })
+            .select({ id: user.id, name: user.name, username: user.username, banned: user.banned })
             .from(user)
             .where(inArray(user.id, ids.members))
         : []
@@ -33,7 +33,7 @@ export function resolveReferences(database: Database, userId: string, ids: Selec
         events,
         members: members
           .filter((member) => !member.banned && access.can({ action: "member.read", context: { member } }))
-          .map(({ id, name }) => ({ id, name }))
+          .map(({ id, name, username }) => ({ id, name, username }))
       }
     },
     database,

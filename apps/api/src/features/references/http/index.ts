@@ -36,7 +36,7 @@ const resolveReferencesRoute = createRoute({
               status: z.enum(["Published", "Cancelled"])
             })
           ),
-          members: z.array(z.object({ id: z.string(), name: z.string() }))
+          members: z.array(z.object({ id: z.string(), name: z.string(), username: z.string().nullable() }))
         })
         .openapi("VisibleReferences")
     ),

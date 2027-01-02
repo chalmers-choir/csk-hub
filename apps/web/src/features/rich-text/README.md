@@ -109,10 +109,12 @@ whose words live anywhere but `text` nodes is invisible to it.
 - **A Post or an Event** is an ordinary link. Type `/events/` or `/posts/` while writing a document or Message to find readable content by title or date. Selection inserts only the canonical URL, never the title. Editors and message composers immediately display the selected title. Readers resolve its current title under their own permissions; long titles are shortened and custom link labels are preserved. Alone in its paragraph it becomes a live card, so one link per
   paragraph makes a list. Within a sentence it stays a link. Messages show a card for every such link.
 - **A member** is the single character `@` linked to `/members/<id>#mention`. An editor that doesn't know mentions
-  keeps the link, and a link with words of its own is never a mention. The name is looked up when the document is
+  keeps the link, and a link with words of its own is never a mention. The username (or name when no username exists) is looked up when the document is
   shown, so it stays current and searching the text doesn't find it.
-- **In a Message** a mention is `@[<id>]` inside the encrypted text. The API refuses one of somebody outside the
-  Conversation.
+- **In a Message** mentions and internal links are atomic inline tokens in a plain-text editor. Mentions serialize to
+  `@[<id>]` and links to their URL in the existing encrypted text. Any readable member may be mentioned; only
+  current Conversation participants receive message notifications. No reference changes access. Backspace and Delete
+  remove the entire reference in both editors.
 
 `POST /references/resolve` returns only what the viewer may see. Anything else is left out without a reason: the link
 stays as written, and the mention reads "Unknown member".

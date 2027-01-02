@@ -1,10 +1,9 @@
 import { MAX_GROUP_NAME_LENGTH } from "@csk-hub/shared/features/messaging/model/group-conversation"
-import { MAX_MESSAGE_BODY_LENGTH } from "@csk-hub/shared/features/messaging/model/message-body"
 import { useSelector } from "@tanstack/react-form"
 import { useMutation } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
 import { PlusIcon, XIcon } from "lucide-react"
-import { type ReactNode, useState } from "react"
+import { lazy, Suspense, type ReactNode, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { useAppForm } from "@/shared/forms/Form"
 import { Button } from "@/shared/ui/base/button"
@@ -18,11 +17,15 @@ import {
   DialogTrigger
 } from "@/shared/ui/base/dialog"
 import { Input } from "@/shared/ui/base/input"
-import { MessageField } from "../composer/MessageField"
 import { startConversationMutation } from "../mutations"
 import { createMessageIdempotencyKey } from "../composer/idempotency-key"
 import { MemberSelection, type SelectedMember } from "../MemberSelection"
 import { FieldError } from "@/shared/ui/base/field"
+
+// Opening a profile or the inbox must not load the editing runtime.
+const MessageField = lazy(() =>
+  import("../composer/MessageField").then(({ MessageField }) => ({ default: MessageField }))
+)
 
 export function StartConversationDialog({
   initialMember,
@@ -95,6 +98,7 @@ function StartConversationForm({
     },
     onSubmit: ({ value: { members, name, text } }) => {
       const isGroup = members.length > 1
+      if (pending || !members.length || !(isGroup ? name : text).trim()) return
       start.mutate(
         {
           memberIds: members.map(({ id }) => id),
@@ -150,17 +154,15 @@ function StartConversationForm({
       ) : selected.length === 1 ? (
         <form.Field name="text">
           {(field) => (
-            <MessageField
-              participants={selected}
-              name={field.name}
-              aria-label={t("firstMessageLabel")}
-              placeholder={t("messagePlaceholder")}
-              value={field.state.value}
-              onChange={field.handleChange}
-              required
-              maxLength={MAX_MESSAGE_BODY_LENGTH}
-              disabled={pending}
-            />
+            <Suspense fallback={<div className="min-h-16 rounded-2xl bg-input/50" aria-hidden="true" />}>
+              <MessageField
+                aria-label={t("firstMessageLabel")}
+                placeholder={t("messagePlaceholder")}
+                value={field.state.value}
+                onChange={field.handleChange}
+                disabled={pending}
+              />
+            </Suspense>
           )}
         </form.Field>
       ) : null}
