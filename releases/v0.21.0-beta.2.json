@@ -1,0 +1,57 @@
+{
+  "version": "0.21.0-beta.2",
+  "date": "2027-01-02",
+  "locales": {
+    "en": {
+      "summary": "Starting conversations is easier, navigation is smoother, and sign-in recovery and session management are more reliable.",
+      "changes": [
+        {
+          "title": "Start conversations",
+          "description": "Choose members and open a direct chat or create a group without sending a first message. Existing chats open directly, and new chats have a welcoming introduction."
+        },
+        {
+          "title": "Smoother navigation",
+          "description": "A page animates in once, even when it first needs a loading screen. The content replaces its skeleton without another transition."
+        },
+        {
+          "title": "Account sessions",
+          "description": "See and manage remembered devices throughout your signed-in session. If Hub cannot check your session, retry or return to sign-in instead of getting stuck."
+        }
+      ]
+    },
+    "sv": {
+      "summary": "Det är enklare att starta konversationer, navigeringen är smidigare och hanteringen av inloggning och sessioner är mer tillförlitlig.",
+      "changes": [
+        {
+          "title": "Starta konversationer",
+          "description": "Välj medlemmar och öppna en direktkonversation eller skapa en grupp utan att skicka ett första meddelande. Befintliga konversationer öppnas direkt, och nya konversationer får en välkomnande introduktion."
+        },
+        {
+          "title": "Smidigare navigering",
+          "description": "En sida animeras in en gång, även när den först behöver visa en laddningsvy. Innehållet ersätter laddningsvyn utan en ny övergång."
+        },
+        {
+          "title": "Inloggning och sessioner",
+          "description": "Se och hantera ihågkomna enheter under hela din inloggade session. Om Hub inte kan kontrollera din session kan du försöka igen eller gå till inloggningen."
+        }
+      ]
+    },
+    "de": {
+      "summary": "Unterhaltungen lassen sich einfacher starten, die Navigation ist flüssiger und Anmeldung sowie Sitzungsverwaltung sind zuverlässiger.",
+      "changes": [
+        {
+          "title": "Unterhaltungen starten",
+          "description": "Wähle Mitglieder aus und öffne einen Direktchat oder erstelle eine Gruppe, ohne zuerst eine Nachricht zu senden. Bestehende Chats öffnen sich direkt, neue Chats begrüßen dich mit einer Einführung."
+        },
+        {
+          "title": "Flüssigere Navigation",
+          "description": "Eine Seite wird nur einmal animiert, auch wenn sie zunächst eine Ladeansicht benötigt. Der Inhalt ersetzt die Ladeansicht ohne einen weiteren Übergang."
+        },
+        {
+          "title": "Anmeldung und Sitzungen",
+          "description": "Verwalte angemeldete Geräte während der gesamten Sitzung. Wenn Hub deine Sitzung nicht prüfen kann, kannst du es erneut versuchen oder zur Anmeldung wechseln."
+        }
+      ]
+    }
+  }
+}
