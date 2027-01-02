@@ -1,5 +1,3 @@
-import { applicationApi } from "@chalmers-choir/api"
-import { fetchWithRequestId } from "@chalmers-choir/logging"
 import { checkReuseMs, createCheckRunner } from "@chalmers-choir/maintenance/checks"
 import type { Storage } from "@chalmers-choir/storage"
 import { createConfiguredAuth } from "@/core/auth"
@@ -8,12 +6,11 @@ import { createStorage } from "@/core/config/storage"
 import { createDb } from "@/core/db"
 import { type AuthMailer, authMailer } from "@/core/email"
 import { runtimeFeatureChecks } from "@/core/feature-checks"
-import { type ApiHost, createRequestResolver } from "@/core/http"
+import { type ApiHost, createRequestResolver, createServiceVerification } from "@/core/http"
 import { type ConnectActivityBroker, connectActivityBroker } from "@/core/realtime/broker"
 import type { ActivityDeliveryDeps } from "@/core/realtime/delivery-access"
 import { createOpsReceiver } from "@/core/ops/receiver"
 import { createFileStorage } from "@/core/storage"
-import { memberAvatarReadScope } from "@/features/members/avatar"
 import { conversationActivityPolicy } from "@/features/messaging/activity"
 
 /** How a process delivers the outbox. `wake` starts delivery after a write commits. */
@@ -68,10 +65,7 @@ export function createHost<D extends Delivery>(
     auth,
     storage: files,
     ops,
-    verifyAvatarRead:
-      env.runtime.mode === "deployed"
-        ? applicationApi(env.runtime).verifier(memberAvatarReadScope, { fetch: fetchWithRequestId })
-        : undefined,
+    verifyService: createServiceVerification(env.runtime),
     database,
     // Writes must come from the public origin browsers use; Hub's own servers send it too.
     publicOrigin: new URL(env.APP_ORIGIN).origin,

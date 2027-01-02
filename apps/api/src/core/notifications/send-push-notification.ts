@@ -1,6 +1,6 @@
 import https from "node:https"
 import { app } from "@csk-hub/shared/core/config/app"
-import { parseSafeInternalPath } from "@csk-hub/shared/core/navigation/navigation-utils"
+import { parseApplicationUrl, parseSafeInternalPath } from "@csk-hub/shared/core/navigation/navigation-utils"
 import { and, eq, getTableColumns, inArray, isNull, or, type SQL, sql } from "drizzle-orm"
 import * as webpush from "web-push"
 import { getEnv } from "@/core/config/env"
@@ -92,13 +92,13 @@ async function deliverOne(database: Database, stored: StoredSubscription, payloa
   return { accepted: category === undefined, category, statusCode, bookkeepingFailed }
 }
 
-/** A notification may only lead into this app, so its url is sent as a normalized internal path. */
+/** A notification may only lead into Hub, as a normalized path, or into another CSK application. */
 function toPayload({ title, body, url, tag }: PushNotification) {
-  const path = url === undefined ? undefined : parseSafeInternalPath(url)
-  if (url !== undefined && path === undefined) {
-    throw new Error(`A push notification url must be a same-origin path, not ${url}`)
+  const target = parseSafeInternalPath(url) ?? parseApplicationUrl(url)
+  if (url !== undefined && target === undefined) {
+    throw new Error(`A push notification url must be a path in Hub or a CSK application's URL, not ${url}`)
   }
-  return JSON.stringify({ title: title || app.name, body, url: path, tag })
+  return JSON.stringify({ title: title || app.name, body, url: target, tag })
 }
 
 async function sendToSubscriptions(

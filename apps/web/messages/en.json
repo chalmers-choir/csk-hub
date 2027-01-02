@@ -216,7 +216,7 @@
       "retention": {
         "title": "How long data is kept",
         "body": "We keep account data while it is needed to provide access and administer choir membership. Deactivating an account ends its sessions and blocks sign-in. The account, membership history and content stay in the Hub and the account can be reactivated. The Hub has no automatic account deletion deadline after deactivation. We keep shared choir records for as long as they are needed to organise activities and preserve their history.",
-        "details": "Invitation and password recovery links expire after one hour; email verification links after five minutes. Expired links cannot be used. Activity deliveries older than seven days are eligible for automatic cleanup when the delivery worker runs. Operational logs can include request paths, status codes and email addresses associated with some account emails. The handling of logs, operational backups and data already delivered to other services depends on the systems involved. Contact us for retention details that apply to your data."
+        "details": "Invitation and password recovery links expire after one hour; email verification links after five minutes. Expired links cannot be used. Activity deliveries older than seven days are eligible for automatic cleanup when the delivery worker runs. Operational logs can include request paths, status codes and email addresses associated with some account emails. Browser error reports help diagnose technical failures and contain only an error category and optionally a numeric identifier of the application bundle with its line and column, not raw error messages, page URLs or account and session details. The handling of logs, operational backups and data already delivered to other services depends on the systems involved. Contact us for retention details that apply to your data."
       },
       "erasure": {
         "title": "What account erasure removes",
@@ -2071,7 +2071,7 @@
   },
   "ChangeLog": {
     "title": "Change log",
-    "description": "Changes to Groups, Memberships, Positions and membership status. Changes made before the log was introduced are not here, and nothing in it can be edited.",
+    "description": "Changes to the organisation, membership and access. Changes made before logging was introduced are not here, and nothing in the log can be edited.",
     "member": "Member",
     "everyone": "Everyone",
     "empty": "No changes yet.",
@@ -2084,6 +2084,26 @@
     "after": "After",
     "by": "By {actor}",
     "byAs": "By {actor}, signed in as {user}",
-    "erasedActor": "an erased member"
+    "erasedActor": "an erased member",
+    "client": "Client: {name}",
+    "resource": "API resource: {name}",
+    "clientUpdated": "Client settings updated",
+    "secretRotated": "Client secret rotated",
+    "roles": "Roles: {roles}",
+    "roleAdmin": "Admin",
+    "roleMember": "Member",
+    "accountActive": "Active account",
+    "accountInactive": "Deactivated account",
+    "twoFactorEnabled": "Two-factor authentication enabled",
+    "twoFactorDisabled": "Two-factor authentication reset",
+    "loginClient": "Login client",
+    "serviceClient": "Service client",
+    "enabled": "Enabled",
+    "disabled": "Disabled",
+    "redirects": "Redirects: {values}",
+    "scopes": "Scopes: {values}",
+    "claims": "Claim groups: {values}",
+    "serviceScopes": "Service scopes: {values}",
+    "none": "None"
   }
 }

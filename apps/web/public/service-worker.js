@@ -1,3 +1,6 @@
+// Otherwise an open Hub window keeps the previous worker, which may not know where a new notification leads.
+self.addEventListener("install", () => self.skipWaiting())
+
 self.addEventListener("push", (event) => {
   if (event.data) {
     const data = event.data.json()
@@ -14,10 +17,19 @@ self.addEventListener("push", (event) => {
   }
 })
 
+function isOtherApplication({ protocol, hostname, origin }) {
+  const isCsk = hostname === "chalmerssangkor.se" || hostname.endsWith(".chalmerssangkor.se")
+  return protocol === "https:" && isCsk && origin !== self.location.origin
+}
+
 self.addEventListener("notificationclick", (event) => {
   event.notification.close()
-  // The server only sends internal paths; still refuse anything that resolves off this origin.
+  // The server only sends paths in Hub and URLs in other CSK applications; still refuse anything else.
   const target = new URL(event.notification.data?.url || "/", self.location.origin)
+  if (isOtherApplication(target)) {
+    event.waitUntil(clients.openWindow(target.href))
+    return
+  }
   const url = target.origin === self.location.origin ? target.href : new URL("/", self.location.origin).href
   event.waitUntil(
     clients.matchAll({ type: "window", includeUncontrolled: true }).then(async (windows) => {

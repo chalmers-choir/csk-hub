@@ -1,5 +1,5 @@
 import { oauthProviderAuthServerMetadata } from "@better-auth/oauth-provider"
-import { requestLogger } from "@chalmers-choir/logging/hono"
+import { browserErrorReporter, requestLogger } from "@chalmers-choir/logging/hono"
 import {
   type ApiHost,
   apiError,
@@ -12,6 +12,7 @@ import {
   requireHubOriginForWrites
 } from "@/core/http"
 import { logger } from "@/core/logging"
+import { browserErrorsRoute } from "./browser-errors"
 import { domainErrors } from "./domain-errors"
 import { healthRouter } from "./health"
 import { opsRouter } from "./ops"
@@ -26,6 +27,7 @@ export function createApi(host: ApiHost) {
   const api = createRouter()
     .use(requestLogger(logger))
     .route("/", healthRouter(database))
+    .post(browserErrorsRoute.path, browserErrorReporter({ logger, origin: publicOrigin }))
     .route("/", opsRouter(host.ops))
     // RFC 8414 places this document at the root even though the issuer is mounted at /api/auth.
     .get("/.well-known/oauth-authorization-server/api/auth", (c) => authorizationServerMetadata(c.req.raw))

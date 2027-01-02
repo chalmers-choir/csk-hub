@@ -1,4 +1,5 @@
 import { createRouter } from "@/core/http"
+import { browserErrorsRoute } from "./browser-errors"
 import { healthRoute } from "./health"
 import { opsRouter } from "./ops"
 import { APPLICATION_API_PREFIX, mountRoutes, REALTIME_ACK_PATH } from "./routes"
@@ -19,6 +20,7 @@ const apiErrorContent = { "application/json": { schema: { $ref: "#/components/sc
 export function getApiContract() {
   const routes = mountRoutes(createRouter(), { connectBroker: null })
   routes.openAPIRegistry.registerPath(healthRoute)
+  routes.openAPIRegistry.registerPath(browserErrorsRoute)
   routes.route("/", opsRouter())
   const document = routes.getOpenAPIDocument({ openapi: "3.0.3", info: openApiInfo })
 

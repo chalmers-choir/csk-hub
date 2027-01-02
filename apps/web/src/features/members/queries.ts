@@ -1,6 +1,7 @@
 import { getMemberProfile, getProfileEditor, listMembers } from "@csk-hub/api-client"
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query"
 import { z } from "zod"
+import { BRIEFLY_FRESH } from "@/core/api-client/freshness"
 import { read } from "@/core/api-client/result"
 import { searchParam } from "@/core/navigation/search"
 
@@ -40,6 +41,7 @@ export function directoryRequest({ query, page }: z.output<typeof directorySearc
 export function directoryQuery(search: DirectorySearch) {
   return infiniteQueryOptions({
     queryKey: [...membersQueryKey, "directory", search.query],
+    staleTime: BRIEFLY_FRESH,
     initialPageParam: 1,
     queryFn: ({ pageParam }) => read(listMembers({ query: { query: search.query, page: pageParam } })),
     getNextPageParam: (page) => (page.page < page.totalPages ? page.page + 1 : undefined)

@@ -1,11 +1,13 @@
 import type { Locale } from "@csk-hub/shared/core/i18n/locales"
 import { useQueryErrorResetBoundary } from "@tanstack/react-query"
 import { type ErrorComponentProps, Link, type NotFoundRouteProps, notFound, useRouter } from "@tanstack/react-router"
+import { useEffect } from "react"
 import { isUnavailable } from "@/core/api-client/result"
 import { useTranslations } from "@/core/i18n/translations"
 import { buttonVariants } from "@/shared/ui/base/button"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@/shared/ui/base/empty"
 import { Spinner } from "@/shared/ui/base/spinner"
+import { reportBrowserError } from "./browser-errors"
 import { useDeploymentRecovery } from "./use-deployment-recovery"
 
 function ErrorScreen({ title, description, retry }: { title: string; description: string; retry?: () => void }) {
@@ -109,6 +111,9 @@ export function RouteError({ error, reset }: ErrorComponentProps) {
   const router = useRouter()
   const queries = useQueryErrorResetBoundary()
   const recovering = useDeploymentRecovery(error)
+  useEffect(() => {
+    if (!recovering) reportBrowserError(error)
+  }, [error, recovering])
   if (isUnavailable(error)) return <NotFoundScreen />
   if (recovering) return <PendingScreen />
   return (

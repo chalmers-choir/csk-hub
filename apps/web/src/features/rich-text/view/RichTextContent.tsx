@@ -1,5 +1,6 @@
-import { type RichTextDocument, safeLinkHref } from "@csk-hub/shared/features/rich-text/document"
-import { photoUrl } from "@csk-hub/shared/features/rich-text/document"
+import type { RichTextDocument } from "@csk-hub/shared/features/rich-text/document"
+import { photoUrl } from "@csk-hub/shared/features/rich-text/document/photo"
+import { safeLinkHref } from "@csk-hub/shared/features/rich-text/document/safe-link-href"
 import {
   type JSONMarkType,
   type JSONNodeType,

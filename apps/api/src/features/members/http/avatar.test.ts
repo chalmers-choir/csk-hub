@@ -255,10 +255,11 @@ describeWithDatabase("Profile pictures", database, (t) => {
       override: (host) => ({
         ...host,
         storage: files,
-        verifyAvatarRead: createServiceVerifier(
-          { issuer, resource: origin, scope: memberAvatarReadScope },
-          { fetch: async (url, init) => serviceHub.api.request(url, init) }
-        )
+        verifyService: (scope, authorization) =>
+          createServiceVerifier(
+            { issuer, resource: origin, scope },
+            { fetch: async (url, init) => serviceHub.api.request(url, init) }
+          )(authorization)
       })
     })
     const { cookie: adminCookie } = await serviceHub.signedIn({ role: "admin" })

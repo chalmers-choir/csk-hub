@@ -2,6 +2,7 @@ import type { Hono, Schema } from "hono"
 import { type ApiEnv, createRouter } from "@/core/http"
 import { createRealtimeRouter, type RealtimeRouterOptions } from "@/core/realtime/http"
 import { accountRouter } from "@/features/account/http"
+import { applicationsRouter } from "@/features/applications/http"
 import { changeLogRouter } from "@/features/change-log/http"
 import { eventsRouter } from "@/features/events/http"
 import { memberHistoryRouter } from "@/features/member-history/http"
@@ -28,7 +29,7 @@ export const REALTIME_ACK_PATH = `${REALTIME_PREFIX}/ack`
  *
  * Every operation here declares `requireMember`, which admits only an active User, except
  * `removePushSubscription`, which a User no longer active may still call when signing out,
- * and `getMemberAvatarForService`, which verifies its own service token.
+ * and those that declare `requireService`, which admits another application's service token.
  * Realtime, mounted beside these, resolves the request itself, so it can answer 204 instead of 401.
  */
 export const applicationRoutes = createRouter()
@@ -47,6 +48,7 @@ export const applicationRoutes = createRouter()
   .route("/", usersRouter)
   .route("/", changeLogRouter)
   .route("/", broadcastsRouter)
+  .route("/", applicationsRouter)
 
 /**
  * Mounts realtime and the application routes on `router`. `createApi` serves what this mounts and

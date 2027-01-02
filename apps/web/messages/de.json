@@ -216,7 +216,7 @@
       "retention": {
         "title": "Speicherdauer",
         "body": "Wir speichern Kontodaten so lange, wie sie für den Zugang und die Mitgliederverwaltung gebraucht werden. Eine Deaktivierung beendet die Sitzungen und sperrt die Anmeldung. Das Konto, der Mitgliedschaftsverlauf und Inhalte bleiben im Hub und das Konto kann wieder aktiviert werden. Der Hub löscht deaktivierte Konten nicht nach einer festgelegten Frist automatisch. Wir speichern gemeinsame Chordaten so lange, wie sie für die Organisation der Aktivitäten und die Dokumentation ihrer Geschichte erforderlich sind.",
-        "details": "Einladungs- und Passwort-Links laufen nach einer Stunde ab, E-Mail-Bestätigungslinks nach fünf Minuten. Abgelaufene Links sind ungültig. Zustelldaten, die älter als sieben Tage sind, können automatisch bereinigt werden, wenn der Zustelldienst läuft. Betriebsprotokolle können Anfragepfade, Statuscodes und E-Mail-Adressen enthalten, die mit bestimmten Kontonachrichten zusammenhängen. Die Aufbewahrung von Protokollen, betrieblichen Sicherungskopien und bereits weitergegebenen Daten richtet sich nach den beteiligten Systemen. Kontaktiere uns, wenn du wissen möchtest, welche Fristen für deine Daten gelten."
+        "details": "Einladungs- und Passwort-Links laufen nach einer Stunde ab, E-Mail-Bestätigungslinks nach fünf Minuten. Abgelaufene Links sind ungültig. Zustelldaten, die älter als sieben Tage sind, können automatisch bereinigt werden, wenn der Zustelldienst läuft. Betriebsprotokolle können Anfragepfade, Statuscodes und E-Mail-Adressen enthalten, die mit bestimmten Kontonachrichten zusammenhängen. Browser-Fehlerberichte helfen bei der technischen Fehlersuche und enthalten ausschließlich eine Fehlerkategorie und gegebenenfalls eine numerische Kennung des Programmcodes mit Zeile und Spalte, keine ursprünglichen Fehlermeldungen, Seiten-URLs oder Konto- und Sitzungsdaten. Die Aufbewahrung von Protokollen, betrieblichen Sicherungskopien und bereits weitergegebenen Daten richtet sich nach den beteiligten Systemen. Kontaktiere uns, wenn du wissen möchtest, welche Fristen für deine Daten gelten."
       },
       "erasure": {
         "title": "Was bei der Kontolöschung entfernt wird",
@@ -2071,7 +2071,7 @@
   },
   "ChangeLog": {
     "title": "Änderungen",
-    "description": "Änderungen an Gruppen, Mitgliedschaften, Ämtern und Mitgliedsstatus. Änderungen aus der Zeit vor dem Protokoll fehlen, und nichts darin lässt sich bearbeiten.",
+    "description": "Änderungen an Organisation, Mitgliedschaften und Zugriff. Änderungen vor Einführung des Protokolls werden nicht angezeigt; nichts im Protokoll kann bearbeitet werden.",
     "member": "Mitglied",
     "everyone": "Alle",
     "empty": "Noch keine Änderungen.",
@@ -2084,6 +2084,26 @@
     "after": "Nachher",
     "by": "Von {actor}",
     "byAs": "Von {actor}, angemeldet als {user}",
-    "erasedActor": "einem gelöschten Mitglied"
+    "erasedActor": "einem gelöschten Mitglied",
+    "client": "Client: {name}",
+    "resource": "API-Ressource: {name}",
+    "clientUpdated": "Client-Einstellungen aktualisiert",
+    "secretRotated": "Client-Geheimnis erneuert",
+    "roles": "Rollen: {roles}",
+    "roleAdmin": "Administrator",
+    "roleMember": "Mitglied",
+    "accountActive": "Aktives Konto",
+    "accountInactive": "Deaktiviertes Konto",
+    "twoFactorEnabled": "Zwei-Faktor-Authentifizierung aktiviert",
+    "twoFactorDisabled": "Zwei-Faktor-Authentifizierung zurückgesetzt",
+    "loginClient": "Anmelde-Client",
+    "serviceClient": "Dienst-Client",
+    "enabled": "Aktiviert",
+    "disabled": "Deaktiviert",
+    "redirects": "Weiterleitungen: {values}",
+    "scopes": "Berechtigungen: {values}",
+    "claims": "Claim-Gruppen: {values}",
+    "serviceScopes": "Dienstberechtigungen: {values}",
+    "none": "Keine"
   }
 }

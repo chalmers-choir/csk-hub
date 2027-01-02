@@ -216,7 +216,7 @@
       "retention": {
         "title": "Hur länge uppgifter sparas",
         "body": "Vi sparar kontouppgifter så länge de behövs för åtkomst och medlemsadministration. Avaktivering avslutar kontots sessioner och spärrar inloggning. Kontot, medlemshistoriken och innehållet finns kvar i Hub och kontot kan återaktiveras. Hub har ingen automatisk tidsgräns för radering efter avaktivering. Vi sparar gemensamma köruppgifter så länge de behövs för att organisera verksamheten och bevara dess historik.",
-        "details": "Inbjudningslänkar och länkar för lösenordsåterställning gäller i en timme; e-postverifieringslänkar gäller i fem minuter. En utgången länk går inte att använda. Leveransposter som är äldre än sju dagar rensas automatiskt när leveranstjänsten körs. Driftloggar kan innehålla sökvägar, statuskoder och e-postadresser som hör till vissa kontomeddelanden. Hanteringen av loggar, driftens säkerhetskopior och uppgifter som redan lämnats till andra tjänster beror på vilka system som används. Kontakta oss om du vill veta vilka lagringstider som gäller för dina uppgifter."
+        "details": "Inbjudningslänkar och länkar för lösenordsåterställning gäller i en timme; e-postverifieringslänkar gäller i fem minuter. En utgången länk går inte att använda. Leveransposter som är äldre än sju dagar rensas automatiskt när leveranstjänsten körs. Driftloggar kan innehålla sökvägar, statuskoder och e-postadresser som hör till vissa kontomeddelanden. Felrapporter från webbläsaren hjälper oss att felsöka tekniska problem och innehåller enbart en felkategori och eventuellt ett numeriskt id för programmets kodpaket samt rad och kolumn, inte ursprungliga felmeddelanden, sidadresser eller konto- och sessionsuppgifter. Hanteringen av loggar, driftens säkerhetskopior och uppgifter som redan lämnats till andra tjänster beror på vilka system som används. Kontakta oss om du vill veta vilka lagringstider som gäller för dina uppgifter."
       },
       "erasure": {
         "title": "Vad som tas bort vid radering",
@@ -2071,7 +2071,7 @@
   },
   "ChangeLog": {
     "title": "Ändringslogg",
-    "description": "Ändringar av grupper, medlemskap, poster och medlemsstatus. Ändringar från före loggen finns inte med, och inget i den kan redigeras.",
+    "description": "Ändringar i organisationen, medlemskap och åtkomst. Ändringar som gjordes innan loggen infördes visas inte, och inget i loggen kan redigeras.",
     "member": "Medlem",
     "everyone": "Alla",
     "empty": "Inga ändringar än.",
@@ -2084,6 +2084,26 @@
     "after": "Efter",
     "by": "Av {actor}",
     "byAs": "Av {actor}, inloggad som {user}",
-    "erasedActor": "en raderad medlem"
+    "erasedActor": "en raderad medlem",
+    "client": "Klient: {name}",
+    "resource": "API-resurs: {name}",
+    "clientUpdated": "Klientinställningar uppdaterade",
+    "secretRotated": "Klienthemlighet bytt",
+    "roles": "Roller: {roles}",
+    "roleAdmin": "Administratör",
+    "roleMember": "Medlem",
+    "accountActive": "Aktivt konto",
+    "accountInactive": "Inaktiverat konto",
+    "twoFactorEnabled": "Tvåfaktorsautentisering aktiverad",
+    "twoFactorDisabled": "Tvåfaktorsautentisering återställd",
+    "loginClient": "Inloggningsklient",
+    "serviceClient": "Tjänsteklient",
+    "enabled": "Aktiverad",
+    "disabled": "Inaktiverad",
+    "redirects": "Omdirigeringar: {values}",
+    "scopes": "Behörigheter: {values}",
+    "claims": "Claim-grupper: {values}",
+    "serviceScopes": "Tjänstebehörigheter: {values}",
+    "none": "Inga"
   }
 }

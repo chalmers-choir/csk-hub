@@ -2613,7 +2613,8 @@ export type ChangeLogPage = {
 export type Change = {
     id: number;
     at: string;
-    kind: 'membership' | 'appointment' | 'association' | 'group' | 'account';
+    kind: 'membership' | 'appointment' | 'association' | 'group' | 'account' | 'oidc-client' | 'api-resource';
+    command: string;
     /**
      * Who made the change; null once they are erased.
      */
@@ -2659,10 +2660,17 @@ export type Change = {
          * Exclusive.
          */
         endDate?: string | null;
-        /**
-         * False for an archived Group.
-         */
         active?: boolean;
+        roles?: Array<'user' | 'admin'>;
+        twoFactorEnabled?: boolean;
+        name?: string | null;
+        clientType?: 'login' | 'service';
+        disabled?: boolean;
+        identifier?: string;
+        redirectUrls?: Array<string>;
+        scopes?: Array<string>;
+        claimGroups?: Array<'website-access' | 'bookie-access' | 'klokkylen-access' | 'utantill-access'>;
+        clientCredentialsScopes?: Array<string>;
     } | null;
     /**
      * Null when the record was removed.
@@ -2688,10 +2696,17 @@ export type Change = {
          * Exclusive.
          */
         endDate?: string | null;
-        /**
-         * False for an archived Group.
-         */
         active?: boolean;
+        roles?: Array<'user' | 'admin'>;
+        twoFactorEnabled?: boolean;
+        name?: string | null;
+        clientType?: 'login' | 'service';
+        disabled?: boolean;
+        identifier?: string;
+        redirectUrls?: Array<string>;
+        scopes?: Array<string>;
+        claimGroups?: Array<'website-access' | 'bookie-access' | 'klokkylen-access' | 'utantill-access'>;
+        clientCredentialsScopes?: Array<string>;
     } | null;
 };
 
@@ -2723,6 +2738,54 @@ export type BroadcastRecipients = {
         email: string;
     }>;
     requiresPush: boolean;
+};
+
+export type ApplicationNotificationQueued = {
+    queued: number;
+};
+
+export type ApplicationNotification = {
+    /**
+     * Hub User IDs: the `sub` from sign-in. Unknown and deactivated Users are skipped.
+     */
+    userIds: Array<string>;
+    /**
+     * The application's own name for what Users can turn on or off.
+     */
+    category: string;
+    /**
+     * Whether Users who never chose get the category. False makes it opt-in.
+     */
+    enabledByDefault?: boolean;
+    title: string;
+    /**
+     * Shown on lock screens, so leave out anything private.
+     */
+    body: string;
+    /**
+     * The page to open: an absolute path in the application, in this Hub's environment.
+     */
+    path: string;
+    /**
+     * Names the occurrence. Repeating it within seven days never notifies a User twice.
+     */
+    idempotencyKey: string;
+};
+
+export type ApplicationNotificationChoices = {
+    /**
+     * Whether the User wants each category. One they never chose is absent.
+     */
+    categories: {
+        [key: string]: boolean;
+    };
+};
+
+export type AccessHolders = {
+    items: Array<{
+        userId: string;
+        roles: Array<string>;
+    }>;
 };
 
 export type StreamActivityData = {
@@ -3311,7 +3374,7 @@ export type GetMemberAvatarForServiceErrors = {
         code: 'invalid_token';
     };
     /**
-     * Missing avatar scope
+     * The service token lacks the scope
      */
     403: {
         code: 'insufficient_scope';
@@ -7971,6 +8034,208 @@ export type SearchBroadcastRecipientsResponses = {
 
 export type SearchBroadcastRecipientsResponse = SearchBroadcastRecipientsResponses[keyof SearchBroadcastRecipientsResponses];
 
+export type SendApplicationNotificationData = {
+    body: ApplicationNotification;
+    path: {
+        application: 'csk-bookie' | 'csk-ops' | 'chalmers-sangkor' | 'klokkylen' | 'utantill';
+    };
+    query?: never;
+    url: '/api/v1/applications/{application}/notifications';
+};
+
+export type SendApplicationNotificationErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * Invalid or missing service token
+     */
+    401: {
+        code: 'invalid_token';
+    };
+    /**
+     * The service token lacks the scope
+     */
+    403: {
+        code: 'insufficient_scope';
+    };
+    /**
+     * The resource does not exist or is not visible to the current User.
+     */
+    404: ApiError;
+    /**
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
+     */
+    413: ApiError;
+    /**
+     * Delivery or token verification unavailable. Nothing was queued.
+     */
+    503: {
+        code: 'DELIVERY_UNAVAILABLE' | 'hub_unavailable';
+    };
+};
+
+export type SendApplicationNotificationError = SendApplicationNotificationErrors[keyof SendApplicationNotificationErrors];
+
+export type SendApplicationNotificationResponses = {
+    /**
+     * Hub will deliver it. `queued` counts the Users this request added: not those who declined or already have it.
+     */
+    202: ApplicationNotificationQueued;
+};
+
+export type SendApplicationNotificationResponse = SendApplicationNotificationResponses[keyof SendApplicationNotificationResponses];
+
+export type ReadApplicationNotificationChoicesData = {
+    body?: never;
+    path: {
+        application: 'csk-bookie' | 'csk-ops' | 'chalmers-sangkor' | 'klokkylen' | 'utantill';
+        userId: string;
+    };
+    query?: never;
+    url: '/api/v1/applications/{application}/notification-preferences/{userId}';
+};
+
+export type ReadApplicationNotificationChoicesErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * Invalid or missing service token
+     */
+    401: {
+        code: 'invalid_token';
+    };
+    /**
+     * The service token lacks the scope
+     */
+    403: {
+        code: 'insufficient_scope';
+    };
+    /**
+     * No such application or active User.
+     */
+    404: ApiError;
+    /**
+     * Token verification unavailable
+     */
+    503: {
+        code: 'hub_unavailable';
+    };
+};
+
+export type ReadApplicationNotificationChoicesError = ReadApplicationNotificationChoicesErrors[keyof ReadApplicationNotificationChoicesErrors];
+
+export type ReadApplicationNotificationChoicesResponses = {
+    /**
+     * The User's choices.
+     */
+    200: ApplicationNotificationChoices;
+};
+
+export type ReadApplicationNotificationChoicesResponse = ReadApplicationNotificationChoicesResponses[keyof ReadApplicationNotificationChoicesResponses];
+
+export type SaveApplicationNotificationChoicesData = {
+    body: ApplicationNotificationChoices;
+    path: {
+        application: 'csk-bookie' | 'csk-ops' | 'chalmers-sangkor' | 'klokkylen' | 'utantill';
+        userId: string;
+    };
+    query?: never;
+    url: '/api/v1/applications/{application}/notification-preferences/{userId}';
+};
+
+export type SaveApplicationNotificationChoicesErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * Invalid or missing service token
+     */
+    401: {
+        code: 'invalid_token';
+    };
+    /**
+     * The service token lacks the scope
+     */
+    403: {
+        code: 'insufficient_scope';
+    };
+    /**
+     * No such application or active User.
+     */
+    404: ApiError;
+    /**
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
+     */
+    413: ApiError;
+    /**
+     * Token verification unavailable
+     */
+    503: {
+        code: 'hub_unavailable';
+    };
+};
+
+export type SaveApplicationNotificationChoicesError = SaveApplicationNotificationChoicesErrors[keyof SaveApplicationNotificationChoicesErrors];
+
+export type SaveApplicationNotificationChoicesResponses = {
+    /**
+     * Saved. Applies to notifications sent from now on.
+     */
+    204: void;
+};
+
+export type SaveApplicationNotificationChoicesResponse = SaveApplicationNotificationChoicesResponses[keyof SaveApplicationNotificationChoicesResponses];
+
+export type ListAccessHoldersData = {
+    body?: never;
+    path?: never;
+    query: {
+        app: 'chalmers-sangkor' | 'csk-bookie' | 'klokkylen' | 'utantill';
+    };
+    url: '/api/v1/access';
+};
+
+export type ListAccessHoldersErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * Invalid or missing service token
+     */
+    401: {
+        code: 'invalid_token';
+    };
+    /**
+     * The service token lacks the scope
+     */
+    403: {
+        code: 'insufficient_scope';
+    };
+    /**
+     * Token verification unavailable
+     */
+    503: {
+        code: 'hub_unavailable';
+    };
+};
+
+export type ListAccessHoldersError = ListAccessHoldersErrors[keyof ListAccessHoldersErrors];
+
+export type ListAccessHoldersResponses = {
+    /**
+     * Everyone with a role now.
+     */
+    200: AccessHolders;
+};
+
+export type ListAccessHoldersResponse = ListAccessHoldersResponses[keyof ListAccessHoldersResponses];
+
 export type GetHealthData = {
     body?: never;
     path?: never;
@@ -8003,6 +8268,56 @@ export type GetHealthResponses = {
 };
 
 export type GetHealthResponse = GetHealthResponses[keyof GetHealthResponses];
+
+export type ReportBrowserErrorData = {
+    body: {
+        kind: 'Error' | 'TypeError' | 'ReferenceError' | 'RangeError' | 'SyntaxError' | 'EvalError' | 'URIError' | 'AggregateError';
+    } | {
+        kind: 'Error' | 'TypeError' | 'ReferenceError' | 'RangeError' | 'SyntaxError' | 'EvalError' | 'URIError' | 'AggregateError';
+        asset: number;
+        line: number;
+        column: number;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/browser-errors';
+};
+
+export type ReportBrowserErrorErrors = {
+    /**
+     * Malformed JSON or invalid report.
+     */
+    400: unknown;
+    /**
+     * Missing or mismatched Origin.
+     */
+    403: unknown;
+    /**
+     * Report body did not arrive in time.
+     */
+    408: unknown;
+    /**
+     * Report exceeds 1024 bytes.
+     */
+    413: unknown;
+    /**
+     * Unsupported content type.
+     */
+    415: unknown;
+    /**
+     * Report limit reached.
+     */
+    429: unknown;
+};
+
+export type ReportBrowserErrorResponses = {
+    /**
+     * Accepted.
+     */
+    204: void;
+};
+
+export type ReportBrowserErrorResponse = ReportBrowserErrorResponses[keyof ReportBrowserErrorResponses];
 
 export type RunOpsStorageCleanupData = {
     body: {
