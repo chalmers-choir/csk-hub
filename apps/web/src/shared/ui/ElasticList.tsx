@@ -1,0 +1,92 @@
+import { type ReactNode, useEffect, useRef } from "react"
+import { cn } from "@/shared/utils"
+
+const EDGE = 24
+const SLOP = 8
+const MAX_DISTANCE = 64
+
+/** Rubber-band the list alone on phones, without moving its sticky toolbar or refreshing any data. */
+export function ElasticList({ children, className }: { children: ReactNode; className?: string }) {
+  const ref = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const element = ref.current
+    const scroller = element?.closest<HTMLElement>(".page-scroller")
+    if (!element || !scroller) return
+    let start: { id: number; x: number; y: number; top: boolean; bottom: boolean } | null = null
+    let direction = 0
+
+    function reset() {
+      start = null
+      direction = 0
+      if (!element) return
+      element.dataset.elasticList = "idle"
+      element.style.removeProperty("transform")
+    }
+
+    function touchStart(event: TouchEvent) {
+      reset()
+      if (!element?.getClientRects().length || !scroller || !matchMedia("(width < 48rem)").matches) return
+      if (event.touches.length !== 1) return
+      if (
+        event.target instanceof Element &&
+        event.target.closest("[data-list-toolbar], input, textarea, select, button, [contenteditable=true]")
+      )
+        return
+      const touch = event.touches[0]
+      if (touch.clientX <= EDGE || touch.clientX >= window.innerWidth - EDGE) return
+      const top = scroller.scrollTop <= 1
+      const bottom = scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop <= 1
+      if (!top && !bottom) return
+      start = { id: touch.identifier, x: touch.clientX, y: touch.clientY, top, bottom }
+    }
+
+    function touchMove(event: TouchEvent) {
+      if (!start) return
+      const touch = event.touches[0]
+      if (event.touches.length !== 1 || touch.identifier !== start.id || !event.cancelable) {
+        reset()
+        return
+      }
+      const dx = Math.abs(touch.clientX - start.x)
+      const dy = touch.clientY - start.y
+      if (!direction) {
+        if (Math.max(dx, Math.abs(dy)) < SLOP) return
+        if (dx >= Math.abs(dy) || (dy > 0 ? !start.top : !start.bottom)) {
+          reset()
+          return
+        }
+        direction = Math.sign(dy)
+      }
+      event.preventDefault()
+      const distance = direction * Math.min(MAX_DISTANCE, Math.max(0, direction * dy) * 0.45)
+      if (!element) return
+      element.dataset.elasticList = "pulling"
+      element.style.transform = `translateY(${distance}px)`
+    }
+
+    scroller.addEventListener("touchstart", touchStart, { passive: true })
+    scroller.addEventListener("touchmove", touchMove, { passive: false })
+    scroller.addEventListener("touchend", reset)
+    scroller.addEventListener("touchcancel", reset)
+    return () => {
+      scroller.removeEventListener("touchstart", touchStart)
+      scroller.removeEventListener("touchmove", touchMove)
+      scroller.removeEventListener("touchend", reset)
+      scroller.removeEventListener("touchcancel", reset)
+    }
+  }, [])
+
+  return (
+    <div
+      ref={ref}
+      data-elastic-list="idle"
+      className={cn(
+        "flex min-w-0 flex-col gap-6 motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-out data-[elastic-list=pulling]:transition-none",
+        className
+      )}
+    >
+      {children}
+    </div>
+  )
+}

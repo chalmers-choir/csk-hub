@@ -4,6 +4,7 @@ import { Link, Outlet, useLocation, useParams } from "@tanstack/react-router"
 import { UserRoundIcon, UsersRoundIcon } from "lucide-react"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
 import { useOnlineMembers, WithOnlineIndicator } from "@/core/realtime/OnlineIndicator"
+import { ElasticList } from "@/shared/ui/ElasticList"
 import { Reveal } from "@/shared/ui/Reveal"
 import { Badge } from "@/shared/ui/base/badge"
 import { Skeleton } from "@/shared/ui/base/skeleton"
@@ -46,84 +47,90 @@ export function MessagesLayout() {
             <StartConversationDialog />
           </div>
         </ListToolbar>
-        {conversations.length ? (
-          <ol className={rowsClass} aria-label={t("conversations")}>
-            {conversations.map((conversation, order) => {
-              const current = conversation.id === openConversationId
-              // An unread conversation stands out as in a phone's chat app: bold name, full-contrast preview, a count.
-              const unread = Boolean(conversation.unreadCount)
-              return (
-                <li key={conversation.id}>
-                  <Reveal order={order}>
-                    <Link
-                      to="/messages/$conversationId"
-                      params={{ conversationId: conversation.id }}
-                      aria-current={current ? "page" : undefined}
-                      className={cn(
-                        rowClass,
-                        "transition-colors hover:bg-accent",
-                        current && "border-primary/40 bg-accent",
-                        unread && "border-(--nav-current)/60 shadow-(color:--nav-current)/20 shadow-[0_0_12px]"
-                      )}
-                    >
-                      <div className={rowContentClass}>
-                        <WithOnlineIndicator online={isOnline(conversation.otherMemberProfileId)}>
-                          <span
-                            role="img"
-                            className={cn(iconClass, "bg-muted text-muted-foreground")}
-                            aria-label={t(conversation.kind === "group" ? "groupConversation" : "directConversation")}
-                            title={t(conversation.kind === "group" ? "groupConversation" : "directConversation")}
-                          >
-                            {conversation.kind === "group" ? (
-                              <UsersRoundIcon className="size-5" aria-hidden="true" />
-                            ) : (
-                              <UserRoundIcon className="size-5" aria-hidden="true" />
-                            )}
-                          </span>
-                        </WithOnlineIndicator>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-baseline justify-between gap-2">
-                            <p className={cn("truncate text-base leading-5 font-medium", unread && "font-semibold")}>
-                              {conversation.otherMemberName ?? t("erasedMember")}
-                            </p>
-                            <time
-                              className={cn(
-                                "shrink-0 text-xs text-muted-foreground",
-                                unread && "font-medium text-(--nav-current)"
-                              )}
-                              dateTime={conversation.sentAt.toISOString()}
-                              title={formatMessageSentAt(format, conversation.sentAt)}
+        <ElasticList className="gap-4">
+          {conversations.length ? (
+            <ol className={rowsClass} aria-label={t("conversations")}>
+              {conversations.map((conversation, order) => {
+                const current = conversation.id === openConversationId
+                // An unread conversation stands out as in a phone's chat app: bold name, full-contrast preview, a count.
+                const unread = Boolean(conversation.unreadCount)
+                return (
+                  <li key={conversation.id}>
+                    <Reveal order={order}>
+                      <Link
+                        to="/messages/$conversationId"
+                        params={{ conversationId: conversation.id }}
+                        aria-current={current ? "page" : undefined}
+                        className={cn(
+                          rowClass,
+                          "transition-colors hover:bg-accent",
+                          current && "border-primary/40 bg-accent",
+                          unread && "border-(--nav-current)/60 shadow-(color:--nav-current)/20 shadow-[0_0_12px]"
+                        )}
+                      >
+                        <div className={rowContentClass}>
+                          <WithOnlineIndicator online={isOnline(conversation.otherMemberProfileId)}>
+                            <span
+                              role="img"
+                              className={cn(iconClass, "bg-muted text-muted-foreground")}
+                              aria-label={t(conversation.kind === "group" ? "groupConversation" : "directConversation")}
+                              title={t(conversation.kind === "group" ? "groupConversation" : "directConversation")}
                             >
-                              <SentAgo sentAt={conversation.sentAt} />
-                            </time>
-                          </div>
-                          <div className="mt-0.5 flex items-center justify-between gap-2">
-                            <p
-                              className={cn(
-                                "min-w-0 flex-1 truncate text-sm leading-5 text-muted-foreground",
-                                unread && "text-foreground"
+                              {conversation.kind === "group" ? (
+                                <UsersRoundIcon className="size-5" aria-hidden="true" />
+                              ) : (
+                                <UserRoundIcon className="size-5" aria-hidden="true" />
                               )}
-                            >
-                              {conversation.preview ? <MessagePreview text={conversation.preview} /> : t("noMessages")}
-                            </p>
-                            {conversation.unreadCount ? (
-                              <Badge className="h-5 min-w-5 px-1.5">
-                                <span aria-hidden="true">{conversation.unreadCount}</span>
-                                <span className="sr-only">{t("unread", { count: conversation.unreadCount })}</span>
-                              </Badge>
-                            ) : null}
+                            </span>
+                          </WithOnlineIndicator>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-baseline justify-between gap-2">
+                              <p className={cn("truncate text-base leading-5 font-medium", unread && "font-semibold")}>
+                                {conversation.otherMemberName ?? t("erasedMember")}
+                              </p>
+                              <time
+                                className={cn(
+                                  "shrink-0 text-xs text-muted-foreground",
+                                  unread && "font-medium text-(--nav-current)"
+                                )}
+                                dateTime={conversation.sentAt.toISOString()}
+                                title={formatMessageSentAt(format, conversation.sentAt)}
+                              >
+                                <SentAgo sentAt={conversation.sentAt} />
+                              </time>
+                            </div>
+                            <div className="mt-0.5 flex items-center justify-between gap-2">
+                              <p
+                                className={cn(
+                                  "min-w-0 flex-1 truncate text-sm leading-5 text-muted-foreground",
+                                  unread && "text-foreground"
+                                )}
+                              >
+                                {conversation.preview ? (
+                                  <MessagePreview text={conversation.preview} />
+                                ) : (
+                                  t("noMessages")
+                                )}
+                              </p>
+                              {conversation.unreadCount ? (
+                                <Badge className="h-5 min-w-5 px-1.5">
+                                  <span aria-hidden="true">{conversation.unreadCount}</span>
+                                  <span className="sr-only">{t("unread", { count: conversation.unreadCount })}</span>
+                                </Badge>
+                              ) : null}
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    </Link>
-                  </Reveal>
-                </li>
-              )
-            })}
-          </ol>
-        ) : (
-          <p className="text-sm text-muted-foreground">{t("empty")}</p>
-        )}
+                      </Link>
+                    </Reveal>
+                  </li>
+                )
+              })}
+            </ol>
+          ) : (
+            <p className="text-sm text-muted-foreground">{t("empty")}</p>
+          )}
+        </ElasticList>
       </section>
       <Outlet />
     </main>
@@ -176,24 +183,26 @@ export function MessagesScreenSkeleton() {
             <Skeleton className="size-8 rounded-full" />
           </div>
         </ListToolbar>
-        <div className={rowsClass} aria-hidden="true">
-          {Array.from({ length: 6 }, (_, index) => (
-            <div key={index} className={rowClass}>
-              <div className={rowContentClass}>
-                <Skeleton className={iconClass} />
-                <div className="min-w-0 flex-1">
-                  <div className="flex h-5 items-center justify-between gap-2">
-                    <Skeleton className={cn("h-4 rounded-md", index % 3 === 0 ? "w-32" : "w-24")} />
-                    <Skeleton className="h-3 w-10 shrink-0 rounded-md" />
-                  </div>
-                  <div className="mt-0.5 flex h-5 items-center justify-between gap-2">
-                    <Skeleton className={cn("h-3.5 rounded-md", index % 2 === 0 ? "w-4/5" : "w-2/3")} />
+        <ElasticList className="gap-4">
+          <div className={rowsClass} aria-hidden="true">
+            {Array.from({ length: 6 }, (_, index) => (
+              <div key={index} className={rowClass}>
+                <div className={rowContentClass}>
+                  <Skeleton className={iconClass} />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex h-5 items-center justify-between gap-2">
+                      <Skeleton className={cn("h-4 rounded-md", index % 3 === 0 ? "w-32" : "w-24")} />
+                      <Skeleton className="h-3 w-10 shrink-0 rounded-md" />
+                    </div>
+                    <div className="mt-0.5 flex h-5 items-center justify-between gap-2">
+                      <Skeleton className={cn("h-3.5 rounded-md", index % 2 === 0 ? "w-4/5" : "w-2/3")} />
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        </ElasticList>
       </div>
       {conversationOpen ? <ConversationScreenSkeleton /> : <NoConversationChosen />}
     </main>

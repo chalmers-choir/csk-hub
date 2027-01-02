@@ -319,14 +319,17 @@ if (!database || !redis) {
       }
     })
 
-    test("only authors of newly read Messages receive a receipt refresh", async () => {
+    test("all sharing participants receive a receipt-position refresh once", async () => {
       const author = await singer()
       const reader = await singer()
       const observer = await singer()
+      const privateMember = await singer()
+      const { updateUserPreferences } = await import("@/core/preferences")
+      await updateUserPreferences(testDatabase.db, privateMember.userId, { readReceipts: false })
       const { conversationId } = await identity.run(author, () =>
         createGroupConversation({
           name: "Planning",
-          memberIds: [reader.userId, observer.userId],
+          memberIds: [reader.userId, observer.userId, privateMember.userId],
           idempotencyKey: crypto.randomUUID()
         })
       )
@@ -341,8 +344,8 @@ if (!database || !redis) {
       const receipts = deliveries.filter(
         (row) => row.change.kind === "conversation.changed" && row.change.sequence === 1
       )
-      expect(receipts.map((row) => row.userId)).toEqual([author.userId])
-      expect(receipts[0].pushAfter).toBeNull()
+      expect(receipts.map((row) => row.userId).sort()).toEqual([author.userId, observer.userId].sort())
+      expect(receipts.every((row) => row.pushAfter === null)).toBe(true)
     })
 
     test("first Direct Message and exact retry create one recipient notification", async () => {

@@ -9,6 +9,7 @@ import { ListToolbar } from "@/shared/layouts/ListToolbar"
 import { buttonVariants } from "@/shared/ui/base/button"
 import { Card, CardContent } from "@/shared/ui/base/card"
 import { Input } from "@/shared/ui/base/input"
+import { ElasticList } from "@/shared/ui/ElasticList"
 import { InfiniteListEnd } from "@/shared/ui/InfiniteListEnd"
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/shared/ui/base/select"
 import { Reveal } from "@/shared/ui/Reveal"
@@ -110,45 +111,47 @@ export function MemberDirectoryScreen({ search }: { search: DirectorySearch }) {
           </Select>
         </div>
       </ListToolbar>
-      {isPending ? (
-        <p role="status" className="text-sm text-muted-foreground">
-          {t("loadingMoreMembers")}
-        </p>
-      ) : isError && !data ? (
-        <button type="button" className={buttonVariants({ variant: "outline" })} onClick={() => void refetch()}>
-          {t("retryLoadingMembers")}
-        </button>
-      ) : members.length ? (
-        <ul
-          className={
-            view === "roster"
-              ? "divide-y divide-border border-y border-border"
-              : "grid grid-cols-2 gap-3 sm:grid-cols-3"
-          }
-        >
-          {members.map(({ member, order }) => (
-            <li key={member.id}>
-              <Reveal order={order} className="h-full">
-                <DirectoryEntry member={member} view={view} />
-              </Reveal>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <Card>
-          <CardContent className="py-6 text-center text-muted-foreground">
-            {t(search.query || search.section ? "noResults" : "emptyDirectory")}
-          </CardContent>
-        </Card>
-      )}
-      <InfiniteListEnd
-        key={JSON.stringify([search.query, search.section])}
-        hasNextPage={hasNextPage ?? false}
-        isFetching={isFetching}
-        isFetchingNextPage={isFetchingNextPage}
-        isFetchNextPageError={isFetchNextPageError}
-        fetchNextPage={fetchNextPage}
-      />
+      <ElasticList>
+        {isPending ? (
+          <p role="status" className="text-sm text-muted-foreground">
+            {t("loadingMoreMembers")}
+          </p>
+        ) : isError && !data ? (
+          <button type="button" className={buttonVariants({ variant: "outline" })} onClick={() => void refetch()}>
+            {t("retryLoadingMembers")}
+          </button>
+        ) : members.length ? (
+          <ul
+            className={
+              view === "roster"
+                ? "divide-y divide-border border-y border-border"
+                : "grid grid-cols-2 gap-3 sm:grid-cols-3"
+            }
+          >
+            {members.map(({ member, order }) => (
+              <li key={member.id}>
+                <Reveal order={order} className="h-full">
+                  <DirectoryEntry member={member} view={view} />
+                </Reveal>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <Card>
+            <CardContent className="py-6 text-center text-muted-foreground">
+              {t(search.query || search.section ? "noResults" : "emptyDirectory")}
+            </CardContent>
+          </Card>
+        )}
+        <InfiniteListEnd
+          key={JSON.stringify([search.query, search.section])}
+          hasNextPage={hasNextPage ?? false}
+          isFetching={isFetching}
+          isFetchingNextPage={isFetchingNextPage}
+          isFetchNextPageError={isFetchNextPageError}
+          fetchNextPage={fetchNextPage}
+        />
+      </ElasticList>
     </ContentPage>
   )
 }

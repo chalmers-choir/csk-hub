@@ -49,7 +49,6 @@ export function MessageBubble({
         <div className="relative flex max-w-full flex-col gap-1 self-start group-data-[align=end]/message:self-end">
           <SwipeToReply
             anchor={bubble}
-            own={message.isOwnMessage}
             onReply={onReply}
             onLongPress={onReply ? () => setReactionOpen(true) : undefined}
           >

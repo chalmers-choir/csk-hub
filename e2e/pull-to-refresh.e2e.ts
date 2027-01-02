@@ -123,3 +123,32 @@ for (const { name, address, matches } of lists) {
     await expect(page).toHaveURL(address)
   })
 }
+
+test("messages and members bounce without moving their toolbar or refreshing", async ({ page }) => {
+  await signIn(page, fixtures.alto)
+  const touch = await page.context().newCDPSession(page)
+  try {
+    for (const address of ["/messages", "/members"]) {
+      await page.goto(address)
+      const toolbar = page.locator("[data-list-toolbar]")
+      const content = page.locator("[data-elastic-list]")
+      await expect(content).toBeVisible()
+      const header = await toolbar.boundingBox()
+      const rows = await content.boundingBox()
+      if (!header || !rows) throw new Error("Missing list or toolbar")
+      const x = rows.x + rows.width / 2
+      const y = rows.y + 10
+      await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] })
+      await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y + 100 }] })
+      await expect(content).toHaveAttribute("data-elastic-list", "pulling")
+      expect((await toolbar.boundingBox())?.y).toBeCloseTo(header.y, 0)
+      expect((await content.boundingBox())?.y).toBeGreaterThan(rows.y + 30)
+      await expect(page.locator("[data-pull-to-refresh]")).toHaveCount(0)
+      await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] })
+      await expect(content).toHaveAttribute("data-elastic-list", "idle")
+      await expect.poll(async () => (await content.boundingBox())?.y).toBeCloseTo(rows.y, 0)
+    }
+  } finally {
+    await touch.detach()
+  }
+})

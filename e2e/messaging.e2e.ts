@@ -90,17 +90,23 @@ test("a phone swipe selects a reply without making short or vertical gestures re
     await reading.goto(direct)
     const bubble = reading.locator('[data-align="start"] [data-swipe-to-reply]').last()
     await expect(bubble).toBeVisible()
-    const box = await bubble.boundingBox()
-    if (!box) throw new Error("Message has no bounds")
-    const x = Math.max(30, box.x + Math.min(box.width / 2, 70))
-    const y = box.y + box.height / 2
+    async function point() {
+      await bubble.scrollIntoViewIfNeeded()
+      const box = await bubble.boundingBox()
+      if (!box) throw new Error("Message has no bounds")
+      return { x: Math.max(30, box.x + Math.min(box.width / 2, 70)), y: box.y + box.height / 2 }
+    }
     const gesture = async (dx: number, dy: number) => {
+      const { x, y } = await point()
       await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] })
       await touch.send("Input.dispatchTouchEvent", {
         type: "touchMove",
         touchPoints: [{ x: x + dx / 2, y: y + dy / 2 }]
       })
       await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x + dx, y: y + dy }] })
+      if (Math.abs(dx) >= 44) {
+        await expect(bubble.locator("[data-swipe-bubble]")).not.toHaveCSS("transform", "none")
+      }
       await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] })
     }
     const cancel = reading.getByRole("button", { name: "Cancel reply" })
@@ -113,7 +119,7 @@ test("a phone swipe selects a reply without making short or vertical gestures re
     await expect(reading.getByLabel("Message", { exact: true })).toBeFocused()
     await cancel.click()
     await expect(cancel).toHaveCount(0)
-    await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] })
+    await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [await point()] })
     const picker = reading
       .locator('[data-slot="popover-content"]')
       .filter({ has: reading.getByRole("button", { name: "🎉", exact: true }) })

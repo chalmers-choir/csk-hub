@@ -48,9 +48,8 @@ export function PostByline({
         <MemberAvatar name={author} image={authorImage} small />
       )}
       <span className="min-w-0 break-words">
-        {publisher ? groupLabel(publisher) : author}{" "}
-        {!publisher && authorIsFormer ? formerBadge : null} {t("bylineSeparator")}{" "}
-        <PostTime date={publishedAt} />
+        {publisher ? groupLabel(publisher) : author} {!publisher && authorIsFormer ? formerBadge : null}{" "}
+        {t("bylineSeparator")} <PostTime date={publishedAt} />
         {editedAt ? (
           <>
             {" "}
