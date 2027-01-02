@@ -10,6 +10,7 @@ import type {
 
 export { MAX_SERIES_DATES, WEEKDAYS, type Weekday, weekdayOf, weeklyDates } from "./rehearsal-dates"
 export { REHEARSAL_KINDS, type RehearsalKind, rehearsalKind } from "./rehearsal-kind"
+export { OFFICIAL_EVENT_TYPES, type OfficialEventType, officialTypeOf } from "./official-types"
 export { EVENT_VIOLATIONS, type EventResult, type EventViolation } from "./result"
 
 export type EventType = (typeof EVENT_TYPE_VALUES)[number]
@@ -35,6 +36,9 @@ export const DEFAULT_PARTICIPATION_MODE: Record<EventType, ParticipationMode> = 
 
 /** In the order a picker offers them. */
 export const EVENT_TYPES = Object.keys(DEFAULT_PARTICIPATION_MODE) as EventType[]
+
+/** What the ordinary creator offers. Its Rehearsals are the smaller ones. */
+export const EVERYDAY_EVENT_TYPES: readonly EventType[] = ["Rehearsal", "Booking", "Meeting", "Other"]
 
 export const PARTICIPATION_MODES: readonly ParticipationMode[] = [
   "None",

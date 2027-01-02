@@ -451,7 +451,7 @@ export const resolveReferences = <ThrowOnError extends boolean = false>(options:
 export const listManagedEvents = <ThrowOnError extends boolean = false>(options?: Options<ListManagedEventsData, ThrowOnError>): RequestResult<ListManagedEventsResponses, ListManagedEventsErrors, ThrowOnError> => (options?.client ?? client).get<ListManagedEventsResponses, ListManagedEventsErrors, ThrowOnError>({ url: '/api/v1/events/managed', ...options });
 
 /**
- * What the new Event form may choose from. Refused to a caller who may create no Event.
+ * What the new Event form may choose from.
  */
 export const getEventFormOptions = <ThrowOnError extends boolean = false>(options?: Options<GetEventFormOptionsData, ThrowOnError>): RequestResult<GetEventFormOptionsResponses, GetEventFormOptionsErrors, ThrowOnError> => (options?.client ?? client).get<GetEventFormOptionsResponses, GetEventFormOptionsErrors, ThrowOnError>({ url: '/api/v1/events/form-options', ...options });
 
@@ -461,7 +461,7 @@ export const getEventFormOptions = <ThrowOnError extends boolean = false>(option
 export const listUpcomingEvents = <ThrowOnError extends boolean = false>(options?: Options<ListUpcomingEventsData, ThrowOnError>): RequestResult<ListUpcomingEventsResponses, ListUpcomingEventsErrors, ThrowOnError> => (options?.client ?? client).get<ListUpcomingEventsResponses, ListUpcomingEventsErrors, ThrowOnError>({ url: '/api/v1/events', ...options });
 
 /**
- * Creates a Draft Event, organised by a Group the caller may organise for (any, for Admins).
+ * Creates a Draft Event, organised by a Group the caller may organise for (any, for Admins), or by the caller.
  */
 export const createEvent = <ThrowOnError extends boolean = false>(options: Options<CreateEventData, ThrowOnError>): RequestResult<CreateEventResponses, CreateEventErrors, ThrowOnError> => (options.client ?? client).post<CreateEventResponses, CreateEventErrors, ThrowOnError>({
     url: '/api/v1/events',
@@ -598,9 +598,9 @@ export const renameAbsenceReason = <ThrowOnError extends boolean = false>(option
 export const archiveAbsenceReason = <ThrowOnError extends boolean = false>(options: Options<ArchiveAbsenceReasonData, ThrowOnError>): RequestResult<ArchiveAbsenceReasonResponses, ArchiveAbsenceReasonErrors, ThrowOnError> => (options.client ?? client).post<ArchiveAbsenceReasonResponses, ArchiveAbsenceReasonErrors, ThrowOnError>({ url: '/api/v1/events/absence-reasons/{reasonId}/archive', ...options });
 
 /**
- * The Series Rehearsals the caller may manage, with the Choirs and Locations to choose from.
+ * The whole-Choir Rehearsals the caller may manage, with the Choirs and Locations to choose from.
  *
- * Admins and current Board Position holders can generate Series and publish Drafts in bulk. Current Conductors can manage individual Rehearsals in their own active Choir's Series.
+ * Admins and current Board Position holders can generate Series and publish Drafts in bulk. Current Conductors can manage individual Rehearsals of their own active Choir.
  */
 export const getRehearsalSchedule = <ThrowOnError extends boolean = false>(options?: Options<GetRehearsalScheduleData, ThrowOnError>): RequestResult<GetRehearsalScheduleResponses, GetRehearsalScheduleErrors, ThrowOnError> => (options?.client ?? client).get<GetRehearsalScheduleResponses, GetRehearsalScheduleErrors, ThrowOnError>({ url: '/api/v1/events/rehearsal-schedule', ...options });
 

@@ -61,6 +61,7 @@ import { Route as AppAdminEventsLocationsRouteImport } from './routes/_app/admin
 import { Route as AppAdminEventsNewRouteImport } from './routes/_app/admin/events/new'
 import { Route as AppAdminGigGroupsIndexRouteImport } from './routes/_app/admin/gig-groups/index'
 import { Route as AppAdminGigGroupsGroupIdRouteImport } from './routes/_app/admin/gig-groups/$groupId'
+import { Route as AppAdminOfficialEventsPageRouteRouteImport } from './routes/_app/admin/official-events/$page/route'
 import { Route as AppEventsManageIndexRouteImport } from './routes/_app/events/manage/index'
 import { Route as AppEventsManageEventIdRouteImport } from './routes/_app/events/manage/$eventId'
 import { Route as AppEventsManageNewRouteImport } from './routes/_app/events/manage/new'
@@ -69,6 +70,9 @@ import { Route as AppMembersMemberIdIndexRouteImport } from './routes/_app/membe
 import { Route as AppMembersMemberIdHistoryRouteImport } from './routes/_app/members/$memberId/history'
 import { Route as AppNewsPostIdIndexRouteImport } from './routes/_app/news/$postId/index'
 import { Route as AppNewsPostIdEditRouteImport } from './routes/_app/news/$postId/edit'
+import { Route as AppAdminOfficialEventsPageIndexRouteImport } from './routes/_app/admin/official-events/$page/index'
+import { Route as AppAdminOfficialEventsPageEventIdRouteImport } from './routes/_app/admin/official-events/$page/$eventId'
+import { Route as AppAdminOfficialEventsPageNewRouteImport } from './routes/_app/admin/official-events/$page/new'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -332,6 +336,12 @@ const AppAdminGigGroupsGroupIdRoute =
     path: '/$groupId',
     getParentRoute: () => AppAdminGigGroupsRouteRoute,
   } as any)
+const AppAdminOfficialEventsPageRouteRoute =
+  AppAdminOfficialEventsPageRouteRouteImport.update({
+    id: '/official-events/$page',
+    path: '/official-events/$page',
+    getParentRoute: () => AppAdminRouteRoute,
+  } as any)
 const AppEventsManageIndexRoute = AppEventsManageIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -374,6 +384,24 @@ const AppNewsPostIdEditRoute = AppNewsPostIdEditRouteImport.update({
   path: '/$postId/edit',
   getParentRoute: () => AppNewsRouteRoute,
 } as any)
+const AppAdminOfficialEventsPageIndexRoute =
+  AppAdminOfficialEventsPageIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AppAdminOfficialEventsPageRouteRoute,
+  } as any)
+const AppAdminOfficialEventsPageEventIdRoute =
+  AppAdminOfficialEventsPageEventIdRouteImport.update({
+    id: '/$eventId',
+    path: '/$eventId',
+    getParentRoute: () => AppAdminOfficialEventsPageRouteRoute,
+  } as any)
+const AppAdminOfficialEventsPageNewRoute =
+  AppAdminOfficialEventsPageNewRouteImport.update({
+    id: '/new',
+    path: '/new',
+    getParentRoute: () => AppAdminOfficialEventsPageRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
@@ -418,6 +446,7 @@ export interface FileRoutesByFullPath {
   '/members/': typeof AppMembersIndexRoute
   '/messages/': typeof AppMessagesIndexRoute
   '/news/': typeof AppNewsIndexRoute
+  '/admin/official-events/$page': typeof AppAdminOfficialEventsPageRouteRouteWithChildren
   '/admin/events/$eventId': typeof AppAdminEventsEventIdRoute
   '/admin/events/absence-reasons': typeof AppAdminEventsAbsenceReasonsRoute
   '/admin/events/locations': typeof AppAdminEventsLocationsRoute
@@ -433,6 +462,9 @@ export interface FileRoutesByFullPath {
   '/events/manage/': typeof AppEventsManageIndexRoute
   '/members/$memberId/': typeof AppMembersMemberIdIndexRoute
   '/news/$postId/': typeof AppNewsPostIdIndexRoute
+  '/admin/official-events/$page/$eventId': typeof AppAdminOfficialEventsPageEventIdRoute
+  '/admin/official-events/$page/new': typeof AppAdminOfficialEventsPageNewRoute
+  '/admin/official-events/$page/': typeof AppAdminOfficialEventsPageIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof AppIndexRoute
@@ -484,6 +516,9 @@ export interface FileRoutesByTo {
   '/events/manage': typeof AppEventsManageIndexRoute
   '/members/$memberId': typeof AppMembersMemberIdIndexRoute
   '/news/$postId': typeof AppNewsPostIdIndexRoute
+  '/admin/official-events/$page/$eventId': typeof AppAdminOfficialEventsPageEventIdRoute
+  '/admin/official-events/$page/new': typeof AppAdminOfficialEventsPageNewRoute
+  '/admin/official-events/$page': typeof AppAdminOfficialEventsPageIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -532,6 +567,7 @@ export interface FileRoutesById {
   '/_app/members/': typeof AppMembersIndexRoute
   '/_app/messages/': typeof AppMessagesIndexRoute
   '/_app/news/': typeof AppNewsIndexRoute
+  '/_app/admin/official-events/$page': typeof AppAdminOfficialEventsPageRouteRouteWithChildren
   '/_app/admin/events/$eventId': typeof AppAdminEventsEventIdRoute
   '/_app/admin/events/absence-reasons': typeof AppAdminEventsAbsenceReasonsRoute
   '/_app/admin/events/locations': typeof AppAdminEventsLocationsRoute
@@ -547,6 +583,9 @@ export interface FileRoutesById {
   '/_app/events/manage/': typeof AppEventsManageIndexRoute
   '/_app/members/$memberId/': typeof AppMembersMemberIdIndexRoute
   '/_app/news/$postId/': typeof AppNewsPostIdIndexRoute
+  '/_app/admin/official-events/$page/$eventId': typeof AppAdminOfficialEventsPageEventIdRoute
+  '/_app/admin/official-events/$page/new': typeof AppAdminOfficialEventsPageNewRoute
+  '/_app/admin/official-events/$page/': typeof AppAdminOfficialEventsPageIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -593,6 +632,7 @@ export interface FileRouteTypes {
     | '/members/'
     | '/messages/'
     | '/news/'
+    | '/admin/official-events/$page'
     | '/admin/events/$eventId'
     | '/admin/events/absence-reasons'
     | '/admin/events/locations'
@@ -608,6 +648,9 @@ export interface FileRouteTypes {
     | '/events/manage/'
     | '/members/$memberId/'
     | '/news/$postId/'
+    | '/admin/official-events/$page/$eventId'
+    | '/admin/official-events/$page/new'
+    | '/admin/official-events/$page/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -659,6 +702,9 @@ export interface FileRouteTypes {
     | '/events/manage'
     | '/members/$memberId'
     | '/news/$postId'
+    | '/admin/official-events/$page/$eventId'
+    | '/admin/official-events/$page/new'
+    | '/admin/official-events/$page'
   id:
     | '__root__'
     | '/_app'
@@ -706,6 +752,7 @@ export interface FileRouteTypes {
     | '/_app/members/'
     | '/_app/messages/'
     | '/_app/news/'
+    | '/_app/admin/official-events/$page'
     | '/_app/admin/events/$eventId'
     | '/_app/admin/events/absence-reasons'
     | '/_app/admin/events/locations'
@@ -721,6 +768,9 @@ export interface FileRouteTypes {
     | '/_app/events/manage/'
     | '/_app/members/$memberId/'
     | '/_app/news/$postId/'
+    | '/_app/admin/official-events/$page/$eventId'
+    | '/_app/admin/official-events/$page/new'
+    | '/_app/admin/official-events/$page/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -1096,6 +1146,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminGigGroupsGroupIdRouteImport
       parentRoute: typeof AppAdminGigGroupsRouteRoute
     }
+    '/_app/admin/official-events/$page': {
+      id: '/_app/admin/official-events/$page'
+      path: '/official-events/$page'
+      fullPath: '/admin/official-events/$page'
+      preLoaderRoute: typeof AppAdminOfficialEventsPageRouteRouteImport
+      parentRoute: typeof AppAdminRouteRoute
+    }
     '/_app/events/manage/': {
       id: '/_app/events/manage/'
       path: '/'
@@ -1152,6 +1209,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppNewsPostIdEditRouteImport
       parentRoute: typeof AppNewsRouteRoute
     }
+    '/_app/admin/official-events/$page/': {
+      id: '/_app/admin/official-events/$page/'
+      path: '/'
+      fullPath: '/admin/official-events/$page/'
+      preLoaderRoute: typeof AppAdminOfficialEventsPageIndexRouteImport
+      parentRoute: typeof AppAdminOfficialEventsPageRouteRoute
+    }
+    '/_app/admin/official-events/$page/$eventId': {
+      id: '/_app/admin/official-events/$page/$eventId'
+      path: '/$eventId'
+      fullPath: '/admin/official-events/$page/$eventId'
+      preLoaderRoute: typeof AppAdminOfficialEventsPageEventIdRouteImport
+      parentRoute: typeof AppAdminOfficialEventsPageRouteRoute
+    }
+    '/_app/admin/official-events/$page/new': {
+      id: '/_app/admin/official-events/$page/new'
+      path: '/new'
+      fullPath: '/admin/official-events/$page/new'
+      preLoaderRoute: typeof AppAdminOfficialEventsPageNewRouteImport
+      parentRoute: typeof AppAdminOfficialEventsPageRouteRoute
+    }
   }
 }
 
@@ -1190,6 +1268,25 @@ const AppAdminGigGroupsRouteRouteWithChildren =
     AppAdminGigGroupsRouteRouteChildren,
   )
 
+interface AppAdminOfficialEventsPageRouteRouteChildren {
+  AppAdminOfficialEventsPageEventIdRoute: typeof AppAdminOfficialEventsPageEventIdRoute
+  AppAdminOfficialEventsPageNewRoute: typeof AppAdminOfficialEventsPageNewRoute
+  AppAdminOfficialEventsPageIndexRoute: typeof AppAdminOfficialEventsPageIndexRoute
+}
+
+const AppAdminOfficialEventsPageRouteRouteChildren: AppAdminOfficialEventsPageRouteRouteChildren =
+  {
+    AppAdminOfficialEventsPageEventIdRoute:
+      AppAdminOfficialEventsPageEventIdRoute,
+    AppAdminOfficialEventsPageNewRoute: AppAdminOfficialEventsPageNewRoute,
+    AppAdminOfficialEventsPageIndexRoute: AppAdminOfficialEventsPageIndexRoute,
+  }
+
+const AppAdminOfficialEventsPageRouteRouteWithChildren =
+  AppAdminOfficialEventsPageRouteRoute._addFileChildren(
+    AppAdminOfficialEventsPageRouteRouteChildren,
+  )
+
 interface AppAdminRouteRouteChildren {
   AppAdminEventsRouteRoute: typeof AppAdminEventsRouteRouteWithChildren
   AppAdminGigGroupsRouteRoute: typeof AppAdminGigGroupsRouteRouteWithChildren
@@ -1206,6 +1303,7 @@ interface AppAdminRouteRouteChildren {
   AppAdminRehearsalsRoute: typeof AppAdminRehearsalsRoute
   AppAdminUsersRoute: typeof AppAdminUsersRoute
   AppAdminIndexRoute: typeof AppAdminIndexRoute
+  AppAdminOfficialEventsPageRouteRoute: typeof AppAdminOfficialEventsPageRouteRouteWithChildren
 }
 
 const AppAdminRouteRouteChildren: AppAdminRouteRouteChildren = {
@@ -1224,6 +1322,8 @@ const AppAdminRouteRouteChildren: AppAdminRouteRouteChildren = {
   AppAdminRehearsalsRoute: AppAdminRehearsalsRoute,
   AppAdminUsersRoute: AppAdminUsersRoute,
   AppAdminIndexRoute: AppAdminIndexRoute,
+  AppAdminOfficialEventsPageRouteRoute:
+    AppAdminOfficialEventsPageRouteRouteWithChildren,
 }
 
 const AppAdminRouteRouteWithChildren = AppAdminRouteRoute._addFileChildren(

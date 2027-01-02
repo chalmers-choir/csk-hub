@@ -16,12 +16,13 @@ const ADVANCED_FIELDS: EventFormField[] = ["callTime", "respondBy", "organiserGr
 export const AdvancedFields = withForm({
   defaultValues: {} as EventFormValues,
   props: {} as EventFieldsProps,
-  render: function Render({ form, options, errorFor }) {
+  render: function Render({ form, options, officialType, withoutGroup, errorFor }) {
     const t = useTranslations("Events.form")
     const mode = useSelector(form.store, (state) => state.values.participationMode)
     const startDay = useSelector(form.store, ({ values }) => (values.allDay ? values.firstDay : values.startsAt))
-    const type = useSelector(form.store, (state) => state.values.type)
-    const organiserGroups = useNamedGroups(options.groups).filter(({ id }) => organiserIds(options, type).includes(id))
+    const organiserGroups = useNamedGroups(options.groups).filter(({ id }) =>
+      organiserIds(options, officialType).includes(id)
+    )
 
     const panel = useRef<HTMLDetailsElement>(null)
     const [initiallyOpen] = useState(() => hasAdvancedValues(form.state.values))
@@ -55,7 +56,7 @@ export const AdvancedFields = withForm({
               <field.SelectField
                 label={t("organiserGroup")}
                 options={[
-                  { value: "", label: t("noOrganiserGroup") },
+                  ...(withoutGroup ? [{ value: "", label: withoutGroup }] : []),
                   ...organiserGroups.map((group) => ({ value: group.id, label: group.name }))
                 ]}
                 {...invalid(errorFor("organiserGroup"))}
@@ -85,7 +86,13 @@ export const AdvancedFields = withForm({
               </form.AppField>
             ) : null}
           </div>
-          <TypeFields form={form} options={options} errorFor={errorFor} />
+          <TypeFields
+            form={form}
+            options={options}
+            officialType={officialType}
+            withoutGroup={withoutGroup}
+            errorFor={errorFor}
+          />
           <div className="border-t pt-4">
             <DetailRows form={form} error={errorFor("details")} />
           </div>

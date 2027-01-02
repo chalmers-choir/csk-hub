@@ -154,11 +154,16 @@ describeWithDatabase("the calendar, Responses and attendance over HTTP", databas
     expect(calendar.status).toBe(200)
     const { items, permissions } = (await calendar.json()) as {
       items: { id: string; status: string }[]
-      permissions: Record<string, boolean>
+      permissions: Record<string, unknown>
     }
     expect(items.map(({ id }) => id)).toContain(published)
     expect(items.map(({ id }) => id)).not.toContain(draft)
-    expect(permissions).toEqual({ create: false, administer: false, scheduleRehearsals: false })
+    expect(permissions).toEqual({
+      hasOwnEvents: false,
+      createOfficial: [],
+      administer: false,
+      scheduleRehearsals: false
+    })
 
     const page = await h.request(`/api/v1/events/${published}`, { cookie: singer.cookie })
     expect(page.status).toBe(200)

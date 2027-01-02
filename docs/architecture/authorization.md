@@ -27,7 +27,8 @@ someone's private Draft, for example, or publish as a Choir.
 
 ### Acting for a Group
 
-Someone who **represents** a Group publishes Posts and organises Events in its name. Who does depends on
+Someone who **represents** a Group publishes Posts and organises Events in its name, apart from
+[official Events](../domain/events.md#official-events), which only some Groups create. Who represents a Group depends on
 the type of Group:
 
 | Group | Represented by |

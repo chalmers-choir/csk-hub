@@ -10,8 +10,8 @@ const now = new Date("2026-11-16T12:00:00Z")
 const event = {
   id: "event",
   organiserGroupId: "organiser",
+  createdBy: null,
   type: "Rehearsal" as const,
-  seriesId: null,
   status: "Published" as const,
   startsAt: new Date("2026-10-01T16:00Z"),
   audienceAll: false,

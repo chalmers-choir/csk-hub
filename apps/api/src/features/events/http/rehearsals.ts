@@ -2,7 +2,7 @@ import { SHORT_TEXT_MAX_LENGTH, TITLE_MAX_LENGTH } from "@csk-hub/shared/feature
 import { MAX_SERIES_DATES, type Weekday } from "@csk-hub/shared/features/events/model"
 import { createRoute, z } from "@hono/zod-openapi"
 import { createRouter, domainError, errorResponses, instant, jsonBody, jsonResponse, requireMember } from "@/core/http"
-import { GroupLabelSchema } from "@/features/org-structure"
+import { GroupLabelSchema, NullableGroupLabelSchema } from "@/features/org-structure"
 import { getRehearsalSchedule } from "../read-models/schedule/query"
 import { createScheduledSeries, previewRehearsalSeries, publishRehearsalDrafts } from "../rehearsal-schedule"
 import { eventsAccess, iso } from "./context"
@@ -23,9 +23,9 @@ const RehearsalScheduleSchema = z
         endsAt: instant(),
         locationId: z.string().nullable(),
         locationText: z.string().nullable(),
-        seriesName: z.string(),
-        choirGroupId: z.string(),
-        choir: GroupLabelSchema
+        seriesName: z.string().nullable().openapi({ description: "Null for a single Rehearsal outside any Series." }),
+        choirGroupId: z.string().nullable(),
+        choir: NullableGroupLabelSchema.openapi({ description: "Null for several Choirs, or everyone in CSK." })
       })
     ),
     today: z.string().openapi({ description: "Today in Europe/Stockholm, the earliest day a Series may start." }),
@@ -38,9 +38,9 @@ const getRehearsalScheduleRoute = createRoute({
   middleware: requireMember,
   path: "/events/rehearsal-schedule",
   operationId: "getRehearsalSchedule",
-  summary: "The Series Rehearsals the caller may manage, with the Choirs and Locations to choose from.",
+  summary: "The whole-Choir Rehearsals the caller may manage, with the Choirs and Locations to choose from.",
   description:
-    "Admins and current Board Position holders can generate Series and publish Drafts in bulk. Current Conductors can manage individual Rehearsals in their own active Choir's Series.",
+    "Admins and current Board Position holders can generate Series and publish Drafts in bulk. Current Conductors can manage individual Rehearsals of their own active Choir.",
   tags: ["events"],
   request: { query: z.object({ when: whenQuery, choir: z.uuid().optional() }) },
   responses: {

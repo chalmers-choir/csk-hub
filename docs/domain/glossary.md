@@ -327,7 +327,7 @@ _Avoid_: Unpublished event, hidden event
 
 **Organiser group**:
 The Group responsible for an Event, such as the Gigmästeri for a gig or the Sexmästeri for a
-sittning. It decides who may edit the Event, never who it is for.
+sittning. Without one, the member who created the Event organises it. The organiser decides who may edit the Event, never who it is for.
 _Avoid_: Host, owner, Audience
 
 **Target**:

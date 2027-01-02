@@ -16,6 +16,7 @@ const ManagedEventSchema = z
     endsAt: instant(),
     allDay: z.boolean(),
     organiserGroup: NullableGroupLabelSchema,
+    organiserName: z.string().nullable().openapi({ description: "The member who organises it, in place of a Group." }),
     audienceAll: z.boolean().openapi({ description: "For everyone in CSK, and so without targets." }),
     targets: z.array(TargetSchema)
   })
@@ -37,7 +38,10 @@ const listManagedEventsRoute = createRoute({
       when: whenQuery,
       status: EventStatusSchema.optional(),
       type: EventTypeSchema.optional(),
-      scope: z.enum(["mine", "all"]).optional().openapi({ description: "Mine by default; all requires Admin." })
+      scope: z.enum(["mine", "responsible", "all"]).optional().openapi({
+        description:
+          "Mine by default. Responsible adds the Choir rehearsals the caller schedules and, for an Admin, every Event but others' Drafts. All requires Admin."
+      })
     })
   },
   responses: {

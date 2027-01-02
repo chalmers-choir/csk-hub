@@ -3,13 +3,11 @@ import { MEMBERSHIP_STATUSES } from "@csk-hub/shared/shared/visibility"
 import { anyActiveUser } from "./actors"
 import { currentPositions } from "./current-positions"
 import {
-  canAddressAnyone,
   canAddressEveryYearOf,
-  canAddressPateter,
+  canAddressGroup,
   canManageWorkOf,
   canRepresentGroup,
-  groupPolicies,
-  isCurrentGroup
+  groupPolicies
 } from "./group-policies"
 import type {
   AuthorizationActor,
@@ -19,7 +17,7 @@ import type {
   PostGroupAttributes,
   PostRelationships
 } from "./model"
-import { currentPostMemberships, isPostOpenTo, samePostTargets } from "./post-audience"
+import { isPostOpenTo, samePostTargets } from "./post-audience"
 
 export const postPolicies = {
   "post.create": anyActiveUser,
@@ -181,29 +179,7 @@ function canAddressTarget(
 
   const group = findGroup(relationships, target.groupId)
   if (!group || !relationships) return false
-  return canAddressPostGroup(actor, group, publisher, relationships)
-}
-
-/** Current audience-selection authority. This never grants ordinary readership. */
-export function canAddressPostGroup(
-  actor: AuthorizationActor,
-  target: PostGroupAttributes,
-  publisher: PostGroupAttributes | null | undefined,
-  relationships: PostRelationships
-): boolean {
-  if (canAddressPateter(actor, target, relationships)) return true
-  if (!isCurrentGroup(target, relationships.today)) return false
-  if (canAddressAnyone(actor, relationships)) return true
-  if (canAddressEveryYearOf(actor, target.type, relationships)) return true
-
-  const memberships = currentPostMemberships(actor, relationships)
-  const isMemberOf = (groupId: string | null) => memberships.some((membership) => membership.groupId === groupId)
-  if (isMemberOf(target.id)) return true
-  if (target.type === GroupType.Section && isMemberOf(target.choirId)) return true
-
-  if (!publisher || !canManagePostsOf(actor, publisher, relationships)) return false
-  const isCskWidePublisher = publisher.choirId === null
-  return isCskWidePublisher && target.type === GroupType.Choir
+  return canAddressGroup(actor, group, publisher, relationships)
 }
 
 /** Whether the actor may publish as the Group. The publishing rules apply to Admins too. */

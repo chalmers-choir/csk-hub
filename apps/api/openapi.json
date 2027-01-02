@@ -372,6 +372,21 @@
                 "type": "boolean",
                 "description": "May administer all Events and Locations."
               },
+              "officialEventTypes": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "Concert",
+                    "Gig",
+                    "Körmöte",
+                    "Social",
+                    "Rehearsal",
+                    "Rephelg"
+                  ]
+                },
+                "description": "The official Event types whose Admin pages the User may open."
+              },
               "broadcastNotifications": {
                 "type": "boolean"
               }
@@ -383,6 +398,7 @@
               "administerUsers",
               "manageOrganisation",
               "administerEvents",
+              "officialEventTypes",
               "broadcastNotifications"
             ],
             "description": "UI hints for the current User, computed per request. Operations re-check authority."
@@ -3821,6 +3837,11 @@
               "sectionVoice"
             ]
           },
+          "organiserName": {
+            "type": "string",
+            "nullable": true,
+            "description": "The member who organises it, in place of a Group."
+          },
           "audienceAll": {
             "type": "boolean",
             "description": "For everyone in CSK, and so without targets."
@@ -3960,6 +3981,7 @@
           "endsAt",
           "allDay",
           "organiserGroup",
+          "organiserName",
           "audienceAll",
           "targets"
         ]
@@ -3967,9 +3989,24 @@
       "EventManagementCapabilities": {
         "type": "object",
         "properties": {
-          "create": {
+          "hasOwnEvents": {
             "type": "boolean",
-            "description": "May create an Event: an Admin, or an organiser of some Group."
+            "description": "Whether My Events has anything in it, whatever its date."
+          },
+          "createOfficial": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "Concert",
+                "Gig",
+                "Körmöte",
+                "Social",
+                "Rehearsal",
+                "Rephelg"
+              ]
+            },
+            "description": "The official types that the caller may create."
           },
           "administer": {
             "type": "boolean",
@@ -3981,7 +4018,8 @@
           }
         },
         "required": [
-          "create",
+          "hasOwnEvents",
+          "createOfficial",
           "administer",
           "scheduleRehearsals"
         ],
@@ -4062,14 +4100,67 @@
             "items": {
               "type": "string"
             },
-            "description": "The Groups offered as the Organiser group."
+            "description": "The Groups offered as the Organiser group of an everyday Event."
           },
-          "concertOrganiserGroupIds": {
-            "type": "array",
-            "items": {
-              "type": "string"
+          "audiencesByOrganiser": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
             },
-            "description": "Further Groups that the caller may organise only a Concert for."
+            "description": "The Groups an everyday Event may be for under each Organiser group, and under `\"\"` for the caller."
+          },
+          "officialOrganiserGroupIds": {
+            "type": "object",
+            "properties": {
+              "Concert": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "Gig": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "Körmöte": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "Social": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "Rehearsal": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "Rephelg": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "Concert",
+              "Gig",
+              "Körmöte",
+              "Social",
+              "Rehearsal",
+              "Rephelg"
+            ],
+            "description": "The Groups offered for each official type. A Rehearsal is one for a whole Choir."
           },
           "users": {
             "type": "array",
@@ -4101,7 +4192,8 @@
           "groups",
           "pastGroupTypes",
           "organiserGroupIds",
-          "concertOrganiserGroupIds",
+          "audiencesByOrganiser",
+          "officialOrganiserGroupIds",
           "users"
         ],
         "description": "Presentation only; every write validates its choices again."
@@ -4576,6 +4668,23 @@
               "Cancelled"
             ]
           },
+          "creator": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "userId": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "userId",
+              "name"
+            ],
+            "description": "Organises the Event when no Group does. Null once erased."
+          },
           "values": {
             "$ref": "#/components/schemas/EventFormValues"
           },
@@ -4607,6 +4716,7 @@
           "id",
           "title",
           "status",
+          "creator",
           "values",
           "options",
           "impact"
@@ -5184,13 +5294,86 @@
                   "nullable": true
                 },
                 "seriesName": {
-                  "type": "string"
+                  "type": "string",
+                  "nullable": true,
+                  "description": "Null for a single Rehearsal outside any Series."
                 },
                 "choirGroupId": {
-                  "type": "string"
+                  "type": "string",
+                  "nullable": true
                 },
                 "choir": {
-                  "$ref": "#/components/schemas/GroupLabel"
+                  "type": "object",
+                  "nullable": true,
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "choir",
+                        "section",
+                        "board",
+                        "gig-group",
+                        "gig-committee",
+                        "social-committee",
+                        "concert-committee",
+                        "recruitment-committee",
+                        "tour-committee",
+                        "nomination-committee",
+                        "web-team",
+                        "parents-meeting",
+                        "archives",
+                        "memorisation-committee",
+                        "green-book-committee",
+                        "black-book-committee",
+                        "anniversary-committee",
+                        "other"
+                      ]
+                    },
+                    "name": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "organisationYear": {
+                      "type": "integer",
+                      "nullable": true
+                    },
+                    "choirName": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "sectionVoice": {
+                      "type": "string",
+                      "nullable": true,
+                      "enum": [
+                        "S",
+                        "A",
+                        "T",
+                        "B",
+                        "S1",
+                        "S2",
+                        "A1",
+                        "A2",
+                        "T1",
+                        "T2",
+                        "B1",
+                        "B2",
+                        null
+                      ]
+                    },
+                    "archivedOn": {
+                      "type": "string",
+                      "nullable": true,
+                      "format": "date"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "name",
+                    "organisationYear",
+                    "choirName",
+                    "sectionVoice"
+                  ],
+                  "description": "Null for several Choirs, or everyone in CSK."
                 }
               },
               "required": [
@@ -6400,6 +6583,11 @@
               "sectionVoice"
             ]
           },
+          "organiserName": {
+            "type": "string",
+            "nullable": true,
+            "description": "The member who organises it, in place of a Group."
+          },
           "details": {
             "type": "array",
             "items": {
@@ -6998,6 +7186,7 @@
           "locationText",
           "location",
           "organiserGroup",
+          "organiserName",
           "details",
           "leaderName",
           "responsibleName",
@@ -14612,12 +14801,13 @@
               "type": "string",
               "enum": [
                 "mine",
+                "responsible",
                 "all"
               ],
-              "description": "Mine by default; all requires Admin."
+              "description": "Mine by default. Responsible adds the Choir rehearsals the caller schedules and, for an Admin, every Event but others' Drafts. All requires Admin."
             },
             "required": false,
-            "description": "Mine by default; all requires Admin.",
+            "description": "Mine by default. Responsible adds the Choir rehearsals the caller schedules and, for an Admin, every Event but others' Drafts. All requires Admin.",
             "name": "scope",
             "in": "query"
           }
@@ -14669,7 +14859,7 @@
     "/api/v1/events/form-options": {
       "get": {
         "operationId": "getEventFormOptions",
-        "summary": "What the new Event form may choose from. Refused to a caller who may create no Event.",
+        "summary": "What the new Event form may choose from.",
         "tags": [
           "events"
         ],
@@ -14693,16 +14883,6 @@
                 }
               }
             }
-          },
-          "403": {
-            "description": "The current User may not perform this operation.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
           }
         }
       }
@@ -14710,7 +14890,7 @@
     "/api/v1/events": {
       "post": {
         "operationId": "createEvent",
-        "summary": "Creates a Draft Event, organised by a Group the caller may organise for (any, for Admins).",
+        "summary": "Creates a Draft Event, organised by a Group the caller may organise for (any, for Admins), or by the caller.",
         "tags": [
           "events"
         ],
@@ -15901,8 +16081,8 @@
     "/api/v1/events/rehearsal-schedule": {
       "get": {
         "operationId": "getRehearsalSchedule",
-        "summary": "The Series Rehearsals the caller may manage, with the Choirs and Locations to choose from.",
-        "description": "Admins and current Board Position holders can generate Series and publish Drafts in bulk. Current Conductors can manage individual Rehearsals in their own active Choir's Series.",
+        "summary": "The whole-Choir Rehearsals the caller may manage, with the Choirs and Locations to choose from.",
+        "description": "Admins and current Board Position holders can generate Series and publish Drafts in bulk. Current Conductors can manage individual Rehearsals of their own active Choir.",
         "tags": [
           "events"
         ],

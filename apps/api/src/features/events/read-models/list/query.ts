@@ -1,15 +1,17 @@
 import type { EventStatus, EventType } from "@csk-hub/shared/features/events/model"
-import { and, asc, desc, eq, gt, inArray, lte, or } from "drizzle-orm"
+import { and, asc, desc, eq, gt, inArray, isNull, lte, ne, or } from "drizzle-orm"
+import { user } from "@/core/db/schema/auth"
 import { event, eventTarget, eventTargetColumns } from "@/core/db/schema/events"
 import { listGroupLabelParts } from "@/features/org-structure"
-import { type EventsAccess, getEventManagementScope, managedThroughGroups } from "../../access"
+import { type EventsAccess, getEventManagementScope, managedThroughSchedule, ownEvents } from "../../access"
 
 export type EventListFilters = {
   /** Upcoming includes ongoing Events. */
   when: "upcoming" | "past"
   status?: EventStatus
   type?: EventType
-  scope?: "mine" | "all"
+  /** Responsible adds the Choir rehearsals the actor schedules and, for an Admin, everything but others' Drafts. */
+  scope?: "mine" | "responsible" | "all"
 }
 
 export type EventListRow = Awaited<ReturnType<typeof listManagedEvents>>[number]
@@ -26,9 +28,13 @@ export async function listManagedEvents(
   return database.transaction(async (db) => {
     const { access, actor, facts } = await getEventManagementScope(db, authorize)
     if (scope === "all") access.requirePermission({ action: "event.administer" })
-    const own = managedThroughGroups(actor, facts)
-    const mine = actor.isAdmin ? or(own, eq(event.createdBy, actor.userId)) : own
-    const visible = scope === "all" ? undefined : mine
+    const mine = ownEvents(actor, facts)
+    const responsible = or(
+      mine,
+      managedThroughSchedule(db, access, facts),
+      actor.isAdmin ? ne(event.status, "Draft") : undefined
+    )
+    const visible = { mine, responsible, all: undefined }[scope]
 
     const upcoming = filters.when === "upcoming"
     const rows = await db
@@ -41,9 +47,11 @@ export async function listManagedEvents(
         endsAt: event.endsAt,
         allDay: event.allDay,
         organiserGroupId: event.organiserGroupId,
+        organiserName: user.name,
         audienceAll: event.audienceAll
       })
       .from(event)
+      .leftJoin(user, and(isNull(event.organiserGroupId), eq(user.id, event.createdBy)))
       .where(
         and(
           visible,
@@ -53,7 +61,7 @@ export async function listManagedEvents(
         )
       )
       .orderBy(upcoming ? asc(event.startsAt) : desc(event.startsAt), asc(event.title))
-      .for("share")
+      .for("share", { of: event })
 
     const targets =
       rows.length === 0

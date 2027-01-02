@@ -281,12 +281,11 @@ describe.skipIf(!database)("complete local demo seed", () => {
     const invited = await listActiveAudience(db, jubilee as typeof event.$inferSelect)
     expect(invited.some(({ associationStatus }) => associationStatus === "former")).toBe(true)
     const concert = events.find(({ title }) => title.startsWith("CSK:s"))
-    const [concertMaster] = await db
+    const [organiser] = await db
       .select()
-      .from(positionAppointment)
-      .where(eq(positionAppointment.userId, accountId("konsertmastare")))
-      .orderBy(positionAppointment.startDate)
-    expect(concert?.organiserGroupId).toBe(concertMaster?.contextGroupId as string)
+      .from(group)
+      .where(eq(group.id, concert?.organiserGroupId as string))
+    expect(organiser?.type).toBe(GroupType.ConcertCommittee)
     const answers = responses.filter(({ eventId }) => eventId === concert?.id)
     expect(new Set(answers.map(({ answer }) => answer))).toEqual(new Set(["Yes", "No"]))
     expect(new Set(attendance.map(({ status }) => status))).toEqual(new Set(["Present", "Excused", "Absent"]))

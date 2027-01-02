@@ -14,6 +14,7 @@ import {
   setEventLocationMutation
 } from "../mutations"
 import { EventCommandDialog } from "../EventCommandDialog"
+import { eventEditorLink } from "../editor-links"
 import { useEventErrorMessage } from "../errors"
 import { StatusBadge } from "../StatusBadge"
 
@@ -26,7 +27,7 @@ type Row = {
   locationId: string | null
   locationText: string | null
   choirName: string
-  seriesName: string
+  seriesName: string | null
 }
 type Location = { id: string; name: string; active: boolean }
 
@@ -110,7 +111,7 @@ function RehearsalRow({ row, locations }: { row: Row; locations: Location[] }) {
           <StatusBadge status={row.status} />
         </div>
         <span className="text-sm text-muted-foreground">
-          {t("choirAndSeries", { choir: row.choirName, series: row.seriesName })}
+          {row.seriesName ? t("choirAndSeries", { choir: row.choirName, series: row.seriesName }) : row.choirName}
         </span>
       </div>
       <div className="flex flex-wrap items-center gap-2">
@@ -129,11 +130,7 @@ function RehearsalRow({ row, locations }: { row: Row; locations: Location[] }) {
           </Select>
           {row.locationText ? <span className="text-xs text-muted-foreground">{row.locationText}</span> : null}
         </div>
-        <Link
-          to="/events/manage/$eventId"
-          params={{ eventId: row.id }}
-          className={buttonVariants({ variant: "outline", size: "sm" })}
-        >
+        <Link {...eventEditorLink(row.id, "Rehearsal")} className={buttonVariants({ variant: "outline", size: "sm" })}>
           {t("edit")}
         </Link>
         {row.status === "Published" ? (

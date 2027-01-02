@@ -46,7 +46,7 @@ export function UpcomingEventsScreen({
   const attendance = useTranslations("Events.attendance")
   const navigate = useNavigate()
   const first = data.pages[0]
-  const { permissions, pendingAttendance: pending } = first
+  const { pendingAttendance: pending } = first
   const events = data.pages.flatMap((page) => page.events)
   const now = new Date()
 
@@ -56,14 +56,14 @@ export function UpcomingEventsScreen({
         scope={scope}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            {scope === "personal" && (permissions.create || permissions.administer) ? (
+            {scope === "personal" && first.permissions.hasOwnEvents ? (
               <Link to="/events/manage" className={buttonVariants({ variant: "outline", size: "sm" })}>
                 <ListChecks aria-hidden="true" />
                 {list("mine")}
               </Link>
             ) : null}
             <UpcomingEventsFilter type={type} types={[...EVENT_TYPES]} />
-            {scope === "personal" && permissions.create ? <NewEventButton /> : null}
+            {scope === "personal" ? <NewEventButton /> : null}
           </div>
         }
       />

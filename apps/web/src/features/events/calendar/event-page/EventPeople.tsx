@@ -11,6 +11,7 @@ export function EventPeople({ page }: { page: EventPage }) {
   const t = useTranslations("Events.calendar.page")
   const audience = useAudienceDescription(page)
   const groupLabel = useActingGroupLabel()
+  const organiser = page.organiserGroup ? groupLabel(page.organiserGroup) : page.organiserName
   return (
     <section className="flex flex-col gap-3 px-1" aria-labelledby="event-people">
       <h2 id="event-people" className="font-heading text-lg font-semibold">
@@ -22,10 +23,10 @@ export function EventPeople({ page }: { page: EventPage }) {
           <p className="font-medium">{audience}</p>
           <AudienceMembership value={page.audienceMembership} />
         </Information>
-        {page.organiserGroup ? (
-          <Information icon={Users}>
+        {organiser ? (
+          <Information icon={page.organiserGroup ? Users : UserRound}>
             <p className="text-xs font-medium text-muted-foreground">{t("organiser")}</p>
-            <p className="font-medium">{groupLabel(page.organiserGroup)}</p>
+            <p className="font-medium">{organiser}</p>
           </Information>
         ) : null}
         {page.leaderName ? (

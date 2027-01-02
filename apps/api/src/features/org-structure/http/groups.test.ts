@@ -283,24 +283,27 @@ describeWithDatabase("Committees and Other Groups over HTTP", database, (t) => {
     const permissions = async (cookie: string) => {
       const response = await h.request("/api/v1/me/capabilities", { cookie })
       expect(response.status).toBe(200)
-      return ((await response.json()) as { permissions: Record<string, boolean> }).permissions
+      return ((await response.json()) as { permissions: Record<string, unknown> }).permissions
     }
     expect(await permissions(coordinator.cookie)).toMatchObject({
       admin: false,
       manageOrganisation: false,
       manageGigGroups: true,
-      scheduleRehearsals: false
+      scheduleRehearsals: false,
+      officialEventTypes: ["Gig"]
     })
     expect(await permissions(boardCoordinator.cookie)).toMatchObject({
       admin: false,
       manageOrganisation: false,
       manageGigGroups: true,
-      scheduleRehearsals: true
+      scheduleRehearsals: true,
+      officialEventTypes: ["Gig", "Körmöte", "Social", "Rehearsal", "Rephelg"]
     })
     expect(await permissions(conductor.cookie)).toMatchObject({
       admin: false,
       manageGigGroups: false,
-      scheduleRehearsals: true
+      scheduleRehearsals: true,
+      officialEventTypes: ["Rehearsal", "Rephelg"]
     })
     expect(await permissions(committeeMember.cookie)).toMatchObject({ admin: false, manageGigGroups: false })
     const request = (path: string, method = "GET", body?: unknown, cookie = coordinator.cookie) =>
