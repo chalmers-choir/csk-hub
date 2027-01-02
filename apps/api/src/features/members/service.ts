@@ -1,11 +1,17 @@
 import { type IsoDate, stockholmToday } from "@csk-hub/shared/core/dates"
 import { avatarFileId } from "@csk-hub/shared/shared/avatar-url"
 import { GroupType } from "@csk-hub/shared/core/org-structure"
-import { and, asc, count, eq, ilike, isNull, ne, or } from "drizzle-orm"
+import { and, asc, count, eq, ilike, inArray, isNull, ne, or } from "drizzle-orm"
 import type { Database } from "@/core/db"
 import { associationMembership, currentAssociationOf } from "@/core/db/schema/association-membership"
 import { user } from "@/core/db/schema/auth"
-import { getParticipation, listChoirsOfUsers, type Participation } from "@/features/org-structure"
+import {
+  getParticipation,
+  listChoirsOfUsers,
+  listSingerLabels,
+  usersSingingAs,
+  type Participation
+} from "@/features/org-structure"
 import { listVoiceCapabilities } from "@/features/voice"
 
 export const DIRECTORY_PAGE_SIZE = 24
@@ -85,14 +91,16 @@ function profileAffiliations({ groups, positions }: Participation) {
 /** Other active Users, with literal name/username search and deterministic paging. */
 export async function listMemberDirectory(
   database: Database,
-  { viewerId, ...options }: { viewerId: string; query?: string; page?: number }
+  { viewerId, ...options }: { viewerId: string; query?: string; page?: number; section?: string }
 ) {
   await requireActiveViewer(database, viewerId)
   const query = (options.query ?? "").trim().slice(0, 200)
   const pattern = `%${query.replaceAll("\\", "\\\\").replaceAll("%", "\\%").replaceAll("_", "\\_")}%`
+  const date = stockholmToday()
   const filter = and(
     activeUser(),
     ne(user.id, viewerId),
+    options.section ? inArray(user.id, usersSingingAs(database, options.section, date)) : undefined,
     query ? or(ilike(user.name, pattern), ilike(user.username, pattern)) : undefined
   )
   const [total] = await database.select({ count: count() }).from(user).where(filter)
@@ -113,9 +121,13 @@ export async function listMemberDirectory(
     .orderBy(asc(user.name), asc(user.username), asc(user.id))
     .limit(DIRECTORY_PAGE_SIZE)
     .offset((page - 1) * DIRECTORY_PAGE_SIZE)
-  const choirs = await listChoirsOfUsers(database, { userIds: members.map(({ id }) => id), date: stockholmToday() })
+  const [choirs, sections] = await Promise.all([
+    listChoirsOfUsers(database, { userIds: members.map(({ id }) => id), date }),
+    listSingerLabels(database)
+  ])
   return {
     query,
+    sections,
     page,
     totalPages,
     total: total.count,

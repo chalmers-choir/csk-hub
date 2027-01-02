@@ -1117,6 +1117,12 @@
             "type": "string",
             "description": "The trimmed search that was applied."
           },
+          "sections": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "page": {
             "type": "integer",
             "description": "The page served, clamped to the last page."
@@ -1136,6 +1142,7 @@
         },
         "required": [
           "query",
+          "sections",
           "page",
           "totalPages",
           "total",
@@ -11735,7 +11742,7 @@
     "/api/v1/members": {
       "get": {
         "operationId": "listMembers",
-        "summary": "Other active members, searched by name or username.",
+        "summary": "Other active members, searched by name or username and current choir section.",
         "description": "Numbered pages of 24, ordered by name, because the directory shows page numbers and a member count.",
         "tags": [
           "members"
@@ -11748,6 +11755,17 @@
             },
             "required": false,
             "name": "query",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 122,
+              "pattern": ".+[SATB][12]$"
+            },
+            "required": false,
+            "name": "section",
             "in": "query"
           },
           {

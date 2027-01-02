@@ -1,8 +1,13 @@
 import type { MemberProfile } from "@csk-hub/api-client"
 import { singerLabel } from "@csk-hub/shared/core/org-structure"
+import { Link } from "@tanstack/react-router"
 import { useTranslations } from "@/core/i18n/translations"
 import { useGroupLabel } from "@/features/org-structure/group-label"
 import { choirColor } from "@/shared/ui/choir-colors"
+import { cn } from "@/shared/utils"
+
+const tile =
+  "relative isolate flex min-h-32 items-center justify-center overflow-hidden rounded-4xl border px-4 py-6 text-center font-heading text-4xl font-black tracking-tight break-words sm:text-5xl"
 
 export function ChoirSections({ choirs }: Pick<MemberProfile, "choirs">) {
   const t = useTranslations("MemberProfiles")
@@ -12,31 +17,69 @@ export function ChoirSections({ choirs }: Pick<MemberProfile, "choirs">) {
       ? [
           {
             id: section.groupId,
-            name: section.voice && label.name ? singerLabel(label.name, section.voice) : groupLabel(section.label),
-            color: choirColor(label.name)
+            singer: section.voice && label.name ? singerLabel(label.name, section.voice) : undefined,
+            fallback: groupLabel(section.label),
+            color: choirColor(label.name),
+            lightText: label.name === "KK"
           }
         ]
       : []
   )
+  if (sections.length === 0) return null
+
   return (
-    <section aria-labelledby="choir-sections-title" className="rounded-3xl border bg-card px-6 py-4">
-      <h2 id="choir-sections-title" className="text-xs text-muted-foreground">
-        {t("singsIn")}
-      </h2>
-      {sections.length ? (
-        <ul className="flex flex-wrap items-center gap-x-4 gap-y-1">
-          {sections.map(({ id, name, color }) => (
-            <li key={id} className="inline-flex items-center gap-2 font-heading text-lg font-semibold">
+    <section aria-label={t("singsIn")}>
+      <ul
+        className={cn("grid gap-3", sections.length > 1 && "grid-cols-[repeat(auto-fit,minmax(min(10rem,100%),1fr))]")}
+      >
+        {sections.map(({ id, singer, fallback, color, lightText }) => {
+          const style = color
+            ? {
+                background: `linear-gradient(140deg, ${color}, color-mix(in srgb, ${color} 90%, black))`,
+                color: lightText ? "white" : "#07130d",
+                boxShadow: `0 5px 20px color-mix(in srgb, ${color} 24%, transparent)`
+              }
+            : undefined
+          const appearance = cn(
+            tile,
+            color ? "border-black/10 dark:border-white/20" : "border-border bg-card text-foreground"
+          )
+          const content = (
+            <>
               {color ? (
-                <span className="size-2 rounded-full" style={{ backgroundColor: color }} aria-hidden="true" />
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_50%_0%,white,transparent_65%)] opacity-20 motion-safe:animate-[pulse_4s_ease-in-out_infinite]"
+                />
               ) : null}
-              {name}
+              <span className="min-w-0">{singer ?? fallback}</span>
+            </>
+          )
+          return (
+            <li key={id} className="min-w-0">
+              {singer ? (
+                <Link
+                  to="/members"
+                  search={{ section: singer }}
+                  aria-label={t("sectionMembers", { section: singer })}
+                  title={t("sectionMembers", { section: singer })}
+                  className={cn(
+                    appearance,
+                    "transition-[filter] hover:brightness-105 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
+                  )}
+                  style={style}
+                >
+                  {content}
+                </Link>
+              ) : (
+                <div className={appearance} style={style}>
+                  {content}
+                </div>
+              )}
             </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="font-heading text-lg font-semibold">{t("noCurrentSection")}</p>
-      )}
+          )
+        })}
+      </ul>
     </section>
   )
 }
