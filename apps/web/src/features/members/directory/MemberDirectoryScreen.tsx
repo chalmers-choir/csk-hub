@@ -1,7 +1,7 @@
 import { useDebouncedValue } from "@tanstack/react-pacer/debouncer"
 import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query"
 import { useNavigate, useRouter } from "@tanstack/react-router"
-import { LayoutGrid, List } from "lucide-react"
+import { LayoutGrid, List, ListFilter } from "lucide-react"
 import { useEffect, useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { ContentPage } from "@/shared/layouts/ContentPage"
@@ -9,12 +9,18 @@ import { buttonVariants } from "@/shared/ui/base/button"
 import { Card, CardContent } from "@/shared/ui/base/card"
 import { Input } from "@/shared/ui/base/input"
 import { InfiniteListEnd } from "@/shared/ui/InfiniteListEnd"
+import { Select, SelectContent, SelectItem, SelectTrigger } from "@/shared/ui/base/select"
 import { Reveal } from "@/shared/ui/Reveal"
 import { directoryQuery, type DirectorySearch } from "../queries"
 import { DirectoryEntry, type View } from "./DirectoryEntry"
 
 export function MemberDirectoryScreen({ search }: { search: DirectorySearch }) {
-  const [searchInput, setSearchInput] = useState(search.query)
+  const [input, setInput] = useState({ routeQuery: search.query, text: search.query })
+  // Browser Back/Forward or a profile's section link may change the address while mounted.
+  if (input.routeQuery !== search.query) {
+    setInput({ routeQuery: search.query, text: input.text.trim() === search.query ? input.text : search.query })
+  }
+  const searchInput = input.text
   const [searchQuery] = useDebouncedValue(searchInput.trim(), { wait: 250 })
   const {
     data,
@@ -26,7 +32,11 @@ export function MemberDirectoryScreen({ search }: { search: DirectorySearch }) {
     isPending,
     isError,
     refetch
-  } = useInfiniteQuery({ ...directoryQuery({ query: searchQuery, page: 1 }), placeholderData: keepPreviousData })
+  } = useInfiniteQuery({
+    ...directoryQuery(search),
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey.at(-1) === (search.section ?? null) ? keepPreviousData(previous) : undefined
+  })
   const members = data?.pages.flatMap((page) => page.items.map((member, order) => ({ member, order }))) ?? []
   const total = data?.pages[0]?.total
   const t = useTranslations("MemberProfiles")
@@ -36,10 +46,15 @@ export function MemberDirectoryScreen({ search }: { search: DirectorySearch }) {
   useEffect(() => {
     // The directory stays mounted while a member's page opens. Changing the URL then would cancel that.
     if (router.latestLocation.pathname !== "/members") return
-    if (searchQuery !== search.query) {
-      void navigate({ to: "/members", search: { query: searchQuery || undefined }, replace: true, resetScroll: false })
+    if (searchQuery === searchInput.trim() && searchQuery !== search.query) {
+      void navigate({
+        to: "/members",
+        search: { query: searchQuery || undefined, section: search.section },
+        replace: true,
+        resetScroll: false
+      })
     }
-  }, [searchQuery, search.query, navigate, router])
+  }, [searchQuery, searchInput, search.query, search.section, navigate, router])
   return (
     <ContentPage>
       <div className="flex items-center justify-between gap-4">
@@ -48,7 +63,7 @@ export function MemberDirectoryScreen({ search }: { search: DirectorySearch }) {
         </h1>
         <ViewToggle view={view} onViewChange={setView} />
       </div>
-      <div>
+      <div className="flex items-center gap-2">
         <label htmlFor="member-search" className="sr-only">
           {t("searchLabel")}
         </label>
@@ -58,9 +73,39 @@ export function MemberDirectoryScreen({ search }: { search: DirectorySearch }) {
           type="search"
           maxLength={200}
           value={searchInput}
-          onChange={(event) => setSearchInput(event.target.value)}
+          onChange={(event) => setInput({ routeQuery: search.query, text: event.target.value })}
           placeholder={t("searchPlaceholder")}
+          className="min-w-0 flex-1"
         />
+        <Select
+          value={search.section ?? ""}
+          onValueChange={(section) => {
+            void navigate({
+              to: "/members",
+              search: { query: searchInput.trim() || undefined, section: section || undefined },
+              resetScroll: false
+            })
+          }}
+        >
+          <SelectTrigger
+            aria-label={t("sectionFilter")}
+            title={t("sectionFilter")}
+            className={search.section ? "shrink-0 border-primary" : "shrink-0"}
+          >
+            <ListFilter aria-hidden="true" />
+            {search.section && <span>{search.section}</span>}
+          </SelectTrigger>
+          <SelectContent align="end">
+            <SelectItem value="">{t("allSections")}</SelectItem>
+            {Array.from(
+              new Set([...(data?.pages[0]?.sections ?? []), ...(search.section ? [search.section] : [])])
+            ).map((section) => (
+              <SelectItem key={section} value={section}>
+                {section}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
       {isPending ? (
         <p role="status" className="text-sm text-muted-foreground">
@@ -89,12 +134,12 @@ export function MemberDirectoryScreen({ search }: { search: DirectorySearch }) {
       ) : (
         <Card>
           <CardContent className="py-6 text-center text-muted-foreground">
-            {t(searchQuery ? "noResults" : "emptyDirectory")}
+            {t(search.query || search.section ? "noResults" : "emptyDirectory")}
           </CardContent>
         </Card>
       )}
       <InfiniteListEnd
-        key={searchQuery}
+        key={JSON.stringify([search.query, search.section])}
         hasNextPage={hasNextPage ?? false}
         isFetching={isFetching}
         isFetchingNextPage={isFetchingNextPage}

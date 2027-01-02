@@ -1000,6 +1000,8 @@
     "otherMemberDeactivated": "Den andra medlemmens konto är inaktiverat."
   },
   "MemberProfiles": {
+    "sectionFilter": "Filtrera efter stämma",
+    "allSections": "Alla stämmor",
     "rosterView": "Lista",
     "viewMode": "Visningsläge",
     "tileView": "Rutor",
@@ -1054,12 +1056,10 @@
     "tenure": "{date} · {duration}",
     "viewHistory": "Visa historik",
     "range": "Sjunger",
-    "rangeHigh": "Sopran · högt",
-    "rangeLow": "lågt · Bas",
     "canSingVoice": ": kan sjunga",
     "cannotSingVoice": ": inte angivet",
     "singsIn": "Sjunger i",
-    "noCurrentSection": "Ingen aktuell stämplacering",
+    "sectionMembers": "Visa medlemmar i {section}",
     "moreGigGroups": "+{count}",
     "reach": {
       "csk": "CSK",

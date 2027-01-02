@@ -7,8 +7,9 @@ import { useAssociationStatusLabel } from "@/features/members/association-status
 import { lastDayOf, useShortDate } from "@/features/org-structure"
 import { useGroupLabel } from "@/features/org-structure/group-label"
 import { memberHistoryQuery } from "@/features/org-structure/queries"
+import { JoinedCskMilestone } from "./JoinedCskMilestone"
 
-type Kind = "joined" | "association" | "position" | "choir" | "group"
+type Kind = "association" | "position" | "choir" | "group"
 
 type Row = {
   key: string
@@ -53,12 +54,12 @@ export function useMonthYear() {
 
 /**
  * A member's history as a CV that every member may read: grouped by the organisational year each record began in,
- * newest first, with membership in CSK, then Positions, Choir events, and other Groups within a year.
+ * newest first, with association, Positions, Choir events, and other Groups within a year.
  */
 export function MemberCv({ memberId }: { memberId: string }) {
   const { data: history } = useSuspenseQuery(memberHistoryQuery(memberId))
   const rows = useCvRows(history)
-  const order: Kind[] = ["joined", "association", "position", "choir", "group"]
+  const order: Kind[] = ["association", "position", "choir", "group"]
   const years = [...new Set(rows.map(({ year }) => year))].sort((a, b) => b - a)
   return (
     <div className="flex flex-col gap-10">
@@ -80,6 +81,7 @@ export function MemberCv({ memberId }: { memberId: string }) {
           </ol>
         </section>
       ))}
+      <JoinedCskMilestone date={history.joinedAt} />
     </div>
   )
 }
@@ -99,15 +101,6 @@ function useCvRows(history: MemberHistory): Row[] {
     year === null && end !== null && end <= today ? t("lasted", { duration: duration(start, end) }) : undefined
 
   return [
-    {
-      key: "joined-csk",
-      year: currentOrganisationYear(history.joinedAt),
-      date: history.joinedAt,
-      kind: "joined",
-      when: shortDate(history.joinedAt),
-      title: t("joinedCsk"),
-      current: false
-    },
     ...history.associationPeriods
       .filter(({ status, startDate }) => status !== "active" || startDate > history.joinedAt)
       .map(({ id, status, startDate, endDate }) => ({

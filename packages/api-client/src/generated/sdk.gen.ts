@@ -189,7 +189,7 @@ export const getMemberAvatarForService = <ThrowOnError extends boolean = false>(
 });
 
 /**
- * Other active members, searched by name or username.
+ * Other active members, searched by name or username and current choir section.
  *
  * Numbered pages of 24, ordered by name, because the directory shows page numbers and a member count.
  */

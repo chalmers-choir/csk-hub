@@ -1000,6 +1000,8 @@
     "otherMemberDeactivated": "Das Konto des anderen Mitglieds ist deaktiviert."
   },
   "MemberProfiles": {
+    "sectionFilter": "Nach Stimmgruppe filtern",
+    "allSections": "Alle Stimmgruppen",
     "rosterView": "Liste",
     "viewMode": "Ansicht",
     "tileView": "Kacheln",
@@ -1054,12 +1056,10 @@
     "tenure": "{date} · {duration}",
     "viewHistory": "Verlauf ansehen",
     "range": "Singt",
-    "rangeHigh": "Sopran · hoch",
-    "rangeLow": "tief · Bass",
     "canSingVoice": ": kann singen",
     "cannotSingVoice": ": nicht angegeben",
     "singsIn": "Singt in",
-    "noCurrentSection": "Keine aktuelle Stimmgruppe",
+    "sectionMembers": "Mitglieder in {section} anzeigen",
     "moreGigGroups": "+{count}",
     "reach": {
       "csk": "CSK",

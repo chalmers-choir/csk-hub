@@ -30,7 +30,7 @@ export function MemberHistoryScreen({ memberId }: { memberId: string }) {
         <ArrowLeft className="size-4" aria-hidden="true" />
         {t("backToProfile")}
       </Link>
-      <header className="flex flex-wrap items-center gap-5 border-b pb-6">
+      <header className="flex flex-wrap items-center gap-5">
         <MemberAvatar name={profile.name} image={profile.image} />
         <div className="min-w-0 flex-1">
           <p className="text-xs font-medium tracking-widest text-muted-foreground uppercase">{t("history")}</p>
@@ -58,7 +58,7 @@ export function MemberHistoryScreenSkeleton() {
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 py-8 sm:px-6" aria-busy="true">
       <Skeleton className="h-4 w-32" />
-      <div className="flex items-center gap-5 border-b pb-6">
+      <div className="flex items-center gap-5">
         <Skeleton className="size-14 shrink-0 rounded-full" />
         <div className="flex-1 space-y-2">
           <Skeleton className="h-3 w-20" />

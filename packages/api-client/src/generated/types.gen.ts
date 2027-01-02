@@ -283,6 +283,7 @@ export type MemberDirectory = {
      * The trimmed search that was applied.
      */
     query: string;
+    sections: Array<string>;
     /**
      * The page served, clamped to the last page.
      */
@@ -3428,6 +3429,7 @@ export type ListMembersData = {
     path?: never;
     query?: {
         query?: string;
+        section?: string;
         page?: number;
     };
     url: '/api/v1/members';
