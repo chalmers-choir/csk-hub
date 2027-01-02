@@ -554,19 +554,23 @@ test("a member finds recent events and records actual attendance; a manager can 
 
 test("a manager's own attendance reaches the page when the roster closes before it is saved", async () => {
   const { rows } = await sql(
-    `insert into event (title, type, status, participation_mode, audience_all, starts_at, ends_at)
-     values ($1, 'Concert', 'Published', 'None', true, now() - interval '3 hours', now() - interval '1 hour') returning id`,
-    [`Own attendance ${run}`]
+    `with gig as (select id from "group" where name = $2), past as (
+       insert into event (title, type, status, participation_mode, audience_all, organiser_group_id, starts_at, ends_at)
+       select $1, 'Concert', 'Published', 'ResponseRequiredStrict', false, id, now() - interval '3 hours', now() - interval '1 hour'
+       from gig returning id
+     )
+     insert into event_target (event_id, group_id) select past.id, gig.id from past, gig returning event_id`,
+    [`Own attendance ${run}`, gigName]
   )
-  const [{ id: eventId }] = rows
-  await administering.goto(`/events/${eventId}`)
-  await administering.getByRole("button", { name: "Manage attendance", exact: true }).click()
-  const row = administering.getByRole("dialog").getByRole("listitem").filter({ hasText: admin.name })
-  const save = await holdBack(administering, `/api/v1/events/${eventId}/attendance`)
+  const eventId = rows[0].event_id
+  await organising.goto(`/events/${eventId}`)
+  await organising.getByRole("button", { name: "Manage attendance", exact: true }).click()
+  const row = organising.getByRole("dialog").getByRole("listitem").filter({ hasText: organiser.name })
+  const save = await holdBack(organising, `/api/v1/events/${eventId}/attendance`)
   await row.getByRole("button", { name: "Present", exact: true }).click()
-  await administering.keyboard.press("Escape")
-  await expect(administering.getByRole("dialog")).toHaveCount(0)
-  const yes = administering.getByRole("button", { name: "Yes", exact: true })
+  await organising.keyboard.press("Escape")
+  await expect(organising.getByRole("dialog")).toHaveCount(0)
+  const yes = organising.getByRole("button", { name: "Yes", exact: true })
   await expect(yes).toHaveAttribute("aria-pressed", "false")
   save()
   await expect(yes).toHaveAttribute("aria-pressed", "true")
