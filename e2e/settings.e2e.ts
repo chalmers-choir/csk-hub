@@ -62,26 +62,37 @@ test("read receipts are an account preference, not an inbox control", async ({ p
 
 test("a read that started before a setting was saved doesn't put the old choice back", async ({ page, users }) => {
   await signIn(page, await users.create("Receipt Rut"))
+  const openLive = await holdBack(page, "/api/realtime/events")
   const overtaken = Promise.withResolvers<void>()
+  const staleResponse = Promise.withResolvers<void>()
   let reads = 0
   await page.route("**/api/v1/messaging/read-receipts", async (route) => {
     if (route.request().method() !== "GET") return route.continue()
-    reads++
+    const ordinal = ++reads
     const response = await route.fetch()
-    if (reads > 1) await overtaken.promise
+    if (ordinal > 1) {
+      staleResponse.resolve()
+      await overtaken.promise
+    }
     // The app may have given up on the read by now.
     await route.fulfill({ response }).catch(() => {})
   })
-  await page.goto("/me/settings")
-  const receipts = page.getByRole("switch", { name: "Share and see read receipts" })
-  await expect(receipts).toBeChecked()
-  // Connecting to live updates reads everything on screen again.
-  await expect.poll(() => reads).toBeGreaterThan(1)
-  await receipts.click()
-  await expect(receipts).not.toBeChecked()
-  overtaken.resolve()
-  await page.waitForLoadState("networkidle", { timeout: 1_000 }).catch(() => {})
-  await expect(receipts).not.toBeChecked()
+  try {
+    await page.goto("/me/settings")
+    const receipts = page.getByRole("switch", { name: "Share and see read receipts" })
+    await expect(receipts).toBeChecked()
+    // Make the initial SSE reset happen after the settings read, not before it has mounted.
+    openLive()
+    await staleResponse.promise
+    await receipts.click()
+    await expect(receipts).not.toBeChecked()
+    overtaken.resolve()
+    await page.waitForLoadState("networkidle", { timeout: 1_000 }).catch(() => {})
+    await expect(receipts).not.toBeChecked()
+  } finally {
+    openLive()
+    overtaken.resolve()
+  }
 })
 
 /** A browser authenticator that confirms the User's presence by itself. */
