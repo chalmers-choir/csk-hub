@@ -38,32 +38,44 @@ export function InfiniteListEnd({
       void fetchNextPage({ cancelRefetch: false })
     }
 
-    // The phone app scrolls an inner pane; WebKit does not reliably support observer scrollMargin.
-    const root = scrollRoot(element)
-    const observer =
-      typeof IntersectionObserver === "undefined"
-        ? null
-        : new IntersectionObserver(
-            ([entry]) => {
-              if (entry.isIntersecting) load()
-            },
-            { root, rootMargin: `0px 0px ${LOAD_AHEAD}px 0px` }
-          )
-    observer?.observe(element)
+    const watch = () => {
+      // The phone app scrolls an inner pane; WebKit does not reliably support observer scrollMargin.
+      const root = scrollRoot(element)
+      const observer =
+        typeof IntersectionObserver === "undefined"
+          ? null
+          : new IntersectionObserver(
+              ([entry]) => {
+                if (entry.isIntersecting) load()
+              },
+              { root, rootMargin: `0px 0px ${LOAD_AHEAD}px 0px` }
+            )
+      observer?.observe(element)
 
-    // Capture real scroll events too, including the separate mobile pane.
-    const nearEnd = () => {
-      const bounds = scrollRoot(element)?.getBoundingClientRect()
-      const bottom = bounds?.bottom ?? window.innerHeight
-      if (element.getBoundingClientRect().top <= bottom + LOAD_AHEAD) load()
+      // Real scroll events too, from the window or the separate mobile pane.
+      const scroller = root ?? window
+      const nearEnd = () => {
+        const bottom = root?.getBoundingClientRect().bottom ?? window.innerHeight
+        if (element.getBoundingClientRect().top <= bottom + LOAD_AHEAD) load()
+      }
+      scroller.addEventListener("scroll", nearEnd, { passive: true })
+      nearEnd()
+      return () => {
+        observer?.disconnect()
+        scroller.removeEventListener("scroll", nearEnd)
+      }
     }
-    window.addEventListener("scroll", nearEnd, { capture: true, passive: true })
-    window.addEventListener("resize", nearEnd)
-    nearEnd()
+
+    let stopWatching = watch()
+    // Turning a tablet can move the scrolling between the pane and the window.
+    const watchAgain = () => {
+      stopWatching()
+      stopWatching = watch()
+    }
+    window.addEventListener("resize", watchAgain)
     return () => {
-      observer?.disconnect()
-      window.removeEventListener("scroll", nearEnd, true)
-      window.removeEventListener("resize", nearEnd)
+      stopWatching()
+      window.removeEventListener("resize", watchAgain)
     }
   }, [fetchNextPage, hasNextPage, isFetching, isFetchNextPageError])
 

@@ -66,7 +66,7 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
   }
 
   const timelineContent = useRef<HTMLDivElement>(null)
-  const suppressTimelineClick = useSwipeTimestamps(timelineContent)
+  const suppressClickRef = useSwipeTimestamps(timelineContent)
   const timelineTop = useRef<HTMLDivElement>(null)
   useLoadOlderNearTop(timelineTop, older)
 
@@ -109,8 +109,8 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
               ref={timelineContent}
               className="group/timeline gap-0 px-3 pb-4 md:px-4 motion-safe:transition-transform motion-safe:duration-150 data-[timestamps-dragging]:transition-none data-[timestamps-dragging]:will-change-transform"
               onClickCapture={(event) => {
-                if (!suppressTimelineClick.current || event.detail === 0) return
-                suppressTimelineClick.current = false
+                if (!suppressClickRef.current || event.detail === 0) return
+                suppressClickRef.current = false
                 event.preventDefault()
                 event.stopPropagation()
               }}
