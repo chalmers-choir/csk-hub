@@ -2,7 +2,7 @@ import { useMutation } from "@tanstack/react-query"
 import { CopyIcon, ReplyIcon } from "lucide-react"
 import type { RefObject } from "react"
 import { useTranslations } from "@/core/i18n/translations"
-import { ReactionBar } from "@/features/reactions"
+import { optimisticReaction, ReactionBar } from "@/features/reactions"
 import { Button } from "@/shared/ui/base/button"
 import { toast } from "@/shared/ui/base/toast"
 import { cn } from "@/shared/utils"
@@ -36,8 +36,9 @@ export function MessageActions({
   picker: { open: boolean; onOpenChange: (open: boolean) => void; anchor: RefObject<HTMLDivElement | null> }
 }) {
   const t = useTranslations("Messages")
-  const reaction = useMutation(reactMutation)
-  const hasReactions = message.reactions.length > 0
+  const reaction = useMutation(reactMutation(conversationId, message.id))
+  const reactions = reaction.isPending ? optimisticReaction(message.reactions, reaction.variables) : message.reactions
+  const hasReactions = reactions.length > 0
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(copyText())
@@ -82,9 +83,9 @@ export function MessageActions({
         <ReactionBar
           picker={{ ...picker, actions, actionLabel: t("messageActions") }}
           readOnly={!onReply}
-          reactions={message.reactions}
-          disabled={reaction.isPending}
-          onChange={(emoji) => reaction.mutate({ conversationId, messageId: message.id, emoji })}
+          reactions={reactions}
+          disabled={false}
+          onChange={(emoji) => reaction.mutate(emoji)}
         />
         {onReply && (
           <Button

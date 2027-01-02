@@ -987,6 +987,8 @@
     "startConversationFailed": "Det gick inte att starta konversationen. Försök igen.",
     "sending": "Skickar…",
     "sendMessage": "Skicka meddelande",
+    "sendAgain": "Försök igen",
+    "removeUnsent": "Ta bort",
     "loadOlder": "Läs in äldre meddelanden",
     "loadOlderFailed": "Det gick inte att läsa in äldre meddelanden. Försök igen.",
     "sentAt": "Skickat {date}",

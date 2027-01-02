@@ -49,13 +49,15 @@ async function showUnauthenticatedRead(queryClient: QueryClient) {
 }
 
 describe("session sync", () => {
-  test("a reloaded session for another account drops the previous account's reads and rechecks the page", async () => {
+  test("a reloaded session for another account drops the previous account's reads and writes, and rechecks the page", async () => {
     const { queryClient, router } = await openTab()
     queryClient.setQueryData(["current-profile"], { userId: "member" })
 
     signedIn = { user: { id: "another-member", banned: false }, session: { id: "another-session" } }
+    queryClient.getMutationCache().build(queryClient, { mutationKey: ["unsent"] })
     await queryClient.query({ ...sessionQuery, staleTime: 0 })
 
+    expect(queryClient.getMutationCache().getAll()).toEqual([])
     expect(queryClient.getQueryData(sessionQuery.queryKey)?.user.id).toBe("another-member")
     expect(queryClient.getQueryData(["current-profile"])).toBeUndefined()
     expect(router.invalidate).toHaveBeenCalledTimes(1)

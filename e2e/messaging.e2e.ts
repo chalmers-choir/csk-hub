@@ -307,33 +307,86 @@ test("two members exchange Messages live", async () => {
   expect(await marker(writing)).toBe("same document")
 })
 
-test("a failed send keeps the text, and sending it again stores one Message under the same key", async () => {
+test("a Message shows while it is sent, and a failed one can be sent again under the same key", async () => {
   await writing.goto(direct)
-  const text = `Bring the folder ${Date.now()}`
+  const first = `Bring the folder ${Date.now()}`
+  const second = `And the pencil ${Date.now()}`
+  const messagesPath = `/api/v1${direct.replace("/messages", "/conversations")}/messages`
+  const unsent = writing.locator('[data-slot="message"]').filter({ hasText: first })
+  const field = writing.getByLabel("Message", { exact: true })
   const keys: string[] = []
-  const messagesPath = (url: URL) => url.pathname === `/api/v1${direct.replace("/messages", "/conversations")}/messages`
-  await writing.route(messagesPath, async (route) => {
-    keys.push((route.request().postDataJSON() as { idempotencyKey: string }).idempotencyKey)
-    // The first attempt reaches the API, but its answer is lost on the way back.
-    if (keys.length === 1) {
-      await route.fetch()
-      await route.abort()
-    } else await route.continue()
-  })
+  const reachesApi = Promise.withResolvers<void>()
+  await writing.route(
+    (url) => url.pathname === messagesPath,
+    async (route) => {
+      const body = route.request().postDataJSON() as { idempotencyKey: string; text: string }
+      if (body.text === first) keys.push(body.idempotencyKey)
+      await reachesApi.promise
+      if (keys.length === 1 && body.text === first) await route.abort()
+      else await route.continue()
+    }
+  )
 
-  await send(writing, text)
-  await expect(writing.getByRole("alert")).toHaveText("Unable to send your message. Please try again.")
-  await expect(writing.getByLabel("Message", { exact: true })).toHaveText(text)
-  await writing.getByRole("button", { name: "Send message" }).click()
+  await send(writing, first)
+  await expect(unsent.getByText("Sending…")).toBeAttached()
+  await expect(field).toHaveText("")
+  await expect(field).toBeFocused()
+  // The next one waits for the first, so they keep their order.
+  await send(writing, second)
+  await expect(timelineMessage(writing, second)).toBeVisible()
+  reachesApi.resolve()
 
-  await expect(writing.getByLabel("Message", { exact: true })).toHaveText("")
-  await expect(writing.getByRole("alert")).toHaveCount(0)
-  await expect(timelineMessage(writing, text)).toHaveCount(1)
+  await expect(unsent.getByRole("alert")).toHaveText("Unable to send your message. Please try again.")
+  await expect(timelineMessage(writing, second)).toHaveCount(1)
+  await unsent.getByRole("button", { name: "Try again" }).click()
+  await expect(unsent.getByText(/^Sent /)).toBeAttached()
+  await expect(unsent.getByRole("alert")).toHaveCount(0)
+  await expect(timelineMessage(writing, first)).toHaveCount(1)
   expect(keys).toHaveLength(2)
   expect(keys[1]).toBe(keys[0])
-  await writing.unroute(messagesPath)
+  await writing.unrouteAll()
   await writing.reload()
-  await expect(timelineMessage(writing, text)).toHaveCount(1)
+  await expect(timelineMessage(writing, first)).toHaveCount(1)
+  await expect(timelineMessage(writing, second)).toHaveCount(1)
+})
+
+test("a Message that was stored although its answer was lost is not shown twice", async () => {
+  await writing.goto(direct)
+  const text = `Lost answer ${Date.now()}`
+  const messagesPath = `/api/v1${direct.replace("/messages", "/conversations")}/messages`
+  await writing.route(
+    (url) => url.pathname === messagesPath,
+    async (route) => {
+      await route.fetch()
+      await route.abort()
+    },
+    { times: 1 }
+  )
+  await send(writing, text)
+  const message = writing.locator('[data-slot="message"]').filter({ hasText: text })
+  // With live updates the stored Message replaces the failed one by itself.
+  if (!realtime) await message.getByRole("button", { name: "Try again" }).click()
+  await expect(message.getByText(/^Sent /)).toBeAttached({ timeout: 20_000 })
+  await expect(message).toHaveCount(1)
+  await expect(message.getByRole("alert")).toHaveCount(0)
+  await writing.unrouteAll()
+})
+
+test("a reaction shows before it is saved, and is undone when saving fails", async () => {
+  await writing.goto(direct)
+  const message = writing.locator('[data-slot="message"]').last()
+  const answer = Promise.withResolvers<void>()
+  await writing.route("**/reaction", async (route) => {
+    await answer.promise
+    await route.abort()
+  })
+  await message.getByRole("button", { name: "React", exact: true }).click()
+  await writing.getByRole("button", { name: "🙏", exact: true }).click()
+  await expect(message.getByRole("button", { name: "🙏 1", pressed: true })).toBeVisible()
+  answer.resolve()
+  await expect(message.getByRole("alert")).toHaveText("Could not save your change. Try again.")
+  await expect(message.getByRole("button", { name: "🙏 1" })).toHaveCount(0)
+  await writing.unrouteAll()
 })
 
 test("older Messages load above the newest ones, and the member keeps their place", async () => {

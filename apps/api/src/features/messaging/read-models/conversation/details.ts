@@ -1,3 +1,4 @@
+import { REACTIONS } from "@csk-hub/shared/shared/reactions"
 import { and, count, eq, inArray, lt, sql } from "drizzle-orm"
 import type { Database } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
@@ -45,9 +46,9 @@ export async function messageDetails<T extends { id: string; replyToSequence: nu
           )
         )
         .groupBy(messageReaction.messageId, messageReaction.emoji)
-        .orderBy(messageReaction.emoji)
     : []
-  const byMessage = Map.groupBy(reactions, (row) => row.messageId)
+  const inMenuOrder = reactions.toSorted((a, b) => REACTIONS.indexOf(a.emoji) - REACTIONS.indexOf(b.emoji))
+  const byMessage = Map.groupBy(inMenuOrder, (row) => row.messageId)
   return messages.map((row) => ({
     ...row,
     original: row.replyToSequence ? (previews.get(row.replyToSequence) ?? null) : null,

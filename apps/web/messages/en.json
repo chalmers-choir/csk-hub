@@ -987,6 +987,8 @@
     "startConversationFailed": "Unable to start the conversation. Please try again.",
     "sending": "Sending…",
     "sendMessage": "Send message",
+    "sendAgain": "Try again",
+    "removeUnsent": "Remove",
     "loadOlder": "Load older messages",
     "loadOlderFailed": "Older messages couldn’t be loaded. Please try again.",
     "sentAt": "Sent {date}",

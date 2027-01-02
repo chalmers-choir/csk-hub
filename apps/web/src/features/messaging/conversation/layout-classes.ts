@@ -29,3 +29,11 @@ export const composerClass =
   "max-md:px-3 max-md:pt-2 max-md:pb-[max(0.5rem,env(safe-area-inset-bottom))] max-md:has-[[contenteditable=true]:focus]:pb-2 md:px-4 md:pb-4"
 
 export const paneClass = "min-h-0 flex-1"
+
+/** A Message's side of the timeline, which leaves room for the buttons beside the bubble. */
+export const bubbleColumnClass = "w-fit! max-w-[min(85%,calc(100%-5rem))] gap-1"
+
+export const bubbleClass =
+  "relative z-10 w-fit max-w-full rounded-2xl border bg-muted px-3 py-2 group-data-[align=end]/message:bg-primary group-data-[align=end]/message:text-primary-foreground"
+
+export const bubbleTextClass = "text-[0.9375rem] leading-[1.4] whitespace-pre-wrap wrap-break-word"

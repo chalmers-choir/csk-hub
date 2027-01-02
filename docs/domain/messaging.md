@@ -62,8 +62,10 @@ lock, so a departure and a send at the same time have one clear order.
 
 ### Idempotency keys
 
-The composer creates a UUID for each Message a person means to send, keeps it while retrying, and replaces
-it after success. A key belongs to its sender across all Conversations
+The web app creates a UUID for each Message a person means to send. It shows the Message at once and keeps
+it, with its key, until the Conversation includes it. A failed one stays in the Conversation to be sent
+again or removed, until the page is reloaded. A Conversation tells its reader the keys of their own Messages,
+so a stored one replaces the one on screen. A key belongs to its sender across all Conversations
 ([ADR 0016](../adr/0016-message-idempotency-is-per-sender.md)):
 
 | The key was used before | Result |

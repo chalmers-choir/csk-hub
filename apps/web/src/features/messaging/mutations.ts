@@ -47,21 +47,26 @@ function refreshConversations(_data: unknown, _input: unknown, _context: unknown
   void client.invalidateQueries({ queryKey: conversationsQueryKey })
 }
 
+/** Every send to one Conversation, for finding those the loaded Messages don't include yet. */
+export const sendMessageMutationKey = (conversationId: string) => ["send-message", conversationId]
+
 /**
- * Sends the composer's Message. A failed send keeps its idempotency key, so submitting again
- * retries the same Message rather than sending a second one.
+ * Sends the composer's Message. The Conversation shows it from the mutation cache until it has loaded
+ * it, so a failed one stays there, with its idempotency key, for the member to send again.
  */
-export const sendMessageMutation = mutationOptions<
-  SentMessage,
-  CommandError<MessageCommandError>,
-  SendMessageData["path"] & SendMessageData["body"]
->({
-  mutationFn: ({ conversationId, ...body }) => messagingCommand(() => sendMessage({ path: { conversationId }, body })),
-  onSuccess: ({ conversationId, sequence }, _, __, { client }) => {
-    refreshConversationSummaries(client)
-    void refreshConversationMessages(client, conversationId, sequence)
-  }
-})
+export function sendMessageMutation(conversationId: string) {
+  return mutationOptions<SentMessage, CommandError<MessageCommandError>, SendMessageData["body"]>({
+    mutationKey: sendMessageMutationKey(conversationId),
+    // One at a time, so that Messages arrive in the order they were written.
+    scope: { id: `send-message-${conversationId}` },
+    gcTime: Number.POSITIVE_INFINITY,
+    mutationFn: (body) => messagingCommand(() => sendMessage({ path: { conversationId }, body })),
+    onSuccess: ({ sequence }, _, __, { client }) => {
+      refreshConversationSummaries(client)
+      void refreshConversationMessages(client, conversationId, sequence)
+    }
+  })
+}
 
 /** The API picks the Conversation kind from the unique member count, as the form's labels do. */
 export const startConversationMutation = mutationOptions<
@@ -104,21 +109,18 @@ export const leaveGroupMutation = mutationOptions<
   onSuccess: refreshConversations
 })
 
-export const reactMutation = mutationOptions({
-  mutationFn: async ({
-    conversationId,
-    messageId,
-    emoji
-  }: {
-    conversationId: string
-    messageId: string
-    emoji: Reaction | null
-  }) => {
-    const path = { conversationId, messageId }
-    const result =
-      emoji === null ? await removeMessageReaction({ path }) : await setMessageReaction({ path, body: { emoji } })
-    if (!result.response?.ok) throw new CommandError("unexpected")
-  },
-  onSuccess: (_, { conversationId }, __, { client }) =>
-    client.invalidateQueries({ queryKey: conversationQuery(conversationId).queryKey })
-})
+/** Stays pending until the Conversation is read again, so the chosen reaction shows without a gap. */
+export function reactMutation(conversationId: string, messageId: string) {
+  return mutationOptions({
+    // One at a time, so that a quick change of mind is saved last.
+    scope: { id: `react-${messageId}` },
+    mutationFn: async (emoji: Reaction | null) => {
+      const path = { conversationId, messageId }
+      const result =
+        emoji === null ? await removeMessageReaction({ path }) : await setMessageReaction({ path, body: { emoji } })
+      if (!result.response?.ok) throw new CommandError("unexpected")
+    },
+    onSuccess: (_data, _emoji, _context, { client }) =>
+      client.invalidateQueries({ queryKey: conversationQuery(conversationId).queryKey })
+  })
+}

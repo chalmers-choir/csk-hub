@@ -987,6 +987,8 @@
     "startConversationFailed": "Die Unterhaltung konnte nicht gestartet werden. Bitte versuche es erneut.",
     "sending": "Wird gesendet…",
     "sendMessage": "Nachricht senden",
+    "sendAgain": "Erneut versuchen",
+    "removeUnsent": "Entfernen",
     "loadOlder": "Ältere Nachrichten laden",
     "loadOlderFailed": "Ältere Nachrichten konnten nicht geladen werden. Bitte versuche es erneut.",
     "sentAt": "Gesendet {date}",

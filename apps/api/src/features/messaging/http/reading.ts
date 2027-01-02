@@ -60,6 +60,10 @@ const ConversationPageSchema = z
         authorUserId: z.string().nullable(),
         authorName: z.string().nullable(),
         isOwnMessage: z.boolean(),
+        idempotencyKey: z
+          .string()
+          .nullable()
+          .openapi({ description: "The key the caller sent the Message with; null on others' Messages." }),
         reactions: z.array(z.object({ emoji: z.enum(REACTIONS), count: z.int(), mine: z.boolean() })),
         replyToSequence: z.int().nullable(),
         original: z.object({ authorName: z.string().nullable(), snippet: z.string() }).nullable()

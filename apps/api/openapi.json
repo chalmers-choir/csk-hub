@@ -2511,6 +2511,11 @@
                 "isOwnMessage": {
                   "type": "boolean"
                 },
+                "idempotencyKey": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "The key the caller sent the Message with; null on others' Messages."
+                },
                 "reactions": {
                   "type": "array",
                   "items": {
@@ -2571,6 +2576,7 @@
                 "authorUserId",
                 "authorName",
                 "isOwnMessage",
+                "idempotencyKey",
                 "reactions",
                 "replyToSequence",
                 "original"

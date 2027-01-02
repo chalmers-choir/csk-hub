@@ -15,12 +15,14 @@ import {
   useMessageScroller
 } from "@/shared/ui/base/message-scroller"
 import type { MessageFieldHandle } from "../composer/MessageField"
+import { usePendingMessages } from "../pending-messages"
 import { type Conversation, conversationQuery } from "../queries"
 import { ConversationTopBar } from "./ConversationTopBar"
 import { JumpToMessage } from "./JumpToMessage"
 import { composerClass, paneClass, screenClass, timelineTopClass } from "./layout-classes"
 import { MessageBubble } from "./MessageBubble"
 import { MessageComposer } from "./MessageComposer"
+import { PendingMessageBubble } from "./PendingMessageBubble"
 import { ReadMarker } from "./ReadMarker"
 import { receiptPositions } from "./receipts"
 import { getMessageLayout } from "./timeline-layout"
@@ -42,7 +44,9 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
     isFetchNextPageError: loadOlderFailed
   } = useSuspenseInfiniteQuery(conversationQuery(conversationId))
   const t = useTranslations("Messages")
-  const layout = getMessageLayout(conversation.messages, createMessageCalendarDayKey(timeZone))
+  const pending = usePendingMessages(conversation)
+  const timeline = [...conversation.messages, ...pending]
+  const layout = getMessageLayout(timeline, createMessageCalendarDayKey(timeZone))
   const [reply, setReply] = useState<number>()
   const composer = useRef<MessageFieldHandle>(null)
   const replyTo = (sequence: number) => {
@@ -50,7 +54,7 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
     composer.current?.focus()
   }
   const receipts = receiptPositions(conversation)
-  const first = conversation.messages[0]
+  const first = timeline[0]
   const screen = useRef<HTMLElement>(null)
   useVisibleViewport(screen)
 
@@ -131,6 +135,17 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
                   </Fragment>
                 )
               })}
+              {pending.map((item, index) => {
+                const position = conversation.messages.length + index
+                return (
+                  <Fragment key={item.idempotencyKey}>
+                    {position > 0 ? <TimelineBreak item={item} layout={layout[position]} /> : null}
+                    <MessageScrollerItem messageId={item.idempotencyKey} className="pt-1">
+                      <PendingMessageBubble message={item} conversationId={conversationId} onJump={jumpTo} />
+                    </MessageScrollerItem>
+                  </Fragment>
+                )
+              })}
             </MessageScrollerContent>
           </MessageScrollerViewport>
           <MessageScrollerButton />
@@ -140,10 +155,7 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
           sequence={conversation.newestSequence}
           token={conversation.readToken}
         />
-        <FollowOwnMessage
-          sequence={conversation.newestSequence}
-          own={conversation.messages.at(-1)?.isOwnMessage ?? false}
-        />
+        <FollowSentMessage newest={pending.at(-1)?.idempotencyKey} />
         <JumpToMessage
           sequence={jumpTarget}
           messages={conversation.messages}
@@ -180,17 +192,11 @@ function ClosedNotice({ kind }: { kind: Conversation["kind"] }) {
   )
 }
 
-/**
- * Scrolls to a Message the member sent once it is on the page. The send finishes before the conversation is read
- * again, so the composer cannot scroll to it then.
- */
-function FollowOwnMessage({ sequence, own }: { sequence: number; own: boolean }) {
+/** Scrolls to each Message the member sends. */
+function FollowSentMessage({ newest }: { newest?: string }) {
   const { scrollToEnd } = useMessageScroller()
-  const shown = useRef(sequence)
   useEffect(() => {
-    const arrived = sequence > shown.current
-    shown.current = sequence
-    if (arrived && own) scrollToEnd({ behavior: "smooth" })
-  }, [sequence, own, scrollToEnd])
+    if (newest) scrollToEnd({ behavior: "smooth" })
+  }, [newest, scrollToEnd])
   return null
 }
