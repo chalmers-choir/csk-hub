@@ -12,6 +12,7 @@ import { toast } from "@/shared/ui/base/toast"
 import { ConfirmDialog } from "@/shared/ui/ConfirmDialog"
 import { MemberAvatar } from "@/shared/ui/MemberAvatar"
 import { PressHold } from "@/shared/ui/PressHold"
+import { cn } from "@/shared/utils"
 import { CommentForm } from "./CommentForm"
 import { EditingComment, type OnReply, parentReference } from "./discussion-context"
 import { deleteCommentMutation, reactionMutation, saveCommentMutation } from "./mutations"
@@ -58,100 +59,110 @@ export function Comment({ path, comment, onReply }: { path: Parent; comment: Dis
     )
   if (comment.deleted) return <article className="ml-13 text-sm italic text-muted-foreground">{t("deleted")}</article>
   return (
-    <article className="flex min-w-0 gap-3 text-sm">
-      <MemberAvatar
-        name={name}
-        image={comment.canEdit ? (selfImage ?? comment.authorImage) : comment.authorImage}
-        className={comment.parentCommentId ? "size-9 shrink-0" : "size-11 shrink-0"}
-      />
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <header className="flex flex-wrap items-baseline gap-x-2">
-          <span className="font-medium wrap-anywhere">{name}</span>
-          {comment.authorIsFormer ? <AssociationStatusBadge status="former" /> : null}
-          <CompactTime className="text-xs text-muted-foreground" date={new Date(comment.createdAt)} />
-          {edit.isPending ? (
-            <span role="status" className="text-xs text-muted-foreground">
-              {t("saving")}
-            </span>
-          ) : null}
-          {comment.editedAt && !edit.isPending ? (
-            <span className="text-xs text-muted-foreground">{t("edited")}</span>
-          ) : null}
-        </header>
-        {editing && comment.canEdit ? (
-          <CommentForm
-            path={path}
-            initialText={editDraft}
-            failed={edit.isError}
-            close={closeEdit}
-            submit={(text) => {
-              setEditDraft(text)
-              closeEdit()
-              edit.mutate(
-                { text },
-                {
-                  onError: () => {
-                    setEditingId((current) => current ?? comment.id)
-                    toast.add({ type: "error", title: t("error") })
-                  }
-                }
-              )
-            }}
-          />
-        ) : (
-          <PressHold anchor={anchor} disabled={menuLocked} onHold={() => setActionsOpen(true)}>
-            <InlineReferenceText text={displayText} self={parentReference(path)} />
-          </PressHold>
+    <article className="flex min-w-0 text-sm">
+      <PressHold
+        anchor={anchor}
+        disabled={menuLocked}
+        onHold={() => setActionsOpen(true)}
+        className={cn(
+          "flex min-w-0 flex-1 gap-3 rounded-md motion-safe:transition-colors motion-safe:duration-150",
+          actionsOpen && !menuLocked && "bg-muted/50"
         )}
-        {!editing ? (
-          <div className="flex flex-wrap items-center gap-1">
-            <CommentReactions
+      >
+        <MemberAvatar
+          name={name}
+          image={comment.canEdit ? (selfImage ?? comment.authorImage) : comment.authorImage}
+          className={comment.parentCommentId ? "size-9 shrink-0" : "size-11 shrink-0"}
+        />
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <header className="flex flex-wrap items-baseline gap-x-2">
+            <span className="font-medium wrap-anywhere">{name}</span>
+            {comment.authorIsFormer ? <AssociationStatusBadge status="former" /> : null}
+            <CompactTime className="text-xs text-muted-foreground" date={new Date(comment.createdAt)} />
+            {edit.isPending ? (
+              <span role="status" className="text-xs text-muted-foreground">
+                {t("saving")}
+              </span>
+            ) : null}
+            {comment.editedAt && !edit.isPending ? (
+              <span className="text-xs text-muted-foreground">{t("edited")}</span>
+            ) : null}
+          </header>
+          {editing && comment.canEdit ? (
+            <CommentForm
               path={path}
-              commentId={comment.id}
-              reactions={comment.reactions}
-              parentCommentId={comment.parentCommentId ?? undefined}
-              picker={{
-                open: actionsOpen && !menuLocked,
-                onOpenChange: setActionsOpen,
-                anchor,
-                actionLabel: t("actions"),
-                disabled: menuLocked,
-                actions: (
-                  <CommentActions
-                    comment={comment}
-                    onReply={() => {
-                      closeActions()
-                      onReply(comment)
-                    }}
-                    onEdit={beginEdit}
-                    onDelete={() => {
-                      closeActions()
-                      setDeleting(true)
-                    }}
-                  />
+              initialText={editDraft}
+              failed={edit.isError}
+              close={closeEdit}
+              submit={(text) => {
+                setEditDraft(text)
+                closeEdit()
+                edit.mutate(
+                  { text },
+                  {
+                    onError: () => {
+                      setEditingId((current) => current ?? comment.id)
+                      toast.add({ type: "error", title: t("error") })
+                    }
+                  }
                 )
               }}
             />
-            {comment.canDelete ? (
-              <ConfirmDialog
-                open={deleting && !locked}
-                onOpenChange={(open) => {
-                  if (!locked) setDeleting(open)
-                }}
-                title={t("confirm")}
-                description={t("permanent")}
-                confirmLabel={t("remove")}
-                pending={remove.isPending}
-                error={remove.isError ? t("error") : undefined}
-                onConfirm={() => {
-                  setDeleting(false)
-                  remove.mutate(comment.id, { onError: () => toast.add({ type: "error", title: t("error") }) })
+          ) : (
+            <div className="whitespace-pre-wrap wrap-anywhere">
+              <InlineReferenceText text={displayText} self={parentReference(path)} />
+            </div>
+          )}
+          {!editing ? (
+            <div className="flex flex-wrap items-center gap-1">
+              <CommentReactions
+                path={path}
+                commentId={comment.id}
+                reactions={comment.reactions}
+                parentCommentId={comment.parentCommentId ?? undefined}
+                picker={{
+                  open: actionsOpen && !menuLocked,
+                  onOpenChange: setActionsOpen,
+                  anchor,
+                  actionLabel: t("actions"),
+                  disabled: menuLocked,
+                  actions: (
+                    <CommentActions
+                      comment={comment}
+                      onReply={() => {
+                        closeActions()
+                        onReply(comment)
+                      }}
+                      onEdit={beginEdit}
+                      onDelete={() => {
+                        closeActions()
+                        setDeleting(true)
+                      }}
+                    />
+                  )
                 }}
               />
-            ) : null}
-          </div>
-        ) : null}
-      </div>
+              {comment.canDelete ? (
+                <ConfirmDialog
+                  open={deleting && !locked}
+                  onOpenChange={(open) => {
+                    if (!locked) setDeleting(open)
+                  }}
+                  title={t("confirm")}
+                  description={t("permanent")}
+                  confirmLabel={t("remove")}
+                  pending={remove.isPending}
+                  error={remove.isError ? t("error") : undefined}
+                  onConfirm={() => {
+                    setDeleting(false)
+                    remove.mutate(comment.id, { onError: () => toast.add({ type: "error", title: t("error") }) })
+                  }}
+                />
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+      </PressHold>
     </article>
   )
 }

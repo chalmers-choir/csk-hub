@@ -150,36 +150,64 @@ test("on a phone a comment is posted, edited and deleted without waiting for the
   await expect(section.getByText("No comments yet")).toBeVisible()
 })
 
-test("holding a comment opens its actions, and scrolling over it doesn't", async ({ page, post }) => {
-  await storeComment(post.id, author.id, "Hold this one")
+test("holding any part of a comment opens its actions, without intercepting scrolls or controls", async ({
+  page,
+  post
+}) => {
+  await storeComment(post.id, author.id, "Hold this one https://example.com/")
   await page.setViewportSize(phone)
   await signIn(page, author)
   await page.goto(`/news/${post.id}`)
-  const text = page.getByText("Hold this one", { exact: true })
+  const { comment } = discussionOn(page)
+  const row = comment("Hold this one")
+  const holdArea = row.locator("[data-comment-hold]")
   const menu = page.getByRole("dialog", { name: "Comment actions" })
-  await expect(text).toBeVisible()
-
-  const touch = (type: "touchstart" | "touchmove" | "touchend", y = 0) =>
-    text.evaluate(
-      (target, { type, y }) => {
-        // Away from the edge of the screen, which is left to the browser's back swipe.
-        const point = new Touch({ identifier: 1, target, clientX: 180, clientY: y })
-        const touches = type === "touchend" ? [] : [point]
-        target.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, touches }))
+  await row.scrollIntoViewIfNeeded()
+  await expect(row).toBeVisible()
+  const touch = (type: "touchstart" | "touchmove" | "touchend", dy = 0, control = false) =>
+    row.evaluate(
+      (target, { type, dy, control }) => {
+        const header = target.querySelector("header")
+        if (!header) throw new Error("Comment header not found")
+        const bounds = header.getBoundingClientRect()
+        // A real hit test in the blank space to the right of the author, not the comment's text.
+        const x = Math.min(bounds.right - 3, innerWidth - 30)
+        const y = bounds.top + bounds.height / 2
+        const hit = control ? target.querySelector("a") : document.elementFromPoint(x, y)
+        if (!hit || !target.contains(hit)) throw new Error("Comment hit area is not visible")
+        const point = new Touch({ identifier: 1, target: hit, clientX: x, clientY: y + dy })
+        return hit.dispatchEvent(
+          new TouchEvent(type, {
+            bubbles: true,
+            cancelable: true,
+            touches: type === "touchend" ? [] : [point]
+          })
+        )
       },
-      { type, y }
+      { type, dy, control }
     )
-  await touch("touchstart", 100)
-  await touch("touchmove", 145)
+
+  await touch("touchstart")
+  expect(await touch("touchmove", 45)).toBe(true)
   // Longer than a hold takes, since nothing on screen tells that the hold was given up.
   await page.waitForTimeout(600)
   await expect(menu).toHaveCount(0)
   await touch("touchend")
 
-  await touch("touchstart", 100)
+  await expect(row.getByRole("link")).toHaveAttribute("href", "https://example.com/")
+  await touch("touchstart", 0, true)
+  await page.waitForTimeout(600)
+  await expect(menu).toHaveCount(0)
+  await touch("touchend", 0, true)
+
+  await touch("touchstart")
   await expect(menu.getByRole("button", { name: "Edit", exact: true })).toBeVisible()
-  await touch("touchend")
+  await expect(holdArea).toHaveClass(/bg-muted\/50/)
+  expect(await touch("touchend")).toBe(false)
   await expect(menu).toBeVisible()
+  await page.keyboard.press("Escape")
+  await expect(menu).toHaveCount(0)
+  await expect(holdArea).not.toHaveClass(/bg-muted\/50/)
 })
 
 test("a personal Post owner cannot moderate another member's root or reply, including the hold menu", async ({
