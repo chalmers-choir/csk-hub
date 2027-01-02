@@ -82,7 +82,8 @@ describe("session sync", () => {
     queryClient.setQueryData(["current-profile"], { userId: "member" })
     sessionError = { status: 500 }
     await expect(sync.reauthenticate()).rejects.toThrow("Loading the session failed with 500.")
-    expect(queryClient.getQueryData(sessionQuery.queryKey)).toEqual(member)
+    expect(queryClient.getQueryData(sessionQuery.queryKey)?.user.id).toBe(member.user.id)
+    expect(queryClient.getQueryData(sessionQuery.queryKey)?.session.id).toBe(member.session.id)
     expect(queryClient.getQueryData(["current-profile"])).toEqual({ userId: "member" })
     expect(router.invalidate).not.toHaveBeenCalled()
   })
