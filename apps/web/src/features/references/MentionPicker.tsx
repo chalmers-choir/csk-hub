@@ -1,45 +1,67 @@
 import { memberId } from "@csk-hub/shared/features/references"
 import { useDebouncedValue } from "@tanstack/react-pacer/debouncer"
-import { useInfiniteQuery } from "@tanstack/react-query"
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query"
 import { useEffect, useId, useState, type CSSProperties } from "react"
-import { useTranslations } from "@/core/i18n/translations"
+import { useFormatter, useTranslations } from "@/core/i18n/translations"
+import { sessionScope, useSession } from "@/core/auth/session"
+import { pageCandidatesQuery } from "./picker-queries"
+import { matchesReference, type ReferenceInput } from "./reference-input"
 import { directoryQuery } from "@/features/members/queries"
 
 export type Candidate = { id: string; name: string; username?: string | null }
 
-export function mentionQuery(beforeCaret: string) {
-  return /(?:^|\s)@([^\s@]{0,80})$/u.exec(beforeCaret)?.[1]
-}
+export type ReferenceCandidate = Candidate & { date?: string }
 
-export function MentionPicker({
-  query,
+export function ReferencePicker({
+  input,
   anchor,
   participants,
   onSelect,
   onClose,
   style
 }: {
-  query: string
+  input: ReferenceInput
   anchor: HTMLElement
   participants?: Candidate[]
-  onSelect: (candidate: Candidate) => void
+  onSelect: (candidate: ReferenceCandidate) => void
   onClose: () => void
   style?: CSSProperties
 }) {
   const t = useTranslations("References")
+  const format = useFormatter()
+  const session = useSession()
+  const { kind, query } = input
+  const label = t(kind === "members" ? "mention" : kind === "posts" ? "linkPost" : "linkEvent")
   const id = useId()
   const [settled] = useDebouncedValue(query, { wait: 150 })
   const directory = useInfiniteQuery({
     ...directoryQuery({ page: 1, query: settled }),
-    enabled: !participants && settled === query
+    enabled: kind === "members" && !participants && settled === query
   })
-  const found: Candidate[] = participants
-    ? participants.filter(({ name }) => name.toLocaleLowerCase().includes(query.toLocaleLowerCase()))
-    : query === settled
-      ? (directory.data?.pages[0]?.items ?? [])
-      : []
-  const options = found.filter(({ id }) => memberId.safeParse(id).success).slice(0, 6)
+  const pages = useQuery({
+    ...pageCandidatesQuery(
+      kind === "posts" ? "posts" : "events",
+      sessionScope(session),
+      session?.user.role === "admin" ? "all" : "personal"
+    ),
+    enabled: kind !== "members" && !!session
+  })
+  const dateLabel = (date: string) => format.dateTime(new Date(date), { dateStyle: "medium" })
+  const found: ReferenceCandidate[] =
+    kind === "members"
+      ? participants
+        ? participants.filter(({ name, username }) => matchesReference(query, name, username ?? ""))
+        : query === settled
+          ? (directory.data?.pages.flatMap((page) => page.items) ?? [])
+          : []
+      : (pages.data ?? []).filter(({ name, date }) => matchesReference(query, name, dateLabel(date), date.slice(0, 10)))
+  const options = kind === "members" ? found.filter(({ id }) => memberId.safeParse(id).success) : found
   const [index, setIndex] = useState(0)
+  const [previousQuery, setPreviousQuery] = useState(query)
+  if (query !== previousQuery) {
+    setPreviousQuery(query)
+    setIndex(0)
+  }
   const active = index < options.length ? index : 0
   useEffect(() => {
     const selected = options[active]
@@ -71,13 +93,13 @@ export function MentionPicker({
       anchor.removeAttribute("aria-autocomplete")
     }
   }, [anchor, active, id, options, onSelect, onClose])
-  if (!options.length) return null
+  const loading = kind === "members" ? !participants && (query !== settled || directory.isPending) : pages.isPending
   return (
     <div
       className="absolute bottom-full left-0 z-50 mb-1 w-72 max-w-full rounded-lg border bg-popover p-1 text-sm text-popover-foreground shadow-md"
       style={style}
     >
-      <div role="listbox" id={id} aria-label={t("mention")} className="max-h-40 overflow-y-auto">
+      <div role="listbox" id={id} aria-label={label} className="max-h-40 overflow-y-auto">
         {options.map((candidate, i) => (
           <button
             type="button"
@@ -86,16 +108,34 @@ export function MentionPicker({
             role="option"
             aria-selected={i === active}
             tabIndex={-1}
-            className="block min-h-11 w-full truncate rounded px-3 text-left hover:bg-muted aria-selected:bg-accent aria-selected:text-accent-foreground"
+            className="block min-h-11 w-full rounded px-3 py-1 text-left hover:bg-muted aria-selected:bg-accent aria-selected:text-accent-foreground"
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => onSelect(candidate)}
           >
-            {candidate.name}
-            {candidate.username ? ` · ${candidate.username}` : null}
+            <span className="block truncate">
+              {candidate.name}
+              {candidate.username ? ` · ${candidate.username}` : null}
+            </span>
+            {candidate.date ? <span className="block text-xs opacity-75">{dateLabel(candidate.date)}</span> : null}
           </button>
         ))}
       </div>
-      {!participants ? <p className="px-3 py-1 text-xs text-muted-foreground">{t("audience")}</p> : null}
+      {kind === "members" && !participants && directory.hasNextPage ? (
+        <button
+          type="button"
+          className="w-full rounded px-3 py-2 text-left text-xs hover:bg-muted"
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => void directory.fetchNextPage()}
+        >
+          {t("more")}
+        </button>
+      ) : null}
+      {!options.length ? (
+        <p className="px-3 py-2 text-xs text-muted-foreground">{t(loading ? "loading" : "noResults")}</p>
+      ) : null}
+      {kind === "members" && !participants ? (
+        <p className="px-3 py-1 text-xs text-muted-foreground">{t("audience")}</p>
+      ) : null}
     </div>
   )
 }

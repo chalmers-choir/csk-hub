@@ -1,5 +1,5 @@
 import { documentMentions } from "@csk-hub/shared/features/references"
-import { mentionQuery } from "@/features/references"
+import { referenceInput, type ReferenceInput } from "@/features/references"
 import { EditorPicker, EditorLabels } from "./EditorMentions"
 import type { Editor } from "@tiptap/core"
 import type { DocumentSchema, RichTextDocument } from "@csk-hub/shared/features/rich-text/document"
@@ -59,12 +59,17 @@ function EditorSurface({
 }: Omit<EditorProps, "name"> & { field: RefObject<HTMLInputElement | null> }) {
   const editorId = useId()
 
-  const [query, setQuery] = useState<string>()
+  const [query, setQuery] = useState<ReferenceInput>()
   const [ids, setIds] = useState(() => [...documentMentions(defaultValue)])
   function changed({ editor }: { editor: Editor }) {
     const { empty, $from } = editor.state.selection
     const before = $from.parent.textBetween(0, $from.parentOffset)
-    setQuery(empty && schema.markTypes.has("link") && !editor.isActive("link") ? mentionQuery(before) : undefined)
+    const input = empty && schema.markTypes.has("link") ? referenceInput(before) : undefined
+    const link = editor.schema.marks.link
+    // A mention is an existing link, not a fresh @ trigger, even with the caret beyond it.
+    setQuery(
+      input && link && !editor.state.doc.rangeHasMark($from.pos - input.length, $from.pos, link) ? input : undefined
+    )
   }
   const created = useEditor({
     onSelectionUpdate: changed,
@@ -108,7 +113,7 @@ function EditorSurface({
         <EditorContent editor={editor} />
         {editor && ids.length > 0 ? <EditorLabels editor={editor} ids={ids} /> : null}
         {editor && query !== undefined ? (
-          <EditorPicker editor={editor} query={query} onClose={() => setQuery(undefined)} />
+          <EditorPicker editor={editor} input={query} onClose={() => setQuery(undefined)} />
         ) : null}
       </RichTextProse>
     </>

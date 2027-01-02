@@ -1,4 +1,4 @@
-import { internalPage, messageParts } from "@csk-hub/shared/features/references"
+import { internalMember, internalPage, messageParts } from "@csk-hub/shared/features/references"
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import type { ReactNode } from "react"
@@ -79,6 +79,13 @@ export function Reference({ href, children, card = false }: { href: string; chil
         {children}
       </Page>
     )
+  const memberId = internalMember(href, globalThis.location?.origin ?? "")
+  if (memberId)
+    return (
+      <Link className="underline underline-offset-2" to="/members/$memberId" params={{ memberId }}>
+        {children}
+      </Link>
+    )
   return (
     <a href={href} rel="noopener noreferrer nofollow" target="_blank" className="underline">
       {children}
@@ -94,7 +101,11 @@ export function MessageText({ text, plain = false }: { text: string; plain?: boo
     if (!part.href) return part.text
     if (plain) {
       const page = internalPage(part.href, globalThis.location?.origin ?? "")
-      return page ? t(page.kind) : part.text
+      return page
+        ? t(page.kind)
+        : internalMember(part.href, globalThis.location?.origin ?? "")
+          ? t("members")
+          : part.text
     }
     return (
       <Reference key={index} href={part.href} card>

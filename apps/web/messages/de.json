@@ -4,7 +4,13 @@
     "events": "[Veranstaltung]",
     "unknown": "Unbekanntes Mitglied",
     "mention": "Mitglied erwähnen",
-    "audience": "Nur Mitglieder mit Leserechten werden benachrichtigt."
+    "audience": "Nur Mitglieder mit Leserechten werden benachrichtigt.",
+    "members": "[Profil]",
+    "linkPost": "Beitrag verlinken",
+    "linkEvent": "Veranstaltung verlinken",
+    "more": "Weitere Mitglieder",
+    "loading": "Wird geladen…",
+    "noResults": "Keine Treffer"
   },
   "HomePage": {
     "greeting": "Hallo {name}",

@@ -36,13 +36,15 @@ test("a Post mentions a member chosen by keyboard and shows a linked Event as a 
   await page.getByLabel("Title").fill(title)
   const body = page.getByRole("textbox", { name: "Post", exact: true })
   await body.click()
-  await page.keyboard.type(`@${tenor.username}`)
+  await page.keyboard.type(`@${tenor.name}`)
   await expect(page.getByRole("option", { name: new RegExp(tenor.username) })).toBeVisible()
   await page.keyboard.press("Enter")
   await expect(body.locator("[data-mention]")).toHaveAttribute("data-mention", tenor.name)
   await page.keyboard.type("has the details.")
   await page.keyboard.press("Enter")
-  await page.keyboard.type(`${new URL(page.url()).origin}/events/${eventId} `)
+  await page.keyboard.type(`/events/${eventTitle}`)
+  await expect(page.getByRole("option", { name: new RegExp(eventTitle) })).toBeVisible()
+  await page.keyboard.press("Enter")
   await page.getByRole("button", { name: "Save draft" }).click()
   await expect(
     page
@@ -110,9 +112,13 @@ test("a Message shows a live Event, and a link the reader can't open stays a lin
   const missing = `${origin}/news/${crypto.randomUUID()}`
   const external = `https://outside.example/events/${eventId}`
   const dialog = page.getByRole("dialog")
-  await dialog
-    .getByLabel("First message")
-    .fill(`See ${origin}/events/${eventId} and ${hidden} and ${missing} and ${external}`)
+  const message = dialog.getByLabel("First message")
+  await message.fill(`See /events/${eventTitle}`)
+  await expect(dialog.getByRole("option", { name: new RegExp(eventTitle) })).toBeVisible()
+  await message.press("Enter")
+  await expect(message).toHaveValue(`See ${origin}/events/${eventId} `)
+  const profile = `${origin}/members/${tenor.id}`
+  await message.fill(`See ${origin}/events/${eventId} and ${hidden} and ${missing} and ${external} and ${profile}`)
   await dialog.getByRole("button", { name: "Send message" }).click()
 
   const timeline = page.locator("section[data-full-screen]")
@@ -122,10 +128,36 @@ test("a Message shows a live Event, and a link the reader can't open stays a lin
   await expect(timeline.getByRole("link", { name: missing })).toHaveText(missing)
   await expect(timeline).not.toContainText(draftTitle)
   await expect(timeline.getByRole("link", { name: external })).toHaveAttribute("target", "_blank")
+  await expect(timeline.getByRole("link", { name: profile })).toHaveAttribute("href", `/members/${tenor.id}`)
+  await expect(timeline.getByRole("link", { name: profile })).not.toHaveAttribute("target", "_blank")
   await sql("update event set status = 'Cancelled' where id = $1", [eventId])
   await page.reload()
   await expect(card).toContainText("Cancelled")
 
   await page.goto("/messages")
   await expect(page.getByText("See [Event] and [Post] and [Post] and")).toBeVisible()
+})
+
+test("an Event description links only readable published Posts and stores no title", async ({ page, users }) => {
+  const writer = await users.create("Reference Writer")
+  const other = await users.create("Reference Other")
+  const name = `Reference post ${crypto.randomUUID()}`
+  const { rows } = await sql(
+    `insert into post (title, body, author_id, audience_all, status, published_at, first_published_at)
+     values ($1, '{"type":"doc","content":[]}', $2, true, 'Published', now(), now()),
+            ($3, '{"type":"doc","content":[]}', $4, true, 'Draft', null, null) returning id`,
+    [name, writer.id, `${name} draft`, other.id]
+  )
+  await signIn(page, writer)
+  await page.goto("/events/manage/new?organiser=unassigned")
+  const description = page.getByRole("textbox", { name: "Description", exact: true })
+  await description.click()
+  await page.keyboard.type(`/posts/${name}`)
+  const picker = page.getByRole("listbox", { name: "Link a post" })
+  await expect(picker.getByRole("option")).toHaveCount(1)
+  await expect(picker.getByRole("option")).toContainText(name)
+  await page.keyboard.press("Enter")
+  const document = page.locator('input[type="hidden"][name="description"]')
+  await expect(document).toHaveValue(new RegExp(`/news/${rows[0].id}`))
+  await expect(document).not.toHaveValue(new RegExp(name))
 })

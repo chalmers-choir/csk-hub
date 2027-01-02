@@ -1,5 +1,5 @@
 import { MemberMention, Reference } from "@/features/references"
-import { internalPage, mentionedMember } from "@csk-hub/shared/features/references"
+import { internalMember, internalPage, mentionedMember, messageParts } from "@csk-hub/shared/features/references"
 import { type RichTextDocument, safeLinkHref } from "@csk-hub/shared/features/rich-text/document"
 import {
   type JSONMarkType,
@@ -92,7 +92,18 @@ const nodeMapping = {
       </p>
     )
   },
-  text: ({ node }) => node.text ?? null,
+  text: ({ node }) => {
+    if (node.marks?.some((mark) => mark.type === "link")) return node.text ?? null
+    return messageParts(node.text ?? "").map((part, index) =>
+      part.href && internalMember(part.href, globalThis.location?.origin ?? "") ? (
+        <Reference key={index} href={part.href}>
+          {part.text}
+        </Reference>
+      ) : (
+        part.text
+      )
+    )
+  },
   heading: ({ node, children }) => createElement(headingTag(node.attrs?.level), null, children),
   bulletList: ({ children }) => <ul>{children}</ul>,
   orderedList: ({ node, children }) => {
@@ -158,7 +169,11 @@ const renderDocument = renderJSONContentToReactElement({
  * rather than nesting it, leaving markup neither renderer wrote.
  */
 const renderDocumentWithoutLinks = renderJSONContentToReactElement({
-  nodeMapping: { ...nodeMapping, paragraph: ({ children }) => <p>{children}</p> },
+  nodeMapping: {
+    ...nodeMapping,
+    text: ({ node }) => node.text ?? null,
+    paragraph: ({ children }) => <p>{children}</p>
+  },
   markMapping: {
     ...markMapping,
     link: ({ node, children }) => {

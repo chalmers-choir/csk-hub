@@ -2,7 +2,15 @@ import { expect, test } from "bun:test"
 import { postDocument } from "../posts/post-document"
 import { eventDocument } from "../events/event-document"
 import { createDocumentSchema, richText } from "../rich-text/document"
-import { documentMentions, internalPage, mentionedMember, mentionLink, mentionToken, messageParts } from "./index"
+import {
+  documentMentions,
+  internalMember,
+  internalPage,
+  mentionedMember,
+  mentionLink,
+  mentionToken,
+  messageParts
+} from "./index"
 
 const id = crypto.randomUUID()
 const origin = "https://hub.example"
@@ -52,4 +60,25 @@ test("Message tokens keep surrounding punctuation, external links and ordinary @
   expect(parts.map((part) => part.text).join("")).toBe(text)
   expect(parts.flatMap((part) => part.member ?? [])).toEqual([member])
   expect(parts.find((part) => part.href)?.href).toBe(`${origin}/events/${id}`)
+})
+
+test("ordinary profile links are internal navigation, not mentions", () => {
+  const profile = `/members/${id}`
+  expect(internalMember(profile, origin)).toBe(id)
+  expect(internalMember(`${origin}/sv${profile}`, origin)).toBe(id)
+  expect(internalMember(`${origin}.other${profile}`, origin)).toBeNull()
+  expect(internalMember(`${origin}${profile}#mention`, origin)).toBeNull()
+  expect(internalMember(`${profile}/edit`, origin)).toBeNull()
+  const text = `See ${profile}, /news/${id} and ${origin}/sv${profile}.`
+  expect(
+    messageParts(text)
+      .map((part) => part.text)
+      .join("")
+  ).toBe(text)
+  expect(messageParts(text).flatMap((part) => part.member ?? [])).toEqual([])
+  expect(messageParts(text).flatMap((part) => part.href ?? [])).toEqual([
+    profile,
+    `/news/${id}`,
+    `${origin}/sv${profile}`
+  ])
 })

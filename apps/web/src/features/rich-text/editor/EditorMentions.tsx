@@ -4,16 +4,24 @@ import { Plugin, PluginKey } from "@tiptap/pm/state"
 import { Decoration, DecorationSet } from "@tiptap/pm/view"
 import { useEffect } from "react"
 import { useTranslations } from "@/core/i18n/translations"
-import { MentionPicker, useMemberNames } from "@/features/references"
+import { ReferencePicker, referenceHref, useMemberNames, type ReferenceInput } from "@/features/references"
 
-export function EditorPicker({ editor, query, onClose }: { editor: Editor; query: string; onClose: () => void }) {
+export function EditorPicker({
+  editor,
+  input,
+  onClose
+}: {
+  editor: Editor
+  input: ReferenceInput
+  onClose: () => void
+}) {
   const { from } = editor.state.selection
   const { left, bottom, top } = editor.view.coordsAtPos(from)
   const viewport = window.visualViewport
   const above = bottom + 220 > (viewport?.height ?? window.innerHeight) + (viewport?.offsetTop ?? 0)
   return (
-    <MentionPicker
-      query={query}
+    <ReferencePicker
+      input={input}
       anchor={editor.view.dom}
       style={{
         position: "fixed",
@@ -23,11 +31,12 @@ export function EditorPicker({ editor, query, onClose }: { editor: Editor; query
       }}
       onClose={onClose}
       onSelect={({ id }) => {
+        const href = input.kind === "members" ? mentionLink(id) : referenceHref(input.kind, id)
         editor
           .chain()
           .focus()
-          .insertContentAt({ from: from - query.length - 1, to: from }, [
-            { type: "text", text: "@", marks: [{ type: "link", attrs: { href: mentionLink(id) } }] },
+          .insertContentAt({ from: from - input.length, to: from }, [
+            { type: "text", text: input.kind === "members" ? "@" : href, marks: [{ type: "link", attrs: { href } }] },
             { type: "text", text: " " }
           ])
           .unsetLink()

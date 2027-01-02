@@ -2,7 +2,13 @@ import { mentionToken } from "@csk-hub/shared/features/references"
 import { MAX_MESSAGE_BODY_LENGTH } from "@csk-hub/shared/features/messaging/model/message-body"
 import { type ComponentProps, useState } from "react"
 import { flushSync } from "react-dom"
-import { MentionPicker, mentionQuery, type Candidate } from "@/features/references"
+import {
+  ReferencePicker,
+  referenceInput,
+  referenceHref,
+  type Candidate,
+  type ReferenceInput
+} from "@/features/references"
 import { Textarea } from "@/shared/ui/base/textarea"
 import { mentionText } from "./mention-text"
 
@@ -16,12 +22,19 @@ export function MessageField({
   value: string
   onChange: (text: string) => void
 }) {
-  const [cursor, setCursor] = useState<{ anchor: HTMLTextAreaElement; end: number; query: string }>()
+  const [cursor, setCursor] = useState<{ anchor: HTMLTextAreaElement; end: number; input: ReferenceInput }>()
   const { display, slice, edit } = mentionText(value, participants)
-  function track(anchor: HTMLTextAreaElement) {
+  function track(anchor: HTMLTextAreaElement, model = value) {
     const end = anchor.selectionEnd
-    const query = mentionQuery(anchor.value.slice(0, end))
-    setCursor(query === undefined || anchor.selectionStart !== end ? undefined : { anchor, end, query })
+    const input = referenceInput(anchor.value.slice(0, end))
+    const start = end - (input?.length ?? 0)
+    const current = mentionText(model, participants)
+    // A displayed mention is already a token; moving the caret to it should not open the picker.
+    setCursor(
+      input && anchor.selectionStart === end && current.slice(start, end) === current.display.slice(start, end)
+        ? { anchor, end, input }
+        : undefined
+    )
   }
   return (
     <div className="relative">
@@ -31,26 +44,30 @@ export function MessageField({
         onChange={(event) => {
           const next = edit(event.target.value)
           if (next.length <= MAX_MESSAGE_BODY_LENGTH) onChange(next)
-          track(event.target)
+          track(event.target, next)
         }}
         onSelect={(event) => track(event.currentTarget)}
       />
       {cursor && value ? (
-        <MentionPicker
+        <ReferencePicker
           anchor={cursor.anchor}
           participants={participants}
-          query={cursor.query}
+          input={cursor.input}
           onClose={() => setCursor(undefined)}
           onSelect={({ id, name }) => {
-            const start = cursor.end - cursor.query.length - 1
-            const next = `${slice(0, start)}${mentionToken(id)} ${slice(cursor.end, display.length)}`
+            const start = cursor.end - cursor.input.length
+            const insertion =
+              cursor.input.kind === "members"
+                ? mentionToken(id)
+                : `${window.location.origin}${referenceHref(cursor.input.kind, id)}`
+            const next = `${slice(0, start)}${insertion} ${slice(cursor.end, display.length)}`
             if (next.length > MAX_MESSAGE_BODY_LENGTH) return
             // The caret can only move once the name is in the field, and must move before anything more is typed.
             flushSync(() => {
               onChange(next)
               setCursor(undefined)
             })
-            const offset = start + name.length + 2
+            const offset = start + (cursor.input.kind === "members" ? name.length + 1 : insertion.length) + 1
             cursor.anchor.focus()
             cursor.anchor.setSelectionRange(offset, offset)
           }}
