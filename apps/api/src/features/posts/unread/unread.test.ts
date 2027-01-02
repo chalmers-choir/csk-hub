@@ -2,7 +2,7 @@ import { afterAll, beforeEach, expect, test } from "bun:test"
 import { createTestDatabase, describeWithDatabase } from "@test/database"
 import { user } from "@/core/db/schema/auth"
 import { post } from "@/core/db/schema/posts"
-import { countUnreadPosts, listUnreadPostIds, markPostRead } from "./service"
+import { getUnreadState, listUnreadPostIds, markPostRead } from "./service"
 
 const database = await createTestDatabase()
 
@@ -41,7 +41,7 @@ describeWithDatabase("unread Posts", database, ({ db, drop }) => {
 
     expect(await markPostRead(db, { userId, postId: opened })).toBe(true)
 
-    expect(await countUnreadPosts(db, userId)).toBe(1)
+    expect((await getUnreadState(db, userId)).count).toBe(1)
     expect(await listUnreadPostIds(db, userId)).toEqual(new Set([unopened]))
   })
 
@@ -50,7 +50,7 @@ describeWithDatabase("unread Posts", database, ({ db, drop }) => {
     await publish(daysAgo(40))
     const recent = await publish(daysAgo(10))
 
-    expect(await countUnreadPosts(db, userId)).toBe(1)
+    expect((await getUnreadState(db, userId)).count).toBe(1)
     expect(await listUnreadPostIds(db, userId)).toEqual(new Set([recent]))
   })
 
@@ -58,7 +58,7 @@ describeWithDatabase("unread Posts", database, ({ db, drop }) => {
     const userId = await createUser()
     const draft = await publish(null)
 
-    expect(await countUnreadPosts(db, userId)).toBe(0)
+    expect((await getUnreadState(db, userId)).count).toBe(0)
     expect(await markPostRead(db, { userId, postId: draft })).toBe(false)
   })
 
@@ -84,14 +84,14 @@ describeWithDatabase("unread Posts", database, ({ db, drop }) => {
 
     await markPostRead(db, { userId: reader, postId })
 
-    expect(await countUnreadPosts(db, reader)).toBe(0)
-    expect(await countUnreadPosts(db, other)).toBe(1)
+    expect((await getUnreadState(db, reader)).count).toBe(0)
+    expect((await getUnreadState(db, other)).count).toBe(1)
   })
 
   test("a Post published in the future is not unread yet", async () => {
     const userId = await createUser()
     await publish(daysAgo(-1))
 
-    expect(await countUnreadPosts(db, userId)).toBe(0)
+    expect((await getUnreadState(db, userId)).count).toBe(0)
   })
 })

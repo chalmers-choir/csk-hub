@@ -1,4 +1,4 @@
-import { and, count, eq, gt, notExists, sql } from "drizzle-orm"
+import { and, eq, lte, sql } from "drizzle-orm"
 import type { Database, Transaction } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import { post, postRead } from "@/core/db/schema/posts"
@@ -7,7 +7,7 @@ import { getPostAuthorizationFacts } from "@/features/org-structure"
 import { publishedPostAudience } from "../access"
 import { isPostId } from "../post-id"
 
-import { unreadBy } from "./predicate"
+import { notReadBy, recentOrScheduled, unreadBy } from "./predicate"
 
 function findReader(tx: Transaction, userId: string) {
   return tx.select({ banned: user.banned }).from(user).where(eq(user.id, userId))
@@ -17,7 +17,7 @@ function findReader(tx: Transaction, userId: string) {
 async function withReader<T>(
   database: Database,
   userId: string,
-  empty: T,
+  empty: NoInfer<T>,
   work: (tx: Transaction, addressed: ReturnType<typeof publishedPostAudience>) => Promise<T>
 ): Promise<T> {
   return database.transaction(async (tx) => {
@@ -29,14 +29,24 @@ async function withReader<T>(
   })
 }
 
-/** Only Posts that are for the User: one they merely may read is never unread. */
-export async function countUnreadPosts(database: Database, userId: string): Promise<number> {
-  return withReader(database, userId, 0, async (tx, addressed) => {
+/**
+ * How many Posts the User hasn't read, and when that next changes by itself: when a scheduled Post is published or an
+ * unread one turns 30 days old. Only Posts that are for the User count: one they merely may read is never unread.
+ */
+export async function getUnreadState(database: Database, userId: string) {
+  return withReader(database, userId, { count: 0, nextChangeAt: null }, async (tx, addressed) => {
+    const published = lte(post.publishedAt, sql`now()`)
     const [row] = await tx
-      .select({ unread: count() })
+      .select({
+        count: sql<number>`count(*) filter (where ${published})`.mapWith(Number),
+        nextChangeAt:
+          sql<Date | null>`min(case when ${published} then ${post.publishedAt} + interval '30 days' else ${post.publishedAt} end)`.mapWith(
+            post.publishedAt
+          )
+      })
       .from(post)
-      .where(and(addressed, unreadBy(tx, userId)))
-    return row?.unread ?? 0
+      .where(and(addressed, recentOrScheduled(), notReadBy(tx, userId)))
+    return row
   })
 }
 
@@ -73,31 +83,5 @@ export async function markPostRead(
       .returning({ postId: postRead.postId })
     if (inserted.length) await queueActivity(tx, [userId], { kind: "posts.unread.changed" })
     return inserted.length > 0
-  })
-}
-
-/** Next visible publication/expiry, without leaking the existence of restricted Posts. */
-export async function nextUnreadPostChangeAt(database: Database, userId: string): Promise<number | null> {
-  return withReader<number | null>(database, userId, null, async (tx, addressed) => {
-    const [row] = await tx
-      .select({
-        at: sql<
-          string | null
-        >`min(case when ${post.publishedAt} > now() then ${post.publishedAt} else ${post.publishedAt} + interval '30 days' end)`
-      })
-      .from(post)
-      .where(
-        and(
-          addressed,
-          gt(post.publishedAt, sql`now() - interval '30 days'`),
-          notExists(
-            tx
-              .select({ id: postRead.postId })
-              .from(postRead)
-              .where(and(eq(postRead.postId, post.id), eq(postRead.userId, userId)))
-          )
-        )
-      )
-    return row?.at ? new Date(row.at).getTime() : null
   })
 }
