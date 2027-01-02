@@ -93,10 +93,12 @@ Opening a page below the one on screen, such as a Post from News, moves forward;
 back. Native browser back/forward stays immediate so iPhone swipe navigation doesn't animate twice. Internal content
 references can cross sections: opening one and returning using its breadcrumb have a shorter transition in the
 appropriate direction. `app/page-movement.ts` works the direction out, so a new page needs nothing of its own.
-Sections otherwise lie side by side and change without movement. The header and the quick-access bar
+Sections otherwise lie side by side and change without directional movement. The header and the quick-access bar
 stay still, and `app/globals.css` names the parts that move.
 
-- A page that takes long enough to show its loading state doesn't move: the loading state takes its place at once.
+- A page that takes long enough to show its loading state animates into that state once. When data arrives, it
+  replaces the skeleton in place without another movement or staggered reveal. Full-page Suspense fallbacks use
+  `PagePending`; inline skeletons never consume a page arrival.
 - A route shown inside the page above it, as a conversation is beside the inbox, sets `staticData: { pane: true }`.
   It moves as a page on phones; from `md` up the page around it stays.
 - With reduced motion the pages only fade. A browser without view transitions changes page at once.

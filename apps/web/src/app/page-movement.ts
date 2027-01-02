@@ -17,6 +17,49 @@ function isBelow(page: string, above: string) {
 }
 
 const historyTraversals = new WeakMap<AnyRouter, string>()
+type Arrival = "forward" | "back" | "reference" | "reference-back" | "section"
+const arrivals = new WeakMap<AnyRouter, { key: string; type: Arrival; started: boolean }>()
+
+type LoadingPage = { key: string; arrival?: Arrival }
+const loadingPages = new WeakMap<AnyRouter, LoadingPage>()
+const loadingListeners = new WeakMap<AnyRouter, Set<() => void>>()
+
+export function pageSkeleton(router: AnyRouter) {
+  return loadingPages.get(router)
+}
+
+export function subscribePageSkeleton(router: AnyRouter, listener: () => void) {
+  const listeners = loadingListeners.get(router) ?? new Set()
+  loadingListeners.set(router, listeners)
+  listeners.add(listener)
+  return () => {
+    listeners.delete(listener)
+  }
+}
+
+function notifyLoading(router: AnyRouter) {
+  loadingListeners.get(router)?.forEach((listener) => listener())
+}
+
+/** The first visible loading page consumes the arrival, not a background or inline loading indicator. */
+export function showPageSkeleton(router: AnyRouter, entryKey: string | undefined) {
+  if (!entryKey || router.latestLocation.state.__TSR_key !== entryKey || pageSkeleton(router)?.key === entryKey)
+    return undefined
+  const arrival = arrivals.get(router)
+  const type = arrival?.key === entryKey && !arrival.started && !document.hidden ? arrival.type : undefined
+  if (type && arrival) arrival.started = true
+  loadingPages.set(router, { key: entryKey, arrival: type })
+  notifyLoading(router)
+  return type
+}
+
+export function finishSkeletonArrival(router: AnyRouter, key: string) {
+  const page = pageSkeleton(router)
+  if (page?.key !== key || !page.arrival) return
+  loadingPages.set(router, { key })
+  notifyLoading(router)
+}
+
 const detailOrigins = new WeakMap<
   AnyRouter,
   Map<string, NonNullable<ReturnType<typeof referenceOrigin>["referenceOrigin"]>>
@@ -53,9 +96,11 @@ export function returnToReference(router: AnyRouter, origin: NonNullable<ReturnT
   else void router.navigate({ href: origin.href })
 }
 
-/** A page restored by the browser should be visible immediately, including its list reveals. */
+/** A restored page or a page that already showed a skeleton must not reveal its content again. */
 export function revealPage(router: AnyRouter, entryKey: string | undefined) {
-  return entryKey === undefined || historyTraversals.get(router) !== entryKey
+  return (
+    entryKey === undefined || (historyTraversals.get(router) !== entryKey && pageSkeleton(router)?.key !== entryKey)
+  )
 }
 
 /**
@@ -91,7 +136,10 @@ export function movePages(router: AnyRouter) {
       // A replacement does not have the previously shown page beneath it in history.
       origins.delete(key)
     }
+    const from = previous
     previous = location
+    if (loadingPages.delete(router)) notifyLoading(router)
+    arrivals.delete(router)
     const returning = referenceReturns.get(router)
     referenceReturns.delete(router)
     if (
@@ -101,12 +149,21 @@ export function movePages(router: AnyRouter) {
     ) {
       appNavigationKey = key
       referenceReturnKey = key
+      if (key) arrivals.set(router, { key, type: "reference-back", started: false })
       // Reveal only once: the page transition animates the restored content, not its list items.
       if (key) historyTraversals.set(router, key)
     } else if (action.type === "PUSH" || action.type === "REPLACE") {
       appNavigationKey = key
       referenceReturnKey = undefined
       historyTraversals.delete(router)
+      if (key && from.pathname !== location.pathname) {
+        const origin = breadcrumbOrigin(location)
+        const type =
+          origin?.canGoBack && origin.href === from.href
+            ? "reference"
+            : (pageDirection(from.pathname, location.pathname) ?? "section")
+        arrivals.set(router, { key, type, started: false })
+      }
     } else {
       appNavigationKey = undefined
       referenceReturnKey = undefined
@@ -119,21 +176,27 @@ export function movePages(router: AnyRouter) {
     appNavigationKey = undefined
     const returning = referenceReturnKey === toLocation.state.__TSR_key
     referenceReturnKey = undefined
-    if (document.hidden || !fromLocation) return false
-    if (returning) return ["reference-back"]
-    // An internal reference can cross sections or open a sibling detail; animate only the fresh link's own entry.
-    const origin = breadcrumbOrigin(toLocation)
-    if (origin?.canGoBack && origin.href === fromLocation.href) return ["reference"]
-    // A loading state is already in the new page's place, so ordinary navigation fills it in without moving.
+    if (document.hidden || !fromLocation || pageSkeleton(router)?.key === toLocation.state.__TSR_key) return false
+    // Pending routes are already on screen; their first arrival is handled when the skeleton mounts.
     if (router.state.matches.some(({ status }) => status === "pending")) return false
-    const direction = pageDirection(fromLocation.pathname, toLocation.pathname)
-    return direction ? [direction] : false
+    const origin = breadcrumbOrigin(toLocation)
+    const type = returning
+      ? "reference-back"
+      : origin?.canGoBack && origin.href === fromLocation.href
+        ? "reference"
+        : pageDirection(fromLocation.pathname, toLocation.pathname)
+    if (!type) return false
+    const arrival = arrivals.get(router)
+    if (arrival && arrival.key === toLocation.state.__TSR_key) arrival.started = true
+    return [type]
   }
 
   router.update({ ...router.options, defaultViewTransition: typedTransitions ? { types } : false })
   return () => {
     unsubscribe()
     historyTraversals.delete(router)
+    if (loadingPages.delete(router)) notifyLoading(router)
+    arrivals.delete(router)
     referenceReturns.delete(router)
     detailOrigins.delete(router)
   }

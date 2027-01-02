@@ -846,6 +846,8 @@
     "noSessions": "Inga aktiva sessioner hittades.",
     "sessionsLoadFailed": "Det går inte att läsa in aktiva sessioner.",
     "sessionRevokeFailed": "Det går inte att återkalla sessionen.",
+    "sessionReauthenticationRequired": "Logga in igen innan du avslutar en annan session.",
+    "sessionReauthenticate": "Logga ut och logga in igen",
     "authenticatorTitle": "Autentiseringsapp",
     "twoFactorEnabled": "Tvåfaktorsautentisering är aktiverad.",
     "twoFactorPrompt": "Kräv verifiering vid inloggning.",

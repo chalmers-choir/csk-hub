@@ -1,5 +1,6 @@
 import { createFileRoute, redirect } from "@tanstack/react-router"
 import { Suspense } from "react"
+import { PagePending } from "@/app/PagePending"
 import { load, parseUuid, startLoading } from "@/app/pages"
 import { ConversationPage, ConversationScreenSkeleton } from "@/features/messaging"
 import { conversationFromInbox, conversationQuery } from "@/features/messaging/queries"
@@ -29,7 +30,14 @@ function ConversationRoute() {
   const { conversationId } = Route.useParams()
   return (
     // A boundary of its own, so that the page opens at once. Keyed, so that another Conversation shows its own name.
-    <Suspense key={conversationId} fallback={<ConversationPending />}>
+    <Suspense
+      key={conversationId}
+      fallback={
+        <PagePending>
+          <ConversationPending />
+        </PagePending>
+      }
+    >
       <ConversationPage conversationId={conversationId} />
     </Suspense>
   )

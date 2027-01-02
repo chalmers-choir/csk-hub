@@ -1,4 +1,4 @@
-import { getReadReceipts } from "@csk-hub/api-client"
+import { getAccountSessions, getReadReceipts } from "@csk-hub/api-client"
 import { queryOptions } from "@tanstack/react-query"
 import { z } from "zod"
 import { searchParam } from "@/core/navigation/search"
@@ -27,11 +27,7 @@ export const accountSessionQuery = queryOptions({
 /** Every device the User is signed in on. */
 export const accountSessionsQuery = queryOptions({
   queryKey: ["account", "sessions"],
-  queryFn: async () => {
-    const { data, error } = await authClient.listSessions()
-    if (error) throw new ApiRequestError(error.status, error)
-    return data
-  }
+  queryFn: () => read(getAccountSessions())
 })
 
 export type AccountSession = Awaited<ReturnType<NonNullable<typeof accountSessionsQuery.queryFn>>>[number]
