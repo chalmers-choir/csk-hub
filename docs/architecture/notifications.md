@@ -88,8 +88,10 @@ Service Client. [`features/applications`](../../apps/api/src/features/applicatio
 - **The link opens in the same environment** as the Hub that sent it.
 
 To connect an application, register its scope on the Hub API resource and grant it to its Service Client; see
-[API Scopes](../../apps/api/src/core/auth/oauth/README.md#api-scopes). Shared DEV registers the scopes but
-grants none. Service tokens are only checked in a deployed Hub, so a local Hub answers 503.
+[API Scopes](../../apps/api/src/core/auth/oauth/README.md#api-scopes). Shared DEV registers the scopes and grants
+the access and Klokkylen notification scopes when it creates Klokkylen’s Service Client, so the demo can
+try notifications. Existing grants and deactivation are left alone on reseeds; other notification scopes
+remain ungranted. Service tokens are only checked in a deployed Hub, so a local Hub answers 503.
 
 ## Subscriptions
 

@@ -64,10 +64,12 @@ after a reset. When an application's callback or access changes, also change `si
 the seeds. Bookie has a separate service identity for Website revalidation. The configured
 `DEMO_BOOKIE_SERVICE_CLIENT` is required when Bookie login is configured. The shared DEV seed registers
 the five API origins and their supported scopes, independently of the configured clients. Ops retains its
-diagnostics and maintenance grants. The other configured Service Clients begin with no grants; a fresh
-reset recreates their credentials without grants, while reseeding preserves existing Admin grants and
-deactivation. Conflicting registrations are refused and credentials are never printed. Keep the pairs
-in encrypted infrastructure settings. Configure only `API_CLIENT_ID` and `API_CLIENT_SECRET` on Hub's
+diagnostics and maintenance grants. Klokkylen’s Service Client gets only `api:csk-hub.access.read` and
+`api:csk-hub.notifications.klokkylen.manage` when created, so notifications work with fresh demo data.
+The remaining configured Service Clients begin with no grants. Reseeding preserves existing Admin grants
+and deactivation, including explicitly removed grants. Conflicting registrations are refused and
+credentials are never printed. Keep the pairs in encrypted infrastructure settings. Configure only
+`API_CLIENT_ID` and `API_CLIENT_SECRET` on Hub's
 API runtime if it will make outbound API calls; the seed configuration belongs only to shared DEV.
 
 ## Run the local stack

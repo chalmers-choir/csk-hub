@@ -4,6 +4,7 @@ import { z } from "zod"
 import { readClaimSettings, withReleasedClaims } from "@/core/auth/oauth/client-claims"
 import type { Transaction } from "@/core/db"
 import { oauthClient } from "@/core/db/schema/auth"
+import { manageNotificationsScope } from "@/features/applications/notifying-applications"
 import { serviceClientCredentials } from "./service-client"
 
 const applications = {
@@ -32,7 +33,7 @@ export function parsePortfolioServiceClients(value: string | undefined): Portfol
   }
 }
 
-/** The seed creates ungranted clients. A later Admin grant or deactivation is left alone on reruns. */
+/** Grant Klokkylen access for notifications when creating its DEV client; leave existing Admin grants and deactivation alone. */
 export async function seedPortfolioServiceClients(tx: Transaction, credentials: PortfolioServiceClients | undefined) {
   if (!credentials) return { created: 0 }
   await tx.execute(sql`lock table oauth_resource, oauth_client in share row exclusive mode`)
@@ -80,7 +81,7 @@ export async function seedPortfolioServiceClients(tx: Transaction, credentials: 
       name: `${applications[app]} service client (DEV)`,
       redirectUris: [],
       scopes: [],
-      clientCredentialsScopes: [],
+      clientCredentialsScopes: app === "klokkylen" ? ["api:csk-hub.access.read", manageNotificationsScope(app)] : [],
       grantTypes: ["client_credentials"],
       tokenEndpointAuthMethod: "client_secret_basic",
       applicationType: "web",

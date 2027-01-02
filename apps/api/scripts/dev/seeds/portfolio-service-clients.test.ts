@@ -1,10 +1,13 @@
+import { createServiceVerifier } from "@chalmers-choir/api"
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import { createHash } from "node:crypto"
 import { cookieHeader, createApiHarness } from "@test/api"
 import { createTestDatabase, describeWithDatabase } from "@test/database"
 import { eq } from "drizzle-orm"
 import { runCli } from "@/cli/test-support"
+import { getEnv } from "@/core/config/env"
 import { oauthClient, oauthResource } from "@/core/db/schema/auth"
+import { accountId } from "./accounts"
 import { seedDemo } from "./demo"
 import { manageNotificationsScope, notifyingApplications } from "@/features/applications/notifying-applications"
 import { parsePortfolioServiceClients, type PortfolioServiceClients } from "./portfolio-service-clients"
@@ -14,6 +17,9 @@ const database = await createTestDatabase()
 afterAll(() => database?.drop())
 const origin = "https://dev-portal.chalmerssangkor.se"
 const scope = "api:csk-hub.members.avatar.read"
+const accessScope = "api:csk-hub.access.read"
+const notificationsScope = "api:csk-hub.notifications.klokkylen.manage"
+const klokkylenScopes = [accessScope, notificationsScope]
 const password = "only-for-this-test"
 const login = "klokkylen,https://dev-klokkylen.chalmerssangkor.se,fixture-login-id,fixture-login-secret"
 const clients = {
@@ -43,7 +49,17 @@ describe("portfolio service seed settings", () => {
 })
 
 describeWithDatabase("portfolio service clients on shared DEV", database, (t) => {
-  const hub = createApiHarness(t, { origin })
+  const hub: ReturnType<typeof createApiHarness> = createApiHarness(t, {
+    origin,
+    override: (host) => ({
+      ...host,
+      verifyService: (scope, authorization) =>
+        createServiceVerifier(
+          { issuer: `${origin}/api/auth`, resource: origin, scope },
+          { fetch: async (url, init) => hub.api.request(url, init) }
+        )(authorization)
+    })
+  })
   beforeAll(async () => {
     const result = await runCli(
       [],
@@ -74,14 +90,14 @@ describeWithDatabase("portfolio service clients on shared DEV", database, (t) =>
       origin: null
     })
 
-  test("registers all real API resources without Ops credentials and all new clients with no grants", async () => {
+  test("registers all API resources and grants only Klokkylen the notification workflow scopes", async () => {
     const resources = await t.db.select().from(oauthResource)
     expect(resources).toHaveLength(5)
     expect(resources.find((row) => row.identifier === origin)?.allowedScopes).toEqual([
       "api:csk-hub.diagnostics.read",
       "api:csk-hub.maintenance.storage-cleanup.run",
       scope,
-      "api:csk-hub.access.read",
+      accessScope,
       ...notifyingApplications.map(manageNotificationsScope)
     ])
     expect(resources.find((row) => row.identifier === "https://dev.chalmerssangkor.se")?.allowedScopes).toContain(
@@ -94,14 +110,68 @@ describeWithDatabase("portfolio service clients on shared DEV", database, (t) =>
         clientSecret: createHash("sha256").update(pair.clientSecret).digest("base64url"),
         grantTypes: ["client_credentials"],
         scopes: [],
-        clientCredentialsScopes: [],
+        clientCredentialsScopes: app === "klokkylen" ? klokkylenScopes : [],
         redirectUris: [],
         disabled: false,
         metadata: { csk: { releasedClaims: [] } }
       })
       expect((await issue(pair, scope)).ok).toBe(false)
-      expect((await issue(pair)).ok).toBe(false)
+      if (app !== "klokkylen") expect((await issue(pair)).ok).toBe(false)
+      for (const wanted of klokkylenScopes) expect((await issue(pair, wanted)).ok).toBe(app === "klokkylen")
     }
+  })
+
+  test("the seeded Klokkylen client can read access and manage its own notification choices only", async () => {
+    const pair = clients.klokkylen
+    const bearer = async (wanted: string) => {
+      const response = await issue(pair, wanted)
+      expect(response.status).toBe(200)
+      return `Bearer ${(await response.json()).access_token}`
+    }
+    const access = await bearer(accessScope)
+    const notifications = await bearer(notificationsScope)
+    const call = (path: string, token: string, init: { method?: string; body?: unknown } = {}) =>
+      hub.request(`/api/v1${path}`, { ...init, origin: null, headers: { authorization: token } })
+    const holders = await call("/access?app=klokkylen", access)
+    expect(holders.status).toBe(200)
+    const { items } = (await holders.json()) as { items: { userId: string; roles: string[] }[] }
+    expect(items).toContainEqual({ userId: accountId("admin"), roles: ["klokkyl_admin"] })
+    const choices = `/applications/klokkylen/notification-preferences/${accountId("admin")}`
+    expect((await call(choices, notifications)).status).toBe(200)
+    expect((await call(choices, notifications, { method: "PUT", body: { categories: { wish: true } } })).status).toBe(
+      204
+    )
+    expect(await (await call(choices, notifications)).json()).toEqual({ categories: { wish: true } })
+    const env = getEnv()
+    const redisUrl = env.REDIS_URL
+    try {
+      // The harness queues locally and records wake-ups rather than sending a push.
+      env.REDIS_URL = "redis://localhost:6379"
+      const body = {
+        userIds: [accountId("admin")],
+        category: "wish",
+        enabledByDefault: false,
+        title: "Klokkylen",
+        body: "A drink wish",
+        path: "/admin?tab=wishes",
+        idempotencyKey: crypto.randomUUID()
+      }
+      const response = await call("/applications/klokkylen/notifications", notifications, { body })
+      expect(response.status).toBe(202)
+      expect(await response.json()).toEqual({ queued: 1 })
+      expect((await call("/applications/utantill/notifications", notifications, { body })).status).toBe(403)
+    } finally {
+      env.REDIS_URL = redisUrl
+    }
+    expect((await call(choices, access)).status).toBe(403)
+    expect((await call("/access?app=klokkylen", notifications)).status).toBe(403)
+    expect((await call(choices.replace("klokkylen", "utantill"), notifications)).status).toBe(403)
+    for (const application of notifyingApplications.filter((application) => application !== "klokkylen")) {
+      expect((await issue(pair, manageNotificationsScope(application))).ok).toBe(false)
+    }
+    expect(
+      (await issue({ clientId: "fixture-login-id", clientSecret: "fixture-login-secret" }, notificationsScope)).ok
+    ).toBe(false)
   })
 
   test("scope grants and deactivation on matching credentials survive reruns", async () => {
@@ -122,6 +192,20 @@ describeWithDatabase("portfolio service clients on shared DEV", database, (t) =>
     expect((await hub.request("/api/v1/oidc-clients", { body, cookie })).ok).toBe(true)
     expect((await issue(pair, scope)).ok).toBe(true)
     expect((await issue(clients.utantill, scope)).ok).toBe(false)
+    const granted = await t.db.select().from(oauthClient)
+    expect(await seedDemo(t.db, demo)).toMatchObject({ clients: { created: 0 } })
+    expect(await t.db.select().from(oauthClient)).toEqual(granted)
+    expect((await issue(pair, scope)).ok).toBe(true)
+    for (const wanted of klokkylenScopes) expect((await issue(pair, wanted)).ok).toBe(false)
+
+    // Removing every grant must not be undone by a reseed either.
+    expect(
+      (await hub.request("/api/v1/oidc-clients", { body: { ...body, clientCredentialsScopes: [] }, cookie })).ok
+    ).toBe(true)
+    const ungranted = await t.db.select().from(oauthClient)
+    expect(await seedDemo(t.db, demo)).toMatchObject({ clients: { created: 0 } })
+    expect(await t.db.select().from(oauthClient)).toEqual(ungranted)
+    for (const wanted of klokkylenScopes) expect((await issue(pair, wanted)).ok).toBe(false)
     expect(
       (
         await hub.request("/api/v1/oidc-clients", {
