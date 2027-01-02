@@ -237,7 +237,8 @@ describeWithDatabase("Conversations and Messages over HTTP", database, (t) => {
       })
     const [first, second] = await Promise.all([start(sender, recipient), start(recipient, sender)])
     expect(first.response?.status).toBe(200)
-    expect(second.data).toEqual(first.data)
+    expect(second.data?.conversationId).toBe(first.data?.conversationId)
+    expect([first.data?.createdEmpty, second.data?.createdEmpty].sort()).toEqual([false, true])
     const conversationId = first.data?.conversationId ?? ""
     const path = { conversationId }
     const page = await getConversation({ client: sender.client, path })
@@ -252,7 +253,7 @@ describeWithDatabase("Conversations and Messages over HTTP", database, (t) => {
     expect((await listConversations({ client: recipient.client })).data?.items).toMatchObject([
       { id: conversationId, preview: "Hello", unreadCount: 1 }
     ])
-    expect((await start(sender, recipient)).data).toEqual(first.data)
+    expect((await start(sender, recipient)).data).toEqual({ conversationId, createdEmpty: false })
   })
 
   test("starts a Direct Conversation the recipient reads as unread until they mark it read", async () => {

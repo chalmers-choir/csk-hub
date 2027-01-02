@@ -17,6 +17,7 @@ import {
 import type { MessageFieldHandle } from "../composer/MessageField"
 import { usePendingMessages } from "../pending-messages"
 import { type Conversation, conversationQuery } from "../queries"
+import { ConversationIntro } from "./ConversationIntro"
 import { ConversationTopBar } from "./ConversationTopBar"
 import { JumpToMessage } from "./JumpToMessage"
 import { composerClass, paneClass, screenClass, timelineTopClass } from "./layout-classes"
@@ -106,6 +107,9 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
               {loadOlderFailed && !loadingOlder ? (
                 <FieldError className="mt-2 self-center text-center">{t("loadOlderFailed")}</FieldError>
               ) : null}
+              {!hasOlder && (conversation.kind === "group" || !first) ? (
+                <ConversationIntro conversation={conversation} empty={!first} />
+              ) : null}
               {first ? <TimelineBreak item={first} layout={layout[0]} /> : null}
             </div>
             <MessageScrollerContent
@@ -118,7 +122,6 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
                 event.stopPropagation()
               }}
             >
-              {!first ? <p className="text-sm text-muted-foreground">{t("noMessages")}</p> : null}
               {conversation.messages.map((item, index) => {
                 const itemLayout = layout[index]
                 return (
@@ -188,6 +191,7 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
           <MessageComposer
             conversationId={conversationId}
             readOnly={!conversation.canSend}
+            typingEnabled={conversation.kind === "group" || conversation.newestSequence > 0}
             reply={conversation.messages.find((item) => item.sequence === reply)}
             otherMemberName={conversation.kind === "direct" ? conversation.otherMemberName : null}
             clearReply={() => setReply(undefined)}

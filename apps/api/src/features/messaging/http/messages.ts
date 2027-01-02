@@ -24,7 +24,10 @@ const startConversationRoute = createRoute({
     })
   ),
   responses: {
-    200: jsonResponse("The Conversation.", ConversationRefSchema),
+    200: jsonResponse(
+      "The Conversation, and whether this request created it without a Message.",
+      ConversationRefSchema.extend({ createdEmpty: z.boolean() }).openapi("StartedConversation")
+    ),
     401: errorResponses[401],
     ...failures(400, 403, 404, 409)
   }
@@ -93,7 +96,7 @@ export const messagesRouter = createRouter({ invalidParams: conversationNotFound
             idempotencyKey: input.idempotencyKey
           })
     if (!("created" in result) || result.created) c.var.services.scheduleDelivery()
-    return c.json({ conversationId: result.conversationId }, 200)
+    return c.json({ conversationId: result.conversationId, createdEmpty: result.createdEmpty }, 200)
   })
   .openapi(sendMessageRoute, async (c) => {
     const context = messagingContext(c.var.services.database, c.var.actor, c.var.authorization)

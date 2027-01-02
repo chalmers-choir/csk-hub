@@ -6,7 +6,8 @@ Private Conversations between members. Terms are in the [glossary](glossary.md#m
 
 **Direct Conversations.** Two active Users share exactly one, however it was started. Starting a
 Conversation opens or creates the unique pair without sending a Message. Empty Direct Conversations
-stay out of both inboxes until the first Message is sent. After one of them is erased, the
+stay out of both inboxes until the first Message is sent; typing in an empty Direct Conversation does not
+broadcast a typing indicator. After one of them is erased, the
 other can read it but not write.
 
 **Group Conversations.**

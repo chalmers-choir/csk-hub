@@ -1,6 +1,6 @@
 import { onlineMembers } from "@csk-hub/api-client"
-import { useQuery } from "@tanstack/react-query"
-import type { ReactNode } from "react"
+import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query"
+import { type ReactNode, useEffect } from "react"
 import { read } from "@/core/api-client/result"
 import { sessionScope, useSession } from "@/core/auth/session"
 import { useTranslations } from "@/core/i18n/translations"
@@ -8,11 +8,9 @@ import { cn } from "@/shared/utils"
 
 const LOOKUP_LIMIT = 100
 
-/** Asks who of these members is online, every minute while the page is visible. */
-export function useOnlineMembers(ids: (string | null)[]) {
+function onlineQuery(scope: ReturnType<typeof sessionScope>, ids: readonly (string | null)[]) {
   const members = [...new Set(ids.filter((id): id is string => id !== null))].sort()
-  const scope = sessionScope(useSession())
-  const { data, isError } = useQuery({
+  return queryOptions({
     queryKey: ["presence", scope, members],
     enabled: Boolean(scope) && members.length > 0,
     refetchInterval: 60_000,
@@ -33,7 +31,24 @@ export function useOnlineMembers(ids: (string | null)[]) {
       return online.sort()
     }
   })
+}
+
+/** Asks who of these members is online, every minute while the page is visible. */
+export function useOnlineMembers(ids: (string | null)[]) {
+  const scope = sessionScope(useSession())
+  const { data, isError } = useQuery(onlineQuery(scope, ids))
   return (id: string | null) => Boolean(scope && id && !isError && data?.includes(id))
+}
+
+/** Warm the same cache as the group-members dialog, without polling a closed dialog. */
+export function useWarmOnlineMembers(ids: string[]) {
+  const scope = sessionScope(useSession())
+  const client = useQueryClient()
+  const key = JSON.stringify([...new Set(ids)].sort())
+  useEffect(() => {
+    const members: string[] = JSON.parse(key)
+    if (scope && members.length) void client.prefetchQuery(onlineQuery(scope, members))
+  }, [client, scope, key])
 }
 
 /** A member's picture or icon, with the indicator in its corner. `small` keeps it off the initials of a small picture. */
@@ -65,7 +80,7 @@ export function OnlineIndicator({ online, small = false }: { online: boolean; sm
       aria-label={t("online")}
       title={t("online")}
       className={cn(
-        "inline-block shrink-0 rounded-full bg-success ring-background",
+        "inline-block shrink-0 rounded-full bg-success ring-background motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150",
         small ? "size-2 ring-1" : "size-2.5 ring-2"
       )}
     />

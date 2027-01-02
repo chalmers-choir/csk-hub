@@ -60,7 +60,7 @@ export async function createGroupConversation(
       .limit(1)
     if (existing) {
       if (existing.payloadHash !== payloadHash) throw new MessagingAccessError("idempotency-key-reused")
-      return { conversationId: existing.conversationId }
+      return { conversationId: existing.conversationId, createdEmpty: false }
     }
     await requireActiveUsers(tx, ids)
     const [created] = await tx.insert(conversation).values({ kind: "group" }).returning({ id: conversation.id })
@@ -76,7 +76,7 @@ export async function createGroupConversation(
     await tx.insert(groupMembership).values(ids.map((userId) => ({ conversationId, userId })))
     await tx.insert(conversationReadState).values(ids.map((userId) => ({ conversationId, userId })))
     await queueConversationActivity(tx, conversationId)
-    return { conversationId }
+    return { conversationId, createdEmpty: true }
   })
 }
 

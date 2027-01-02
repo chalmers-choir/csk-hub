@@ -10,6 +10,7 @@ import {
   type SendMessageData,
   type SentMessage,
   type StartConversationData,
+  type StartedConversation,
   sendMessage,
   startConversation
 } from "@csk-hub/api-client"
@@ -70,7 +71,7 @@ export function sendMessageMutation(conversationId: string) {
 
 /** The API picks the Conversation kind from the unique member count, as the form's labels do. */
 export const startConversationMutation = mutationOptions<
-  Sent,
+  StartedConversation,
   CommandError<MessageCommandError>,
   StartConversationData["body"]
 >({

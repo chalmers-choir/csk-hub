@@ -66,7 +66,7 @@ test("an Admin invites a User who activates, then erases them with their Convers
     await selectMember(memberPage, fixtures.tenor)
     const conversation = memberPage.getByRole("dialog")
     await conversation.getByLabel("Group name").fill(group)
-    await conversation.getByRole("button", { name: "Start conversation" }).click()
+    await conversation.getByRole("button", { name: "Create group" }).click()
     await expect(memberPage.getByRole("heading", { level: 2, name: group })).toBeVisible()
     const historyPath = new URL(memberPage.url()).pathname
     await memberPage.getByLabel("Message", { exact: true }).fill(message)

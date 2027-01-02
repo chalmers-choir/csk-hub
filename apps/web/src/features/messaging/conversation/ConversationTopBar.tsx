@@ -1,11 +1,12 @@
 import { Link } from "@tanstack/react-router"
 import { useTranslations } from "@/core/i18n/translations"
-import { useOnlineMembers, WithOnlineIndicator } from "@/core/realtime/OnlineIndicator"
+import { useOnlineMembers, useWarmOnlineMembers, WithOnlineIndicator } from "@/core/realtime/OnlineIndicator"
 import { AssociationStatusBadge } from "@/features/members/association-status"
 import { MemberAvatar } from "@/shared/ui/MemberAvatar"
 import { cn } from "@/shared/utils"
 import type { Conversation } from "../queries"
 import { BackToInbox } from "./BackToInbox"
+import { GroupAvatar } from "./GroupAvatar"
 import { GroupControls } from "./GroupControls"
 import { floatingClass, titlePillClass, topBarClass } from "./layout-classes"
 
@@ -18,6 +19,7 @@ export function ConversationTopBar({
 }) {
   const t = useTranslations("Messages")
   const isOnline = useOnlineMembers([conversation.otherMemberProfileId])
+  useWarmOnlineMembers(conversation.kind === "group" ? conversation.members.map(({ id }) => id) : [])
   const title = conversation.otherMemberName ?? t("erasedMember")
   const titleContent = (
     <>
@@ -25,7 +27,9 @@ export function ConversationTopBar({
         <WithOnlineIndicator small online={isOnline(conversation.otherMemberProfileId)}>
           <MemberAvatar small name={title} image={conversation.otherMemberImage} />
         </WithOnlineIndicator>
-      ) : null}
+      ) : (
+        <GroupAvatar members={conversation.members} small />
+      )}
       <span className="truncate">{title}</span>
       {conversation.otherMemberIsFormer ? <AssociationStatusBadge status="former" /> : null}
     </>

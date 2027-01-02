@@ -671,7 +671,7 @@ test("a member who leaves a Group Conversation keeps the history up to leaving, 
   await select(dialog, reader)
   await select(dialog, alto)
   await dialog.getByLabel("Group name").fill(name)
-  await dialog.getByRole("button", { name: "Start conversation" }).click()
+  await dialog.getByRole("button", { name: "Create group" }).click()
   await expect(writing.getByRole("heading", { level: 2, name })).toBeVisible()
   const group = new URL(writing.url()).pathname
   await send(writing, "First in group")

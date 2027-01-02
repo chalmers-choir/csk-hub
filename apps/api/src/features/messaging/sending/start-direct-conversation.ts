@@ -48,13 +48,14 @@ export async function startDirectConversation(context: MessagingContext, input: 
       ])
     }
 
-    if (!body) return { conversationId, created: false }
+    if (!body) return { conversationId, created: false, createdEmpty: !existing }
 
-    return appendMessage(tx, {
+    const sent = await appendMessage(tx, {
       conversationId,
       authorUserId: userId,
       text: body.data,
       idempotencyKey: input.idempotencyKey
     })
+    return { ...sent, createdEmpty: false }
   })
 }

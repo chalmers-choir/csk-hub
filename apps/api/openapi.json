@@ -2707,6 +2707,24 @@
           "code"
         ]
       },
+      "StartedConversation": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ConversationRef"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "createdEmpty": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "createdEmpty"
+            ]
+          }
+        ]
+      },
       "ConversationRef": {
         "type": "object",
         "properties": {
@@ -13034,11 +13052,11 @@
         },
         "responses": {
           "200": {
-            "description": "The Conversation.",
+            "description": "The Conversation, and whether this request created it without a Message.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ConversationRef"
+                  "$ref": "#/components/schemas/StartedConversation"
                 }
               }
             }

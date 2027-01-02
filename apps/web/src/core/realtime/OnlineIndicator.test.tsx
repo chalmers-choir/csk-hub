@@ -33,7 +33,7 @@ if (process.env.CSK_PRESENCE_TEST_FILE !== import.meta.path) {
   }))
   mock.module("@csk-hub/api-client", () => ({ onlineMembers }))
   const { sessionQuery } = await import("@/core/auth/session")
-  const { useOnlineMembers } = await import("./OnlineIndicator")
+  const { useOnlineMembers, useWarmOnlineMembers } = await import("./OnlineIndicator")
   let container: HTMLDivElement
   let root: ReturnType<typeof createRoot>
   let client: QueryClient
@@ -77,6 +77,24 @@ if (process.env.CSK_PRESENCE_TEST_FILE !== import.meta.path) {
     signedIn = session("other-viewer")
     await settle(() => client.fetchQuery({ ...sessionQuery, staleTime: 0 }))
     expect(onlineMembers).toHaveBeenCalledTimes(2)
+  })
+
+  test("opening a group warms the same batched lookup that its members dialog reads", async () => {
+    function Warm() {
+      useWarmOnlineMembers(["member"])
+      return null
+    }
+    await settle(() =>
+      root.render(
+        <QueryClientProvider client={client}>
+          <Warm />
+        </QueryClientProvider>
+      )
+    )
+    expect(onlineMembers).toHaveBeenCalledTimes(1)
+    await render(true)
+    expect(container.textContent).toBe("online")
+    expect(onlineMembers).toHaveBeenCalledTimes(1)
   })
 
   test("a failed refresh hides a cached online indicator", async () => {

@@ -20,17 +20,19 @@ export function GroupCommandForm({
   operation,
   conversationId,
   name,
-  members = []
+  members = [],
+  startEditing = false
 }: {
   operation: keyof typeof operationLabels
   conversationId?: string
   name?: string
   members?: Member[]
+  startEditing?: boolean
 }) {
   const t = useTranslations("Messages")
   const common = useTranslations("Common")
   const nameInput = useRef<HTMLInputElement>(null)
-  const [editing, setEditing] = useState(false)
+  const [editing, setEditing] = useState(startEditing)
   const rename = useMutation(renameGroupMutation)
   const add = useMutation(addGroupMembersMutation)
   const command = operation === "rename" ? rename : add
