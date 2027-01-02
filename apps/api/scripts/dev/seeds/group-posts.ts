@@ -2,6 +2,7 @@ import { stockholmToday } from "@csk-hub/shared/core/dates"
 import { currentOrganisationYear, GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
 import { EVERY_STATUS, type MembershipSelection } from "@csk-hub/shared/shared/visibility"
 import type { VoiceDivision } from "@csk-hub/shared/features/voice/model"
+import { postDocument } from "@csk-hub/shared/features/posts/post-document"
 import type { JSONContent } from "@tiptap/core"
 import { and, eq, lt } from "drizzle-orm"
 import { activeOn } from "@/core/db/periods"
@@ -10,6 +11,7 @@ import { post, postRead, postTarget } from "@/core/db/schema/posts"
 import { accountId, DEMO_ACCOUNTS } from "./accounts"
 import { CURRENT_MEMBERS, FORMER_MEMBERS, type SeedDatabase, seedId } from "./data"
 import { publishedDaysAgo } from "./posts"
+import { demoEventLink, demoMention, linkNode, paragraph, textNode } from "./references"
 
 const READ_AFTER_DAYS = 7
 
@@ -153,12 +155,21 @@ export async function seedGroupPosts(database: SeedDatabase) {
     // Drafts share a title, one for each author.
     const id = seedId(`group-post:${title}${state === "draft" ? `:${authorId}` : ""}`)
     const editedAt = state === "edited" ? new Date(writtenAt.getTime() + 60 * 60 * 1000) : null
+    const document = documentOf(fixture.paragraphs)
+    if (title === "Styret har haft möte") {
+      const meeting = await demoEventLink(database, "Decembermötet")
+      const chair = await demoMention(database, "csk-seed-singer-011")
+      if (meeting) document.content?.push(paragraph(linkNode(meeting, meeting)))
+      if (chair) document.content?.push(paragraph(textNode("Frågor till Styret? Kontakta "), chair, textNode(".")))
+    }
+    const body = postDocument.normalize(document)
+    if (!body) throw new Error(`Invalid demo Post: ${title}`)
     const [row] = await database
       .insert(post)
       .values({
         id,
         title,
-        body: documentOf(fixture.paragraphs),
+        body,
         authorId,
         publisherGroupId: publisher ?? null,
         audienceAll: targets.length === 0,

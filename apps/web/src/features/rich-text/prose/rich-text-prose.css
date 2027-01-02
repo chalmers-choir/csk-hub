@@ -177,3 +177,8 @@
 .rich-text .ProseMirror td {
   position: relative;
 }
+
+/* An internal reference is one visible, non-editable inline item. */
+.ProseMirror [data-editor-reference] {
+  cursor: default;
+}

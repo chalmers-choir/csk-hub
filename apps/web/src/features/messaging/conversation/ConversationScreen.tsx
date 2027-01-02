@@ -39,7 +39,6 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
   const t = useTranslations("Messages")
   const layout = getMessageLayout(conversation.messages, createMessageCalendarDayKey(timeZone))
   const first = conversation.messages[0]
-
   const screen = useRef<HTMLElement>(null)
   useVisibleViewport(screen)
 

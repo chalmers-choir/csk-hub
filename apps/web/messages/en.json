@@ -1,4 +1,17 @@
 {
+  "References": {
+    "posts": "[Post]",
+    "events": "[Event]",
+    "unknown": "Unknown member",
+    "mention": "Mention a member",
+    "audience": "Only members who can read this will be notified.",
+    "members": "[Profile]",
+    "linkPost": "Link a post",
+    "linkEvent": "Link an event",
+    "more": "More results",
+    "loading": "Loading…",
+    "noResults": "No matches"
+  },
   "HomePage": {
     "greeting": "Hi {name}",
     "greetingAnonymous": "Welcome",

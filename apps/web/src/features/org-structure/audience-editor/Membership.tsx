@@ -48,8 +48,12 @@ export function useMembershipNames() {
 }
 
 /** Says which statuses an audience is for. */
-export function AudienceMembership({ value }: { value: MembershipSelection }) {
+export function AudienceMembership({ value, compact = false }: { value: MembershipSelection; compact?: boolean }) {
   const t = useTranslations("Audience")
   const names = useMembershipNames()
-  return <span className="text-xs text-muted-foreground">{`${t("membership")} · ${names(value)}`}</span>
+  return (
+    <span className="text-xs text-muted-foreground">
+      {compact ? names(value) : `${t("membership")} · ${names(value)}`}
+    </span>
+  )
 }

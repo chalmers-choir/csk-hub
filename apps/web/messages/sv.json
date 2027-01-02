@@ -1,4 +1,17 @@
 {
+  "References": {
+    "posts": "[Inlägg]",
+    "events": "[Evenemang]",
+    "unknown": "Okänd medlem",
+    "mention": "Nämn en medlem",
+    "audience": "Bara medlemmar som kan läsa detta får en avisering.",
+    "members": "[Profil]",
+    "linkPost": "Länka ett inlägg",
+    "linkEvent": "Länka ett evenemang",
+    "more": "Fler träffar",
+    "loading": "Laddar…",
+    "noResults": "Inga träffar"
+  },
   "HomePage": {
     "greeting": "Hej {name}",
     "greetingAnonymous": "Välkommen",

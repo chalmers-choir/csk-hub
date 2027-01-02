@@ -70,6 +70,7 @@ export async function seedDemo(database: SeedDatabase, shared?: SharedDemo) {
       await seedArchivedCommittees(tx)
     }
     const posts = await seedPosts(tx)
+    const events = await seedEvents(tx)
     const groupPosts = await seedGroupPosts(tx)
     if (accounts.created > 0) await readOlderPosts(tx)
     const clients = await seedSignInClients(tx, shared?.signInClients ?? [])
@@ -88,7 +89,7 @@ export async function seedDemo(database: SeedDatabase, shared?: SharedDemo) {
       groups,
       organisation,
       posts: { created: posts.created + groupPosts.created },
-      events: await seedEvents(tx),
+      events,
       conversations: await seedMessages(tx),
       clients: { created: clients.created + ops.created + bookie.created + portfolio.created }
     }
@@ -108,9 +109,9 @@ export async function runSeedDemo(database: Db) {
     `${result.org.created ? "Added missing org defaults. " : ""}Created ${result.users.created + result.accounts.created + result.formerMembers.created} users, ${result.groups.created.length} groups, ${result.posts.created} Posts, ${result.events.created.length} Events and ${result.conversations.created} Conversations; placed ${result.groups.placed} singers and gave out ${result.organisation.added} Positions and committee places.`
   )
   console.log(
-    `Login: ${DEMO_ACCOUNTS.map(({ email }) => email).join(", ")}, or singer-001@example.com … singer-100@example.com. Password: ${SEED_PASSWORD}.`
+    `Login: ${DEMO_ACCOUNTS.map(({ email }) => email).join(", ")}, or singer-001@example.com … singer-100@example.com. Use the local demo credentials from the development guide.`
   )
-  console.log(`${FORMER_MEMBERS[1].email} has left CSK and can still sign in, with the same password.`)
+  console.log(`${FORMER_MEMBERS[1].email} has left CSK and can still sign in.`)
 }
 
 if (import.meta.main) await runSeed("seed-demo", runSeedDemo)

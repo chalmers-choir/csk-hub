@@ -3,22 +3,32 @@ import { eq } from "drizzle-orm"
 import type { Database } from "@/core/db"
 import { event, eventAttendance, eventRegistration, eventResponse } from "@/core/db/schema/events"
 import { RuleViolation, runEventCommand } from "./operation"
-import { eventRefreshRecipients, queueEventRefresh } from "./refresh"
+import { eventRefreshRecipients, queueEventRefresh, queueEventMentions } from "./refresh"
 import { fillFreedPlaces, lockRegistrationEvent } from "./registrations/queue"
 
 /**
  * Cancelling keeps the Event and everything recorded for it, and closes its Registration. A
  * reinstated Event gives any places freed meanwhile to its queue.
  */
-export function changeEventStatus(database: Database, { eventId, status }: { eventId: string; status: EventStatus }) {
+export function changeEventStatus(
+  database: Database,
+  { eventId, status, actorId }: { eventId: string; status: EventStatus; actorId?: string }
+) {
   return runEventCommand(database, async (tx) => {
-    const [row] = await tx.select({ status: event.status }).from(event).where(eq(event.id, eventId)).for("update")
+    const [row] = await tx
+      .select({ status: event.status, title: event.title, description: event.description })
+      .from(event)
+      .where(eq(event.id, eventId))
+      .for("update")
     if (!row) throw new RuleViolation("event-not-found")
     if (!statusChangesFrom(row.status).includes(status)) throw new RuleViolation("status-change-not-allowed")
     const selection = eq(event.id, eventId)
     await tx.update(event).set({ status }).where(selection)
     if (status === "Published") await fillFreedPlaces(tx, await lockRegistrationEvent(tx, eventId), new Date())
-    await queueEventRefresh(tx, await eventRefreshRecipients(tx, selection))
+    const readers = await eventRefreshRecipients(tx, selection)
+    const isFirstPublication = row.status === "Draft" && status === "Published"
+    if (isFirstPublication && actorId) await queueEventMentions(tx, { id: eventId, ...row }, { actorId, readers })
+    await queueEventRefresh(tx, readers)
   })
 }
 

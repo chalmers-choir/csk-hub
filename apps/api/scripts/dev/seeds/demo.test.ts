@@ -1,11 +1,15 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import { stockholmToday } from "@csk-hub/shared/core/dates"
 import { COMMITTEE_TYPES, GroupType, PositionCode } from "@csk-hub/shared/core/org-structure"
+import { eventDocument } from "@csk-hub/shared/features/events/event-document"
 import { postDocument } from "@csk-hub/shared/features/posts/post-document"
+import { documentMentions, internalPage, messageParts } from "@csk-hub/shared/features/references"
+import type { RichTextDocument } from "@csk-hub/shared/features/rich-text/document"
 import { verifyPassword } from "better-auth/crypto"
 import { eq } from "drizzle-orm"
 import { fakeRemoteUrl, runCli } from "@/cli/test-support"
 import { postPolicies } from "@/core/authz/post-policies"
+import { activityDelivery } from "@/core/db/schema/activity"
 import { associationMembership } from "@/core/db/schema/association-membership"
 import { account, user } from "@/core/db/schema/auth"
 import {
@@ -15,10 +19,12 @@ import {
   eventRegistrationQuestion,
   eventResponse
 } from "@/core/db/schema/events"
+import { directConversation, groupMembership, message } from "@/core/db/schema/messaging"
 import { group, positionAppointment } from "@/core/db/schema/org-structure"
 import { post, postTarget } from "@/core/db/schema/posts"
 import { voiceCapability } from "@/core/db/schema/voice"
 import { listActiveAudience } from "@/features/events/responses"
+import { decryptMessageText } from "@/features/messaging/model/message-text"
 import { countUnreadConversations } from "@/features/messaging/unread/service"
 import { getPostAuthorizationFacts } from "@/features/org-structure"
 import { publishedPostVisibility } from "@/features/posts/access"
@@ -32,6 +38,7 @@ import {
   placementFor,
   POSITION_HOLDERS,
   SEED_PASSWORD,
+  seedId,
   SEED_USERS
 } from "./data"
 import { seedDemo } from "./demo"
@@ -333,6 +340,88 @@ describe.skipIf(!database)("complete local demo seed", () => {
     expect(cancelled.registered).toHaveLength(9)
   })
 
+  test("seeds readable fictional mentions and links in Posts, Events and encrypted Messages without notifications", async () => {
+    const posts = await db.select().from(post)
+    const events = await db.select().from(event)
+    const users = new Set((await db.select().from(user)).filter(({ banned }) => !banned).map(({ id }) => id))
+    const linksIn = (document: RichTextDocument | null | undefined): string[] => {
+      if (!document) return []
+      return [
+        ...(document.marks ?? []).flatMap(({ type, attrs }) =>
+          type === "link" && typeof attrs?.href === "string" && document.text === attrs.href ? [attrs.href] : []
+        ),
+        ...(document.content ?? []).flatMap(linksIn)
+      ]
+    }
+    const expectReadable = (href: string) => {
+      const reference = internalPage(href, "")
+      expect(reference).not.toBeNull()
+      const target =
+        reference?.kind === "posts"
+          ? posts.find(({ id }) => id === reference.id)
+          : events.find(({ id }) => id === reference?.id)
+      expect(target).toMatchObject({
+        status: "Published",
+        audienceAll: true,
+        audienceMembership: { active: true, passive: true }
+      })
+    }
+    const board = posts.find(({ title }) => title === "Styret har haft möte")
+    const attendancePost = posts.find(({ title }) => title === "Stämföräldrar: närvaron inför terminsslutet")
+    expect([...documentMentions(board?.body)]).toEqual(["csk-seed-singer-011"])
+    expect([...documentMentions(attendancePost?.body)]).toEqual(["csk-seed-singer-013"])
+    const [postLinks, eventLinks] = [
+      posts.flatMap(({ body }) => linksIn(body)).filter((href) => internalPage(href, "")),
+      events.flatMap(({ description }) => linksIn(description)).filter((href) => internalPage(href, ""))
+    ]
+    expect(postLinks).toContain(`/news/${seedId("post:Föräldramötet samlar Stämföräldrarna")}`)
+    expect(postLinks).toContain(`/events/${events.find(({ title }) => title === "Decembermötet")?.id}`)
+    expect(eventLinks).toContain(`/news/${seedId("post:Gemensam repetition inför höstkonserten")}`)
+    expect(eventLinks).toContain(`/news/${seedId("post:Festgrupperna planerar terminsavslutningen")}`)
+    for (const href of [...postLinks, ...eventLinks]) expectReadable(href)
+    const concert = events.find(({ title }) => title === "CSK:s julkonsert")
+    expect([...documentMentions(concert?.description)]).toEqual([accountId("konsertmastare")])
+    for (const { description } of events) {
+      if (description) expect(eventDocument.normalize(description)).toEqual(description)
+      expect([...documentMentions(description)].every((id) => users.has(id))).toBe(true)
+    }
+
+    const groups = await db.select().from(groupMembership)
+    const directs = await db.select().from(directConversation)
+    const messageMentions: string[] = []
+    const messageLinks: string[] = []
+    for (const row of await db.select().from(message)) {
+      const decrypted = decryptMessageText(row, row.text)
+      const parts = messageParts(decrypted)
+      for (const { member, href } of parts) {
+        if (member) {
+          messageMentions.push(member)
+          expect(users.has(member)).toBe(true)
+          const direct = directs.find(({ conversationId }) => conversationId === row.conversationId)
+          expect(
+            direct
+              ? [direct.firstMemberId, direct.secondMemberId].includes(member)
+              : groups.some(
+                  ({ conversationId, userId, leftAt }) =>
+                    conversationId === row.conversationId && userId === member && !leftAt
+                )
+          ).toBe(true)
+          expect(row.text).not.toContain(member)
+        }
+        if (href) {
+          messageLinks.push(href)
+          expectReadable(href)
+          expect(row.text).not.toContain(href)
+        }
+      }
+    }
+    expect(messageMentions).toContain(accountId("medlem"))
+    expect(messageMentions).toContain("csk-seed-singer-020")
+    expect(messageLinks).toContain(`/events/${concert?.id}`)
+    expect(messageLinks).toContain(`/news/${seedId("post:Festgrupperna planerar terminsavslutningen")}`)
+    expect(await db.select().from(activityDelivery)).toHaveLength(0)
+  })
+
   test("publishes varied valid documents, then reruns without duplicates or overwriting edited fixtures", async () => {
     const posts = await db.select().from(post)
     const users = await db.select().from(user)
@@ -350,7 +439,9 @@ describe.skipIf(!database)("complete local demo seed", () => {
     const before = {
       memberships: await membershipsWhere(db, {}),
       holdings: await db.select().from(positionAppointment),
-      credentials: await db.select().from(account)
+      credentials: await db.select().from(account),
+      messages: await db.select().from(message).orderBy(message.id),
+      events: await db.select().from(event).orderBy(event.id)
     }
     expect(await seedDemo(db)).toEqual({
       org: { created: false },
@@ -368,6 +459,8 @@ describe.skipIf(!database)("complete local demo seed", () => {
     expect(await membershipsWhere(db, {})).toEqual(before.memberships)
     expect(await db.select().from(positionAppointment)).toEqual(before.holdings)
     expect(await db.select().from(account)).toEqual(before.credentials)
+    expect(await db.select().from(message).orderBy(message.id)).toEqual(before.messages)
+    expect(await db.select().from(event).orderBy(event.id)).toEqual(before.events)
     expect(await db.select().from(post).where(eq(post.id, first.id))).toMatchObject([
       { title: "Locally edited announcement" }
     ])
