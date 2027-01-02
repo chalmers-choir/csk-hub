@@ -29,7 +29,7 @@ export function MemberCombobox({
   const t = useTranslations("Messages")
   const [value, setValue] = useState("")
   const query = value.trim()
-  const [settledQuery] = useDebouncedValue(query, { wait: 250 })
+  const [settledQuery] = useDebouncedValue(query, { wait: 100 })
   const isSettled = query !== "" && query === settledQuery
   const search = useQuery({ ...recipientSearchQuery(query), enabled: isSettled, retry: false })
   const isSearching = !isSettled || search.isFetching || search.isPending
