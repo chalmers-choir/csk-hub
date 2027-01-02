@@ -70,7 +70,7 @@ export function MessageBubble({
               )}
               <div
                 className={cn(
-                  "relative z-10 w-fit max-w-full rounded-2xl border bg-muted px-3.5 py-2.5 group-data-[align=end]/message:bg-primary group-data-[align=end]/message:text-primary-foreground",
+                  "relative z-10 w-fit max-w-full rounded-2xl border bg-muted px-3 py-2 group-data-[align=end]/message:bg-primary group-data-[align=end]/message:text-primary-foreground",
                   replyToSequence !== null && "-mt-2"
                 )}
                 title={sentAt}
@@ -80,7 +80,7 @@ export function MessageBubble({
                   toggleReadDetails()
                 }}
               >
-                <p ref={visibleText} className="whitespace-pre-wrap wrap-break-word">
+                <p ref={visibleText} className="text-[0.9375rem] leading-[1.4] whitespace-pre-wrap wrap-break-word">
                   <MessageText text={message.text} />
                 </p>
               </div>

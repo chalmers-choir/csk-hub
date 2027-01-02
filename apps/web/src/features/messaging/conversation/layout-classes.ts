@@ -21,7 +21,8 @@ export const floatingClass =
 export const titlePillClass = cn(floatingClass, "flex min-w-0 items-center gap-2 max-md:h-10 max-md:pr-3.5 max-md:pl-2")
 
 /** Above the Messages: the load-older button and the first day. On phones it clears the floating top bar. */
-export const timelineTopClass = "flex flex-col px-4 pt-4 max-md:pt-[calc(max(0.5rem,env(safe-area-inset-top))+3.5rem)]"
+export const timelineTopClass =
+  "flex flex-col px-3 pt-4 md:px-4 max-md:pt-[calc(max(0.5rem,env(safe-area-inset-top))+3.5rem)]"
 
 /** The home indicator's room below the composer, dropped while typing: on a phone the keyboard then covers it. */
 export const composerClass =
