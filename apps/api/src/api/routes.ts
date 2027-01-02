@@ -15,6 +15,7 @@ import { orgStructureRouter } from "@/features/org-structure/http"
 import { postsRouter } from "@/features/posts/http"
 import { referencesRouter } from "@/features/references/http"
 import { currentActorRouter } from "@/features/session/http"
+import { contentPhotosRouter } from "./content-photos"
 import { usersRouter } from "@/features/user-management/http"
 
 /** Where the application routes are mounted. */
@@ -39,6 +40,7 @@ export const applicationRoutes = createRouter()
   .route("/", avatarRouter)
   .route("/", membersRouter)
   .route("/", messagingRouter)
+  .route("/", contentPhotosRouter)
   .route("/", postsRouter)
   .route("/", referencesRouter)
   .route("/", eventsRouter)

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { MAX_REQUEST_BODY_BYTES } from "@/core/http"
+import { MAX_PHOTO_REQUEST_BYTES, MAX_REQUEST_BODY_BYTES } from "@/core/http"
 
 const serverEntry = new URL("server.ts", import.meta.url).pathname
 
@@ -55,8 +55,8 @@ describe("standalone API", () => {
       const metadata = await fetch(`${base}/.well-known/oauth-authorization-server/api/auth`)
       expect(await metadata.json()).toMatchObject({ issuer: "http://localhost:3101/api/auth" })
 
-      function post(bytes: number) {
-        return fetch(`${base}/api/v1/posts`, {
+      function post(bytes: number, path = "/api/v1/posts") {
+        return fetch(`${base}${path}`, {
           method: "POST",
           headers: { origin: "http://localhost:3101", "content-type": "application/json" },
           body: new Uint8Array(bytes)
@@ -67,7 +67,11 @@ describe("standalone API", () => {
       expect(applicationLimit.status).toBe(413)
       expect(await applicationLimit.json()).toEqual({ code: "PAYLOAD_TOO_LARGE" })
 
-      const transportLimit = await post(2 * MAX_REQUEST_BODY_BYTES + 1)
+      const photoLimit = await post(MAX_PHOTO_REQUEST_BYTES + 1, "/api/v1/content-photos")
+      expect(photoLimit.status).toBe(413)
+      expect(await photoLimit.json()).toEqual({ code: "PAYLOAD_TOO_LARGE" })
+
+      const transportLimit = await post(MAX_PHOTO_REQUEST_BYTES + 1025)
       expect(transportLimit.status).toBe(413)
       expect(await transportLimit.text()).toBe("")
     } finally {

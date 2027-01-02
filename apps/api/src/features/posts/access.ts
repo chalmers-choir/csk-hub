@@ -5,6 +5,7 @@ import { AuthorizationDeniedError, type RequestAuthorization } from "@/core/auth
 import type { AuthorizationActor, PostAddress, PostRelationships } from "@/core/authz/model"
 import { matchesPostTarget, postReaderChoirs, targetedPostMemberships } from "@/core/authz/post-audience"
 import { canManagePostsOf } from "@/core/authz/post-policies"
+import type { ManagedStorage } from "@/core/storage"
 import type { Database, Transaction } from "@/core/db"
 import { post, postTarget } from "@/core/db/schema/posts"
 import { getPostAuthorizationFacts, lockCurrentGroupAuthorizationFacts } from "@/features/org-structure"
@@ -40,7 +41,7 @@ export type WithPostAccess = <T>(
 ) => Promise<T>
 
 /** What every protected Post read and command depends on. */
-export type PostAccess = { database: Database; withAccess: WithPostAccess }
+export type PostAccess = { database: Database; withAccess: WithPostAccess; storage?: ManagedStorage }
 
 /** The access every Post read asks for: one committed state throughout, with no locks and no writes. */
 export const POST_READ = { readOnly: true } as const

@@ -204,7 +204,7 @@
       "content": {
         "title": "Posts and conversations",
         "body": "Hub stores post titles and content, drafts, authors and editors, publishing groups and audiences, timestamps and individual read status. In direct and group conversations we record participants, group names and membership history, who sent each message and when, message text and how far each participant has read. Message text is encrypted in our database. It is not end-to-end encrypted, so those who run the Hub hold the key and could technically read it. Group names, participants, times, reactions and links between replies and messages are unencrypted. Other participants can briefly see when you are typing. Read receipts are shared by default. Turn them off in Account settings to stop sharing and seeing them.",
-        "details": "We use these records to share choir news, support conversations and show unread messages or posts. Our legitimate interest under Article 6(1)(f) is to give members a shared place to coordinate choir activities. Posts are shown to their intended audiences and authorised editors. Conversations are available to their participants under the conversation’s access rules. Information you put in shared text may remain identifiable after your account is erased."
+        "details": "We use these records to share choir news, support conversations and show unread messages or posts. Our legitimate interest under Article 6(1)(f) is to give members a shared place to coordinate choir activities. Posts are shown to their intended audiences and authorised editors. Conversations are available to their participants under the conversation’s access rules. Information you put in shared text may remain identifiable after your account is erased. Photos inserted in posts and events are compressed without source metadata and stored privately. Only people who can read or edit the content can retrieve its photos. Removing a photo retires its file; unused uploads expire after one day. Retired files are removed after the storage retention period when cleanup runs. Photos in retained content may remain after account erasure."
       },
       "events": {
         "title": "Events and attendance",
@@ -934,10 +934,15 @@
       "addRowShort": "Row +",
       "addColumnShort": "Col +",
       "deleteRowShort": "Row −",
-      "deleteColumnShort": "Col −"
+      "deleteColumnShort": "Col −",
+      "photo": "Add photo",
+      "uploadingPhoto": "Uploading photo",
+      "photoError": "Photo could not be uploaded. Choose a JPEG, PNG or WebP under 8 MiB."
     }
   },
-  "ReactionBar": { "react": "React" },
+  "ReactionBar": {
+    "react": "React"
+  },
   "Messages": {
     "read": "Read",
     "readBy": "Read by {count}",

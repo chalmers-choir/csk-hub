@@ -1,6 +1,7 @@
 import { type Extensions, getSchema, type JSONContent } from "@tiptap/core"
 import { Node as ProseMirrorNode, type Schema } from "@tiptap/pm/model"
 import { baseFeatures, type HeadingLevel } from "./features"
+import { MAX_INLINE_PHOTOS, photoIds, photoUrl } from "../photo"
 import { safeLinkHref } from "./safe-link-href"
 
 export type RichTextDocument = JSONContent
@@ -61,6 +62,7 @@ function createNormalizer(schema: Schema, headingLevels: readonly HeadingLevel[]
    * whatever attributes it declares.
    */
   const attributeRules: Record<string, (attrs: UnknownRecord) => UnknownRecord> = {
+    photo: (attrs) => ({ fileId: attrs.fileId, alt: typeof attrs.alt === "string" ? attrs.alt.slice(0, 200) : "" }),
     heading: (attrs) => ({ ...attrs, level: nearestLevel(headingLevels, attrs.level) }),
     orderedList: (attrs) => ({ ...attrs, start: orderedListStart(attrs.start) }),
     tableHeader: (attrs) => ("align" in attrs ? { ...attrs, align: cellAlignment(attrs.align) } : attrs),
@@ -120,6 +122,7 @@ function createNormalizer(schema: Schema, headingLevels: readonly HeadingLevel[]
 
     const node: JSONContent = { type }
     const attrs = pruneAttrs(type, nodeType.spec.attrs, value.attrs)
+    if (type === "photo" && !photoUrl(attrs?.fileId)) return []
     if (attrs) node.attrs = attrs
     if (children.length > 0) node.content = children
 
@@ -146,7 +149,9 @@ function createNormalizer(schema: Schema, headingLevels: readonly HeadingLevel[]
 
       // A document is words. Nothing but an empty paragraph, or a lone divider, is the
       // empty submission a form is meant to reject.
-      return document.textContent.trim() === "" ? null : (document.toJSON() as RichTextDocument)
+      const json = document.toJSON() as RichTextDocument
+      const photos = photoIds(json)
+      return photos.length > MAX_INLINE_PHOTOS || (document.textContent.trim() === "" && !photos.length) ? null : json
     } catch {
       return null
     }

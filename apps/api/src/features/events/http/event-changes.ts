@@ -60,7 +60,7 @@ export const eventChangesRouter = createRouter()
     const access = eventsAccess(c.var.services.database, c.var.actor)
     const { eventId } = c.req.valid("param")
     const result = await withEventPermission(access, { action: "event.delete", eventId }, (database) =>
-      deleteEvent(database, eventId)
+      deleteEvent(database, eventId, c.var.services.storage)
     )
     return eventChanged(c, result)
   })

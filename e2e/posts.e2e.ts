@@ -124,6 +124,21 @@ test("a member publishes to a Choir; its singers see the Post unread, live, and 
   await expect(writing.getByText("Choose an audience for this post.")).toBeVisible()
   await expect(writing.getByLabel("Title")).toHaveValue(title)
 
+  await writing
+    .getByLabel("Add photo", { exact: true })
+    .and(writing.locator('input[type="file"]'))
+    .setInputFiles({
+      name: "choir.png",
+      mimeType: "image/png",
+      buffer: Buffer.from(
+        "iVBORw0KGgoAAAANSUhEUgAAACAAAAAQCAIAAAD4YuoOAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAJElEQVQ4jWNgYPhPY8QwagHDaBAxjKai/6MZjWG0qPg/qEtTAFKI/hDQSHo7AAAAAElFTkSuQmCC",
+        "base64"
+      )
+    })
+  const photo = writing.locator(".ProseMirror img[data-photo-id]")
+  await expect(photo).toBeVisible()
+  const photoPath = await photo.getAttribute("src")
+  if (!photoPath) throw new Error("Missing image URL")
   await address(writing, { kind: "Can sing", name: "B2" })
   await writing.getByRole("button", { name: "Publish", exact: true }).click()
   await expect(writing).toHaveURL(/\/news\/[0-9a-f-]+$/)
@@ -154,6 +169,9 @@ test("a member publishes to a Choir; its singers see the Post unread, live, and 
   await readRequested
   await expect(listening.getByRole("heading", { level: 1, name: title })).toBeVisible()
   await expect(listening.getByText("Bring warm clothes.")).toBeVisible()
+  await expect(listening.locator(`img[src="${photoPath}"]`)).toBeVisible()
+  await expect.poll(async () => (await listening.request.get(photoPath)).status()).toBe(200)
+  expect((await outside.request.get(photoPath)).status()).toBe(404)
   await expect(newsLink(listening)).not.toContainText("unread")
   await expect(listening.getByRole("button", { name: "Unpublish" })).toHaveCount(0)
   await listening.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "News" }).click()

@@ -113,6 +113,21 @@ test("an organiser creates and publishes an Event, and only its audience sees it
   await organising.getByRole("button", { name: "Add detail" }).click()
   await organising.getByRole("textbox", { name: "Detail 1 label" }).fill("Dress code")
   await organising.getByRole("textbox", { name: "Value", exact: true }).fill("Kavaj")
+  await organising
+    .getByLabel("Add photo", { exact: true })
+    .and(organising.locator('input[type="file"]'))
+    .setInputFiles({
+      name: "choir.png",
+      mimeType: "image/png",
+      buffer: Buffer.from(
+        "iVBORw0KGgoAAAANSUhEUgAAACAAAAAQCAIAAAD4YuoOAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAAJElEQVQ4jWNgYPhPY8QwagHDaBAxjKai/6MZjWG0qPg/qEtTAFKI/hDQSHo7AAAAAElFTkSuQmCC",
+        "base64"
+      )
+    })
+  const photo = organising.locator(".ProseMirror img[data-photo-id]")
+  await expect(photo).toBeVisible()
+  const photoPath = await photo.getAttribute("src")
+  if (!photoPath) throw new Error("Missing image URL")
   await organising.getByRole("button", { name: "Save Draft" }).click()
   await expect(organising).toHaveURL(/\/events\/manage\/[0-9a-f-]{36}$/)
   managementPath = new URL(organising.url()).pathname
@@ -156,6 +171,8 @@ test("an organiser creates and publishes an Event, and only its audience sees it
   await expect(singing.getByText("Can sing B1", { exact: true })).toBeVisible()
   await expect(singing.getByRole("heading", { name: "Good to know" })).toBeVisible()
   await expect(singing.getByText("Kavaj", { exact: true })).toBeVisible()
+  await expect(singing.locator(`img[src="${photoPath}"]`)).toBeVisible()
+  expect((await singing.request.get(photoPath)).status()).toBe(200)
 
   // The admin can inspect the gig, but it is not the admin's next personal Event.
   await administering.goto("/")

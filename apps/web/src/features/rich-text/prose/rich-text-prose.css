@@ -178,6 +178,13 @@
   position: relative;
 }
 
+.rich-text img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 0.5rem;
+}
+
 /* An internal reference is one visible, non-editable inline item. */
 .ProseMirror [data-editor-reference] {
   cursor: default;

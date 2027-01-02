@@ -1,5 +1,7 @@
 import { type EventStatus, statusChangesFrom } from "@csk-hub/shared/features/events/model"
 import { eq } from "drizzle-orm"
+import type { ManagedStorage } from "@/core/storage"
+import { syncContentPhotos } from "@/core/storage/content-photos"
 import type { Database } from "@/core/db"
 import { event, eventAttendance, eventRegistration, eventResponse } from "@/core/db/schema/events"
 import { RuleViolation, runEventCommand } from "./operation"
@@ -37,12 +39,13 @@ export function changeEventStatus(
  * Attendance included. The database never refuses, so a caller warns first with
  * `getEventDeletionImpact`.
  */
-export function deleteEvent(database: Database, eventId: string) {
+export function deleteEvent(database: Database, eventId: string, storage?: ManagedStorage) {
   return runEventCommand(database, async (tx) => {
     const selection = eq(event.id, eventId)
     const [locked] = await tx.select({ id: event.id }).from(event).where(selection).for("update")
     if (!locked) throw new RuleViolation("event-not-found")
     const recipients = await eventRefreshRecipients(tx, selection)
+    await syncContentPhotos(tx, storage, { eventId }, null, null)
     await tx.delete(event).where(selection)
     await queueEventRefresh(tx, recipients, eventId)
   })

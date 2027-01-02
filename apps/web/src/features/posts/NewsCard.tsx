@@ -1,3 +1,4 @@
+import { photoIds, photoUrl } from "@csk-hub/shared/features/rich-text/photo"
 import { mentionLabel, referenceKey, shortReferenceTitle, useReferenceNames } from "@/features/references"
 import { Link } from "@tanstack/react-router"
 import { useTranslations } from "@/core/i18n/translations"
@@ -17,6 +18,16 @@ export function NewsCard({ entry }: { entry: NewsFeedItem }) {
   const names = useReferenceNames(targets)
   const pending = targets.some((target) => !names.has(referenceKey(target)))
   const tReferences = useTranslations("References")
+  const photo = photoUrl(photoIds(entry.body)[0], "small")
+  const preview = postPreview(
+    entry.body,
+    (id) => mentionLabel(names.get(referenceKey({ kind: "members", id })), tReferences("unknown")),
+    (target) => {
+      const name = names.get(referenceKey(target))
+      return name ? shortReferenceTitle(name) : tReferences(target.kind)
+    },
+    origin
+  )
 
   return (
     <Link to="/news/$postId" params={{ postId: entry.id }} className="group block focus-visible:outline-none">
@@ -56,19 +67,13 @@ export function NewsCard({ entry }: { entry: NewsFeedItem }) {
               <Skeleton className="h-3.5 w-full" />
               <Skeleton className="h-3.5 w-3/5" />
             </div>
-          ) : (
-            <p className="line-clamp-4 text-sm leading-relaxed break-words">
-              {postPreview(
-                entry.body,
-                (id) => mentionLabel(names.get(referenceKey({ kind: "members", id })), tReferences("unknown")),
-                (target) => {
-                  const name = names.get(referenceKey(target))
-                  return name ? shortReferenceTitle(name) : tReferences(target.kind)
-                },
-                origin
-              )}
-            </p>
-          )}
+          ) : preview ? (
+            <p className="line-clamp-4 text-sm leading-relaxed break-words">{preview}</p>
+          ) : null}
+          {photo ? (
+            // A fixed height, so that the cards below don't move when the photo arrives.
+            <img src={photo} alt="" loading="lazy" className="h-48 w-full rounded-md object-contain object-left" />
+          ) : null}
         </CardContent>
       </Card>
     </Link>

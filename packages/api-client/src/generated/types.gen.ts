@@ -4423,6 +4423,97 @@ export type LeaveGroupConversationResponses = {
 
 export type LeaveGroupConversationResponse = LeaveGroupConversationResponses[keyof LeaveGroupConversationResponses];
 
+export type UploadContentPhotoData = {
+    body: {
+        image: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/content-photos';
+};
+
+export type UploadContentPhotoErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The current User may not perform this operation.
+     */
+    403: ApiError;
+    /**
+     * Upload too large
+     */
+    413: {
+        code: 'PAYLOAD_TOO_LARGE';
+    };
+    /**
+     * The operation failed on the server.
+     */
+    500: ApiError;
+};
+
+export type UploadContentPhotoError = UploadContentPhotoErrors[keyof UploadContentPhotoErrors];
+
+export type UploadContentPhotoResponses = {
+    /**
+     * The pending photo.
+     */
+    201: {
+        fileId: string;
+    };
+};
+
+export type UploadContentPhotoResponse = UploadContentPhotoResponses[keyof UploadContentPhotoResponses];
+
+export type GetContentPhotoData = {
+    body?: never;
+    path: {
+        fileId: string;
+    };
+    query?: {
+        /**
+         * For a preview, as on News cards
+         */
+        size?: 'small';
+    };
+    url: '/api/v1/content-photos/{fileId}';
+};
+
+export type GetContentPhotoErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The resource does not exist or is not visible to the current User.
+     */
+    404: ApiError;
+    /**
+     * The operation failed on the server.
+     */
+    500: ApiError;
+};
+
+export type GetContentPhotoError = GetContentPhotoErrors[keyof GetContentPhotoErrors];
+
+export type GetContentPhotoResponses = {
+    /**
+     * Private photo
+     */
+    200: Blob | File;
+};
+
+export type GetContentPhotoResponse = GetContentPhotoResponses[keyof GetContentPhotoResponses];
+
 export type ListOwnDraftsData = {
     body?: never;
     path?: never;

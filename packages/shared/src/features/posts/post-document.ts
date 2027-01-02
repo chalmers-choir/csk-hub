@@ -15,5 +15,6 @@ export const postDocument = createDocumentSchema([
   richText.lists,
   richText.blockquotes,
   richText.dividers,
-  richText.tables
+  richText.tables,
+  richText.photos
 ])

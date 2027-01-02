@@ -1,6 +1,7 @@
 import { MemberMention, Reference, PageReferenceLabel, nodeReference } from "@/features/references"
 import { internalMember, internalPage, mentionedMember, messageParts } from "@csk-hub/shared/features/references"
 import type { RichTextDocument } from "@csk-hub/shared/features/rich-text/document"
+import { photoUrl } from "@csk-hub/shared/features/rich-text/photo"
 import { safeLinkHref } from "@csk-hub/shared/features/rich-text/document/safe-link-href"
 import {
   type JSONMarkType,
@@ -114,6 +115,10 @@ const nodeMapping = {
   listItem: ({ children }) => <li>{children}</li>,
   blockquote: ({ children }) => <blockquote>{children}</blockquote>,
   horizontalRule: () => <hr />,
+  photo: ({ node }) => {
+    const src = photoUrl(node.attrs?.fileId)
+    return src ? <img src={src} alt={typeof node.attrs?.alt === "string" ? node.attrs.alt : ""} loading="lazy" /> : null
+  },
   // The colgroup matches the editor's, which lays the columns out differently without it.
   table: ({ node, children }) => (
     <div className="rich-text-table-scroll">

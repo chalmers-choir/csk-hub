@@ -16,6 +16,8 @@ import {
 } from "@csk-hub/shared/features/events/model"
 import type { VoiceDivision } from "@csk-hub/shared/features/voice/model"
 import { eq } from "drizzle-orm"
+import type { ManagedStorage } from "@/core/storage"
+import { PhotoUnavailable, syncContentPhotos } from "@/core/storage/content-photos"
 import type { Database, Transaction } from "@/core/db"
 import { user } from "@/core/db/schema/auth"
 import {
@@ -96,7 +98,7 @@ export type EventInput = {
  */
 export function createEvent(
   database: Database,
-  input: EventInput & { createdBy: string | null; seriesId?: string | null }
+  input: EventInput & { createdBy: string | null; seriesId?: string | null; storage?: ManagedStorage }
 ) {
   return runEventCommand(database, async (tx) => {
     const values = await eventValues(tx, input, undefined)
@@ -110,6 +112,7 @@ export function createEvent(
       })
       .returning({ id: event.id })
     if (!created) throw new Error("Event creation did not return a record.")
+    await syncEventPhotos(tx, input.storage, created.id, values.description, input.createdBy)
     await writeParts(tx, created.id, input, { startsAt: values.startsAt, keptGroups: new Set() })
     if (collectsRegistrations(values.participationMode)) {
       await saveRegistrationQuestions(tx, created.id, input.registration?.questions ?? [])
@@ -131,7 +134,7 @@ export function createEvent(
  */
 export function updateEvent(
   database: Database,
-  { eventId, actorId, ...input }: EventInput & { eventId: string; actorId?: string }
+  { eventId, actorId, ...input }: EventInput & { eventId: string; actorId?: string; storage?: ManagedStorage }
 ) {
   return runEventCommand(database, async (tx) => {
     const [current] = await tx
@@ -400,4 +403,19 @@ async function requireTargetGroup(
   if (isPastCommittee(group, eventDay)) return
   if (!group.active && !alreadyUsed) throw new RuleViolation("target-group-archived")
   if (!isInOrganisationYear(group.organisationYear, eventDay)) throw new RuleViolation("target-group-other-year")
+}
+
+async function syncEventPhotos(
+  tx: Transaction,
+  storage: ManagedStorage | undefined,
+  eventId: string,
+  description: ReturnType<typeof descriptionOf>,
+  actorId: string | null
+) {
+  try {
+    await syncContentPhotos(tx, storage, { eventId }, description, actorId)
+  } catch (error) {
+    if (error instanceof PhotoUnavailable) throw new RuleViolation("description-invalid")
+    throw error
+  }
 }

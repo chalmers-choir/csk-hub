@@ -1,6 +1,7 @@
 import { MAX_AVATAR_BASE64_LENGTH } from "@csk-hub/shared/shared/avatar-image"
 import { createRoute, z } from "@hono/zod-openapi"
 import {
+  alreadyHas,
   apiError,
   commandResponses,
   createRouter,
@@ -9,6 +10,7 @@ import {
   jsonBody,
   jsonResponse,
   notFound,
+  pictureCaching,
   requireMember,
   requireService,
   serviceErrorResponses,
@@ -102,17 +104,6 @@ const getServiceAvatarRoute = createRoute({
     )
   }
 })
-
-/**
- * A new picture gets a new address, so the browser may show this one for a minute before it asks again. It asks at
- * once after another account signs in.
- */
-const pictureCaching = { "Cache-Control": "private, max-age=60", Vary: "Cookie" }
-
-/** Whether the browser already has the picture with this ETag. A proxy may have marked it as weak. */
-function alreadyHas(ifNoneMatch: string | undefined, etag: string) {
-  return ifNoneMatch?.split(",").some((known) => known.trim().replace(/^W\//, "") === etag) ?? false
-}
 
 export const avatarRouter = createRouter({ invalidParams: notFound })
   .openapi(replaceAvatarRoute, async (c) => {

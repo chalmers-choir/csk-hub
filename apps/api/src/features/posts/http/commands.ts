@@ -101,6 +101,7 @@ function readContent(c: Context, input: z.infer<typeof PostContentSchema>, audie
 
 /** The response for a write that did not succeed; a failed write, and anything unforeseen, is 500. */
 function writeFailure(c: Context, result: PostWriteResult<object>) {
+  if (result.status === "photo-unavailable") return validationFailure(c, [{ path: ["body"], code: "invalid_value" }])
   if (result.status === "unauthorized") return forbidden(c)
   if (result.status === "unavailable") return notFound(c)
   if (result.status === "conflict") return domainError(c, "post-changed")
@@ -174,7 +175,7 @@ const discardDraftRoute = createRoute({
 /** Every write of a Post: saving, publishing, editing, unpublishing and discarding it. */
 export const postCommandsRouter = createRouter()
   .openapi(createPostRoute, async (c) => {
-    const access = postAccess(c.var.services.database, c.var.actor)
+    const access = { ...postAccess(c.var.services.database, c.var.actor), storage: c.var.services.storage }
     const input = c.req.valid("json")
     const { content, failure } = readContent(c, input, input.publish)
     if (failure) return failure
@@ -184,7 +185,7 @@ export const postCommandsRouter = createRouter()
     return c.json({ id: result.postId, revision: result.revision }, 201)
   })
   .openapi(saveDraftRoute, async (c) => {
-    const access = postAccess(c.var.services.database, c.var.actor)
+    const access = { ...postAccess(c.var.services.database, c.var.actor), storage: c.var.services.storage }
     const input = c.req.valid("json")
     const { content, failure } = readContent(c, input, input.publish)
     if (failure) return failure
@@ -199,7 +200,7 @@ export const postCommandsRouter = createRouter()
     return c.json({ id: result.postId, revision: result.revision }, 200)
   })
   .openapi(editPublishedPostRoute, async (c) => {
-    const access = postAccess(c.var.services.database, c.var.actor)
+    const access = { ...postAccess(c.var.services.database, c.var.actor), storage: c.var.services.storage }
     const input = c.req.valid("json")
     const { content, failure } = readContent(c, input, true)
     if (failure) return failure
@@ -213,7 +214,7 @@ export const postCommandsRouter = createRouter()
     return c.json({ id: result.postId, revision: result.revision }, 200)
   })
   .openapi(unpublishPostRoute, async (c) => {
-    const access = postAccess(c.var.services.database, c.var.actor)
+    const access = { ...postAccess(c.var.services.database, c.var.actor), storage: c.var.services.storage }
     const result = await unpublishPostCommand(access, {
       postId: c.req.valid("param").postId,
       revision: c.req.valid("json").revision
@@ -223,7 +224,7 @@ export const postCommandsRouter = createRouter()
     return c.json({ id: result.postId, revision: result.revision, unpublishedTo: result.unpublishedTo }, 200)
   })
   .openapi(discardDraftRoute, async (c) => {
-    const access = postAccess(c.var.services.database, c.var.actor)
+    const access = { ...postAccess(c.var.services.database, c.var.actor), storage: c.var.services.storage }
     const result = await discardDraftCommand(access, {
       postId: c.req.valid("param").postId,
       revision: c.req.valid("json").revision

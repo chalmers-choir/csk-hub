@@ -5,6 +5,7 @@ import type { PermissionContext } from "@/core/authz/model"
 import { inPostAudience } from "@/core/authz/post-audience"
 import type { Database } from "@/core/db"
 import { post, postRead, postTarget, postTargetColumns } from "@/core/db/schema/posts"
+import { PhotoUnavailable, syncContentPhotos } from "@/core/storage/content-photos"
 import { logger } from "@/core/logging"
 import { getPostScope, type PostAccess } from "../access"
 import * as lifecycle from "../lifecycle"
@@ -19,6 +20,7 @@ export type PostWriteResult<Success extends object = object> =
   | { status: "failed" }
   | { status: "unavailable" }
   | { status: "conflict" }
+  | { status: "photo-unavailable" }
 
 type PostAction = "post.create" | "post.update" | "post.publish" | "post.unpublish" | "post.discard"
 
@@ -52,7 +54,7 @@ type Write<Saved> = {
 
 /** Locks what the write depends on, checks that the actor may make it, and saves unless the Post has changed since. */
 async function writePost<Saved extends { id: string }>(
-  { database, withAccess }: PostAccess,
+  { database, withAccess, storage }: PostAccess,
   { action, existing, content, publishing = false, save }: Write<Saved>
 ): Promise<PostWriteResult<Omit<Saved, "id">>> {
   let actorId: string | undefined
@@ -88,6 +90,8 @@ async function writePost<Saved extends { id: string }>(
         await tx.insert(postRead).values({ userId: actor.userId, postId: saved.id }).onConflictDoNothing()
       }
 
+      if (content || action === "post.discard")
+        await syncContentPhotos(tx, storage, { postId: saved.id }, content?.body ?? null, actor.userId)
       const { id, ...rest } = saved
       return { status: "success" as const, postId: id, revision: resource ? resource.revision + 1 : 0, ...rest }
     }, database)
@@ -97,6 +101,7 @@ async function writePost<Saved extends { id: string }>(
     }
     return result
   } catch (error) {
+    if (error instanceof PhotoUnavailable) return { status: "photo-unavailable" }
     if (getErrorCode(error) === AUTHORIZATION_DENIED) return { status: "unauthorized" }
 
     logger.error(FAILURE_EVENTS[action], {
