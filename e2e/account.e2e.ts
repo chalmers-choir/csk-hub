@@ -44,6 +44,8 @@ test("the privacy policy switches to a shareable technical erasure reference on 
 
   const switcher = page.getByRole("navigation", { name: "Privacy policy view" })
   await expect(switcher.getByRole("link", { name: "Plain-language policy" })).toHaveAttribute("aria-current", "page")
+  await expect(page.getByRole("heading", { name: "Comments, replies and reactions", exact: true })).toBeVisible()
+  await expect(page.getByText(/Personal ownership of a post or event does not grant that authority/)).toBeVisible()
   await switcher.getByRole("link", { name: "Technical erasure reference" }).click()
   await expect(page).toHaveURL(/\/privacy\?view=technical$/)
   await expect(page.getByRole("heading", { level: 1, name: "Account erasure reference" })).toBeVisible()
@@ -55,6 +57,10 @@ test("the privacy policy switches to a shareable technical erasure reference on 
   await expect(page).toHaveURL(/\/privacy\?view=technical#retained$/)
   await page.reload()
   await expect(page.getByText("Posts and drafts", { exact: true })).toBeVisible()
+  await expect(page.getByText("Comments and replies", { exact: true })).toBeVisible()
+  await expect(page.getByText("comment_reaction", { exact: true })).toBeVisible()
+  await expect(page.getByText("post_reaction", { exact: true })).toBeVisible()
+  await expect(page.getByText("message_reaction", { exact: true })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375)
 
   await switcher.getByRole("link", { name: "Plain-language policy" }).click()

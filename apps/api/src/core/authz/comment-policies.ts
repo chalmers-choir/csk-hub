@@ -21,13 +21,16 @@ function canEditComment(actor: AuthorizationActor, context: PermissionContext["c
 function canDeleteComment(actor: AuthorizationActor, context: PermissionContext["comment.delete"]): boolean {
   const { parent, comment } = context
   if (!comment || !canTakePart(actor, parent)) return false
-  return isAuthor(actor, context) || actor.isAdmin || managesParent(actor, parent)
+  return isAuthor(actor, context) || actor.isAdmin || managesGroupDiscussion(actor, parent)
 }
 
 function isAuthor(actor: AuthorizationActor, { comment }: PermissionContext["comment.edit"]): boolean {
   return comment?.authorId === actor.userId
 }
 
-function managesParent(actor: AuthorizationActor, parent: Discussion): boolean {
-  return "post" in parent ? postPolicies["post.update"](actor, parent) : eventPolicies["event.manage"](actor, parent)
+/** Personal ownership confers no moderation authority over other readers. */
+function managesGroupDiscussion(actor: AuthorizationActor, parent: Discussion): boolean {
+  return "post" in parent
+    ? parent.post !== null && parent.post.publisherGroupId !== null && postPolicies["post.update"](actor, parent)
+    : parent.event !== null && parent.event.organiserGroupId !== null && eventPolicies["event.manage"](actor, parent)
 }

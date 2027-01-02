@@ -182,6 +182,47 @@ test("holding a comment opens its actions, and scrolling over it doesn't", async
   await expect(menu).toBeVisible()
 })
 
+test("a personal Post owner cannot moderate another member's root or reply, including the hold menu", async ({
+  page,
+  post
+}) => {
+  // Earlier readers may have lost access after an audience change; their contributions remain.
+  const root = await storeComment(post.id, fixtures.listener.id, "Earlier reader’s question")
+  await storeComment(post.id, fixtures.listener.id, "Earlier reader’s reply", root)
+  await storeComment(post.id, author.id, "My own reply", root)
+  await page.setViewportSize(phone)
+  await signIn(page, author)
+  await page.goto(`/news/${post.id}`)
+  const { section, comment, openActions } = discussionOn(page)
+  const text = page.getByText("Earlier reader’s question", { exact: true })
+  await expect(text).toBeVisible()
+  const touch = (type: "touchstart" | "touchend") =>
+    text.evaluate((target, type) => {
+      const point = new Touch({ identifier: 1, target, clientX: 180, clientY: 100 })
+      target.dispatchEvent(
+        new TouchEvent(type, { bubbles: true, cancelable: true, touches: type === "touchend" ? [] : [point] })
+      )
+    }, type)
+  await touch("touchstart")
+  const menu = page.getByRole("dialog", { name: "Comment actions" })
+  await expect(menu.getByRole("button", { name: "Reply", exact: true })).toBeVisible()
+  await touch("touchend")
+  await expect(menu.getByRole("button", { name: "Edit", exact: true })).toHaveCount(0)
+  await expect(menu.getByRole("button", { name: "Delete", exact: true })).toHaveCount(0)
+  await page.keyboard.press("Escape")
+  await expect(menu).toHaveCount(0)
+  await section.getByRole("button", { name: "Show 2 replies" }).click()
+  const otherActions = await openActions(comment("Earlier reader’s reply"))
+  await expect(otherActions.getByRole("button", { name: "Reply", exact: true })).toBeVisible()
+  await expect(otherActions.getByRole("button", { name: "Edit", exact: true })).toHaveCount(0)
+  await expect(otherActions.getByRole("button", { name: "Delete", exact: true })).toHaveCount(0)
+  await page.keyboard.press("Escape")
+  await expect(menu).toHaveCount(0)
+  const ownActions = await openActions(comment("My own reply"))
+  await expect(ownActions.getByRole("button", { name: "Edit", exact: true })).toBeVisible()
+  await expect(ownActions.getByRole("button", { name: "Delete", exact: true })).toBeVisible()
+})
+
 test("a comment shows its author's own picture while it is being saved", async ({ page, users }) => {
   const writer = await users.create("Pictured writer")
   const picture = `/api/v1/members/${writer.id}/avatar/${randomUUID()}`
