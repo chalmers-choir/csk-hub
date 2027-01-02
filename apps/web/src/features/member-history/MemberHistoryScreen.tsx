@@ -45,10 +45,12 @@ export function MemberHistoryScreen({
           <Button
             type="button"
             variant={editing ? "default" : "outline"}
+            size="icon"
+            aria-label={editing ? t("doneEditingHistory") : t("editHistory")}
+            title={editing ? t("doneEditingHistory") : t("editHistory")}
             onClick={() => setEditingOf(editing ? null : memberId)}
           >
             {editing ? <Check aria-hidden="true" /> : <PencilLine aria-hidden="true" />}
-            {editing ? t("doneEditingHistory") : t("editHistory")}
           </Button>
         ) : null}
       </header>
