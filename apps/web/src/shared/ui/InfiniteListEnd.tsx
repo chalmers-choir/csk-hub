@@ -51,18 +51,18 @@ export function InfiniteListEnd({
           )
     observer?.observe(element)
 
-    // Capture real scroll events too, including the separate mobile pane.
+    // Real scroll events too, from the window or the separate mobile pane.
+    const scroller = root ?? window
     const nearEnd = () => {
-      const bounds = scrollRoot(element)?.getBoundingClientRect()
-      const bottom = bounds?.bottom ?? window.innerHeight
+      const bottom = root?.getBoundingClientRect().bottom ?? window.innerHeight
       if (element.getBoundingClientRect().top <= bottom + LOAD_AHEAD) load()
     }
-    window.addEventListener("scroll", nearEnd, { capture: true, passive: true })
+    scroller.addEventListener("scroll", nearEnd, { passive: true })
     window.addEventListener("resize", nearEnd)
     nearEnd()
     return () => {
       observer?.disconnect()
-      window.removeEventListener("scroll", nearEnd, true)
+      scroller.removeEventListener("scroll", nearEnd)
       window.removeEventListener("resize", nearEnd)
     }
   }, [fetchNextPage, hasNextPage, isFetching, isFetchNextPageError])

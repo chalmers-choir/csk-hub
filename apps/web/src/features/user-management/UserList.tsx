@@ -1,7 +1,7 @@
 import { ASSOCIATION_STATUS_VALUES } from "@csk-hub/shared/shared/enum-values"
 import { hasAdminRole, USER_ROLE } from "@csk-hub/shared/shared/roles"
 import { CheckIcon, TriangleAlertIcon } from "lucide-react"
-import { useState } from "react"
+import { useDeferredValue, useState } from "react"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
 import { AssociationStatusBadge, useAssociationStatusLabel } from "@/features/members/association-status"
 import { Badge } from "@/shared/ui/base/badge"
@@ -19,7 +19,6 @@ type UserStatusFilter = "active" | "deactivated" | "all"
 export function UserList({ users }: { users: UserListItem[] }) {
   const t = useTranslations("Members")
   const common = useTranslations("Common")
-  const format = useFormatter()
   const statusLabel = useAssociationStatusLabel()
   const [recentFirst, setRecentFirst] = useState(false)
   const [membership, setMembership] = useState<MembershipFilter>("all")
@@ -27,7 +26,8 @@ export function UserList({ users }: { users: UserListItem[] }) {
   const selectedUser = users.find((user) => user.id === selectedUserId)
   const [query, setQuery] = useState("")
   const [status, setStatus] = useState<UserStatusFilter>("active")
-  const normalizedQuery = query.trim().toLocaleLowerCase()
+  // The field stays quick to type in while the long list follows.
+  const normalizedQuery = useDeferredValue(query).trim().toLocaleLowerCase()
   const visibleUsers = users.filter((user) => {
     if (status === "active" && user.deactivated) return false
     if (status === "deactivated" && !user.deactivated) return false
@@ -93,67 +93,7 @@ export function UserList({ users }: { users: UserListItem[] }) {
           </TableHeader>
           <TableBody>
             {visibleUsers.length > 0 ? (
-              visibleUsers.map((user) => {
-                const hasPassword = Boolean(user.hasPassword)
-
-                return (
-                  <TableRow key={user.id}>
-                    <TableCell>
-                      <div className="flex flex-wrap items-center gap-1.5 font-medium">
-                        <span>{user.name}</span>
-                        {hasAdminRole(user.role) ? <Badge variant="secondary">{t("adminBadge")}</Badge> : null}
-                      </div>
-                      {user.username ? (
-                        <div className="text-sm text-muted-foreground">
-                          {t("usernameHandle", { username: user.username })}
-                        </div>
-                      ) : null}
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-2">
-                        <span>{user.email}</span>
-                        {user.emailVerified ? (
-                          <CheckIcon className="size-4 text-success" aria-label={t("emailVerified")} />
-                        ) : (
-                          <TriangleAlertIcon className="size-4 text-warning" aria-label={t("emailNotVerified")} />
-                        )}
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      {user.associationStatus ? <AssociationStatusBadge status={user.associationStatus} /> : "—"}
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant={user.deactivated ? "secondary" : hasPassword ? "default" : "outline"}>
-                        {user.deactivated ? t("deactivatedStatus") : hasPassword ? t("activeStatus") : t("pending")}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      {format.dateTime(new Date(`${user.joinedAt}T12:00:00Z`), {
-                        year: "numeric",
-                        month: "2-digit",
-                        day: "2-digit",
-                        timeZone: "UTC"
-                      })}
-                    </TableCell>
-                    <TableCell>
-                      <LastSignIn user={user} />
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <UserActions
-                        onDetails={() => setSelectedUserId(user.id)}
-                        userId={user.id}
-                        userName={user.name}
-                        email={user.email}
-                        deactivated={user.deactivated ?? false}
-                        associationStatus={user.associationStatus}
-                        hasPassword={hasPassword}
-                        twoFactorEnabled={user.twoFactorEnabled}
-                        role={user.role ?? USER_ROLE}
-                      />
-                    </TableCell>
-                  </TableRow>
-                )
-              })
+              visibleUsers.map((user) => <UserRow key={user.id} user={user} onDetails={setSelectedUserId} />)
             ) : (
               <TableRow>
                 <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
@@ -168,6 +108,66 @@ export function UserList({ users }: { users: UserListItem[] }) {
         <UserDetailsDialog key={selectedUser.id} user={selectedUser} onClose={() => setSelectedUserId(null)} />
       )}
     </>
+  )
+}
+
+function UserRow({ user, onDetails }: { user: UserListItem; onDetails: (userId: string) => void }) {
+  const t = useTranslations("Members")
+  const format = useFormatter()
+  const hasPassword = Boolean(user.hasPassword)
+
+  return (
+    <TableRow>
+      <TableCell>
+        <div className="flex flex-wrap items-center gap-1.5 font-medium">
+          <span>{user.name}</span>
+          {hasAdminRole(user.role) ? <Badge variant="secondary">{t("adminBadge")}</Badge> : null}
+        </div>
+        {user.username ? (
+          <div className="text-sm text-muted-foreground">{t("usernameHandle", { username: user.username })}</div>
+        ) : null}
+      </TableCell>
+      <TableCell>
+        <div className="flex items-center gap-2">
+          <span>{user.email}</span>
+          {user.emailVerified ? (
+            <CheckIcon className="size-4 text-success" aria-label={t("emailVerified")} />
+          ) : (
+            <TriangleAlertIcon className="size-4 text-warning" aria-label={t("emailNotVerified")} />
+          )}
+        </div>
+      </TableCell>
+      <TableCell>{user.associationStatus ? <AssociationStatusBadge status={user.associationStatus} /> : "—"}</TableCell>
+      <TableCell>
+        <Badge variant={user.deactivated ? "secondary" : hasPassword ? "default" : "outline"}>
+          {user.deactivated ? t("deactivatedStatus") : hasPassword ? t("activeStatus") : t("pending")}
+        </Badge>
+      </TableCell>
+      <TableCell>
+        {format.dateTime(new Date(`${user.joinedAt}T12:00:00Z`), {
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+          timeZone: "UTC"
+        })}
+      </TableCell>
+      <TableCell>
+        <LastSignIn user={user} />
+      </TableCell>
+      <TableCell className="text-right">
+        <UserActions
+          onDetails={() => onDetails(user.id)}
+          userId={user.id}
+          userName={user.name}
+          email={user.email}
+          deactivated={user.deactivated ?? false}
+          associationStatus={user.associationStatus}
+          hasPassword={hasPassword}
+          twoFactorEnabled={user.twoFactorEnabled}
+          role={user.role ?? USER_ROLE}
+        />
+      </TableCell>
+    </TableRow>
   )
 }
 

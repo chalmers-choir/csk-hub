@@ -40,6 +40,7 @@ export function MemberDirectoryScreen({ search }: { search: DirectorySearch }) {
   })
   const members = data?.pages.flatMap((page) => page.items.map((member, order) => ({ member, order }))) ?? []
   const total = data?.pages[0]?.total
+  const filtered = Boolean(search.query || search.section)
   const t = useTranslations("MemberProfiles")
   const [view, setView] = useState<View>("roster")
   const navigate = useNavigate()
@@ -137,7 +138,7 @@ export function MemberDirectoryScreen({ search }: { search: DirectorySearch }) {
       ) : (
         <Card>
           <CardContent className="py-6 text-center text-muted-foreground">
-            {t(search.query || search.section ? "noResults" : "emptyDirectory")}
+            {t(filtered ? "noResults" : "emptyDirectory")}
           </CardContent>
         </Card>
       )}

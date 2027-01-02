@@ -57,12 +57,13 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@babel/core": "8.1.9",
+    "@babel/core": "7.29.7",
     "@happy-dom/global-registrator": "21.0.4",
     "@rolldown/plugin-babel": "0.3.2",
     "@tailwindcss/vite": "4.3.5",
     "@tanstack/router-generator": "1.169.3",
     "@tanstack/router-plugin": "1.170.3",
+    "@types/babel__core": "7.20.5",
     "@types/bun": "1.5.0",
     "@types/node": "26.6.12",
     "@types/react": "19.3.4",

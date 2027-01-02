@@ -134,7 +134,10 @@ function useItemBox(listRef: RefObject<HTMLUListElement | null>, index: number, 
     const list = listRef.current
     const item = list?.children[index]
     if (!list || !(item instanceof HTMLElement)) return
-    const measure = () => setBox({ left: item.offsetLeft, width: item.offsetWidth })
+    const measure = () => {
+      const { offsetLeft: left, offsetWidth: width } = item
+      setBox((previous) => (previous?.left === left && previous.width === width ? previous : { left, width }))
+    }
     measure()
     // Every item, since one resizing moves those after it.
     const observer = new ResizeObserver(measure)
