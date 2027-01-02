@@ -1,5 +1,6 @@
 import type { SendMessageData, SentMessage } from "@csk-hub/api-client"
-import { type Mutation, useMutation, useMutationState, useQueryClient } from "@tanstack/react-query"
+import { type Mutation, type QueryClient, useMutation, useMutationState, useQueryClient } from "@tanstack/react-query"
+import { useEffect } from "react"
 import { useSession } from "@/core/auth/session"
 import type { CommandError } from "@/shared/forms/command-state"
 import { createMessageIdempotencyKey } from "./composer/idempotency-key"
@@ -9,10 +10,30 @@ import type { Conversation } from "./queries"
 
 type Send = Mutation<SentMessage, CommandError<MessageCommandError>, SendMessageData["body"]>
 
+type LoadedMessages = Pick<Conversation, "conversationId" | "messages" | "newestSequence">
+
+function hasArrived({ state: { variables, data } }: Send, { messages, newestSequence }: LoadedMessages) {
+  return (
+    messages.some(({ idempotencyKey }) => idempotencyKey && idempotencyKey === variables?.idempotencyKey) ||
+    (data !== undefined && data.sequence <= newestSequence)
+  )
+}
+
+/** Forgets the finished sends that the Conversation now includes. One that failed may still have reached the API. */
+export function forgetArrivedSends(client: QueryClient, loaded: LoadedMessages) {
+  const sends = client.getMutationCache()
+  for (const mutation of sends.findAll({ mutationKey: sendMessageMutationKey(loaded.conversationId) })) {
+    const send = mutation as unknown as Send
+    if (send.state.status !== "pending" && hasArrived(send, loaded)) sends.remove(send)
+  }
+}
+
 export type PendingMessage = ReturnType<typeof usePendingMessages>[number]
 
 /** The Messages sent from this tab that the loaded Conversation doesn't include yet, oldest first. */
-export function usePendingMessages({ conversationId, messages, newestSequence, ...conversation }: Conversation) {
+export function usePendingMessages(conversation: Conversation) {
+  const { conversationId, messages } = conversation
+  const client = useQueryClient()
   const author = useSession()?.user
   const sends = useMutationState({
     filters: { mutationKey: sendMessageMutationKey(conversationId) },
@@ -21,7 +42,8 @@ export function usePendingMessages({ conversationId, messages, newestSequence, .
       return { send, ...send.state }
     }
   })
-  const loadedKeys = new Set(messages.map(({ idempotencyKey }) => idempotencyKey))
+  // After every render, as either a finished send or newly loaded Messages can complete the match.
+  useEffect(() => forgetArrivedSends(client, conversation))
 
   // Messages in a Direct Conversation don't repeat who wrote them.
   const directAuthor = (own: boolean) => {
@@ -29,8 +51,8 @@ export function usePendingMessages({ conversationId, messages, newestSequence, .
     return own ? (author?.name ?? null) : conversation.otherMemberName
   }
 
-  return sends.flatMap(({ send, variables, data, error, submittedAt }) => {
-    if (!variables || loadedKeys.has(variables.idempotencyKey) || (data && data.sequence <= newestSequence)) return []
+  return sends.flatMap(({ send, variables, error, submittedAt }) => {
+    if (!variables || hasArrived(send, conversation)) return []
     const { idempotencyKey, text, replyToSequence = null } = variables
     const original = messages.find(({ sequence }) => sequence === replyToSequence)
     return {
