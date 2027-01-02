@@ -230,7 +230,7 @@ test("on a phone, short pages contain overscroll without moving the shell", asyn
   await expect(membersTitle).toBeVisible()
   const toolbar = page.locator("[data-list-toolbar]")
   await expect(toolbar).toHaveCSS("position", "static")
-  await expect(pane).toHaveCSS("overscroll-behavior-y", "none")
+  await expect(pane).toHaveCSS("overscroll-behavior-y", "contain")
   const toolbarTop = (await toolbar.boundingBox())?.y
   await expect.poll(() => pane.evaluate((element) => element.scrollHeight - element.clientHeight)).toBeGreaterThan(100)
   await page.mouse.move(195, 350)

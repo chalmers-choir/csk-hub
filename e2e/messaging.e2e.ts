@@ -192,6 +192,11 @@ test("loading a conversation on a phone keeps the fullscreen chat instead of fla
     const loading = reading.locator("section[data-full-screen][aria-busy=true]")
     await expect(loading).toBeVisible()
     await expect(loading.locator("[data-slot=skeleton]").first()).toBeVisible()
+    const topBar = reading.locator("[data-conversation-top-bar]")
+    await expect(topBar).toHaveCSS("padding-top", "12px")
+    await expect
+      .poll(() => topBar.evaluate((element) => getComputedStyle(element, "::before").backgroundImage))
+      .toContain("linear-gradient")
     await expect(reading.getByRole("heading", { level: 1, name: "Messages" })).toBeHidden()
     await expect(reading.getByRole("navigation", { name: "Quick access" })).toBeHidden()
     inboxReady.resolve()
@@ -199,6 +204,13 @@ test("loading a conversation on a phone keeps the fullscreen chat instead of fla
     conversationReady.resolve()
     await expect(reading.getByLabel("Message", { exact: true })).toBeVisible()
     await expect(loading).toHaveCount(0)
+    await expect(topBar).toHaveCSS("padding-top", "12px")
+    await expect
+      .poll(() => topBar.evaluate((element) => getComputedStyle(element, "::before").backgroundImage))
+      .toContain("linear-gradient")
+    const back = reading.getByRole("link", { name: "Back to messages" })
+    await expect(back).toHaveCSS("pointer-events", "auto")
+    await expect(back).toHaveCSS("backdrop-filter", "none")
   } finally {
     inboxReady.resolve()
     conversationReady.resolve()

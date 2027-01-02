@@ -9,7 +9,6 @@ import { ListToolbar } from "@/shared/layouts/ListToolbar"
 import { buttonVariants } from "@/shared/ui/base/button"
 import { Card, CardContent } from "@/shared/ui/base/card"
 import { Input } from "@/shared/ui/base/input"
-import { ElasticList } from "@/shared/ui/ElasticList"
 import { InfiniteListEnd } from "@/shared/ui/InfiniteListEnd"
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/shared/ui/base/select"
 import { Reveal } from "@/shared/ui/Reveal"
@@ -59,99 +58,97 @@ export function MemberDirectoryScreen({ search }: { search: DirectorySearch }) {
   }, [searchQuery, searchInput, search.query, search.section, navigate, router])
   return (
     <ContentPage>
-      <ElasticList>
-        <ListToolbar>
-          <div className="flex items-center justify-between gap-4">
-            <h1 className="font-heading text-2xl font-semibold" aria-live="polite">
-              {total === undefined ? t("directoryTitle") : t("directoryTitleWithCount", { count: total })}
-            </h1>
-            <ViewToggle view={view} onViewChange={setView} />
-          </div>
-          <div className="flex items-center gap-2">
-            <label htmlFor="member-search" className="sr-only">
-              {t("searchLabel")}
-            </label>
-            <Input
-              id="member-search"
-              name="query"
-              type="search"
-              maxLength={200}
-              value={searchInput}
-              onChange={(event) => setInput({ routeQuery: search.query, text: event.target.value })}
-              placeholder={t("searchPlaceholder")}
-              className="min-w-0 flex-1"
-            />
-            <Select
-              value={search.section ?? ""}
-              onValueChange={(section) => {
-                void navigate({
-                  to: "/members",
-                  search: { query: searchInput.trim() || undefined, section: section || undefined },
-                  resetScroll: false
-                })
-              }}
-            >
-              <SelectTrigger
-                aria-label={t("sectionFilter")}
-                title={t("sectionFilter")}
-                className={search.section ? "shrink-0 border-primary" : "shrink-0"}
-              >
-                <ListFilter aria-hidden="true" />
-                {search.section && <span>{search.section}</span>}
-              </SelectTrigger>
-              <SelectContent align="end">
-                <SelectItem value="">{t("allSections")}</SelectItem>
-                {Array.from(
-                  new Set([...(data?.pages[0]?.sections ?? []), ...(search.section ? [search.section] : [])])
-                ).map((section) => (
-                  <SelectItem key={section} value={section}>
-                    {section}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        </ListToolbar>
-        {isPending ? (
-          <p role="status" className="text-sm text-muted-foreground">
-            {t("loadingMoreMembers")}
-          </p>
-        ) : isError && !data ? (
-          <button type="button" className={buttonVariants({ variant: "outline" })} onClick={() => void refetch()}>
-            {t("retryLoadingMembers")}
-          </button>
-        ) : members.length ? (
-          <ul
-            className={
-              view === "roster"
-                ? "divide-y divide-border border-y border-border"
-                : "grid grid-cols-2 gap-3 sm:grid-cols-3"
-            }
+      <ListToolbar>
+        <div className="flex items-center justify-between gap-4">
+          <h1 className="font-heading text-2xl font-semibold" aria-live="polite">
+            {total === undefined ? t("directoryTitle") : t("directoryTitleWithCount", { count: total })}
+          </h1>
+          <ViewToggle view={view} onViewChange={setView} />
+        </div>
+        <div className="flex items-center gap-2">
+          <label htmlFor="member-search" className="sr-only">
+            {t("searchLabel")}
+          </label>
+          <Input
+            id="member-search"
+            name="query"
+            type="search"
+            maxLength={200}
+            value={searchInput}
+            onChange={(event) => setInput({ routeQuery: search.query, text: event.target.value })}
+            placeholder={t("searchPlaceholder")}
+            className="min-w-0 flex-1"
+          />
+          <Select
+            value={search.section ?? ""}
+            onValueChange={(section) => {
+              void navigate({
+                to: "/members",
+                search: { query: searchInput.trim() || undefined, section: section || undefined },
+                resetScroll: false
+              })
+            }}
           >
-            {members.map(({ member, order }) => (
-              <li key={member.id}>
-                <Reveal order={order} className="h-full">
-                  <DirectoryEntry member={member} view={view} />
-                </Reveal>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <Card>
-            <CardContent className="py-6 text-center text-muted-foreground">
-              {t(search.query || search.section ? "noResults" : "emptyDirectory")}
-            </CardContent>
-          </Card>
-        )}
-        <InfiniteListEnd
-          key={JSON.stringify([search.query, search.section])}
-          hasNextPage={hasNextPage ?? false}
-          isFetching={isFetching}
-          isFetchingNextPage={isFetchingNextPage}
-          isFetchNextPageError={isFetchNextPageError}
-          fetchNextPage={fetchNextPage}
-        />
-      </ElasticList>
+            <SelectTrigger
+              aria-label={t("sectionFilter")}
+              title={t("sectionFilter")}
+              className={search.section ? "shrink-0 border-primary" : "shrink-0"}
+            >
+              <ListFilter aria-hidden="true" />
+              {search.section && <span>{search.section}</span>}
+            </SelectTrigger>
+            <SelectContent align="end">
+              <SelectItem value="">{t("allSections")}</SelectItem>
+              {Array.from(
+                new Set([...(data?.pages[0]?.sections ?? []), ...(search.section ? [search.section] : [])])
+              ).map((section) => (
+                <SelectItem key={section} value={section}>
+                  {section}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </ListToolbar>
+      {isPending ? (
+        <p role="status" className="text-sm text-muted-foreground">
+          {t("loadingMoreMembers")}
+        </p>
+      ) : isError && !data ? (
+        <button type="button" className={buttonVariants({ variant: "outline" })} onClick={() => void refetch()}>
+          {t("retryLoadingMembers")}
+        </button>
+      ) : members.length ? (
+        <ul
+          className={
+            view === "roster"
+              ? "divide-y divide-border border-y border-border"
+              : "grid grid-cols-2 gap-3 sm:grid-cols-3"
+          }
+        >
+          {members.map(({ member, order }) => (
+            <li key={member.id}>
+              <Reveal order={order} className="h-full">
+                <DirectoryEntry member={member} view={view} />
+              </Reveal>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <Card>
+          <CardContent className="py-6 text-center text-muted-foreground">
+            {t(search.query || search.section ? "noResults" : "emptyDirectory")}
+          </CardContent>
+        </Card>
+      )}
+      <InfiniteListEnd
+        key={JSON.stringify([search.query, search.section])}
+        hasNextPage={hasNextPage ?? false}
+        isFetching={isFetching}
+        isFetchingNextPage={isFetchingNextPage}
+        isFetchNextPageError={isFetchNextPageError}
+        fetchNextPage={fetchNextPage}
+      />
     </ContentPage>
   )
 }

@@ -157,58 +157,23 @@ for (const { name, address, matches } of lists) {
   })
 }
 
-test("messages and members bounce with their headings but without refreshing", async ({ page }) => {
+test("home, messages and members use native edge scrolling with a persistent navbar fade", async ({ page }) => {
   await signIn(page, fixtures.alto)
-  // Keep a real, scrollable first page but prevent automatic pagination from moving its bottom edge during the gesture.
-  await page.route(
-    (url) => url.pathname === "/api/v1/members",
-    async (route) => {
-      const response = await route.fetch()
-      const body = await response.json()
-      await route.fulfill({ response, json: { ...body, totalPages: body.page } })
-    }
-  )
-  const touch = await page.context().newCDPSession(page)
-  try {
-    for (const address of ["/messages", "/members"]) {
-      await page.goto(address)
-      const toolbar = page.locator("[data-list-toolbar]")
-      const content = page.locator("[data-elastic-list]")
-      await expect(content).toBeVisible()
-      const header = await toolbar.boundingBox()
-      const rows = await content.boundingBox()
-      if (!header || !rows) throw new Error("Missing list or toolbar")
-      const x = rows.x + 16
-      const y = rows.y + 10
-      await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] })
-      await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y + 100 }] })
-      await expect(content).toHaveAttribute("data-elastic-list", "pulling")
-      expect((await toolbar.boundingBox())?.y).toBeGreaterThan(header.y + 30)
-      expect((await content.boundingBox())?.y).toBeGreaterThan(rows.y + 30)
-      await expect(page.locator("[data-pull-to-refresh]")).toHaveCount(0)
-      await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] })
-      await expect(content).toHaveAttribute("data-elastic-list", "idle")
-      await expect.poll(async () => (await content.boundingBox())?.y).toBeCloseTo(rows.y, 0)
-      const pane = page.locator('[data-scroll-restoration-id="page"]')
-      await pane.evaluate((element) => {
-        element.scrollTop = element.scrollHeight
-      })
-      const paneBounds = await pane.boundingBox()
-      const bottomRows = await content.boundingBox()
-      if (!paneBounds || !bottomRows) throw new Error("Missing pane or rows")
-      const bottomY = paneBounds.y + paneBounds.height - 100
-      await expect
-        .poll(() => pane.evaluate((element) => element.scrollHeight - element.clientHeight - element.scrollTop))
-        .toBeLessThanOrEqual(3)
-      await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y: bottomY }] })
-      await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: bottomY - 130 }] })
-      await expect(content).toHaveAttribute("data-elastic-list", "pulling")
-      expect((await content.boundingBox())?.y).toBeLessThan(bottomRows.y - 40)
-      await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] })
-      await expect(content).toHaveAttribute("data-elastic-list", "idle")
-    }
-  } finally {
-    await touch.detach()
+  for (const address of ["/", "/messages", "/members"]) {
+    await page.goto(address)
+    await expect(page.getByRole("main")).toBeVisible()
+    const pane = page.locator('[data-scroll-restoration-id="page"]')
+    await expect(pane).toHaveCSS("overscroll-behavior-y", "contain")
+    await expect(page.locator("[data-elastic-list], [data-pull-to-refresh]")).toHaveCount(0)
+    const navbar = page.locator("[data-navigation]")
+    await expect(navbar).toBeVisible()
+    // Native WebKit momentum/bounce is not reproducible in Chromium; verify its CSS is not disabled
+    // by a custom controller and the fade persists even at scrollTop zero.
+    await expect.poll(() => navbar.evaluate((element) => getComputedStyle(element, "::before").opacity)).toBe("1")
+    await expect
+      .poll(() => navbar.evaluate((element) => getComputedStyle(element, "::before").backgroundImage))
+      .toContain("linear-gradient")
+    expect(await navbar.evaluate((element) => getComputedStyle(element, "::before").pointerEvents)).toBe("none")
   }
 })
 

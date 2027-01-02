@@ -32,7 +32,7 @@ export function ConversationTopBar({
   )
 
   return (
-    <div className={topBarClass}>
+    <div data-conversation-top-bar="" className={topBarClass}>
       <Link
         to="/messages"
         aria-label={t("backToInbox")}
