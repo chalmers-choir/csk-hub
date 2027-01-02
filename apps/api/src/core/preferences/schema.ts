@@ -3,14 +3,20 @@ import { z } from "zod"
 
 const preferenceValuesSchema = z.object({
   locale: z.enum(locales).nullable(),
-  readReceipts: z.boolean()
+  readReceipts: z.boolean(),
+  notifyMessages: z.boolean(),
+  notifyPosts: z.boolean()
 })
+
+export const notificationPreferencesSchema = preferenceValuesSchema.pick({ notifyMessages: true, notifyPosts: true })
 
 export type UserPreferences = z.infer<typeof preferenceValuesSchema>
 
 export const userPreferencesDefaults = {
   locale: null,
-  readReceipts: true
+  readReceipts: true,
+  notifyMessages: true,
+  notifyPosts: true
 } satisfies UserPreferences
 
 /**

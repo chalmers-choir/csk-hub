@@ -2,20 +2,25 @@ import { afterAll, expect, spyOn, test } from "bun:test"
 import { createECDH } from "node:crypto"
 import {
   getCurrentCapabilities,
+  getNotificationPreferences,
+  getReadReceipts,
   getPushPublicKey,
   getPushSubscriptionStatus,
   registerPushSubscription,
   removePushSubscription,
   sendTestPushNotification,
+  setReadReceipts,
+  updateNotificationPreferences,
   updateLocalePreference
 } from "@csk-hub/api-client"
 import { createApiHarness } from "@test/api"
 import { createTestDatabase, describeWithDatabase } from "@test/database"
 import { captureLogs } from "@test/logs"
 import { OFFICIAL_EVENT_TYPES } from "@csk-hub/shared/features/events/model"
-import { sql } from "drizzle-orm"
+import { eq, sql } from "drizzle-orm"
 import * as webpush from "web-push"
 import { getEnv } from "@/core/config/env"
+import { session } from "@/core/db/schema/auth"
 import { pushSubscription } from "@/core/db/schema/notifications"
 
 const database = await createTestDatabase()
@@ -109,6 +114,58 @@ describeWithDatabase("Locale preference over HTTP", database, (t) => {
 
     expect(unsupported.status).toBe(400)
     expect(signedOut.response?.status).toBe(401)
+  })
+})
+
+describeWithDatabase("Account-wide notification preferences over HTTP", database, (t) => {
+  const hub = createApiHarness(t)
+
+  test("defaults legacy accounts to both alerts and merges independent changes across sessions", async () => {
+    const { member, cookie } = await hub.signedIn()
+    const client = hub.client(cookie)
+    const second = hub.client((await hub.signIn(member)).cookie)
+    const other = hub.client((await hub.signedIn()).cookie)
+    await updateLocalePreference({ client, body: { locale: "de" } })
+    await setReadReceipts({ client, body: { readReceipts: false } })
+    expect((await getNotificationPreferences({ client })).data).toEqual({ notifyMessages: true, notifyPosts: true })
+
+    const saved = await updateNotificationPreferences({ client, body: { notifyMessages: false } })
+    expect(saved.data).toEqual({ notifyMessages: false, notifyPosts: true })
+    expect((await getNotificationPreferences({ client: second })).data).toEqual(saved.data)
+    expect((await updateNotificationPreferences({ client: second, body: { notifyPosts: false } })).data).toEqual({
+      notifyMessages: false,
+      notifyPosts: false
+    })
+    expect((await getNotificationPreferences({ client })).data).toEqual({ notifyMessages: false, notifyPosts: false })
+    expect((await getNotificationPreferences({ client: other })).data).toEqual({
+      notifyMessages: true,
+      notifyPosts: true
+    })
+    expect((await getCurrentCapabilities({ client })).data?.locale).toBe("de")
+    expect((await getReadReceipts({ client })).data).toEqual({ readReceipts: false })
+
+    await Promise.all([
+      updateNotificationPreferences({ client, body: { notifyMessages: true } }),
+      updateNotificationPreferences({ client: second, body: { notifyPosts: true } })
+    ])
+    expect((await getNotificationPreferences({ client })).data).toEqual({ notifyMessages: true, notifyPosts: true })
+  })
+
+  test("refuses malformed values, foreign preference fields and signed-out or impersonated callers", async () => {
+    const { member, cookie } = await hub.signedIn()
+    const admin = await hub.createMember({ role: "admin" })
+    const client = hub.client(cookie)
+    const path = "/api/v1/account/notification-preferences"
+    for (const body of [{ notifyMessages: "false" }, { locale: "de" }, { userId: admin.id, notifyPosts: false }])
+      expect((await hub.request(path, { method: "PUT", cookie, body })).status).toBe(400)
+
+    expect((await getNotificationPreferences({ client: hub.client() })).response?.status).toBe(401)
+    expect(
+      (await updateNotificationPreferences({ client: hub.client(), body: { notifyPosts: false } })).response?.status
+    ).toBe(401)
+    await t.db.update(session).set({ impersonatedBy: admin.id }).where(eq(session.userId, member.id))
+    expect((await getNotificationPreferences({ client })).response?.status).toBe(403)
+    expect((await updateNotificationPreferences({ client, body: { notifyPosts: false } })).response?.status).toBe(403)
   })
 })
 

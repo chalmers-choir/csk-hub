@@ -856,6 +856,16 @@
     }
   },
   "PushNotifications": {
+    "setupAttention": "Benachrichtigungen auf diesem Gerät aktivieren",
+    "blockedHelp": "Nachdem du Benachrichtigungen erlaubt hast, kehre hierher zurück, um dieses Gerät zu aktivieren oder erneut zu verbinden.",
+    "preferencesTitle": "Wähle deine Benachrichtigungen",
+    "preferencesDescription": "Diese Auswahl gilt für dein Konto auf allen Geräten, auch für Hinweise in der App. Ungelesene Nachrichten und Beiträge werden weiterhin gezählt.",
+    "notifyMessages": "Nachrichten",
+    "notifyMessagesDescription": "Neue Nachrichten und Erwähnungen in Unterhaltungen.",
+    "notifyPosts": "Beiträge",
+    "notifyPostsDescription": "Neue Beiträge und Erwähnungen in Beiträgen.",
+    "preferencesLoadFailed": "Deine Benachrichtigungseinstellungen konnten nicht geladen werden.",
+    "preferencesSaveFailed": "Deine Benachrichtigungseinstellungen konnten nicht gespeichert werden. Versuche es erneut.",
     "settingsTitle": "Push-Benachrichtigungen",
     "settingsDescription": "Erhalte Updates von CSK Hub, auch wenn die App nicht geöffnet ist.",
     "managementTitle": "Benachrichtigungen",

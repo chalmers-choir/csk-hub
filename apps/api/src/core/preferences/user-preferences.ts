@@ -48,10 +48,10 @@ export async function updateUserPreferences(
   database: Database,
   userId: string,
   input: UserPreferencesUpdate
-): Promise<void> {
+): Promise<UserPreferences> {
   const preferences = userPreferencesUpdateSchema.parse(input)
 
-  await database
+  const [saved] = await database
     .insert(userPreferences)
     .values({ userId, preferences })
     .onConflictDoUpdate({
@@ -64,4 +64,6 @@ export async function updateUserPreferences(
         END`
       }
     })
+    .returning({ preferences: userPreferences.preferences })
+  return userPreferencesSchema.parse(saved.preferences)
 }

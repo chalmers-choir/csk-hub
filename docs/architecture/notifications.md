@@ -99,8 +99,12 @@ A browser's own push subscription and Hub's record of who uses it are separate t
 binding, is a row in `push_subscription`. Only account settings and signing out change bindings; a feature
 that sends notifications never does.
 
-- **Settings** show notifications as on only when this browser has an active binding for the signed-in
-  User. If the browser is subscribed without one, the User can reconnect it. Never reveal whose it was.
+- **Settings** show notifications as on only when this browser has permission and an active binding for
+  the signed-in User. If the browser is subscribed without one, the User can reconnect it. Never reveal whose it was.
+- The Settings control and Notifications tab mark a supported device that is known to need setup, and
+  the account menu links directly to Notifications. Unknown and unsupported states do not show this reminder.
+  The shared status read is scoped to the current session, cached across pages, and rechecked on focus or
+  an explicit action, without polling or requesting permission. Only an explicit enable/reconnect action prompts.
 - **A failed lookup is unknown, not off.** Settings then offer to try again or to remove the subscription
   from the browser.
 - **Signing out** removes the binding first, but waits at most two seconds and never fails because of it.
@@ -110,6 +114,25 @@ that sends notifications never does.
   [`subscription-validation.ts`](../../apps/api/src/core/notifications/subscription-validation.ts) has the
   hosts. Allowing another one doesn't revive bindings that were disabled as invalid; the User has to
   reconnect.
+
+## Account-wide notification choices
+
+When the device is enabled, Settings → Notifications offers independent **Messages** and **Posts**
+switches. Both default to on, including old accounts that lack either field. The switches are
+`notifyMessages` and `notifyPosts` in the existing [User Preferences](../../apps/api/src/core/preferences/README.md)
+document, updated independently through `GET` and `PUT /api/v1/account/notification-preferences`.
+They apply to the member on every device; enabling or disabling a browser's push binding does
+not reset them.
+
+- Messages includes Direct and Group Messages and mentions in Messages; Posts includes first
+  publications and Post mentions. They control both in-app notification toasts and push.
+- The delivery policy reads the current choice before hydrating notification content for SSE or
+  a push attempt, including retries. A disabled choice strips notification text and link, not the
+  authorized content-free refresh. Plain refresh events require no preference lookup.
+- Unread counts, access, message receipts, and live refreshes do not change. Event notices,
+  other applications' notifications, admin broadcasts and the settings test remain independent.
+- A change affects pending delivery, but cannot recall an alert already streamed to a browser or
+  accepted by its push provider.
 
 ## Delivery and failures
 

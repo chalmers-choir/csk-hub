@@ -856,6 +856,16 @@
     }
   },
   "PushNotifications": {
+    "setupAttention": "Aktivera notiser på den här enheten",
+    "blockedHelp": "När du har tillåtit notiser kan du återvända hit för att aktivera eller koppla enheten.",
+    "preferencesTitle": "Välj vilka notiser du vill ha",
+    "preferencesDescription": "Dina val gäller kontot på alla enheter, även notiser i appen. Olästa meddelanden och inlägg räknas fortfarande.",
+    "notifyMessages": "Meddelanden",
+    "notifyMessagesDescription": "Nya meddelanden och omnämnanden i konversationer.",
+    "notifyPosts": "Inlägg",
+    "notifyPostsDescription": "Nya inlägg och omnämnanden i inlägg.",
+    "preferencesLoadFailed": "Det gick inte att läsa in dina notisinställningar.",
+    "preferencesSaveFailed": "Det gick inte att spara dina notisinställningar. Försök igen.",
     "settingsTitle": "Pushnotiser",
     "settingsDescription": "Få uppdateringar från CSK Hub även när appen inte är öppen.",
     "managementTitle": "Notiser",

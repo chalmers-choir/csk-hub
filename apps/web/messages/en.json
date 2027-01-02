@@ -856,6 +856,16 @@
     }
   },
   "PushNotifications": {
+    "setupAttention": "Enable notifications on this device",
+    "blockedHelp": "After allowing notifications, return here to enable or reconnect this device.",
+    "preferencesTitle": "Choose your notifications",
+    "preferencesDescription": "These choices apply to your account on all devices, including in-app alerts. Unread messages and posts are still counted.",
+    "notifyMessages": "Messages",
+    "notifyMessagesDescription": "New messages and mentions in conversations.",
+    "notifyPosts": "Posts",
+    "notifyPostsDescription": "New posts and mentions in posts.",
+    "preferencesLoadFailed": "Unable to load your notification preferences.",
+    "preferencesSaveFailed": "Unable to save your notification preferences. Try again.",
     "settingsTitle": "Push notifications",
     "settingsDescription": "Receive updates from CSK Hub, even when the app is not open.",
     "managementTitle": "Notifications",

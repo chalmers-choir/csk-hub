@@ -237,17 +237,22 @@ async function stubPushManager(page: Page, subscription: { endpoint: string; p25
       localStorage.setItem(subscribed, "yes")
       return fake
     }
-    let permission: NotificationPermission = "default"
+    let permission: NotificationPermission = localStorage.getItem(subscribed) ? "granted" : "default"
     Object.defineProperty(Notification, "permission", { configurable: true, get: () => permission })
     Notification.requestPermission = async () => {
+      localStorage.setItem(
+        "journey-push-prompts",
+        String(Number(localStorage.getItem("journey-push-prompts") ?? 0) + 1)
+      )
       permission = (localStorage.getItem("journey-push-answer") ?? "granted") as NotificationPermission
       return permission
     }
   }, subscription)
 }
 
-test("a member is refused, then allows push notifications, and signing out removes the binding", async ({
+test("notification setup badge, blocked permission, per-account choices and device binding", async ({
   page,
+  browser,
   users
 }) => {
   const keyholder = await users.create("Keyholder Kim")
@@ -259,33 +264,86 @@ test("a member is refused, then allows push notifications, and signing out remov
   })
   const bindings = async () => (await sql("select user_id from push_subscription where endpoint = $1", [endpoint])).rows
   await signIn(page, keyholder)
-  await page.goto("/me/settings")
-  await page.getByRole("tab", { name: "Notifications" }).click()
+  await page.goto("/me")
+  const settings = page.getByRole("main").getByRole("link", { name: "Account settings", exact: true })
+  await expect(settings.locator('[data-slot="notification-attention"]')).toBeVisible()
+  expect(await page.evaluate(() => localStorage.getItem("journey-push-prompts"))).toBeNull()
+  await settings.click()
+  await expect(page).toHaveURL(/\/me\/settings$/)
+  await expect(
+    page.getByRole("tab", { name: "Notifications" }).locator('[data-slot="notification-attention"]')
+  ).toBeVisible()
+  await page.getByRole("button", { name: "My account" }).click()
+  await page.getByRole("link", { name: "Enable notifications" }).click()
+  await expect(page).toHaveURL(/\/me\/settings\?tab=notifications$/)
+  await expect(page.getByRole("tab", { name: "Notifications" })).toHaveAttribute("aria-selected", "true")
+  const messages = page.getByRole("switch", { name: "Messages" })
+  const posts = page.getByRole("switch", { name: "Posts" })
+  await expect(messages).toHaveCount(0)
+  await expect(posts).toHaveCount(0)
   const enable = page.getByRole("button", { name: "Enable notifications" })
   const enabled = page.getByRole("main").getByText("Push notifications are enabled on this device.").first()
   const disabled = page.getByRole("main").getByText("Push notifications are disabled on this device.").first()
 
   await page.evaluate(() => localStorage.setItem("journey-push-answer", "denied"))
   await enable.click()
-  await expect(page.getByText("Notifications were not allowed.")).toBeVisible()
-  await enable.click()
-  await expect(page.getByText("Notifications are blocked for this site.")).toBeVisible()
+  await expect(page.getByText(/Notifications were not allowed/)).toBeVisible()
+  await expect(page.getByText(/Notifications are blocked for this site/)).toBeVisible()
+  await expect(enable).toHaveCount(0)
   expect(await bindings()).toEqual([])
 
   // A reload is the member allowing notifications again in the browser's settings.
   await page.evaluate(() => localStorage.removeItem("journey-push-answer"))
   await page.reload()
-  await page.getByRole("tab", { name: "Notifications" }).click()
+  await expect(page.getByRole("tab", { name: "Notifications" })).toHaveAttribute("aria-selected", "true")
   await enable.click()
   await expect(enabled).toBeVisible()
   expect(await bindings()).toEqual([{ user_id: keyholder.id }])
+  await expect(
+    page.getByRole("tab", { name: "Notifications" }).locator('[data-slot="notification-attention"]')
+  ).toHaveCount(0)
+  await expect(messages).toBeChecked()
+  await expect(posts).toBeChecked()
+  await messages.click()
+  await expect(messages).not.toBeChecked()
+  await expect(messages).toBeEnabled()
+  await expect(posts).toBeChecked()
+
+  const otherContext = await browser.newContext()
+  try {
+    const otherPage = await otherContext.newPage()
+    await stubPushManager(otherPage, {
+      endpoint: `https://fcm.googleapis.com/fcm/send/journey-${crypto.randomUUID()}`,
+      p256dh: createECDH("prime256v1").generateKeys().toString("base64url"),
+      auth: randomBytes(16).toString("base64url")
+    })
+    await signIn(otherPage, keyholder)
+    await otherPage.goto("/me/settings?tab=notifications")
+    await otherPage.getByRole("button", { name: "Enable notifications" }).click()
+    const otherMessages = otherPage.getByRole("switch", { name: "Messages" })
+    const otherPosts = otherPage.getByRole("switch", { name: "Posts" })
+    await expect(otherMessages).not.toBeChecked()
+    await expect(otherPosts).toBeChecked()
+    await otherPosts.click()
+    await expect(otherPosts).not.toBeChecked()
+    await expect(otherPosts).toBeEnabled()
+
+    await page.reload()
+    await expect(messages).not.toBeChecked()
+    await expect(posts).not.toBeChecked()
+  } finally {
+    await otherContext.close()
+  }
 
   await page.getByRole("button", { name: "Disable notifications" }).click()
   await expect(disabled).toBeVisible()
+  await expect(messages).toHaveCount(0)
   expect(await bindings()).toEqual([])
 
   await enable.click()
   await expect(enabled).toBeVisible()
+  await expect(messages).not.toBeChecked()
+  await expect(posts).not.toBeChecked()
   await page.getByRole("button", { name: "My account" }).click()
   await page.getByRole("button", { name: "Logout" }).click()
   await expect(page).toHaveURL(/\/login$/)

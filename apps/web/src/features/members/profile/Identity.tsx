@@ -4,6 +4,7 @@ import { MessageCircle, Settings, Sparkles } from "lucide-react"
 import { useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
 import { useOnlineMembers, WithOnlineIndicator } from "@/core/realtime/OnlineIndicator"
+import { NotificationAttentionDot, usePushAttention } from "@/features/account/settings/notifications"
 import { StartConversationDialog } from "@/features/messaging"
 import { useGroupLabel } from "@/features/org-structure/group-label"
 import { buttonVariants } from "@/shared/ui/base/button"
@@ -20,6 +21,8 @@ const iconButton = buttonVariants({ variant: "outline", size: "icon" })
 export function Identity({ data }: { data: MemberProfileView }) {
   const { profile, permissions, messageConversationId } = data
   const t = useTranslations("MemberProfiles")
+  const notificationsCopy = useTranslations("PushNotifications")
+  const setupNeeded = usePushAttention(profile.isOwn)
   const isOnline = useOnlineMembers(profile.isOwn ? [] : [profile.id])
   const messageIcon = (
     <>
@@ -44,8 +47,14 @@ export function Identity({ data }: { data: MemberProfileView }) {
       </div>
       <div className="flex shrink-0 gap-2">
         {profile.isOwn ? (
-          <Link to="/me/settings" className={iconButton} title={t("settings")}>
+          <Link
+            to="/me/settings"
+            className={`${iconButton} relative`}
+            title={setupNeeded ? notificationsCopy("setupAttention") : t("settings")}
+            aria-description={setupNeeded ? notificationsCopy("setupAttention") : undefined}
+          >
             <Settings aria-hidden="true" />
+            {setupNeeded ? <NotificationAttentionDot /> : null}
             <span className="sr-only">{t("settings")}</span>
           </Link>
         ) : null}

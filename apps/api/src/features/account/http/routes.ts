@@ -6,6 +6,7 @@ import {
   apiError,
   createRouter,
   errorResponses,
+  forbidden,
   jsonBody,
   jsonResponse,
   requireMember,
@@ -14,7 +15,8 @@ import {
 } from "@/core/http"
 import { hasActiveSubscription, sendToUser, subscribe, unsubscribe } from "@/core/notifications"
 import { InvalidNotificationSubscriptionError } from "@/core/notifications/subscription-validation"
-import { updateUserPreferences } from "@/core/preferences"
+import { getUserPreferences, updateUserPreferences } from "@/core/preferences"
+import { notificationPreferencesSchema } from "@/core/preferences/schema"
 
 const SubscriptionErrorSchema = z
   .object({
@@ -60,6 +62,40 @@ const updateLocalePreferenceRoute = createRoute({
   tags: ["account"],
   request: jsonBody(z.object({ locale: z.enum(locales) }).openapi("LocalePreference")),
   responses: { 204: { description: "Saved." }, 400: errorResponses[400], 401: errorResponses[401] }
+})
+
+const NotificationPreferencesSchema = z.object(notificationPreferencesSchema.shape).openapi("NotificationPreferences")
+
+const getNotificationPreferencesRoute = createRoute({
+  method: "get",
+  middleware: requireMember,
+  path: "/account/notification-preferences",
+  operationId: "getNotificationPreferences",
+  summary: "The caller's account-wide notification preferences.",
+  tags: ["account"],
+  responses: {
+    200: jsonResponse("The notification preferences.", NotificationPreferencesSchema),
+    401: errorResponses[401],
+    403: errorResponses[403]
+  }
+})
+
+const updateNotificationPreferencesRoute = createRoute({
+  method: "put",
+  middleware: requireMember,
+  path: "/account/notification-preferences",
+  operationId: "updateNotificationPreferences",
+  summary: "Updates the caller's notification preferences, keeping omitted settings.",
+  tags: ["account"],
+  request: jsonBody(
+    z.object(notificationPreferencesSchema.shape).partial().strict().openapi("NotificationPreferencesUpdate")
+  ),
+  responses: {
+    200: jsonResponse("The saved notification preferences.", NotificationPreferencesSchema),
+    400: errorResponses[400],
+    401: errorResponses[401],
+    403: errorResponses[403]
+  }
 })
 
 const getPushPublicKeyRoute = createRoute({
@@ -168,6 +204,20 @@ export const accountRouter = createRouter()
     const { userId } = c.var.actor
     await updateUserPreferences(c.var.services.database, userId, { locale: c.req.valid("json").locale })
     return c.body(null, 204)
+  })
+  .openapi(getNotificationPreferencesRoute, async (c) => {
+    if (c.var.request.impersonatedBy) return forbidden(c)
+    const { notifyMessages, notifyPosts } = await getUserPreferences(c.var.services.database, c.var.actor.userId)
+    return c.json({ notifyMessages, notifyPosts }, 200)
+  })
+  .openapi(updateNotificationPreferencesRoute, async (c) => {
+    if (c.var.request.impersonatedBy) return forbidden(c)
+    const { notifyMessages, notifyPosts } = await updateUserPreferences(
+      c.var.services.database,
+      c.var.actor.userId,
+      c.req.valid("json")
+    )
+    return c.json({ notifyMessages, notifyPosts }, 200)
   })
   .openapi(getPushPublicKeyRoute, (c) =>
     c.json({ publicKey: (getEnv().VAPID_PRIVATE_KEY && getEnv().VAPID_PUBLIC_KEY) || null }, 200)
