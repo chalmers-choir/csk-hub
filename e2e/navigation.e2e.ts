@@ -581,7 +581,7 @@ test("Support and Privacy reveal on app links but not native history traversal",
   ] as const) {
     await page.getByRole("link", { name, exact: true }).click()
     await expect(page).toHaveURL(path)
-    const heading = page.getByRole("main").getByRole("heading", { name, level: 1 })
+    const heading = page.getByRole("heading", { name, level: 1 })
     await expect(heading).toBeVisible()
     const content = page.getByRole("main").locator("[data-reveal-motion]").filter({ has: heading })
     await expect(content).toHaveAttribute("data-reveal-motion", "enabled")
@@ -600,7 +600,7 @@ test("Support and Privacy reveal on app links but not native history traversal",
     const visitor = await publicContext.newPage()
     await chooseLocale(visitor, "en")
     await visitor.goto("/support")
-    const supportHeading = visitor.getByRole("main").getByRole("heading", { name: "Support", level: 1 })
+    const supportHeading = visitor.getByRole("heading", { name: "Support", level: 1 })
     await expect(supportHeading).toBeVisible()
     const content = visitor.getByRole("main").locator("[data-reveal-motion]").filter({ has: supportHeading })
     await expect(content).toHaveAttribute("data-reveal-motion", "enabled")
