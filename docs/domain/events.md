@@ -98,7 +98,8 @@ it, and keeps seeing the Event until they withdraw or a manager takes them off.
 
 Anyone who can open a Published or Cancelled Event can comment and react to Comments, including
 those outside the Audience. The discussion follows [the same rules as on a Post](posts.md#discussion)
-for authors, deletion and Erasure. Admins and Event managers moderate it.
+for authors, deletion and Erasure. Admins and authorized managers of a Group-organised Event moderate it.
+Being the creator of a personal Event does not grant moderation over other readers.
 
 Everyone who can see the Event can read the discussion. To send a private message to the organisers,
 use the message field in your Response.

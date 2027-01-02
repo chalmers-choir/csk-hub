@@ -98,7 +98,7 @@ test("whoever can see an Event takes part in its discussion, and nobody does in 
     expect(takesPart({ ...context, holdsPlace: true, event: draft }, actor)).toBe(false)
 })
 
-test("an Event's managers remove comments on it, but only the author edits", () => {
+test("group Event managers remove comments, but only the author edits", () => {
   const boardMember = { userId: "member", groupId: "organiser", startDate: "2020-01-01", endDate: null }
   const may = (action: "comment.edit" | "comment.delete", authorId: string | null, parent = context) =>
     evaluatePermission(member, { action, context: { parent, comment: { authorId } } })
@@ -107,4 +107,20 @@ test("an Event's managers remove comments on it, but only the author edits", () 
   expect([may("comment.edit", "other"), may("comment.delete", "other")]).toEqual([false, false])
   const managed = { ...context, memberships: [boardMember] }
   expect([may("comment.edit", "other", managed), may("comment.delete", "other", managed)]).toEqual([false, true])
+})
+
+test("a personal Event's creator has no authority to remove other comments, even with an unrelated group role", () => {
+  const personal: PermissionContext["event.view"] = {
+    ...context,
+    event: { ...event, type: "Meeting", organiserGroupId: null, createdBy: member.userId },
+    group: null,
+    memberships: [{ userId: member.userId, groupId: "organiser", startDate: "2020-01-01", endDate: null }]
+  }
+  expect(evaluatePermission(member, { action: "event.manage", context: personal })).toBe(true)
+  const may = (action: "comment.edit" | "comment.delete", authorId: string, actor = member) =>
+    evaluatePermission(actor, { action, context: { parent: personal, comment: { authorId } } })
+  expect([may("comment.edit", "member"), may("comment.delete", "member")]).toEqual([true, true])
+  expect([may("comment.edit", "other"), may("comment.delete", "other")]).toEqual([false, false])
+  expect(may("comment.delete", "other", { ...member, isAdmin: true })).toBe(true)
+  expect(may("comment.edit", "other", { ...member, isAdmin: true })).toBe(false)
 })

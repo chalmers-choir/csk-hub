@@ -11,6 +11,7 @@ const sections = [
   "choir",
   "profilePictures",
   "content",
+  "discussions",
   "events",
   "security",
   "sharing",

@@ -118,6 +118,67 @@ describeWithDatabase("the discussion on an Event over HTTP", database, (t) => {
     }
   })
 
+  test("a personal Event creator removes only their own comments and replies; group organisers and Admins retain moderation", async () => {
+    const personal = await stored({ ...forTheChoir(), organiserGroupId: null, createdBy: organiser.member.id })
+    const root = await commented(singer, personal)
+    const reply = async (caller: Caller, eventId: string, parentCommentId: string) => {
+      const response = await h.request(`${pathOf(eventId)}/comments`, {
+        cookie: caller.cookie,
+        method: "POST",
+        body: { text: "A reply", parentCommentId }
+      })
+      expect(response.status).toBe(200)
+      const { comment } = (await response.json()) as { comment: { id: string } }
+      return comment.id
+    }
+    const read = async (caller: Caller, eventId: string, parentCommentId?: string) =>
+      json(
+        await h.request(`${pathOf(eventId)}/comments${parentCommentId ? `?parentCommentId=${parentCommentId}` : ""}`, {
+          cookie: caller.cookie
+        })
+      )
+    const personalReply = await reply(singer, personal, root)
+    const ownReply = await reply(organiser, personal, root)
+    expect((await read(organiser, personal)).items).toMatchObject([{ id: root, canEdit: false, canDelete: false }])
+    expect((await read(organiser, personal, root)).items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: personalReply, canEdit: false, canDelete: false }),
+        expect.objectContaining({ id: ownReply, canEdit: true, canDelete: true })
+      ])
+    )
+    expect(await remove(organiser, personal, root)).toBe(404)
+    expect(await remove(organiser, personal, personalReply)).toBe(404)
+    expect(await edit(organiser, personal, personalReply)).toBe(404)
+    expect(await remove(organiser, personal, ownReply)).toBe(204)
+    const ownRoot = await commented(organiser, personal)
+    expect(await remove(organiser, personal, ownRoot)).toBe(204)
+    expect((await read(admin, personal, root)).items).toMatchObject([
+      { id: personalReply, canEdit: false, canDelete: true }
+    ])
+    expect(await edit(admin, personal, personalReply)).toBe(404)
+    expect(await remove(admin, personal, personalReply)).toBe(204)
+    expect(await remove(admin, personal, root)).toBe(204)
+
+    const groupEvent = await stored(forTheChoir())
+    const groupRoot = await commented(singer, groupEvent)
+    const groupReply = await reply(singer, groupEvent, groupRoot)
+    const other = await h.signedIn()
+    await joining(other.member.id, choir)
+    await t.representative(other.member.id, await t.group("gig-group"))
+    expect((await read(other, groupEvent, groupRoot)).items).toMatchObject([
+      { id: groupReply, canEdit: false, canDelete: false }
+    ])
+    expect(await remove(other, groupEvent, groupReply)).toBe(404)
+    expect((await read(organiser, groupEvent, groupRoot)).items).toMatchObject([
+      { id: groupReply, canEdit: false, canDelete: true }
+    ])
+    expect(await edit(organiser, groupEvent, groupReply)).toBe(404)
+    expect(await remove(organiser, groupEvent, groupRoot)).toBe(204)
+    expect((await read(organiser, groupEvent)).items).toMatchObject([{ id: groupRoot, deleted: true, replyCount: 1 }])
+    expect(await remove(organiser, groupEvent, groupReply)).toBe(204)
+    expect((await read(organiser, groupEvent)).items).toEqual([])
+  })
+
   test("deleting an Event warns about its comments and removes them", async () => {
     const eventId = await stored(forTheChoir())
     const root = await commented(singer, eventId)

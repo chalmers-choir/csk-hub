@@ -34,7 +34,7 @@ const database = await createPostsTestDatabase()
 describeWithDatabase("the discussion on a Post over HTTP", database, (t) => {
   afterAll(() => t.drop())
   const h = createApiHarness(t)
-  let kk: string
+  let kk: string, webTeam: string
   let author: Caller, singer: Caller, other: Caller, outsider: Caller, admin: Caller
 
   type Caller = Awaited<ReturnType<typeof signedIn>>
@@ -55,6 +55,8 @@ describeWithDatabase("the discussion on a Post over HTTP", database, (t) => {
     other = await kkSinger("Other")
     outsider = await signedIn()
     admin = await signedIn({ role: "admin" })
+    webTeam = await t.webTeam()
+    await t.help(author.id, webTeam)
   })
 
   const publish = (address: Parameters<typeof t.publish>[1] = {}) =>
@@ -97,12 +99,13 @@ describeWithDatabase("the discussion on a Post over HTTP", database, (t) => {
     ).toEqual([404, 404, 404, 404, 404, 404])
   }
 
-  test("only its author edits a comment, and only the author, the Post's editor and Admins remove it", async () => {
+  test("a personal Post author cannot moderate others; comment authors and Admins can remove", async () => {
     const postId = await publish()
     const own = await commented(singer, postId, "  First  ")
     expect(await edit(other, postId, own)).toBe(404)
     expect(await edit(author, postId, own)).toBe(404)
     expect(await remove(other, postId, own)).toBe(404)
+    expect(await remove(author, postId, own)).toBe(404)
     expect(await comment(singer, postId, "   ")).toBe(400)
 
     expect(await edit(singer, postId, own, "Second")).toBe(204)
@@ -114,19 +117,72 @@ describeWithDatabase("the discussion on a Post over HTTP", database, (t) => {
       canDelete: true
     })
     expect(await seenBy(other)).toMatchObject({ authorName: "Singer", canEdit: false, canDelete: false })
-    expect(await seenBy(author)).toMatchObject({ canEdit: false, canDelete: true })
+    expect(await seenBy(author)).toMatchObject({ canEdit: false, canDelete: false })
 
     using logs = captureLogs()
     expect(await remove(singer, postId, own)).toBe(204)
     expect(logs.audit).not.toHaveBeenCalled()
-    for (const moderator of [author, admin]) {
-      const removed = await commented(singer, postId, "Unwelcome")
-      expect(await remove(moderator, postId, removed)).toBe(204)
-      const entry = { kind: "posts", parentId: postId, commentId: removed, authorId: singer.id, actorId: moderator.id }
-      expect(logs.audit).toHaveBeenLastCalledWith("comment.removed", expect.objectContaining(entry))
-    }
+    const removed = await commented(singer, postId, "Unwelcome")
+    expect(await remove(admin, postId, removed)).toBe(204)
+    const entry = { kind: "posts", parentId: postId, commentId: removed, authorId: singer.id, actorId: admin.id }
+    expect(logs.audit).toHaveBeenLastCalledWith("comment.removed", expect.objectContaining(entry))
     expect(JSON.stringify(logs.audit.mock.calls)).not.toContain("Unwelcome")
     expect((await read(singer, postId))?.items).toEqual([])
+  })
+
+  test("personal authors remove their own replies only; current publishing group managers moderate roots and replies", async () => {
+    const personal = await publish()
+    const root = await commented(singer, personal, "A question")
+    const reply = async (caller: Caller, parentId: string, rootId: string) => {
+      const result = await addComment({
+        client: caller.client,
+        path: on(parentId),
+        body: { text: "A reply", parentCommentId: rootId }
+      })
+      expect(result.response?.status).toBe(200)
+      if (!result.data) throw Error("Missing reply")
+      return result.data.comment.id
+    }
+    const replies = async (caller: Caller, parentId: string, rootId: string) =>
+      (await listComments({ client: caller.client, path: on(parentId), query: { parentCommentId: rootId } })).data
+        ?.items
+    const otherReply = await reply(other, personal, root)
+    const ownReply = await reply(author, personal, root)
+    expect(await replies(author, personal, root)).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: otherReply, canEdit: false, canDelete: false }),
+        expect.objectContaining({ id: ownReply, canEdit: true, canDelete: true })
+      ])
+    )
+    expect(await remove(author, personal, otherReply)).toBe(404)
+    expect(await edit(author, personal, otherReply)).toBe(404)
+    expect(await remove(author, personal, ownReply)).toBe(204)
+    expect(await remove(author, personal, root)).toBe(404)
+    const ownRoot = await commented(author, personal)
+    expect(await remove(author, personal, ownRoot)).toBe(204)
+
+    const manager = await signedIn({ name: "Group manager" })
+    await t.help(manager.id, webTeam)
+    const groupPost = await publish({ publisherGroupId: webTeam })
+    const groupRoot = await commented(singer, groupPost, "Original root")
+    const groupReply = await reply(other, groupPost, groupRoot)
+    expect((await read(manager, groupPost))?.items[0]).toMatchObject({ id: groupRoot, canEdit: false, canDelete: true })
+    expect(await replies(manager, groupPost, groupRoot)).toMatchObject([
+      { id: groupReply, canEdit: false, canDelete: true }
+    ])
+    expect(await replies(singer, groupPost, groupRoot)).toMatchObject([
+      { id: groupReply, canEdit: false, canDelete: false }
+    ])
+    expect(await remove(singer, groupPost, groupReply)).toBe(404)
+    expect(await remove(other, groupPost, groupRoot)).toBe(404)
+    expect(await edit(manager, groupPost, groupReply)).toBe(404)
+    expect(await edit(manager, groupPost, groupRoot)).toBe(404)
+    expect(await remove(manager, groupPost, groupRoot)).toBe(204)
+    expect((await read(manager, groupPost))?.items).toMatchObject([
+      { id: groupRoot, deleted: true, text: "", authorName: null, replyCount: 1 }
+    ])
+    expect(await remove(manager, groupPost, groupReply)).toBe(204)
+    expect((await read(manager, groupPost))?.items).toEqual([])
   })
 
   test("a hidden, recalled or missing Post has no discussion, and republishing brings it back", async () => {
@@ -322,8 +378,6 @@ describeWithDatabase("the discussion on a Post over HTTP", database, (t) => {
   })
 
   test("whoever wrote a Group's Post comments on it like any other reader", async () => {
-    const webTeam = await t.webTeam()
-    await t.help(author.id, webTeam)
     const postId = await publish({ publisherGroupId: webTeam })
     await commented(singer, postId, "Mine")
     await commented(author, postId, "Theirs")

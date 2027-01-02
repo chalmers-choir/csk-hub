@@ -210,11 +210,12 @@ publisher or audience during its organisational year.
 Anyone who can read a published Post can comment and react to the Post or its Comments. This includes
 extra readers outside the audience. The News feed shows counts. Open the Post to join the discussion.
 
-- A reader can add up to six different Reactions to a Post, one for each quick choice, and remove each independently. Each emoji counts once per reader. Comments and Messages still allow one Reaction per reader.
+- A reader can add up to six different Reactions to a Post, and remove each independently. Each emoji counts once per reader. Comments and Messages still allow one Reaction per reader.
 - A Comment always names its author, also on a Group's Post. Nothing shows that they wrote the Post itself.
 - Authors can edit and delete their own Comments while they can still read the Post.
-- Admins and anyone who may edit the Post can remove another person's Comment. The application's log
-  records who removed it and whose it was, without the text.
+- Admins and those entitled to manage a published Group Post on behalf of its publisher can remove another person's
+  Comment or reply. A personal Post's author cannot moderate other readers just by owning the Post. Nobody edits
+  another person's Comment. The application's log records who removed it and whose it was, without the text.
 - Recalling the Post hides its discussion. Republishing brings it back for whoever can read the Post now.
   Changing the audience or visibility also changes who can read earlier Comments.
 - Replies are one level deep and shown separately beneath each root. Replying to another reply adds a sibling to that thread. Roots and each expanded thread page independently; the feed count includes live replies.
