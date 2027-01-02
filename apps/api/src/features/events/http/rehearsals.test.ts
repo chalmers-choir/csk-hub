@@ -253,7 +253,7 @@ describeWithDatabase("the rehearsal schedule over HTTP", database, (t) => {
 
     expect((await json(await h.request("/api/v1/events", { cookie }))).permissions).toEqual({
       hasOwnEvents: false,
-      createOfficial: [],
+      createOfficial: ["Rehearsal", "Rephelg"],
       administer: false,
       scheduleRehearsals: true
     })
