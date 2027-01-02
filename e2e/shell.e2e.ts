@@ -3,7 +3,7 @@ import { chooseLocale, fixtures, primaryNavigation, signIn, skeletons, submitLog
 
 const { alto, admin } = fixtures
 
-test("a signed-out member opening a protected page signs in and returns to it", async ({ page }) => {
+test("a signed-out member opening a protected page signs in and returns to it", { tag: "@smoke" }, async ({ page }) => {
   await chooseLocale(page, "en")
   await page.goto("/members?q=tenor")
 
@@ -14,16 +14,20 @@ test("a signed-out member opening a protected page signs in and returns to it", 
   await expect(primaryNavigation(page)).toBeVisible()
 })
 
-test("a wrong password keeps the member on the login screen with an explanation", async ({ page }) => {
-  await chooseLocale(page, "en")
-  await page.goto("/login")
+test(
+  "a wrong password keeps the member on the login screen with an explanation",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    await chooseLocale(page, "en")
+    await page.goto("/login")
 
-  const response = await submitLogin(page, alto.email, "not-the-password")
+    const response = await submitLogin(page, alto.email, "not-the-password")
 
-  expect(response.status()).toBe(401)
-  await expect(page.getByText("Unable to sign in. Check your email or username and password")).toBeVisible()
-  await expect(page).toHaveURL(/\/login$/)
-})
+    expect(response.status()).toBe(401)
+    await expect(page.getByText("Unable to sign in. Check your email or username and password")).toBeVisible()
+    await expect(page).toHaveURL(/\/login$/)
+  }
+)
 
 test("a signed-in member opening the login page goes to their start page", async ({ page }) => {
   await signIn(page, alto)
@@ -34,18 +38,22 @@ test("a signed-in member opening the login page goes to their start page", async
   await expect(page.getByRole("heading", { level: 1, name: `Hi ${alto.name.split(" ")[0]}` })).toBeVisible()
 })
 
-test("an ordinary member has no administration link and is refused administration in the app", async ({ page }) => {
-  await signIn(page, alto)
+test(
+  "an ordinary member has no administration link and is refused administration in the app",
+  { tag: "@smoke" },
+  async ({ page }) => {
+    await signIn(page, alto)
 
-  await expect(primaryNavigation(page).getByRole("link", { name: "News" })).toBeVisible()
-  await expect(primaryNavigation(page).getByRole("link", { name: "Admin" })).toHaveCount(0)
-  // The SPA serves every web path; the shell stays and the page shows the denial.
-  await page.goto("/admin/users")
-  await expect(page.getByRole("heading", { level: 1, name: "No access" })).toBeVisible()
-  await expect(primaryNavigation(page)).toBeVisible()
-})
+    await expect(primaryNavigation(page).getByRole("link", { name: "News" })).toBeVisible()
+    await expect(primaryNavigation(page).getByRole("link", { name: "Admin" })).toHaveCount(0)
+    // The SPA serves every web path; the shell stays and the page shows the denial.
+    await page.goto("/admin/users")
+    await expect(page.getByRole("heading", { level: 1, name: "No access" })).toBeVisible()
+    await expect(primaryNavigation(page)).toBeVisible()
+  }
+)
 
-test("an Admin sees the administration link", async ({ page }) => {
+test("an Admin sees the administration link", { tag: "@smoke" }, async ({ page }) => {
   await signIn(page, admin)
 
   await expect(primaryNavigation(page).getByRole("link", { name: "Admin" })).toBeVisible()
@@ -159,7 +167,7 @@ test("on desktop, the avatar remains accessible while the navbar expands at the 
   await expect(page.getByRole("dialog", { name: "My account" })).toBeVisible()
 })
 
-test("on a phone, the menu and the quick-access bar navigate", async ({ page }) => {
+test("on a phone, the menu and the quick-access bar navigate", { tag: "@smoke" }, async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await signIn(page, alto)
 
@@ -393,7 +401,7 @@ test("an initial session failure can be retried", async ({ page }) => {
   await expect(page.getByRole("heading", { name: /^Mitglieder \(\d+\)$/ })).toBeVisible()
 })
 
-test("signing out returns to the login screen and protects the app again", async ({ page }) => {
+test("signing out returns to the login screen and protects the app again", { tag: "@smoke" }, async ({ page }) => {
   await signIn(page, alto)
 
   await page.getByRole("button", { name: "My account" }).click()

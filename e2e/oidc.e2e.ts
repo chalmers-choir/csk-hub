@@ -31,7 +31,7 @@ test("an unregistered callback shows the Hub sign-in error in the member's langu
   await expect(page.getByRole("link", { name: "Zur CSK Hub-Startseite" })).toHaveAttribute("href", "/")
 })
 
-test("a member allows a Hub OIDC client and the client receives a code", async ({ page }) => {
+test("a member allows a Hub OIDC client and the client receives a code", { tag: "@smoke" }, async ({ page }) => {
   await signIn(page, alto)
   const callback = page.waitForRequest((request) => request.url().startsWith(E2E_OIDC_REDIRECT_URI))
   await page.route(`${E2E_OIDC_REDIRECT_URI}**`, (route) => route.fulfill({ status: 200, body: "signed in" }))
@@ -47,7 +47,7 @@ test("a member allows a Hub OIDC client and the client receives a code", async (
   expect(answer.searchParams.get("code")).toBeTruthy()
 })
 
-test("a consent request whose signed parameters were changed is refused", async ({ page }) => {
+test("a consent request whose signed parameters were changed is refused", { tag: "@smoke" }, async ({ page }) => {
   // Someone who has not consented yet: the provider skips the screen for a returning member.
   await signIn(page, tenor)
   await page.goto(authorizePath())

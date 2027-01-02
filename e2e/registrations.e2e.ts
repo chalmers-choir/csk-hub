@@ -50,7 +50,7 @@ async function pickNextMonth(page: Page, label: string) {
   await expect(popover).toBeHidden()
 }
 
-test("an organiser prepares a sittning's form and capacity, and publishes it", async () => {
+test("an organiser prepares a sittning's form and capacity, and publishes it", { tag: "@smoke" }, async () => {
   await organising.goto("/admin")
   const adminPages = organising.getByRole("main")
   await expect(adminPages.getByRole("link", { name: "Concerts" })).toHaveCount(0)
@@ -97,34 +97,38 @@ test("an organiser prepares a sittning's form and capacity, and publishes it", a
   await expect(organising.getByRole("dialog").getByText(/0\/40 places taken/)).toBeVisible()
 })
 
-test("a member registers with their answers, and the organiser sees them on the roster", async () => {
-  await singing.goto(eventPath)
-  await expect(singing.getByRole("heading", { level: 1, name: title })).toBeVisible()
-  await expect(singing.getByText("0/40 places taken")).toBeVisible()
+test(
+  "a member registers with their answers, and the organiser sees them on the roster",
+  { tag: "@smoke" },
+  async () => {
+    await singing.goto(eventPath)
+    await expect(singing.getByRole("heading", { level: 1, name: title })).toBeVisible()
+    await expect(singing.getByText("0/40 places taken")).toBeVisible()
 
-  // The drink is required.
-  await singing.getByRole("textbox", { name: "Food fuss" }).fill("No kiwi")
-  await singing.getByRole("button", { name: "Vegetarian" }).click()
-  await expect(singing.getByRole("textbox", { name: "Food fuss" })).toHaveValue("No kiwi, Vegetarian")
-  await singing.getByRole("button", { name: "Sign up" }).click()
-  await expect(singing.getByText("Answer every required question.")).toBeVisible()
+    // The drink is required.
+    await singing.getByRole("textbox", { name: "Food fuss" }).fill("No kiwi")
+    await singing.getByRole("button", { name: "Vegetarian" }).click()
+    await expect(singing.getByRole("textbox", { name: "Food fuss" })).toHaveValue("No kiwi, Vegetarian")
+    await singing.getByRole("button", { name: "Sign up" }).click()
+    await expect(singing.getByText("Answer every required question.")).toBeVisible()
 
-  await singing.getByRole("radio", { name: "Without alcohol" }).click()
-  await singing.getByRole("button", { name: "Sign up" }).click()
-  await expect(singing.getByText("You have a place").first()).toBeVisible()
-  await expect(singing.getByText("1/40 places taken")).toBeVisible()
-  await expect(singing.getByRole("button", { name: "Withdraw" })).toBeVisible()
+    await singing.getByRole("radio", { name: "Without alcohol" }).click()
+    await singing.getByRole("button", { name: "Sign up" }).click()
+    await expect(singing.getByText("You have a place").first()).toBeVisible()
+    await expect(singing.getByText("1/40 places taken")).toBeVisible()
+    await expect(singing.getByRole("button", { name: "Withdraw" })).toBeVisible()
 
-  await organising.goto(eventPath)
-  await organising.getByRole("button", { name: "Registrations", exact: true }).click()
-  await organising.getByRole("button", { name: /Singer Sixten/ }).click()
-  await expect(organising.getByRole("definition").filter({ hasText: "No kiwi, Vegetarian" })).toBeVisible()
-  await expect(organising.getByRole("definition").filter({ hasText: "Without alcohol" })).toBeVisible()
-  await organising.getByRole("tab", { name: "Answers" }).click()
-  await organising.getByRole("button", { name: /Vegetarian\s*1/ }).click()
-  await expect(organising.getByRole("listitem").filter({ hasText: "Singer Sixten" })).toBeVisible()
-  await expect(organising.getByRole("link", { name: "Download confirmed (CSV)" })).toBeVisible()
-})
+    await organising.goto(eventPath)
+    await organising.getByRole("button", { name: "Registrations", exact: true }).click()
+    await organising.getByRole("button", { name: /Singer Sixten/ }).click()
+    await expect(organising.getByRole("definition").filter({ hasText: "No kiwi, Vegetarian" })).toBeVisible()
+    await expect(organising.getByRole("definition").filter({ hasText: "Without alcohol" })).toBeVisible()
+    await organising.getByRole("tab", { name: "Answers" }).click()
+    await organising.getByRole("button", { name: /Vegetarian\s*1/ }).click()
+    await expect(organising.getByRole("listitem").filter({ hasText: "Singer Sixten" })).toBeVisible()
+    await expect(organising.getByRole("link", { name: "Download confirmed (CSV)" })).toBeVisible()
+  }
+)
 
 test("the organiser unregisters someone, who sees that they no longer have a place", async () => {
   await organising.getByRole("tab", { name: "People" }).click()
