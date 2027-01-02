@@ -5,7 +5,7 @@ import { test } from "./user-fixtures"
 
 for (const [form, path] of [
   ["Post", "/news/new?publisher=personal"],
-  ["Event", "/admin/events/new?organiser=unassigned"]
+  ["Event", "/admin/events/new?organiser=personal"]
 ]) {
   test(`an unsaved ${form} follows its owner across account changes in the same tab`, async ({ page, users }) => {
     const first = await users.create("First Author", { role: "admin" })

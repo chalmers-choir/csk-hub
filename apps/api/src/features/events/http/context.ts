@@ -43,7 +43,8 @@ export function isoOrNull(date: Date | null) {
 
 export function permissionsOf(capabilities: Awaited<ReturnType<typeof getEventManagementCapabilities>>) {
   return {
-    create: capabilities.canCreate,
+    hasOwnEvents: capabilities.hasOwnEvents,
+    createOfficial: capabilities.creatableOfficialTypes,
     administer: capabilities.canAdminister,
     scheduleRehearsals: capabilities.canScheduleRehearsals
   }

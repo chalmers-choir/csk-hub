@@ -95,15 +95,20 @@ export function createApiHarness(
     return { member, cookie }
   }
 
-  /** A signed-in member with an authenticator app. */
-  async function signedInWithTotp() {
-    const { member, cookie: before } = await signedIn()
+  /** Turns on two-factor sign-in with an authenticator app, which replaces the session. */
+  async function enableTotp(before: string) {
     const enabled = await request("/api/auth/two-factor/enable", { body: { password }, cookie: before })
     const { totpURI, backupCodes } = (await enabled.json()) as { totpURI: string; backupCodes: string[] }
     const secret = new URL(totpURI).searchParams.get("secret") ?? ""
     const verified = await request("/api/auth/two-factor/verify-totp", { body: { code: totp(secret) }, cookie: before })
     expect(verified.status).toBe(200)
-    return { member, cookie: cookieHeader(verified), secret, backupCodes }
+    return { cookie: cookieHeader(verified), secret, backupCodes }
+  }
+
+  /** A signed-in member with an authenticator app. */
+  async function signedInWithTotp() {
+    const { member, cookie } = await signedIn()
+    return { member, ...(await enableTotp(cookie)) }
   }
 
   /** The generated TypeScript client, sending the session cookie as a server-side caller would. */
@@ -133,6 +138,7 @@ export function createApiHarness(
     request,
     signIn,
     signedIn,
+    enableTotp,
     signedInWithTotp,
     client,
     setAccount

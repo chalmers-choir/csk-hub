@@ -106,3 +106,31 @@ export async function holdBack(page: Page, path: string) {
   )
   return released.resolve
 }
+
+const currentYear = `extract(year from (now() at time zone 'Europe/Stockholm') - interval '6 months')::int`
+
+/** This year's committee of a type, which there is only one of. */
+export async function ensureCommittee(type: string) {
+  await sql(
+    `insert into "group" (type, organisation_year) values ($1::text::group_type, ${currentYear}) on conflict do nothing`,
+    [type]
+  )
+}
+
+/** Makes the user a member of this year's committee. */
+export async function joinCommittee(userId: string, type: string) {
+  await ensureCommittee(type)
+  await sql(
+    `insert into direct_membership (user_id, group_id, start_date, end_date)
+     select $1, id, make_date(organisation_year, 7, 1), make_date(organisation_year + 1, 7, 1)
+     from "group" where type = $2::text::group_type and organisation_year = ${currentYear}`,
+    [userId, type]
+  )
+}
+
+export async function leaveCommittee(userId: string, type: string) {
+  await sql(
+    `delete from direct_membership using "group" g where g.id = group_id and user_id = $1 and g.type = $2::text::group_type`,
+    [userId, type]
+  )
+}

@@ -1,5 +1,6 @@
 import { SettingsIcon, XIcon } from "lucide-react"
 import { useTranslations } from "@/core/i18n/translations"
+import { OnlineIndicator, useOnlineMembers } from "@/core/realtime/OnlineIndicator"
 import { Button } from "@/shared/ui/base/button"
 import {
   Dialog,
@@ -61,13 +62,7 @@ export function GroupControls({
         <div className="grid gap-6">
           <section>
             <h2 className="mb-2 font-medium">{t("groupMembers", { count: members.length })}</h2>
-            <ul className="mb-3 space-y-1 text-sm">
-              {members.map((member) => (
-                <li key={member.id} className="wrap-break-word">
-                  {member.name}
-                </li>
-              ))}
-            </ul>
+            <GroupMemberList members={members} />
             <GroupCommandForm operation="add" conversationId={conversationId} members={members} />
           </section>
           <GroupCommandForm operation="rename" conversationId={conversationId} name={name} />
@@ -75,5 +70,19 @@ export function GroupControls({
         </div>
       </DialogContent>
     </Dialog>
+  )
+}
+
+/** Inside the dialog, so that who is online is only asked for while it is open. */
+function GroupMemberList({ members }: { members: { id: string; name: string }[] }) {
+  const isOnline = useOnlineMembers(members.map((member) => member.id))
+  return (
+    <ul className="mb-3 space-y-1 text-sm">
+      {members.map((member) => (
+        <li key={member.id} className="wrap-break-word">
+          {member.name} <OnlineIndicator online={isOnline(member.id)} />
+        </li>
+      ))}
+    </ul>
   )
 }

@@ -53,6 +53,28 @@ async function addVirtualAuthenticator(page: Page) {
   })
 }
 
+test("only authenticating with a passkey advances the sign-in time", async ({ page, users }) => {
+  const member = await users.create("Passkey Pat")
+  const lastSignIn = async () => {
+    const result = await sql("select last_signed_in_at from user_sign_in where user_id = $1", [member.id])
+    return result.rows[0].last_signed_in_at.getTime()
+  }
+  await addVirtualAuthenticator(page)
+  await signIn(page, member)
+  const passwordTime = await lastSignIn()
+  await page.goto("/me/settings")
+  await page.getByRole("tab", { name: "Security" }).click()
+  await page.getByRole("button", { name: "Add passkey" }).click()
+  await expect(page.getByText("Passkey added.")).toBeVisible()
+  await page.getByRole("button", { name: "My account" }).click()
+  await page.getByRole("button", { name: "Sign out", exact: true }).click()
+  await expect(page).toHaveURL(/\/login/)
+  expect(await lastSignIn()).toBe(passwordTime)
+  await page.getByRole("button", { name: "Sign in with a passkey" }).click()
+  await expect(page).not.toHaveURL(/\/login/)
+  expect(await lastSignIn()).toBeGreaterThan(passwordTime)
+})
+
 test("a member manages their password, passkeys, sessions and authenticator app", async ({ page, users }) => {
   const keyholder = await users.create("Keyholder Kim")
   await addVirtualAuthenticator(page)

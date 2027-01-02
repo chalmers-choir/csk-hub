@@ -9,6 +9,7 @@ import { buttonVariants } from "@/shared/ui/base/button"
 import { Empty, EmptyHeader, EmptyTitle } from "@/shared/ui/base/empty"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { InfiniteListEnd } from "@/shared/ui/InfiniteListEnd"
+import { PullToRefresh } from "@/shared/ui/PullToRefresh"
 import { NewEventButton } from "../editor/NewEventButton"
 import { memberEventsQuery } from "../queries"
 import { CalendarPeriodToggle } from "./CalendarPeriodToggle"
@@ -39,14 +40,14 @@ export function UpcomingEventsScreen({
   when?: "upcoming" | "recent"
   scope?: "personal" | "all"
 }) {
-  const { data, hasNextPage, fetchNextPage, isFetching, isFetchingNextPage, isFetchNextPageError } =
+  const { data, hasNextPage, fetchNextPage, isFetching, isFetchingNextPage, isFetchNextPageError, refetch } =
     useSuspenseInfiniteQuery(memberEventsQuery(when, type, scope))
   const t = useTranslations("Events.calendar")
   const list = useTranslations("Events.list")
   const attendance = useTranslations("Events.attendance")
   const navigate = useNavigate()
   const first = data.pages[0]
-  const { permissions, pendingAttendance: pending } = first
+  const { pendingAttendance: pending } = first
   const events = data.pages.flatMap((page) => page.events)
   const now = new Date()
 
@@ -56,14 +57,14 @@ export function UpcomingEventsScreen({
         scope={scope}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            {scope === "personal" && (permissions.create || permissions.administer) ? (
+            {scope === "personal" && first.permissions.hasOwnEvents ? (
               <Link to="/events/manage" className={buttonVariants({ variant: "outline", size: "sm" })}>
                 <ListChecks aria-hidden="true" />
                 {list("mine")}
               </Link>
             ) : null}
             <UpcomingEventsFilter type={type} types={[...EVENT_TYPES]} />
-            {scope === "personal" && permissions.create ? <NewEventButton /> : null}
+            {scope === "personal" ? <NewEventButton /> : null}
           </div>
         }
       />
@@ -77,40 +78,45 @@ export function UpcomingEventsScreen({
         }
       />
 
-      {pending.length > 0 ? (
-        <section className="flex flex-col gap-2.5" aria-labelledby="pending-attendance">
-          <h2 id="pending-attendance" className="font-heading text-lg font-semibold">
-            {attendance("reportPending")}
-          </h2>
-          <EventCalendarList
-            events={pending}
-            renderEvent={(event) => <UpcomingEventEntry event={event} now={now} pendingAttendance />}
-          />
-        </section>
-      ) : null}
-      {events.length === 0 ? (
-        <Empty>
-          <EmptyHeader>
-            <EmptyTitle>
-              {when === "recent" ? attendance("noRecent") : t(type ? "noMatchTitle" : "emptyTitle")}
-            </EmptyTitle>
-          </EmptyHeader>
-        </Empty>
-      ) : (
+      <PullToRefresh
+        key={`${scope}:${when}:${type ?? ""}`}
+        disabled={isFetchingNextPage}
+        onRefresh={() => refetch({ cancelRefetch: false, throwOnError: true })}
+      >
+        {pending.length > 0 ? (
+          <section className="flex flex-col gap-2.5" aria-labelledby="pending-attendance">
+            <h2 id="pending-attendance" className="font-heading text-lg font-semibold">
+              {attendance("reportPending")}
+            </h2>
+            <EventCalendarList
+              events={pending}
+              renderEvent={(event) => <UpcomingEventEntry event={event} now={now} pendingAttendance />}
+            />
+          </section>
+        ) : null}
+        {events.length === 0 ? (
+          <Empty>
+            <EmptyHeader>
+              <EmptyTitle>
+                {when === "recent" ? attendance("noRecent") : t(type ? "noMatchTitle" : "emptyTitle")}
+              </EmptyTitle>
+            </EmptyHeader>
+          </Empty>
+        ) : null}
         <EventCalendarList
           animate
           events={events}
           renderEvent={(event) => <UpcomingEventEntry event={event} now={now} />}
         />
-      )}
-      <InfiniteListEnd
-        key={`${when}:${type ?? ""}`}
-        hasNextPage={hasNextPage}
-        isFetching={isFetching}
-        isFetchingNextPage={isFetchingNextPage}
-        isFetchNextPageError={isFetchNextPageError}
-        fetchNextPage={fetchNextPage}
-      />
+        <InfiniteListEnd
+          key={`${when}:${type ?? ""}`}
+          hasNextPage={hasNextPage}
+          isFetching={isFetching}
+          isFetchingNextPage={isFetchingNextPage}
+          isFetchNextPageError={isFetchNextPageError}
+          fetchNextPage={fetchNextPage}
+        />
+      </PullToRefresh>
     </ContentPage>
   )
 }

@@ -28,6 +28,7 @@ describe("Messages inbox", () => {
       {
         kind: "direct",
         id: "newer",
+        otherMemberProfileId: "bea",
         otherMemberName: "Bea",
         preview: "Most recent message",
         sentAt: new Date("2026-09-02T09:00:00Z"),
@@ -37,6 +38,7 @@ describe("Messages inbox", () => {
       {
         kind: "direct",
         id: "older",
+        otherMemberProfileId: "ada",
         otherMemberName: "Ada",
         preview: "Earlier message",
         sentAt: new Date("2026-09-01T09:00:00Z"),
@@ -59,7 +61,7 @@ describe("Messages inbox", () => {
       }
     ])
 
-    expect(erased).toMatchObject({ otherMemberName: null, canSend: false })
+    expect(erased).toMatchObject({ otherMemberProfileId: null, otherMemberName: null, canSend: false })
   })
 
   test("makes a deactivated counterpart read-only before the member opens the thread", () => {

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test"
-import { fixtures, primaryNavigation, signIn, sql } from "./support"
+import { ensureCommittee, fixtures, primaryNavigation, signIn, sql } from "./support"
 
-test("a choir gigmaster sees only the gig group Admin page and can manage an existing group", async ({ page }) => {
+test("a choir gigmaster sees only the gig Admin pages and can manage an existing group", async ({ page }) => {
   const { tenor } = fixtures
   const key = Date.now().toString(36)
   const name = `Coordinator gig ${key}`
@@ -11,6 +11,7 @@ test("a choir gigmaster sees only the gig group Admin page and can manage an exi
   const {
     rows: [gig]
   } = await sql(`insert into "group" (name, type) values ($1, 'gig-group') returning id`, [name])
+  await ensureCommittee("gig-committee")
   try {
     await sql(`insert into choir (group_id) values ($1)`, [choir.id])
     await sql(
@@ -36,10 +37,11 @@ test("a choir gigmaster sees only the gig group Admin page and can manage an exi
     await primaryNavigation(page).getByRole("link", { name: "Admin" }).click()
     const main = page.getByRole("main")
     await expect(main.getByRole("link", { name: /^Gig groups/ })).toBeVisible()
+    await expect(main.getByRole("link", { name: "Gigs", exact: true })).toBeVisible()
     expect(overviewRequests).toBe(0)
     await expect(
       main.getByRole("link", {
-        name: /^(Board|Members|Choirs|Rehearsal schedule|OIDC clients|Notifications|All Events|All Posts)$/
+        name: /^(Board|Concerts|Social events|Members|Choirs|Rehearsal schedule|OIDC clients|Notifications|All Events|All Posts)$/
       })
     ).toHaveCount(0)
     await main.getByRole("link", { name: /^Gig groups/ }).click()

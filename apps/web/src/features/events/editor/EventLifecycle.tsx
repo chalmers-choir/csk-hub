@@ -3,6 +3,7 @@ import { Ban, Trash2 } from "lucide-react"
 import { useNavigate } from "@tanstack/react-router"
 import { useTranslations } from "@/core/i18n/translations"
 import { Button } from "@/shared/ui/base/button"
+import type { eventListLink } from "../editor-links"
 import { changeEventStatusMutation, deleteEventMutation } from "../mutations"
 import type { EventEditor } from "../queries"
 import { EventCommandDialog } from "../EventCommandDialog"
@@ -17,12 +18,15 @@ export function EventLifecycle({
   eventId,
   title,
   status,
-  impact
+  impact,
+  list
 }: {
   eventId: string
   title: string
   status: EventStatus
   impact: EventEditor["impact"]
+  /** The list that the Event was opened from. */
+  list: ReturnType<typeof eventListLink>
 }) {
   const t = useTranslations("Events.lifecycle")
   const navigate = useNavigate()
@@ -74,7 +78,7 @@ export function EventLifecycle({
           }
           mutation={deleteEventMutation}
           // Leaves the deleted Event's page for the list; its unsaved edits have nothing left to save into.
-          onSuccess={() => void navigate({ to: "/events/manage", ignoreBlocker: true })}
+          onSuccess={() => void navigate({ ...list, ignoreBlocker: true })}
           defaultValues={{ eventId }}
           submitLabel={t("delete")}
           successMessage={t("deleteDone")}

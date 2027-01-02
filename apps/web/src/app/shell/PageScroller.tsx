@@ -1,5 +1,7 @@
-import { useMatches } from "@tanstack/react-router"
+import { useLocation, useMatches, useRouter } from "@tanstack/react-router"
 import type { CSSProperties, ReactNode } from "react"
+import { revealPage } from "@/app/page-movement"
+import { RevealPageContext } from "@/shared/ui/Reveal"
 
 const PAGE_SCROLLER_ID = "page"
 /** Finds the pane; the router scrolls it to the top on navigation and restores it on the way back. */
@@ -12,13 +14,15 @@ export const PAGE_SCROLLER = `[data-scroll-restoration-id="${PAGE_SCROLLER_ID}"]
  */
 export function PageScroller({ children }: { children: ReactNode }) {
   const names = usePageNames()
+  const router = useRouter()
+  const entryKey = useLocation({ select: (location) => location.state.__TSR_key })
   return (
     <div
       style={names as CSSProperties}
       data-scroll-restoration-id={PAGE_SCROLLER_ID}
       className="page-scroller flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto md:contents"
     >
-      {children}
+      <RevealPageContext.Provider value={revealPage(router, entryKey)}>{children}</RevealPageContext.Provider>
     </div>
   )
 }

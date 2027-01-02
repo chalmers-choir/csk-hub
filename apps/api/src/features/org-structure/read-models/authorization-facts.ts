@@ -26,6 +26,7 @@ export async function getGroupAuthorizationFacts(database: Database, userId?: st
       id: group.id,
       type: group.type,
       active: group.active,
+      choirId: group.choirId,
       organisationYear: group.organisationYear,
       archivedOn: group.archivedOn
     })

@@ -11,7 +11,7 @@ import { fakeRemoteUrl, runCli } from "@/cli/test-support"
 import { postPolicies } from "@/core/authz/post-policies"
 import { activityDelivery } from "@/core/db/schema/activity"
 import { associationMembership } from "@/core/db/schema/association-membership"
-import { account, user } from "@/core/db/schema/auth"
+import { account, session, user } from "@/core/db/schema/auth"
 import {
   event,
   eventAttendance,
@@ -23,6 +23,7 @@ import { directConversation, groupMembership, message } from "@/core/db/schema/m
 import { group, positionAppointment } from "@/core/db/schema/org-structure"
 import { post, postTarget } from "@/core/db/schema/posts"
 import { voiceCapability } from "@/core/db/schema/voice"
+import { userSignIn } from "@/core/db/schema/user-sign-in"
 import { listActiveAudience } from "@/features/events/responses"
 import { decryptMessageText } from "@/features/messaging/model/message-text"
 import { countUnreadConversations } from "@/features/messaging/unread/service"
@@ -42,6 +43,7 @@ import {
   SEED_USERS
 } from "./data"
 import { seedDemo } from "./demo"
+import { seedSignInHistory } from "./sign-in-history"
 import { membershipsWhere } from "@test/memberships"
 
 const database = await createTestDatabase()
@@ -71,6 +73,29 @@ describe.skipIf(!database)("complete local demo seed", () => {
     const credential = accounts.find(({ userId }) => userId === SEED_USERS[0]?.id)
     expect(credential).toMatchObject({ providerId: "credential", accountId: SEED_USERS[0]?.id })
     expect(await verifyPassword({ hash: credential?.password as string, password: SEED_PASSWORD })).toBe(true)
+  })
+
+  test("seeds recent, old, unknown and never-signed-in demo users without creating sessions", async () => {
+    const signIns = await db.select().from(userSignIn)
+    const now = Date.now()
+    const dates = signIns.flatMap(({ lastSignedInAt }) => (lastSignedInAt ? [lastSignedInAt.getTime()] : []))
+    expect(signIns).toHaveLength(95)
+    expect(dates.some((date) => date > now - 2 * 60 * 60 * 1000 && date < now)).toBe(true)
+    expect(dates.some((date) => date < now - 7 * 24 * 60 * 60 * 1000)).toBe(true)
+    expect(signIns.some(({ lastSignedInAt }) => lastSignedInAt === null)).toBe(true)
+    expect(signIns.some(({ userId }) => userId === SEED_USERS[4]?.id)).toBe(false)
+    expect(await db.select().from(session)).toHaveLength(0)
+    await db
+      .update(userSignIn)
+      .set({ lastSignedInAt: null })
+      .where(eq(userSignIn.userId, accountId("admin")))
+    await seedSignInHistory(db, new Date(now))
+    expect(
+      await db
+        .select()
+        .from(userSignIn)
+        .where(eq(userSignIn.userId, accountId("admin")))
+    ).toMatchObject([{ lastSignedInAt: new Date(now - 60 * 60 * 1000) }])
   })
 
   test("balances 105 members across three Choirs and twelve Sections with correct division assignments", async () => {
@@ -281,12 +306,11 @@ describe.skipIf(!database)("complete local demo seed", () => {
     const invited = await listActiveAudience(db, jubilee as typeof event.$inferSelect)
     expect(invited.some(({ associationStatus }) => associationStatus === "former")).toBe(true)
     const concert = events.find(({ title }) => title.startsWith("CSK:s"))
-    const [concertMaster] = await db
+    const [organiser] = await db
       .select()
-      .from(positionAppointment)
-      .where(eq(positionAppointment.userId, accountId("konsertmastare")))
-      .orderBy(positionAppointment.startDate)
-    expect(concert?.organiserGroupId).toBe(concertMaster?.contextGroupId as string)
+      .from(group)
+      .where(eq(group.id, concert?.organiserGroupId as string))
+    expect(organiser?.type).toBe(GroupType.ConcertCommittee)
     const answers = responses.filter(({ eventId }) => eventId === concert?.id)
     expect(new Set(answers.map(({ answer }) => answer))).toEqual(new Set(["Yes", "No"]))
     expect(new Set(attendance.map(({ status }) => status))).toEqual(new Set(["Present", "Excused", "Absent"]))
@@ -436,7 +460,13 @@ describe.skipIf(!database)("complete local demo seed", () => {
     await db.update(post).set({ pinnedAt: null }).where(eq(post.id, pinned.id))
     const first = posts[0] as typeof post.$inferSelect
     await db.update(post).set({ title: "Locally edited announcement" }).where(eq(post.id, first.id))
+    const recentSignIn = new Date()
+    await db
+      .update(userSignIn)
+      .set({ lastSignedInAt: recentSignIn })
+      .where(eq(userSignIn.userId, accountId("admin")))
     const before = {
+      signIns: await db.select().from(userSignIn).orderBy(userSignIn.userId),
       memberships: await membershipsWhere(db, {}),
       holdings: await db.select().from(positionAppointment),
       credentials: await db.select().from(account),
@@ -456,6 +486,7 @@ describe.skipIf(!database)("complete local demo seed", () => {
       conversations: { created: 0 },
       clients: { created: 0 }
     })
+    expect(await db.select().from(userSignIn).orderBy(userSignIn.userId)).toEqual(before.signIns)
     expect(await membershipsWhere(db, {})).toEqual(before.memberships)
     expect(await db.select().from(positionAppointment)).toEqual(before.holdings)
     expect(await db.select().from(account)).toEqual(before.credentials)

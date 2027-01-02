@@ -1,58 +1,84 @@
-import { DEFAULT_PARTICIPATION_MODE, EVENT_TYPES, type EventType } from "@csk-hub/shared/features/events/model"
+import { GroupType } from "@csk-hub/shared/core/org-structure"
+import type { EventFormValues } from "@csk-hub/shared/features/events/form-values"
+import { DEFAULT_PARTICIPATION_MODE, type OfficialEventType } from "@csk-hub/shared/features/events/model"
 import { useSuspenseQuery } from "@tanstack/react-query"
-import { linkOptions, useNavigate } from "@tanstack/react-router"
+import { useNavigate } from "@tanstack/react-router"
 import { useTranslations } from "@/core/i18n/translations"
 import { Card, CardContent, CardHeader } from "@/shared/ui/base/card"
 import { Dialog } from "@/shared/ui/base/dialog"
 import { IdentityChoiceContent } from "@/shared/ui/CreateAsDialog"
 import { Skeleton } from "@/shared/ui/base/skeleton"
+import { eventEditorLink, eventListLink, newEventLink } from "../editor-links"
 import { createEventMutation } from "../mutations"
-import { eventFormOptionsQuery } from "../queries"
+import { type EventFormOptions, eventFormOptionsQuery } from "../queries"
 import { EventForm } from "./EventForm"
 import { defaultVisibility } from "./default-visibility"
 import { EMPTY_EVENT_FORM } from "./form-input"
 import { useOrganiserChoices } from "./organiser-choices"
 
-const FIRST_TYPE = EVENT_TYPES[0] as EventType
+/** A new Event's form. A Choir's own rehearsal is for that Choir. */
+function startingValues(
+  organiserGroupId: string,
+  adminType: OfficialEventType | null,
+  groups: EventFormOptions["groups"]
+): EventFormValues {
+  const type = adminType ?? "Meeting"
+  const isChoir = groups.some(({ id, label }) => id === organiserGroupId && label.type === GroupType.Choir)
+  const isForChoir = isChoir && (type === "Rehearsal" || type === "Rephelg")
+  const target = { groupId: organiserGroupId, voiceCapability: "", pastGroupType: "", includesSitting: false } as const
+  const audience = isForChoir ? { audienceAll: false, targets: [target] } : { audienceAll: true, targets: [] }
+
+  return {
+    ...EMPTY_EVENT_FORM,
+    ...audience,
+    type,
+    organiserGroupId,
+    participationMode: DEFAULT_PARTICIPATION_MODE[type],
+    visibility: defaultVisibility({ type, ...audience }, groups)
+  }
+}
 
 /** The page a new Event is written on; it opens the Event's own page once created. */
-export function NewEventScreen({ organiser }: { organiser?: string }) {
+export function NewEventScreen({
+  organiser,
+  adminType = null
+}: {
+  organiser?: string
+  /** The official type whose Admin page this is on, or null for an everyday Event. */
+  adminType?: OfficialEventType | null
+}) {
   const { data: options } = useSuspenseQuery(eventFormOptionsQuery)
   const t = useTranslations("Events")
   const navigate = useNavigate()
-  const isOnlyForConcerts = (id: string) => options.concertOrganiserGroupIds.includes(id)
-  const choices = useOrganiserChoices()(options)
+  const types = useTranslations("Events.types")
+  const choices = useOrganiserChoices()(options, adminType)
   const chosen = choices.find(({ id }) => id === organiser) ?? (choices.length === 1 ? choices[0] : undefined)
-  const firstType = chosen && isOnlyForConcerts(chosen.id) ? "Concert" : FIRST_TYPE
+  const title = adminType ? t("newPage.titleOf", { type: types(adminType) }) : t("newPage.title")
 
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8">
       <div className="flex flex-col gap-2">
-        <h1 className="font-heading text-3xl font-semibold">{t("newPage.title")}</h1>
+        <h1 className="font-heading text-3xl font-semibold">{title}</h1>
         <p className="text-sm text-muted-foreground">{t("newPage.description")}</p>
       </div>
       {chosen ? (
         <EventForm
           key={chosen.id}
           mutation={createEventMutation}
-          onSaved={(created) => void navigate({ to: "/events/manage/$eventId", params: { eventId: created.id } })}
-          initial={{
-            ...EMPTY_EVENT_FORM,
-            type: firstType,
-            visibility: defaultVisibility({ ...EMPTY_EVENT_FORM, type: firstType }, options.groups),
-            participationMode: DEFAULT_PARTICIPATION_MODE[firstType],
-            organiserGroupId: chosen.id === "unassigned" ? "" : chosen.id
-          }}
+          onSaved={(created) => void navigate(eventEditorLink(created.id, adminType))}
+          initial={startingValues(chosen.id === "personal" ? "" : chosen.id, adminType, options.groups)}
           options={options}
-          unsavedSlot={`new.${chosen.id}`}
+          officialType={adminType}
+          withoutGroup={adminType ? null : t("form.myself")}
+          unsavedSlot={adminType ? `new.${adminType}.${chosen.id}` : `new.${chosen.id}`}
           submitLabel={t("newPage.submit")}
-          cancel={linkOptions({ to: "/events/manage" })}
+          cancel={eventListLink(adminType)}
         />
       ) : (
         <Dialog
           open
           onOpenChange={(open) => {
-            if (!open) void navigate({ to: "/events", replace: true })
+            if (!open) void navigate({ ...(adminType ? eventListLink(adminType) : { to: "/events" }), replace: true })
           }}
         >
           <IdentityChoiceContent
@@ -60,7 +86,7 @@ export function NewEventScreen({ organiser }: { organiser?: string }) {
             description={t("newPage.organiseAsDescription")}
             empty={t("newPage.noOrganisers")}
             choices={choices}
-            onChoose={(id) => void navigate({ to: "/events/manage/new", search: { organiser: id }, replace: true })}
+            onChoose={(id) => void navigate({ ...newEventLink(adminType, id), replace: true })}
           />
         </Dialog>
       )}

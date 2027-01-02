@@ -172,9 +172,26 @@ test("on a phone, the menu and the quick-access bar navigate", async ({ page }) 
   await menu.click()
   await primaryNavigation(page).getByRole("link", { name: "Members" }).click()
   await expect(page).toHaveURL(/\/members$/)
+  await expect(page.getByRole("main")).toHaveCSS("padding-left", "16px")
+  await expect(page.getByRole("main")).toHaveCSS("padding-right", "16px")
 
   await page.getByRole("link", { name: "Events" }).last().click()
   await expect(page).toHaveURL(/\/events$/)
+  await expect(page.getByRole("main")).toHaveCSS("padding-left", "16px")
+  await expect(page.getByRole("main")).toHaveCSS("padding-right", "16px")
+  await expect(page.locator("header[data-navigation] > div").first()).toHaveCSS("padding-left", "16px")
+  await expect(page.locator("header[data-navigation] > div").first()).toHaveCSS("padding-right", "16px")
+
+  await page.goto("/news")
+  await expect(page.getByRole("heading", { level: 1, name: "News" })).toBeVisible()
+  await expect(page.getByRole("main")).toHaveCSS("padding-left", "16px")
+  await expect(page.getByRole("main")).toHaveCSS("padding-right", "16px")
+
+  await page.goto("/messages")
+  const inbox = page.getByRole("region", { name: "Messages" })
+  await expect(inbox).toBeVisible()
+  await expect(inbox).toHaveCSS("padding-left", "16px")
+  await expect(inbox).toHaveCSS("padding-right", "16px")
 })
 
 test("on a phone, short pages contain overscroll without moving the shell", async ({ page }) => {

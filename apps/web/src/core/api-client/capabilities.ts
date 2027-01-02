@@ -1,4 +1,5 @@
 import { type CurrentCapabilities, getCurrentCapabilities } from "@csk-hub/api-client"
+import { officialTypeOfPage } from "@/core/navigation/official-event-pages"
 import { queryOptions, useQuery } from "@tanstack/react-query"
 import { BRIEFLY_FRESH } from "./freshness"
 import { read } from "./result"
@@ -34,13 +35,18 @@ const adminPagePermissions = {
 
 /** The Admin menu contains pages for several independent capabilities. */
 export function canOpenAdmin(permissions: AdminPermissions) {
-  return permissions.admin || Object.values(adminPagePermissions).some((permission) => permissions[permission])
+  if (permissions.admin || permissions.officialEventTypes.length > 0) return true
+  return Object.values(adminPagePermissions).some((permission) => permissions[permission])
 }
 
 /** New Admin pages default to full Admin access; only explicitly delegated sections use a different capability. */
 export function canOpenAdminPage(permissions: AdminPermissions, pathname: string) {
   if (pathname === "/admin") return canOpenAdmin(permissions)
-  const section = pathname.split("/")[2]
+  const [, , section, page] = pathname.split("/")
+  if (section === "official-events") {
+    const type = officialTypeOfPage(page)
+    return type ? permissions.officialEventTypes.includes(type) : permissions.admin
+  }
   const capability = Object.hasOwn(adminPagePermissions, section)
     ? adminPagePermissions[section as keyof typeof adminPagePermissions]
     : "admin"

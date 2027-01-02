@@ -35,6 +35,8 @@ describe("UserList", () => {
       email: "ada@example.com",
       emailVerified: true,
       hasPassword: true,
+      lastSignedInAt: null,
+      neverSignedIn: true,
       twoFactorEnabled: false,
       role: "admin",
       deactivated: false,
@@ -44,12 +46,27 @@ describe("UserList", () => {
     const markup = renderToStaticMarkup(
       <IntlProvider locale="sv" messages={swedishMessages} timeZone="Pacific/Auckland">
         <UserList
-          users={[member, { ...member, id: "member-2", name: "Other Member", role: "user", joinedAt: "2024-01-01" }]}
+          users={[
+            member,
+            {
+              ...member,
+              id: "member-2",
+              lastSignedInAt: "2026-09-09T00:31:00Z",
+              neverSignedIn: false,
+              name: "Other Member",
+              role: "user",
+              joinedAt: "2024-01-01"
+            },
+            { ...member, id: "member-3", neverSignedIn: false, role: "user" }
+          ]}
         />
       </IntlProvider>
     )
 
     expect(markup).toContain("2026-09-09")
+    expect(markup).toContain("12:31")
+    expect(markup).toContain(swedishMessages.Members.neverSignedIn)
+    expect(markup).toContain(swedishMessages.Members.signInUnknown)
     expect(markup.match(/>Admin<\//g)).toHaveLength(1)
   })
 })

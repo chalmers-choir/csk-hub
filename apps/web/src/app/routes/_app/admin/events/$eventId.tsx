@@ -1,9 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router"
-import { load, parseUuid } from "@/app/pages"
-import { namedPage } from "@/core/navigation/breadcrumbs"
+import { loadEventEditor } from "@/app/event-editor"
+import { parseUuid } from "@/app/pages"
 import { pageTitle } from "@/core/navigation/page-title"
 import { EventScreen, EventScreenSkeleton } from "@/features/events"
-import { eventEditorQuery } from "@/features/events/queries"
 
 export const Route = createFileRoute("/_app/admin/events/$eventId")({
   // The Event pages are shared with Manage Events, and so is their breadcrumb.
@@ -16,11 +15,8 @@ export const Route = createFileRoute("/_app/admin/events/$eventId")({
     ]
   },
   params: { parse: ({ eventId }) => ({ eventId: parseUuid(eventId) }) },
-  loader: async ({ context, location, params }) => {
-    const query = eventEditorQuery(params.eventId)
-    await load(context, location, query)
-    return namedPage(context.queryClient, query.queryKey, (editor) => editor.title)
-  },
+  loader: ({ context, location, params }) =>
+    loadEventEditor(context, location, { eventId: params.eventId, adminType: null }),
   head: ({ match, loaderData }) => pageTitle(match, loaderData?.title),
   pendingComponent: EventScreenSkeleton,
   component: EventEditorRoute

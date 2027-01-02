@@ -194,6 +194,7 @@ describeWithDatabase("Conversations and Messages over HTTP", database, (t) => {
         kind: "direct",
         id: conversationId,
         otherMemberName: "Sender Siv",
+        otherMemberProfileId: sender.member.id,
         preview: "Rehearsal at seven",
         sentAt: expect.any(String),
         unreadCount: 1,

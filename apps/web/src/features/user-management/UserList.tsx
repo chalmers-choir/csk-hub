@@ -21,6 +21,7 @@ export function UserList({ users }: { users: UserListItem[] }) {
   const common = useTranslations("Common")
   const format = useFormatter()
   const statusLabel = useAssociationStatusLabel()
+  const [recentFirst, setRecentFirst] = useState(false)
   const [membership, setMembership] = useState<MembershipFilter>("all")
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null)
   const selectedUser = users.find((user) => user.id === selectedUserId)
@@ -34,9 +35,11 @@ export function UserList({ users }: { users: UserListItem[] }) {
     return !normalizedQuery || `${user.name} ${user.email}`.toLocaleLowerCase().includes(normalizedQuery)
   })
 
+  if (recentFirst) visibleUsers.sort((a, b) => (b.lastSignedInAt ?? "").localeCompare(a.lastSignedInAt ?? ""))
+
   return (
     <>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
         <label className="grid gap-1.5 text-sm font-medium sm:w-80">
           {t("search")}
           <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("search")} />
@@ -60,6 +63,16 @@ export function UserList({ users }: { users: UserListItem[] }) {
             ))}
           </NativeSelect>
         </label>
+        <label className="grid gap-1.5 text-sm font-medium">
+          {t("sortBy")}
+          <NativeSelect
+            value={recentFirst ? "recent" : "name"}
+            onChange={(event) => setRecentFirst(event.target.value === "recent")}
+          >
+            <NativeSelectOption value="name">{common("name")}</NativeSelectOption>
+            <NativeSelectOption value="recent">{t("lastSignIn")}</NativeSelectOption>
+          </NativeSelect>
+        </label>
       </div>
 
       <div className="rounded-lg border bg-card">
@@ -72,6 +85,7 @@ export function UserList({ users }: { users: UserListItem[] }) {
               <TableHead>{t("associationStatus")}</TableHead>
               <TableHead>{t("access")}</TableHead>
               <TableHead>{t("joined")}</TableHead>
+              <TableHead>{t("lastSignIn")}</TableHead>
               <TableHead className="text-right">
                 <span className="sr-only">{t("actions")}</span>
               </TableHead>
@@ -121,6 +135,9 @@ export function UserList({ users }: { users: UserListItem[] }) {
                         timeZone: "UTC"
                       })}
                     </TableCell>
+                    <TableCell>
+                      <LastSignIn user={user} />
+                    </TableCell>
                     <TableCell className="text-right">
                       <UserActions
                         onDetails={() => setSelectedUserId(user.id)}
@@ -139,7 +156,7 @@ export function UserList({ users }: { users: UserListItem[] }) {
               })
             ) : (
               <TableRow>
-                <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">
+                <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
                   {t("noMatches")}
                 </TableCell>
               </TableRow>
@@ -152,4 +169,12 @@ export function UserList({ users }: { users: UserListItem[] }) {
       )}
     </>
   )
+}
+
+function LastSignIn({ user }: { user: UserListItem }) {
+  const t = useTranslations("Members")
+  const format = useFormatter()
+  if (user.neverSignedIn) return t("neverSignedIn")
+  if (!user.lastSignedInAt) return t("signInUnknown")
+  return format.dateTime(new Date(user.lastSignedInAt), { dateStyle: "short", timeStyle: "short" })
 }

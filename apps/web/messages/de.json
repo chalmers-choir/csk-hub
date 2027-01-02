@@ -112,7 +112,7 @@
           },
           "credentials": {
             "label": "Zugangsdaten und Sitzungen",
-            "body": "Zugangsdaten und verknüpfte Anmeldedatensätze einschließlich Passwort-Hash und gespeicherter Token von Anmeldeanbietern. Sitzungstoken, Zeitstempel, Ablaufdatum, IP-Adresse und Browserdaten werden mit den Sitzungen gelöscht. Zwei-Faktor-Geheimnisse, Wiederherstellungscodes und Verifizierungsstatus sowie öffentliche Passkey-Schlüssel, Anmeldedaten-IDs und Gerätemetadaten werden gelöscht."
+            "body": "Zugangsdaten und verknüpfte Anmeldedatensätze einschließlich Passwort-Hash und gespeicherter Token von Anmeldeanbietern. Sitzungstoken, Zeitstempel, Ablaufdatum, IP-Adresse und Browserdaten werden mit den Sitzungen gelöscht. Der Zeitpunkt der letzten Anmeldung wird gelöscht. Zwei-Faktor-Geheimnisse, Wiederherstellungscodes und Verifizierungsstatus sowie öffentliche Passkey-Schlüssel, Anmeldedaten-IDs und Gerätemetadaten werden gelöscht."
           },
           "oauth": {
             "label": "Zugriff für verbundene Dienste",
@@ -160,7 +160,7 @@
           },
           "redis": {
             "label": "Echtzeit-Zustellung",
-            "body": "Wenn Redis aktiv ist, kann der Stream des Kontos weiterhin Zustell-IDs unter einem Schlüssel enthalten, der von der Konto-ID abgeleitet ist. Der Stream läuft 24 Stunden nach dem letzten Schreibvorgang ab."
+            "body": "Wenn Redis aktiv ist, kann der Stream des Kontos weiterhin Zustell-IDs unter einem Schlüssel enthalten, der von der Konto-ID abgeleitet ist. Der Stream läuft 24 Stunden nach dem letzten Schreibvorgang ab. Die Markierung, dass jemand online ist, liegt unter einem aus der Sitzungs-ID abgeleiteten Schlüssel und läuft nach 90 Sekunden ab."
           },
           "profilePictures": {
             "label": "Profilbilddateien",
@@ -213,7 +213,7 @@
       },
       "security": {
         "title": "Anmeldung, Sicherheit und Mitteilungen",
-        "body": "Der Hub speichert einen Hash deines Passworts, Sitzungstoken und deren Ablaufzeit, IP-Adressen und Browserdaten zur Sitzung sowie vorübergehende Prüfdaten für Einladungen und Kontowiederherstellung. Wenn du Zwei-Faktor-Authentifizierung oder Passkeys einrichtest, speichert er die notwendigen Zwei-Faktor-Daten und Wiederherstellungscodes oder öffentliche Passkey-Schlüssel, Zugangsdatenkennungen und Geräteinformationen.",
+        "body": "Der Hub speichert einen Hash deines Passworts, Sitzungstoken und deren Ablaufzeit, IP-Adressen und Browserdaten zur Sitzung sowie vorübergehende Prüfdaten für Einladungen und Kontowiederherstellung. Wenn du Zwei-Faktor-Authentifizierung oder Passkeys einrichtest, speichert er die notwendigen Zwei-Faktor-Daten und Wiederherstellungscodes oder öffentliche Passkey-Schlüssel, Zugangsdatenkennungen und Geräteinformationen. Nur Kontoadministratoren sehen den Zeitpunkt deiner letzten erfolgreichen Anmeldung. Angemeldete Mitglieder können sehen, wann du online bist. Diese Anzeige lässt sich nicht ausblenden.",
         "details": "Unser berechtigtes Interesse nach Art. 6 Abs. 1 Buchst. f besteht darin, Konten zu schützen und den Dienst verfügbar zu halten. Für im Browser angeforderte Push-Mitteilungen speichern wir Gerätebezeichnung, Abonnementadresse und Verschlüsselungsschlüssel, Browserdaten und Zustellstatus. Der Hub speichert auch Aktivitäts- und Zustelldaten, die Titel, Vorschauen und Links enthalten können. Du kannst Push-Mitteilungen in den Hub-Einstellungen ausschalten oder die Berechtigung im Browser entziehen."
       },
       "sharing": {
@@ -358,6 +358,10 @@
   },
   "Ui": {
     "loadMore": "Mehr laden",
+    "refresh": "Liste aktualisieren",
+    "refreshing": "Wird aktualisiert…",
+    "releaseToRefresh": "Zum Aktualisieren loslassen",
+    "refreshFailed": "Aktualisieren fehlgeschlagen. Erneut versuchen.",
     "loadingMore": "Weitere Einträge werden geladen…",
     "retryLoadMore": "Erneut versuchen",
     "cancel": "Abbrechen",
@@ -420,7 +424,12 @@
       "adminBoard": "Vorstand",
       "adminChoirPositions": "Chorämter",
       "adminCommittees": "Ausschüsse",
-      "adminChangeLog": "Änderungen"
+      "adminChangeLog": "Änderungen",
+      "adminConcerts": "Konzerte",
+      "adminGigs": "Auftritte",
+      "adminChoirMeetings": "Chorversammlungen",
+      "adminSocialEvents": "Gesellige Veranstaltungen",
+      "adminRephelg": "Probenwochenenden"
     },
     "members": "Mitglieder",
     "quickAccess": "Schnellzugriff",
@@ -504,7 +513,6 @@
     "chooseAudience": "Zielgruppe auswählen",
     "allCsk": "CSK",
     "archivedGroup": "{name} (archiviert)",
-    "targetNoLongerAvailable": "{name} (nicht mehr verfügbar)",
     "commandConflict": "Dieser Beitrag wurde geändert, seit du ihn geöffnet hast. Lade die Seite neu und prüfe die aktuelle Version, bevor du es erneut versuchst.",
     "editConflict": "Jemand hat diesen Beitrag geändert. Deine ungespeicherten Änderungen bleiben hier erhalten. Öffne die aktuelle Version in einem neuen Tab und gleiche deine Änderungen vor dem Speichern ab.",
     "openLatest": "Aktuelle Version öffnen",
@@ -550,6 +558,7 @@
     "privatePost": "Nur die Zielgruppe kann ihn lesen",
     "privateEvent": "Nur die Zielgruppe kann ihn sehen",
     "nothingToChoose": "Hier gibt es nichts, was du wählen kannst.",
+    "unavailableGroup": "{name} (nicht mehr verfügbar)",
     "someChoirsUnavailable": "Die ausgegrauten Chöre kannst du hier nicht wählen."
   },
   "Theme": {
@@ -578,6 +587,7 @@
     },
     "sections": {
       "organisation": "Organisation",
+      "posts": "Beiträge",
       "advanced": "Erweitert"
     },
     "rehearsalSchedule": "Probenplan",
@@ -589,6 +599,10 @@
     "detailsSaved": "Mitgliedsdaten gespeichert",
     "detailsFailed": "Mitgliedsdaten konnten nicht gespeichert werden. Überprüfe die Felder und versuche es erneut.",
     "emailChangeWarning": "Eine geänderte E-Mail-Adresse muss erneut bestätigt werden.",
+    "sortBy": "Sortieren nach",
+    "lastSignIn": "Letzte Anmeldung",
+    "neverSignedIn": "Nie angemeldet",
+    "signInUnknown": "Unbekannt",
     "userId": "Benutzer-ID",
     "title": "Mitglieder",
     "loading": "Mitglieder werden geladen",
@@ -1354,6 +1368,7 @@
       "organiserTitle": "Verantwortung",
       "organiserGroup": "Veranstalter",
       "noOrganiserGroup": "Keine verantwortliche Gruppe",
+      "myself": "Ich selbst",
       "leader": "Leitung",
       "noLeader": "Die übliche Leitung",
       "responsible": "Verantwortlich",
@@ -1378,7 +1393,10 @@
       "audienceAndParticipation": "Zielgruppe und Teilnahme",
       "advancedTitle": "Erweiterte Einstellungen",
       "advancedDescription": "Treffzeit, Rückmeldefrist, Kontakte und praktische Hinweise",
-      "organisingAs": "Organisieren als: {name}"
+      "organisingAs": "Organisieren als: {name}",
+      "audienceNotForOrganiser": "Die Veranstaltenden dürfen nicht alle hier Gewählten einladen. Wähle die Zielgruppe erneut.",
+      "wholeChoirRehearsal": "Proben für einen ganzen Chor oder ganz CSK werden unter Admin im Probenplan geplant. Wähle hier eine kleinere Zielgruppe.",
+      "choirsOwnRehearsal": "Nur ein Admin kann der eigenen Probe eines Chors eine andere Zielgruppe geben. Organisiere sie stattdessen als Vorstand."
     },
     "lifecycle": {
       "title": "Status",
@@ -1410,8 +1428,8 @@
       "submit": "Entwurf speichern",
       "organiseAs": "Organisieren als:",
       "organiseAsDescription": "Wähle die für die Veranstaltung verantwortliche Gruppe. Die Zielgruppe wird separat ausgewählt.",
-      "concertsOnly": "{name} (nur Konzerte)",
-      "noOrganisers": "Keine Veranstaltergruppe verfügbar."
+      "noOrganisers": "Keine Veranstaltergruppe verfügbar.",
+      "titleOf": "Neue Veranstaltung: {type}"
     },
     "editPage": {
       "submit": "Änderungen speichern",
@@ -1599,26 +1617,28 @@
         "change": "Ändern"
       },
       "list": {
-        "heading": "Proben in einer Reihe",
+        "heading": "Geplante Proben",
         "choir": "Chor",
         "allChoirs": "Alle Chöre",
         "when": "Welche Proben",
         "upcoming": "Anstehend",
         "past": "Vergangen",
-        "noUpcoming": "Keine anstehenden Proben in einer Reihe.",
-        "noPast": "Keine vergangenen Proben in einer Reihe.",
+        "noUpcoming": "Keine anstehenden Proben.",
+        "noPast": "Keine vergangenen Proben.",
         "location": "Ort von {title}",
         "noLocation": "Kein Ort",
         "locationSaved": "Ort gespeichert.",
         "edit": "Bearbeiten",
-        "choirAndSeries": "{choir} · {series}"
+        "choirAndSeries": "{choir} · {series}",
+        "severalChoirs": "Mehrere Chöre oder ganz CSK"
       },
       "publish": {
         "button": "{count, plural, one {# Entwurf veröffentlichen} other {# Entwürfe veröffentlichen}}",
         "title": "Entwürfe veröffentlichen?",
         "explanation": "{count, plural, one {# Probe in dieser Liste, die ein Entwurf ist, wird} other {# Proben in dieser Liste, die Entwürfe sind, werden}} für ihren Chor sichtbar, der dann antworten kann. Veröffentlichte Proben können später abgesagt werden, werden aber nie wieder Entwürfe.",
         "done": "Die Entwürfe wurden veröffentlicht."
-      }
+      },
+      "single": "Einzelne Probe"
     },
     "settings": {
       "title": "Veranstaltungseinstellungen",
@@ -1711,6 +1731,7 @@
     }
   },
   "Realtime": {
+    "online": "Online",
     "groupMessage": "{sender} · {conversation}",
     "newMessage": "Neue Nachricht",
     "newPost": "Neuer Beitrag",

@@ -16,7 +16,7 @@ const rehearsal: AttendanceEventAttributes = {
   status: "Published",
   participationMode: "ResponseRequiredStrict",
   organiserGroupId: null,
-  seriesId: null,
+  createdBy: null,
   startsAt: starts,
   endsAt: ends,
   audienceAll: false,

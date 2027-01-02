@@ -2,7 +2,7 @@ import { stockholmDate } from "@csk-hub/shared/core/dates"
 import { collectsRegistrations, collectsResponses, type EventStatus } from "@csk-hub/shared/features/events/model"
 import type { RichTextDocument } from "@csk-hub/shared/features/rich-text/document"
 import type { Voice } from "@csk-hub/shared/features/voice/model"
-import { asc, eq } from "drizzle-orm"
+import { and, asc, eq, isNull } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core"
 import { z } from "zod"
 import { hasAttendance } from "@/core/authz/attendance-policies"
@@ -30,6 +30,7 @@ type EventPageViewer = { userId: string; isAdmin: boolean }
 
 const eventIdSchema = z.uuid()
 const leader = alias(user, "leader")
+const creator = alias(user, "creator")
 const responsible = alias(user, "responsible")
 
 /** The caller's view of one Event, or null when it is missing or hidden from them. */
@@ -120,6 +121,7 @@ export async function getEventPage(
       ? { name: row.locationName, address: row.locationAddress, mapUrl: row.locationMapUrl }
       : null,
     organiserGroup: row.organiserGroupId ? (organiser.get(row.organiserGroupId) ?? null) : null,
+    organiserName: row.organiserName,
     details: await listDetails(database, row.id),
     // Each is set only on its own type: a Rehearsal's leader, a Gig's responsible User, a Social's cost.
     leaderName: row.type === "Rehearsal" ? row.leaderName : null,
@@ -173,6 +175,8 @@ async function readEvent(database: Database, eventId: string) {
       locationAddress: location.address,
       locationMapUrl: location.mapUrl,
       organiserGroupId: event.organiserGroupId,
+      createdBy: event.createdBy,
+      organiserName: creator.name,
       leaderName: leader.name,
       responsibleName: responsible.name,
       costInfo: socialEvent.costInfo
@@ -180,6 +184,7 @@ async function readEvent(database: Database, eventId: string) {
     .from(event)
     .leftJoin(location, eq(location.id, event.locationId))
     .leftJoin(rehearsal, eq(rehearsal.eventId, event.id))
+    .leftJoin(creator, and(isNull(event.organiserGroupId), eq(creator.id, event.createdBy)))
     .leftJoin(leader, eq(leader.id, rehearsal.leaderUserId))
     .leftJoin(gig, eq(gig.eventId, event.id))
     .leftJoin(responsible, eq(responsible.id, gig.responsibleUserId))

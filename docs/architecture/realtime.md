@@ -114,7 +114,7 @@ Typing never enters the outbox and cannot trigger push or a toast.
 
 ## The event stream
 
-Redis needs `EVAL`, `XADD`, `XREAD`, `XREVRANGE` and `EXPIRE`; see
+Redis needs `EVAL`, `XADD`, `XREAD`, `XREVRANGE`, `EXPIRE`, `SET` and `MGET`; see
 [configuration](../operations/configuration.md#live-updates) for setting it up. Each open browser
 stream owns a blocking Redis connection. Browser delivery uses independent cursors, not a consumer
 group that would divide events between a User's tabs.
@@ -178,6 +178,18 @@ its Group Conversation name and sender when queueing, and adds the normalized sn
 Outbox `title`/`body` and push scheduling retain their existing contract; toast previews do not
 replace push content. SSE forwards the toast supplied by the producer. Events without a toast
 can still refresh the view.
+
+## Online presence
+
+How Hub decides who is [Online](../domain/glossary.md). A visible tab reports recent input to `POST /api/realtime/presence` every 45 seconds until
+five minutes of inactivity. Redis holds a 90-second flag per session. Tabs share it and
+each device renews its own. Sign-out or revocation removes the session from lookups immediately.
+An open stream alone never makes someone online.
+
+Profiles and Conversations poll `POST /api/realtime/presence/lookup` once a minute in batches
+of up to 100 IDs. Only enabled accounts with a valid, non-impersonated session can report or
+read presence. As in the directory, Former members with access qualify and deactivated accounts
+stay hidden. Members can't hide that they are online. When Redis is unavailable the app shows no indicators.
 
 ## The web app's connection
 

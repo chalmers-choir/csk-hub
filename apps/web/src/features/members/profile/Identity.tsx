@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router"
 import { MessageCircle, Settings, Sparkles } from "lucide-react"
 import { useState } from "react"
 import { useTranslations } from "@/core/i18n/translations"
+import { useOnlineMembers, WithOnlineIndicator } from "@/core/realtime/OnlineIndicator"
 import { StartConversationDialog } from "@/features/messaging"
 import { useGroupLabel } from "@/features/org-structure/group-label"
 import { buttonVariants } from "@/shared/ui/base/button"
@@ -16,6 +17,7 @@ const iconButton = buttonVariants({ variant: "outline", size: "icon" })
 export function Identity({ data }: { data: MemberProfileView }) {
   const { profile, permissions, messageConversationId } = data
   const t = useTranslations("MemberProfiles")
+  const isOnline = useOnlineMembers([profile.id])
   const messageIcon = (
     <>
       <MessageCircle aria-hidden="true" />
@@ -24,7 +26,9 @@ export function Identity({ data }: { data: MemberProfileView }) {
   )
   return (
     <header className="flex items-center gap-4">
-      <ProfilePicture key={profile.image} profile={profile} />
+      <WithOnlineIndicator online={isOnline(profile.id)}>
+        <ProfilePicture key={profile.image} profile={profile} />
+      </WithOnlineIndicator>
       <div className="min-w-0 flex-1">
         <h1 className="font-heading text-2xl font-semibold wrap-break-word sm:text-3xl">{profile.name}</h1>
         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">

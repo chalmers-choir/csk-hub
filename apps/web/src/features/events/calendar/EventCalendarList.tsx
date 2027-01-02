@@ -1,7 +1,7 @@
 import { stockholmInstant, stockholmToday } from "@csk-hub/shared/core/dates"
 import type { ReactNode } from "react"
 import { useFormatter } from "@/core/i18n/translations"
-import { Reveal } from "@/shared/ui/Reveal"
+import { ArrivingRow, ArrivingSection, ListArrivals } from "@/shared/ui/ListArrival"
 import { Skeleton } from "@/shared/ui/base/skeleton"
 import { groupByDay } from "./days"
 
@@ -18,50 +18,66 @@ export function EventCalendarList<T extends { id: string; startsAt: Date }>({
   const format = useFormatter()
   const year = stockholmToday().slice(0, 4)
   const months = groupByDay(events)
-  const order = new Map(events.map((event, index) => [event.id, index]))
+  const layout = months
+    .map(
+      ({ month, days }) =>
+        `${month}:${days.map(({ day, events }) => `${day}:${events.map(({ id }) => id).join(",")}`).join("|")}`
+    )
+    .join(";")
+  const Section = animate ? ArrivingSection : "section"
+  const Row = animate ? ArrivingRow : "li"
+  const sectionProps = animate ? { layoutDependency: layout } : {}
+  const arrivals = (children: ReactNode, initial = true) =>
+    animate ? <ListArrivals initial={initial}>{children}</ListArrivals> : children
   return (
     <>
-      {months.map(({ month, days }) => (
-        <section key={month} className="flex flex-col gap-2.5">
-          <h2 className="font-heading text-sm font-semibold text-muted-foreground first-letter:uppercase">
-            {format.dateTime(stockholmInstant(`${month}-01`) as Date, {
-              month: "long",
-              ...(month.slice(0, 4) !== year ? { year: "numeric" } : {})
-            })}
-          </h2>
-          {days.map(({ day, events }) => {
-            const date = stockholmInstant(day) as Date
-            const row = (
-              <section
-                key={day}
-                className="grid grid-cols-[2.6rem_minmax(0,1fr)] items-start gap-2 sm:grid-cols-[3.25rem_minmax(0,1fr)] sm:gap-3"
-              >
-                <h3
-                  aria-label={format.dateTime(date, { dateStyle: "full" })}
-                  className="flex flex-col items-center pt-2 leading-tight tabular-nums"
-                >
-                  <time dateTime={day} className="text-xl font-semibold">
-                    {format.dateTime(date, { day: "numeric" })}
-                  </time>
-                  <span className="text-xs text-muted-foreground">{format.dateTime(date, { weekday: "short" })}</span>
-                </h3>
-                <ul className="min-w-0 divide-y overflow-hidden rounded-2xl border bg-card">
-                  {events.map((event) => (
-                    <li key={event.id}>{renderEvent(event)}</li>
-                  ))}
-                </ul>
-              </section>
-            )
-            return animate ? (
-              <Reveal key={day} order={order.get(events[0]?.id ?? "") ?? 0}>
-                {row}
-              </Reveal>
-            ) : (
-              row
-            )
-          })}
-        </section>
-      ))}
+      {arrivals(
+        months.map(({ month, days }) => (
+          <Section key={month} {...sectionProps} className="flex flex-col gap-2.5">
+            <h2 className="font-heading text-sm font-semibold text-muted-foreground first-letter:uppercase">
+              {format.dateTime(stockholmInstant(`${month}-01`) as Date, {
+                month: "long",
+                ...(month.slice(0, 4) !== year ? { year: "numeric" } : {})
+              })}
+            </h2>
+            {arrivals(
+              days.map(({ day, events }) => {
+                const date = stockholmInstant(day) as Date
+                return (
+                  <Section
+                    key={day}
+                    {...sectionProps}
+                    className="grid grid-cols-[2.6rem_minmax(0,1fr)] items-start gap-2 sm:grid-cols-[3.25rem_minmax(0,1fr)] sm:gap-3"
+                  >
+                    <h3
+                      aria-label={format.dateTime(date, { dateStyle: "full" })}
+                      className="flex flex-col items-center pt-2 leading-tight tabular-nums"
+                    >
+                      <time dateTime={day} className="text-xl font-semibold">
+                        {format.dateTime(date, { day: "numeric" })}
+                      </time>
+                      <span className="text-xs text-muted-foreground">
+                        {format.dateTime(date, { weekday: "short" })}
+                      </span>
+                    </h3>
+                    <ul className="min-w-0 divide-y overflow-hidden rounded-2xl border bg-card">
+                      {arrivals(
+                        events.map((event) => (
+                          <Row key={event.id} {...sectionProps}>
+                            {renderEvent(event)}
+                          </Row>
+                        )),
+                        false
+                      )}
+                    </ul>
+                  </Section>
+                )
+              })
+            )}
+          </Section>
+        )),
+        false
+      )}
     </>
   )
 }

@@ -5,6 +5,7 @@ import { useTranslations } from "@/core/i18n/translations"
 import { RichTextContent } from "@/features/rich-text/view"
 import { ContentPage } from "@/shared/layouts/ContentPage"
 import { buttonVariants } from "@/shared/ui/base/button"
+import { useEventEditorLink } from "../../editor-links"
 import { type EventPage, eventPageQuery } from "../../queries"
 import { EventResponsesDialog } from "../../responses/EventResponses"
 import { EventRegistrationsDialog } from "../../registrations/EventRegistrations"
@@ -24,6 +25,7 @@ import { ResponseSummary } from "./ResponseSummary"
 export function EventPageScreen({ eventId }: { eventId: string }) {
   const { data: page } = useSuspenseQuery(eventPageQuery(eventId))
   const t = useTranslations("Events.calendar.page")
+  const editorLink = useEventEditorLink()
 
   return (
     <ContentPage>
@@ -33,8 +35,7 @@ export function EventPageScreen({ eventId }: { eventId: string }) {
           action={
             page.permissions.manage ? (
               <Link
-                to="/events/manage/$eventId"
-                params={{ eventId: page.id }}
+                {...editorLink(page)}
                 className={buttonVariants({ variant: "outline", size: "icon-sm" })}
                 aria-label={t("edit")}
                 title={t("edit")}
