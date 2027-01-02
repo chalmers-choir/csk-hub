@@ -1,4 +1,11 @@
 import { photoIds, photoUrl } from "@csk-hub/shared/features/rich-text/document"
+import {
+  documentReferences,
+  mentionLabel,
+  referenceKey,
+  shortReferenceTitle,
+  useReferenceNames
+} from "@/features/references"
 import { Link } from "@tanstack/react-router"
 import { useTranslations } from "@/core/i18n/translations"
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/base/card"
@@ -11,8 +18,19 @@ import type { NewsFeedItem } from "./queries"
 export function NewsCard({ entry }: { entry: NewsFeedItem }) {
   const t = useTranslations("Posts")
   const namedTargets = useNamedTargets()
+  const origin = globalThis.location?.origin ?? ""
+  const names = useReferenceNames(documentReferences(entry.body, origin))
+  const tReferences = useTranslations("References")
   const photo = photoUrl(photoIds(entry.body)[0])
-  const preview = postPreview(entry.body)
+  const preview = postPreview(
+    entry.body,
+    (id) => mentionLabel(names.get(referenceKey({ kind: "members", id })), tReferences("unknown")),
+    (target) => {
+      const name = names.get(referenceKey(target))
+      return name ? shortReferenceTitle(name) : tReferences(target.kind)
+    },
+    origin
+  )
 
   return (
     <Link to="/news/$postId" params={{ postId: entry.id }} className="group block focus-visible:outline-none">
@@ -23,7 +41,16 @@ export function NewsCard({ entry }: { entry: NewsFeedItem }) {
         <CardHeader className="gap-1">
           <div className="flex flex-wrap items-start justify-between gap-2 text-xs text-muted-foreground">
             <PostByline {...entry} editedAt={null} />
-            <PostAudience {...entry} className="ml-auto max-w-full justify-end" targets={namedTargets(entry.targets)} />
+            <PostAudience
+              audienceAll={entry.audienceAll}
+              audienceMembership={
+                entry.audienceMembership.passive || entry.audienceMembership.former
+                  ? entry.audienceMembership
+                  : undefined
+              }
+              className="ml-auto max-w-full justify-end"
+              targets={namedTargets(entry.targets)}
+            />
           </div>
           <CardTitle
             className={cn(

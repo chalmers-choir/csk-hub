@@ -57,6 +57,7 @@ describeWithDatabase("Member directory and profiles over HTTP", database, (t) =>
     expect(response?.headers.get("cache-control")).toBe("private, no-store")
     expect(data).toEqual({
       query: tag,
+      sections: expect.arrayContaining([`KK${tag}A2`]),
       page: 1,
       totalPages: 1,
       total: 1,
@@ -71,6 +72,29 @@ describeWithDatabase("Member directory and profiles over HTTP", database, (t) =>
         }
       ]
     })
+  })
+
+  test("filters by current singer division through the generated API client", async () => {
+    const tag = unique()
+    const viewer = await signedIn()
+    const alto = await hub.createMember({ name: `Alto ${tag}` })
+    const other = await hub.createMember({ name: `Other ${tag}` })
+    const choir = success(
+      await createChoir(t.db, {
+        name: `DK${tag}`,
+        sections: [{ voice: "S" }, { voice: "A" }, { voice: "T" }, { voice: "B" }]
+      })
+    )
+    success(await placeSinger(t.db, { userId: alto.id, choirId: choir.choirId, voice: "A2", startDate: "2024-08-20" }))
+    success(await placeSinger(t.db, { userId: other.id, choirId: choir.choirId, voice: "A1", startDate: "2024-08-20" }))
+    const section = `DK${tag}A2`
+    const filtered = await listMembers({ client: viewer.client, query: { query: tag, section } })
+    expect(filtered.response?.status).toBe(200)
+    expect(filtered.data?.total).toBe(1)
+    expect(filtered.data?.items.map(({ id }) => id)).toEqual([alto.id])
+    expect(filtered.data?.sections).toEqual(expect.arrayContaining([`DK${tag}A1`, section]))
+    const malformed = await listMembers({ client: viewer.client, query: { section: "bad" } })
+    expect(malformed.response?.status).toBe(400)
   })
 
   test("shows another member's profile without their email or edit permission", async () => {

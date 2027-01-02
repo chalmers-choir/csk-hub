@@ -1,9 +1,20 @@
+import {
+  documentReferences,
+  referenceInput,
+  referenceKey,
+  type ReferenceInput,
+  type ReferenceTarget
+} from "@/features/references"
+import { EditorPicker, EditorLabels } from "./EditorMentions"
+import type { Editor } from "@tiptap/core"
 import type { DocumentSchema, RichTextDocument } from "@csk-hub/shared/features/rich-text/document"
 import { Placeholder } from "@tiptap/extensions"
 import { EditorContent, useEditor } from "@tiptap/react"
-import { type RefObject, useId, useRef } from "react"
+import { type RefObject, useId, useRef, useState } from "react"
 import { cn } from "@/shared/utils"
 import { RichTextProse } from "../prose"
+import { AtomicReferences } from "./atomic-references"
+import { fromEditorDocument, toEditorDocument } from "./reference-document"
 import { editingAffordances } from "./editing-affordances"
 import { RichTextToolbar } from "./RichTextToolbar"
 
@@ -55,9 +66,38 @@ function EditorSurface({
 }: Omit<EditorProps, "name"> & { field: RefObject<HTMLInputElement | null> }) {
   const editorId = useId()
 
+  const [query, setQuery] = useState<ReferenceInput>()
+  const origin = globalThis.location?.origin ?? ""
+  const [targets, setTargets] = useState(() => documentReferences(defaultValue, origin))
+  const [picked, setPicked] = useState<{ scope: string | null | undefined; names: Map<string, string> }>({
+    scope: undefined,
+    names: new Map()
+  })
+  function onPicked(target: ReferenceTarget, name: string, scope: string | null | undefined) {
+    setPicked((previous) => ({
+      scope,
+      names: new Map(previous.scope === scope ? previous.names : []).set(referenceKey(target), name)
+    }))
+  }
+  function changed({ editor }: { editor: Editor }) {
+    const { empty, $from } = editor.state.selection
+    const before = $from.parent.textBetween(0, $from.parentOffset, "", "\ufffc")
+    const input = empty && schema.markTypes.has("link") ? referenceInput(before) : undefined
+    const link = editor.schema.marks.link
+    // A mention is an existing link, not a fresh @ trigger, even with the caret beyond it.
+    setQuery(
+      input && link && !editor.state.doc.rangeHasMark($from.pos - input.length, $from.pos, link) ? input : undefined
+    )
+  }
   const created = useEditor({
-    extensions: [...schema.extensions, ...editingAffordances, Placeholder.configure({ placeholder })],
-    content: defaultValue,
+    onSelectionUpdate: changed,
+    extensions: [
+      ...schema.extensions,
+      ...editingAffordances,
+      ...(schema.markTypes.has("link") ? [AtomicReferences] : []),
+      Placeholder.configure({ placeholder })
+    ],
+    content: defaultValue ? toEditorDocument(defaultValue, origin) : undefined,
     // Created in an effect rather than during render; the empty frame stands in until then.
     immediatelyRender: false,
     editorProps: {
@@ -73,7 +113,14 @@ function EditorSurface({
     // document is not something this component renders, so making it state would
     // rerender the editor and its toolbar on every keystroke for nothing.
     onUpdate: ({ editor: current }) => {
-      const document = current.getJSON()
+      const document = fromEditorDocument(current.getJSON())
+      const references = documentReferences(document, origin)
+      setTargets((previous) =>
+        previous.length === references.length &&
+        previous.every((target, i) => referenceKey(target) === referenceKey(references[i]))
+          ? previous
+          : references
+      )
       const written = field.current
       if (written) written.value = JSON.stringify(document)
       onChange?.(document)
@@ -90,6 +137,10 @@ function EditorSurface({
       {editor ? <RichTextToolbar editor={editor} schema={schema} controls={editorId} /> : null}
       <RichTextProse className={cn(FRAME, !editor && "min-h-56 rounded-t-none px-3 py-2")}>
         <EditorContent editor={editor} />
+        {editor && targets.length > 0 ? <EditorLabels editor={editor} targets={targets} picked={picked} /> : null}
+        {editor && query !== undefined ? (
+          <EditorPicker editor={editor} input={query} onPicked={onPicked} onClose={() => setQuery(undefined)} />
+        ) : null}
       </RichTextProse>
     </>
   )

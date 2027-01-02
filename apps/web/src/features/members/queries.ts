@@ -1,4 +1,5 @@
 import { getMemberProfile, getProfileEditor, listMembers } from "@csk-hub/api-client"
+import { NAME_MAX_LENGTH } from "@csk-hub/shared/features/org-structure"
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query"
 import { z } from "zod"
 import { BRIEFLY_FRESH } from "@/core/api-client/freshness"
@@ -27,23 +28,31 @@ export function profileEditorQuery(memberId: string) {
 /** The directory's address: `?query=` holds the search words and `?page=` a positive page number. */
 export const directorySearch = z.object({
   query: searchParam(z.string()),
+  section: searchParam(
+    z
+      .string()
+      .min(3)
+      .max(NAME_MAX_LENGTH + 2)
+      .regex(/.+[SATB][12]$/)
+  ),
   page: searchParam(z.union([z.number(), z.string().transform(Number)]).pipe(z.int().positive()))
 })
 
-export type DirectorySearch = { query: string; page: number }
+export type DirectorySearch = { query: string; page: number; section?: string }
 
 /** The directory search an address asks for, bounded as the API expects it. */
-export function directoryRequest({ query, page }: z.output<typeof directorySearch>): DirectorySearch {
-  return { query: query?.trim().slice(0, 200) ?? "", page: page ?? 1 }
+export function directoryRequest({ query, page, section }: z.output<typeof directorySearch>): DirectorySearch {
+  return { query: query?.trim().slice(0, 200) ?? "", page: page ?? 1, section }
 }
 
 /** The member directory, loaded a page at a time. */
 export function directoryQuery(search: DirectorySearch) {
   return infiniteQueryOptions({
-    queryKey: [...membersQueryKey, "directory", search.query],
+    queryKey: [...membersQueryKey, "directory", search.query, search.section ?? null],
     staleTime: BRIEFLY_FRESH,
     initialPageParam: 1,
-    queryFn: ({ pageParam }) => read(listMembers({ query: { query: search.query, page: pageParam } })),
+    queryFn: ({ pageParam }) =>
+      read(listMembers({ query: { query: search.query, section: search.section, page: pageParam } })),
     getNextPageParam: (page) => (page.page < page.totalPages ? page.page + 1 : undefined)
   })
 }

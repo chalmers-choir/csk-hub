@@ -1,3 +1,4 @@
+import { MessageText } from "@/features/references"
 import { useFormatter, useTranslations } from "@/core/i18n/translations"
 import { Message, MessageContent } from "@/shared/ui/base/message"
 import { formatMessageSentAt } from "../message-timestamp"
@@ -24,7 +25,9 @@ export function MessageBubble({
           className="w-fit max-w-full self-start rounded-2xl border bg-muted px-3.5 py-2.5 group-data-[align=end]/message:self-end group-data-[align=end]/message:bg-primary group-data-[align=end]/message:text-primary-foreground"
           title={sentAt}
         >
-          <p className="whitespace-pre-wrap wrap-break-word">{message.text}</p>
+          <p className="whitespace-pre-wrap wrap-break-word">
+            <MessageText text={message.text} />
+          </p>
         </div>
         <time className="sr-only" dateTime={message.sentAt.toISOString()}>
           {t("sentAt", { date: sentAt })}

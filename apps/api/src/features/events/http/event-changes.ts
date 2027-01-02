@@ -51,8 +51,8 @@ export const eventChangesRouter = createRouter()
     const access = eventsAccess(c.var.services.database, c.var.actor)
     const { eventId } = c.req.valid("param")
     const { status } = c.req.valid("json")
-    const result = await withEventPermission(access, { action: "event.changeStatus", eventId }, (database) =>
-      changeEventStatus(database, { eventId, status })
+    const result = await withEventPermission(access, { action: "event.changeStatus", eventId }, (database, actorId) =>
+      changeEventStatus(database, { eventId, status, actorId })
     )
     return eventChanged(c, result)
   })

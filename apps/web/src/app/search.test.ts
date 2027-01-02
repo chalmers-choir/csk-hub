@@ -33,6 +33,9 @@ test("links build the addresses the pages have always used", () => {
   expect(router.buildLocation({ to: "/members", search: { query: "Ada Lovelace", page: 2 } }).href).toBe(
     "/members?query=Ada+Lovelace&page=2"
   )
+  expect(router.buildLocation({ to: "/members", search: { query: "Ada", section: "DKS1" } }).href).toBe(
+    "/members?query=Ada&section=DKS1"
+  )
   expect(router.buildLocation({ to: "/events/manage", search: { when: "past", status: "Draft" } }).href).toBe(
     "/events/manage?when=past&status=Draft"
   )
@@ -67,6 +70,11 @@ test("a page reads its search as typed values and ignores malformed ones", async
     href: "/members?query=Ada&page=two",
     search: { query: "Ada", page: undefined }
   })
+  expect((await open("/members?section=DKS1&query=Ada", member)).search).toMatchObject({
+    section: "DKS1",
+    query: "Ada"
+  })
+  expect((await open("/members?section=bad", member)).search).toMatchObject({ section: undefined })
   expect((await open("/events/manage?when=past&status=Unknown", member)).search).toMatchObject({
     when: "past",
     status: undefined

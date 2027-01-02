@@ -7,12 +7,13 @@ import { changeLogRouter } from "@/features/change-log/http"
 import { eventsRouter } from "@/features/events/http"
 import { memberHistoryRouter } from "@/features/member-history/http"
 import { avatarRouter, membersRouter } from "@/features/members/http"
-import { conversationActivityPolicy } from "@/features/messaging/activity"
+import { activityPolicy } from "./activity-policy"
 import { messagingRouter } from "@/features/messaging/http"
 import { broadcastsRouter } from "@/features/notification-broadcast/http"
 import { oauthConsentRouter, oidcClientAdministrationRouter } from "@/features/oidc-clients/http"
 import { orgStructureRouter } from "@/features/org-structure/http"
 import { postsRouter } from "@/features/posts/http"
+import { referencesRouter } from "@/features/references/http"
 import { currentActorRouter } from "@/features/session/http"
 import { contentPhotosRouter } from "./content-photos"
 import { usersRouter } from "@/features/user-management/http"
@@ -42,6 +43,7 @@ export const applicationRoutes = createRouter()
   .route("/", messagingRouter)
   .route("/", contentPhotosRouter)
   .route("/", postsRouter)
+  .route("/", referencesRouter)
   .route("/", eventsRouter)
   .route("/", orgStructureRouter)
   .route("/", memberHistoryRouter)
@@ -59,7 +61,7 @@ export function mountRoutes<Router extends Hono<ApiEnv, Schema, string>>(
   realtime: Omit<RealtimeRouterOptions, "policy">
 ) {
   router
-    .route(REALTIME_PREFIX, createRealtimeRouter({ policy: conversationActivityPolicy, ...realtime }))
+    .route(REALTIME_PREFIX, createRealtimeRouter({ policy: activityPolicy, ...realtime }))
     .route(APPLICATION_API_PREFIX, applicationRoutes)
   return router
 }

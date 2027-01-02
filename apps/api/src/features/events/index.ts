@@ -26,3 +26,4 @@ export {
   respondToEvent
 } from "./responses"
 export { mayReadEventPhoto } from "./photo-access"
+export { referencedEvents } from "./calendar/upcoming"

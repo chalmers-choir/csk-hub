@@ -11,7 +11,7 @@ import { type ConnectActivityBroker, connectActivityBroker } from "@/core/realti
 import type { ActivityDeliveryDeps } from "@/core/realtime/delivery-access"
 import { createOpsReceiver } from "@/core/ops/receiver"
 import { createFileStorage } from "@/core/storage"
-import { conversationActivityPolicy } from "@/features/messaging/activity"
+import { activityPolicy } from "./activity-policy"
 
 /** How a process delivers the outbox. `wake` starts delivery after a write commits. */
 type Delivery = { wake: () => void }
@@ -58,9 +58,7 @@ export function createHost<D extends Delivery>(
   ])
   const ops = createOpsReceiver(env.runtime, checks, files)
   const auth = createConfiguredAuth(database, mailer, env)
-  const delivery = connectBroker
-    ? startDelivery({ database, policy: conversationActivityPolicy, connectBroker })
-    : undefined
+  const delivery = connectBroker ? startDelivery({ database, policy: activityPolicy, connectBroker }) : undefined
   const host: ApiHost = {
     auth,
     storage: files,

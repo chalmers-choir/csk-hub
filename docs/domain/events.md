@@ -38,6 +38,9 @@ A new Event is a **Draft**. Publishing makes it visible to its Audience. A Publi
 to Draft: it is **Cancelled**, stays in the calendar struck through, and can be reinstated. Deleting an
 Event also deletes its answers; the form warns first.
 
+Publishing notifies those whom the description mentions with `@`, and a later edit the newly mentioned, if they can see
+the Event. Someone mentioned in several Rehearsals that are published together is notified once.
+
 An Event without a chosen Participation mode takes its type's default. The mode can't change in a way
 that would strand answers already given: leaving Registration mode is refused once anyone has registered, and
 otherwise drops its questions.

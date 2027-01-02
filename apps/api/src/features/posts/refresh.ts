@@ -1,10 +1,15 @@
+import { documentMentions } from "@csk-hub/shared/features/references"
+import type { RichTextDocument } from "@csk-hub/shared/features/rich-text/document"
+import { queueMentions } from "@/core/realtime/mentions"
 import { postPath } from "@csk-hub/shared/core/navigation/site"
 import { hasAdminRole } from "@csk-hub/shared/shared/roles"
+import { eq } from "drizzle-orm"
 import type { PostAttributes, PostAudienceTarget } from "@/core/authz/model"
 import { inPostAudience } from "@/core/authz/post-audience"
 import { postPolicies } from "@/core/authz/post-policies"
 import { getEnv } from "@/core/config/env"
 import type { Transaction } from "@/core/db"
+import { user } from "@/core/db/schema/auth"
 import { queueActivity, queuePublicActivity } from "@/core/realtime/outbox"
 import { getPostRefreshFacts } from "@/features/org-structure"
 import { listVoiceCapabilitiesByUser, lockVoiceCapabilityAudience } from "@/features/voice"
@@ -58,31 +63,77 @@ export async function queuePostRefresh(tx: Transaction, ...publications: Publica
   )
 }
 
+/** The saved text of a publication, and the User who saved it. */
+type Saved = { title: string; body: RichTextDocument; savedBy: string }
+
 /**
- * Notify the audience except the publisher. Other readers get a plain refresh.
- * Edits and republication stay silent so we never announce the same Post twice.
+ * Notify the audience of a first publication, except whoever published it. A mention replaces the ordinary
+ * notification, and also reaches those who can read the Post without being in its audience. Other readers get a
+ * plain refresh.
  * Use only the title. Group Posts hide authorship, and the server fixes push text
  * before the browser can translate Group labels, so we name neither author nor publisher.
  */
-export async function queuePostPublication(
-  tx: Transaction,
-  publication: Publication,
-  { title, publisherId }: { title: string; publisherId: string }
-) {
+export async function queuePostPublication(tx: Transaction, publication: Publication, saved: Saved) {
   if (!getEnv().REDIS_URL) return
+  const mentions = newMentions(publication, saved)
+  const mentioned: string[] = []
   const notified: string[] = []
   const refreshed: string[] = []
   for (const { actor, relationships } of await listActiveReaders(tx, [publication])) {
+    const { userId } = actor
     const inAudience = inPostAudience(actor, publication, relationships)
-    if (inAudience && actor.userId !== publisherId) notified.push(actor.userId)
-    else if (inAudience || postPolicies["post.read"](actor, { ...publication, relationships }))
-      refreshed.push(actor.userId)
+    const canRead = postPolicies["post.read"](actor, { ...publication, relationships })
+    if (canRead && mentions.has(userId)) mentioned.push(userId)
+    else if (inAudience && userId !== saved.savedBy) notified.push(userId)
+    else if (inAudience || canRead) refreshed.push(userId)
   }
+  await queuePostMentions(tx, mentioned, publication, saved)
   await queueActivity(
     tx,
     notified,
-    { ...change, toast: { title: { key: "newPost" }, description: title } },
-    { body: title, href: postPath(publication.post.id) }
+    { ...change, toast: { title: { key: "newPost" }, description: saved.title } },
+    { body: saved.title, href: postPath(publication.post.id) }
   )
   await queueActivity(tx, refreshed, change)
+}
+
+/** An edit notifies only the readers it newly mentions. Everyone who could read either version gets a refresh. */
+export async function queuePostEdit(
+  tx: Transaction,
+  previous: Publication & { body: RichTextDocument },
+  publication: Publication,
+  saved: Saved
+) {
+  if (!getEnv().REDIS_URL) return
+  const mentions = newMentions(publication, saved, previous.body)
+  if (mentions.size > 0) {
+    const mentioned = (await listActiveReaders(tx, [publication]))
+      .filter(({ actor }) => mentions.has(actor.userId))
+      .filter(({ actor, relationships }) => postPolicies["post.read"](actor, { ...publication, relationships }))
+      .map(({ actor }) => actor.userId)
+    await queuePostMentions(tx, mentioned, publication, saved)
+  }
+  await queuePostRefresh(tx, previous, publication)
+}
+
+/** Nobody is told about a mention they wrote, or about one in a Post of their own. */
+function newMentions({ post }: Publication, { body, savedBy }: Saved, previous?: RichTextDocument) {
+  const mentions = documentMentions(body)
+  for (const userId of documentMentions(previous)) mentions.delete(userId)
+  mentions.delete(savedBy)
+  if (post.authorId) mentions.delete(post.authorId)
+  return mentions
+}
+
+async function queuePostMentions(tx: Transaction, readers: string[], { post }: Publication, { title, savedBy }: Saved) {
+  if (readers.length === 0) return
+  // An Admin may edit someone's personal Post, and a Group's Post never says who wrote it.
+  const isOwnPersonalPost = post.publisherGroupId === null && post.authorId === savedBy
+  const mentionedBy = isOwnPersonalPost ? await userName(tx, savedBy) : null
+  await queueMentions(tx, readers, { kind: "posts.changed", title, href: postPath(post.id), mentionedBy })
+}
+
+async function userName(tx: Transaction, userId: string) {
+  const [author] = await tx.select({ name: user.name }).from(user).where(eq(user.id, userId))
+  return author?.name
 }

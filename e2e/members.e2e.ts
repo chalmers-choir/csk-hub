@@ -37,6 +37,10 @@ test("a member searches the directory and opens another member's profile", async
   await expect(page).toHaveURL(new RegExp(`/members/${tenor.id}/history$`))
   await expect(page.getByRole("heading", { level: 1, name: tenor.name })).toBeVisible()
   await expect(page.getByRole("button", { name: "Edit history" })).toHaveCount(0)
+  await expect(page.getByRole("heading", { name: "Joined CSK", exact: true })).toHaveCount(1)
+  const milestone = page.getByRole("main").locator(":scope > :last-child > :last-child")
+  await expect(milestone).toContainText("Joined CSK")
+  await expect(milestone.locator("time")).toHaveAttribute("datetime", /^\d{4}-\d{2}-\d{2}$/)
   await page.getByRole("link", { name: "Back to profile" }).click()
   await expect(page).toHaveURL(new RegExp(`/members/${tenor.id}$`))
 })
@@ -47,7 +51,7 @@ test("a profile lists each current choir placement separately from singing abili
   await signIn(page, alto)
   await page.goto(`/members/${singer.id}`)
   const sections = page.getByRole("region", { name: "Sings in" })
-  await expect(sections.getByText("No current section")).toBeVisible()
+  await expect(sections).toHaveCount(0)
   await expect(
     page.getByRole("region", { name: "Sings", exact: true }).getByText("B2: can sing", { exact: true })
   ).toBeVisible()
@@ -75,11 +79,18 @@ test("a profile lists each current choir placement separately from singing abili
   const b1 = range.getByRole("listitem").filter({ hasText: "B1: can sing" })
   const b2 = range.getByRole("listitem").filter({ hasText: "B2: can sing" })
   for (const name of names) {
-    await expect(sections.getByText(`${name}B1`, { exact: true })).toBeVisible()
+    await expect(sections.getByRole("link", { name: `Show members in ${name}B1` })).toHaveAttribute(
+      "href",
+      `/members?section=${name}B1`
+    )
     await expect(b1.getByText(name, { exact: true })).toBeVisible()
     await expect(b2.getByText(name, { exact: true })).toHaveCount(0)
   }
-  await expect(sections.getByText("No current section")).toHaveCount(0)
+  await expect(sections.getByText("Sings in", { exact: true })).toHaveCount(0)
+  await expect(page.getByRole("main").locator(":scope > :last-child")).toContainText("View history")
+  await sections.getByRole("link", { name: `Show members in ${names[0]}B1` }).click()
+  await expect(page).toHaveURL(new RegExp(`/members\\?section=${names[0]}B1$`))
+  await expect(page.getByRole("link", { name: new RegExp(singer.name) })).toBeVisible()
 })
 
 test("a member edits their own voices and sees them on their profile", async ({ page }) => {
@@ -157,7 +168,7 @@ test("the directory loads another batch when scrolling", async ({ page }) => {
       image: null,
       choirs: []
     }))
-    await route.fulfill({ json: { query: "", page: batch, totalPages: 2, total: 25, items } })
+    await route.fulfill({ json: { query: "", sections: [], page: batch, totalPages: 2, total: 25, items } })
   })
   await page.goto("/members")
   const heading = page.getByRole("heading", { level: 1, name: "Members (25)" })
@@ -179,6 +190,41 @@ test("the directory loads another batch when scrolling", async ({ page }) => {
   await page.getByText("Directory singer 24").scrollIntoViewIfNeeded()
   await expect(page.getByText("Directory singer 25")).toBeVisible()
   await expect(heading).toBeVisible()
+})
+
+test("a member filters by section, keeps the search, and returns with browser history", async ({ page, users }) => {
+  const singer = await users.create("Section singer")
+  const another = await users.create("Section another")
+  const name = `DK${crypto.randomUUID().slice(0, 8)}`
+  const { rows } = await sql(`insert into "group" (name, type) values ($1, 'choir') returning id`, [name])
+  const choirId = rows[0].id
+  await sql(`insert into choir (group_id) values ($1)`, [choirId])
+  const sectionId = await addSection(choirId, "S")
+  await sql(
+    `with placement as (
+       insert into choir_placement (user_id, choir_id, start_date) values ($1, $2, '2020-01-01') returning id
+     )
+     insert into voice_period (placement_id, start_date, section_id, voice)
+     select id, '2020-01-01', $3, 'S1' from placement`,
+    [singer.id, choirId, sectionId]
+  )
+  await signIn(page, alto)
+  await page.goto("/members")
+  await page.getByLabel("Find a member").fill("Section")
+  await expect(page).toHaveURL(/query=Section/)
+  await page.getByRole("combobox", { name: "Filter by section" }).click()
+  await page.getByRole("option", { name: `${name}S1`, exact: true }).click()
+  await expect(page).toHaveURL(new RegExp(`query=Section&section=${name}S1`))
+  await expect(page.locator(`a[href="/members/${singer.id}"]`)).toBeVisible()
+  await expect(page.locator(`a[href="/members/${another.id}"]`)).toHaveCount(0)
+  await expect(page.getByRole("heading", { name: "Members (1)" })).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole("heading", { name: "Members (1)" })).toBeVisible()
+  await page.goBack()
+  await expect(page.getByLabel("Find a member")).toHaveValue("Section")
+  await expect(page).toHaveURL(/query=Section$/)
+  await page.goForward()
+  await expect(page.getByRole("heading", { name: "Members (1)" })).toBeVisible()
 })
 
 test("a member crops and removes their profile picture on a phone-sized screen", async ({ page, browser }) => {

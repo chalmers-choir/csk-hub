@@ -283,6 +283,7 @@ export type MemberDirectory = {
      * The trimmed search that was applied.
      */
     query: string;
+    sections: Array<string>;
     /**
      * The page served, clamped to the last page.
      */
@@ -938,6 +939,27 @@ export type PostView = NewsFeedEntry & {
      * Pass to edit or recall commands; null when the reader may do neither.
      */
     revision: number | null;
+};
+
+export type VisibleReferences = {
+    posts: Array<{
+        id: string;
+        title: string;
+        publishedAt: string;
+    }>;
+    events: Array<{
+        id: string;
+        title: string;
+        startsAt: string;
+        allDay: boolean;
+        type: 'Rehearsal' | 'Gig' | 'Concert' | 'Social' | 'Rephelg' | 'Körmöte' | 'Booking' | 'Meeting' | 'Other';
+        status: 'Published' | 'Cancelled';
+    }>;
+    members: Array<{
+        id: string;
+        name: string;
+        username: string | null;
+    }>;
 };
 
 export type ManagedEvents = {
@@ -3407,6 +3429,7 @@ export type ListMembersData = {
     path?: never;
     query?: {
         query?: string;
+        section?: string;
         page?: number;
     };
     url: '/api/v1/members';
@@ -4732,6 +4755,47 @@ export type GetPostResponses = {
 };
 
 export type GetPostResponse = GetPostResponses[keyof GetPostResponses];
+
+export type ResolveReferencesData = {
+    body: {
+        posts: Array<string>;
+        events: Array<string>;
+        members: Array<string>;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/references/resolve';
+};
+
+export type ResolveReferencesErrors = {
+    /**
+     * The request failed validation.
+     */
+    400: ValidationError;
+    /**
+     * No active signed-in User.
+     */
+    401: ApiError;
+    /**
+     * The request's Origin is missing or does not match the Hub. Returns `FORBIDDEN`.
+     */
+    403: ApiError;
+    /**
+     * The request body exceeds 1 MiB. The API returns a JSON `PAYLOAD_TOO_LARGE` error. The standalone Bun server returns an empty 413 above its 2 MiB transport limit.
+     */
+    413: ApiError;
+};
+
+export type ResolveReferencesError = ResolveReferencesErrors[keyof ResolveReferencesErrors];
+
+export type ResolveReferencesResponses = {
+    /**
+     * Visible references.
+     */
+    200: VisibleReferences;
+};
+
+export type ResolveReferencesResponse = ResolveReferencesResponses[keyof ResolveReferencesResponses];
 
 export type ListManagedEventsData = {
     body?: never;

@@ -15,12 +15,12 @@ export function MemberProfileScreen({ memberId }: { memberId: string }) {
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8 sm:px-6">
       <Identity data={data} />
+      <ChoirSections choirs={profile.choirs} />
       <PositionBanner positions={profile.positions} />
       <CommitteeBanners groups={profile.groups} />
-      <TimeInCsk memberId={profile.id} />
-      <ChoirSections choirs={profile.choirs} />
       <VoiceRange profile={profile} />
       <OtherGroups groups={profile.groups} />
+      <TimeInCsk memberId={profile.id} />
     </main>
   )
 }
@@ -35,10 +35,14 @@ export function MemberProfileSkeleton() {
           <Skeleton className="h-4 w-1/3" />
         </div>
       </div>
+      <Skeleton className="h-32 rounded-4xl" />
       <Skeleton className="h-24 rounded-4xl" />
+      <div className="flex flex-col gap-3">
+        <Skeleton className="h-6 w-28" />
+        <Skeleton className="h-3 w-full rounded-full" />
+        <Skeleton className="h-4 w-full" />
+      </div>
       <Skeleton className="h-20 rounded-3xl" />
-      <Skeleton className="h-20 rounded-3xl" />
-      <Skeleton className="h-16 rounded-3xl" />
     </main>
   )
 }

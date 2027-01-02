@@ -1,12 +1,15 @@
 import { type IsoDate, stockholmDate } from "@csk-hub/shared/core/dates"
 import { type EventResult, type Weekday, weeklyDates } from "@csk-hub/shared/features/events/model"
+import { documentMentions } from "@csk-hub/shared/features/references"
+import type { RichTextDocument } from "@csk-hub/shared/features/rich-text/document"
 import { and, eq, inArray } from "drizzle-orm"
+import type { Transaction } from "@/core/db"
 import { event, eventTarget, eventTargetColumns } from "@/core/db/schema/events"
 import type { EventsAccess } from "./access"
 import { withRehearsalSchedulePermission } from "./access"
 import { runEventCommand } from "./operation"
 import { takenRehearsalDates } from "./read-models/schedule/query"
-import { eventRefreshRecipients, queueEventRefresh } from "./refresh"
+import { eventRefreshRecipients, queueEventMentions, queueEventRefresh } from "./refresh"
 import { createRehearsalSeries, type RehearsalSeriesInput } from "./rehearsal-series"
 
 export type PreviewDate = { date: IsoDate; taken: boolean }
@@ -48,6 +51,8 @@ export function publishRehearsalDrafts(access: EventsAccess, eventIds: readonly 
       const drafts = await tx
         .select({
           id: event.id,
+          title: event.title,
+          description: event.description,
           organiserGroupId: event.organiserGroupId,
           type: event.type,
           seriesId: event.seriesId
@@ -74,8 +79,24 @@ export function publishRehearsalDrafts(access: EventsAccess, eventIds: readonly 
         schedule.access.requirePermission({ action: "event.changeStatus", context })
       }
       await tx.update(event).set({ status: "Published" }).where(selection)
+      await queueScheduleMentions(tx, drafts, schedule.actorId)
       await queueEventRefresh(tx, await eventRefreshRecipients(tx, selection))
       return drafts.length
     })
   )
+}
+
+/** Someone mentioned in several of the Rehearsals published together hears about one of them. */
+async function queueScheduleMentions(
+  tx: Transaction,
+  rehearsals: { id: string; title: string; description: RichTextDocument | null }[],
+  actorId: string
+) {
+  const notified = new Set<string>()
+  for (const rehearsal of rehearsals) {
+    if (documentMentions(rehearsal.description).size === 0) continue
+    const readers = await eventRefreshRecipients(tx, eq(event.id, rehearsal.id))
+    const unaware = readers.filter((id) => !notified.has(id))
+    for (const id of await queueEventMentions(tx, rehearsal, { actorId, readers: unaware })) notified.add(id)
+  }
 }

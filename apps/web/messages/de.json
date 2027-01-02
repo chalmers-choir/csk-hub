@@ -1,4 +1,17 @@
 {
+  "References": {
+    "posts": "[Beitrag]",
+    "events": "[Veranstaltung]",
+    "unknown": "Unbekanntes Mitglied",
+    "mention": "Mitglied erwähnen",
+    "audience": "Nur Mitglieder mit Leserechten werden benachrichtigt.",
+    "members": "[Profil]",
+    "linkPost": "Beitrag verlinken",
+    "linkEvent": "Veranstaltung verlinken",
+    "more": "Weitere Treffer",
+    "loading": "Wird geladen…",
+    "noResults": "Keine Treffer"
+  },
   "HomePage": {
     "greeting": "Hallo {name}",
     "greetingAnonymous": "Willkommen",
@@ -990,6 +1003,8 @@
     "otherMemberDeactivated": "Das Konto des anderen Mitglieds ist deaktiviert."
   },
   "MemberProfiles": {
+    "sectionFilter": "Nach Stimmgruppe filtern",
+    "allSections": "Alle Stimmgruppen",
     "rosterView": "Liste",
     "viewMode": "Ansicht",
     "tileView": "Kacheln",
@@ -1044,12 +1059,10 @@
     "tenure": "{date} · {duration}",
     "viewHistory": "Verlauf ansehen",
     "range": "Singt",
-    "rangeHigh": "Sopran · hoch",
-    "rangeLow": "tief · Bass",
     "canSingVoice": ": kann singen",
     "cannotSingVoice": ": nicht angegeben",
     "singsIn": "Singt in",
-    "noCurrentSection": "Keine aktuelle Stimmgruppe",
+    "sectionMembers": "Mitglieder in {section} anzeigen",
     "moreGigGroups": "+{count}",
     "reach": {
       "csk": "CSK",

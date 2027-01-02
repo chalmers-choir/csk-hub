@@ -1,4 +1,17 @@
 {
+  "References": {
+    "posts": "[Inlägg]",
+    "events": "[Evenemang]",
+    "unknown": "Okänd medlem",
+    "mention": "Nämn en medlem",
+    "audience": "Bara medlemmar som kan läsa detta får en avisering.",
+    "members": "[Profil]",
+    "linkPost": "Länka ett inlägg",
+    "linkEvent": "Länka ett evenemang",
+    "more": "Fler träffar",
+    "loading": "Laddar…",
+    "noResults": "Inga träffar"
+  },
   "HomePage": {
     "greeting": "Hej {name}",
     "greetingAnonymous": "Välkommen",
@@ -990,6 +1003,8 @@
     "otherMemberDeactivated": "Den andra medlemmens konto är inaktiverat."
   },
   "MemberProfiles": {
+    "sectionFilter": "Filtrera efter stämma",
+    "allSections": "Alla stämmor",
     "rosterView": "Lista",
     "viewMode": "Visningsläge",
     "tileView": "Rutor",
@@ -1044,12 +1059,10 @@
     "tenure": "{date} · {duration}",
     "viewHistory": "Visa historik",
     "range": "Sjunger",
-    "rangeHigh": "Sopran · högt",
-    "rangeLow": "lågt · Bas",
     "canSingVoice": ": kan sjunga",
     "cannotSingVoice": ": inte angivet",
     "singsIn": "Sjunger i",
-    "noCurrentSection": "Ingen aktuell stämplacering",
+    "sectionMembers": "Visa medlemmar i {section}",
     "moreGigGroups": "+{count}",
     "reach": {
       "csk": "CSK",
