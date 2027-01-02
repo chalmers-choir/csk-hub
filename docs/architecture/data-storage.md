@@ -163,7 +163,7 @@ clients; no grants are created automatically. Both paths refuse disabled members
 OIDC clients requesting the user's profile receive the standard picture URL; the URL itself does
 not authorize access to the file.
 
-Browsers keep a picture for five minutes and then ask whether it is still current, which doesn't read the
+Browsers keep a picture for a minute and then ask whether it is still current, which doesn't read the
 file again. A new picture has a new URL, so it shows at once. `?size=small` returns a smaller image for lists
 and bylines.
 
