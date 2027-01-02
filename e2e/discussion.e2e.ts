@@ -162,7 +162,8 @@ test("holding a comment opens its actions, and scrolling over it doesn't", async
   const touch = (type: "touchstart" | "touchmove" | "touchend", y = 0) =>
     text.evaluate(
       (target, { type, y }) => {
-        const point = new Touch({ identifier: 1, target, clientX: 20, clientY: y })
+        // Away from the edge of the screen, which is left to the browser's back swipe.
+        const point = new Touch({ identifier: 1, target, clientX: 180, clientY: y })
         const touches = type === "touchend" ? [] : [point]
         target.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, touches }))
       },
